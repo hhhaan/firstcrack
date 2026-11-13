@@ -353,6 +353,7 @@ export const useReplayControl = ({
     const dischargeFlight = useRef<{ timeSec: number; bt: number } | null>(null);
     const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const closeAbortRef = useRef<AbortController | null>(null);
+    const closeSessionRef = useRef<string | null>(null);
     const dischargeAssistRef = useRef(dischargeAssist);
     const writeDischargeCloseRef = useRef(writeDischargeClose);
     const sessionIdRef = useRef(sessionId);
@@ -375,6 +376,7 @@ export const useReplayControl = ({
             const writeClose = writeDischargeCloseRef.current;
             if (!assist.enabled || writeClose == null || sessionIdRef.current !== forSession) return;
             clearDischargeClose();
+            closeSessionRef.current = forSession;
             const controller = new AbortController();
             closeAbortRef.current = controller;
             closeTimerRef.current = setTimeout(() => {
@@ -382,7 +384,7 @@ export const useReplayControl = ({
                 if (
                     controller.signal.aborted ||
                     !dischargeAssistRef.current.enabled ||
-                    sessionIdRef.current !== forSession
+                    (sessionIdRef.current != null && sessionIdRef.current !== forSession)
                 ) {
                     return;
                 }
@@ -394,10 +396,11 @@ export const useReplayControl = ({
     useEffect(() => {
         if (!dischargeAssist.enabled) clearDischargeClose();
     }, [dischargeAssist.enabled, clearDischargeClose]);
+    // An accepted discharge ends the roast, which clears sessionId. Only another batch cancels the pending close.
     useEffect(() => {
-        if (sessionId == null) clearDischargeClose();
-        return clearDischargeClose;
+        if (sessionId != null && sessionId !== closeSessionRef.current) clearDischargeClose();
     }, [sessionId, clearDischargeClose]);
+    useEffect(() => clearDischargeClose, [clearDischargeClose]);
     const settleDischarge = useCallback((accepted: boolean) => {
         const flight = dischargeFlight.current;
         if (!flight) return;

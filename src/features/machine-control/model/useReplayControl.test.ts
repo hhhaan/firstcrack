@@ -680,6 +680,27 @@ describe('BT discharge replay', () => {
             h.unmount();
         });
 
+        it('still closes after the accepted Drop clears the session', async () => {
+            const writeDischargeClose = vi.fn(async () => undefined);
+            const options = {
+                ...inputs('assist-close-after-drop'),
+                dischargeAssist: assist,
+                writeDischargeClose,
+            };
+            const h = await renderReplay(options);
+            await act(async () => h.get().toggle());
+            await confirm(h, options);
+            await act(async () => {
+                await Promise.resolve();
+            });
+            await h.rerender({ ...options, sessionId: null });
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(10_000);
+            });
+            expect(writeDischargeClose).toHaveBeenCalledOnce();
+            h.unmount();
+        });
+
         it('does not close when assist is off or the discharge write is rejected', async () => {
             const writeDischargeClose = vi.fn(async () => undefined);
             const off = {
@@ -750,6 +771,7 @@ describe('BT discharge replay', () => {
             await act(async () => {
                 await Promise.resolve();
             });
+            await sessionHook.rerender({ ...session, sessionId: null });
             await sessionHook.rerender({ ...session, sessionId: 'assist-close-next' });
             await act(async () => {
                 await vi.advanceTimersByTimeAsync(10_000);
