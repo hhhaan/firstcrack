@@ -1,5 +1,6 @@
 import { useBeanStockSummaries } from '@entities/bean-stock-event';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { cn } from '@shared/lib/cn';
 import { isOptimisticId } from '@shared/lib/optimistic-id';
 import { useFormEscape } from '@shared/lib/useFormEscape';
 import type { Bean } from '@shared/types/database.types';
@@ -136,6 +137,7 @@ export const AddBeanModal = ({
         onShowAll: () => setShowAllBeans(true),
     };
 
+    const isBeanForm = tab === 'new' || tab === 'edit';
     const titleKey =
         tab === 'new'
             ? 'addBeanModal.newTitle'
@@ -151,7 +153,7 @@ export const AddBeanModal = ({
         <ModalShell
             onClose={onClose}
             labelledBy="add-bean-modal-title"
-            contentClassName={modalPanel.formLg}
+            contentClassName={cn(modalPanel.formLg, isBeanForm && 'max-w-[1080px]')}
             data-testid="add-bean-modal"
         >
             <div className={modalHeaderChrome}>
@@ -181,7 +183,7 @@ export const AddBeanModal = ({
                 )}
             </div>
 
-            <ModalScrollBody contentClassName="p-8">
+            <ModalScrollBody contentClassName={isBeanForm ? 'px-8 py-6' : 'p-8'}>
                 {tab === 'adjust' ? (
                     <BeanAdjustTab
                         {...pickerProps}
@@ -196,7 +198,7 @@ export const AddBeanModal = ({
                         onAdjustAmountChange={setAdjustAmount}
                         onAdjustNoteChange={setAdjustNote}
                     />
-                ) : tab === 'new' || tab === 'edit' ? (
+                ) : isBeanForm ? (
                     <FormProvider {...form}>
                         <BeanFormFields
                             register={register}
@@ -221,18 +223,22 @@ export const AddBeanModal = ({
                 )}
             </ModalScrollBody>
 
-            <div className={modalFooterChrome}>
-                <div className="flex gap-3">
-                    <button type="button" onClick={onClose} className={modalCancelBtnCls}>
+            <div className={cn(modalFooterChrome, isBeanForm && 'py-5')}>
+                <div className={cn('flex gap-3', isBeanForm && 'justify-end')}>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className={cn(modalCancelBtnCls, isBeanForm && 'flex-none')}
+                    >
                         {t('addBeanModal.cancel')}
                     </button>
-                    {tab === 'new' || tab === 'edit' ? (
+                    {isBeanForm ? (
                         <button
                             type="submit"
                             form="bean-form"
                             data-testid="bean-form-submit"
                             disabled={isSubmitting}
-                            className={`${modalPrimaryBtnCls} flex-[2]`}
+                            className={cn(modalPrimaryBtnCls, 'flex-none')}
                         >
                             {isSubmitting
                                 ? t('addBeanModal.saving')
