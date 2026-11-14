@@ -4,7 +4,7 @@ import type { ArtisanSettingsSnapshot } from '@shared/types/artisan';
 import type { CropsterSettingsSnapshot } from '@shared/types/cropster';
 import type { FirescopeSettingsSnapshot } from '@shared/types/firescope';
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_CURVE_STYLES } from '../lib/curve-style';
+import { CURVE_CHANNELS, DEFAULT_CURVE_STYLES } from '../lib/curve-style';
 import { commitManualControl, manualControlsFor } from '../lib/manual-controls';
 import {
     AUTO_DROP_START_MIN_DEFAULT,
@@ -799,7 +799,7 @@ describe('curve styles', () => {
         expect(stored.curveStyles.bt).toEqual(DEFAULT_CURVE_STYLES.bt);
     });
 
-    it('updates one channel, survives a restart, and resets to defaults', async () => {
+    it('updates channels, preserves decimal widths across a restart, and resets to defaults', async () => {
         vi.resetModules();
         vi.mocked(settingsSet).mockClear();
         const first = await import('./settings');
@@ -815,15 +815,22 @@ describe('curve styles', () => {
             backgroundWidth: 3,
         });
         expect(afterChange.et).toEqual(DEFAULT_CURVE_STYLES.et);
+        for (const channel of CURVE_CHANNELS) {
+            first.updateCurveStyle(channel, { width: 1.5, backgroundWidth: 1.8 });
+        }
+        const afterWidthChange = first.getRoastSettings().curveStyles;
+        for (const channel of CURVE_CHANNELS) {
+            expect(afterWidthChange[channel]).toEqual({ ...afterChange[channel], width: 1.5, backgroundWidth: 1.8 });
+        }
         const persisted = vi.mocked(settingsSet).mock.lastCall?.[1] as ReturnType<typeof getRoastSettings>;
-        expect(persisted.curveStyles).toEqual(afterChange);
+        expect(persisted.curveStyles).toEqual(afterWidthChange);
         expect(persisted.targetCurveTone).toBe('gray');
 
         vi.resetModules();
         vi.mocked(settingsGet).mockResolvedValueOnce(structuredClone(persisted));
         const restarted = await import('./settings');
         await Promise.resolve();
-        expect(restarted.getRoastSettings().curveStyles).toEqual(afterChange);
+        expect(restarted.getRoastSettings().curveStyles).toEqual(afterWidthChange);
         expect(restarted.getRoastSettings().targetCurveTone).toBe('gray');
 
         restarted.resetCurveStyles();
