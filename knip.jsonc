@@ -20,6 +20,8 @@
         "supabase/functions/**",
         // 로컬 프리뷰. 앱 그래프 밖.
         "output/**",
+        // 에이전트 검증 하네스. node로 직접 실행, 앱 그래프 밖.
+        ".agents/skills/verify-first-crack/**",
         // 연결 전 코드. 지우거나 다시 붙이면 이 목록에서 뺀다.
         "src/widgets/blend-detail/index.ts",
         "src/widgets/blend-list/index.ts",

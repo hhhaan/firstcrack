@@ -1,0 +1,8 @@
+{
+    "feature": "beans",
+    "entry": "sidebar Bean Inventory",
+    "lot": "Verify Lot",
+    "stockGrams": 5000,
+    "store": "in-memory MockDb (stand-in for green bean stock)",
+    "title": "First Crack — Roastery Dashboard"
+}

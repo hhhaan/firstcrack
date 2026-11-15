@@ -1,0 +1,37 @@
+- complementary:
+  - button "First Crack" [disabled]:
+    - img "First Crack"
+  - button "Expand sidebar"
+  - button "Workspace selector": E E2E Roastery
+  - navigation:
+    - text: Operations
+    - button "Dashboard"
+    - button "Bean Inventory"
+    - button "Orders"
+    - button "Margin Calculator"
+    - text: Roasting & Quality
+    - button "Roast Schedule"
+    - button "Active Roast"
+    - button "Roast History"
+    - button "Profiles"
+    - button "Cupping"
+    - button "Machines"
+  - button "Settings"
+- main:
+  - text: No bean selected
+  - button "Green Bean"
+  - text: "Target:"
+  - button "Target:": No Target
+  - region "Temperature curve chart. Use wheel or plus and minus to zoom, drag or use left and right arrows to pan, and 0 to reset zoom.": BT ET RoR Drum Heat Fan
+  - text: ET 210.5°C ΔET (30s) — BT 185.2°C ΔBT (30s) — RoR 8.1 Time 0:00 Phase PREHEATING
+  - button "Roast Ready"
+  - button "End Roast" [disabled]
+  - button "Yellow ⌘1" [disabled]
+  - button "FC Start ⌘2" [disabled]
+  - button "FC End ⌘3" [disabled]
+  - button "Mark Drop ⌘⇧D" [disabled]
+  - textbox "Add note... (Enter to save)"
+  - button "+" [disabled]
+  - text: Roast Log
+  - button "Expand roast log"
+  - list

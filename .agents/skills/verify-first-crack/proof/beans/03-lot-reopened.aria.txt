@@ -1,0 +1,42 @@
+- complementary:
+  - button "First Crack":
+    - img "First Crack"
+  - button "Collapse sidebar" [expanded]
+  - button "Workspace selector": E E2E Roastery
+  - navigation:
+    - text: Operations
+    - button "Dashboard"
+    - button "Bean Inventory"
+    - button "Orders"
+    - button "Margin Calculator"
+    - text: Roasting & Quality
+    - button "Roast Schedule"
+    - button "Active Roast"
+    - button "Roast History"
+    - button "Profiles"
+    - button "Cupping"
+    - button "Machines"
+  - button "Settings": Settings ⌘,
+- main:
+  - heading "Bean Inventory" [level=1]
+  - button "Add Bean Lot"
+  - button "Green"
+  - button "Roasted (bulk)"
+  - button "Products"
+  - button "Single Origin"
+  - button "Blend"
+  - text: $100,000
+  - checkbox "Show hidden items"
+  - text: Show hidden items
+  - textbox "Search beans..."
+  - text: Verify Lot Ethiopia · Washed
+  - button "Hide Verify Lot"
+  - text: In Stock 5.00kg / 5.00kg $100,000
+  - button
+  - button
+  - heading "Verify Lot" [level=2]
+  - text: Washed Origin Ethiopia Region — Farm — Altitude — Received 2026-10-30 Current Stock 5.00kg Effective (28d plan) 5.00kg Avg cost $20,000/kg No purchase cost history · using master unit cost Stock value $100,000 Stock Level 5.00kg / 5.00kg
+  - button "Restock"
+  - button "Start Roast"
+  - paragraph: Stock History
+  - text: +5000gInbound 10/30/2026
