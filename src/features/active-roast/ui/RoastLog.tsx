@@ -129,11 +129,10 @@ export const RoastLog = ({
                             )}
                         </div>
                     );
-                    const categoryTextColor = entry.current
-                        ? STATUS_COLORS.active
-                        : isControlEvent(entry.event)
-                          ? 'var(--color-event-control)'
-                          : 'var(--color-primary)';
+                    const categoryTextColor =
+                        isControlEvent(entry.event) && !entry.current
+                            ? 'var(--color-event-control)'
+                            : 'var(--color-primary)';
                     const payloadTitle =
                         entry.event === 'Note'
                             ? note
