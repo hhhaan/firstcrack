@@ -95,14 +95,14 @@ export const DisplayVisibilitySections = () => {
         <>
             <SettingsSection group="display">
                 <SettingsSection.Header title={tk('dataVisibility')} description={tk('dataVisibilityDescription')} />
-                <SettingsSection.Body>
+                <SettingsSection.Body className="grid grid-cols-2 gap-x-8 gap-y-4 [&>label]:border-b-0 [&>label]:p-0">
                     <RoastCheckRows options={visibilityOptions} />
                 </SettingsSection.Body>
             </SettingsSection>
 
             <SettingsSection group="display">
                 <SettingsSection.Header title={tk('profileSeries')} description={tk('profileSeriesDescription')} />
-                <SettingsSection.Body>
+                <SettingsSection.Body className="grid grid-cols-2 gap-x-8 gap-y-4 [&>label]:border-b-0 [&>label]:p-0">
                     <RoastCheckRows options={profileSeriesOptions} />
                 </SettingsSection.Body>
             </SettingsSection>
@@ -125,7 +125,7 @@ export const DisplayStyleSections = () => {
         <>
             <SettingsSection group="display">
                 <SettingsSection.Header title={tk('eventMarkers')} description={tk('eventMarkersDescription')} />
-                <SettingsSection.Body className="grid gap-4">
+                <SettingsSection.Body className="grid grid-cols-2 gap-x-8 gap-y-4">
                     {eventMarkerStyleOptions.map(({ value, labelKey, descKey }) => (
                         <SettingsCheckRow
                             key={value}
