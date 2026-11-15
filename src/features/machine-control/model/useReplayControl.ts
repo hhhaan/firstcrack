@@ -9,6 +9,7 @@ import {
     eventTrigger,
     extractReplayEvents,
     judgeReplay,
+    PRE_DROP_CONFIRM_SAMPLES,
     preDropLeadDue,
     type ReplayEvent,
     type ReplayPoint,
@@ -51,8 +52,6 @@ export interface ReplayControlInputs {
     profileHeaterEvents?: unknown;
     /** Raw BT, gated by collection-boundary `observationQuality`; never display EMA. */
     liveBt: number | null;
-    /** Sidecar BT RoR, C/min. Forecasts the stirrer and cooler lead only; never a heat or door condition. */
-    liveRor?: number | null;
     elapsed: number;
     /** phase === 'roasting' — 이 밖에서는 판정도 쓰기도 하지 않는다 */
     roasting: boolean;
@@ -111,11 +110,11 @@ export interface ReplayControlInputs {
     roaster?: string | null;
     /** One physical command attempt; no automatic retry or movement confirmation. */
     writeDischargeOpen?: (signal: AbortSignal) => Promise<DoorProbeResult | null>;
-    /** Stirrer and cooler ahead of the discharge BT. Runs only while assist is on. */
+    /** Stirrer and cooler just under the discharge BT. Runs only while assist is on. */
     writePreDropOutputs?: (signal: AbortSignal) => Promise<void>;
     /** One discharge-close after an acknowledged open. No connection epoch. No retry. */
     writeDischargeClose?: (signal: AbortSignal) => Promise<void>;
-    /** Lead and close share this record. Off runs neither. */
+    /** Lead and close share this switch. Off runs neither. */
     dischargeAssist: DischargeAssist;
     /**
      * 미전송 Replay heater만 선택 취소. fan/drum·수동 commit·DROP zero(safety)는 남긴다.
@@ -209,7 +208,6 @@ export const useReplayControl = ({
     referenceTpTime,
     profileHeaterEvents,
     liveBt,
-    liveRor,
     elapsed,
     roasting,
     armOnCharge = false,
@@ -687,6 +685,7 @@ export const useReplayControl = ({
     // through the discharge threshold, and a held observation is not a reading.
     const dropBt = plan?.events.find((event) => event.kind === 'discharge_open')?.bt;
     const preDropSession = useRef<string | null>(null);
+    const preDropConfirm = useRef<{ deviceTimestamp: number; count: number } | null>(null);
     useEffect(() => {
         if (
             !dischargeAssist.enabled ||
@@ -700,18 +699,26 @@ export const useReplayControl = ({
             !dischargeOpenSupported ||
             !writePreDropOutputs ||
             dropBt == null ||
-            liveBt == null
+            liveBt == null ||
+            lastValidDeviceTimestamp == null ||
+            !Number.isFinite(lastValidDeviceTimestamp) ||
+            !preDropLeadDue(dropBt, liveBt)
         ) {
+            preDropConfirm.current = null;
             return;
         }
-        if (!preDropLeadDue({ dropBt, bt: liveBt, rorPerMin: liveRor, leadSec: dischargeAssist.leadSec })) return;
+        // A render cannot count twice; only a newer sidecar read is another observation.
+        const seen = preDropConfirm.current;
+        if (seen?.deviceTimestamp === lastValidDeviceTimestamp) return;
+        const count = seen && lastValidDeviceTimestamp > seen.deviceTimestamp ? seen.count + 1 : 1;
+        preDropConfirm.current = { deviceTimestamp: lastValidDeviceTimestamp, count };
+        if (count < PRE_DROP_CONFIRM_SAMPLES) return;
         if (preDropSession.current === sessionId || dischargeAttemptedSessions.has(sessionId)) return;
         preDropSession.current = sessionId;
         const controller = new AbortController();
         void writePreDropOutputs(controller.signal);
     }, [
         dischargeAssist.enabled,
-        dischargeAssist.leadSec,
         active,
         stopCause,
         roasting,
@@ -723,7 +730,7 @@ export const useReplayControl = ({
         writePreDropOutputs,
         dropBt,
         liveBt,
-        liveRor,
+        lastValidDeviceTimestamp,
     ]);
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: each ownership boundary must restart physical confirmation

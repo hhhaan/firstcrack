@@ -126,11 +126,10 @@ export type RoastSettings = {
     replayOnCharge: boolean;
     /**
      * W60A and virtual discharge assist.
-     * Off skips both the lead outputs and the later close. The seconds stay stored.
+     * Off skips both the lead outputs and the later close. The close seconds stay stored.
+     * The lead is a fixed BT margin, not a setting.
      */
     dischargeAssistEnabled: boolean;
-    /** Seconds before the reference discharge time. 0 uses that time. Integer 0–120. */
-    dischargeAssistLeadSec: number;
     /** Seconds after an acknowledged discharge open. Integer 0–120. */
     dischargeAssistCloseSec: number;
     /**

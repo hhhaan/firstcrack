@@ -54,37 +54,20 @@ export const supportsDischargeOpen = (roaster: string | null | undefined): boole
 /** One assist. Off skips both the lead outputs and the later close. */
 export type DischargeAssist = {
     enabled: boolean;
-    leadSec: number;
     closeSec: number;
 };
 
-/** Latest start for the stirrer and cooler: this far under the discharge BT, whatever the RoR says. */
-export const PRE_DROP_BT_FLOOR_C = 0.5;
+/** The stirrer and cooler start this far under the discharge BT. Fixed; not a setting. */
+export const PRE_DROP_BT_LEAD_C = 0.5;
+/** Consecutive valid observations at or above the lead BT. One passing glitch does not start them. */
+export const PRE_DROP_CONFIRM_SAMPLES = 2;
 
 /**
- * Discharge fires on BT, so the lead is a forecast: seconds left = (discharge BT - BT) / RoR.
- * A flat, falling, or missing RoR has no forecast; the BT floor still starts the outputs
- * under the discharge threshold. The discharge row's `t` is not a clock here: the editor
- * copies it from the previous row (#1158).
+ * Discharge fires on BT, so the lead is a BT margin too. The discharge row's `t` is not
+ * a clock here: the editor copies it from the previous row (#1158).
  */
-export const preDropLeadDue = ({
-    dropBt,
-    bt,
-    rorPerMin,
-    leadSec,
-}: {
-    dropBt: number;
-    bt: number;
-    /** C/min. */
-    rorPerMin: number | null | undefined;
-    leadSec: number;
-}): boolean => {
-    if (!Number.isFinite(dropBt) || !Number.isFinite(bt) || !Number.isFinite(leadSec)) return false;
-    const remaining = dropBt - bt;
-    if (remaining <= PRE_DROP_BT_FLOOR_C) return true;
-    if (rorPerMin == null || !Number.isFinite(rorPerMin) || rorPerMin <= 0) return false;
-    return (remaining / rorPerMin) * 60 <= leadSec;
-};
+export const preDropLeadDue = (dropBt: number, bt: number): boolean =>
+    Number.isFinite(dropBt) && Number.isFinite(bt) && bt >= dropBt - PRE_DROP_BT_LEAD_C;
 
 export interface ReplayPlan<Event extends ReplayEvent = ReplayEvent> {
     events: Event[];

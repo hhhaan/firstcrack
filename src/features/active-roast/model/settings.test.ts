@@ -692,10 +692,9 @@ describe('FEATURE.fastPolling plan matrix', () => {
 });
 
 describe('normalize — discharge assist', () => {
-    it('defaults missing fields to on, 10s before discharge, and 10s after the acknowledged open', () => {
+    it('defaults missing fields to on and 10s after the acknowledged open', () => {
         expect(normalizeRoastSettings({})).toMatchObject({
             dischargeAssistEnabled: true,
-            dischargeAssistLeadSec: 10,
             dischargeAssistCloseSec: 10,
         });
     });
@@ -703,19 +702,16 @@ describe('normalize — discharge assist', () => {
     it('keeps a stored off switch and clamps a stored 999 to 120', () => {
         expect(normalizeRoastSettings({ dischargeAssistEnabled: false })).toMatchObject({
             dischargeAssistEnabled: false,
-            dischargeAssistLeadSec: 10,
             dischargeAssistCloseSec: 10,
         });
-        expect(
-            normalizeRoastSettings({
-                dischargeAssistLeadSec: 999,
-                dischargeAssistCloseSec: 999,
-            }),
-        ).toMatchObject({
+        expect(normalizeRoastSettings({ dischargeAssistCloseSec: 999 })).toMatchObject({
             dischargeAssistEnabled: true,
-            dischargeAssistLeadSec: 120,
             dischargeAssistCloseSec: 120,
         });
+    });
+
+    it('drops the stored lead seconds; the lead is a fixed BT margin', () => {
+        expect(normalizeRoastSettings({ dischargeAssistLeadSec: 30 })).not.toHaveProperty('dischargeAssistLeadSec');
     });
 });
 

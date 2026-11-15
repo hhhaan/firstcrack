@@ -7,7 +7,7 @@ import {
     extractReplayEvents,
     hasHeatSetRecord,
     judgeReplay,
-    PRE_DROP_BT_FLOOR_C,
+    PRE_DROP_BT_LEAD_C,
     preDropLeadDue,
     type ReplayPoint,
     resolveReferenceTpTime,
@@ -364,35 +364,16 @@ describe('extractReplayEvents BT identity', () => {
 });
 
 describe('preDropLeadDue', () => {
-    const due = (bt: number, rorPerMin: number | null | undefined, leadSec = 10) =>
-        preDropLeadDue({ dropBt: 205, bt, rorPerMin, leadSec });
-
-    it('forecasts the lead from the RoR', () => {
-        // 6C/min is 0.1C/s: 10s out is 1C under the discharge BT.
-        expect(due(203.9, 6)).toBe(false);
-        expect(due(204, 6)).toBe(true);
-        // A faster rise starts further under the threshold; a slower one closer.
-        expect(due(203, 12)).toBe(true);
-        expect(due(204, 3)).toBe(false);
-    });
-
-    it.each([0, -4, null, undefined, Number.NaN, Number.POSITIVE_INFINITY])(
-        'falls back to the BT floor when the RoR is %s',
-        (ror) => {
-            expect(due(205 - PRE_DROP_BT_FLOOR_C - 0.1, ror)).toBe(false);
-            expect(due(205 - PRE_DROP_BT_FLOOR_C, ror)).toBe(true);
-        },
-    );
-
-    it('keeps the floor with a zero lead and stays due past the threshold', () => {
-        expect(due(204.4, 6, 0)).toBe(false);
-        expect(due(204.5, 6, 0)).toBe(true);
-        expect(due(206, 6)).toBe(true);
+    it('is due from the fixed margin under the discharge BT and stays due above it', () => {
+        expect(preDropLeadDue(205, 205 - PRE_DROP_BT_LEAD_C - 0.1)).toBe(false);
+        expect(preDropLeadDue(205, 205 - PRE_DROP_BT_LEAD_C)).toBe(true);
+        expect(preDropLeadDue(205, 205)).toBe(true);
+        // A fast rise that skips the whole margin in one sample is still due.
+        expect(preDropLeadDue(205, 208)).toBe(true);
     });
 
     it('is never due on a non-finite reading', () => {
-        expect(due(Number.NaN, 6)).toBe(false);
-        expect(preDropLeadDue({ dropBt: Number.NaN, bt: 204.9, rorPerMin: 6, leadSec: 10 })).toBe(false);
-        expect(due(204.9, 6, Number.NaN)).toBe(false);
+        expect(preDropLeadDue(205, Number.NaN)).toBe(false);
+        expect(preDropLeadDue(Number.NaN, 204.9)).toBe(false);
     });
 });

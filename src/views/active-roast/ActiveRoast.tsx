@@ -927,13 +927,11 @@ export const ActiveRoast = ({
         referenceTpTime,
         replayHeaterEvents: heatEvents,
         liveBt: replayBt,
-        liveRor: liveData?.ror ?? null,
         elapsed,
         roasting: phase === 'roasting',
         replayOnCharge: roastSettings.replayOnCharge,
         dischargeAssist: {
             enabled: roastSettings.dischargeAssistEnabled,
-            leadSec: roastSettings.dischargeAssistLeadSec,
             closeSec: roastSettings.dischargeAssistCloseSec,
         },
         confirmedTurningPoint: confirmedTP,

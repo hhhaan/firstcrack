@@ -142,21 +142,6 @@ export const AutomationSettingsSections = () => {
                     />
                     <SettingsOptionRow justify="between">
                         <div>
-                            <div className={settingsOptionLabelCls}>{tk('dischargeAssistLead')}</div>
-                            <div className={settingsOptionDescCls}>{tk('dischargeAssistLeadDescription')}</div>
-                        </div>
-                        <NumberInput
-                            value={roastSettings.dischargeAssistLeadSec}
-                            onChange={(v) => updateRoastSettings({ dischargeAssistLeadSec: v })}
-                            min={0}
-                            max={DISCHARGE_ASSIST_SEC_MAX}
-                            integer
-                            suffix={tk('dischargeAssistSecUnit')}
-                            disabled={!roastSettings.dischargeAssistEnabled}
-                        />
-                    </SettingsOptionRow>
-                    <SettingsOptionRow justify="between">
-                        <div>
                             <div className={settingsOptionLabelCls}>{tk('dischargeAssistClose')}</div>
                             <div className={settingsOptionDescCls}>{tk('dischargeAssistCloseDescription')}</div>
                         </div>

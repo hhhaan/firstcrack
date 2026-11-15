@@ -37,8 +37,6 @@ export interface MachineControlCompositionInput {
     replayHeaterEvents?: unknown;
     /** Raw sensor BT. `observationQuality` must validate this stream, not the display EMA. */
     liveBt: number | null;
-    /** Sidecar BT RoR, C/min. Stirrer and cooler lead forecast only. */
-    liveRor?: number | null;
     elapsed: number;
     roasting: boolean;
     /** Settings: start Replay when Charge begins. Off leaves the panel checkbox as the only start. */
@@ -84,7 +82,6 @@ export const useMachineControlComposition = ({
     referenceTpTime,
     replayHeaterEvents,
     liveBt,
-    liveRor,
     elapsed,
     roasting,
     replayOnCharge,
@@ -206,7 +203,6 @@ export const useMachineControlComposition = ({
         referenceTpTime,
         profileHeaterEvents: replayHeaterEvents,
         liveBt,
-        liveRor,
         elapsed,
         roasting,
         armOnCharge: replayEntitled && replayOnCharge,
