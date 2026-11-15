@@ -47,7 +47,7 @@ const BASE: Omit<ReplayControlInputs, 'writeHeater' | 'cancelUnsentHeater'> = {
     dropBehavior: 'hold',
     reconnecting: false,
     observationQuality: 'valid',
-    dischargeAssist: { enabled: true, closeSec: 10 },
+    dischargeAssist: { enabled: true, closeEnabled: true, closeSec: 10 },
 };
 
 /** repo 표준 패턴 — 실제 훅을 렌더해 반환값을 노출한다 */
@@ -616,7 +616,7 @@ describe('BT discharge replay', () => {
         // these samples run from elapsed 400, with the BT still under the lead margin.
         const lead = (sessionId: string, over: Partial<ReplayControlInputs> = {}) => ({
             ...inputs(sessionId),
-            dischargeAssist: { enabled: true, closeSec: 10 },
+            dischargeAssist: { enabled: true, closeEnabled: true, closeSec: 10 },
             writePreDropOutputs: vi.fn(async () => undefined),
             elapsed: 400,
             liveBt: 200,
@@ -712,7 +712,7 @@ describe('BT discharge replay', () => {
         it.each([
             { dischargeOpenSupported: false },
             { lastValidDeviceTimestamp: undefined },
-            { dischargeAssist: { enabled: false, closeSec: 10 } },
+            { dischargeAssist: { enabled: false, closeEnabled: true, closeSec: 10 } },
         ])('never starts with %j', async (off) => {
             const options = lead(`pre-drop-off-${JSON.stringify(off)}`, off);
             const h = await renderReplay(options);
@@ -733,7 +733,7 @@ describe('BT discharge replay', () => {
             vi.useRealTimers();
         });
 
-        const assist = { enabled: true, closeSec: 10 };
+        const assist = { enabled: true, closeEnabled: true, closeSec: 10 };
 
         it('closes once, 10s after an acknowledged discharge', async () => {
             const writeDischargeClose = vi.fn(async () => undefined);
@@ -786,7 +786,7 @@ describe('BT discharge replay', () => {
             const writeDischargeClose = vi.fn(async () => undefined);
             const off = {
                 ...inputs('assist-close-off'),
-                dischargeAssist: { ...assist, enabled: false },
+                dischargeAssist: { ...assist, closeEnabled: false },
                 writeDischargeClose,
             };
             const offHook = await renderReplay(off);
@@ -832,7 +832,7 @@ describe('BT discharge replay', () => {
             await act(async () => {
                 await Promise.resolve();
             });
-            await offHook.rerender({ ...off, dischargeAssist: { ...assist, enabled: false } });
+            await offHook.rerender({ ...off, dischargeAssist: { ...assist, closeEnabled: false } });
             await act(async () => {
                 await vi.advanceTimersByTimeAsync(10_000);
             });

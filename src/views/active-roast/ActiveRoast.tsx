@@ -930,6 +930,7 @@ export const ActiveRoast = ({
         replayOnCharge: roastSettings.replayOnCharge,
         dischargeAssist: {
             enabled: roastSettings.dischargeAssistEnabled,
+            closeEnabled: roastSettings.dischargeCloseEnabled,
             closeSec: roastSettings.dischargeAssistCloseSec,
         },
         confirmedTurningPoint: confirmedTP,

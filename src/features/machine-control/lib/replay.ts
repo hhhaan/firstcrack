@@ -51,9 +51,10 @@ export const isHeaterReplayEvent = (event: ReplayEvent): event is HeaterReplayEv
 export const supportsDischargeOpen = (roaster: string | null | undefined): boolean =>
     roaster === 'giesen_w45a_w60a' || roaster === 'virtual';
 
-/** One assist. Off skips both the lead outputs and the later close. */
+/** Lead (stirrer + cooler) and door close switch separately. */
 export type DischargeAssist = {
     enabled: boolean;
+    closeEnabled: boolean;
     closeSec: number;
 };
 

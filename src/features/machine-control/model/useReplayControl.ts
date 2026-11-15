@@ -114,7 +114,7 @@ export interface ReplayControlInputs {
     writePreDropOutputs?: (signal: AbortSignal) => Promise<void>;
     /** One discharge-close after an acknowledged open. No connection epoch. No retry. */
     writeDischargeClose?: (signal: AbortSignal) => Promise<void>;
-    /** Lead and close share this switch. Off runs neither. */
+    /** `enabled` gates the lead, `closeEnabled` the close. */
     dischargeAssist: DischargeAssist;
     /**
      * 미전송 Replay heater만 선택 취소. fan/drum·수동 commit·DROP zero(safety)는 남긴다.
@@ -375,7 +375,7 @@ export const useReplayControl = ({
         (forSession: string) => {
             const assist = dischargeAssistRef.current;
             const writeClose = writeDischargeCloseRef.current;
-            if (!assist.enabled || writeClose == null || sessionIdRef.current !== forSession) return;
+            if (!assist.closeEnabled || writeClose == null || sessionIdRef.current !== forSession) return;
             clearDischargeClose();
             closeSessionRef.current = forSession;
             const controller = new AbortController();
@@ -384,7 +384,7 @@ export const useReplayControl = ({
                 closeTimerRef.current = null;
                 if (
                     controller.signal.aborted ||
-                    !dischargeAssistRef.current.enabled ||
+                    !dischargeAssistRef.current.closeEnabled ||
                     (sessionIdRef.current != null && sessionIdRef.current !== forSession)
                 ) {
                     return;
@@ -395,8 +395,8 @@ export const useReplayControl = ({
         [clearDischargeClose],
     );
     useEffect(() => {
-        if (!dischargeAssist.enabled) clearDischargeClose();
-    }, [dischargeAssist.enabled, clearDischargeClose]);
+        if (!dischargeAssist.closeEnabled) clearDischargeClose();
+    }, [dischargeAssist.closeEnabled, clearDischargeClose]);
     // An accepted discharge ends the roast, which clears sessionId. Only another batch cancels the pending close.
     useEffect(() => {
         if (sessionId != null && sessionId !== closeSessionRef.current) clearDischargeClose();

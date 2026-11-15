@@ -167,6 +167,7 @@ const DEFAULT_SETTINGS: RoastSettings = {
     autoDropMode: 'standard',
     replayOnCharge: false,
     dischargeAssistEnabled: true,
+    dischargeCloseEnabled: true,
     dischargeAssistCloseSec: 10,
     autoDropStartMin: AUTO_DROP_START_MIN_DEFAULT,
     preChargeDisplaySec: 60,
@@ -460,6 +461,11 @@ export const normalizeRoastSettings = (
         autoDropMode: merged.autoDropMode === 'sensitive' ? 'sensitive' : 'standard',
         replayOnCharge: asBool(merged.replayOnCharge, DEFAULT_SETTINGS.replayOnCharge),
         dischargeAssistEnabled: asBool(merged.dischargeAssistEnabled, DEFAULT_SETTINGS.dischargeAssistEnabled),
+        // Before the split one switch ran both; an old "off" keeps the close off too.
+        dischargeCloseEnabled: asBool(
+            rest.dischargeCloseEnabled,
+            asBool(rest.dischargeAssistEnabled, DEFAULT_SETTINGS.dischargeCloseEnabled),
+        ),
         dischargeAssistCloseSec: coerceDischargeAssistSec(
             merged.dischargeAssistCloseSec,
             DEFAULT_SETTINGS.dischargeAssistCloseSec,

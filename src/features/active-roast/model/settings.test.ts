@@ -702,6 +702,7 @@ describe('normalize — discharge assist', () => {
     it('keeps a stored off switch and clamps a stored 999 to 120', () => {
         expect(normalizeRoastSettings({ dischargeAssistEnabled: false })).toMatchObject({
             dischargeAssistEnabled: false,
+            dischargeCloseEnabled: false,
             dischargeAssistCloseSec: 10,
         });
         expect(normalizeRoastSettings({ dischargeAssistCloseSec: 999 })).toMatchObject({

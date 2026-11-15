@@ -132,7 +132,7 @@ export const AutomationSettingsSections = () => {
 
             <SettingsSection group="automation">
                 <SettingsSection.Header title={tk('dischargeAssist')} description={tk('dischargeAssistDescription')} />
-                <SettingsSection.Body className="grid gap-3">
+                <SettingsSection.Body>
                     <SettingsCheckRow
                         checked={roastSettings.dischargeAssistEnabled}
                         label={tk('dischargeAssistEnabled')}
@@ -140,10 +140,23 @@ export const AutomationSettingsSections = () => {
                             updateRoastSettings({ dischargeAssistEnabled: !roastSettings.dischargeAssistEnabled })
                         }
                     />
+                </SettingsSection.Body>
+            </SettingsSection>
+
+            <SettingsSection group="automation">
+                <SettingsSection.Header title={tk('dischargeClose')} description={tk('dischargeCloseDescription')} />
+                <SettingsSection.Body className="grid gap-3">
+                    <SettingsCheckRow
+                        checked={roastSettings.dischargeCloseEnabled}
+                        label={tk('dischargeCloseEnabled')}
+                        onChange={() =>
+                            updateRoastSettings({ dischargeCloseEnabled: !roastSettings.dischargeCloseEnabled })
+                        }
+                    />
                     <SettingsOptionRow justify="between">
                         <div>
-                            <div className={settingsOptionLabelCls}>{tk('dischargeAssistClose')}</div>
-                            <div className={settingsOptionDescCls}>{tk('dischargeAssistCloseDescription')}</div>
+                            <div className={settingsOptionLabelCls}>{tk('dischargeCloseDelay')}</div>
+                            <div className={settingsOptionDescCls}>{tk('dischargeCloseDelayDescription')}</div>
                         </div>
                         <NumberInput
                             value={roastSettings.dischargeAssistCloseSec}
@@ -152,7 +165,7 @@ export const AutomationSettingsSections = () => {
                             max={DISCHARGE_ASSIST_SEC_MAX}
                             integer
                             suffix={tk('dischargeAssistSecUnit')}
-                            disabled={!roastSettings.dischargeAssistEnabled}
+                            disabled={!roastSettings.dischargeCloseEnabled}
                         />
                     </SettingsOptionRow>
                 </SettingsSection.Body>
@@ -252,17 +265,19 @@ export const AutomationSettingsSections = () => {
                 </SettingsSection.Body>
             </SettingsSection>
 
-            <SettingsSection group="automation">
-                <SettingsSection.Header title={tk('fcMarking')} description={tk('fcMarkingDescription')} />
-                <SettingsSection.Body className="grid gap-1.5">
-                    <SettingsCheckRow
-                        checked={roastSettings.fcDualMarkEnabled}
-                        label={tk('fcDualMark')}
-                        description={tk('fcDualMarkDescription')}
-                        onChange={() => updateRoastSettings({ fcDualMarkEnabled: !roastSettings.fcDualMarkEnabled })}
-                    />
-                </SettingsSection.Body>
-            </SettingsSection>
+            {/* FC 이중 마킹 숨김. 다시 쓸 때 주석 해제.
+<SettingsSection group="automation">
+    <SettingsSection.Header title={tk('fcMarking')} description={tk('fcMarkingDescription')} />
+    <SettingsSection.Body className="grid gap-1.5">
+        <SettingsCheckRow
+            checked={roastSettings.fcDualMarkEnabled}
+            label={tk('fcDualMark')}
+            description={tk('fcDualMarkDescription')}
+            onChange={() => updateRoastSettings({ fcDualMarkEnabled: !roastSettings.fcDualMarkEnabled })}
+        />
+    </SettingsSection.Body>
+</SettingsSection>
+*/}
         </>
     );
 };

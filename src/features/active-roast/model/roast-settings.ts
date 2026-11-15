@@ -125,11 +125,12 @@ export type RoastSettings = {
     /** When on, Charge starts Replay and Drop stops it. The next Charge starts it again. */
     replayOnCharge: boolean;
     /**
-     * W60A and virtual discharge assist.
-     * Off skips both the lead outputs and the later close. The close seconds stay stored.
+     * W60A and virtual discharge assist: stirrer and cooler just under the discharge BT.
      * The lead is a fixed BT margin, not a setting.
      */
     dischargeAssistEnabled: boolean;
+    /** Close the discharge door after an acknowledged open. Off keeps the close seconds stored. */
+    dischargeCloseEnabled: boolean;
     /** Seconds after an acknowledged discharge open. Integer 0–120. */
     dischargeAssistCloseSec: number;
     /**
