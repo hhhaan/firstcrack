@@ -164,9 +164,9 @@ Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 
 | Token | Light | Dark |
 |---|---|---|
-| `--color-chart-grid` | `rgba(0, 0, 0, 0.08)` | `rgba(255, 255, 255, 0.1)` |
-| `--color-chart-grid-stroke` | `rgba(0, 0, 0, 0.1)` | `rgba(255, 255, 255, 0.12)` |
-| `--color-chart-axis-label` | `#666` | `#888` |
+| `--color-chart-grid` | `#f0f0f0` | `rgba(255, 255, 255, 0.1)` |
+| `--color-chart-grid-stroke` | `#d0d0d0` | `rgba(255, 255, 255, 0.12)` |
+| `--color-chart-axis-label` | `#202020` | `#888` |
 | `--color-chart-current-line` | `rgba(0, 0, 0, 0.45)` | `rgba(255, 255, 255, 0.45)` |
 | `--color-chart-phaseline` | `rgba(0, 0, 0, 0.07)` | `rgba(255, 255, 255, 0.08)` |
 | `--color-chart-phasebar-name` | `#444` | `oklch(0.9 0 0)` |
@@ -178,7 +178,7 @@ Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 | `--color-chart-tooltip-border` | `rgba(0, 0, 0, 0.08)` | `rgba(255, 255, 255, 0.1)` |
 | `--color-chart-axis-pointer` | `#64748b` | `#64748b` |
 | `--color-chart-tooltip-time` | `#9ca3af` | `#9ca3af` |
-| `--color-chart-marker-label` | `#0b0b0b` | `#ffffff` |
+| `--color-chart-marker-label` | `#202020` | `#ffffff` |
 | `--color-scrollbar-thumb` | `rgba(0, 0, 0, 0.1)` | `rgba(255, 255, 255, 0.12)` |
 | `--color-scrollbar-thumb-hover` | `rgba(0, 0, 0, 0.16)` | `rgba(255, 255, 255, 0.2)` |
 
