@@ -121,7 +121,6 @@
     --color-chart-axis-label: #666;
     --color-chart-current-line: rgba(0, 0, 0, 0.45);
     --color-chart-phaseline: rgba(0, 0, 0, 0.07);
-    --color-chart-phasebar-stroke: rgba(0, 0, 0, 0.08);
     --color-chart-phasebar-name: #444;
     --color-chart-phasebar-duration: #555;
     --color-chart-phasebar-drying: oklch(0.88 0.19 95);
@@ -227,7 +226,6 @@ html.dark {
     --color-chart-axis-label: #888;
     --color-chart-current-line: rgba(255, 255, 255, 0.45);
     --color-chart-phaseline: rgba(255, 255, 255, 0.08);
-    --color-chart-phasebar-stroke: rgba(255, 255, 255, 0.12);
     --color-chart-phasebar-name: oklch(0.9 0 0);
     --color-chart-phasebar-duration: oklch(0.9 0 0);
     --color-chart-phasebar-drying: oklch(0.95 0.2 100);

@@ -497,11 +497,15 @@ const phaseBarFill = (name: string, colors: ResolvedChartColors) => {
     return colors.phaseBarDrying;
 };
 
+const PHASE_BAR_LABEL_GAP = 6;
+
 const phaseBarLabel = (width: number, name: string, timeLabel: string, fontSize: number) => {
-    const advance = MARKER_LABEL_CHAR_WIDTH_PX * (fontSize / PHASE_BAR_LABEL_SIZE);
-    const both = `${name}  ${timeLabel}`;
-    if (both.length * advance <= width) return both;
-    if (timeLabel.length * advance <= width) return timeLabel;
+    const scale = fontSize / PHASE_BAR_LABEL_SIZE;
+    const advance = MARKER_LABEL_CHAR_WIDTH_PX * scale;
+    if ((name.length + timeLabel.length) * advance + PHASE_BAR_LABEL_GAP * scale <= width) {
+        return `{name|${name}}{time|${timeLabel}}`;
+    }
+    if (timeLabel.length * advance <= width) return `{time|${timeLabel}}`;
     return null;
 };
 
@@ -543,7 +547,8 @@ export const buildPhaseSeries = (params: PhaseSeriesParams) => {
                 if (!box) return;
                 return {
                     type: 'rect',
-                    shape: { x: box.left, y: box.top, width: box.width, height: barHeight },
+                    // 1px gap marks the phase boundary beyond the color change.
+                    shape: { x: box.left, y: box.top, width: Math.max(box.width - 1, 0), height: barHeight, r: 1 },
                     style: { fill: phaseBarFill(box.name, colors) },
                     silent: true,
                 };
@@ -568,11 +573,20 @@ export const buildPhaseSeries = (params: PhaseSeriesParams) => {
                     style: {
                         text,
                         x: box.left + box.width / 2,
-                        y: box.top - 2,
+                        y: box.top - 4,
                         fontSize: labelSize,
                         fontFamily: PHASE_BAR_FONT_FAMILY,
-                        fontWeight: PHASE_BAR_FONT_WEIGHT,
-                        fill: colors.phaseBarName,
+                        // Background-colored halo so curves crossing the label break behind it.
+                        stroke: colors.phaseBarHalo,
+                        lineWidth: 3,
+                        rich: {
+                            name: {
+                                fontWeight: PHASE_BAR_FONT_WEIGHT,
+                                fill: colors.phaseBarName,
+                                padding: [0, scaleChartPx(PHASE_BAR_LABEL_GAP, fontScale), 0, 0],
+                            },
+                            time: { fontWeight: 400, fill: colors.phaseBarDuration },
+                        },
                         textAlign: 'center',
                         textVerticalAlign: 'bottom',
                     },

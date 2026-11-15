@@ -18,18 +18,25 @@ describe('buildPhaseSeries', () => {
         const coordSys = { coordSys: { x: 32, y: 10, width: 400, height: 200 } };
         const drawn = line.renderItem(coordSys, api) as {
             type: string;
-            shape: { y: number; height: number };
+            shape: { y: number; width: number; height: number; r: number };
             style: { fill: string };
         };
-        const caption = label.renderItem(coordSys, api) as { style: { text: string; y: number } };
+        const caption = label.renderItem(coordSys, api) as {
+            style: { text: string; y: number; stroke: string; rich: { time: { fill: string } } };
+        };
 
         expect(line.z).toBe(0);
         expect(drawn).toMatchObject({
             type: 'rect',
-            shape: { y: 204, height: 6 },
+            shape: { y: 204, width: 179, height: 6, r: 1 },
             style: { fill: '#31' },
         });
         expect(label.z).toBe(10);
-        expect(caption.style).toMatchObject({ text: 'Drying  3:00', y: 202 });
+        expect(caption.style).toMatchObject({
+            text: '{name|Drying}{time|3:00}',
+            y: 200,
+            stroke: '#12',
+            rich: { time: { fill: '#14' } },
+        });
     });
 });

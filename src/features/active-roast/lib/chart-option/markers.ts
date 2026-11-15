@@ -121,6 +121,8 @@ export const eventLabelText = (event: string, timeSec: number, temp: string, not
     } else {
         name = roastEventLabel(event);
     }
+    // Charge is always t=0, so the time carries no information.
+    if (event === 'Charge') return hasMarkerTemp(temp) ? `${name}|${temp}` : name;
     const time = formatMarkerTime(timeSec);
     if (event === 'Note' && name.includes('\n')) {
         return `${hasMarkerTemp(temp) ? `${time} | ${temp}` : time}\n${name}`;

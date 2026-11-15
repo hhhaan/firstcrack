@@ -865,7 +865,7 @@ describe('Charge marker (#451)', () => {
             expect.arrayContaining([
                 expect.objectContaining({
                     timeSec: 0,
-                    text: 'Charge|00:00|210.1°C',
+                    text: 'Charge|210.1°C',
                     showDot: false,
                 }),
             ]),
@@ -903,9 +903,7 @@ describe('Charge marker (#451)', () => {
                 eventMarkerStyle,
                 eventMarkers: [{ ...chargeMarker, tempC: 210.1 }],
             });
-            expect(curveLabels).toEqual([
-                expect.objectContaining({ timeSec: 0, text: 'Charge|00:00|210.1°C', y: 208.4 }),
-            ]);
+            expect(curveLabels).toEqual([expect.objectContaining({ timeSec: 0, text: 'Charge|210.1°C', y: 208.4 })]);
         },
     );
 

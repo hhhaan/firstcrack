@@ -128,7 +128,9 @@ export const getResolvedChartColors = (print = false) => {
         reference: gv('--color-chart-axis-label', '#666'),
 
         // Phase bar (canvas — CSS vars do not resolve on canvas)
+        phaseBarHalo: gv('--color-roast-bg', '#ffffff'),
         phaseBarName: gv('--color-chart-phasebar-name', '#444'),
+        phaseBarDuration: gv('--color-chart-phasebar-duration', '#555'),
         phaseBarDrying: gv('--color-chart-phasebar-drying', 'oklch(0.88 0.19 95)'),
         phaseBarMaillard: gv('--color-chart-phasebar-maillard', 'oklch(0.74 0.11 225)'),
         phaseBarDevelopment: gv('--color-chart-phasebar-development', 'oklch(0.74 0.12 155)'),
