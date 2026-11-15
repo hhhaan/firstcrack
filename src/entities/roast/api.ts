@@ -55,6 +55,10 @@ export type RoastSessionFilterMeta = Pick<RoastSession, 'roasted_at' | 'profile_
     roast_profiles: { name: string } | null;
 };
 
+/** Sample-picker row: what a roast is called, without the event logs `list` carries. */
+type RoastSessionOption = Pick<RoastSession, 'id' | 'roasted_at' | 'roast_level' | 'batch_name' | 'bean_label'> &
+    Pick<RoastSessionWithRelations, 'beans' | 'blends'> & { roast_profiles: { name: string } | null };
+
 /** PostgREST `max_rows` in supabase/config.toml. A single select silently drops the rest. */
 export const POSTGREST_MAX_ROWS = 1000;
 
@@ -86,6 +90,22 @@ export const roastSessionApi = {
             if (status) query = query.eq('status', status);
             return query;
         });
+    },
+
+    /** Every completed roast as a picker option, newest first. */
+    listOptions: async (userId: string): Promise<RoastSessionOption[]> => {
+        return fetchAllRows(async (from, to) =>
+            supabase
+                .from('roast_sessions')
+                .select(
+                    'id, roasted_at, roast_level, batch_name, bean_label, blends(name), beans(name, origin, region, variety, process, farm), roast_profiles!profile_id(name)',
+                )
+                .eq('user_id', userId)
+                .eq('status', 'completed')
+                .order('roasted_at', { ascending: false, nullsFirst: true })
+                .order('created_at', { ascending: false })
+                .range(from, to),
+        );
     },
 
     /** Lightweight rows for History filter dropdowns + total count (no events/embeds bloat). */

@@ -10,7 +10,6 @@ vi.mock('./recurrence-rule', () => ({
     recurrenceRuleApi: {},
     mergeRecurrenceRuleMaster: vi.fn(),
 }));
-vi.mock('./session-counts', () => ({ countSessionsByBatch: vi.fn() }));
 
 import { planBatchApi } from './plan-batch';
 

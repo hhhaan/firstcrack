@@ -16,6 +16,7 @@ export {
     sumGreenInventoryAssets,
 } from './lib/asset-value';
 export {
+    beanStockSummariesQuery,
     stockEventKeys,
     useBeanPurchaseCosts,
     useBeanStockEvents,

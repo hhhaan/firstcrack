@@ -3,7 +3,7 @@ import { roastSessionKeys } from '@entities/roast';
 import { logger } from '@shared/lib/logger';
 import { dashboardKeys, inventoryQueryRoots, roastedStockKeys } from '@shared/lib/query-keys';
 import type { PlanBatchHandoff, PlanBatchWithProgress, RoastSession } from '@shared/types/database.types';
-import { QueryCache, QueryClient } from '@tanstack/react-query';
+import { QueryCache, QueryClient, type QueryKey, QueryObserver } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPendingRoastSave, type PendingRoastParams, readPendingRoastSave } from '../model/pendingRoastSave';
 import { refreshCachesAfterRoastSave } from '../model/useSaveRoast';
@@ -272,14 +272,16 @@ describe('shared durable save coordinator', () => {
                     return 1;
                 })
                 .mockResolvedValueOnce(0);
-            await Promise.all([
-                qc.fetchQuery({ queryKey: roastSessionKeys.all('owner'), queryFn: failedRead }),
-                qc.fetchQuery({
-                    queryKey: roastSessionKeys.detail('owner', ID),
-                    queryFn: sameRootRead,
-                }),
-                qc.fetchQuery({ queryKey: dashboardKeys.all('owner'), queryFn: crossRootRead }),
-            ]);
+            // Refresh waits on observed reads only; unobserved caches are marked for their next mount.
+            const reads: Array<{ queryKey: QueryKey; queryFn: () => unknown }> = [
+                { queryKey: roastSessionKeys.all('owner'), queryFn: failedRead },
+                { queryKey: roastSessionKeys.detail('owner', ID), queryFn: sameRootRead },
+                { queryKey: dashboardKeys.all('owner'), queryFn: crossRootRead },
+            ];
+            for (const read of reads) new QueryObserver(qc, read).subscribe(() => undefined);
+            await vi.waitFor(() => {
+                for (const read of reads) expect(qc.getQueryState(read.queryKey)?.status).toBe('success');
+            });
             const invalidations = vi.spyOn(qc, 'invalidateQueries');
             const d = deps({ refreshCaches: vi.fn((session) => refreshCachesAfterRoastSave(qc, session)) });
             let settled = false;

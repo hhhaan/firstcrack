@@ -3,7 +3,15 @@ import { calcPlanBatchCount } from '@shared/lib/stock-calc';
 import { supabase } from '@shared/lib/supabase';
 import type { PlanBatch, PlanBatchWithProgress } from '@shared/types/database.types';
 import { recurrenceRuleApi } from './recurrence-rule';
-import { countSessionsByBatch } from './session-counts';
+
+/** Row as selected with `roast_sessions(count)` → batch with its linked-session count. */
+const withProgress = ({
+    roast_sessions,
+    ...batch
+}: PlanBatch & { roast_sessions: { count: number }[] }): PlanBatchWithProgress => ({
+    ...batch,
+    completed_sessions: roast_sessions[0]?.count ?? 0,
+});
 
 /**
  * List batches for a date range, merging recurrence rules with exception rows.
@@ -14,8 +22,9 @@ export async function listForDateRange(
     startDate: string,
     endDate: string,
 ): Promise<PlanBatchWithProgress[]> {
-    // Independent lookups — one-off batches need plan ids; session counts need batch ids.
-    const [rules, plansResult, exceptionsResult] = await Promise.all([
+    // One round trip: every lookup is independent. Session progress rides each batch row as an
+    // embedded count, and one-off batches reach their day through the plan join.
+    const [rules, plansResult, exceptionsResult, oneOffResult] = await Promise.all([
         recurrenceRuleApi.listActive(userId),
         supabase
             .from('roast_day_plans')
@@ -25,44 +34,32 @@ export async function listForDateRange(
             .lte('date', endDate),
         supabase
             .from('roast_plan_batches')
-            .select('*')
+            .select('*, roast_sessions(count)')
             .not('recurrence_rule_id', 'is', null)
             .gte('scheduled_date', startDate)
             .lte('scheduled_date', endDate),
+        supabase
+            .from('roast_plan_batches')
+            .select('*, roast_sessions(count), roast_day_plans!inner(date)')
+            .is('recurrence_rule_id', null)
+            .eq('roast_day_plans.user_id', userId)
+            .gte('roast_day_plans.date', startDate)
+            .lte('roast_day_plans.date', endDate),
     ]);
     const { data: plans, error: plansError } = plansResult;
     if (plansError) throw plansError;
-    const { data: exceptions, error: exceptionsError } = exceptionsResult;
-    if (exceptionsError) throw exceptionsError;
+    if (exceptionsResult.error) throw exceptionsResult.error;
+    if (oneOffResult.error) throw oneOffResult.error;
 
     const dateToPlanId = new Map((plans ?? []).map((p) => [p.date, p.id]));
-    const planIdToDate = new Map((plans ?? []).map((p) => [p.id, p.date]));
-    const planIds = (plans ?? []).map((p) => p.id);
+    const exceptions: PlanBatchWithProgress[] = (exceptionsResult.data ?? []).map(withProgress);
 
-    // One-off batches need plan ids from the day-plan lookup above.
-    let oneOffBatches: PlanBatch[] = [];
-    if (planIds.length > 0) {
-        const oneOffResult = await supabase
-            .from('roast_plan_batches')
-            .select('*')
-            .is('recurrence_rule_id', null)
-            .in('plan_id', planIds);
-        if (oneOffResult.error) throw oneOffResult.error;
-        oneOffBatches = oneOffResult.data ?? [];
-    }
-
-    // Sessions for progress — scoped to concrete batch ids only (no full-table scan).
-    const batchIds = [...(exceptions ?? []), ...oneOffBatches].map((b) => b.id);
-    const sessionCountMap = await countSessionsByBatch(batchIds);
-
-    // Build result from one-off batches.
     // One-off rows never store scheduled_date (recurrence-exception column) —
     // derive it from the owning plan's date so date-keyed consumers see them.
-    const result: PlanBatchWithProgress[] = oneOffBatches.map((row) => ({
-        ...row,
-        scheduled_date: row.scheduled_date ?? planIdToDate.get(row.plan_id) ?? null,
-        completed_sessions: sessionCountMap.get(row.id) ?? 0,
-    }));
+    const result: PlanBatchWithProgress[] = (oneOffResult.data ?? []).map(({ roast_day_plans, ...row }) => {
+        const batch = withProgress(row);
+        return { ...batch, scheduled_date: batch.scheduled_date ?? roast_day_plans.date };
+    });
 
     const rangeStart = new Date(`${startDate}T00:00:00`);
     const rangeEnd = new Date(`${endDate}T23:59:59`);
@@ -80,7 +77,7 @@ export async function listForDateRange(
         );
 
         // Filter exceptions for this rule
-        const ruleExceptions = (exceptions ?? [])
+        const ruleExceptions = exceptions
             .filter((ex) => ex.recurrence_rule_id === rule.id)
             .map((ex) => ({
                 original_date: ex.original_date ?? '',
@@ -105,15 +102,9 @@ export async function listForDateRange(
 
             if (instance.exceptionType === 'modified' && instance.exception) {
                 // Use exception data
-                const exBatch = exceptions?.find((e) => e.original_date === instance.originalDate);
-                if (exBatch) {
-                    result.push({
-                        ...exBatch,
-                        // Exception rows may not store rrule; use master rule
-                        rrule: exBatch.rrule ?? rule.rrule,
-                        completed_sessions: sessionCountMap.get(exBatch.id) ?? 0,
-                    });
-                }
+                const exBatch = exceptions.find((e) => e.original_date === instance.originalDate);
+                // Exception rows may not store rrule; use master rule
+                if (exBatch) result.push({ ...exBatch, rrule: exBatch.rrule ?? rule.rrule });
             } else if (instance.exceptionType === 'normal') {
                 const planId = dateToPlanId.get(instance.date) ?? '';
 

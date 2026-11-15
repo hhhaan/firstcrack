@@ -51,11 +51,24 @@ const patchRowsInCache = (value: unknown, patch: RoastSessionPatch): unknown => 
     return isRow(value) ? patch(value) : value;
 };
 
+/**
+ * `setQueryData` marks a query fresh. A cache still waiting for its refetch keeps the invalidated
+ * mark, and a key removed while the edit was open is not re-created without a queryFn.
+ */
+const writeCache = (qc: QueryClient, key: QueryKey, value: unknown) => {
+    const query = qc.getQueryCache().find({ queryKey: key, exact: true });
+    if (!query) return;
+    const invalidated = query.state.isInvalidated;
+    qc.setQueryData(key, value);
+    if (invalidated) query.invalidate();
+};
+
 const replay = (qc: QueryClient, group: Group) => {
     group.replaying = true;
     try {
         for (const [key, value] of group.baseline) {
-            qc.setQueryData(
+            writeCache(
+                qc,
                 key,
                 group.operations.reduce((current, operation) => operation.patch(current, key), value),
             );
@@ -167,7 +180,7 @@ export const finishOptimisticRoastSessionEdit = async (
                 ([baselineKey]) =>
                     qc.getQueryCache().find({ queryKey: baselineKey, exact: true })?.queryHash === queryHash,
             );
-            if (entry) qc.setQueryData(key, entry[1]);
+            if (entry) writeCache(qc, key, entry[1]);
         }
         group.unsubscribe();
         map?.delete(userId);
@@ -192,7 +205,9 @@ export const beginOptimisticRoastSessionEdit = (qc: QueryClient, userId: string,
 export const patchOptimisticRoastSessionBaseline = (qc: QueryClient, userId: string, patch: RoastSessionPatch) => {
     const group = groups.get(qc)?.get(userId);
     if (!group) {
-        qc.setQueriesData({ queryKey: root(userId) }, (value) => patchRowsInCache(value, patch));
+        for (const query of qc.getQueryCache().findAll({ queryKey: root(userId) })) {
+            writeCache(qc, query.queryKey, patchRowsInCache(query.state.data, patch));
+        }
         return;
     }
     group.baseline = group.baseline.map(([key, value]) => [key, patchRowsInCache(value, patch)]);

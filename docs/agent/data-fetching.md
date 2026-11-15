@@ -54,6 +54,12 @@ patches. All affected invalidations are retained until the edit group settles;
 new edits wait for final reconciliation. Server data determines final same-field
 write order; the journal does not serialize transport writes.
 
+`invalidateRoastSessionQueries` uses the default refetch type: observed reads refetch at once, and
+unobserved ones (other History pages, the dashboard while another view is open) only keep the
+invalidated mark and refetch on their next mount. A manual cache write normally clears that mark,
+so every journal write goes through `writeCache`, which restores it and never re-creates a removed
+key. Do not write session caches with a bare `setQueryData`.
+
 Bean-origin edits compose bean persistence with this journal through
 `features/update-roast-bean-origin`, keeping cross-entity orchestration out of views
 and entities. Tests use a real QueryClient with deferred write promises.

@@ -1,13 +1,18 @@
 import { dashboardKeys, roastedStockKeys, roastProfileQueryRoots } from '@shared/lib/query-keys';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import {
     beginOptimisticRoastSessionDelete,
     beginOptimisticSessionBeanOrigin,
     revertOptimisticRoastSessionEdit,
 } from './historyOptimistic';
-import { invalidateAfterRoastRecordEdit, invalidateRoastSessionQueries, roastSessionKeys } from './queries';
+import {
+    invalidateAfterRoastRecordEdit,
+    invalidateRoastSessionQueries,
+    patchRoastSessionTsvPaths,
+    roastSessionKeys,
+} from './queries';
 
 const uid = 'user-1';
 
@@ -45,16 +50,35 @@ describe('roast session mutation invalidation', () => {
             })
             .mockResolvedValueOnce([]);
         const queryKey = roastSessionKeys.all(uid);
-        await qc.fetchQuery({ queryKey, queryFn });
+        const unsubscribe = new QueryObserver(qc, { queryKey, queryFn }).subscribe(() => undefined);
+        await vi.waitFor(() => expect(qc.getQueryState(queryKey)?.status).toBe('success'));
 
         await expect(invalidateRoastSessionQueries(qc, uid)).resolves.toBeUndefined();
 
         expect(queryFn).toHaveBeenCalledTimes(2);
         expect(qc.getQueryState(queryKey)?.error?.message).toBe('refetch failed');
+        unsubscribe();
         qc.clear();
     });
 
-    it('invalidateRoastSessionQueries hits all(userId) + dashboard with refetchType all', async () => {
+    it('marks an unobserved page without refetching it, and a later cache patch keeps the mark', async () => {
+        const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+        const pageKey = roastSessionKeys.paginated(uid, 'completed', 2, 10);
+        const queryFn = vi.fn(async () => ({ data: [sessionRow('s1')], total: 1 }));
+        await qc.fetchQuery({ queryKey: pageKey, queryFn });
+
+        await invalidateRoastSessionQueries(qc, uid);
+        patchRoastSessionTsvPaths(qc, uid, 's1', 'profiles/k.tsv', null);
+
+        expect(queryFn).toHaveBeenCalledTimes(1);
+        expect(qc.getQueryData<{ data: RoastSessionWithRelations[] }>(pageKey)?.data[0].tsv_path).toBe(
+            'profiles/k.tsv',
+        );
+        expect(qc.getQueryState(pageKey)?.isInvalidated).toBe(true);
+        qc.clear();
+    });
+
+    it('invalidateRoastSessionQueries hits all(userId) + dashboard with the default refetch type', async () => {
         const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         const spy = vi.spyOn(qc, 'invalidateQueries').mockResolvedValue(undefined);
 
@@ -69,7 +93,7 @@ describe('roast session mutation invalidation', () => {
         expect(keys).toContainEqual(roastProfileQueryRoots.consistency);
         expect(keys).not.toContainEqual(['roast_sessions']);
         expect(spy).toHaveBeenCalledTimes(5);
-        expect(refetchTypes.every((t) => t === 'all')).toBe(true);
+        expect(refetchTypes.every((t) => t === undefined)).toBe(true);
     });
 
     it('nested caches under all(userId) invalidate from the shared helper (History remount + quota + dashboard)', async () => {

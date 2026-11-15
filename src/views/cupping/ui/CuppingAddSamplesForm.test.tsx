@@ -12,7 +12,7 @@ vi.mock('@entities/cupping', () => ({
     useUpdateCuppingSample: () => ({ mutateAsync: mocks.update, isPending: false }),
 }));
 vi.mock('@entities/roast', () => ({
-    useRoastSessions: () => ({
+    useRoastSessionOptions: () => ({
         data: ['A', 'B'].map((name) => ({
             id: name,
             batch_name: `Batch ${name}`,

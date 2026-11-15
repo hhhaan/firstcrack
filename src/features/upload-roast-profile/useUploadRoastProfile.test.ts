@@ -13,13 +13,15 @@ describe('useUploadRoastProfile cache patch', () => {
 
     it('patches via roastSessionKeys.all(userId), not raw [roast_sessions]', () => {
         const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-        const spy = vi.spyOn(qc, 'setQueriesData');
+        const row = { id: 's1', status: 'completed', tsv_path: null, bbp_tsv_path: null };
+        qc.setQueryData(roastSessionKeys.all('user-1'), [row]);
+        qc.setQueryData(roastSessionKeys.all('other'), [row]);
         const inv = vi.spyOn(qc, 'invalidateQueries');
 
         patchRoastSessionTsvPaths(qc, 'user-1', 's1', 'r2/key.tsv', null);
 
-        expect(spy.mock.calls.map((c) => c[0])).toContainEqual({ queryKey: roastSessionKeys.all('user-1') });
-        expect(spy.mock.calls.map((c) => c[0])).not.toContainEqual({ queryKey: ['roast_sessions'] });
+        expect(qc.getQueryData(roastSessionKeys.all('user-1'))).toEqual([{ ...row, tsv_path: 'r2/key.tsv' }]);
+        expect(qc.getQueryData(roastSessionKeys.all('other'))).toEqual([row]);
         expect(inv.mock.calls.map((c) => (c[0] as { queryKey?: readonly unknown[] })?.queryKey)).toContainEqual(
             roastSessionKeys.detail('user-1', 's1'),
         );

@@ -26,10 +26,15 @@ export const beanKeys = {
     all: (userId: string) => [...beanQueryRoots.all, userId] as const,
 };
 
+/** Same read as `useBeans`, for a caller that sets its own staleTime on the shared cache. */
+export const beansQuery = (userId: string) => ({
+    queryKey: beanKeys.all(userId),
+    queryFn: () => beanApi.list(userId),
+});
+
 export const useBeans = (userId: string, options?: { enabled?: boolean }) =>
     useQuery({
-        queryKey: beanKeys.all(userId),
-        queryFn: () => beanApi.list(userId),
+        ...beansQuery(userId),
         enabled: !!userId && (options?.enabled ?? true),
     });
 

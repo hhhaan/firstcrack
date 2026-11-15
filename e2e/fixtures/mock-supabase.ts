@@ -346,7 +346,15 @@ export async function installMockSupabase(page: Page, db: MockDb) {
 
         if (table === 'roast_plan_batches') {
             if (method === 'GET') {
-                return json(route, db.planBatches);
+                // One-off batches join their day plan. This mock holds no roast_day_plans rows, so none match.
+                if (params.select?.includes('roast_day_plans!inner')) return json(route, []);
+                return json(
+                    route,
+                    db.planBatches.map((batch) => ({
+                        ...batch,
+                        roast_sessions: [{ count: db.sessions.filter((s) => s.plan_batch_id === batch.id).length }],
+                    })),
+                );
             }
             if (method === 'PATCH') {
                 const id = params['id']?.replace('eq.', '');

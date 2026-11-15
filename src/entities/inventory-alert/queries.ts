@@ -7,12 +7,13 @@ export const inventoryAlertKeys = {
     list: (userId: string) => [...inventoryQueryRoots.inventoryAlerts, userId] as const,
 };
 
-export const useInventoryAlerts = (userId: string) =>
-    useQuery({
-        queryKey: inventoryAlertKeys.list(userId),
-        queryFn: () => inventoryAlertApi.listActive(userId),
-        enabled: !!userId,
-    });
+/** Same read as `useInventoryAlerts`, for a caller that sets its own staleTime on the shared cache. */
+export const inventoryAlertsQuery = (userId: string) => ({
+    queryKey: inventoryAlertKeys.list(userId),
+    queryFn: () => inventoryAlertApi.listActive(userId),
+});
+
+export const useInventoryAlerts = (userId: string) => useQuery({ ...inventoryAlertsQuery(userId), enabled: !!userId });
 
 export const useDismissInventoryAlert = (userId: string) => {
     const qc = useQueryClient();

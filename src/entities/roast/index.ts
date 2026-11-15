@@ -16,6 +16,7 @@ export {
     useDeleteRoastSession,
     useRoastSession,
     useRoastSessionFilterMeta,
+    useRoastSessionOptions,
     useRoastSessions,
     useRoastSessionsInfinite,
     useRoastSessionsPaginated,

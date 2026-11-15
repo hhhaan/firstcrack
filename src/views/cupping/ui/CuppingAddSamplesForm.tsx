@@ -4,7 +4,7 @@ import {
     useAddCuppingSamples,
     useUpdateCuppingSample,
 } from '@entities/cupping';
-import { useRoastSessions } from '@entities/roast';
+import { useRoastSessionOptions } from '@entities/roast';
 import { formatDateShort } from '@shared/lib/format';
 import { sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
 import { modalHeaderChrome, tabCls } from '@shared/ui/form-styles';
@@ -27,7 +27,7 @@ type CuppingAddSamplesFormProps = {
 
 export const CuppingAddSamplesForm = ({ userId, eventId, onClose, sample }: CuppingAddSamplesFormProps) => {
     const { t } = useTranslation();
-    const { data: roastSessions = [] } = useRoastSessions(userId, 'completed');
+    const { data: roastSessions = [] } = useRoastSessionOptions(userId);
     const addSamples = useAddCuppingSamples(userId, eventId);
     const updateSample = useUpdateCuppingSample(eventId);
     const isEdit = !!sample;

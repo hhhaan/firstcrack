@@ -46,6 +46,8 @@ describe('listForDateRange one-off batches', () => {
             recurrence_rule_id: null,
             order_index: 0,
             bean_name: 'Kenya',
+            roast_sessions: [{ count: 2 }],
+            roast_day_plans: { date: '2026-08-02' },
         };
         from
             // roast_day_plans
@@ -53,41 +55,25 @@ describe('listForDateRange one-off batches', () => {
             // exception rows
             .mockReturnValueOnce(thenable({ data: [], error: null }))
             // one-off batches
-            .mockReturnValueOnce(thenable({ data: [oneOff], error: null }))
-            // sessions
-            .mockReturnValueOnce(thenable({ data: [], error: null }));
+            .mockReturnValueOnce(thenable({ data: [oneOff], error: null }));
 
         const result = await listForDateRange('user-1', '2026-07-19', '2026-08-02');
 
         expect(result).toHaveLength(1);
         expect(result[0].scheduled_date).toBe('2026-08-02');
+        // The embedded count becomes progress; the embeds themselves do not leak into the row.
+        expect(result[0].completed_sessions).toBe(2);
+        expect(result[0]).not.toHaveProperty('roast_sessions');
+        expect(result[0]).not.toHaveProperty('roast_day_plans');
     });
 
-    it('starts rule, day-plan, and exception lookups without waiting on each other', async () => {
+    it('starts every lookup at once — no lookup waits on another', async () => {
         let resolveRules = () => {};
         vi.mocked(recurrenceRuleApi.listActive).mockReturnValueOnce(
             new Promise((resolve) => {
                 resolveRules = () => resolve([]);
             }),
         );
-
-        const tables: string[] = [];
-        from.mockImplementation((table: string) => {
-            tables.push(table);
-            if (table === 'roast_day_plans') {
-                return thenable({ data: [], error: null });
-            }
-            return thenable({ data: [], error: null });
-        });
-
-        const pending = listForDateRange('user-1', '2026-07-19', '2026-08-02');
-        expect(tables).toEqual(['roast_day_plans', 'roast_plan_batches']);
-        resolveRules();
-        await pending;
-        expect(tables).toEqual(['roast_day_plans', 'roast_plan_batches']);
-    });
-
-    it('waits for day-plan ids before one-off batches, then batch ids before session counts', async () => {
         const tables: string[] = [];
         let resolvePlans: (result: Result) => void = () => {};
         from.mockImplementation((table: string) => {
@@ -99,31 +85,15 @@ describe('listForDateRange one-off batches', () => {
                     }),
                 );
             }
-            if (table === 'roast_sessions') {
-                return thenable({ data: [], error: null });
-            }
-            return thenable({
-                data:
-                    table === 'roast_plan_batches' && tables.filter((t) => t === 'roast_plan_batches').length > 1
-                        ? [
-                              {
-                                  id: 'b1',
-                                  plan_id: 'plan-1',
-                                  scheduled_date: null,
-                                  recurrence_rule_id: null,
-                                  order_index: 0,
-                                  bean_name: 'Kenya',
-                              },
-                          ]
-                        : [],
-                error: null,
-            });
+            return thenable({ data: [], error: null });
         });
 
         const pending = listForDateRange('user-1', '2026-07-19', '2026-08-02');
-        expect(tables).toEqual(['roast_day_plans', 'roast_plan_batches']);
-        resolvePlans({ data: [{ id: 'plan-1', date: '2026-08-02' }], error: null });
+        // Day plans, recurrence exceptions, one-off batches — all sent before any of them resolves.
+        expect(tables).toEqual(['roast_day_plans', 'roast_plan_batches', 'roast_plan_batches']);
+        resolveRules();
+        resolvePlans({ data: [], error: null });
         await pending;
-        expect(tables).toEqual(['roast_day_plans', 'roast_plan_batches', 'roast_plan_batches', 'roast_sessions']);
+        expect(tables).toEqual(['roast_day_plans', 'roast_plan_batches', 'roast_plan_batches']);
     });
 });

@@ -37,6 +37,7 @@ export const roastSessionKeys = {
     completedCount: (userId: string) => [...roastSessionRoot(userId), 'completed_count'] as const,
     completedMonthCount: (userId: string) => [...roastSessionRoot(userId), 'completed_month_count'] as const,
     filterMeta: (userId: string) => [...roastSessionRoot(userId), 'filter_meta'] as const,
+    options: (userId: string) => [...roastSessionRoot(userId), 'options'] as const,
 };
 
 /**
@@ -45,7 +46,8 @@ export const roastSessionKeys = {
  * Nested keys under `all(userId)` mean one prefix invalidation covers lists, pages, counts, filterMeta, detail.
  * Bean history and consistency are profile-id suffixes of shared roots, so one prefix drops every profile
  * (a profile link change must not leave the previous profile stale).
- * `refetchType: 'all'` — these reads are often unmounted; default `active` left Infinity caches stale.
+ * Default refetch: observed reads refetch now. Unobserved ones keep the invalidated mark and refetch
+ * on their next mount — session cache writes preserve that mark (`historyOptimistic.ts`).
  */
 export const invalidateRoastSessionQueries = async (
     qc: QueryClient,
@@ -60,18 +62,16 @@ export const invalidateRoastSessionQueries = async (
         roastProfileQueryRoots.consistency,
     ];
     if (!options?.throwOnError) {
-        await Promise.all(roots.map((queryKey) => qc.invalidateQueries({ queryKey, refetchType: 'all' })));
+        await Promise.all(roots.map((queryKey) => qc.invalidateQueries({ queryKey })));
         return;
     }
-    // Root-level refetch rejects early; durable save must wait for every matching query.
+    // Root-level refetch rejects early; durable save must wait for every observed query.
     const results = await Promise.allSettled(
         roots.flatMap((queryKey) =>
             qc
                 .getQueryCache()
                 .findAll({ queryKey })
-                .map((query) =>
-                    qc.invalidateQueries({ queryKey: query.queryKey, exact: true, refetchType: 'all' }, options),
-                ),
+                .map((query) => qc.invalidateQueries({ queryKey: query.queryKey, exact: true }, options)),
         ),
     );
     const failed = results.find((result) => result.status === 'rejected');
@@ -118,6 +118,13 @@ export const useRoastSessionFilterMeta = (userId: string) =>
     useQuery({
         queryKey: roastSessionKeys.filterMeta(userId),
         queryFn: () => roastSessionApi.listFilterMeta(userId),
+        enabled: !!userId,
+    });
+
+export const useRoastSessionOptions = (userId: string) =>
+    useQuery({
+        queryKey: roastSessionKeys.options(userId),
+        queryFn: () => roastSessionApi.listOptions(userId),
         enabled: !!userId,
     });
 
@@ -293,7 +300,7 @@ export const useUpdateRoastRecord = (userId: string) => {
 export const invalidateAfterRoastRecordEdit = async (qc: QueryClient, userId: string) => {
     await Promise.all([
         invalidateRoastSessionQueries(qc, userId),
-        qc.invalidateQueries({ queryKey: roastProfileQueryRoots.profiles, refetchType: 'all' }),
+        qc.invalidateQueries({ queryKey: roastProfileQueryRoots.profiles }),
     ]);
 };
 

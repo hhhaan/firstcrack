@@ -41,13 +41,15 @@ export const useBeanStockSummary = (beanId: string) =>
         meta: { feature: 'inventory', rpc: 'get_bean_stock_summary' },
     });
 
+/** Same read as `useBeanStockSummaries`, for a caller that sets its own staleTime on the shared cache. */
+export const beanStockSummariesQuery = (userId: string) => ({
+    queryKey: stockEventKeys.summariesByUser(userId),
+    queryFn: () => beanStockEventApi.getStockSummariesByUser(userId),
+    meta: { feature: 'inventory', rpc: 'get_user_stock_summaries' },
+});
+
 export const useBeanStockSummaries = (userId: string) =>
-    useQuery({
-        queryKey: stockEventKeys.summariesByUser(userId),
-        queryFn: () => beanStockEventApi.getStockSummariesByUser(userId),
-        enabled: !!userId,
-        meta: { feature: 'inventory', rpc: 'get_user_stock_summaries' },
-    });
+    useQuery({ ...beanStockSummariesQuery(userId), enabled: !!userId });
 
 export const useBeanPurchaseCosts = (userId: string) =>
     useQuery({
