@@ -217,3 +217,12 @@ describe('useRoastingStore observation vs display', () => {
         expect(useRoastingStore.getState().displayObservation).toBeNull();
     });
 });
+
+describe('PID runtime', () => {
+    it('replaces the runtime when only what ends the run changes', () => {
+        const run = { state: 'running', sv: 200, duty: 40, pv: 198, p: 40, i: 0, d: 0, error: null } as const;
+        useRoastingStore.getState().setPid({ ...run, until: 'drop' });
+        useRoastingStore.getState().setPid({ ...run, until: 'charge' });
+        expect(useRoastingStore.getState().pid?.until).toBe('charge');
+    });
+});

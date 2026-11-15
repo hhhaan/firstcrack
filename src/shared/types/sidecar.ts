@@ -98,8 +98,12 @@ export interface PidCapability {
  */
 export type PidState = 'off' | 'running' | 'holding' | 'fault';
 
+/** 무엇이 이 PID 실행을 끝내는가. 켤 때 정해지고 사이드카가 소유한다. */
+export type PidUntil = 'drop' | 'charge';
+
 export interface PidRuntime {
     state: PidState;
+    until: PidUntil;
     sv: number | null;
     duty: number | null;
     pv: number | null;

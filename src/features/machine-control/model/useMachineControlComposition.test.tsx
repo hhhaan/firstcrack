@@ -216,6 +216,66 @@ describe('useMachineControlComposition', () => {
         await hook.unmount();
     });
 
+    it('hands the heater from a wait PID to Replay only after the sidecar reports it off', async () => {
+        const wait = {
+            ...base(),
+            roasting: false,
+            roastFinished: true,
+            replayOnCharge: true,
+            pidRuntime: runtime('running', 'charge'),
+        };
+        const hook = await renderComposition(wait);
+        await hook.rerender({ ...wait, roasting: true, roastFinished: false, chargeOriginMs: Date.now() - 5000 });
+        await act(async () => vi.advanceTimersByTimeAsync(0));
+        expect(pidOff).toHaveBeenCalledWith('charge', 5);
+        expect(hook.get().replay.active).toBe(false);
+        expect(hook.get().replay.stopReason).toBeNull();
+        expect(setControl.mock.calls.some(([cmd]) => cmd.heater !== undefined)).toBe(false);
+
+        await hook.rerender({ ...wait, roasting: true, roastFinished: false, pidRuntime: runtime('off', 'charge') });
+        expect(hook.get().replay.active).toBe(true);
+        await hook.unmount();
+    });
+
+    it('a wait PID engaged after a Replay Drop-zero cancels the unacknowledged zero retry', async () => {
+        const roastInput = { ...base(), pidDropBehavior: 'zero' as const };
+        const hook = await renderComposition(roastInput);
+        await act(async () => hook.get().replay.toggle());
+        const dropped = { ...roastInput, roasting: false, roastFinished: true };
+        await hook.rerender(dropped);
+        await act(async () => vi.advanceTimersByTimeAsync(0));
+        expect(setControl).toHaveBeenLastCalledWith({ heater: 0 });
+
+        const callsAtEngage = setControl.mock.calls.length;
+        for (let poll = 0; poll < 25; poll++) {
+            await hook.rerender({
+                ...dropped,
+                liveData: { heater: 40, fan: 0, drum: 0 },
+                pidRuntime: runtime('running', 'charge'),
+            });
+        }
+        expect(setControl.mock.calls.slice(callsAtEngage).some(([cmd]) => cmd.heater === 0)).toBe(false);
+        await hook.unmount();
+    });
+
+    it('Replay cannot start and Drop-zero the heater while a wait PID runs after Drop', async () => {
+        const wait = {
+            ...base(),
+            roasting: false,
+            roastFinished: true,
+            pidDropBehavior: 'zero' as const,
+            pidRuntime: runtime('running', 'charge'),
+        };
+        const hook = await renderComposition(wait);
+        await act(async () => hook.get().replay.toggle());
+        for (let poll = 0; poll < 25; poll++) {
+            await hook.rerender({ ...wait, liveData: { heater: 40, fan: 0, drum: 0 } });
+        }
+        expect(hook.get().replay.active).toBe(false);
+        expect(setControl.mock.calls.some(([cmd]) => cmd.heater === 0)).toBe(false);
+        await hook.unmount();
+    });
+
     it('manual heater edit after Replay OFF does not write a safe-off zero', async () => {
         const hook = await renderComposition(base());
         await act(async () => {

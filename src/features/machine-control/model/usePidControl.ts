@@ -1,4 +1,4 @@
-import type { PidCapability, PidRuntime } from '@entities/machine';
+import type { PidCapability, PidRuntime, PidState, PidUntil } from '@entities/machine';
 import { logger } from '@shared/lib/logger';
 import { sidecar } from '@shared/lib/sidecar';
 import { useToastStore } from '@shared/store/toast';
@@ -13,6 +13,32 @@ const FALLBACK_SV_C = 200;
  * 정작 사람이 개입해야 하는 순간에 버튼을 못 누른다.
  */
 const PID_OFF_RETRY_MS = 5000;
+
+type PidOffMode = 'hold' | 'zero' | 'charge';
+
+/**
+ * 지금 PID를 놓아야 하면 그 방식, 아니면 null.
+ * 로스트 PID(drop)는 배출·종료에서, 대기 PID(charge)는 다음 Charge에서 놓는다.
+ */
+export const pidRelease = ({
+    until,
+    state,
+    roasting,
+    roastFinished,
+    dropBehavior,
+}: {
+    until: PidUntil;
+    state: PidState;
+    roasting: boolean;
+    roastFinished: boolean;
+    dropBehavior: 'hold' | 'zero';
+}): PidOffMode | null => {
+    if (state === 'off') return null;
+    if (until === 'charge') return roasting ? 'charge' : null;
+    return roastFinished ? dropBehavior : null;
+};
+
+const secondsSince = (epochMs: number | null) => (epochMs == null ? 0 : Math.max(0, (Date.now() - epochMs) / 1000));
 
 const reportError = (err: unknown, fallback: string) => {
     // PID 요청 실패는 화력 안전과 직결 — production에서도 관측한다 (#269)
@@ -35,6 +61,9 @@ export const usePidControl = ({
     runtime,
     /** 배출/종료 등 "이 로스트는 끝났다" 신호 */
     roastFinished,
+    roasting,
+    /** Charge 원점(epoch ms) */
+    chargeOriginMs,
     /** DROP 시 화력 처리 — 설정에서 온다 */
     dropBehavior,
 }: {
@@ -42,6 +71,8 @@ export const usePidControl = ({
     capability: PidCapability | undefined;
     runtime: PidRuntime | null;
     roastFinished: boolean;
+    roasting: boolean;
+    chargeOriginMs: number | null;
     dropBehavior: 'hold' | 'zero';
 }) => {
     const [sv, setSv] = useState<number>(FALLBACK_SV_C);
@@ -49,6 +80,10 @@ export const usePidControl = ({
     /** 자동 해제 실패 횟수 — deps에 들어가 재시도 effect를 다시 발사시킨다 */
     const [offAttempt, setOffAttempt] = useState(0);
     const svAdoptedRef = useRef(false);
+    const chargeOriginRef = useRef(chargeOriginMs);
+    useEffect(() => {
+        chargeOriginRef.current = chargeOriginMs;
+    }, [chargeOriginMs]);
 
     const state = runtime?.state ?? 'off';
     // 사이드카가 보고하는 상태가 유일한 진실 — 로컬 토글 상태를 따로 들면
@@ -56,22 +91,27 @@ export const usePidControl = ({
     const engaged = state === 'running' || state === 'holding';
 
     const turnOn = useCallback(async () => {
+        if (roasting) return;
         setBusy(true);
         try {
-            await sidecar.pidOn(sv);
+            await sidecar.pidOn(sv, 'charge');
         } catch (err) {
             reportError(err, 'PID를 켜지 못했습니다.');
         } finally {
             setBusy(false);
         }
-    }, [sv]);
+    }, [sv, roasting]);
 
     /** 성공 여부를 돌려준다 — 자동 해제가 실패를 알아야 재시도할 수 있다.
      * notify=false는 재시도. 쓰기는 계속하되 토스트/Sentry는 첫 실패만. */
-    const turnOff = useCallback(async (mode: 'hold' | 'zero', notify = true) => {
+    const turnOff = useCallback(async (mode: PidOffMode, notify = true) => {
         setBusy(true);
         try {
-            await sidecar.pidOff(mode);
+            if (mode === 'charge') {
+                await sidecar.pidOff(mode, secondsSince(chargeOriginRef.current));
+            } else {
+                await sidecar.pidOff(mode);
+            }
             return true;
         } catch (err) {
             if (notify) reportError(err, 'PID를 끄지 못했습니다.');
@@ -113,7 +153,6 @@ export const usePidControl = ({
         if (!engaged) svAdoptedRef.current = false;
     }, [engaged]);
 
-    // 로스트 종료(배출 포함) → 설정된 방식으로 해제.
     // 연결이 없으면 보낼 경로도 없다 — 사이드카가 스스로 FAULT 처리한다.
     //
     // 실패하면 재시도한다. HTTP 한 번 실패하고 포기하면 아무도 보고 있지 않은
@@ -124,13 +163,13 @@ export const usePidControl = ({
     // 판정을 engaged가 아니라 state !== 'off'로 두는 이유: safe-off 쓰기 실패 시
     // 사이드카는 FAULT로 남는다(#269). engaged(running/holding) 기준이면 그 순간
     // 재시도가 죽어, 화력이 남았는데 아무도 다시 끄려 하지 않는다.
-    const needsOff = state !== 'off';
+    const release = pidRelease({ until: runtime?.until ?? 'drop', state, roasting, roastFinished, dropBehavior });
     useEffect(() => {
-        if (!roastFinished || !needsOff || !sidecarConnected) return;
+        if (release == null || !sidecarConnected) return;
         let cancelled = false;
         const timer = setTimeout(
             () => {
-                void turnOff(dropBehavior, offAttempt === 0).then((ok) => {
+                void turnOff(release, offAttempt === 0).then((ok) => {
                     if (!ok && !cancelled) setOffAttempt((n) => n + 1);
                 });
             },
@@ -140,12 +179,11 @@ export const usePidControl = ({
             cancelled = true;
             clearTimeout(timer);
         };
-    }, [roastFinished, needsOff, sidecarConnected, dropBehavior, turnOff, offAttempt]);
+    }, [release, sidecarConnected, turnOff, offAttempt]);
 
-    // 다음 로스트의 첫 해제가 지난 배치의 재시도 지연을 물려받지 않게 되돌린다
     useEffect(() => {
-        if (!roastFinished) setOffAttempt(0);
-    }, [roastFinished]);
+        if (release == null) setOffAttempt(0);
+    }, [release]);
 
     return {
         supported: Boolean(capability?.supported) && sidecarConnected,
@@ -154,6 +192,7 @@ export const usePidControl = ({
         sv,
         state,
         engaged,
+        startable: !roasting,
         busy,
         duty: runtime?.duty ?? null,
         pv: runtime?.pv ?? null,

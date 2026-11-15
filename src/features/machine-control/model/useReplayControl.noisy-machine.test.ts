@@ -63,7 +63,17 @@ const COARSE_POINTS: ReplayPoint[] = [
     { t: 600, bt: 205, heaterSet: 4 },
 ];
 
-const runningPid = { state: 'running', sv: null, duty: null, pv: null, p: 0, i: 0, d: 0, error: null } as PidRuntime;
+const runningPid = {
+    state: 'running',
+    until: 'drop',
+    sv: null,
+    duty: null,
+    pv: null,
+    p: 0,
+    i: 0,
+    d: 0,
+    error: null,
+} as PidRuntime;
 
 /** Production composition — the same hook ActiveRoast mounts above the panel. */
 const renderRig = async (
@@ -100,6 +110,7 @@ const renderRig = async (
             pidRuntime: inputs.pidEngaged ? runningPid : null,
             roastFinished: inputs.roastFinished,
             pidDropBehavior: inputs.dropBehavior,
+            chargeOriginMs: null,
             replayPoints: inputs.points,
             replayMachineMismatch: false,
             replayDropTime: null,

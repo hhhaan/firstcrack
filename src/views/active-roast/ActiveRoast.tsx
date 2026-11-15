@@ -147,6 +147,7 @@ export const ActiveRoast = ({
     const {
         phase,
         elapsed,
+        roastStartMs,
         liveData,
         pid: pidRuntime,
         sessionId,
@@ -162,6 +163,7 @@ export const ActiveRoast = ({
         useShallow((s) => ({
             phase: s.phase,
             elapsed: s.elapsed,
+            roastStartMs: s.roastStartMs,
             liveData: s.liveData,
             pid: s.pid,
             sessionId: s.sessionId,
@@ -919,6 +921,7 @@ export const ActiveRoast = ({
             logEntries.some((e) => e.event === 'Drop'),
         ),
         pidDropBehavior: roastSettings.pidDropBehavior,
+        chargeOriginMs: roastStartMs > 0 ? roastStartMs : null,
         replayPoints,
         replayMachineMismatch,
         replayDropTime,

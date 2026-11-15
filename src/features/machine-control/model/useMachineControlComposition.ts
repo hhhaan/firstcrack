@@ -26,6 +26,8 @@ export interface MachineControlCompositionInput {
     /** 배출·로스팅 종료 — PID 자동 해제 신호 */
     roastFinished: boolean;
     pidDropBehavior: 'hold' | 'zero';
+    /** Charge origin (epoch ms). null before the first Charge */
+    chargeOriginMs: number | null;
     /** 타겟 프로파일 커브 — Replay Assist 레퍼런스 (#300). 없으면 Replay 숨김 */
     replayPoints: ReplayPoint[] | null;
     /** 레퍼런스가 다른 기종 기록 — Replay 차단 (같은 기기만 재생) */
@@ -76,6 +78,7 @@ export const useMachineControlComposition = ({
     pidRuntime,
     roastFinished,
     pidDropBehavior,
+    chargeOriginMs,
     replayPoints,
     replayMachineMismatch,
     replayDropTime,
@@ -109,6 +112,8 @@ export const useMachineControlComposition = ({
         [onCommitted, onHeaterCommitted],
     );
     const pidActive = (pidRuntime?.state ?? 'off') !== 'off';
+    const waitPidActive = pidActive && pidRuntime?.until === 'charge';
+    const replayRoasting = roasting && !waitPidActive;
     const machine = useMachineControl(
         sidecarConnected,
         liveData,
@@ -143,6 +148,8 @@ export const useMachineControlComposition = ({
         capability: machine.pidCapability,
         runtime: pidRuntime,
         roastFinished,
+        roasting,
+        chargeOriginMs,
         dropBehavior: pidDropBehavior,
     });
 
@@ -204,7 +211,7 @@ export const useMachineControlComposition = ({
         profileHeaterEvents: replayHeaterEvents,
         liveBt,
         elapsed,
-        roasting,
+        roasting: replayRoasting,
         armOnCharge: replayEntitled && replayOnCharge,
         confirmedTurningPoint,
         heaterWritable: replayEntitled && machine.writable && machine.limits.heater != null,
@@ -239,6 +246,10 @@ export const useMachineControlComposition = ({
     useEffect(() => {
         if (replay.active) machine.cancelManualHeaterRetry();
     }, [replay.active, machine.cancelManualHeaterRetry]);
+
+    useEffect(() => {
+        if (waitPidActive) replay.stop();
+    }, [waitPidActive, replay.stop]);
 
     // Manual heater edits stop Replay. Replay's own setValue must not stop itself.
     const changeManual = useCallback(
