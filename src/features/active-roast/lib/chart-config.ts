@@ -113,7 +113,7 @@ export const getResolvedChartColors = (print = false) => {
     return {
         btActual: gv('--color-sensor-bt', '#315dbe'),
         etActual: gv('--color-sensor-et', '#dc4729'),
-        etRorActual: gv('--color-sensor-et-ror', '#315dbe'),
+        etRorActual: gv('--color-sensor-et-ror', '#0b8f2a'),
         rorActual: gv('--color-sensor-ror', '#dfa62f'),
         currentTimeLine: gv('--color-chart-current-line', 'rgba(0,0,0,0.3)'),
         gridLine: gv('--color-chart-grid-stroke', print ? '#d1d5db' : 'rgba(0,0,0,0.05)'),

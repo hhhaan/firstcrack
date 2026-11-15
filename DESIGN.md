@@ -112,12 +112,12 @@ Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 
 | Token | Light | Dark | 의미 |
 |---|---|---|---|
-| `--color-sensor-bt` | `#4285f4` | `#4285f4` | Bean Temperature |
-| `--color-sensor-bt-target` | `rgba(66, 133, 244, 0.55)` | `rgba(66, 133, 244, 0.65)` | BT 참조 곡선 (같은 색, 낮은 알파, 점선) |
-| `--color-sensor-et` | `#db4437` | `#db4437` | Environmental Temp |
-| `--color-sensor-et-target` | `rgba(219, 68, 55, 0.55)` | `rgba(219, 68, 55, 0.65)` | ET 참조 곡선 |
-| `--color-sensor-et-ror` | `oklch(0.502 0.16 263.3)` | `#315dbe` | ET Rate of Rise |
-| `--color-sensor-et-ror-target` | `oklch(0.502 0.16 263.3 / 0.55)` | `rgba(49, 93, 190, 0.65)` | ET RoR 참조 곡선 |
+| `--color-sensor-bt` | `#1a73e8` | `#1a73e8` | Bean Temperature |
+| `--color-sensor-bt-target` | `rgba(26, 115, 232, 0.55)` | `rgba(26, 115, 232, 0.65)` | BT 참조 곡선 (같은 색, 낮은 알파, 점선) |
+| `--color-sensor-et` | `#d93025` | `#d93025` | Environmental Temp |
+| `--color-sensor-et-target` | `rgba(217, 48, 37, 0.55)` | `rgba(217, 48, 37, 0.65)` | ET 참조 곡선 |
+| `--color-sensor-et-ror` | `#0b8f2a` | `#11a22f` | ET Rate of Rise |
+| `--color-sensor-et-ror-target` | `rgba(11, 143, 42, 0.55)` | `rgba(17, 162, 47, 0.65)` | ET RoR 참조 곡선 |
 | `--color-sensor-ror` | `#f4b400` | `#f4b400` | Rate of Rise |
 | `--color-sensor-ror-target` | `rgba(244, 180, 0, 0.55)` | `rgba(244, 180, 0, 0.65)` | RoR 참조 곡선 |
 
@@ -151,14 +151,14 @@ Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 
 | Token | Light | Dark |
 |---|---|---|
-| `--color-control-drum` | `oklch(0.7 0.09 155)` | `#2e9566` |
-| `--color-control-drum-target` | `oklch(0.7 0.09 155 / 0.55)` | `rgba(46, 149, 102, 0.65)` |
-| `--color-control-heat` | `oklch(0.78 0.12 90)` | `#dfa62f` |
-| `--color-control-heat-target` | `oklch(0.78 0.12 90 / 0.55)` | `rgba(223, 166, 47, 0.65)` |
-| `--color-control-heat-area` | `oklch(0.78 0.12 90 / 0.22)` | `rgba(223, 166, 47, 0.15)` |
-| `--color-control-fan` | `oklch(0.68 0.09 225)` | `#3e73c9` |
-| `--color-control-fan-target` | `oklch(0.68 0.09 225 / 0.55)` | `rgba(62, 115, 201, 0.65)` |
-| `--color-control-fan-area` | `oklch(0.68 0.09 225 / 0.22)` | `rgba(62, 115, 201, 0.15)` |
+| `--color-control-drum` | `oklch(0.6 0.15 155)` | `#2e9566` |
+| `--color-control-drum-target` | `oklch(0.6 0.15 155 / 0.55)` | `rgba(46, 149, 102, 0.65)` |
+| `--color-control-heat` | `oklch(0.74 0.16 80)` | `#dfa62f` |
+| `--color-control-heat-target` | `oklch(0.74 0.16 80 / 0.55)` | `rgba(223, 166, 47, 0.65)` |
+| `--color-control-heat-area` | `oklch(0.74 0.16 80 / 0.22)` | `rgba(223, 166, 47, 0.15)` |
+| `--color-control-fan` | `oklch(0.56 0.16 245)` | `#3e73c9` |
+| `--color-control-fan-target` | `oklch(0.56 0.16 245 / 0.55)` | `rgba(62, 115, 201, 0.65)` |
+| `--color-control-fan-area` | `oklch(0.56 0.16 245 / 0.22)` | `rgba(62, 115, 201, 0.15)` |
 
 ### Chart chrome
 
@@ -255,7 +255,7 @@ Light: 다중 레이어 저불투명도. Dark: 대비를 위해 opacity 0.2–0.
 
 The ten primary views share an inset content panel in `src/App.tsx`: 0px top and 8px right/bottom margin, 16px corners, `bg-main-bg`, and a 1px border and `shadow-xs`. The sidebar shares the shell background (`shell-bg`); its current item uses `main-bg` with a border and `shadow-xs`. Its logo header uses 12px top and 8px bottom padding. Settings applies the same panel geometry in `SettingsLayout`, using `shell-bg` for its light navigation/frame and `main-bg` for content; its dark navigation uses the same `shell-bg` frame. Its navigation starts with 12px top padding. Active roast uses 18px top padding (`pt-4.5`), 24px side padding, 12px bottom padding and no extra header gap; its windowed chart frame has no extra horizontal padding and uses 20px vertical padding to clear the legends. The chart retains fixed height with independently scrolling control/sensor panels. Dashboard overview and supporting panels use `main-bg` with 16px corners and thin `border` dividers. Windows 11 keeps native window decorations and uses `shell-bg` (`#F3F4F6`) for the titlebar with `primary` (`#101828`) text, applied in `src-tauri/src/window_chrome.rs`; Windows 10 falls back to a native light titlebar. These native colors follow the current light-only app theme.
 
-Settings content is centered at a maximum of 680px, or 760px for roasting controls. Sensor and RoR is 480px, and each segmented control sits beside its label. Sections use 16px/24px medium headings, 32px spacing, and 16px rounded cards with thin row dividers. Row labels are 14px with 12px muted descriptions. Independent preferences use right-aligned switches; multi-selection uses left-aligned checkboxes and exclusive choices use radios. Profile forms place labels above inputs and pair business fields on wider screens.
+Settings content is centered at a maximum of 680px, or 760px for roasting controls. In Sensor and RoR, each segmented control sits beside its label. Sections use 16px/24px medium headings, 32px spacing, and 16px rounded cards with thin row dividers. Row labels are 14px with 12px muted descriptions. Independent preferences use right-aligned switches; multi-selection uses left-aligned checkboxes and exclusive choices use radios. Profile forms place labels above inputs and pair business fields on wider screens.
 
 Authentication screens use the neutral `shell-bg` frame and a white `main-bg` inset panel with 16px corners. The panel is flush to the top of the window, with 8px on the left, right, and bottom, matching the content panel inset. Its header uses the sidebar logo spacing: 20px horizontal, 12px top, 8px bottom, and a 36px row. A slim header pairs the 24px FC logo and brand with a text-style language selector. The form is centered at a maximum of 340px; the outer screen scrolls on short windows. Login and signup share pill buttons and bordered rounded-xl fields, with no marketing panel or trial subtitle. The language selector uses the existing persisted locale preference before authentication.
 
