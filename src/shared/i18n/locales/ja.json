@@ -1804,6 +1804,7 @@
             "selectPrompt": "比較するプロファイルを選択",
             "maxSelected": "最大4つまで選択",
             "selected": "{{count}} 選択中 · 最大4つ",
+            "title": "プロファイル比較 ({{count}})",
             "exit": "比較終了",
             "enter": "比較"
         },
@@ -1839,10 +1840,7 @@
             "targetLevel": "目標レベル",
             "machine": "マシン",
             "duration": "時間",
-            "curveOverlay": "カーブオーバーレイ",
             "selectToCompare": "リストから比較するプロファイルを選択してください",
-            "compareMode": "比較モード · {{count}}件選択中",
-            "editDisabledMulti": "複数選択時は編集できません",
             "roastLog": "ローストログ",
             "extraSensors": "追加センサーの読み取り値",
             "batches": "バッチ",

@@ -22,6 +22,7 @@ import { savedChartPresentation, savedControlsVisible } from '@features/active-r
 import {
     parseStoredRoastEvents,
     patchStoredNoteEvent,
+    sessionDropTime,
     storedEventsToControlChanges,
     storedEventsToLogEntries,
     storedEventsToMarkers,
@@ -48,7 +49,6 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useHistoryPdfExport } from '../hooks/useHistoryPdfExport';
 import { useRoastRecordSave } from '../hooks/useRoastRecordSave';
-import { sessionDropTime } from '../lib/record-heat';
 import {
     curveStatusKey,
     historyPrintTempBounds,

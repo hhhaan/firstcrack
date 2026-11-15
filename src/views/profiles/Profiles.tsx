@@ -1,5 +1,6 @@
 import { useActiveWorkspace } from '@entities/organization';
 import { useProfile, useUpdateProfile } from '@entities/profile';
+import { useRoastSessions } from '@entities/roast';
 import {
     type RoastProfileWithSource,
     resolveSourceSession,
@@ -18,7 +19,7 @@ import { logger } from '@shared/lib/logger';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import { useToastStore } from '@shared/store/toast';
-import type { RoastProfile } from '@shared/types/database.types';
+import type { RoastProfile, RoastSessionWithRelations } from '@shared/types/database.types';
 import type { View } from '@shared/types/view';
 import { Badge } from '@shared/ui/Badge';
 import { CatalogVisibilityButton, CatalogVisibilityFilter } from '@shared/ui/CatalogVisibilityControls';
@@ -30,8 +31,8 @@ import { Skeleton } from '@shared/ui/Skeleton';
 import { Sparkline } from '@shared/ui/Sparkline';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { NewProfileModal } from '@widgets/new-profile-modal';
-import { ProfileCompare } from '@widgets/profile-compare/ui/ProfileCompare';
 import { ProfileDetail } from '@widgets/profile-detail/ui/ProfileDetail';
+import { SessionCompareModal } from '@widgets/session-compare/ui/SessionCompareModal';
 import { Check, GitCompare, Plus, Search, Star } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -97,6 +98,15 @@ const ProfileDetailSkeleton = () => (
     </div>
 );
 
+/**
+ * A profile's row in the compare report: its reference roast, titled and keyed by the profile.
+ * A duplicated profile shares its reference roast, so the roast id cannot key the row.
+ */
+const referenceRoastRow = (
+    profile: RoastProfileWithSource,
+    session: RoastSessionWithRelations,
+): RoastSessionWithRelations => ({ ...session, id: profile.id, batch_name: profile.name, roast_profiles: null });
+
 interface ProfilesProps {
     onNavigate: (view: View) => void;
     onOpenHistoryBatch?: (sessionId: string, profileId: string) => void;
@@ -122,6 +132,17 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
     const [comparison, setComparison] = useState<string[] | null>(null);
     const compareMode = comparison !== null;
     const compareIds = comparison ?? [];
+    const [showCompare, setShowCompare] = useState(false);
+    const { data: sessions } = useRoastSessions(workspaceOwnerId, 'completed', { enabled: compareMode });
+    const compareSessions = useMemo(
+        () =>
+            (comparison ?? []).flatMap((id) => {
+                const profile = profiles.find((p) => p.id === id);
+                const session = sessions?.find((s) => s.id === profile?.source_session_id);
+                return profile && session ? [referenceRoastRow(profile, session)] : [];
+            }),
+        [comparison, profiles, sessions],
+    );
     const [profileModal, setProfileModal] = useState<'new' | 'edit' | null>(null);
     const [search, setSearch] = useState('');
     const [showHidden, setShowHidden] = useState(false);
@@ -175,6 +196,7 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
 
     const exitCompareMode = () => {
         setComparison(null);
+        setShowCompare(false);
     };
 
     const toggleCompareId = (id: string) => {
@@ -225,27 +247,14 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
         if (selectedVisibleId === id) setSelectedId(sortedProfiles.find((p) => p.id !== id)?.id ?? null);
     };
 
-    const primaryId = compareMode ? (compareIds[0] ?? selectedVisibleId ?? '') : (selectedVisibleId ?? '');
-    const compareProfiles = compareMode
-        ? (compareIds.map((id) => profiles.find((p) => p.id === id)).filter(Boolean) as RoastProfileWithSource[])
-        : [];
-
-    const chartKey = compareMode
-        ? `${compareIds.join(',')}|${compareProfiles.map((p) => resolveSourceSession(p.source_session)?.tsv_path ?? '').join(',')}`
-        : `${selectedVisibleId ?? ''}|${selectedRealCurve.length}`;
-
     const renderDetail = (): ReactNode => {
         if (isLoading) return <ProfileDetailSkeleton />;
         if (compareMode) {
             return (
-                <ProfileCompare
-                    compareIds={compareIds}
-                    compareProfiles={compareProfiles}
-                    defaultId={defaultId}
-                    primaryId={primaryId}
-                    chartKey={chartKey}
-                    onSetDefault={setDefault}
-                />
+                <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-main-bg px-8 py-7">
+                    <GitCompare size={32} strokeWidth={1.5} color="var(--color-muted)" />
+                    <p className="text-sm tracking-[0.14px] text-muted">{t('profiles.detail.selectToCompare')}</p>
+                </div>
             );
         }
         if (!selected) return null;
@@ -377,6 +386,19 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
         </div>
     );
 
+    if (showCompare && compareSessions.length >= 2) {
+        return (
+            <PageLayout>
+                <SessionCompareModal
+                    sessions={compareSessions}
+                    title={t('profiles.compare.title', { count: compareSessions.length })}
+                    backLabel={t('profiles.title')}
+                    onClose={() => setShowCompare(false)}
+                />
+            </PageLayout>
+        );
+    }
+
     return (
         <PageLayout fill>
             <PageHeader
@@ -397,6 +419,11 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
                                 <GitCompare size={14} strokeWidth={2} />
                                 {compareMode ? t('profiles.compare.exit') : t('profiles.compare.enter')}
                             </SurfaceButton>
+                        )}
+                        {compareMode && (
+                            <PillButton onClick={() => setShowCompare(true)} disabled={compareSessions.length < 2}>
+                                {t('history.compare.open', { count: compareSessions.length })}
+                            </PillButton>
                         )}
                         <PillButton onClick={() => setProfileModal('new')}>
                             <Plus size={15} strokeWidth={2.5} />

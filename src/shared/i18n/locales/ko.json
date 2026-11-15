@@ -1804,6 +1804,7 @@
             "selectPrompt": "비교할 프로파일을 선택하세요",
             "maxSelected": "최대 4개 선택됨",
             "selected": "{{count}}개 선택됨 · 최대 4개",
+            "title": "프로파일 비교 ({{count}})",
             "exit": "비교 모드 종료",
             "enter": "비교하기"
         },
@@ -1839,10 +1840,7 @@
             "targetLevel": "Target Level",
             "machine": "머신",
             "duration": "시간",
-            "curveOverlay": "곡선 오버레이",
             "selectToCompare": "좌측 리스트에서 프로파일을 선택하세요",
-            "compareMode": "비교 모드 · {{count}}개 선택됨",
-            "editDisabledMulti": "다중 선택 시 편집 불가",
             "roastLog": "로스팅 로그",
             "extraSensors": "추가 센서 읽기값",
             "batches": "로스팅 배치",

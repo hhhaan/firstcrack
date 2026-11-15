@@ -54,7 +54,7 @@ vi.mock('@entities/roast-profile', () => ({
 
 vi.mock('@features/export-csv', () => ({ useExportCsv: () => vi.fn() }));
 vi.mock('@widgets/new-profile-modal', () => ({ NewProfileModal: () => null }));
-vi.mock('./ui/SessionCompareModal', () => ({ SessionCompareModal: () => null }));
+vi.mock('@widgets/session-compare/ui/SessionCompareModal', () => ({ SessionCompareModal: () => null }));
 vi.mock('./ui/HistoryTable', () => ({
     HistoryTable: () => createElement('div', { 'data-testid': 'history-table' }),
 }));

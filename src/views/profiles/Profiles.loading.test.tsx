@@ -22,6 +22,8 @@ vi.mock('@entities/profile', () => ({
     useUpdateProfile: () => ({ mutate: vi.fn() }),
 }));
 
+vi.mock('@entities/roast', () => ({ useRoastSessions: () => ({ data: undefined }) }));
+
 vi.mock('@entities/roast-profile', () => ({
     useRoastProfiles: () => profilesQuery,
     useCreateRoastProfile: () => ({ mutateAsync: vi.fn() }),
@@ -33,7 +35,7 @@ vi.mock('@entities/roast-profile', () => ({
 }));
 
 vi.mock('@widgets/new-profile-modal', () => ({ NewProfileModal: () => null }));
-vi.mock('@widgets/profile-compare/ui/ProfileCompare', () => ({ ProfileCompare: () => null }));
+vi.mock('@widgets/session-compare/ui/SessionCompareModal', () => ({ SessionCompareModal: () => null }));
 vi.mock('@widgets/profile-detail/ui/ProfileDetail', () => ({ ProfileDetail: () => null }));
 
 vi.mock('react-i18next', () => ({

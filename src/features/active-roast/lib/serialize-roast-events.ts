@@ -85,6 +85,10 @@ export const parseStoredRoastEvents = (raw: unknown): StoredRoastEvent[] => {
     return out;
 };
 
+/** Replay cutoff = Drop mark (same rule as ActiveRoast); End only when Drop is missing. */
+export const sessionDropTime = (session: { events: unknown; duration_seconds: number | null }): number | null =>
+    parseStoredRoastEvents(session.events).find((e) => e.type === 'Drop')?.time_sec ?? session.duration_seconds ?? null;
+
 export type HistoryEventMarker = RoastNoteControls & {
     logId?: string;
     timeSec: number;

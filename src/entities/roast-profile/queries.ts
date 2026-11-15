@@ -2,7 +2,7 @@ import { generateProfileCurve } from '@shared/data/roast-profiles';
 import { roastProfileQueryRoots } from '@shared/lib/query-keys';
 import { curveQueryConfig } from '@shared/lib/roast-curve';
 import type { Json, RoastProfile } from '@shared/types/database.types';
-import { type QueryClient, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { type RoastProfileWithSource, roastProfileApi } from './api';
 import { resolveSourceSession } from './lib/resolve-source-session';
@@ -179,12 +179,6 @@ export const useResolvedProfileCurve = (profile: RoastProfileWithSource | null) 
     const source: ProfileCurveSource = real.length > 0 ? 'session' : synthetic.length > 0 ? 'synthetic' : 'none';
     return { points, source, isLoading, isError };
 };
-
-// 비교 모드용 — paths 순서대로 결과 배열 반환. 각 fallbackKey는 캐시 충돌 방지용.
-export const useRoastProfileCurves = (paths: (string | null | undefined)[], fallbackKeys: string[] = []) =>
-    useQueries({
-        queries: paths.map((p, i) => curveQueryConfig(p, fallbackKeys[i])),
-    });
 
 export type { RoastProfileWithSource };
 

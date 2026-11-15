@@ -9,7 +9,11 @@ import {
     compareChartXMax,
     isCompareControlChannel,
 } from '@features/active-roast/lib/chart-option';
-import { parseStoredRoastEvents, storedEventsToLogEntries } from '@features/active-roast/lib/serialize-roast-events';
+import {
+    parseStoredRoastEvents,
+    sessionDropTime,
+    storedEventsToLogEntries,
+} from '@features/active-roast/lib/serialize-roast-events';
 import { useChartZoom } from '@features/active-roast/model/useChartZoom';
 import { ChartZoomSurface } from '@features/active-roast/ui/ChartZoomSurface';
 import { editedHeatSet, profileHeaterBounds, withEditedHeaterLog } from '@features/machine-control/lib/heater-events';
@@ -22,15 +26,17 @@ import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { ChartNoAxesCombined, ChevronLeft, LoaderCircle, RotateCcw } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { sessionDropTime } from '../lib/record-heat';
-import { CompareMultiChart, type CompareSeries } from './compare/CompareMultiChart';
-import { ComparePhaseBar } from './compare/ComparePhaseBar';
-import { ComparePlot } from './compare/ComparePlot';
-import { type CompareSessionItem, CompareSessionTable } from './compare/CompareSessionTable';
-import { CompareSidePanel } from './compare/CompareSidePanel';
+import { CompareMultiChart, type CompareSeries } from './CompareMultiChart';
+import { ComparePhaseBar } from './ComparePhaseBar';
+import { ComparePlot } from './ComparePlot';
+import { type CompareSessionItem, CompareSessionTable } from './CompareSessionTable';
+import { CompareSidePanel } from './CompareSidePanel';
 
 interface SessionCompareModalProps {
     sessions: RoastSessionWithRelations[];
+    title: string;
+    /** Name of the page the back button returns to. */
+    backLabel: string;
     onClose: () => void;
 }
 
@@ -40,7 +46,7 @@ const defaultChannelKeys = (keys: string[]): string[] => {
     return keys.slice(0, 1);
 };
 
-export const SessionCompareModal = ({ sessions, onClose }: SessionCompareModalProps): ReactNode => {
+export const SessionCompareModal = ({ sessions, title, backLabel, onClose }: SessionCompareModalProps): ReactNode => {
     const { t } = useTranslation();
     const unit = useRoastSettings().temperatureUnit;
     const machines = useMachines((s) => s.machines);
@@ -178,10 +184,10 @@ export const SessionCompareModal = ({ sessions, onClose }: SessionCompareModalPr
                 className="mb-3 inline-flex cursor-pointer items-center gap-1 border-none bg-transparent p-0 text-[12px] text-muted transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
             >
                 <ChevronLeft size={14} strokeWidth={2} />
-                {t('history.title')}
+                {backLabel}
             </button>
             <h2 id="session-compare-title" className="mb-3 text-lg font-medium tracking-[-0.4px] text-primary">
-                {t('history.compare.title', { count: sessions.length })}
+                {title}
             </h2>
             <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_272px]">
                 <div className="min-w-0 space-y-4">

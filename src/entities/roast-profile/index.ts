@@ -26,7 +26,6 @@ export {
     useProfileSourceHistory,
     useResolvedProfileCurve,
     useRoastProfileCurve,
-    useRoastProfileCurves,
     useRoastProfiles,
     useSetProfileReference,
     useSourceSessionEvents,

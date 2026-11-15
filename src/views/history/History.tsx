@@ -22,6 +22,7 @@ import { PillButton } from '@shared/ui/PillButton';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { DateRangeFilter } from '@widgets/date-range-filter';
 import { NewProfileModal } from '@widgets/new-profile-modal';
+import { SessionCompareModal } from '@widgets/session-compare/ui/SessionCompareModal';
 import { Download, GitCompare, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -30,7 +31,6 @@ import { ExportCsvModal, type ExportDateRange } from './ui/ExportCsvModal';
 import { HistorySessionDetail } from './ui/HistorySessionDetail';
 import { HistorySkeleton } from './ui/HistorySkeleton';
 import { HistoryTable } from './ui/HistoryTable';
-import { SessionCompareModal } from './ui/SessionCompareModal';
 
 const PAGE_SIZE = 10;
 
@@ -328,7 +328,12 @@ export const History = ({
         <PageLayout>
             <div data-testid="history-page" className="contents">
                 {showCompare && compareSessions.length >= 2 ? (
-                    <SessionCompareModal sessions={compareSessions} onClose={() => setShowCompare(false)} />
+                    <SessionCompareModal
+                        sessions={compareSessions}
+                        title={t('history.compare.title', { count: compareSessions.length })}
+                        backLabel={t('history.title')}
+                        onClose={() => setShowCompare(false)}
+                    />
                 ) : selectedSession ? (
                     <HistorySessionDetail
                         session={selectedSession}

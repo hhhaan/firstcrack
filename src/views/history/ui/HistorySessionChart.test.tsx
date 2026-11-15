@@ -88,6 +88,7 @@ const curveStyleModule = await vi.importActual<typeof import('@features/active-r
 );
 vi.mock('@features/active-roast/lib/serialize-roast-events', () => ({
     parseStoredRoastEvents: () => [],
+    sessionDropTime: (session: { duration_seconds: number | null }) => session.duration_seconds,
     storedEventsToMarkers: () => [{ event: 'Charge', timeSec: 0 }],
     storedEventsToLogEntries: () => [],
     storedEventsToControlChanges: () => [{ timeSec: 30, values: { heater: 0, fan: 1.2, drum: 55 } }],

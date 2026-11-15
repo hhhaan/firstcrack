@@ -1804,6 +1804,7 @@
             "selectPrompt": "Select profiles to compare",
             "maxSelected": "Max 4 selected",
             "selected": "{{count}} selected · Max 4",
+            "title": "Compare Profiles ({{count}})",
             "exit": "Exit Compare",
             "enter": "Compare"
         },
@@ -1839,10 +1840,7 @@
             "targetLevel": "Target level",
             "machine": "Machine",
             "duration": "Duration",
-            "curveOverlay": "Curve Overlay",
             "selectToCompare": "Select profiles from the list to compare",
-            "compareMode": "Compare mode · {{count}} selected",
-            "editDisabledMulti": "Cannot edit when multiple selected",
             "roastLog": "Roast Log",
             "extraSensors": "Extra sensor readings",
             "batches": "Batches",

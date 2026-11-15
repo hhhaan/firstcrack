@@ -1,4 +1,4 @@
-import { parseStoredRoastEvents } from '@features/active-roast/lib/serialize-roast-events';
+import { parseStoredRoastEvents, sessionDropTime } from '@features/active-roast/lib/serialize-roast-events';
 import { parseHeaterEvents, type ReplayPlanSource } from '@features/machine-control/lib/heater-events';
 import {
     eventTrigger,
@@ -9,10 +9,6 @@ import {
 } from '@features/machine-control/lib/replay';
 
 type SessionHeat = { events: unknown; heater_events: unknown; duration_seconds: number | null };
-
-/** Replay cutoff = Drop mark (same rule as ActiveRoast); End only when Drop is missing. */
-export const sessionDropTime = (session: Pick<SessionHeat, 'events' | 'duration_seconds'>): number | null =>
-    parseStoredRoastEvents(session.events).find((e) => e.type === 'Drop')?.time_sec ?? session.duration_seconds ?? null;
 
 /** Same steps up to the editor's 0.1° display round-trip of BT. */
 export const sameHeatPlan = (a: ReplayEvent[], b: ReplayEvent[], tpTime: number): boolean =>
