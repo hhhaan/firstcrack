@@ -489,7 +489,7 @@ export interface PhaseSeriesParams {
     fontScale?: number;
 }
 
-const PHASE_BAR_LABEL_SIZE = 12;
+const PHASE_BAR_LABEL_SIZE = 13.2;
 
 const phaseBarFill = (name: string, colors: ResolvedChartColors) => {
     if (name === 'Maillard') return colors.phaseBarMaillard;

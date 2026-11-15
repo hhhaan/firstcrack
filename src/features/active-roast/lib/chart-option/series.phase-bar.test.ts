@@ -28,13 +28,13 @@ describe('buildPhaseSeries', () => {
         expect(line.z).toBe(0);
         expect(drawn).toMatchObject({
             type: 'rect',
-            shape: { y: 204, width: 179, height: 6, r: 1 },
+            shape: { y: 200, width: 179, height: 10, r: 1 },
             style: { fill: '#31' },
         });
         expect(label.z).toBe(10);
         expect(caption.style).toMatchObject({
             text: '{name|Drying}{time|3:00}',
-            y: 200,
+            y: 196,
             stroke: '#12',
             rich: { time: { fill: '#14' } },
         });

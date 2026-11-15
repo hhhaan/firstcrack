@@ -11,7 +11,7 @@ export const CHART_GRID_RIGHT_WITH_ROR = 32;
 export const Y_AXIS_NAME_GAP = 0;
 
 /** Giesen-style phase line on the bottom edge of the temperature plot. */
-export const PHASE_BAR_HEIGHT = 6;
+export const PHASE_BAR_HEIGHT = 10;
 /** BT, ET, RoR, and their reference curves. */
 export const TEMP_CURVE_WIDTH = 2;
 /** Heat, damper, drum, and their reference curves. */
