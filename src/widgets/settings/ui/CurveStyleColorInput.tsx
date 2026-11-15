@@ -78,7 +78,7 @@ export const CurveStyleColorInput = ({
             aria-label={label}
             onChange={(event) => schedule(event.currentTarget.value)}
             onBlur={() => flushPending()}
-            className="h-8 w-10 cursor-pointer rounded-md border border-border-subtle bg-transparent p-0.5"
+            className="h-7 w-9 cursor-pointer rounded-md border border-border-subtle bg-transparent p-0.5"
         />
     );
 };

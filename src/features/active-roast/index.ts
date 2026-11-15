@@ -14,6 +14,7 @@ export {
     CURVE_WIDTH_MAX,
     CURVE_WIDTH_MIN,
     type CurveChannel,
+    type CurveLineStyle,
     type CurveLineType,
     TARGET_CURVE_TONES,
     type TargetCurveTone,

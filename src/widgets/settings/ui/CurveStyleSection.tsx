@@ -5,6 +5,7 @@ import {
     CURVE_WIDTH_MAX,
     CURVE_WIDTH_MIN,
     type CurveChannel,
+    type CurveLineStyle,
     type CurveLineType,
     CurveSwatch,
     resetCurveStyles,
@@ -87,17 +88,19 @@ const WidthInput = ({ value, label, onCommit }: { value: number; label: string; 
             onKeyDown={(event) => {
                 if (event.key === 'Enter') commit();
             }}
-            className="h-8 w-14 rounded-md border border-transparent bg-surface px-2 text-right font-mono text-[13px] text-primary shadow-(--shadow-inset) outline-none focus-visible:border-secondary"
+            className="h-7 w-14 rounded-md border border-transparent bg-surface px-2 text-right font-mono text-[13px] text-primary shadow-(--shadow-inset) outline-none focus-visible:border-secondary"
         />
     );
 };
 
 const LineTypeSelect = ({
     value,
+    preview,
     label,
     onChange,
 }: {
     value: CurveLineType;
+    preview: CurveLineStyle;
     label: string;
     onChange: (v: CurveLineType) => void;
 }) => {
@@ -110,13 +113,14 @@ const LineTypeSelect = ({
                 if (type) onChange(type);
             }}
         >
-            <SelectTrigger className="w-24" aria-label={label}>
+            <SelectTrigger className="h-7 w-16 rounded-lg px-2" aria-label={label}>
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>
                 {CURVE_LINE_TYPES.map((type) => (
                     <SelectItem key={type} value={type}>
-                        {t(`settings.tabs.roast.curveLineType.${type}`)}
+                        <CurveSwatch style={{ ...preview, type }} className="w-8 align-middle" />
+                        <span className="sr-only">{t(`settings.tabs.roast.curveLineType.${type}`)}</span>
                     </SelectItem>
                 ))}
             </SelectContent>
@@ -131,7 +135,6 @@ export const CurveStyleSection = () => {
     const curves = useCurveStyles();
     const resolvedTheme = useThemeStore((state) => state.resolvedTheme);
     const themeHexByChannel = useThemeHexForChannels(resolvedTheme);
-    const headCls = 'whitespace-nowrap px-2 pb-2 text-left text-[11px] font-medium text-muted';
 
     return (
         <SettingsSection group="display">
@@ -151,7 +154,7 @@ export const CurveStyleSection = () => {
                             if (tone) updateRoastSettings({ targetCurveTone: tone });
                         }}
                     >
-                        <SelectTrigger className="w-36" aria-label={tk('targetCurveTone')}>
+                        <SelectTrigger className="h-8 w-32 rounded-lg text-[13px]" aria-label={tk('targetCurveTone')}>
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -163,70 +166,51 @@ export const CurveStyleSection = () => {
                         </SelectContent>
                     </Select>
                 </div>
-                <div className="overflow-x-auto">
-                    <table className="w-full border-collapse text-[13px]">
-                        <thead>
-                            <tr>
-                                <th className={headCls}>{tk('curveStyleChannel')}</th>
-                                <th className={headCls}>{tk('curveStyleColor')}</th>
-                                <th className={headCls}>{tk('curveStyleWidth')}</th>
-                                <th className={headCls}>{tk('curveStyleLine')}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {CURVE_CHANNELS.map((channel) => {
-                                const style = curveStyles[channel];
-                                const name = tk(CHANNEL_LABEL_KEY[channel]);
-                                const part = (key: string) => `${name} ${tk(key)}`;
-                                return (
-                                    <tr key={channel} className="border-t border-border-subtle">
-                                        <th scope="row" className="px-2 py-2 text-left font-medium text-primary">
-                                            <span className="flex items-center gap-2">
-                                                <CurveSwatch style={curves[channel].current} />
-                                                {name}
-                                            </span>
-                                        </th>
-                                        <td className="px-2 py-2">
-                                            <span className="flex items-center gap-1">
-                                                <CurveStyleColorInput
-                                                    value={style.color}
-                                                    themeFallback={themeHexByChannel[channel]}
-                                                    label={part('curveStyleColor')}
-                                                    onCommit={(color) => updateCurveStyle(channel, { color })}
-                                                />
-                                                {style.color && (
-                                                    <button
-                                                        type="button"
-                                                        title={tk('curveStyleThemeColor')}
-                                                        aria-label={part('curveStyleThemeColor')}
-                                                        onClick={() => updateCurveStyle(channel, { color: null })}
-                                                        className="rounded p-1 text-muted hover:text-primary cursor-pointer"
-                                                    >
-                                                        <RotateCcw size={13} strokeWidth={2} />
-                                                    </button>
-                                                )}
-                                            </span>
-                                        </td>
-                                        <td className="px-2 py-2">
-                                            <WidthInput
-                                                value={style.width}
-                                                label={part('curveStyleCurrentWidth')}
-                                                onCommit={(width) => updateCurveStyle(channel, { width })}
-                                            />
-                                        </td>
-                                        <td className="px-2 py-2">
-                                            <LineTypeSelect
-                                                value={style.lineType}
-                                                label={part('curveStyleCurrentLine')}
-                                                onChange={(lineType) => updateCurveStyle(channel, { lineType })}
-                                            />
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
+                <ul className="m-0 grid list-none grid-cols-2 gap-x-6 gap-y-1 p-0">
+                    {CURVE_CHANNELS.map((channel) => {
+                        const style = curveStyles[channel];
+                        const name = tk(CHANNEL_LABEL_KEY[channel]);
+                        const part = (key: string) => `${name} ${tk(key)}`;
+                        return (
+                            <li
+                                key={channel}
+                                className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-2 border-t border-border-subtle py-1 text-[13px]"
+                            >
+                                <span className="flex min-w-0 items-center gap-2 font-medium text-primary">
+                                    <span className="truncate">{name}</span>
+                                </span>
+                                <span className="flex items-center">
+                                    <button
+                                        type="button"
+                                        title={tk('curveStyleThemeColor')}
+                                        aria-label={part('curveStyleThemeColor')}
+                                        onClick={() => updateCurveStyle(channel, { color: null })}
+                                        className={`rounded p-1 text-muted hover:text-primary cursor-pointer ${style.color ? '' : 'invisible'}`}
+                                    >
+                                        <RotateCcw size={13} strokeWidth={2} />
+                                    </button>
+                                    <CurveStyleColorInput
+                                        value={style.color}
+                                        themeFallback={themeHexByChannel[channel]}
+                                        label={part('curveStyleColor')}
+                                        onCommit={(color) => updateCurveStyle(channel, { color })}
+                                    />
+                                </span>
+                                <WidthInput
+                                    value={style.width}
+                                    label={part('curveStyleCurrentWidth')}
+                                    onCommit={(width) => updateCurveStyle(channel, { width })}
+                                />
+                                <LineTypeSelect
+                                    value={style.lineType}
+                                    preview={curves[channel].current}
+                                    label={part('curveStyleCurrentLine')}
+                                    onChange={(lineType) => updateCurveStyle(channel, { lineType })}
+                                />
+                            </li>
+                        );
+                    })}
+                </ul>
                 <SurfaceButton
                     className="justify-self-start"
                     icon={<RotateCcw size={14} strokeWidth={2} />}

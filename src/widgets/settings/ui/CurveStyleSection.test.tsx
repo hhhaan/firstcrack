@@ -48,13 +48,5 @@ describe('CurveStyleSection', () => {
         expect(heatLine?.textContent).toContain('curveLineType.solid');
         expect(width?.disabled).toBe(false);
         expect(width?.value).toBe('2');
-
-        const headerRows = container.querySelectorAll('thead tr');
-        expect(headerRows).toHaveLength(1);
-        for (const cell of container.querySelectorAll('thead th')) {
-            expect(cell.className).toContain('whitespace-nowrap');
-        }
-        expect(container.querySelector('thead')?.textContent).toContain('settings.tabs.roast.curveStyleWidth');
-        expect(container.querySelector('thead')?.textContent).not.toContain('settings.tabs.roast.curveStyleBackground');
     });
 });
