@@ -384,3 +384,103 @@ class TestStateReport:
         r = make_runner(FakeMachine())
         assert r.state()["state"] == OFF
         assert r.state()["sv"] is None
+
+    async def test_state_reports_until(self):
+        m = FakeMachine()
+        r = make_runner(m)
+        await r.start(sv=200.0)
+        assert r.state()["until"] == "drop"
+        await r.start(sv=200.0, until="charge")
+        assert r.state()["until"] == "charge"
+
+
+class TestChargeRelease:
+    """대기 PID를 Charge에서 놓을 때 남기는 화력 — 콩이 들어간 순간의 화력이어야 한다."""
+
+    async def _steady_then_bean_drop(self, m: FakeMachine, r: PidRunner) -> tuple[float, float]:
+        await r.start(sv=200.0, until="charge")
+        m.bt = 199.0
+        await run_ticks(m, r, 5)
+        before = m.writes[-1]
+        m.bt = 150.0
+        await run_ticks(m, r, 7)
+        return before, 7.0
+
+    async def test_late_charge_writes_duty_from_before_the_beans(self):
+        m = FakeMachine(feedback=40.0)
+        r = make_runner(m, duty_deadband=0.0, resend_every_n_ticks=1)
+        before, since_beans = await self._steady_then_bean_drop(m, r)
+        assert m.writes[-1] == pytest.approx(100.0)
+        assert before < 100.0
+
+        await r.stop("charge", mode="charge", charge_age_s=since_beans)
+        assert r.state_name == OFF
+        assert m.writes[-1] == pytest.approx(before)
+
+    async def test_zero_age_writes_latest_duty(self):
+        m = FakeMachine(feedback=40.0)
+        r = make_runner(m, duty_deadband=0.0, resend_every_n_ticks=1)
+        await self._steady_then_bean_drop(m, r)
+        latest = m.writes[-1]
+        await r.stop("charge", mode="charge", charge_age_s=0.0)
+        assert m.writes[-1] == pytest.approx(latest)
+
+    async def test_engaged_after_the_beans_writes_engage_feedback(self):
+        m = FakeMachine(bt=150.0, feedback=35.0)
+        r = make_runner(m, duty_deadband=0.0, resend_every_n_ticks=1)
+        await r.start(sv=200.0, until="charge")
+        await run_ticks(m, r, 3)
+        m.feedback = 100.0
+        await r.stop("charge", mode="charge", charge_age_s=10.0)
+        assert m.writes[-1] == 35.0
+
+    async def test_no_seed_falls_back_to_hold(self):
+        m = FakeMachine(bt=150.0, feedback=None)
+        r = make_runner(m, duty_deadband=0.0, resend_every_n_ticks=1)
+        await r.start(sv=200.0, until="charge")
+        await run_ticks(m, r, 3)
+        m.feedback = 55.0
+        m.writes.clear()
+        await r.stop("charge", mode="charge", charge_age_s=10.0)
+        assert m.writes == [55.0]
+
+    async def test_after_safety_fault_writes_zero(self):
+        m = FakeMachine(feedback=40.0)
+        r = make_runner(m, duty_deadband=0.0, resend_every_n_ticks=1)
+        await r.start(sv=200.0, until="charge")
+        await run_ticks(m, r, 3)
+        m.bt = config.SAFETY_MAX_BT_C + 1.0
+        await run_ticks(m, r, 1)
+        assert r.state_name == FAULT
+        m.writes.clear()
+
+        await r.stop("charge", mode="charge", charge_age_s=0.0)
+        assert r.state_name == OFF
+        assert m.writes == [0.0]
+
+    async def test_failed_release_faults_and_retry_writes_same_value(self):
+        m = FakeMachine(feedback=40.0)
+        r = make_runner(m, duty_deadband=0.0, resend_every_n_ticks=1)
+        before, since_beans = await self._steady_then_bean_drop(m, r)
+
+        m.write_error = OSError("PLC unreachable")
+        with pytest.raises(OSError):
+            await r.stop("charge", mode="charge", charge_age_s=since_beans)
+        assert r.state_name == FAULT
+
+        m.write_error = None
+        await run_ticks(m, r, 5)
+        m.writes.clear()
+        await r.stop("charge", mode="charge", charge_age_s=since_beans + 5.0)
+        assert r.state_name == OFF
+        assert m.writes == [pytest.approx(before)]
+
+    async def test_runs_until_charge_only_while_live(self):
+        m = FakeMachine()
+        r = make_runner(m)
+        await r.start(sv=200.0)
+        assert r.runs_until_charge is False
+        await r.start(sv=200.0, until="charge")
+        assert r.runs_until_charge is True
+        await r.stop("user", mode="zero")
+        assert r.runs_until_charge is False
