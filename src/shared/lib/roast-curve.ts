@@ -36,14 +36,13 @@ export function combineBbpCurve(roast: TsvPoint[], bbp: TsvPoint[], seconds?: nu
 }
 
 /**
- * Where a saved roast's drawn curve stops. A roast that ended at Drop stops at its Drop mark,
- * so samples after a Drop that was moved earlier are not drawn. A record with an End mark
- * keeps its whole recorded span. Null leaves the curve as stored.
+ * Where a saved roast's drawn curve stops: its End mark, else its Drop mark, so samples after
+ * a mark that was moved earlier are not drawn. Null leaves the curve as stored.
  */
 export const savedCurveEndSec = (events: unknown): number | null => {
     const marks = toNumericRoastEvents(events);
-    if (marks.some((mark) => mark.type === 'End')) return null;
-    return marks.find((mark) => mark.type === 'Drop')?.time_sec ?? null;
+    const end = marks.find((mark) => mark.type === 'End') ?? marks.find((mark) => mark.type === 'Drop');
+    return end?.time_sec ?? null;
 };
 
 /** Display only: the stored TSV keeps every sample. Returns the same array when nothing is cut. */

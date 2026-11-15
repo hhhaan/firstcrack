@@ -20,7 +20,12 @@ describe('review curve end', () => {
         expect(points).toHaveLength(5);
     });
 
-    it('returns the snapshot samples untouched for an unedited Drop, an End mark, or no entries', () => {
+    it('ends the reviewed curve at End when the record has one', () => {
+        const drawn = reviewPointsThroughDrop(points, [entry('Drop', 300), entry('End', 540)]);
+        expect(drawn.map((point) => point.time)).toEqual([-30, 0, 300, 540]);
+    });
+
+    it('returns the snapshot samples untouched for an unedited end mark or no entries', () => {
         expect(reviewPointsThroughDrop(points, [entry('Drop', 600)])).toBe(points);
         expect(reviewPointsThroughDrop(points, [entry('Drop', 540), entry('End', 600)])).toBe(points);
         expect(reviewPointsThroughDrop(points, [entry('Charge', 0)])).toBe(points);

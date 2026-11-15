@@ -56,13 +56,17 @@ describe('saved curve end', () => {
         expect(curveThroughDrop(curve, [{ type: 'Drop', time_sec: 900 }])).toBe(curve);
     });
 
-    it('keeps the whole recorded span when the record has an End mark or no usable Drop', () => {
+    it('ends a record with an End mark at End, keeping samples between Drop and End', () => {
         const withEnd = [
-            { type: 'Drop', time_sec: 540 },
-            { type: 'End', time_sec: 600 },
+            { type: 'Drop', time_sec: 300 },
+            { type: 'End', time_sec: 540 },
         ];
-        expect(savedCurveEndSec(withEnd)).toBeNull();
-        expect(curveThroughDrop(curve, withEnd)).toBe(curve);
+        expect(savedCurveEndSec(withEnd)).toBe(540);
+        expect(curveThroughDrop(curve, withEnd).map((p) => p.t)).toEqual([0, 300, 540]);
+        expect(curveThroughDrop(curve, [{ type: 'End', time_sec: 540 }]).map((p) => p.t)).toEqual([0, 300, 540]);
+    });
+
+    it('keeps the whole recorded span without a usable end mark', () => {
         for (const events of [null, undefined, 'x', [], [{ type: 'Drop' }], [{ type: 'Drop', time_sec: -5 }]]) {
             expect(curveThroughDrop(curve, events)).toBe(curve);
         }
