@@ -52,7 +52,7 @@ export const PidControlPanel = ({ pid, dropBehavior, replayActive }: Props) => {
                     }}
                     className="h-4 w-4 shrink-0 accent-[#111827] dark:accent-[#F2F2F2]"
                 />
-                <span className="text-[12px] text-secondary">Hold BT at target</span>
+                <span className="text-[12px] text-secondary">Preheat to target until Charge</span>
             </label>
 
             <div className="flex flex-col gap-1">

@@ -50,6 +50,7 @@ const panelModel = (
         pidActive?: boolean;
         pidState?: string;
         pidEngaged?: boolean;
+        pidStartable?: boolean;
         pidError?: string | null;
         replayActive?: boolean;
         heaterUnit?: string;
@@ -74,6 +75,7 @@ const panelModel = (
             supported: true,
             state: over.pidState ?? 'off',
             engaged: over.pidEngaged ?? false,
+            startable: over.pidStartable ?? false,
             busy: false,
             sv: 200,
             svMin: 50,
@@ -112,7 +114,7 @@ const panelModel = (
     } as unknown as MachineControlComposition;
 };
 
-const renderPanel = (model: MachineControlComposition, hotkeysEnabled = false) => {
+const renderPanel = (model: MachineControlComposition, hotkeysEnabled = false, commandsLocked = false) => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);
@@ -125,6 +127,7 @@ const renderPanel = (model: MachineControlComposition, hotkeysEnabled = false) =
                 pidDropBehavior: 'hold',
                 temperatureUnit: 'C',
                 hotkeysEnabled,
+                commandsLocked,
             }),
         );
     });
@@ -242,6 +245,33 @@ describe('MachineControlPanel display', () => {
         expect(host.querySelector('[aria-hidden="false"]')).not.toBeNull();
         expect(host.textContent).toContain('BT sensor lost');
         unmount();
+    });
+
+    it('offers the PID entry before Charge and hides it while roasting unless a PID is active', () => {
+        const entry = '[aria-label="PID target temperature"]';
+        const waiting = renderPanel(panelModel({ pidStartable: true }));
+        expect(waiting.host.querySelector(entry)).not.toBeNull();
+        expect(waiting.host.textContent).toContain('Charge');
+        waiting.unmount();
+
+        const roasting = renderPanel(panelModel({ pidStartable: false }));
+        expect(roasting.host.querySelector(entry)).toBeNull();
+        roasting.unmount();
+
+        const handover = renderPanel(
+            panelModel({ pidStartable: false, pidActive: true, pidState: 'running', pidEngaged: true }),
+        );
+        expect(handover.host.querySelector(entry)).not.toBeNull();
+        handover.unmount();
+
+        const locked = renderPanel(panelModel({ pidStartable: true }), false, true);
+        expect(locked.host.querySelector(entry)).toBeNull();
+        locked.unmount();
+
+        flags.entitled = false;
+        const notEntitled = renderPanel(panelModel({ pidStartable: true }));
+        expect(notEntitled.host.querySelector(entry)).toBeNull();
+        notEntitled.unmount();
     });
 
     it('sends a manual heater step as change then commit, and folding sends nothing', () => {
