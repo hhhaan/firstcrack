@@ -444,6 +444,8 @@ Behavior:
 
 로스트 종료/리셋 신호다. 배치 계산/PID 상태를 초기화한다. 실제 장비 연결은 유지하고, 가상 머신만 재연결해 예열 상태로 되돌린다.
 
+`until="charge"` PID가 `running`·`holding`이면 PID와 그 PV 평활값을 그대로 두고 연결도 다시 맺지 않는다. 나머지 프로브 필터만 비운다. `fault`인 대기 PID와 모든 `until="drop"` PID는 heater 0으로 끄고 버린다.
+
 Request body: 없음
 
 Response:
@@ -611,8 +613,8 @@ Giesen을 포함한 대부분의 로스터에는 PLC 내장 PID가 없어(`PID_a
 
 | 엔드포인트 | 바디 | 응답 |
 |---|---|---|
-| `POST /pid/on` | `{ "sv": 200 }` | `{ "ok": true, "pid": {...} }` |
-| `POST /pid/off` | `{ "mode": "hold" \| "zero" }` (생략 시 `hold`) | 같음 |
+| `POST /pid/on` | `{ "sv": 200, "until": "drop" \| "charge" }` (`until` 생략 시 `drop`) | `{ "ok": true, "pid": {...} }` |
+| `POST /pid/off` | `{ "mode": "hold" \| "zero" }` (생략 시 `hold`), `{ "mode": "charge", "charge_age_s": 7.4 }` | 같음 |
 | `POST /pid/sv` | `{ "sv": 215 }` | 같음 |
 
 상태 코드: `400` 형식/범위 오류, `409` 미연결·PID 미지원·미실행.
@@ -631,6 +633,17 @@ PID를 켜려면 레지스트리에 **게인(`pid`)과 heater `write_map`이 둘
   fault는 자동 복귀하지 않는다 — 사용자가 다시 켜야 한다.
 - `mode="hold"`는 배출 후 화력을 그대로 둔다(연속 배치용). 이상 정지는 mode와 무관하게 0.
 
+**대기 PID (`until="charge"`)**
+
+배출 뒤 다음 Charge 전 대기와 첫 예열에서 BT를 목표로 올린다. `until`은 켤 때 정해지고 바뀌지 않는다. 프론트는 Charge를 보면 `mode="charge"`로 놓는다. `charge_age_s`는 콩이 들어간 지 몇 초 지났는지다(생략 시 0, 음수·비유한 값은 `400`). 남기는 화력은 다음 순서로 정한다.
+
+1. 이 실행에서 안전 `fault`가 났으면 0.
+2. 아니면 투입 시각(`지금 − charge_age_s`) 이전 마지막 `running` tick이 계산한 duty. 투입 뒤 낙차에 대한 반응은 Charge 화력이 아니다.
+3. 그런 tick이 없으면(콩 투입 뒤에 켰음) 켤 때 읽은 heater 피드백.
+4. 그것도 없으면 `hold`와 같다.
+
+해제 쓰기가 실패하면 `fault`로 남고 재시도는 같은 값을 쓴다. `POST /start`는 PID를 놓지 않는다.
+
 **남는 위험 — 앱 강제 종료 시 머신에 duty가 남는다**
 
 Tauri 앱이 SIGKILL 등으로 죽으면 `parent_watchdog`(`main.py:101`)이 감지해
@@ -648,6 +661,7 @@ Tauri 앱이 SIGKILL 등으로 죽으면 `parent_watchdog`(`main.py:101`)이 감
 ```json
 {
     "state": "running",
+    "until": "drop",
     "sv": 200.0, "duty": 63.0, "pv": 198.4,
     "p": 32.0, "i": 25.4, "d": 5.6,
     "error": null

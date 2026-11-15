@@ -344,6 +344,23 @@ def _parse_sv(body: Any) -> float:
     return sv
 
 
+def _parse_until(body: dict[str, Any]) -> str:
+    until = body.get("until", pid_runner.UNTIL_DROP)
+    if until not in (pid_runner.UNTIL_DROP, pid_runner.UNTIL_CHARGE):
+        raise control_guard.ControlRangeError(f"알 수 없는 until: {until}")
+    return until
+
+
+def _parse_charge_age(body: dict[str, Any]) -> float:
+    raw = body.get("charge_age_s", 0.0)
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        raise control_guard.ControlRangeError("charge_age_s가 숫자가 아닙니다.")
+    age = float(raw)
+    if not math.isfinite(age) or age < 0:
+        raise control_guard.ControlRangeError("charge_age_s가 유효하지 않습니다.")
+    return age
+
+
 async def handle_pid_on(request: web.Request) -> web.Response:
     try:
         body = await request.json()
@@ -351,7 +368,8 @@ async def handle_pid_on(request: web.Request) -> web.Response:
         return web.Response(status=400, text="invalid json")
     manager: RoasterManager = request.app["manager"]
     try:
-        state = await manager.pid_start(_parse_sv(body))
+        sv = _parse_sv(body)
+        state = await manager.pid_start(sv, _parse_until(body))
     except Exception as exc:
         return _pid_error_response(exc, manager, event="pid_on_failed", route="/pid/on", once=True)
     return web.json_response({"ok": True, "pid": state})
@@ -364,11 +382,17 @@ async def handle_pid_off(request: web.Request) -> web.Response:
     except Exception:
         body = {}
     mode = body.get("mode") if isinstance(body, dict) else None
-    if mode not in (pid_runner.STOP_HOLD, pid_runner.STOP_ZERO, None):
+    if mode not in (pid_runner.STOP_HOLD, pid_runner.STOP_ZERO, pid_runner.STOP_CHARGE, None):
         return web.json_response({"error": f"알 수 없는 mode: {mode}"}, status=400)
+    charge_age_s = 0.0
+    if mode == pid_runner.STOP_CHARGE:
+        try:
+            charge_age_s = _parse_charge_age(body)
+        except control_guard.ControlRangeError as exc:
+            return web.json_response({"error": str(exc)}, status=400)
     manager: RoasterManager = request.app["manager"]
     try:
-        state = await manager.pid_stop(mode or pid_runner.STOP_HOLD)
+        state = await manager.pid_stop(mode or pid_runner.STOP_HOLD, charge_age_s)
     except Exception as exc:
         return _pid_error_response(exc, manager, event="pid_request_failed", route="/pid/off", once=True)
     return web.json_response({"ok": True, "pid": state})

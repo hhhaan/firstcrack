@@ -402,6 +402,8 @@ class TestResetRoast:
         stopped: list[tuple[str, str, bool]] = []
 
         class _Pid:
+            runs_until_charge = False
+
             async def stop(self, reason: str = "user", *, mode: str = "hold") -> None:
                 stopped.append((reason, mode, manager._connected))
 

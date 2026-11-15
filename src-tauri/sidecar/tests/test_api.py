@@ -325,6 +325,30 @@ class TestPidEndpoints:
         await self._connect_virtual(client, fake)
         assert (await client.post("/pid/off", json={"mode": "explode"})).status == 400
 
+    async def test_pid_on_rejects_unknown_until(self, client):
+        fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(5)])
+        await self._connect_virtual(client, fake)
+        assert (await client.post("/pid/on", json={"sv": 200, "until": "end"})).status == 400
+        assert client.app["manager"].pid_state() is None
+
+    @pytest.mark.parametrize("age", [-1, "7", True, None])
+    async def test_pid_off_charge_rejects_bad_age(self, client, age):
+        fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(5)])
+        await self._connect_virtual(client, fake)
+        await client.post("/pid/on", json={"sv": 200, "until": "charge"})
+        resp = await client.post("/pid/off", json={"mode": "charge", "charge_age_s": age})
+        assert resp.status == 400
+        assert client.app["manager"].pid_state()["state"] == "running"
+
+    async def test_pid_off_charge_releases_wait_pid(self, client):
+        fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(5)])
+        await self._connect_virtual(client, fake)
+        await client.post("/pid/on", json={"sv": 200, "until": "charge"})
+        resp = await client.post("/pid/off", json={"mode": "charge", "charge_age_s": 7.4})
+        assert resp.status == 200
+        assert (await resp.json())["pid"]["state"] == "off"
+        assert fake.control_calls[-1]["heater"] == 50.0
+
     async def test_pid_sv_before_start_returns_409(self, client):
         fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(5)])
         await self._connect_virtual(client, fake)
@@ -345,6 +369,10 @@ class TestPidEndpoints:
         await client.post("/pid/on", json={"sv": 200})
         data = await (await client.get("/temperatures")).json()
         assert data["pid"]["state"] == "running"
+        assert data["pid"]["until"] == "drop"
+        await client.post("/pid/on", json={"sv": 200, "until": "charge"})
+        data = await (await client.get("/temperatures")).json()
+        assert data["pid"]["until"] == "charge"
 
     async def test_status_reports_pid_capability_for_virtual(self, client):
         fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(5)])
