@@ -207,7 +207,7 @@ describe('keyboard shortcuts', () => {
             'keyboard.bindings',
             expect.objectContaining({ drop: ['mod+shift+d'] }),
         );
-        expect(settingsSet).toHaveBeenCalledWith('keyboard.bindingsVersion', 3);
+        expect(settingsSet).toHaveBeenCalledWith('keyboard.bindingsVersion', 4);
     });
 
     it('moves the superseded charge-wait default off the custom-event digit pool', async () => {
@@ -216,9 +216,9 @@ describe('keyboard shortcuts', () => {
             yellow: ['mod+5'],
         });
 
-        expect(useShortcutStore.getState().bindings.returnToChargeWait).toEqual(['mod+shift+7']);
+        expect(useShortcutStore.getState().bindings.returnToChargeWait).toEqual(['enter']);
         expect(useShortcutStore.getState().bindings.yellow).toEqual(['mod+5']);
-        expect(settingsSet).toHaveBeenCalledWith('keyboard.bindingsVersion', 3);
+        expect(settingsSet).toHaveBeenCalledWith('keyboard.bindingsVersion', 4);
     });
 
     it('leaves a user-chosen returnToChargeWait binding on the upgrade path', async () => {
@@ -236,7 +236,12 @@ describe('keyboard shortcuts', () => {
         await hydrateStoredBindings({ drop: ['mod+d'], returnToChargeWait: ['mod+7'] }, 2);
 
         expect(useShortcutStore.getState().bindings.drop).toEqual(['mod+d']);
-        expect(useShortcutStore.getState().bindings.returnToChargeWait).toEqual(['mod+shift+7']);
+        expect(useShortcutStore.getState().bindings.returnToChargeWait).toEqual(['enter']);
+    });
+
+    it('moves a version 3 charge-wait binding that is still the old default to Enter', async () => {
+        await hydrateStoredBindings({ returnToChargeWait: ['mod+shift+7'] }, 3);
+        expect(useShortcutStore.getState().bindings.returnToChargeWait).toEqual(['enter']);
     });
 
     it('keeps a customized chord instead of giving it to a later default', async () => {
@@ -245,7 +250,7 @@ describe('keyboard shortcuts', () => {
         expect(useShortcutStore.getState().bindings.yellow).toEqual(['mod+s']);
         expect(useShortcutStore.getState().bindings.fcStart).toEqual(['mod+shift+7']);
         expect(useShortcutStore.getState().bindings.saveRoastSummary).toEqual([]);
-        expect(useShortcutStore.getState().bindings.returnToChargeWait).toEqual([]);
+        expect(useShortcutStore.getState().bindings.returnToChargeWait).toEqual(['enter']);
     });
 
     it('does not upgrade a stored version 3 map again', async () => {
@@ -282,7 +287,7 @@ describe('keyboard shortcuts', () => {
         await hydrateShortcutBindings();
 
         expect(useShortcutStore.getState().bindings.drop).toEqual(['mod+shift+e']);
-        expect(settingsSet).toHaveBeenCalledWith('keyboard.bindingsVersion', 3);
+        expect(settingsSet).toHaveBeenCalledWith('keyboard.bindingsVersion', 4);
     });
 
     it('ignores malformed saved toggle state', async () => {

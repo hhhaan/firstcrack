@@ -25,12 +25,9 @@ const saveSummaryKey = (ctrlKey: boolean, init: KeyboardEventInit = {}) => ({
     ...init,
 });
 
-const returnToWaitKey = (ctrlKey: boolean, init: KeyboardEventInit = {}) => ({
-    key: '7',
-    code: 'Digit7',
-    ctrlKey,
-    metaKey: !ctrlKey,
-    shiftKey: true,
+const returnToWaitKey = (init: KeyboardEventInit = {}) => ({
+    key: 'Enter',
+    code: 'Enter',
     bubbles: true,
     cancelable: true,
     ...init,
@@ -234,8 +231,8 @@ describe('post-drop keyboard flow', () => {
         renderShortcuts({ reviewing: true, onDismissReview });
 
         act(() => {
-            document.dispatchEvent(new KeyboardEvent('keydown', returnToWaitKey(true)));
-            document.dispatchEvent(new KeyboardEvent('keydown', returnToWaitKey(true, { repeat: true })));
+            document.dispatchEvent(new KeyboardEvent('keydown', returnToWaitKey()));
+            document.dispatchEvent(new KeyboardEvent('keydown', returnToWaitKey({ repeat: true })));
         });
         expect(onDismissReview).toHaveBeenCalledTimes(1);
     });
@@ -305,7 +302,7 @@ describe('post-drop keyboard flow', () => {
         renderShortcuts({ reviewing: true, onDismissReview });
 
         act(() => {
-            document.dispatchEvent(new KeyboardEvent('keydown', returnToWaitKey(true)));
+            document.dispatchEvent(new KeyboardEvent('keydown', returnToWaitKey()));
         });
         expect(onDismissReview).toHaveBeenCalledTimes(1);
     });
@@ -319,7 +316,7 @@ describe('post-drop keyboard flow', () => {
         renderShortcuts({ reviewing: true, onDismissReview });
 
         act(() => {
-            input.dispatchEvent(new KeyboardEvent('keydown', returnToWaitKey(true)));
+            input.dispatchEvent(new KeyboardEvent('keydown', returnToWaitKey()));
         });
         expect(onDismissReview).not.toHaveBeenCalled();
         input.remove();

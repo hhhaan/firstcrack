@@ -29,7 +29,7 @@ export const SHORTCUTS = [
     { id: 'drop', defaultKeys: ['mod+shift+d'], group: 'roast', editable: true },
     { id: 'saveRoastSummary', defaultKeys: ['mod+s'], group: 'roast', editable: true },
     { id: 'dismissRoastSummary', defaultKeys: ['escape'], group: 'roast', editable: false },
-    { id: 'returnToChargeWait', defaultKeys: ['mod+shift+7'], group: 'roast', editable: true },
+    { id: 'returnToChargeWait', defaultKeys: ['enter'], group: 'roast', editable: true },
     { id: 'toggleControl', defaultKeys: ['t'], group: 'roast', editable: true },
     { id: 'zoomIn', defaultKeys: ['+', '='], group: 'chart', editable: true },
     { id: 'zoomOut', defaultKeys: ['-', '_'], group: 'chart', editable: true },
@@ -51,8 +51,9 @@ const DISABLED_STORE_KEY = 'keyboard.disabled';
 const VERSION_STORE_KEY = 'keyboard.bindingsVersion';
 /** 2: Drop moved to `mod+shift+d` and became an OS-level shortcut (#936).
  *  3: The charge-wait shortcut moved off the custom-event digit pool (#1137).
- *  The summary close shortcut of that version is gone (#1162); its stored binding is ignored. */
-const BINDINGS_VERSION = 3;
+ *  The summary close shortcut of that version is gone (#1162); its stored binding is ignored.
+ *  4: Enter replaces `mod+shift+7` as the charge-wait shortcut. */
+const BINDINGS_VERSION = 4;
 const EMPTY_KEYS: string[] = [];
 const DEFAULT_BINDINGS = Object.fromEntries(
     SHORTCUTS.map(({ id, defaultKeys }) => [id, [...defaultKeys]]),
@@ -125,9 +126,12 @@ export function parseShortcutBindings(value: unknown): Partial<ShortcutBindings>
  * if the user had chosen them — dropping them lets the current default apply. A stale `mod+d`
  * matters beyond ergonomics: the Drop binding is what gets held globally while roasting.
  */
-const SUPERSEDED_DEFAULTS: Partial<Record<ShortcutId, { since: number; keys: readonly string[] }>> = {
-    drop: { since: 2, keys: ['mod+d'] },
-    returnToChargeWait: { since: 3, keys: ['mod+7'] },
+const SUPERSEDED_DEFAULTS: Partial<Record<ShortcutId, readonly { since: number; keys: readonly string[] }[]>> = {
+    drop: [{ since: 2, keys: ['mod+d'] }],
+    returnToChargeWait: [
+        { since: 3, keys: ['mod+7'] },
+        { since: 4, keys: ['mod+shift+7'] },
+    ],
 };
 
 /** Stored bindings that still equal a superseded default fall back to the current one.
@@ -141,10 +145,10 @@ export function upgradeShortcutBindings(
 } {
     let changed = false;
     const next = { ...bindings };
-    for (const [id, superseded] of Object.entries(SUPERSEDED_DEFAULTS) as [
-        ShortcutId,
-        { since: number; keys: readonly string[] },
-    ][]) {
+    const supersededEntries = (
+        Object.entries(SUPERSEDED_DEFAULTS) as [ShortcutId, readonly { since: number; keys: readonly string[] }[]][]
+    ).flatMap(([id, list]) => list.map((superseded) => [id, superseded] as const));
+    for (const [id, superseded] of supersededEntries) {
         if (storedVersion >= superseded.since) continue;
         if (superseded.keys.join('|') !== next[id].join('|')) continue;
         const taken = new Set(
