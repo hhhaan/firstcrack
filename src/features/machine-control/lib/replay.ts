@@ -58,11 +58,33 @@ export type DischargeAssist = {
     closeSec: number;
 };
 
-export const preDropLeadDue = (dropTimeSec: number, elapsedSec: number, leadSec: number): boolean =>
-    Number.isFinite(dropTimeSec) &&
-    Number.isFinite(elapsedSec) &&
-    Number.isFinite(leadSec) &&
-    elapsedSec >= dropTimeSec - leadSec;
+/** Latest start for the stirrer and cooler: this far under the discharge BT, whatever the RoR says. */
+export const PRE_DROP_BT_FLOOR_C = 0.5;
+
+/**
+ * Discharge fires on BT, so the lead is a forecast: seconds left = (discharge BT - BT) / RoR.
+ * A flat, falling, or missing RoR has no forecast; the BT floor still starts the outputs
+ * under the discharge threshold. The discharge row's `t` is not a clock here: the editor
+ * copies it from the previous row (#1158).
+ */
+export const preDropLeadDue = ({
+    dropBt,
+    bt,
+    rorPerMin,
+    leadSec,
+}: {
+    dropBt: number;
+    bt: number;
+    /** C/min. */
+    rorPerMin: number | null | undefined;
+    leadSec: number;
+}): boolean => {
+    if (!Number.isFinite(dropBt) || !Number.isFinite(bt) || !Number.isFinite(leadSec)) return false;
+    const remaining = dropBt - bt;
+    if (remaining <= PRE_DROP_BT_FLOOR_C) return true;
+    if (rorPerMin == null || !Number.isFinite(rorPerMin) || rorPerMin <= 0) return false;
+    return (remaining / rorPerMin) * 60 <= leadSec;
+};
 
 export interface ReplayPlan<Event extends ReplayEvent = ReplayEvent> {
     events: Event[];

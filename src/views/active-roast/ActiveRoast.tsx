@@ -927,6 +927,7 @@ export const ActiveRoast = ({
         referenceTpTime,
         replayHeaterEvents: heatEvents,
         liveBt: replayBt,
+        liveRor: liveData?.ror ?? null,
         elapsed,
         roasting: phase === 'roasting',
         replayOnCharge: roastSettings.replayOnCharge,
