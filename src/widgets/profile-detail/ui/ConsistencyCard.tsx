@@ -7,6 +7,7 @@ import { AlertCircle } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { computeConsistencyStats, MIN_CONSISTENCY_SESSIONS } from '../lib/consistency';
+import { CollapsibleSection } from './CollapsibleSection';
 
 export const ConsistencyCard = ({ profileId }: { profileId: string }) => {
     const { t } = useTranslation();
@@ -33,49 +34,51 @@ export const ConsistencyCard = ({ profileId }: { profileId: string }) => {
     const totalOutliers = metrics.reduce((acc, m) => acc + m.outlierCount, 0);
 
     return (
-        <div className="bg-surface dark:bg-surface-elevated rounded-lg px-4 py-3 mb-5">
-            <div className="flex items-center justify-between mb-2">
-                <p className="text-[11px] font-medium text-muted tracking-[0.5px] uppercase">
+        <CollapsibleSection
+            title={
+                <>
                     {t('profiles.detail.consistency.title', { count: rows.length })}
-                </p>
-                {totalOutliers > 0 && (
-                    <Badge size="sm" tone="yellow" icon={<AlertCircle size={10} strokeWidth={2} />}>
-                        {t('profiles.detail.consistency.outliers', { count: totalOutliers })}
-                    </Badge>
+                    {totalOutliers > 0 && (
+                        <Badge size="sm" tone="yellow" icon={<AlertCircle size={10} strokeWidth={2} />}>
+                            {t('profiles.detail.consistency.outliers', { count: totalOutliers })}
+                        </Badge>
+                    )}
+                </>
+            }
+        >
+            <div className="px-4 py-3">
+                {rows.length < MIN_CONSISTENCY_SESSIONS ? (
+                    <p className="text-xs text-muted py-1">
+                        {t('profiles.detail.consistency.notEnough', { min: MIN_CONSISTENCY_SESSIONS })}
+                    </p>
+                ) : (
+                    <>
+                        {dropTemp && dropTemp.values.length >= 2 && (
+                            <div className="mb-2">
+                                <Sparkline
+                                    data={dropTemp.values.map((v) => ({ bt: v }))}
+                                    color="var(--color-palette-green)"
+                                />
+                            </div>
+                        )}
+                        <div className="grid grid-cols-3 gap-3">
+                            {metrics.map((m) => (
+                                <div key={m.key}>
+                                    <div className="text-[11px] font-medium text-muted tracking-[0.5px] uppercase mb-1">
+                                        {t(labelKey[m.key])}
+                                    </div>
+                                    <div className="text-sm font-semibold text-primary font-mono tracking-[-0.2px]">
+                                        {m.mean != null ? metricFormats[m.key].value(m.mean) : '—'}
+                                    </div>
+                                    <div className="text-[11px] text-muted font-mono">
+                                        {m.sd != null ? metricFormats[m.key].sd(m.sd) : '—'} · n={m.n}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </>
                 )}
             </div>
-
-            {rows.length < MIN_CONSISTENCY_SESSIONS ? (
-                <p className="text-xs text-muted py-1">
-                    {t('profiles.detail.consistency.notEnough', { min: MIN_CONSISTENCY_SESSIONS })}
-                </p>
-            ) : (
-                <>
-                    {dropTemp && dropTemp.values.length >= 2 && (
-                        <div className="mb-2">
-                            <Sparkline
-                                data={dropTemp.values.map((v) => ({ bt: v }))}
-                                color="var(--color-palette-green)"
-                            />
-                        </div>
-                    )}
-                    <div className="grid grid-cols-3 gap-3">
-                        {metrics.map((m) => (
-                            <div key={m.key}>
-                                <div className="text-[11px] font-medium text-muted tracking-[0.5px] uppercase mb-1">
-                                    {t(labelKey[m.key])}
-                                </div>
-                                <div className="text-sm font-semibold text-primary font-mono tracking-[-0.2px]">
-                                    {m.mean != null ? metricFormats[m.key].value(m.mean) : '—'}
-                                </div>
-                                <div className="text-[11px] text-muted font-mono">
-                                    {m.sd != null ? metricFormats[m.key].sd(m.sd) : '—'} · n={m.n}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </>
-            )}
-        </div>
+        </CollapsibleSection>
     );
 };

@@ -15,6 +15,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { previewBatchRowClass } from '../lib/resolve-profile-batch-preview';
 import { profileBatchSourceSession } from '../lib/source-session';
+import { CollapsibleSection } from './CollapsibleSection';
 
 export const ProfileReferenceBatches = ({
     profileId,
@@ -68,15 +69,15 @@ export const ProfileReferenceBatches = ({
     };
 
     return (
-        <div
-            className="@container mb-5 overflow-hidden rounded-xl border border-border bg-main-bg"
-            aria-busy={isPending}
+        <CollapsibleSection
+            title={
+                <>
+                    {t('profiles.detail.batches')}
+                    <Badge size="sm">{batches.length}</Badge>
+                </>
+            }
         >
-            <div className="flex items-center gap-2 border-b border-border px-4 py-3.5">
-                <p className="text-sm font-medium text-primary">{t('profiles.detail.batches')}</p>
-                <Badge size="sm">{batches.length}</Badge>
-            </div>
-            <div className="visible-scrollbar max-h-80 overflow-y-auto">
+            <div className="@container visible-scrollbar max-h-80 overflow-y-auto" aria-busy={isPending}>
                 <ul className="divide-y divide-border" aria-label={t('profiles.detail.batches')}>
                     {batches.map((batch) => {
                         const current = batch.id === resolvedId;
@@ -151,6 +152,6 @@ export const ProfileReferenceBatches = ({
                     })}
                 </ul>
             </div>
-        </div>
+        </CollapsibleSection>
     );
 };

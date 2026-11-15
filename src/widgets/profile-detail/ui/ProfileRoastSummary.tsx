@@ -19,14 +19,29 @@ interface ProfileRoastSummaryProps {
     profile: ProfileSummary;
 }
 
+const EMPTY = '—';
+
 function renderTemperature(celsius: number | null, unit: TemperatureUnit): ReactNode {
-    if (celsius == null) return '—';
+    if (celsius == null) return EMPTY;
 
     return (
         <>
             {toDisplayTemp(celsius, unit).toFixed(1)}
-            <span className="ms-0.5 text-xs font-[450] text-secondary @[375px]:text-sm">{tempUnitLabel(unit)}</span>
+            <span className="ms-0.5 text-xs font-[450] text-secondary">{tempUnitLabel(unit)}</span>
         </>
+    );
+}
+
+function Stat({ label, value }: { label: string; value: ReactNode }): ReactElement {
+    return (
+        <div className="min-w-0">
+            <dt className="font-body text-xs font-medium leading-5 tracking-[0.14px] text-muted">{label}</dt>
+            <dd
+                className={`mt-0.5 whitespace-nowrap font-inconsolata text-xl font-medium leading-7 tracking-[-0.03em] ${value === EMPTY ? 'text-muted' : 'text-primary'}`}
+            >
+                {value}
+            </dd>
+        </div>
     );
 }
 
@@ -35,59 +50,40 @@ export function ProfileRoastSummary({ profile }: ProfileRoastSummaryProps): Reac
     const unit = useRoastSettings().temperatureUnit;
 
     return (
-        <div className="@container mb-6">
-            <div className="grid gap-6 pb-6 @[556px]:grid-cols-[minmax(140px,0.78fr)_minmax(0,2fr)] @[556px]:gap-8">
-                <dl className="min-w-0 self-center">
-                    <div className="flex items-baseline justify-between gap-4 @[556px]:block">
-                        <dt className="text-xs font-medium leading-5 text-muted">
-                            {t('profiles.detail.totalDuration')}
-                        </dt>
-                        <dd className="font-inconsolata text-[40px] font-[450] leading-[1.1] tracking-[-0.03em] text-primary @[556px]:mt-3 @[556px]:text-5xl">
-                            {formatDuration(profile.duration_sec)}
-                        </dd>
-                    </div>
-                </dl>
-                <dl className="grid min-w-0 grid-cols-2 font-inconsolata text-xl font-medium leading-7 tracking-[-0.03em] text-primary @[375px]:text-[22px] @[556px]:text-[23px]">
-                    <div className="grid min-w-0 grid-cols-[minmax(0,23fr)_minmax(0,27fr)] items-baseline border-b border-border pb-3.5 pt-1">
-                        <dt className="font-body text-xs font-medium leading-5 tracking-[0.14px] text-muted">
-                            {t('profiles.detail.chargeTemp')}
-                        </dt>
-                        <dd className="whitespace-nowrap pe-3 @[556px]:pe-6">
-                            {renderTemperature(profile.charge_temp_celsius, unit)}
-                        </dd>
-                    </div>
-                    <div className="grid min-w-0 grid-cols-[minmax(0,23fr)_minmax(0,27fr)] items-baseline border-b border-border pb-3.5 pt-1">
-                        <dt className="font-body text-xs font-medium leading-5 tracking-[0.14px] text-muted">
-                            {t('profiles.detail.dropTemp')}
-                        </dt>
-                        <dd className="whitespace-nowrap">{renderTemperature(profile.drop_temp_celsius, unit)}</dd>
-                    </div>
-                    <div className="grid min-w-0 grid-cols-[minmax(0,23fr)_minmax(0,27fr)] items-baseline pb-1 pt-3.5">
-                        <dt className="font-body text-xs font-medium leading-5 tracking-[0.14px] text-muted">
-                            {t('profiles.detail.devTime')}
-                        </dt>
-                        <dd className="whitespace-nowrap pe-3 @[556px]:pe-6">{formatDuration(profile.dev_time_sec)}</dd>
-                    </div>
-                    <div className="grid min-w-0 grid-cols-[minmax(0,23fr)_minmax(0,27fr)] items-baseline pb-1 pt-3.5">
-                        <dt className="font-body text-xs font-medium leading-5 tracking-[0.14px] text-muted">
-                            {t('profiles.detail.devPct')}
-                        </dt>
-                        <dd className="whitespace-nowrap">
-                            {profile.dev_pct != null ? `${profile.dev_pct.toFixed(1)}%` : '—'}
-                        </dd>
-                    </div>
-                </dl>
-            </div>
-            <dl className="grid gap-2 border-t border-border pt-4 text-xs leading-5 @[375px]:flex @[375px]:flex-wrap @[375px]:gap-x-8 @[375px]:gap-y-3">
-                <div className="flex min-w-0 items-baseline justify-between gap-2 @[375px]:justify-start">
-                    <dt className="shrink-0 text-muted">{t('profiles.detail.targetLevel')}</dt>
-                    <dd className="min-w-0 break-words font-medium text-secondary">{profile.target_level ?? '—'}</dd>
-                </div>
-                <div className="flex min-w-0 items-baseline justify-between gap-2 @[375px]:justify-start">
-                    <dt className="shrink-0 text-muted">{t('profiles.detail.machine')}</dt>
-                    <dd className="min-w-0 break-words font-medium text-secondary">{profile.machine_name ?? '—'}</dd>
-                </div>
+        <div className="@container mb-5">
+            <dl className="grid grid-cols-3 gap-x-4 gap-y-3 border-y border-border py-3 @[440px]:grid-cols-5">
+                <Stat label={t('profiles.detail.totalDuration')} value={formatDuration(profile.duration_sec)} />
+                <Stat
+                    label={t('profiles.detail.chargeTemp')}
+                    value={renderTemperature(profile.charge_temp_celsius, unit)}
+                />
+                <Stat
+                    label={t('profiles.detail.dropTemp')}
+                    value={renderTemperature(profile.drop_temp_celsius, unit)}
+                />
+                <Stat label={t('profiles.detail.devTime')} value={formatDuration(profile.dev_time_sec)} />
+                <Stat
+                    label={t('profiles.detail.devPct')}
+                    value={profile.dev_pct != null ? `${profile.dev_pct.toFixed(1)}%` : EMPTY}
+                />
             </dl>
         </div>
+    );
+}
+
+export function ProfileRoastMeta({ profile }: ProfileRoastSummaryProps): ReactElement {
+    const { t } = useTranslation();
+
+    return (
+        <dl className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm leading-5">
+            <div className="flex min-w-0 items-baseline gap-1.5">
+                <dt className="shrink-0 text-muted">{t('profiles.detail.targetLevel')}</dt>
+                <dd className="min-w-0 break-words font-medium text-secondary">{profile.target_level ?? EMPTY}</dd>
+            </div>
+            <div className="flex min-w-0 items-baseline gap-1.5">
+                <dt className="shrink-0 text-muted">{t('profiles.detail.machine')}</dt>
+                <dd className="min-w-0 break-words font-medium text-secondary">{profile.machine_name ?? EMPTY}</dd>
+            </div>
+        </dl>
     );
 }

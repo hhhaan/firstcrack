@@ -3,7 +3,7 @@
 import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ProfileRoastSummary } from './ProfileRoastSummary';
+import { ProfileRoastMeta, ProfileRoastSummary } from './ProfileRoastSummary';
 
 const settings = vi.hoisted<{ temperatureUnit: 'C' | 'F' }>(() => ({ temperatureUnit: 'C' }));
 vi.mock('@features/active-roast', async () => ({
@@ -24,7 +24,12 @@ const profile = {
 
 const definitions = (value: ComponentProps<typeof ProfileRoastSummary>['profile']) => {
     const host = document.createElement('div');
-    host.innerHTML = renderToStaticMarkup(<ProfileRoastSummary profile={value} />);
+    host.innerHTML = renderToStaticMarkup(
+        <>
+            <ProfileRoastSummary profile={value} />
+            <ProfileRoastMeta profile={value} />
+        </>,
+    );
     return [...host.querySelectorAll('dl > div')].map((group) => ({
         term: group.querySelector('dt')?.textContent,
         value: group.querySelector('dd')?.textContent,

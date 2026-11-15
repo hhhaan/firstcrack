@@ -269,8 +269,7 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
 
     const profileList = (
         <div>
-            <CatalogVisibilityFilter checked={showHidden} onChange={setShowHidden} />
-            <div className="mb-6 flex h-10 items-center gap-2 rounded-xl border border-border bg-input-bg px-3 py-2 shadow-xs focus-within:border-secondary">
+            <div className="mb-3 flex h-10 items-center gap-2 rounded-xl border border-border bg-input-bg px-3 py-2 shadow-xs focus-within:border-secondary">
                 <Search size={14} strokeWidth={2} className="shrink-0 text-muted" />
                 <input
                     value={search}
@@ -278,6 +277,9 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
                     placeholder={t('profiles.searchPlaceholder')}
                     className="border-none bg-transparent outline-none text-sm font-[450] leading-5 text-primary font-body w-full tracking-[0.24px]"
                 />
+            </div>
+            <div className="mb-6">
+                <CatalogVisibilityFilter checked={showHidden} onChange={setShowHidden} />
             </div>
             {isLoading ? (
                 <ProfileListSkeleton label={t('common.loading')} />

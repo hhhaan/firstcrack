@@ -15,6 +15,7 @@ import { profileHeaterBounds, withEditedHeaterLog } from '@features/machine-cont
 import { generateProfileCurve } from '@shared/data/roast-profiles';
 import { formatElapsed } from '@shared/lib/format';
 import { logger } from '@shared/lib/logger';
+import { curveThroughDrop } from '@shared/lib/roast-curve';
 import type { TsvPoint } from '@shared/lib/tsv';
 import type { View } from '@shared/types/view';
 import { Badge } from '@shared/ui/Badge';
@@ -29,10 +30,11 @@ import {
     profileToCsv,
 } from '../lib/export-profile-csv';
 import { useProfileBatchPreview } from '../model/useProfileBatchPreview';
+import { CollapsibleSection } from './CollapsibleSection';
 import { ConsistencyCard } from './ConsistencyCard';
 import { ProfileReferenceBatches } from './ProfileReferenceBatches';
 import { ProfileRoastChart } from './ProfileRoastChart';
-import { ProfileRoastSummary } from './ProfileRoastSummary';
+import { ProfileRoastMeta, ProfileRoastSummary } from './ProfileRoastSummary';
 import { ProfileStartButton } from './ProfileStartButton';
 
 interface ProfileDetailProps {
@@ -100,7 +102,7 @@ export const ProfileDetail = ({
         setMoreOpen(false);
         try {
             const curve = selectedHasReal
-                ? selectedRealCurve
+                ? curveThroughDrop(selectedRealCurve, sourceEvents)
                 : generateProfileCurve(selected.drop_temp_celsius ?? 200, selected.duration_sec ?? 720).map((p) => ({
                       t: p.t,
                       bt: p.bt,
@@ -116,7 +118,7 @@ export const ProfileDetail = ({
         } catch (err) {
             logger.capture(err, { context: 'export profile csv' });
         }
-    }, [selected, selectedHasReal, selectedRealCurve, t, exportFile]);
+    }, [selected, selectedHasReal, selectedRealCurve, sourceEvents, t, exportFile]);
 
     const iconBtnClass =
         'flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-none bg-surface dark:bg-surface-elevated';
@@ -124,10 +126,10 @@ export const ProfileDetail = ({
         'flex w-full cursor-pointer items-center gap-2 rounded-lg border-none bg-transparent px-2.5 py-2 text-left text-[13px] tracking-[0.14px]';
 
     return (
-        <div className="min-w-0 rounded-2xl border border-border bg-main-bg px-8 py-7">
+        <div className="mb-16 min-w-0 rounded-2xl border border-border bg-main-bg px-8 py-7">
             <div className="mb-5 flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                    <h2 className="mb-1 break-words font-display text-3xl font-normal leading-9 tracking-[0.24px] text-primary">
+                    <h2 className="break-words font-display text-3xl font-normal leading-9 tracking-[0.24px] text-primary">
                         {selected.name}
                         {batchNumber !== undefined && (
                             <Badge
@@ -139,11 +141,7 @@ export const ProfileDetail = ({
                             </Badge>
                         )}
                     </h2>
-                    {selected.description && (
-                        <p className="break-words text-sm leading-normal tracking-[0.14px] text-secondary">
-                            {selected.description}
-                        </p>
-                    )}
+                    <ProfileRoastMeta profile={selected} />
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                     <ProfileDefaultBadge id={selected.id} defaultId={defaultId} onSetDefault={onSetDefault} />
@@ -197,6 +195,8 @@ export const ProfileDetail = ({
                 </div>
             </div>
 
+            <ProfileRoastSummary profile={selected} />
+
             <ProfileRoastChart
                 key={`${selected.id}:${previewSessionId}`}
                 profile={batchPreview.chartProfile}
@@ -205,16 +205,6 @@ export const ProfileDetail = ({
                 isLoading={batchPreview.isLoading}
                 isError={batchPreview.isError}
                 sessionTitle={batchPreview.batchTitle}
-            />
-
-            <ProfileReferenceBatches
-                profileId={selected.id}
-                sourceSessionId={selected.source_session_id}
-                previewSessionId={previewSessionId}
-                onPreviewSession={setPreviewSessionId}
-                onOpenDetail={
-                    onOpenHistoryBatch ? (sessionId) => onOpenHistoryBatch(sessionId, selected.id) : undefined
-                }
             />
 
             {extraSensorColumns.length > 0 && (
@@ -250,29 +240,33 @@ export const ProfileDetail = ({
                 </div>
             )}
 
-            <ProfileRoastSummary profile={selected} />
+            <ProfileReferenceBatches
+                profileId={selected.id}
+                sourceSessionId={selected.source_session_id}
+                previewSessionId={previewSessionId}
+                onPreviewSession={setPreviewSessionId}
+                onOpenDetail={
+                    onOpenHistoryBatch ? (sessionId) => onOpenHistoryBatch(sessionId, selected.id) : undefined
+                }
+            />
 
             <ConsistencyCard profileId={selected.id} />
 
             {roastLogEntries.length > 0 && (
-                <div className="bg-surface dark:bg-surface-elevated rounded-lg px-4 py-3 mb-5">
-                    <p className="text-[11px] font-medium text-muted tracking-[0.5px] uppercase mb-2">
-                        {t('profiles.detail.roastLog')}
-                    </p>
-                    <RoastLog
-                        entries={roastLogEntries}
-                        variant="main"
-                        machineId={resolveSourceSession(selected.source_session)?.machine_id}
-                    />
-                </div>
+                <CollapsibleSection title={t('profiles.detail.roastLog')}>
+                    <div className="px-4 py-3">
+                        <RoastLog
+                            entries={roastLogEntries}
+                            variant="main"
+                            machineId={resolveSourceSession(selected.source_session)?.machine_id}
+                        />
+                    </div>
+                </CollapsibleSection>
             )}
 
             {beanHistory.length > 0 && (
-                <div className="bg-surface dark:bg-surface-elevated rounded-lg px-4 py-3 mb-5">
-                    <p className="text-[11px] font-medium text-muted tracking-[0.5px] uppercase mb-2">
-                        {t('profiles.detail.beansRoasted')}
-                    </p>
-                    <div className="space-y-1">
+                <CollapsibleSection title={t('profiles.detail.beansRoasted')}>
+                    <div className="space-y-1 px-4 py-3">
                         {beanHistory.map((item) => (
                             <div
                                 key={item.name}
@@ -287,10 +281,10 @@ export const ProfileDetail = ({
                             </div>
                         ))}
                     </div>
-                </div>
+                </CollapsibleSection>
             )}
 
-            <div className="flex gap-2.5">
+            <div className="mt-5 flex gap-2.5">
                 <ProfileStartButton profile={selected} onNavigate={onNavigate} />
                 <button
                     type="button"
