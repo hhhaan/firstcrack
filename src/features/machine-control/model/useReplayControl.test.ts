@@ -47,7 +47,7 @@ const BASE: Omit<ReplayControlInputs, 'writeHeater' | 'cancelUnsentHeater'> = {
     dropBehavior: 'hold',
     reconnecting: false,
     observationQuality: 'valid',
-    dischargeAssist: { enabled: true, leadSec: 10, closeSec: 10 },
+    dischargeAssist: { enabled: true, closeSec: 10 },
 };
 
 /** repo 표준 패턴 — 실제 훅을 렌더해 반환값을 노출한다 */
@@ -611,37 +611,118 @@ describe('BT discharge replay', () => {
         h.unmount();
     });
 
-    it('turns the stirrer and cooler on once, 10s before the reference discharge time', async () => {
-        const writePreDropOutputs = vi.fn(async () => undefined);
-        const options = {
-            ...inputs('pre-drop-lead'),
-            dischargeAssist: { enabled: true, leadSec: 10, closeSec: 10 },
-            dischargeOpenSupported: true,
-            writePreDropOutputs,
-        };
-        const h = await renderReplay({ ...options, elapsed: 289 });
-        await act(async () => h.get().toggle());
-        expect(writePreDropOutputs).not.toHaveBeenCalled();
-        await h.rerender({ ...options, elapsed: 290 });
-        expect(writePreDropOutputs).toHaveBeenCalledOnce();
-        await h.rerender({ ...options, elapsed: 295 });
-        expect(writePreDropOutputs).toHaveBeenCalledOnce();
-        h.unmount();
-    });
+    describe('stirrer and cooler lead', () => {
+        // The discharge row copies t=300 from nowhere near the real discharge (#1158):
+        // these samples run from elapsed 400, with the BT still under the lead margin.
+        const lead = (sessionId: string, over: Partial<ReplayControlInputs> = {}) => ({
+            ...inputs(sessionId),
+            dischargeAssist: { enabled: true, closeSec: 10 },
+            writePreDropOutputs: vi.fn(async () => undefined),
+            elapsed: 400,
+            liveBt: 200,
+            ...over,
+        });
+        /** One new valid sidecar read, `step` polls after the first. */
+        const read = (
+            options: Partial<ReplayControlInputs>,
+            step: number,
+            over: Partial<ReplayControlInputs> = {},
+        ): Partial<ReplayControlInputs> => ({
+            ...options,
+            elapsed: 400 + step * 0.5,
+            lastValidReceivedAtMs: 10_000 + step * 500,
+            lastValidDeviceTimestamp: 10 + step * 0.5,
+            nowMs: 10_000 + step * 500,
+            ...over,
+        });
 
-    it('does not turn the stirrer and cooler on when discharge assist is off', async () => {
-        const writePreDropOutputs = vi.fn(async () => undefined);
-        const options = {
-            ...inputs('pre-drop-lead-off'),
-            dischargeAssist: { enabled: false, leadSec: 10, closeSec: 10 },
-            dischargeOpenSupported: true,
-            writePreDropOutputs,
-        };
-        const h = await renderReplay({ ...options, elapsed: 289 });
-        await act(async () => h.get().toggle());
-        await h.rerender({ ...options, elapsed: 290 });
-        expect(writePreDropOutputs).not.toHaveBeenCalled();
-        h.unmount();
+        it('starts once after two valid reads 0.5C under the discharge BT, not at the discharge row time', async () => {
+            const options = lead('pre-drop-margin');
+            const h = await renderReplay(options);
+            await act(async () => h.get().toggle());
+            await h.rerender(read(options, 1, { liveBt: 204.4 }));
+            await h.rerender(read(options, 2, { liveBt: 204.4 }));
+            expect(options.writePreDropOutputs).not.toHaveBeenCalled();
+            await h.rerender(read(options, 3, { liveBt: 204.5 }));
+            expect(options.writePreDropOutputs).not.toHaveBeenCalled();
+            await h.rerender(read(options, 4, { liveBt: 204.6 }));
+            expect(options.writePreDropOutputs).toHaveBeenCalledOnce();
+            await h.rerender(read(options, 5, { liveBt: 204.7 }));
+            await h.rerender(read(options, 6, { liveBt: 204.8 }));
+            expect(options.writePreDropOutputs).toHaveBeenCalledOnce();
+            expect(options.writeDischargeOpen).not.toHaveBeenCalled();
+            h.unmount();
+        });
+
+        it('does not start at the discharge row time while the BT is far below', async () => {
+            const options = lead('pre-drop-row-time', { elapsed: 289, liveBt: 180 });
+            const h = await renderReplay(options);
+            await act(async () => h.get().toggle());
+            await h.rerender({ ...options, elapsed: 290 });
+            await h.rerender({ ...options, elapsed: 300 });
+            expect(options.writePreDropOutputs).not.toHaveBeenCalled();
+            h.unmount();
+        });
+
+        it('does not start on one read that jumps over the margin and comes back', async () => {
+            const options = lead('pre-drop-one-jump');
+            const h = await renderReplay(options);
+            await act(async () => h.get().toggle());
+            await h.rerender(read(options, 1, { liveBt: 204.9 }));
+            await h.rerender(read(options, 2, { liveBt: 200.1 }));
+            await h.rerender(read(options, 3, { liveBt: 204.9 }));
+            await h.rerender(read(options, 4, { liveBt: 200.2 }));
+            expect(options.writePreDropOutputs).not.toHaveBeenCalled();
+            h.unmount();
+        });
+
+        it('does not count a re-render of the same read twice', async () => {
+            const options = lead('pre-drop-same-read');
+            const h = await renderReplay(options);
+            await act(async () => h.get().toggle());
+            await h.rerender(read(options, 1, { liveBt: 204.9 }));
+            await h.rerender(read(options, 1, { liveBt: 204.9, elapsed: 401 }));
+            await h.rerender(read(options, 1, { liveBt: 204.95, elapsed: 402 }));
+            expect(options.writePreDropOutputs).not.toHaveBeenCalled();
+            await h.rerender(read(options, 2, { liveBt: 204.95, elapsed: 402.5 }));
+            expect(options.writePreDropOutputs).toHaveBeenCalledOnce();
+            h.unmount();
+        });
+
+        it.each([
+            { confirmedTurningPoint: null },
+            { confirmedTurningPoint: { fallback: true } },
+            { observationQuality: 'spike' as const },
+            { observationQuality: null },
+            { reconnecting: true },
+            { liveBt: null },
+        ])('restarts the count on a read that cannot be trusted %j', async (hold) => {
+            const options = lead(`pre-drop-hold-${JSON.stringify(hold)}`);
+            const h = await renderReplay(options);
+            await act(async () => h.get().toggle());
+            await h.rerender(read(options, 1, { liveBt: 204.9 }));
+            await h.rerender(read(options, 2, { liveBt: 204.9, ...hold }));
+            await h.rerender(read(options, 3, { liveBt: 204.9 }));
+            expect(options.writePreDropOutputs).not.toHaveBeenCalled();
+            await h.rerender(read(options, 4, { liveBt: 204.9 }));
+            expect(options.writePreDropOutputs).toHaveBeenCalledOnce();
+            h.unmount();
+        });
+
+        it.each([
+            { dischargeOpenSupported: false },
+            { lastValidDeviceTimestamp: undefined },
+            { dischargeAssist: { enabled: false, closeSec: 10 } },
+        ])('never starts with %j', async (off) => {
+            const options = lead(`pre-drop-off-${JSON.stringify(off)}`, off);
+            const h = await renderReplay(options);
+            await act(async () => h.get().toggle());
+            await h.rerender(read(options, 1, { liveBt: 204.9, ...off }));
+            await h.rerender(read(options, 2, { liveBt: 204.9, ...off }));
+            await h.rerender(read(options, 3, { liveBt: 204.9, ...off }));
+            expect(options.writePreDropOutputs).not.toHaveBeenCalled();
+            h.unmount();
+        });
     });
 
     describe('discharge close timer', () => {
@@ -652,7 +733,7 @@ describe('BT discharge replay', () => {
             vi.useRealTimers();
         });
 
-        const assist = { enabled: true, leadSec: 10, closeSec: 10 };
+        const assist = { enabled: true, closeSec: 10 };
 
         it('closes once, 10s after an acknowledged discharge', async () => {
             const writeDischargeClose = vi.fn(async () => undefined);

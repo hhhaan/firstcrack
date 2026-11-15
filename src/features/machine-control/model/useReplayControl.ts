@@ -9,6 +9,7 @@ import {
     eventTrigger,
     extractReplayEvents,
     judgeReplay,
+    PRE_DROP_CONFIRM_SAMPLES,
     preDropLeadDue,
     type ReplayEvent,
     type ReplayPoint,
@@ -109,11 +110,11 @@ export interface ReplayControlInputs {
     roaster?: string | null;
     /** One physical command attempt; no automatic retry or movement confirmation. */
     writeDischargeOpen?: (signal: AbortSignal) => Promise<DoorProbeResult | null>;
-    /** Stirrer and cooler before the reference discharge. Runs only while assist is on. */
+    /** Stirrer and cooler just under the discharge BT. Runs only while assist is on. */
     writePreDropOutputs?: (signal: AbortSignal) => Promise<void>;
     /** One discharge-close after an acknowledged open. No connection epoch. No retry. */
     writeDischargeClose?: (signal: AbortSignal) => Promise<void>;
-    /** Lead and close share this record. Off runs neither. */
+    /** Lead and close share this switch. Off runs neither. */
     dischargeAssist: DischargeAssist;
     /**
      * 미전송 Replay heater만 선택 취소. fan/drum·수동 commit·DROP zero(safety)는 남긴다.
@@ -548,36 +549,6 @@ export const useReplayControl = ({
         () => (rawPlan && labeledEvents ? { events: labeledEvents, tpTime: rawPlan.tpTime } : rawPlan),
         [rawPlan, labeledEvents],
     );
-    const dropAtSec = plan?.events.find((event) => event.kind === 'discharge_open')?.t;
-    const preDropSession = useRef<string | null>(null);
-    useEffect(() => {
-        if (
-            !dischargeAssist.enabled ||
-            !active ||
-            !roasting ||
-            !sessionId ||
-            !dischargeOpenSupported ||
-            !writePreDropOutputs
-        ) {
-            return;
-        }
-        if (dropAtSec == null || !preDropLeadDue(dropAtSec, elapsed, dischargeAssist.leadSec)) return;
-        if (preDropSession.current === sessionId || dischargeAttemptedSessions.has(sessionId)) return;
-        preDropSession.current = sessionId;
-        const controller = new AbortController();
-        void writePreDropOutputs(controller.signal);
-    }, [
-        dischargeAssist.enabled,
-        dischargeAssist.leadSec,
-        active,
-        roasting,
-        sessionId,
-        dischargeOpenSupported,
-        writePreDropOutputs,
-        dropAtSec,
-        elapsed,
-    ]);
-
     // 배치 경계(roasting 양쪽 에지)에서 인덱스를 되돌린다 — 남은 인덱스는 이전 배치
     // 것이라, 상승 에지만 리셋하면 차지 전(standby/preheat)에 토글을 켰을 때 stale
     // 인덱스가 "모든 이벤트 재생 완료"로 새어나온다. 이전 배치의 중지 사유도 함께
@@ -712,6 +683,58 @@ export const useReplayControl = ({
         nowMs != null &&
         (lastValidReceivedAtMs === null || nowMs - lastValidReceivedAtMs > PROPOSED_OBSERVATION_STALE_LIMIT_MS);
     const observationHold = active && (observationQuality !== 'valid' || lastValidAgeHold);
+
+    // Stirrer and cooler lead. Same gates as an ordinary BT write: before TP the BT falls
+    // through the discharge threshold, and a held observation is not a reading.
+    const dropBt = plan?.events.find((event) => event.kind === 'discharge_open')?.bt;
+    const preDropSession = useRef<string | null>(null);
+    const preDropConfirm = useRef<{ deviceTimestamp: number; count: number } | null>(null);
+    useEffect(() => {
+        if (
+            !dischargeAssist.enabled ||
+            !active ||
+            stopCause != null ||
+            !roasting ||
+            reconnecting ||
+            observationHold ||
+            !afterTurningPoint ||
+            !sessionId ||
+            !dischargeOpenSupported ||
+            !writePreDropOutputs ||
+            dropBt == null ||
+            liveBt == null ||
+            lastValidDeviceTimestamp == null ||
+            !Number.isFinite(lastValidDeviceTimestamp) ||
+            !preDropLeadDue(dropBt, liveBt)
+        ) {
+            preDropConfirm.current = null;
+            return;
+        }
+        // A render cannot count twice; only a newer sidecar read is another observation.
+        const seen = preDropConfirm.current;
+        if (seen?.deviceTimestamp === lastValidDeviceTimestamp) return;
+        const count = seen && lastValidDeviceTimestamp > seen.deviceTimestamp ? seen.count + 1 : 1;
+        preDropConfirm.current = { deviceTimestamp: lastValidDeviceTimestamp, count };
+        if (count < PRE_DROP_CONFIRM_SAMPLES) return;
+        if (preDropSession.current === sessionId || dischargeAttemptedSessions.has(sessionId)) return;
+        preDropSession.current = sessionId;
+        const controller = new AbortController();
+        void writePreDropOutputs(controller.signal);
+    }, [
+        dischargeAssist.enabled,
+        active,
+        stopCause,
+        roasting,
+        reconnecting,
+        observationHold,
+        afterTurningPoint,
+        sessionId,
+        dischargeOpenSupported,
+        writePreDropOutputs,
+        dropBt,
+        liveBt,
+        lastValidDeviceTimestamp,
+    ]);
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: each ownership boundary must restart physical confirmation
     useEffect(() => {
