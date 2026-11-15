@@ -270,7 +270,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          PUBLIC_TAURI_REDIRECT: firstcrack://auth/callback
+          PUBLIC_TAURI_REDIRECT: https://firstcrackiscoming.com/auth/desktop
           CARGO_INCREMENTAL: "0"
           CARGO_NET_RETRY: "3"
           CARGO_NET_GIT_FETCH_WITH_CLI: "true"
