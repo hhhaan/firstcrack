@@ -59,7 +59,7 @@ export const DashboardHeader = ({ month, onMonthChange, onNavigate }: DashboardH
             </div>
             <div className="flex flex-wrap items-center gap-3">
                 <div
-                    className="inline-flex h-8 items-center rounded-full bg-surface-elevated pl-1 pr-1 text-xs text-secondary"
+                    className="inline-flex h-10 items-center rounded-full bg-surface-elevated px-1 text-sm text-secondary"
                     data-testid="dashboard-month"
                 >
                     <button

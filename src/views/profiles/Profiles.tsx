@@ -386,6 +386,7 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
                     <div className="flex gap-2 items-center">
                         {profiles.length > 1 && (
                             <SurfaceButton
+                                size="md"
                                 onClick={compareMode ? exitCompareMode : enterCompareMode}
                                 className={
                                     compareMode

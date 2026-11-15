@@ -290,7 +290,8 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 
 ### SurfaceButton (secondary soft CTA)
 
-- `h-8 rounded-full bg-surface px-3 py-1.5 text-xs font-[550] leading-4 text-action`, 4% 검정 테두리(다크 5% 흰색), `hover:bg-surface-hover`
+- `size="sm"`(기본) `h-8 px-3 py-1.5 text-xs leading-4` | `size="md"` `h-10 px-4 py-2 text-sm leading-5` — PillButton 옆 헤더 액션은 `md`
+- `rounded-full bg-surface font-[550] text-action`, 4% 검정 테두리(다크 5% 흰색), `hover:bg-surface-hover`
 - 스케줄 “배치 추가”, empty-state 등 — primary 검정 알약이 아닌 경우
 
 ### ModalShell

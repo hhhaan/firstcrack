@@ -379,6 +379,7 @@ export const History = ({
                                 <div className="flex items-center gap-2">
                                     {totalSessions > 1 && (
                                         <SurfaceButton
+                                            size="md"
                                             onClick={handleToggleCompareMode}
                                             className={
                                                 compareMode

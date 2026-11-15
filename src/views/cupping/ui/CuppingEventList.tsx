@@ -81,7 +81,9 @@ export const CuppingEventList = ({
                 subtitle={isLoading ? t('cupping.subtitleLoading') : t('cupping.subtitle', { count: events.length })}
                 actions={
                     <div className="flex items-center gap-2">
-                        <SurfaceButton onClick={onOpenForms}>{t('cupping.forms')}</SurfaceButton>
+                        <SurfaceButton size="md" onClick={onOpenForms}>
+                            {t('cupping.forms')}
+                        </SurfaceButton>
                         <PillButton onClick={() => setShowCreate(true)}>
                             <Plus size={14} strokeWidth={2} />
                             {t('cupping.newEvent')}
