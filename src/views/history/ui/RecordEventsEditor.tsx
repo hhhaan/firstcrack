@@ -60,10 +60,10 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
         if (!row || isFixedEventDraft(row.type, curve)) return;
         const opened = openedRef.current.find((d) => d.index === index);
         const linked = linkEventDraft(row, field, value, curve, unit, opened);
+        // Rows keep their place while typing: a re-sort moves the focused input and drops focus mid-entry.
         const next = draftsRef.current.map((d) => (d.index === index ? linked.draft : d));
-        const sorted = linked.draft.time !== row.time ? [...next].sort(compareEventDrafts) : next;
-        draftsRef.current = sorted;
-        setDrafts(sorted);
+        draftsRef.current = next;
+        setDrafts(next);
         setErrors(({ [index]: _, ...rest }) => (linked.error ? { ...rest, [index]: linked.error } : rest));
         setSaveError(null);
     };

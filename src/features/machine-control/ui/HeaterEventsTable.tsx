@@ -161,7 +161,7 @@ export const HeaterEventsTable = ({
                                         </td>
                                         <td className={`${cellClass} border-y px-1 py-2 align-bottom`}>
                                             {row.kind === 'discharge_open' ? (
-                                                <span className="text-xs font-medium text-secondary">
+                                                <span className="flex min-h-10 items-center text-xs font-medium text-secondary">
                                                     {t('heaterEventsEditor.dischargeOpen')}
                                                 </span>
                                             ) : (

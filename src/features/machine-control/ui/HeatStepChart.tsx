@@ -1,7 +1,13 @@
 import { ChartNoAxesCombined } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatEditTime, toDisplayBt } from '../lib/heater-events';
-import { eventTrigger, isHeaterReplayEvent, type ReplayEvent, type ReplayPoint } from '../lib/replay';
+import {
+    eventTrigger,
+    isHeaterReplayEvent,
+    type ReplayEvent,
+    type ReplayPoint,
+    referenceTimeAtBt,
+} from '../lib/replay';
 import { formatReplayCondition } from '../lib/replayDisplay';
 
 const CHART_PAD = { l: 48, r: 50, t: 20, b: 28 };
@@ -39,11 +45,15 @@ export const HeatStepChart = ({
             </div>
         );
     }
-    const heatEvents = events.filter(isHeaterReplayEvent);
+    // A BT step's stored t can be stale (a new door step is 0); draw it where the reference curve reaches its BT.
+    const placed = events.map((e) =>
+        eventTrigger(e, tpTime) === 'bt' ? { ...e, t: referenceTimeAtBt(btPoints, e.bt, tpTime) ?? e.t } : e,
+    );
+    const heatEvents = placed.filter(isHeaterReplayEvent);
     const width = CHART_WIDTH;
     const height = CHART_HEIGHT;
     const pad = CHART_PAD;
-    const maxT = Math.max(60, ...btPoints.map((p) => p.t), ...events.map((e) => e.t), 1);
+    const maxT = Math.max(60, ...btPoints.map((p) => p.t), ...placed.map((e) => e.t), 1);
     const bts: number[] = [];
     for (const p of btPoints) {
         if (Number.isFinite(p.bt)) bts.push(p.bt);
@@ -134,7 +144,33 @@ export const HeatStepChart = ({
                         strokeDasharray="4 3"
                     />
                 )}
-                {events.map((e, i) => (
+                {placed.map(
+                    (e) =>
+                        e.kind === 'discharge_open' && (
+                            <g key="discharge-guide">
+                                <line
+                                    x1={x(e.t)}
+                                    x2={x(e.t)}
+                                    y1={pad.t}
+                                    y2={height - pad.b}
+                                    stroke="var(--color-primary)"
+                                    strokeDasharray="3 3"
+                                />
+                                <text
+                                    x={x(e.t) + 5}
+                                    y={pad.t + 10}
+                                    textAnchor={x(e.t) > width - pad.r - 80 ? 'end' : 'start'}
+                                    dx={x(e.t) > width - pad.r - 80 ? -10 : 0}
+                                    fill="var(--color-primary)"
+                                    fontSize="11"
+                                    fontWeight="600"
+                                >
+                                    {t('heaterEventsEditor.dischargeOpen')}
+                                </text>
+                            </g>
+                        ),
+                )}
+                {placed.map((e, i) => (
                     <g
                         key={`${e.t}-${e.heater}-${i}`}
                         className="cursor-pointer"

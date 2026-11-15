@@ -8,6 +8,7 @@ import {
     hasHeatSetRecord,
     judgeReplay,
     type ReplayPoint,
+    referenceTimeAtBt,
     resolveReferenceTpTime,
 } from './replay';
 
@@ -22,6 +23,23 @@ const curve = (heaterAt: Record<number, number>): ReplayPoint[] => {
     }
     return pts;
 };
+
+describe('referenceTimeAtBt', () => {
+    const points = [
+        { t: 0, bt: 180 },
+        { t: 60, bt: 100 },
+        { t: 120, bt: 180 },
+        { t: 180, bt: 200 },
+    ];
+
+    it('interpolates the first reach after the turning point', () => {
+        expect(referenceTimeAtBt(points, 192, 60)).toBe(156);
+    });
+
+    it('returns nothing when the reference curve never reaches the door temperature', () => {
+        expect(referenceTimeAtBt(points, 210, 60)).toBeNull();
+    });
+});
 
 describe('reference TP', () => {
     it('uses stored TP for the time/BT boundary, including the exact TP time', () => {

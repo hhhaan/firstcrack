@@ -82,9 +82,7 @@ export const MachineControlPanel = ({
         >
             <div className={collapsed ? 'flex flex-col items-center gap-2' : 'flex items-center justify-between gap-1'}>
                 {!collapsed && (
-                    <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                        Machine Control
-                    </span>
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">Control</span>
                 )}
                 <button
                     type="button"

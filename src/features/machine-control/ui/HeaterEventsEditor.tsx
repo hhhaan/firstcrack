@@ -262,6 +262,8 @@ export const HeaterEventsEditor = ({
                 ? t('heaterEventsEditor.sourceSession')
                 : t('heaterEventsEditor.sourceTsv');
     const canRevert = mode !== 'profile' && source != null && source !== 'tsv';
+    const hasDischarge = rows.some((row) => row.kind === 'discharge_open');
+    const dischargeRule = ruleAction === 'discharge_open' && dischargeOpenSupported;
 
     return (
         <ModalShell
@@ -355,7 +357,9 @@ export const HeaterEventsEditor = ({
                                         {t('heaterEventsEditor.dischargeHint')}
                                     </p>
                                 )}
-                            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
+                            <div
+                                className={`grid items-end gap-2 ${dischargeRule ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]'}`}
+                            >
                                 <label className="min-w-0 text-[11px] font-semibold text-muted">
                                     {t('heaterEventsEditor.ruleWhen')} (°{unit})
                                     <input
@@ -368,11 +372,7 @@ export const HeaterEventsEditor = ({
                                         aria-label={t('heaterEventsEditor.bt')}
                                     />
                                 </label>
-                                {ruleAction === 'discharge_open' && dischargeOpenSupported ? (
-                                    <span className="pb-2 text-xs text-secondary">
-                                        {t('heaterEventsEditor.dischargeOpen')}
-                                    </span>
-                                ) : (
+                                {!dischargeRule && (
                                     <label className="min-w-0 text-[11px] font-semibold text-muted">
                                         {t('heaterEventsEditor.ruleThen')} ({heaterUnit})
                                         <input
@@ -389,15 +389,18 @@ export const HeaterEventsEditor = ({
                                 )}
                                 <button
                                     type="button"
-                                    disabled={
-                                        rows.length >= MAX_EVENTS || rows.some((row) => row.kind === 'discharge_open')
-                                    }
+                                    disabled={rows.length >= MAX_EVENTS || hasDischarge}
                                     onClick={addBtRule}
                                     className="min-h-10 cursor-pointer rounded-xl border border-strong-border bg-main-bg px-3 py-2.5 text-xs font-semibold whitespace-nowrap text-primary shadow-xs hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     {t('heaterEventsEditor.ruleAdd')}
                                 </button>
                             </div>
+                            {hasDischarge && (
+                                <p className="mt-2 mb-0 text-xs text-muted">
+                                    {t('heaterEventsEditor.dischargeInvalid')}
+                                </p>
+                            )}
                         </fieldset>
                         <HeaterEventsTable
                             unit={unit}

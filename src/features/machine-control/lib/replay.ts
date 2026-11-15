@@ -196,6 +196,26 @@ export interface ReplaySample {
 export const eventTrigger = (event: ReplayEvent, tpTime: number): ReplayTrigger =>
     event.trigger ?? (event.t <= tpTime ? 'time' : 'bt');
 
+/** Reference-curve time where BT first reaches `bt` at or after `afterSec`. */
+export const referenceTimeAtBt = (
+    points: readonly Pick<ReplayPoint, 't' | 'bt'>[],
+    bt: number,
+    afterSec: number,
+): number | null => {
+    if (!Number.isFinite(bt) || !Number.isFinite(afterSec)) return null;
+    let prev: { t: number; bt: number } | null = null;
+    for (const point of points) {
+        if (!Number.isFinite(point.t) || !Number.isFinite(point.bt) || point.t < afterSec) continue;
+        if (point.bt >= bt) {
+            if (!prev || prev.bt >= bt || point.bt === prev.bt) return point.t;
+            const ratio = (bt - prev.bt) / (point.bt - prev.bt);
+            return prev.t + ratio * (point.t - prev.t);
+        }
+        prev = point;
+    }
+    return null;
+};
+
 /**
  * 이번 샘플에서 발화할 heater 값 판정.
  *
