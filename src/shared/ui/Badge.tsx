@@ -19,9 +19,8 @@ export type BadgeTone =
     | 'yellow'
     | 'muted'; // skipped / low emphasis
 
-/** 12px / 20px emerald pill. Tailwind v4 emerald-100/600 are #D0FAE5 / #009966. */
-const emeraldPill =
-    'h-5 rounded-full border-0 bg-emerald-100 px-1.5 py-0.5 font-body text-xs font-medium leading-4 tracking-normal text-emerald-600 shadow-none dark:bg-emerald-900 dark:text-emerald-300';
+/** Emerald colors only — size comes from `size`. Tailwind v4 emerald-100/600 are #D0FAE5 / #009966. */
+const emeraldPill = 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900 dark:text-emerald-300';
 
 const toneClass: Record<BadgeTone, string> = {
     neutral: 'text-secondary bg-surface dark:bg-surface-elevated',

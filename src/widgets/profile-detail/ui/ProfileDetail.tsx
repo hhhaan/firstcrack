@@ -126,14 +126,15 @@ export const ProfileDetail = ({
         'flex w-full cursor-pointer items-center gap-2 rounded-lg border-none bg-transparent px-2.5 py-2 text-left text-[13px] tracking-[0.14px]';
 
     return (
-        <div className="mb-16 min-w-0 rounded-2xl border border-border bg-main-bg px-8 py-7">
-            <div className="mb-5 flex items-start justify-between gap-3">
+        <div className="flex h-full min-h-0 min-w-0 flex-col rounded-2xl border border-border bg-main-bg px-8 py-7">
+            <div className="mb-5 flex shrink-0 items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                     <h2 className="break-words font-display text-3xl font-normal leading-9 tracking-[0.24px] text-primary">
                         {selected.name}
                         {batchNumber !== undefined && (
                             <Badge
-                                className="ml-2 h-4 align-middle px-3 font-body text-[11px] leading-none tabular-nums"
+                                size="sm"
+                                className="ml-2 align-middle font-body leading-4 tabular-nums"
                                 title={t('history.batchNumbers.label')}
                                 data-testid="profile-detail-batch-number"
                             >
@@ -195,96 +196,98 @@ export const ProfileDetail = ({
                 </div>
             </div>
 
-            <ProfileRoastSummary profile={selected} />
+            <div className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto px-1 [&>*]:shrink-0">
+                <ProfileRoastSummary profile={selected} />
 
-            <ProfileRoastChart
-                key={`${selected.id}:${previewSessionId}`}
-                profile={batchPreview.chartProfile}
-                points={batchPreview.points}
-                events={batchPreview.events}
-                isLoading={batchPreview.isLoading}
-                isError={batchPreview.isError}
-                sessionTitle={batchPreview.batchTitle}
-            />
+                <ProfileRoastChart
+                    key={`${selected.id}:${previewSessionId}`}
+                    profile={batchPreview.chartProfile}
+                    points={batchPreview.points}
+                    events={batchPreview.events}
+                    isLoading={batchPreview.isLoading}
+                    isError={batchPreview.isError}
+                    sessionTitle={batchPreview.batchTitle}
+                />
 
-            {extraSensorColumns.length > 0 && (
-                <div className="bg-surface dark:bg-surface-elevated rounded-lg px-4 py-3 mb-5 overflow-x-auto">
-                    <p className="text-[11px] font-medium text-muted tracking-[0.5px] uppercase mb-2">
-                        {t('profiles.detail.extraSensors')}
-                    </p>
-                    <table className="w-full border-collapse text-xs">
-                        <thead>
-                            <tr className="text-left text-muted">
-                                <th className="py-2 pr-4 font-medium">{t('activeRoast.noteEntry.time')}</th>
-                                {extraSensorColumns.map((column) => (
-                                    <th key={column.key} className="py-2 pr-4 font-medium whitespace-nowrap">
-                                        {column.label}
-                                        {column.unit ? ` (${column.unit})` : ''}
-                                    </th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {extraSensorPoints.map((point) => (
-                                <tr key={point.t} className="border-t border-border-subtle">
-                                    <td className="py-2 pr-4 font-mono text-secondary">{formatElapsed(point.t)}</td>
+                {extraSensorColumns.length > 0 && (
+                    <div className="bg-surface dark:bg-surface-elevated rounded-lg px-4 py-3 mb-5 overflow-x-auto">
+                        <p className="text-[11px] font-medium text-muted tracking-[0.5px] uppercase mb-2">
+                            {t('profiles.detail.extraSensors')}
+                        </p>
+                        <table className="w-full border-collapse text-xs">
+                            <thead>
+                                <tr className="text-left text-muted">
+                                    <th className="py-2 pr-4 font-medium">{t('activeRoast.noteEntry.time')}</th>
                                     {extraSensorColumns.map((column) => (
-                                        <td key={column.key} className="py-2 pr-4 font-mono text-primary">
-                                            {profileExtraSensorValue(point, column.key) ?? '—'}
-                                        </td>
+                                        <th key={column.key} className="py-2 pr-4 font-medium whitespace-nowrap">
+                                            {column.label}
+                                            {column.unit ? ` (${column.unit})` : ''}
+                                        </th>
                                     ))}
                                 </tr>
+                            </thead>
+                            <tbody>
+                                {extraSensorPoints.map((point) => (
+                                    <tr key={point.t} className="border-t border-border-subtle">
+                                        <td className="py-2 pr-4 font-mono text-secondary">{formatElapsed(point.t)}</td>
+                                        {extraSensorColumns.map((column) => (
+                                            <td key={column.key} className="py-2 pr-4 font-mono text-primary">
+                                                {profileExtraSensorValue(point, column.key) ?? '—'}
+                                            </td>
+                                        ))}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+
+                <ProfileReferenceBatches
+                    profileId={selected.id}
+                    sourceSessionId={selected.source_session_id}
+                    previewSessionId={previewSessionId}
+                    onPreviewSession={setPreviewSessionId}
+                    onOpenDetail={
+                        onOpenHistoryBatch ? (sessionId) => onOpenHistoryBatch(sessionId, selected.id) : undefined
+                    }
+                />
+
+                <ConsistencyCard profileId={selected.id} />
+
+                {roastLogEntries.length > 0 && (
+                    <CollapsibleSection title={t('profiles.detail.roastLog')}>
+                        <div className="px-4 py-3">
+                            <RoastLog
+                                entries={roastLogEntries}
+                                variant="main"
+                                machineId={resolveSourceSession(selected.source_session)?.machine_id}
+                            />
+                        </div>
+                    </CollapsibleSection>
+                )}
+
+                {beanHistory.length > 0 && (
+                    <CollapsibleSection title={t('profiles.detail.beansRoasted')}>
+                        <div className="space-y-1 px-4 py-3">
+                            {beanHistory.map((item) => (
+                                <div
+                                    key={item.name}
+                                    className="flex justify-between items-center text-xs py-1 border-b border-black/4 dark:border-border last:border-0"
+                                >
+                                    <span className="text-primary font-medium">{item.name}</span>
+                                    <span className="text-muted">
+                                        {t('profiles.detail.times', { count: item.count })}
+                                        {item.lastDate &&
+                                            ` · ${t('profiles.detail.lastDate', { date: new Date(item.lastDate).toLocaleDateString() })}`}
+                                    </span>
+                                </div>
                             ))}
-                        </tbody>
-                    </table>
-                </div>
-            )}
+                        </div>
+                    </CollapsibleSection>
+                )}
+            </div>
 
-            <ProfileReferenceBatches
-                profileId={selected.id}
-                sourceSessionId={selected.source_session_id}
-                previewSessionId={previewSessionId}
-                onPreviewSession={setPreviewSessionId}
-                onOpenDetail={
-                    onOpenHistoryBatch ? (sessionId) => onOpenHistoryBatch(sessionId, selected.id) : undefined
-                }
-            />
-
-            <ConsistencyCard profileId={selected.id} />
-
-            {roastLogEntries.length > 0 && (
-                <CollapsibleSection title={t('profiles.detail.roastLog')}>
-                    <div className="px-4 py-3">
-                        <RoastLog
-                            entries={roastLogEntries}
-                            variant="main"
-                            machineId={resolveSourceSession(selected.source_session)?.machine_id}
-                        />
-                    </div>
-                </CollapsibleSection>
-            )}
-
-            {beanHistory.length > 0 && (
-                <CollapsibleSection title={t('profiles.detail.beansRoasted')}>
-                    <div className="space-y-1 px-4 py-3">
-                        {beanHistory.map((item) => (
-                            <div
-                                key={item.name}
-                                className="flex justify-between items-center text-xs py-1 border-b border-black/4 dark:border-border last:border-0"
-                            >
-                                <span className="text-primary font-medium">{item.name}</span>
-                                <span className="text-muted">
-                                    {t('profiles.detail.times', { count: item.count })}
-                                    {item.lastDate &&
-                                        ` · ${t('profiles.detail.lastDate', { date: new Date(item.lastDate).toLocaleDateString() })}`}
-                                </span>
-                            </div>
-                        ))}
-                    </div>
-                </CollapsibleSection>
-            )}
-
-            <div className="mt-5 flex gap-2.5">
+            <div className="mt-4 flex shrink-0 gap-2.5">
                 <ProfileStartButton profile={selected} onNavigate={onNavigate} />
             </div>
         </div>
