@@ -54,15 +54,20 @@ export const supportsDischargeOpen = (roaster: string | null | undefined): boole
 /** One assist. Off skips both the lead outputs and the later close. */
 export type DischargeAssist = {
     enabled: boolean;
-    leadSec: number;
     closeSec: number;
 };
 
-export const preDropLeadDue = (dropTimeSec: number, elapsedSec: number, leadSec: number): boolean =>
-    Number.isFinite(dropTimeSec) &&
-    Number.isFinite(elapsedSec) &&
-    Number.isFinite(leadSec) &&
-    elapsedSec >= dropTimeSec - leadSec;
+/** The stirrer and cooler start this far under the discharge BT. Fixed; not a setting. */
+export const PRE_DROP_BT_LEAD_C = 0.5;
+/** Consecutive valid observations at or above the lead BT. One passing glitch does not start them. */
+export const PRE_DROP_CONFIRM_SAMPLES = 2;
+
+/**
+ * Discharge fires on BT, so the lead is a BT margin too. The discharge row's `t` is not
+ * a clock here: the editor copies it from the previous row (#1158).
+ */
+export const preDropLeadDue = (dropBt: number, bt: number): boolean =>
+    Number.isFinite(dropBt) && Number.isFinite(bt) && bt >= dropBt - PRE_DROP_BT_LEAD_C;
 
 export interface ReplayPlan<Event extends ReplayEvent = ReplayEvent> {
     events: Event[];

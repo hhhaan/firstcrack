@@ -167,7 +167,6 @@ const DEFAULT_SETTINGS: RoastSettings = {
     autoDropMode: 'standard',
     replayOnCharge: false,
     dischargeAssistEnabled: true,
-    dischargeAssistLeadSec: 10,
     dischargeAssistCloseSec: 10,
     autoDropStartMin: AUTO_DROP_START_MIN_DEFAULT,
     preChargeDisplaySec: 60,
@@ -251,6 +250,7 @@ type LegacyRoastSettings = {
     autoChargeConfirmC?: unknown;
     autoDropConfirmC?: unknown;
     bbpWindowMinutes?: unknown;
+    dischargeAssistLeadSec?: unknown;
     rorGridInterval?: unknown;
     rorGridPresetInterval?: unknown;
     rorAxisMode?: unknown;
@@ -278,6 +278,7 @@ export const normalizeRoastSettings = (
         autoChargeConfirmC: _legacyChargeConfirm,
         autoDropConfirmC: _legacyDropConfirm,
         bbpWindowMinutes: _legacyBbpWindow,
+        dischargeAssistLeadSec: _legacyDischargeLead,
         rorGridInterval: legacyGridInterval,
         rorGridPresetInterval: legacyGridPresetInterval,
         rorAxisMode: legacyRorAxisMode,
@@ -459,10 +460,6 @@ export const normalizeRoastSettings = (
         autoDropMode: merged.autoDropMode === 'sensitive' ? 'sensitive' : 'standard',
         replayOnCharge: asBool(merged.replayOnCharge, DEFAULT_SETTINGS.replayOnCharge),
         dischargeAssistEnabled: asBool(merged.dischargeAssistEnabled, DEFAULT_SETTINGS.dischargeAssistEnabled),
-        dischargeAssistLeadSec: coerceDischargeAssistSec(
-            merged.dischargeAssistLeadSec,
-            DEFAULT_SETTINGS.dischargeAssistLeadSec,
-        ),
         dischargeAssistCloseSec: coerceDischargeAssistSec(
             merged.dischargeAssistCloseSec,
             DEFAULT_SETTINGS.dischargeAssistCloseSec,
