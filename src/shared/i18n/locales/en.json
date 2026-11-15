@@ -1129,6 +1129,8 @@
         "autoChargeHeld": "Automatic Charge starts once the temperature recovers. Press Charge to start now.",
         "header": {
             "batchTitle": "Roast title",
+            "batchDraft": "Batch details",
+            "batchDraftHint": "Carried over to the save screen.",
             "sourceChangeTitle": "Change roast source",
             "sourceChangeUnlinks": "Changing the source unlinks this batch from its schedule.",
             "profileSources": "Profile sources",

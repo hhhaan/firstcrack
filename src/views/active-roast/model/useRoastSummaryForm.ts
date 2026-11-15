@@ -109,6 +109,7 @@ export const useRoastSummaryForm = ({
                 lastAdhocRef.current,
                 selectedBeanIdRef.current,
                 selectedBlendIdRef.current,
+                useRoastingStore.getState().completed?.snapshot.selection.draft,
             );
             openedBaseRef.current = {
                 weightGrams: initial.weightGrams,

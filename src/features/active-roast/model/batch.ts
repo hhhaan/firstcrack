@@ -12,8 +12,15 @@ import { getRoastSettings, type TemperatureUnit } from './settings';
 export type RoastPhase = 'idle' | 'preheating' | 'standby' | 'roasting' | 'ended';
 export const isChargedPhase = (phase: RoastPhase): boolean => phase === 'roasting' || phase === 'ended';
 
+/** Save-form values entered while the roast runs. The save form reads them once when it opens. */
+export interface RoastSaveDraft {
+    weightKg?: number;
+    roastLevel?: string | null;
+    notes?: string;
+}
 export interface RoastSelection {
     identity?: RoastBatchIdentity;
+    draft?: RoastSaveDraft;
     blendId?: string | null;
     beanId: string | null;
     beanName: string | null;
@@ -151,6 +158,7 @@ const copySelection = (selection: RoastSelection): RoastSelection =>
         ...(selection.profileName !== undefined && { profileName: selection.profileName }),
         planBatchHandoff: selection.planBatchHandoff,
         ...(selection.identity && { identity: selection.identity }),
+        ...(selection.draft && { draft: selection.draft }),
     });
 const automaticTitleName = (selection: Pick<RoastSelection, 'beanName' | 'profileName'>): string | null =>
     getRoastSettings().batchTitleSource === 'profile'
@@ -456,6 +464,12 @@ export const createBatchActions = (
         const identity = { ...selection.identity, edited: Boolean(title.trim()) };
         identity.title = title.trim().slice(0, 120) || automaticBatchTitle(identity);
         set({ activeSelection: { ...selection, identity } });
+    },
+    setRunningDraft: (sessionId: string, patch: RoastSaveDraft) => {
+        const state = get();
+        const selection = state.activeSelection;
+        if (state.phase !== 'roasting' || state.sessionId !== sessionId || !selection) return;
+        set({ activeSelection: { ...selection, draft: { ...selection.draft, ...patch } } });
     },
     startCharge: (
         originMs?: number,

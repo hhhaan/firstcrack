@@ -7,6 +7,14 @@ import { z } from 'zod';
  */
 export const MAX_BATCH_WEIGHT_KG = 500;
 
+export const ROAST_LEVEL_VALUES = [
+    { value: 'Light', key: 'light' },
+    { value: 'Medium-Light', key: 'mediumLight' },
+    { value: 'Medium', key: 'medium' },
+    { value: 'Medium-Dark', key: 'mediumDark' },
+    { value: 'Dark', key: 'dark' },
+] as const;
+
 /** Shape only — the live schema comes from {@link buildRoastSummarySchema} (needs `t`). */
 const roastSummaryShape = z.object({
     batchName: z.string().trim().max(120).optional(),

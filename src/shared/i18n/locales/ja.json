@@ -1129,6 +1129,8 @@
         "autoChargeHeld": "温度が回復すると自動投入されます。今すぐ始めるには Charge を押してください。",
         "header": {
             "batchTitle": "ローストタイトル",
+            "batchDraft": "バッチ情報",
+            "batchDraftHint": "保存画面にそのまま反映されます。",
             "sourceChangeTitle": "ロースト原料の変更",
             "sourceChangeUnlinks": "原料を変更すると、このバッチのスケジュール連携が解除されます。",
             "profileSources": "プロファイルの候補",

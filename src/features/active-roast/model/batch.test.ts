@@ -41,6 +41,24 @@ describe('central batch ownership and transitions', () => {
         vi.useRealTimers();
     });
 
+    it('keeps the mid-roast save draft through Drop and starts the next batch without it', () => {
+        charge();
+        const state = useRoastingStore.getState();
+        state.setRunningDraft(state.sessionId ?? '', { weightKg: 4.2 });
+        state.setRunningDraft(state.sessionId ?? '', { notes: 'smoky' });
+        state.setRunningDraft('other-session', { notes: 'ignored' });
+        drop();
+        expect(useRoastingStore.getState().completed?.snapshot.selection.draft).toEqual({
+            weightKg: 4.2,
+            notes: 'smoky',
+        });
+        useRoastingStore.getState().cancelDrop();
+        expect(useRoastingStore.getState().activeSelection?.draft).toEqual({ weightKg: 4.2, notes: 'smoky' });
+        drop();
+        useRoastingStore.getState().startCharge(undefined, 'owner');
+        expect(useRoastingStore.getState().activeSelection?.draft).toBeUndefined();
+    });
+
     it('uses the profile name through source corrections, Drop and cancel without renaming the bean', () => {
         updateRoastSettings({ batchTitleSource: 'profile' });
         const state = useRoastingStore.getState();

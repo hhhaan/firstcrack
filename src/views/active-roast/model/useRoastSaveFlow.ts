@@ -338,9 +338,10 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
             const pending = createPendingRoastSave(
                 snapshotParams(
                     {
-                        notes: '',
-                        weightGrams: snapshot.selection.planBatchHandoff?.batchSizeKg ?? 0,
-                        roastLevel: null,
+                        notes: snapshot.selection.draft?.notes ?? '',
+                        weightGrams:
+                            snapshot.selection.draft?.weightKg ?? snapshot.selection.planBatchHandoff?.batchSizeKg ?? 0,
+                        roastLevel: snapshot.selection.draft?.roastLevel ?? null,
                         beanId: snapshot.selection.beanId,
                         blendId: snapshot.selection.blendId ?? null,
                         beanLabel: null,

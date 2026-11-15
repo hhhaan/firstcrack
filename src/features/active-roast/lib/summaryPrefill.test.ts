@@ -35,6 +35,13 @@ describe('summaryPrefill', () => {
         expect(r.beanId).toBe('bean-a');
     });
 
+    it('mid-roast draft beats handoff and last adhoc; a cleared level stays cleared', () => {
+        expect(summaryPrefill(handoff, lastAdhoc, 'bean-s', null, { weightKg: 4.2 }).weightGrams).toBe(4.2);
+        const r = summaryPrefill(null, lastAdhoc, 'bean-s', null, { roastLevel: null });
+        expect(r).toEqual({ weightGrams: 3.5, roastLevel: null, beanId: 'bean-s' });
+        expect(summaryFormInitialValues(null, null, null, null, { notes: 'smoky' }).notes).toBe('smoky');
+    });
+
     it('first batch of the day: all empty', () => {
         expect(summaryPrefill(null, null, null)).toEqual({ weightGrams: 0, roastLevel: null, beanId: null });
     });

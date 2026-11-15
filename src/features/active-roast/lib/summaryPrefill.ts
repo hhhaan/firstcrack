@@ -1,18 +1,19 @@
 import type { PlanBatchHandoff } from '@shared/types/database.types';
-import type { LastAdhocSave } from '../model/batch';
+import type { LastAdhocSave, RoastSaveDraft } from '../model/batch';
 import type { RoastSummaryForm } from './roastSummarySchema';
 
-/** 저장 폼 프리필. 우선순위: 스케줄 핸드오프 > (bean은 헤더 선택 >) 직전 애드혹 배치 > 빈값. */
+/** 저장 폼 프리필. 우선순위: 로스팅 중 입력(draft) > 스케줄 핸드오프 > (bean은 헤더 선택 >) 직전 애드혹 배치 > 빈값. */
 export const summaryPrefill = (
     handoff: PlanBatchHandoff | null,
     lastAdhoc: LastAdhocSave | null,
     selectedBeanId: string | null,
     selectedBlendId: string | null = null,
+    draft?: RoastSaveDraft,
 ): { weightGrams: number; roastLevel: string | null; beanId: string | null; blendId?: string | null } => {
     const last = handoff ? null : lastAdhoc;
     return {
-        weightGrams: handoff?.batchSizeKg ?? last?.weightKg ?? 0,
-        roastLevel: last?.roastLevel ?? null,
+        weightGrams: draft?.weightKg ?? handoff?.batchSizeKg ?? last?.weightKg ?? 0,
+        roastLevel: draft?.roastLevel !== undefined ? draft.roastLevel : (last?.roastLevel ?? null),
         beanId: handoff ? handoff.beanId : selectedBlendId ? null : (selectedBeanId ?? last?.beanId ?? null),
         ...(!handoff && selectedBlendId && { blendId: selectedBlendId }),
     };
@@ -24,10 +25,11 @@ export const summaryFormInitialValues = (
     lastAdhoc: LastAdhocSave | null,
     selectedBeanId: string | null,
     selectedBlendId: string | null = null,
+    draft?: RoastSaveDraft,
 ): RoastSummaryForm => {
-    const prefill = summaryPrefill(handoff, lastAdhoc, selectedBeanId, selectedBlendId);
+    const prefill = summaryPrefill(handoff, lastAdhoc, selectedBeanId, selectedBlendId, draft);
     return {
-        notes: '',
+        notes: draft?.notes ?? '',
         batchName: '',
         weightGrams: prefill.weightGrams,
         outputWeightKg: undefined,

@@ -2,7 +2,11 @@ import { useBlends } from '@entities/blend';
 import { useActiveWorkspace } from '@entities/organization';
 import { useRoastProfiles } from '@entities/roast-profile';
 import { eventMarkerCssColor, isChartEventMarker } from '@features/active-roast/lib/chart-config';
-import { MAX_BATCH_WEIGHT_KG, type RoastSummaryForm } from '@features/active-roast/lib/roastSummarySchema';
+import {
+    MAX_BATCH_WEIGHT_KG,
+    ROAST_LEVEL_VALUES,
+    type RoastSummaryForm,
+} from '@features/active-roast/lib/roastSummarySchema';
 import { isDeductDisplayEligible } from '@features/active-roast/lib/summaryPrefill';
 import { useBbpStore } from '@features/active-roast/model/bbp';
 import { useRoastSettings } from '@features/active-roast/model/settings';
@@ -56,14 +60,6 @@ interface RoastSummaryModalProps {
     /** Schedule/inventory display name when beans list not resolved yet */
     fallbackBeanName?: string | null;
 }
-
-const ROAST_LEVEL_VALUES = [
-    { value: 'Light', key: 'light' },
-    { value: 'Medium-Light', key: 'mediumLight' },
-    { value: 'Medium', key: 'medium' },
-    { value: 'Medium-Dark', key: 'mediumDark' },
-    { value: 'Dark', key: 'dark' },
-] as const;
 
 const beanMeta = (b: { origin: string | null; region: string | null; farm: string | null; variety: string | null }) =>
     [b.origin, b.region, b.farm, b.variety].filter(Boolean).join(' · ');
