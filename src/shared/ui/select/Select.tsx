@@ -110,7 +110,7 @@ export const SelectItem = forwardRef<
     <SelectPrimitive.Item
         ref={ref}
         className={cn(
-            'relative flex w-full cursor-pointer select-none items-center rounded-md py-1.5 pl-7 pr-2.5 text-sm tracking-[0.14px] text-secondary transition',
+            'relative flex w-full cursor-pointer select-none items-center rounded-md py-1.5 pl-2.5 pr-7 text-sm tracking-[0.14px] text-secondary transition',
             'hover:bg-surface hover:text-primary',
             'focus:bg-surface focus:text-primary',
             'focus-visible:outline-1 focus-visible:outline-offset-[-1px] focus-visible:outline-secondary',
@@ -120,7 +120,7 @@ export const SelectItem = forwardRef<
         )}
         {...props}
     >
-        <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+        <span className="absolute right-2 flex h-3.5 w-3.5 items-center justify-center">
             <SelectPrimitive.ItemIndicator>
                 <Check size={11} strokeWidth={2.5} className="text-primary" />
             </SelectPrimitive.ItemIndicator>

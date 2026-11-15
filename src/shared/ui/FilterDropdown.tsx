@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { FilterMenuTrigger, filterMenuItemCls, filterMenuListCls, filterMenuPanelCls } from './FilterMenu';
+import { FilterMenuItem, FilterMenuTrigger, filterMenuListCls, filterMenuPanelCls } from './FilterMenu';
 
 interface FilterDropdownProps {
     label: string;
@@ -47,22 +47,13 @@ export const FilterDropdown = ({
             {open && (
                 <div className={filterMenuPanelCls}>
                     <div className={`${filterMenuListCls} w-max min-w-36 max-w-48`}>
-                        <button
-                            type="button"
-                            onClick={() => select('all')}
-                            className={filterMenuItemCls(value === 'all')}
-                        >
+                        <FilterMenuItem selected={value === 'all'} onClick={() => select('all')}>
                             {label}
-                        </button>
+                        </FilterMenuItem>
                         {options.map((opt) => (
-                            <button
-                                type="button"
-                                key={opt}
-                                onClick={() => select(opt)}
-                                className={filterMenuItemCls(value === opt)}
-                            >
+                            <FilterMenuItem key={opt} selected={value === opt} onClick={() => select(opt)}>
                                 {optionLabel(opt)}
-                            </button>
+                            </FilterMenuItem>
                         ))}
                     </div>
                 </div>

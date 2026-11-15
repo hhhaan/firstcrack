@@ -1,5 +1,5 @@
 import { normalizeYMRange } from '@shared/lib/sessionFilter';
-import { FilterMenuTrigger, filterMenuItemCls, filterMenuListCls, filterMenuPanelCls } from '@shared/ui/FilterMenu';
+import { FilterMenuItem, FilterMenuTrigger, filterMenuListCls, filterMenuPanelCls } from '@shared/ui/FilterMenu';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { YearMonthRangeFields } from './YearMonthRangeFields';
@@ -142,14 +142,13 @@ export const DateRangeFilter = ({
                 <div className={filterMenuPanelCls}>
                     <div className={`${filterMenuListCls} w-36`}>
                         {DATE_PRESETS.map((p) => (
-                            <button
-                                type="button"
+                            <FilterMenuItem
                                 key={p.value}
+                                selected={preset === p.value}
                                 onClick={() => handlePresetClick(p.value)}
-                                className={filterMenuItemCls(preset === p.value)}
                             >
                                 {t(`history.datePresets.${p.value}`)}
-                            </button>
+                            </FilterMenuItem>
                         ))}
                     </div>
 
