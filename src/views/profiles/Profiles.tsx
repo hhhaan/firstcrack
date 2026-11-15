@@ -268,7 +268,7 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
     };
 
     const profileList = (
-        <div>
+        <div className="flex h-full min-h-0 flex-col">
             <div className="mb-3 flex h-10 items-center gap-2 rounded-xl border border-border bg-input-bg px-3 py-2 shadow-xs focus-within:border-secondary">
                 <Search size={14} strokeWidth={2} className="shrink-0 text-muted" />
                 <input
@@ -284,7 +284,7 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
             {isLoading ? (
                 <ProfileListSkeleton label={t('common.loading')} />
             ) : (
-                <div className="flex flex-col gap-2">
+                <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1 pb-1">
                     {compareMode && (
                         <p className="text-[11px] font-medium text-muted tracking-[0.4px] px-1 mb-0.5">
                             {compareIds.length === 0
@@ -309,7 +309,7 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
                             <div
                                 key={profile.id}
                                 onClick={(e) => !atCapacity && handleProfileClick(profile.id, e.shiftKey)}
-                                className={`bg-main-bg rounded-2xl px-4 pb-2 pt-4 transition-all duration-150 border ${atCapacity ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'} ${isSelected || isCompareSelected ? 'border-strong-border shadow-xs' : 'border-border hover:border-strong-border'}`}
+                                className={`shrink-0 bg-main-bg rounded-2xl px-4 pb-2 pt-4 transition-all duration-150 border ${atCapacity ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'} ${isSelected || isCompareSelected ? 'border-strong-border shadow-xs' : 'border-border hover:border-strong-border'}`}
                             >
                                 {compareMode && (
                                     <div className="flex justify-end -mt-1 mb-1">
@@ -378,7 +378,7 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
     );
 
     return (
-        <PageLayout>
+        <PageLayout fill>
             <PageHeader
                 title={t('profiles.title')}
                 subtitle={isLoading || listFailed ? undefined : t('profiles.subtitle', { count: profiles.length })}
@@ -422,7 +422,7 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
                     </PillButton>
                 </div>
             ) : (
-                <MasterDetailLayout left={profileList} detail={renderDetail()} />
+                <MasterDetailLayout fill left={profileList} detail={renderDetail()} />
             )}
 
             {profileModal === 'new' && (
