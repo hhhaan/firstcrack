@@ -101,7 +101,7 @@ export const SourcePanel = ({
             </div>
 
             {mode === 'single' ? (
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 @md:grid-cols-2">
                     <div>
                         <label className={labelCls} htmlFor="pricing-bean-select">
                             {t('pricing.source.bean')}

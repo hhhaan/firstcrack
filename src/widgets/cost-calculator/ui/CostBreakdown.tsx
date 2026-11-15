@@ -75,7 +75,7 @@ export const CostBreakdown = ({
 
     return (
         <PricingSection step="02" title={t('pricing.cost.title')}>
-            <div className="grid grid-cols-2 gap-3 mb-5">
+            <div className="grid grid-cols-1 gap-3 mb-5 @md:grid-cols-2">
                 <MetricTile
                     label={isBlend ? t('pricing.cost.blendGreenCost') : t('pricing.cost.greenCost')}
                     value={formatKrw(greenCostPerKg, lang)}

@@ -15,7 +15,7 @@ export const Pricing = ({ onNavigate }: { onNavigate?: (view: View) => void }) =
         <PageLayout>
             <PageHeader title={t('pricing.title')} />
 
-            <div className="grid min-w-[1040px] grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(280px,360px)] gap-4 items-start xl:gap-6">
                 <div className="order-2 sticky top-6">
                     <PricingResultPanel
                         marginPct={calc.displayMargin}
@@ -31,7 +31,7 @@ export const Pricing = ({ onNavigate }: { onNavigate?: (view: View) => void }) =
                     />
                 </div>
 
-                <div className="order-1 flex min-w-0 flex-col gap-6">
+                <div className="@container order-1 flex min-w-0 flex-col gap-4 xl:gap-6">
                     <SourcePanel
                         mode={calc.mode}
                         onModeChange={calc.handleModeChange}
