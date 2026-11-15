@@ -108,24 +108,24 @@
     --color-compare-purple: oklch(0.58 0.16 280);
     --color-compare-teal: oklch(0.62 0.16 165);
 
-    --color-sensor-bt: oklch(0.502 0.16 263.3);
-    --color-sensor-bt-target: oklch(0.502 0.16 263.3 / 0.55);
-    --color-sensor-et: oklch(0.605 0.19 33.2);
-    --color-sensor-et-target: oklch(0.605 0.19 33.2 / 0.55);
+    --color-sensor-bt: #4285f4;
+    --color-sensor-bt-target: rgba(66, 133, 244, 0.55);
+    --color-sensor-et: #db4437;
+    --color-sensor-et-target: rgba(219, 68, 55, 0.55);
     --color-sensor-et-ror: oklch(0.502 0.16 263.3);
     --color-sensor-et-ror-target: oklch(0.502 0.16 263.3 / 0.55);
-    --color-sensor-ror: oklch(0.759 0.143 80.6);
-    --color-sensor-ror-target: oklch(0.759 0.143 80.6 / 0.55);
-    --color-chart-grid: rgba(0, 0, 0, 0.08);
-    --color-chart-grid-stroke: rgba(0, 0, 0, 0.1);
-    --color-chart-axis-label: #666;
+    --color-sensor-ror: #f4b400;
+    --color-sensor-ror-target: rgba(244, 180, 0, 0.55);
+    --color-chart-grid: #f0f0f0;
+    --color-chart-grid-stroke: #d0d0d0;
+    --color-chart-axis-label: #202020;
     --color-chart-current-line: rgba(0, 0, 0, 0.45);
     --color-chart-phaseline: rgba(0, 0, 0, 0.07);
     --color-chart-phasebar-name: #444;
     --color-chart-phasebar-duration: #555;
-    --color-chart-phasebar-drying: oklch(0.88 0.19 95);
-    --color-chart-phasebar-maillard: oklch(0.74 0.11 225);
-    --color-chart-phasebar-development: oklch(0.74 0.12 155);
+    --color-chart-phasebar-drying: #f7eac4;
+    --color-chart-phasebar-maillard: #bce2f0;
+    --color-chart-phasebar-development: oklch(0.7 0.09 155);
     --color-chart-tooltip-bg: #fff;
     --color-chart-tooltip-border: rgba(0, 0, 0, 0.08);
     --color-scrollbar-thumb: rgba(0, 0, 0, 0.1);
@@ -139,7 +139,7 @@
     --color-phase-maillard-fill: oklch(0.6 0.17 225 / 0.26);
     --color-phase-development: oklch(0.6 0.18 155);
     --color-phase-development-fill: oklch(0.6 0.18 155 / 0.26);
-    --color-fc-band-fill: oklch(0.6 0.18 155 / 0.1);
+    --color-fc-band-fill: oklch(0.6 0.18 155 / 0.09);
     --color-bbp-fill: oklch(0.55 0 0 / 0.07);
     --color-phase-danger: #dc2626;
     --color-phase-danger-bg: rgba(220, 38, 38, 0.1);
@@ -159,19 +159,19 @@
     --color-event-control: oklch(0.55 0.2 25);
 
     /* Control chart colors (light) */
-    --color-control-drum: oklch(0.598 0.118 159.4);
-    --color-control-drum-target: oklch(0.598 0.118 159.4 / 0.55);
-    --color-control-heat: oklch(0.759 0.143 80.6);
-    --color-control-heat-target: oklch(0.759 0.143 80.6 / 0.55);
-    --color-control-heat-area: oklch(0.759 0.143 80.6 / 0.22);
-    --color-control-fan: oklch(0.562 0.145 259.6);
-    --color-control-fan-target: oklch(0.562 0.145 259.6 / 0.55);
-    --color-control-fan-area: oklch(0.562 0.145 259.6 / 0.22);
+    --color-control-drum: oklch(0.7 0.09 155);
+    --color-control-drum-target: oklch(0.7 0.09 155 / 0.55);
+    --color-control-heat: oklch(0.78 0.12 90);
+    --color-control-heat-target: oklch(0.78 0.12 90 / 0.55);
+    --color-control-heat-area: oklch(0.78 0.12 90 / 0.22);
+    --color-control-fan: oklch(0.68 0.09 225);
+    --color-control-fan-target: oklch(0.68 0.09 225 / 0.55);
+    --color-control-fan-area: oklch(0.68 0.09 225 / 0.22);
 
     /* Chart misc (light) */
     --color-chart-axis-pointer: #64748b;
     --color-chart-tooltip-time: #9ca3af;
-    --color-chart-marker-label: #0b0b0b;
+    --color-chart-marker-label: #202020;
 }
 
 /* ── Dark theme ──────────────────────────────────────────────── */
@@ -213,14 +213,14 @@ html.dark {
     --shadow-edge: rgba(0, 0, 0, 0.4) 0px 0px 0px 0.5px;
 
     /* Sensor & chart tokens (dark) */
-    --color-sensor-bt: #315dbe;
-    --color-sensor-bt-target: rgba(49, 93, 190, 0.65);
-    --color-sensor-et: #dc4729;
-    --color-sensor-et-target: rgba(220, 71, 41, 0.65);
+    --color-sensor-bt: #4285f4;
+    --color-sensor-bt-target: rgba(66, 133, 244, 0.65);
+    --color-sensor-et: #db4437;
+    --color-sensor-et-target: rgba(219, 68, 55, 0.65);
     --color-sensor-et-ror: #315dbe;
     --color-sensor-et-ror-target: rgba(49, 93, 190, 0.65);
-    --color-sensor-ror: #dfa62f;
-    --color-sensor-ror-target: rgba(223, 166, 47, 0.65);
+    --color-sensor-ror: #f4b400;
+    --color-sensor-ror-target: rgba(244, 180, 0, 0.65);
     --color-chart-grid: rgba(255, 255, 255, 0.1);
     --color-chart-grid-stroke: rgba(255, 255, 255, 0.12);
     --color-chart-axis-label: #888;
@@ -244,7 +244,7 @@ html.dark {
     --color-phase-maillard-fill: rgba(68, 191, 252, 0.18);
     --color-phase-development: #81fba5;
     --color-phase-development-fill: rgba(129, 251, 165, 0.18);
-    --color-fc-band-fill: rgba(129, 251, 165, 0.08);
+    --color-fc-band-fill: rgba(129, 251, 165, 0.072);
     --color-bbp-fill: oklch(1 0 0 / 0.07);
     --color-phase-danger: #ffffff;
     --color-phase-danger-bg: rgba(255, 255, 255, 0.12);

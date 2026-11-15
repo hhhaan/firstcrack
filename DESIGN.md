@@ -112,14 +112,14 @@ Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 
 | Token | Light | Dark | 의미 |
 |---|---|---|---|
-| `--color-sensor-bt` | `oklch(0.502 0.16 263.3)` | `#315dbe` | Bean Temperature |
-| `--color-sensor-bt-target` | `oklch(0.502 0.16 263.3 / 0.55)` | `rgba(49, 93, 190, 0.65)` | BT 참조 곡선 (같은 색, 낮은 알파, 점선) |
-| `--color-sensor-et` | `oklch(0.605 0.19 33.2)` | `#dc4729` | Environmental Temp |
-| `--color-sensor-et-target` | `oklch(0.605 0.19 33.2 / 0.55)` | `rgba(220, 71, 41, 0.65)` | ET 참조 곡선 |
+| `--color-sensor-bt` | `#4285f4` | `#4285f4` | Bean Temperature |
+| `--color-sensor-bt-target` | `rgba(66, 133, 244, 0.55)` | `rgba(66, 133, 244, 0.65)` | BT 참조 곡선 (같은 색, 낮은 알파, 점선) |
+| `--color-sensor-et` | `#db4437` | `#db4437` | Environmental Temp |
+| `--color-sensor-et-target` | `rgba(219, 68, 55, 0.55)` | `rgba(219, 68, 55, 0.65)` | ET 참조 곡선 |
 | `--color-sensor-et-ror` | `oklch(0.502 0.16 263.3)` | `#315dbe` | ET Rate of Rise |
 | `--color-sensor-et-ror-target` | `oklch(0.502 0.16 263.3 / 0.55)` | `rgba(49, 93, 190, 0.65)` | ET RoR 참조 곡선 |
-| `--color-sensor-ror` | `oklch(0.759 0.143 80.6)` | `#dfa62f` | Rate of Rise |
-| `--color-sensor-ror-target` | `oklch(0.759 0.143 80.6 / 0.55)` | `rgba(223, 166, 47, 0.65)` | RoR 참조 곡선 |
+| `--color-sensor-ror` | `#f4b400` | `#f4b400` | Rate of Rise |
+| `--color-sensor-ror-target` | `rgba(244, 180, 0, 0.55)` | `rgba(244, 180, 0, 0.65)` | RoR 참조 곡선 |
 
 ### Phase colors
 
@@ -133,7 +133,7 @@ Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 | `--color-phase-maillard-fill` | `oklch(0.6 0.17 225 / 0.26)` | `rgba(68, 191, 252, 0.18)` | Maillard fill |
 | `--color-phase-development` | `oklch(0.6 0.18 155)` | `#81fba5` | Development |
 | `--color-phase-development-fill` | `oklch(0.6 0.18 155 / 0.26)` | `rgba(129, 251, 165, 0.18)` | Development fill |
-| `--color-fc-band-fill` | `oklch(0.6 0.18 155 / 0.1)` | `rgba(129, 251, 165, 0.08)` | FC band fill |
+| `--color-fc-band-fill` | `oklch(0.6 0.18 155 / 0.09)` | `rgba(129, 251, 165, 0.072)` | FC band fill |
 | `--color-bbp-fill` | `oklch(0.55 0 0 / 0.07)` | `oklch(1 0 0 / 0.07)` | BBP 구간 배경 (격자 유지) |
 | `--color-phase-danger` | `#dc2626` | `#ffffff` | Danger / 임계 (light red, dark white) |
 | `--color-phase-danger-bg` | `rgba(220, 38, 38, 0.1)` | `rgba(255, 255, 255, 0.12)` | Danger 배경 |
@@ -151,14 +151,14 @@ Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 
 | Token | Light | Dark |
 |---|---|---|
-| `--color-control-drum` | `oklch(0.598 0.118 159.4)` | `#2e9566` |
-| `--color-control-drum-target` | `oklch(0.598 0.118 159.4 / 0.55)` | `rgba(46, 149, 102, 0.65)` |
-| `--color-control-heat` | `oklch(0.759 0.143 80.6)` | `#dfa62f` |
-| `--color-control-heat-target` | `oklch(0.759 0.143 80.6 / 0.55)` | `rgba(223, 166, 47, 0.65)` |
-| `--color-control-heat-area` | `oklch(0.759 0.143 80.6 / 0.22)` | `rgba(223, 166, 47, 0.15)` |
-| `--color-control-fan` | `oklch(0.562 0.145 259.6)` | `#3e73c9` |
-| `--color-control-fan-target` | `oklch(0.562 0.145 259.6 / 0.55)` | `rgba(62, 115, 201, 0.65)` |
-| `--color-control-fan-area` | `oklch(0.562 0.145 259.6 / 0.22)` | `rgba(62, 115, 201, 0.15)` |
+| `--color-control-drum` | `oklch(0.7 0.09 155)` | `#2e9566` |
+| `--color-control-drum-target` | `oklch(0.7 0.09 155 / 0.55)` | `rgba(46, 149, 102, 0.65)` |
+| `--color-control-heat` | `oklch(0.78 0.12 90)` | `#dfa62f` |
+| `--color-control-heat-target` | `oklch(0.78 0.12 90 / 0.55)` | `rgba(223, 166, 47, 0.65)` |
+| `--color-control-heat-area` | `oklch(0.78 0.12 90 / 0.22)` | `rgba(223, 166, 47, 0.15)` |
+| `--color-control-fan` | `oklch(0.68 0.09 225)` | `#3e73c9` |
+| `--color-control-fan-target` | `oklch(0.68 0.09 225 / 0.55)` | `rgba(62, 115, 201, 0.65)` |
+| `--color-control-fan-area` | `oklch(0.68 0.09 225 / 0.22)` | `rgba(62, 115, 201, 0.15)` |
 
 ### Chart chrome
 
@@ -171,9 +171,9 @@ Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 | `--color-chart-phaseline` | `rgba(0, 0, 0, 0.07)` | `rgba(255, 255, 255, 0.08)` |
 | `--color-chart-phasebar-name` | `#444` | `oklch(0.9 0 0)` |
 | `--color-chart-phasebar-duration` | `#555` | `oklch(0.9 0 0)` |
-| `--color-chart-phasebar-drying` | `oklch(0.88 0.19 95)` | `oklch(0.95 0.2 100)` |
-| `--color-chart-phasebar-maillard` | `oklch(0.74 0.11 225)` | `oklch(0.84 0.09 225)` |
-| `--color-chart-phasebar-development` | `oklch(0.74 0.12 155)` | `oklch(0.84 0.11 155)` |
+| `--color-chart-phasebar-drying` | `#f7eac4` | `oklch(0.95 0.2 100)` |
+| `--color-chart-phasebar-maillard` | `#bce2f0` | `oklch(0.84 0.09 225)` |
+| `--color-chart-phasebar-development` | `oklch(0.7 0.09 155)` | `oklch(0.84 0.11 155)` |
 | `--color-chart-tooltip-bg` | `#fff` | `#181d21` |
 | `--color-chart-tooltip-border` | `rgba(0, 0, 0, 0.08)` | `rgba(255, 255, 255, 0.1)` |
 | `--color-chart-axis-pointer` | `#64748b` | `#64748b` |
