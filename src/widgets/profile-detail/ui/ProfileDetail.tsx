@@ -13,7 +13,6 @@ import { RoastLog } from '@features/active-roast/ui/RoastLog';
 import { useCsvFileExport } from '@features/export-csv';
 import { profileHeaterBounds, withEditedHeaterLog } from '@features/machine-control/lib/heater-events';
 import { generateProfileCurve } from '@shared/data/roast-profiles';
-import { formatElapsed } from '@shared/lib/format';
 import { logger } from '@shared/lib/logger';
 import { curveThroughDrop } from '@shared/lib/roast-curve';
 import type { TsvPoint } from '@shared/lib/tsv';
@@ -23,12 +22,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popo
 import { Copy, Download, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-    profileExportBasename,
-    profileExtraSensorColumns,
-    profileExtraSensorValue,
-    profileToCsv,
-} from '../lib/export-profile-csv';
+import { profileExportBasename, profileToCsv } from '../lib/export-profile-csv';
 import { useProfileBatchPreview } from '../model/useProfileBatchPreview';
 import { CollapsibleSection } from './CollapsibleSection';
 import { ConsistencyCard } from './ConsistencyCard';
@@ -84,11 +78,6 @@ export const ProfileDetail = ({
         ROASTER_REGISTRY,
     ).unit;
     const sourceHeaterEvents = source?.heater_events;
-    const extraSensorColumns = useMemo(() => profileExtraSensorColumns(selectedRealCurve), [selectedRealCurve]);
-    const extraSensorPoints = useMemo(
-        () => selectedRealCurve.filter((point) => point.extraReadings?.length),
-        [selectedRealCurve],
-    );
     const roastLogEntries = useMemo(
         () =>
             storedEventsToLogEntries(
@@ -208,39 +197,6 @@ export const ProfileDetail = ({
                     isError={batchPreview.isError}
                     sessionTitle={batchPreview.batchTitle}
                 />
-
-                {extraSensorColumns.length > 0 && (
-                    <div className="bg-surface dark:bg-surface-elevated rounded-lg px-4 py-3 mb-5 overflow-x-auto">
-                        <p className="text-[11px] font-medium text-muted tracking-[0.5px] uppercase mb-2">
-                            {t('profiles.detail.extraSensors')}
-                        </p>
-                        <table className="w-full border-collapse text-xs">
-                            <thead>
-                                <tr className="text-left text-muted">
-                                    <th className="py-2 pr-4 font-medium">{t('activeRoast.noteEntry.time')}</th>
-                                    {extraSensorColumns.map((column) => (
-                                        <th key={column.key} className="py-2 pr-4 font-medium whitespace-nowrap">
-                                            {column.label}
-                                            {column.unit ? ` (${column.unit})` : ''}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {extraSensorPoints.map((point) => (
-                                    <tr key={point.t} className="border-t border-border-subtle">
-                                        <td className="py-2 pr-4 font-mono text-secondary">{formatElapsed(point.t)}</td>
-                                        {extraSensorColumns.map((column) => (
-                                            <td key={column.key} className="py-2 pr-4 font-mono text-primary">
-                                                {profileExtraSensorValue(point, column.key) ?? '—'}
-                                            </td>
-                                        ))}
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
 
                 <ProfileReferenceBatches
                     profileId={selected.id}
