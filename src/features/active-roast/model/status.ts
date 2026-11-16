@@ -217,6 +217,7 @@ export const useRoastingStore = create<RoastingState>((set, get) => ({
         // 폴링마다 새 객체가 오므로 값이 같으면 리렌더를 막는다
         if (
             current?.state === pid?.state &&
+            current?.until === pid?.until &&
             current?.sv === pid?.sv &&
             current?.duty === pid?.duty &&
             current?.pv === pid?.pv &&

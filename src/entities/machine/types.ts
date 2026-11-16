@@ -5,6 +5,7 @@ export type {
     PidCapability,
     PidRuntime,
     PidState,
+    PidUntil,
     RoasterDef,
     RoasterFormField,
     RoastersResponse,

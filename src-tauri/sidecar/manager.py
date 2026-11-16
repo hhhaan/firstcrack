@@ -15,7 +15,7 @@ from adapters import WRITABLE_PROTOCOLS, make_adapter
 from adapters.modbus import is_modbus_write_spec
 from control_guard import ControlRangeError, ControlUnavailable, clamp_command
 from pid import PidGains
-from pid_runner import STOP_HOLD, STOP_ZERO, PidRunner, PvSample
+from pid_runner import STOP_HOLD, STOP_ZERO, UNTIL_DROP, PidRunner, PvSample
 from roaster_registry import ROASTER_REGISTRY
 from giesen_airflow import reconcile_airflow_override_units, upgrade_saved_airflow_maps
 
@@ -1150,7 +1150,7 @@ class RoasterManager:
         value = payload.get("heater")
         return float(value) if value is not None else None
 
-    async def pid_start(self, sv: float) -> dict[str, Any]:
+    async def pid_start(self, sv: float, until: str = UNTIL_DROP) -> dict[str, Any]:
         cap = self.pid_capability()
         if not self._connected:
             raise ControlUnavailable("머신이 연결되지 않았습니다.")
@@ -1175,17 +1175,17 @@ class RoasterManager:
                     kd=float(gains_cfg["Kd"]),
                 ),
             )
-        await self._pid.start(sv)
+        await self._pid.start(sv, until=until)
         if self._pid_task is None or self._pid_task.done():
             # 태스크 참조를 self에 보관해야 GC가 가져가지 않는다 (재연결 태스크와 동일 패턴)
             self._pid_task = asyncio.create_task(self._pid_loop())
         self._hw_alerts_sent.discard("pid_on_failed")
         return self._pid.state()
 
-    async def pid_stop(self, mode: str = STOP_HOLD) -> dict[str, Any]:
+    async def pid_stop(self, mode: str = STOP_HOLD, charge_age_s: float = 0.0) -> dict[str, Any]:
         if self._pid is None:
             return {"state": "off", "error": None}
-        await self._pid.stop("user", mode=mode)
+        await self._pid.stop("user", mode=mode, charge_age_s=charge_age_s)
         # 다음 사고는 다시 알릴 수 있게 — 재시도 루프가 끝난 뒤에만 여기 온다
         self._hw_alerts_sent.discard("pid_request_failed")
         return self._pid.state()
@@ -1240,6 +1240,12 @@ class RoasterManager:
     async def reset_roast(self) -> None:
         """배치 계산/PID 상태를 초기화한다. 재연결을 통한 예열 복귀는 가상 머신만 한다."""
         async with self._lock:
+            if self._pid is not None and self._pid.runs_until_charge:
+                live_pid_pv = self._bt_pid_ema
+                self._reset_probe_filters()
+                self._bt_pid_ema = live_pid_pv
+                self._ror_warmup = config.ROR_WARMUP_READS
+                return
             self._reset_probe_filters()
             self._ror_warmup = config.ROR_WARMUP_READS
             if self._adapter is None:

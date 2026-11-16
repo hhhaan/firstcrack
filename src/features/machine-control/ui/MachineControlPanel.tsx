@@ -21,7 +21,6 @@ interface Props {
     liveData: { heater: number | null; fan: number; drum: number } | null;
     /** Curve points for the batch heat editor. Replay itself reads the same points via the model. */
     replayPoints: ReplayPoint[] | null;
-    pidDropBehavior: 'hold' | 'zero';
     /** 표시 온도 단위 — Replay 안내 문구용 */
     temperatureUnit: 'C' | 'F';
     hotkeysEnabled?: boolean;
@@ -41,7 +40,6 @@ export const MachineControlPanel = ({
     model,
     liveData,
     replayPoints,
-    pidDropBehavior,
     temperatureUnit,
     hotkeysEnabled = false,
     commandsLocked = false,
@@ -72,6 +70,7 @@ export const MachineControlPanel = ({
     // PID가 화력을 잡고 있는 동안 heater 슬라이더를 열어 두면, 조작해도 다음 tick(1초)에
     // PID가 덮어써서 "슬라이더가 말을 안 듣는" 상태가 된다. 소유권을 명확히 한다.
     const pidHoldsHeater = pid.engaged;
+    const pidEntryOpen = pid.startable && entitled && writable && !commandsLocked;
     return (
         <div
             className={
@@ -148,8 +147,7 @@ export const MachineControlPanel = ({
                         }}
                     />
                 )}
-                {/* PID 진입 UI는 임시 숨김. 이미 작동 중이면 해제·오류 확인은 유지한다. */}
-                {pidActive && <PidControlPanel pid={pid} dropBehavior={pidDropBehavior} replayActive={replay.active} />}
+                {(pidActive || pidEntryOpen || pid.loop) && <PidControlPanel pid={pid} replayActive={replay.active} />}
             </div>
         </div>
     );

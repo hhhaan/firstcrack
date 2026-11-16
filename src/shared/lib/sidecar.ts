@@ -4,6 +4,7 @@ import type {
     DoorProbeResult,
     NetworkHost,
     PidRuntime,
+    PidUntil,
     SerialPort,
     SidecarStatus,
     TemperatureReading,
@@ -317,17 +318,18 @@ export const sidecar = {
         }),
 
     /** PID 제어 시작. sv = 목표 BT(°C). 409 = 미연결/미지원, 400 = 범위 밖 */
-    pidOn: (sv: number) =>
+    pidOn: (sv: number, until: PidUntil) =>
         request<{ ok: boolean; pid: PidRuntime }>('/pid/on', {
             method: 'POST',
-            body: JSON.stringify({ sv }),
+            body: JSON.stringify({ sv, until }),
         }),
 
-    /** PID 해제. mode='hold'는 현재 화력 유지, 'zero'는 히터 0. */
-    pidOff: (mode: 'hold' | 'zero' = 'hold') =>
+    /** PID 해제. mode='hold'는 현재 화력 유지, 'zero'는 히터 0,
+     * 'charge'는 콩이 chargeAgeS초 전 들어간 순간의 화력을 남긴다(대기 PID). */
+    pidOff: (mode: 'hold' | 'zero' | 'charge' = 'hold', chargeAgeS = 0) =>
         request<{ ok: boolean; pid: PidRuntime }>('/pid/off', {
             method: 'POST',
-            body: JSON.stringify({ mode }),
+            body: JSON.stringify(mode === 'charge' ? { mode, charge_age_s: chargeAgeS } : { mode }),
         }),
 
     pidSetSv: (sv: number) =>

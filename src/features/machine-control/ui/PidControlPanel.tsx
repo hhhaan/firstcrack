@@ -18,7 +18,6 @@ interface Props {
     /** 부모(MachineControlPanel)가 소유한 PID 상태 — 훅을 여기서 부르면 패널이
      * 숨겨질 때 DROP 자동 해제 effect까지 언마운트된다(#269). */
     pid: ReturnType<typeof usePidControl>;
-    dropBehavior: 'hold' | 'zero';
     /** Replay가 히터를 잡고 있는 동안 PID 켜기 차단 — 히터 소유권은 하나 (#300) */
     replayActive: boolean;
 }
@@ -28,31 +27,35 @@ interface Props {
  *
  * PID를 지원하지 않는 머신(게인이나 heater 쓰기 맵이 없는 경우)에서는 렌더하지 않는다.
  */
-export const PidControlPanel = ({ pid, dropBehavior, replayActive }: Props) => {
+export const PidControlPanel = ({ pid, replayActive }: Props) => {
     if (!pid.supported) return null;
 
     return (
         <div className="flex shrink-0 flex-col gap-2">
             <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">Auto Heat (PID)</span>
-                <span className={`text-[11px] font-medium ${STATE_COLOR[pid.state] ?? 'text-muted'}`}>
-                    {STATE_LABEL[pid.state] ?? pid.state}
-                </span>
+                {/* 반복 중 Drop 뒤 BT 회복을 기다리는 동안 */}
+                {pid.loopWaiting ? (
+                    <span className="text-[11px] font-medium text-amber-500">Waiting</span>
+                ) : (
+                    <span className={`text-[11px] font-medium ${STATE_COLOR[pid.state] ?? 'text-muted'}`}>
+                        {STATE_LABEL[pid.state] ?? pid.state}
+                    </span>
+                )}
             </div>
 
             <label className="flex cursor-pointer items-center gap-2">
                 <input
                     type="checkbox"
-                    checked={pid.engaged}
-                    // Replay 중 켜기 차단 — 끄기는 engaged일 때만 의미 있고 그때 Replay는 이미 죽어 있다
-                    disabled={pid.busy || (!pid.engaged && replayActive)}
-                    onChange={(e) => {
-                        if (e.target.checked) void pid.turnOn();
-                        else void pid.turnOff(dropBehavior);
-                    }}
+                    // 체크 = 반복. 취소할 때까지 배치마다 대기 중에 켜지고 Charge에서 놓인다.
+                    // 앱 재시작 등으로 반복 없이 돌고 있는 PID도 체크로 보여야 풀어서 끌 수 있다.
+                    checked={pid.loop || pid.engaged}
+                    // Replay가 히터를 잡고 있는 동안 새로 켜지 않는다. 끄기는 언제나 된다.
+                    disabled={pid.busy || (!pid.loop && replayActive)}
+                    onChange={(e) => pid.toggleLoop(e.target.checked)}
                     className="h-4 w-4 shrink-0 accent-[#111827] dark:accent-[#F2F2F2]"
                 />
-                <span className="text-[12px] text-secondary">Hold BT at target</span>
+                <span className="text-[12px] text-secondary">Preheat to target until Charge</span>
             </label>
 
             <div className="flex flex-col gap-1">

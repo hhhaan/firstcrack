@@ -21,17 +21,23 @@ vi.mock('@shared/store/toast', () => ({
 
 import { logger } from '@shared/lib/logger';
 import { sidecar } from '@shared/lib/sidecar';
-import { usePidControl } from './usePidControl';
+import { LOOP_RESUME_MAX_WAIT_MS, pidRelease, usePidControl } from './usePidControl';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const pidOff = vi.mocked(sidecar.pidOff);
+const pidOn = vi.mocked(sidecar.pidOn);
 const capture = vi.mocked(logger.capture);
 
 const CAP: PidCapability = { supported: true, sv_min: 50, sv_max: 250 };
 
-const runtime = (state: PidRuntime['state'], error: string | null = null): PidRuntime => ({
+const runtime = (
+    state: PidRuntime['state'],
+    error: string | null = null,
+    until: PidRuntime['until'] = 'drop',
+): PidRuntime => ({
     state,
+    until,
     sv: 200,
     duty: 50,
     pv: 180,
@@ -58,7 +64,13 @@ const base = {
     sidecarConnected: true,
     capability: CAP,
     dropBehavior: 'zero' as const,
+    roasting: false,
+    chargeOriginMs: null,
+    liveBt: null,
+    startAllowed: false,
 };
+
+const offResponse = { ok: true, pid: runtime('off') } as Awaited<ReturnType<typeof sidecar.pidOff>>;
 
 describe('usePidControl DROP 자동 해제 (#269)', () => {
     beforeEach(() => {
@@ -129,6 +141,206 @@ describe('usePidControl DROP 자동 해제 (#269)', () => {
             await vi.advanceTimersByTimeAsync(10_000);
         });
         expect(pidOff).not.toHaveBeenCalled();
+        hook.unmount();
+    });
+});
+
+describe('pidRelease', () => {
+    it.each([
+        ['drop', 'running', false, true, 'zero'],
+        ['drop', 'running', true, false, null],
+        ['drop', 'fault', false, true, 'zero'],
+        ['drop', 'off', false, true, null],
+        ['charge', 'running', false, true, null],
+        ['charge', 'holding', false, false, null],
+        ['charge', 'running', true, false, 'charge'],
+        ['charge', 'fault', true, true, 'charge'],
+        ['charge', 'fault', false, true, 'zero'],
+        ['charge', 'fault', false, false, 'zero'],
+        ['charge', 'off', true, false, null],
+    ] as const)(
+        'until=%s state=%s roasting=%s roastFinished=%s -> %s',
+        (until, state, roasting, roastFinished, expected) => {
+            expect(pidRelease({ until, state, roasting, roastFinished, dropBehavior: 'zero' })).toBe(expected);
+        },
+    );
+});
+
+describe('usePidControl wait PID', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.setSystemTime(100_000);
+        pidOff.mockReset();
+        pidOn.mockReset();
+        capture.mockReset();
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('leaves a running wait PID alone through Drop and the wait', async () => {
+        const hook = await renderPid({ ...base, runtime: runtime('running', null, 'charge'), roastFinished: true });
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(20_000);
+        });
+        expect(pidOff).not.toHaveBeenCalled();
+        hook.unmount();
+    });
+
+    it('releases at Charge with the time since the beans entered and retries after 5 s', async () => {
+        pidOff.mockRejectedValueOnce(new Error('PLC unreachable'));
+        const wait = { ...base, runtime: runtime('running', null, 'charge'), roastFinished: true };
+        const hook = await renderPid(wait);
+        await hook.rerender({ ...wait, roastFinished: false, roasting: true, chargeOriginMs: 92_600 });
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(0);
+        });
+        expect(pidOff.mock.calls).toEqual([['charge', 7.4]]);
+
+        pidOff.mockResolvedValue(offResponse);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(4999);
+        });
+        expect(pidOff).toHaveBeenCalledTimes(1);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(1);
+        });
+        expect(pidOff.mock.calls[1]).toEqual(['charge', 12.4]);
+        hook.unmount();
+    });
+
+    it('sends age 0 when the Charge origin is unknown', async () => {
+        pidOff.mockResolvedValue(offResponse);
+        const hook = await renderPid({
+            ...base,
+            runtime: runtime('running', null, 'charge'),
+            roastFinished: false,
+            roasting: true,
+        });
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(0);
+        });
+        expect(pidOff.mock.calls).toEqual([['charge', 0]]);
+        hook.unmount();
+    });
+
+    it('a drop PID at Drop still releases with the drop behavior', async () => {
+        pidOff.mockResolvedValue(offResponse);
+        const hook = await renderPid({
+            ...base,
+            dropBehavior: 'hold',
+            runtime: runtime('running'),
+            roastFinished: false,
+            roasting: true,
+        });
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(10_000);
+        });
+        expect(pidOff).not.toHaveBeenCalled();
+        await hook.rerender({ ...base, dropBehavior: 'hold', runtime: runtime('running'), roastFinished: true });
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(0);
+        });
+        expect(pidOff.mock.calls).toEqual([['hold']]);
+        hook.unmount();
+    });
+
+    it('turnOn starts a wait PID and does nothing while roasting', async () => {
+        pidOn.mockResolvedValue({ ok: true, pid: runtime('running', null, 'charge') });
+        const hook = await renderPid({ ...base, runtime: null, roastFinished: false, roasting: true });
+        expect(hook.get().startable).toBe(false);
+        await act(async () => hook.get().turnOn());
+        expect(pidOn).not.toHaveBeenCalled();
+
+        await hook.rerender({ ...base, runtime: null, roastFinished: true, roasting: false });
+        expect(hook.get().startable).toBe(true);
+        await act(async () => hook.get().turnOn());
+        expect(pidOn.mock.calls).toEqual([[200, 'charge']]);
+        hook.unmount();
+    });
+});
+
+describe('usePidControl 반복', () => {
+    const onResponse = { ok: true, pid: runtime('running', null, 'charge') } as Awaited<
+        ReturnType<typeof sidecar.pidOn>
+    >;
+    const wait = { ...base, runtime: null, roastFinished: false, startAllowed: true, liveBt: 180 };
+    beforeEach(() => {
+        vi.useFakeTimers();
+        pidOn.mockReset();
+        pidOff.mockReset();
+        pidOn.mockResolvedValue(onResponse);
+        pidOff.mockResolvedValue(offResponse);
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('체크하면 대기 중에 바로 켜고, 권한이 없으면 켜지 않는다', async () => {
+        const hook = await renderPid({ ...wait, startAllowed: false });
+        await act(async () => hook.get().toggleLoop(true));
+        expect(pidOn).not.toHaveBeenCalled();
+        await hook.rerender({ ...wait });
+        expect(pidOn.mock.calls).toEqual([[200, 'charge']]);
+        hook.unmount();
+    });
+
+    it('로스팅 중에는 켜지 않고, Drop 뒤 BT가 바닥에서 5°C 오르면 다시 켠다', async () => {
+        const roast = { ...wait, roasting: true };
+        const hook = await renderPid(roast);
+        await act(async () => hook.get().toggleLoop(true));
+        expect(pidOn).not.toHaveBeenCalled();
+        const dropped = { ...wait, roastFinished: true };
+        await hook.rerender({ ...dropped, liveBt: 200 });
+        await hook.rerender({ ...dropped, liveBt: 146 });
+        await hook.rerender({ ...dropped, liveBt: 150 });
+        expect(pidOn).not.toHaveBeenCalled();
+        expect(hook.get().loopWaiting).toBe(true);
+        await hook.rerender({ ...dropped, liveBt: 151 });
+        expect(pidOn).toHaveBeenCalledTimes(1);
+        hook.unmount();
+    });
+
+    it('BT가 계속 떨어지기만 해도 Drop 3분 뒤에는 켠다', async () => {
+        const hook = await renderPid({ ...wait, roasting: true });
+        await act(async () => hook.get().toggleLoop(true));
+        await hook.rerender({ ...wait, roastFinished: true, liveBt: 190 });
+        await hook.rerender({ ...wait, roastFinished: true, liveBt: 120 });
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(LOOP_RESUME_MAX_WAIT_MS - 1);
+        });
+        expect(pidOn).not.toHaveBeenCalled();
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(1);
+        });
+        expect(pidOn).toHaveBeenCalledTimes(1);
+        hook.unmount();
+    });
+
+    it('FAULT는 반복을 끄고, 켜기에 실패해도 반복을 끈다', async () => {
+        const hook = await renderPid(wait);
+        await act(async () => hook.get().toggleLoop(true));
+        await hook.rerender({ ...wait, runtime: runtime('fault', 'BT 안전 상한', 'charge') });
+        expect(hook.get().loop).toBe(false);
+        hook.unmount();
+
+        pidOn.mockReset();
+        pidOn.mockRejectedValue(new Error('409'));
+        const failing = await renderPid(wait);
+        await act(async () => failing.get().toggleLoop(true));
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(0);
+        });
+        expect(pidOn).toHaveBeenCalledTimes(1);
+        expect(failing.get().loop).toBe(false);
+        failing.unmount();
+    });
+
+    it('체크를 풀면 켜져 있던 대기 PID를 설정된 방식으로 끈다', async () => {
+        const hook = await renderPid({ ...wait, runtime: runtime('running', null, 'charge') });
+        await act(async () => hook.get().toggleLoop(true));
+        await act(async () => hook.get().toggleLoop(false));
+        expect(pidOff).toHaveBeenCalledWith('zero');
         hook.unmount();
     });
 });

@@ -141,7 +141,7 @@ async def test_pid_on_success_clears_once_then_failure_reports_again(http_client
     manager._protocol = "virtual"
     calls = 0
 
-    async def pid_start_side_effect(_sv: float):
+    async def pid_start_side_effect(_sv: float, _until: str = "drop"):
         nonlocal calls
         calls += 1
         if calls == 1:

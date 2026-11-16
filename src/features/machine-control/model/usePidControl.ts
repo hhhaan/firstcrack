@@ -1,4 +1,4 @@
-import type { PidCapability, PidRuntime } from '@entities/machine';
+import type { PidCapability, PidRuntime, PidState, PidUntil } from '@entities/machine';
 import { logger } from '@shared/lib/logger';
 import { sidecar } from '@shared/lib/sidecar';
 import { useToastStore } from '@shared/store/toast';
@@ -13,6 +13,43 @@ const FALLBACK_SV_C = 200;
  * 정작 사람이 개입해야 하는 순간에 버튼을 못 누른다.
  */
 const PID_OFF_RETRY_MS = 5000;
+
+/**
+ * 반복 중 Drop 뒤 대기 PID를 다시 켜는 조건. 배출문이 열린 동안 BT가 크게 출렁이므로
+ * (실측 201→146→197) 바닥에서 이만큼 다시 오르거나, 이 시간이 지나면 켠다.
+ * 시간 조건은 Drop 화력 0으로 BT가 계속 떨어지기만 하는 경우를 위한 것이다.
+ * ponytail: 실측 한 건 기준. 실기 배치에서 조정할 값이다.
+ */
+export const LOOP_RESUME_RISE_C = 5;
+export const LOOP_RESUME_MAX_WAIT_MS = 180_000;
+
+type PidOffMode = 'hold' | 'zero' | 'charge';
+
+/**
+ * 지금 PID를 놓아야 하면 그 방식, 아니면 null.
+ * 로스트 PID(drop)는 배출·종료에서, 대기 PID(charge)는 다음 Charge에서 놓는다.
+ */
+export const pidRelease = ({
+    until,
+    state,
+    roasting,
+    roastFinished,
+    dropBehavior,
+}: {
+    until: PidUntil;
+    state: PidState;
+    roasting: boolean;
+    roastFinished: boolean;
+    dropBehavior: 'hold' | 'zero';
+}): PidOffMode | null => {
+    if (state === 'off') return null;
+    // 대기 중 FAULT는 안전 정지 쓰기가 실패했을 수 있다. Charge를 기다리지 않고 0을 다시 쓴다.
+    if (until === 'charge' && state === 'fault' && !roasting) return 'zero';
+    if (until === 'charge') return roasting ? 'charge' : null;
+    return roastFinished ? dropBehavior : null;
+};
+
+const secondsSince = (epochMs: number | null) => (epochMs == null ? 0 : Math.max(0, (Date.now() - epochMs) / 1000));
 
 const reportError = (err: unknown, fallback: string) => {
     // PID 요청 실패는 화력 안전과 직결 — production에서도 관측한다 (#269)
@@ -35,20 +72,47 @@ export const usePidControl = ({
     runtime,
     /** 배출/종료 등 "이 로스트는 끝났다" 신호 */
     roastFinished,
+    roasting,
+    /** Charge 원점(epoch ms) */
+    chargeOriginMs,
     /** DROP 시 화력 처리 — 설정에서 온다 */
     dropBehavior,
+    /** 화면 BT. 반복 중 Drop 뒤 재시작 시점을 정한다 */
+    liveBt,
+    /** 권한·쓰기 가능. false면 반복이 PID를 켜지 않는다 */
+    startAllowed,
 }: {
     sidecarConnected: boolean;
     capability: PidCapability | undefined;
     runtime: PidRuntime | null;
     roastFinished: boolean;
+    roasting: boolean;
+    chargeOriginMs: number | null;
     dropBehavior: 'hold' | 'zero';
+    liveBt: number | null;
+    startAllowed: boolean;
 }) => {
     const [sv, setSv] = useState<number>(FALLBACK_SV_C);
     const [busy, setBusy] = useState(false);
+    /** 체크하면 취소할 때까지 배치마다 대기 PID를 다시 켠다 */
+    const [loop, setLoop] = useState(false);
+    /** 마지막 Drop 뒤 BT가 회복됐는가. Drop 전(첫 예열)은 true */
+    const [settled, setSettled] = useState(true);
+    const troughRef = useRef<number | null>(null);
+    // Drop과 roasting 해제가 같은 렌더에 오면, effect가 회복 대기를 걸기 전에 반복이 켜 버린다.
+    // 렌더 중에 먼저 내린다.
+    const [prevRoastFinished, setPrevRoastFinished] = useState(roastFinished);
+    if (roastFinished !== prevRoastFinished) {
+        setPrevRoastFinished(roastFinished);
+        if (roastFinished) setSettled(false);
+    }
     /** 자동 해제 실패 횟수 — deps에 들어가 재시도 effect를 다시 발사시킨다 */
     const [offAttempt, setOffAttempt] = useState(0);
     const svAdoptedRef = useRef(false);
+    const chargeOriginRef = useRef(chargeOriginMs);
+    useEffect(() => {
+        chargeOriginRef.current = chargeOriginMs;
+    }, [chargeOriginMs]);
 
     const state = runtime?.state ?? 'off';
     // 사이드카가 보고하는 상태가 유일한 진실 — 로컬 토글 상태를 따로 들면
@@ -56,22 +120,29 @@ export const usePidControl = ({
     const engaged = state === 'running' || state === 'holding';
 
     const turnOn = useCallback(async () => {
+        if (roasting) return;
         setBusy(true);
         try {
-            await sidecar.pidOn(sv);
+            await sidecar.pidOn(sv, 'charge');
         } catch (err) {
+            // 반복이 실패한 켜기를 매 렌더 다시 시도하지 않게 한다. 사람이 다시 체크한다.
+            setLoop(false);
             reportError(err, 'PID를 켜지 못했습니다.');
         } finally {
             setBusy(false);
         }
-    }, [sv]);
+    }, [sv, roasting]);
 
     /** 성공 여부를 돌려준다 — 자동 해제가 실패를 알아야 재시도할 수 있다.
      * notify=false는 재시도. 쓰기는 계속하되 토스트/Sentry는 첫 실패만. */
-    const turnOff = useCallback(async (mode: 'hold' | 'zero', notify = true) => {
+    const turnOff = useCallback(async (mode: PidOffMode, notify = true) => {
         setBusy(true);
         try {
-            await sidecar.pidOff(mode);
+            if (mode === 'charge') {
+                await sidecar.pidOff(mode, secondsSince(chargeOriginRef.current));
+            } else {
+                await sidecar.pidOff(mode);
+            }
             return true;
         } catch (err) {
             if (notify) reportError(err, 'PID를 끄지 못했습니다.');
@@ -113,7 +184,6 @@ export const usePidControl = ({
         if (!engaged) svAdoptedRef.current = false;
     }, [engaged]);
 
-    // 로스트 종료(배출 포함) → 설정된 방식으로 해제.
     // 연결이 없으면 보낼 경로도 없다 — 사이드카가 스스로 FAULT 처리한다.
     //
     // 실패하면 재시도한다. HTTP 한 번 실패하고 포기하면 아무도 보고 있지 않은
@@ -124,13 +194,13 @@ export const usePidControl = ({
     // 판정을 engaged가 아니라 state !== 'off'로 두는 이유: safe-off 쓰기 실패 시
     // 사이드카는 FAULT로 남는다(#269). engaged(running/holding) 기준이면 그 순간
     // 재시도가 죽어, 화력이 남았는데 아무도 다시 끄려 하지 않는다.
-    const needsOff = state !== 'off';
+    const release = pidRelease({ until: runtime?.until ?? 'drop', state, roasting, roastFinished, dropBehavior });
     useEffect(() => {
-        if (!roastFinished || !needsOff || !sidecarConnected) return;
+        if (release == null || !sidecarConnected) return;
         let cancelled = false;
         const timer = setTimeout(
             () => {
-                void turnOff(dropBehavior, offAttempt === 0).then((ok) => {
+                void turnOff(release, offAttempt === 0).then((ok) => {
                     if (!ok && !cancelled) setOffAttempt((n) => n + 1);
                 });
             },
@@ -140,20 +210,67 @@ export const usePidControl = ({
             cancelled = true;
             clearTimeout(timer);
         };
-    }, [roastFinished, needsOff, sidecarConnected, dropBehavior, turnOff, offAttempt]);
+    }, [release, sidecarConnected, turnOff, offAttempt]);
 
-    // 다음 로스트의 첫 해제가 지난 배치의 재시도 지연을 물려받지 않게 되돌린다
     useEffect(() => {
-        if (!roastFinished) setOffAttempt(0);
+        if (release == null) setOffAttempt(0);
+    }, [release]);
+
+    // Drop마다 회복을 다시 기다린다.
+    useEffect(() => {
+        if (!roastFinished) return;
+        troughRef.current = null;
+        setSettled(false);
+        const timer = setTimeout(() => setSettled(true), LOOP_RESUME_MAX_WAIT_MS);
+        return () => clearTimeout(timer);
     }, [roastFinished]);
 
+    useEffect(() => {
+        if (settled || liveBt == null) return;
+        const trough = troughRef.current;
+        if (trough == null || liveBt < trough) troughRef.current = liveBt;
+        else if (liveBt >= trough + LOOP_RESUME_RISE_C) setSettled(true);
+    }, [settled, liveBt]);
+
+    // 안전 정지(과열·PV 끊김)를 반복이 되살리지 않는다.
+    useEffect(() => {
+        if (state === 'fault') setLoop(false);
+    }, [state]);
+
+    const supported = Boolean(capability?.supported) && sidecarConnected;
+    // 켜기 응답과 폴링 상태 사이에는 시차가 있다. 상태가 off를 벗어날 때까지 다시 보내지 않는다.
+    const startSentRef = useRef(false);
+    useEffect(() => {
+        if (state !== 'off') startSentRef.current = false;
+    }, [state]);
+    useEffect(() => {
+        if (!loop || !settled || roasting || state !== 'off' || busy || !supported || !startAllowed) return;
+        if (startSentRef.current) return;
+        startSentRef.current = true;
+        void turnOn();
+    }, [loop, settled, roasting, state, busy, supported, startAllowed, turnOn]);
+
+    const toggleLoop = useCallback(
+        (next: boolean) => {
+            startSentRef.current = false;
+            setLoop(next);
+            if (!next && engaged) void turnOff(dropBehavior);
+        },
+        [engaged, turnOff, dropBehavior],
+    );
+
     return {
-        supported: Boolean(capability?.supported) && sidecarConnected,
+        supported,
+        loop,
+        toggleLoop,
+        /** 반복 중 Drop 뒤 BT 회복을 기다리는 중 */
+        loopWaiting: loop && !settled && state === 'off',
         svMin: capability?.sv_min ?? 50,
         svMax: capability?.sv_max ?? 250,
         sv,
         state,
         engaged,
+        startable: !roasting,
         busy,
         duty: runtime?.duty ?? null,
         pv: runtime?.pv ?? null,
