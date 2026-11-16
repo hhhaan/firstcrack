@@ -5,6 +5,9 @@ export const COMPARE_COLORS = [
     'var(--color-compare-yellow)',
     'var(--color-compare-purple)',
     'var(--color-compare-teal)',
+    'var(--color-compare-orange)',
+    'var(--color-compare-pink)',
+    'var(--color-compare-brown)',
 ] as const;
 
 /** Shared SVG paths keep chart symbols and batch labels identical. */

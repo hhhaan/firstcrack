@@ -51,7 +51,16 @@ export type CompareChartSeries = {
 
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-const COMPARE_COLOR_FALLBACK = ['#0091cb', '#009d4c', '#e2b000', '#6a6bd6', '#00a36d'] as const;
+const COMPARE_COLOR_FALLBACK = [
+    '#0091cb',
+    '#009d4c',
+    '#e2b000',
+    '#6a6bd6',
+    '#00a36d',
+    '#e07a2e',
+    '#de4f8e',
+    '#82654a',
+] as const;
 
 /** One color per batch. Canvas cannot read `var()`, so resolve the token here. */
 export const compareBatchColor = (batchIndex: number): string => {

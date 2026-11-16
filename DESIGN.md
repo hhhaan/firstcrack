@@ -98,7 +98,7 @@ Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 
 ### Compare colors
 
-비교 곡선은 배치마다 다른 색이다. 순서는 파랑, 초록, 노랑이고 그다음은 인디고, 틸이다. 배치는 번호와 마커 모양도 유지하고, 숨겨도 번호와 모양은 그대로다.
+비교 곡선은 배치마다 다른 색이다. 순서는 파랑, 초록, 노랑이고 그다음은 인디고, 틸, 주황, 핑크, 브라운이다. 배치는 번호와 마커 모양도 유지하고, 숨겨도 번호와 모양은 그대로다.
 
 | Token | Light | Dark |
 |---|---|---|
@@ -107,6 +107,9 @@ Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 | `--color-compare-yellow` | `oklch(0.78 0.16 88)` | `oklch(0.88 0.14 88)` |
 | `--color-compare-purple` | `oklch(0.58 0.16 280)` | `oklch(0.76 0.13 280)` |
 | `--color-compare-teal` | `oklch(0.62 0.16 165)` | `oklch(0.8 0.12 165)` |
+| `--color-compare-orange` | `oklch(0.68 0.17 50)` | `oklch(0.8 0.14 50)` |
+| `--color-compare-pink` | `oklch(0.64 0.19 350)` | `oklch(0.78 0.14 350)` |
+| `--color-compare-brown` | `oklch(0.52 0.09 60)` | `oklch(0.72 0.08 60)` |
 
 ### Sensor colors
 
