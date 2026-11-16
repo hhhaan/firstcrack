@@ -346,7 +346,7 @@ export function HistorySessionChart({
                                 data-testid="history-export-pdf"
                                 onClick={() => void onExportPdf()}
                                 disabled={!canExport}
-                                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-transparent bg-palette-black px-4 py-2 text-[12px] font-medium text-white transition-colors hover:bg-palette-black/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary) disabled:cursor-not-allowed disabled:opacity-40"
+                                className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border border-transparent bg-palette-black px-4 py-1.5 text-[12px] font-medium leading-4 text-white transition-colors hover:bg-palette-black/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary) disabled:cursor-not-allowed disabled:opacity-40"
                             >
                                 <FileDown size={14} strokeWidth={2} />
                                 {t('history.exportPdf')}
