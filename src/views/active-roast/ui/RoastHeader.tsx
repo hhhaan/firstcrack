@@ -13,7 +13,6 @@ import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-// import { BatchDraftMenu } from './BatchDraftMenu';
 import { type BeanSourceGroup, BeanSourceMenu } from './BeanSourceMenu';
 import { RoastTitleEditor } from './RoastTitleEditor';
 import { TargetMenu } from './TargetMenu';
@@ -300,9 +299,6 @@ export const RoastHeader = ({
                     )}
                 </div>
             </div>
-            {/* {runningSessionId && canSelectSource && (
-                <BatchDraftMenu key={`draft:${runningSessionId}`} sessionId={runningSessionId} />
-            )} */}
         </div>
     );
 };
