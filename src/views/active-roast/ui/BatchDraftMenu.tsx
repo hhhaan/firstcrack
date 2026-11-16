@@ -3,7 +3,7 @@ import { summaryPrefill } from '@features/active-roast/lib/summaryPrefill';
 import type { RoastSaveDraft } from '@features/active-roast/model/batch';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
-import { ClipboardList } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 const labelCls = 'mb-1.5 text-[11px] font-semibold uppercase tracking-[0.4px] text-muted';
@@ -39,7 +39,7 @@ export const BatchDraftMenu = ({ sessionId }: { sessionId: string }) => {
                     title={t('activeRoast.header.batchDraft')}
                     className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded border-none bg-transparent p-0 text-muted outline-none hover:text-primary focus-visible:outline-2 focus-visible:outline-(--color-primary)"
                 >
-                    <ClipboardList size={16} />
+                    <SlidersHorizontal size={16} />
                 </button>
             </PopoverTrigger>
             <PopoverContent
