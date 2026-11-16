@@ -49,6 +49,7 @@ export const baseMachineControlInput = (): MachineControlCompositionInput => ({
     roastFinished: false,
     pidDropBehavior: 'hold',
     chargeOriginMs: null,
+    pidDefaultSv: null,
     replayPoints,
     replayMachineMismatch: false,
     replayDropTime: null,

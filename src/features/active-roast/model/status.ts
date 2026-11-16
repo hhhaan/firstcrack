@@ -8,6 +8,7 @@ import { type BatchActions, type BatchState, createBatchActions, initialBatchSta
 export { isChargedPhase, type RoastPhase } from './batch';
 
 import type { RawTemperatureSample } from '../lib/autoCharge';
+import { hopperReading, hopperTargetReachedNow } from '../lib/hopper-gate';
 import type { SensorObservation } from '../lib/sensorObservation';
 
 type LiveData = {
@@ -52,6 +53,10 @@ export interface RoastingState extends BatchState, BatchActions {
     /** 사이드카 PID 런타임 상태 (/temperatures에 실려 온다). PID 미사용이면 null. */
     pid: PidRuntime | null;
     reconnecting: boolean;
+    /** 선택한 프로파일의 투입 온도(°C). 대기 PID가 꺼져 있을 때 호퍼 BT 조건의 목표 */
+    hopperProfileTargetC: number | null;
+    /** 이 대기 구간에서 BT가 닿은 목표. 목표가 바뀌거나 구간이 바뀌면 지운다 */
+    hopperReachedTarget: number | null;
 
     enterPreheating: (capabilities?: string[]) => void;
     enterStandby: () => void;
@@ -62,6 +67,7 @@ export interface RoastingState extends BatchState, BatchActions {
     setReconnecting: (reconnecting: boolean) => void;
     updateLiveData: (data: LiveData) => void;
     setPid: (pid: PidRuntime | null) => void;
+    setHopperProfileTarget: (targetC: number | null) => void;
     setPendingBean: (beanId: string | null, beanName?: string | null) => void;
     setPendingProfile: (profileId: string | null, source?: BatchState['pendingProfileSource']) => void;
     rememberMachineSnapshot: (snapshot: MachineSnapshot) => void;
@@ -83,6 +89,8 @@ const initialState = {
     observation: null as SensorObservation | null,
     displayObservation: null as SensorObservation | null,
     pid: null as PidRuntime | null,
+    hopperProfileTargetC: null as number | null,
+    hopperReachedTarget: null as number | null,
     pendingBeanId: null as string | null,
     pendingBeanName: null as string | null,
     pendingProfileId: null as string | null,
@@ -110,6 +118,7 @@ export const useRoastingStore = create<RoastingState>((set, get) => ({
             pendingBeanName: state.pendingBeanName,
             pendingProfileId: state.pendingProfileId,
             pendingProfileSource: state.pendingProfileSource,
+            hopperProfileTargetC: state.hopperProfileTargetC,
             ...patch,
         });
     }),
@@ -210,6 +219,7 @@ export const useRoastingStore = create<RoastingState>((set, get) => ({
         )
             return;
         set({ liveData: data });
+        latchHopperTarget();
     },
 
     setPid: (pid) => {
@@ -228,15 +238,45 @@ export const useRoastingStore = create<RoastingState>((set, get) => ({
         )
             return;
         set({ pid });
+        latchHopperTarget();
+    },
+
+    setHopperProfileTarget: (targetC) => {
+        if (get().hopperProfileTargetC === targetC) return;
+        set({ hopperProfileTargetC: targetC });
+        latchHopperTarget();
     },
 
     reset: () => {
-        const { sidecarConnected, machineCapabilities } = get();
-        set({ ...initialState, ...initialBatchState, sidecarConnected, machineCapabilities });
+        const { sidecarConnected, machineCapabilities, hopperProfileTargetC } = get();
+        set({ ...initialState, ...initialBatchState, sidecarConnected, machineCapabilities, hopperProfileTargetC });
     },
 }));
 
-export const selectHopperOpenAllowed = (state: RoastingState) =>
-    state.sidecarConnected && !state.reconnecting && (state.phase === 'preheating' || state.phase === 'standby');
+const isHopperWaitPhase = (phase: RoastPhase) => phase === 'preheating' || phase === 'standby';
+
+const hopperReadingOf = (state: RoastingState) =>
+    hopperReading(state.pid, state.liveData?.bt ?? null, state.hopperProfileTargetC);
+
+/** 한 번 닿은 목표는 그 대기 구간 동안 유지한다. BT가 목표 근처에서 출렁여도 호퍼가 깜빡이지 않는다. */
+function latchHopperTarget() {
+    const state = useRoastingStore.getState();
+    if (!isHopperWaitPhase(state.phase)) return;
+    const reading = hopperReadingOf(state);
+    if (reading == null || state.hopperReachedTarget === reading.target) return;
+    if (hopperTargetReachedNow(reading)) useRoastingStore.setState({ hopperReachedTarget: reading.target });
+}
+
+useRoastingStore.subscribe((state, prev) => {
+    if (state.phase !== prev.phase && state.hopperReachedTarget != null) {
+        useRoastingStore.setState({ hopperReachedTarget: null });
+    }
+});
+
+export const selectHopperOpenAllowed = (state: RoastingState) => {
+    if (!state.sidecarConnected || state.reconnecting || !isHopperWaitPhase(state.phase)) return false;
+    const reading = hopperReadingOf(state);
+    return reading == null || state.hopperReachedTarget === reading.target || hopperTargetReachedNow(reading);
+};
 
 registerHopperOpenGuard(() => selectHopperOpenAllowed(useRoastingStore.getState()));

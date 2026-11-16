@@ -111,6 +111,7 @@ const renderRig = async (
             roastFinished: inputs.roastFinished,
             pidDropBehavior: inputs.dropBehavior,
             chargeOriginMs: null,
+            pidDefaultSv: null,
             replayPoints: inputs.points,
             replayMachineMismatch: false,
             replayDropTime: null,

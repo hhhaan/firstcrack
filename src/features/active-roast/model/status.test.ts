@@ -55,6 +55,54 @@ describe('hopper opening admission', () => {
     });
 });
 
+describe('hopper BT target', () => {
+    const waitPid = { state: 'running', until: 'charge', sv: 200, duty: 60, p: 0, i: 0, d: 0, error: null } as const;
+    const wait = () => useRoastingStore.setState({ phase: 'standby', sidecarConnected: true, reconnecting: false });
+    afterEach(() => {
+        useRoastingStore.getState().setHopperProfileTarget(null);
+    });
+
+    it('opens on phase alone without a target', () => {
+        wait();
+        useRoastingStore.getState().updateLiveData({ ...live, bt: 120 });
+        expect(canOpenHopper()).toBe(true);
+    });
+
+    it('waits for BT within 2°C of the profile charge temperature', () => {
+        wait();
+        useRoastingStore.getState().setHopperProfileTarget(210);
+        useRoastingStore.getState().updateLiveData({ ...live, bt: 207.9 });
+        expect(canOpenHopper()).toBe(false);
+        useRoastingStore.getState().updateLiveData({ ...live, bt: 208 });
+        expect(canOpenHopper()).toBe(true);
+    });
+
+    it('follows the wait PID target and PV over the profile', () => {
+        wait();
+        useRoastingStore.getState().setHopperProfileTarget(180);
+        useRoastingStore.getState().updateLiveData({ ...live, bt: 205 });
+        useRoastingStore.getState().setPid({ ...waitPid, pv: 197 });
+        expect(canOpenHopper()).toBe(false);
+        useRoastingStore.getState().setPid({ ...waitPid, pv: 198.5 });
+        expect(canOpenHopper()).toBe(true);
+    });
+
+    it('stays open after BT dips, until the target or the phase changes', () => {
+        wait();
+        useRoastingStore.getState().setHopperProfileTarget(200);
+        useRoastingStore.getState().updateLiveData({ ...live, bt: 199 });
+        useRoastingStore.getState().updateLiveData({ ...live, bt: 195 });
+        expect(canOpenHopper()).toBe(true);
+        useRoastingStore.getState().setHopperProfileTarget(205);
+        expect(canOpenHopper()).toBe(false);
+        useRoastingStore.getState().updateLiveData({ ...live, bt: 204 });
+        expect(canOpenHopper()).toBe(true);
+        useRoastingStore.setState({ phase: 'preheating' });
+        useRoastingStore.getState().updateLiveData({ ...live, bt: 196 });
+        expect(canOpenHopper()).toBe(false);
+    });
+});
+
 describe('startCharge after Drop (#484)', () => {
     it('clears Charge-wait and heat hold so PID/Replay can run on the next batch only after Charge', () => {
         useRoastingStore.setState({ awaitingNextCharge: true, heatHoldAfterDrop: true });

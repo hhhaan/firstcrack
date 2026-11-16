@@ -66,6 +66,8 @@ export const usePidControl = ({
     chargeOriginMs,
     /** DROP 시 화력 처리 — 설정에서 온다 */
     dropBehavior,
+    /** 목표 온도 기본값(°C). 프로파일 투입 온도, 없으면 null */
+    defaultSv,
 }: {
     sidecarConnected: boolean;
     capability: PidCapability | undefined;
@@ -74,7 +76,10 @@ export const usePidControl = ({
     roasting: boolean;
     chargeOriginMs: number | null;
     dropBehavior: 'hold' | 'zero';
+    defaultSv: number | null;
 }) => {
+    const svMin = capability?.sv_min ?? 50;
+    const svMax = capability?.sv_max ?? 250;
     const [sv, setSv] = useState<number>(FALLBACK_SV_C);
     const [busy, setBusy] = useState(false);
     /** 자동 해제 실패 횟수 — deps에 들어가 재시도 effect를 다시 발사시킨다 */
@@ -153,6 +158,12 @@ export const usePidControl = ({
         if (!engaged) svAdoptedRef.current = false;
     }, [engaged]);
 
+    // 꺼져 있을 때만 기본값으로 되돌린다. 슬라이더로 바꾼 값은 이번 배치(다음 PID 해제)까지만 남는다.
+    useEffect(() => {
+        if (engaged || defaultSv == null) return;
+        setSv(Math.min(svMax, Math.max(svMin, Math.round(defaultSv))));
+    }, [engaged, defaultSv, svMin, svMax]);
+
     // 연결이 없으면 보낼 경로도 없다 — 사이드카가 스스로 FAULT 처리한다.
     //
     // 실패하면 재시도한다. HTTP 한 번 실패하고 포기하면 아무도 보고 있지 않은
@@ -187,8 +198,8 @@ export const usePidControl = ({
 
     return {
         supported: Boolean(capability?.supported) && sidecarConnected,
-        svMin: capability?.sv_min ?? 50,
-        svMax: capability?.sv_max ?? 250,
+        svMin,
+        svMax,
         sv,
         state,
         engaged,

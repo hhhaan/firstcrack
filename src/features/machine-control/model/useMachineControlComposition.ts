@@ -28,6 +28,8 @@ export interface MachineControlCompositionInput {
     pidDropBehavior: 'hold' | 'zero';
     /** Charge origin (epoch ms). null before the first Charge */
     chargeOriginMs: number | null;
+    /** PID 목표 온도 기본값(°C) — 프로파일 투입 온도. 다른 기종 프로파일이면 null */
+    pidDefaultSv: number | null;
     /** 타겟 프로파일 커브 — Replay Assist 레퍼런스 (#300). 없으면 Replay 숨김 */
     replayPoints: ReplayPoint[] | null;
     /** 레퍼런스가 다른 기종 기록 — Replay 차단 (같은 기기만 재생) */
@@ -79,6 +81,7 @@ export const useMachineControlComposition = ({
     roastFinished,
     pidDropBehavior,
     chargeOriginMs,
+    pidDefaultSv,
     replayPoints,
     replayMachineMismatch,
     replayDropTime,
@@ -151,6 +154,7 @@ export const useMachineControlComposition = ({
         roasting,
         chargeOriginMs,
         dropBehavior: pidDropBehavior,
+        defaultSv: pidDefaultSv,
     });
 
     // Replay writes only through setValue + commitNow. A drag preview is not a send.

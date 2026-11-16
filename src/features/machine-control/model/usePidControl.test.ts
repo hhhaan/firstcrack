@@ -66,6 +66,7 @@ const base = {
     dropBehavior: 'zero' as const,
     roasting: false,
     chargeOriginMs: null,
+    defaultSv: null,
 };
 
 const offResponse = { ok: true, pid: runtime('off') } as Awaited<ReturnType<typeof sidecar.pidOff>>;
@@ -252,6 +253,30 @@ describe('usePidControl wait PID', () => {
         expect(hook.get().startable).toBe(true);
         await act(async () => hook.get().turnOn());
         expect(pidOn.mock.calls).toEqual([[200, 'charge']]);
+        hook.unmount();
+    });
+});
+
+describe('usePidControl 목표 온도 기본값', () => {
+    it('꺼져 있으면 프로파일 투입 온도를 범위 안에서 기본값으로 쓴다', async () => {
+        const off = { ...base, runtime: null, roastFinished: false };
+        const hook = await renderPid({ ...off, defaultSv: 212.6 });
+        expect(hook.get().sv).toBe(213);
+        await hook.rerender({ ...off, defaultSv: 400 });
+        expect(hook.get().sv).toBe(250);
+        await hook.rerender({ ...off, defaultSv: null });
+        expect(hook.get().sv).toBe(250);
+        hook.unmount();
+    });
+
+    it('켜져 있는 동안에는 사이드카 목표를 덮어쓰지 않는다', async () => {
+        const hook = await renderPid({
+            ...base,
+            runtime: runtime('running', null, 'charge'),
+            roastFinished: false,
+            defaultSv: 210,
+        });
+        expect(hook.get().sv).toBe(200);
         hook.unmount();
     });
 });

@@ -13,6 +13,8 @@ export type HistoryReference = {
     durationSec: number | null;
     machineId: string | null;
     machineKey: string | null;
+    /** 투입 온도(°C). 이 필드가 생기기 전에 저장된 레퍼런스에는 없다 */
+    chargeTempC?: number | null;
 };
 
 export const historyReferenceTitle = (session: RoastSessionWithRelations) =>
@@ -31,5 +33,6 @@ export const toHistoryReference = (session: RoastSessionWithRelations, ownerId: 
         durationSec: session.duration_seconds,
         machineId: session.machine_id,
         machineKey: session.machine_roaster_key,
+        chargeTempC: session.charge_temp_celsius,
     };
 };

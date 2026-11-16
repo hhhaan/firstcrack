@@ -114,6 +114,16 @@ export const useReferenceRoast = ({
         () => ({ roast: drawnPoints, bbp: bbp.data ?? [], bbpError: bbp.isError }),
         [drawnPoints, bbp.data, bbp.isError],
     );
+    const replayMachineMismatch = isReplayMachineMismatch(
+        selected.machineKey ?? null,
+        machineSnapshot?.machine_roaster_key ?? null,
+        selected.machineId,
+        machineSnapshot?.machine_id,
+    );
+    // 다른 기종의 투입 온도는 프로브 위치가 달라 목표로 쓸 수 없다.
+    const chargeTargetC = replayMachineMismatch
+        ? null
+        : ((reference ? reference.chargeTempC : targetProfile?.charge_temp_celsius) ?? null);
     return {
         reference,
         referenceId,
@@ -127,11 +137,7 @@ export const useReferenceRoast = ({
         replayDropTime,
         referenceTpTime,
         referenceFcStartSec,
-        replayMachineMismatch: isReplayMachineMismatch(
-            selected.machineKey ?? null,
-            machineSnapshot?.machine_roaster_key ?? null,
-            selected.machineId,
-            machineSnapshot?.machine_id,
-        ),
+        replayMachineMismatch,
+        chargeTargetC,
     };
 };
