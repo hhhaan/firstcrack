@@ -490,16 +490,9 @@ describe('inline running title edits', () => {
         expect(titleButton()?.textContent).toBe('마라닉');
     });
 
-    it('writes mid-roast save fields to the running batch and hides them outside it', () => {
+    it('temporarily hides the mid-roast save fields menu', () => {
         const trigger = () => host.querySelector('button[aria-label="activeRoast.header.batchDraft"]');
-        click(trigger());
-        const notes = document.querySelector<HTMLTextAreaElement>('textarea');
-        act(() => {
-            Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(notes, 'smoky');
-            notes?.dispatchEvent(new Event('input', { bubbles: true }));
-        });
-        click(buttonNamed('activeRoast.summary.levels.dark'));
-        expect(useRoastingStore.getState().activeSelection?.draft).toEqual({ notes: 'smoky', roastLevel: 'Dark' });
+        expect(trigger()).toBeNull();
         act(() => useRoastingStore.setState({ sessionOwnerId: 'other' }));
         expect(trigger()).toBeNull();
     });
