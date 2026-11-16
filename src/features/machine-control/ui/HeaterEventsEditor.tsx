@@ -333,11 +333,11 @@ export const HeaterEventsEditor = ({
                                 {t('heaterEventsEditor.ruleHint')}
                             </p>
                             {dischargeOpenSupported && (
-                                <label className="mb-3 block text-[11px] font-semibold text-muted">
+                                <label className={`${sectionLabelCls} mb-3 block`}>
                                     {t('heaterEventsEditor.action')}
                                     <FormSelect
                                         aria-label={t('heaterEventsEditor.action')}
-                                        className="mt-1 py-2 text-[13px]"
+                                        className={`${filledInputCls} mt-1 h-9 px-3 py-1.5 shadow-none hover:border-transparent`}
                                         value={ruleAction}
                                         onChange={(event) =>
                                             setRuleAction(
