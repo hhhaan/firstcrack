@@ -315,7 +315,8 @@ export const ActiveRoast = ({
     const { chart, entries: bbpChartEntries } = timeline;
     const { tempMinC: bbpTempMinC, tempMaxC: bbpTempMaxC } = timeline.temperatureBand;
 
-    const fcDualMarkEnabled = roastSettings.fcDualMarkEnabled;
+    // FC 이중 마킹(FC Rolling) 숨김. 예전에 켠 사용자도 끈다. 다시 쓸 때 roastSettings.fcDualMarkEnabled로 복구.
+    const fcDualMarkEnabled = false;
     // Drop clears the live clock to 0. 0 is a real duration, so the ended screen must keep its own log.
     const devEntries = reviewing ? curveEntries : logEntries;
     const devElapsed = reviewing ? curveElapsed : elapsed;

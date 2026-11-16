@@ -212,7 +212,7 @@ describe('RecordEventsEditor', () => {
         const trigger = document.querySelector('[role="combobox"]');
         expect(trigger?.getAttribute('data-value')).toBe('FC Start');
         act(() => openMenu(trigger));
-        expect(optionValues()).toEqual(['TP', 'Yellow', 'FC Start', 'FC Rolling', 'FC End']);
+        expect(optionValues()).toEqual(['TP', 'Yellow', 'FC Start', 'FC End']);
         await type('FC Start history.edit.time', '8:00');
         await type('FC Start history.edit.temp', '196');
         await act(async () => button('history.edit.save')?.click());
@@ -230,7 +230,7 @@ describe('RecordEventsEditor', () => {
         await act(async () => addButton().click());
         await act(async () => addButton().click());
         const selects = [...document.querySelectorAll('[role="combobox"]')];
-        expect(selects.map((s) => s.getAttribute('data-value'))).toEqual(['Yellow', 'FC Rolling']);
+        expect(selects.map((s) => s.getAttribute('data-value'))).toEqual(['Yellow', 'FC End']);
         for (const select of selects) {
             act(() => openMenu(select));
             const values = optionValues();
