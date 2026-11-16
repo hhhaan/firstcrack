@@ -66,7 +66,17 @@ export const HeatStepChart = ({
     const x = (t: number) => pad.l + (t / maxT) * innerW;
     const yBt = (bt: number) => pad.t + (1 - (bt - minBt) / (maxBt - minBt || 1)) * innerH;
     const yHeat = (h: number) => pad.t + (1 - h / heatMax) * innerH;
-    const btPath = btPoints.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.t)} ${yBt(p.bt)}`).join(' ');
+    // ponytail: display-only centered moving average (±5 samples); step placement above still uses raw BT.
+    const BT_SMOOTH_HALF = 5;
+    const btPath = btPoints
+        .map((p, i) => {
+            const win = btPoints
+                .slice(Math.max(0, i - BT_SMOOTH_HALF), i + BT_SMOOTH_HALF + 1)
+                .filter((q) => Number.isFinite(q.bt));
+            const bt = win.length ? win.reduce((s, q) => s + q.bt, 0) / win.length : p.bt;
+            return `${i === 0 ? 'M' : 'L'}${x(p.t)} ${yBt(bt)}`;
+        })
+        .join(' ');
     const heatPath =
         heatEvents.length === 0
             ? ''
