@@ -3,7 +3,7 @@ import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { AddBatchModal } from '@widgets/add-batch-modal';
 import { CompleteBatchModal } from '@widgets/complete-batch-modal';
 import { RecurringDeleteScopeModal, RecurringEditScopeModal } from '@widgets/recurring-edit-scope-modal';
-import { Clock, Plus } from 'lucide-react';
+import { CalendarDays, Clock, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BatchCard } from './BatchCard';
 import { BatchCardSkeleton } from './BatchCardSkeleton';
@@ -78,10 +78,13 @@ export const ScheduleDayView = ({
                         <BatchCardSkeleton />
                     </div>
                 ) : hooks.batches.length === 0 ? (
-                    <div className="bg-main-bg dark:border dark:border-border rounded-xl px-4 py-12 flex flex-col items-center justify-center gap-4 select-none">
-                        <div className="text-[13px] text-muted text-center leading-relaxed">
-                            {t('schedule.emptyState.title')}
+                    <div className="flex flex-col items-center justify-center gap-4 px-6 py-16 text-center select-none">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-muted dark:bg-surface-elevated">
+                            <CalendarDays size={20} strokeWidth={1.5} />
                         </div>
+                        <p className="max-w-sm text-[13px] leading-relaxed text-muted tracking-[0.14px]">
+                            {t('schedule.emptyState.title')}
+                        </p>
                         <SurfaceButton
                             onClick={() => hooks.setIsAddModalOpen(true)}
                             icon={<Plus size={14} strokeWidth={2} />}
