@@ -5,11 +5,10 @@ import { roastEventLabel } from '@shared/i18n/roast-event-label';
 import { useTimeEditRoot } from '@shared/lib/useTimeEditRoot';
 import type { Json } from '@shared/types/database.types';
 import { FormSelect } from '@shared/ui/FormSelect';
-import { formErrorCls, inputCls } from '@shared/ui/form-styles';
-import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
+import { filledInputCls, formErrorCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -166,29 +165,37 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
             onClose={close}
             dismissable={false}
             labelledBy="record-events-editor-title"
-            contentClassName={modalPanel.formSm}
+            contentClassName={`${modalPanel.formSm} relative`}
             data-testid="record-events-editor"
         >
             <form ref={bindForm} onSubmit={(e) => void submit(e)} className="flex min-h-0 flex-col">
-                <div className="shrink-0 border-b border-border-subtle px-7 py-5">
-                    <ModalHeader
-                        titleId="record-events-editor-title"
-                        title={t('history.edit.eventsTitle')}
-                        subtitle={<p className="mt-1 text-sm text-secondary">{t('history.edit.eventsHint')}</p>}
-                        onClose={close}
-                        closeLabel={t('common.close')}
-                    />
+                <button
+                    type="button"
+                    onClick={close}
+                    aria-label={t('common.close')}
+                    className="absolute top-3 end-3 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-muted transition-colors hover:bg-surface hover:text-primary dark:hover:bg-surface-elevated"
+                >
+                    <X size={18} strokeWidth={2.3} />
+                </button>
+                <div className="shrink-0 px-7 pt-6 pb-4 pe-14">
+                    <h2
+                        id="record-events-editor-title"
+                        className="m-0 text-[22px] font-normal leading-[1.1] tracking-[-0.4px] text-primary"
+                    >
+                        {t('history.edit.eventsTitle')}
+                    </h2>
+                    <p className="mt-3 mb-0 text-[12px] leading-relaxed text-muted">{t('history.edit.eventsHint')}</p>
                 </div>
-                <fieldset disabled={busy} className="m-0 min-h-0 flex-1 overflow-y-auto border-0 px-7 py-4">
+                <fieldset disabled={busy} className="m-0 min-h-0 flex-1 overflow-y-auto border-0 px-7 pt-1 pb-6">
                     {drafts.length === 0 ? (
                         <p className="py-6 text-center text-sm text-muted">{t('history.edit.noEvents')}</p>
                     ) : (
-                        <table className="w-full table-fixed border-separate border-spacing-y-1.5 text-xs">
+                        <table className="w-full table-fixed border-separate border-spacing-y-1 text-xs">
                             <thead>
-                                <tr className="text-left text-[11px] font-semibold text-muted">
-                                    <th className="pb-1">{t('history.edit.event')}</th>
-                                    <th className="w-24 px-1 pb-1">{t('history.edit.time')} (m:ss)</th>
-                                    <th className="w-28 px-1 pb-1">
+                                <tr className={`${sectionLabelCls} text-left`}>
+                                    <th className="pb-1 font-semibold">{t('history.edit.event')}</th>
+                                    <th className="w-24 px-1 pb-1 font-semibold">{t('history.edit.time')} (m:ss)</th>
+                                    <th className="w-28 px-1 pb-1 font-semibold">
                                         {t('history.edit.temp')} ({tempUnitLabel(unit)})
                                     </th>
                                     <th className="w-8 pb-1" />
@@ -221,7 +228,7 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
                                                         aria-label={`${d.type} ${t('history.edit.eventType')}`}
                                                         aria-invalid={error === 'duplicate'}
                                                         aria-describedby={error ? errorId : undefined}
-                                                        className="py-1.5 pl-2 pr-8 text-xs"
+                                                        className={`${filledInputCls} h-9 px-2.5 py-1.5 shadow-none hover:border-transparent`}
                                                     >
                                                         {typeOptions.map((type) => (
                                                             <option key={type} value={type}>
@@ -230,7 +237,9 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
                                                         ))}
                                                     </FormSelect>
                                                 ) : (
-                                                    <span className="inline-block pt-2">{roastEventLabel(d.type)}</span>
+                                                    <span className="inline-block pt-2 text-[13px]">
+                                                        {roastEventLabel(d.type)}
+                                                    </span>
                                                 )}
                                                 {error && (
                                                     <p
@@ -256,7 +265,7 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
                                                         editField(d.index, 'time', e.target.value);
                                                     }}
                                                     maxLength={6}
-                                                    className={`${inputCls} px-2 py-1.5 font-mono text-xs read-only:opacity-60 ${error === 'time' || error === 'order' ? 'border-red-500' : ''}`}
+                                                    className={`${filledInputCls} px-2.5 py-1.5 font-inconsolata read-only:text-muted ${error === 'time' || error === 'order' ? 'border-red-500' : ''}`}
                                                     inputMode="numeric"
                                                     autoComplete="off"
                                                     aria-label={`${roastEventLabel(d.type)} ${t('history.edit.time')}`}
@@ -277,7 +286,7 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
                                                         editField(d.index, 'temp', e.target.value);
                                                     }}
                                                     maxLength={5}
-                                                    className={`${inputCls} px-2 py-1.5 font-mono text-xs read-only:opacity-60 ${error === 'temp' ? 'border-red-500' : ''}`}
+                                                    className={`${filledInputCls} px-2.5 py-1.5 font-inconsolata read-only:text-muted ${error === 'temp' ? 'border-red-500' : ''}`}
                                                     inputMode="decimal"
                                                     autoComplete="off"
                                                     aria-label={`${roastEventLabel(d.type)} ${t('history.edit.temp')}`}
@@ -308,7 +317,7 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
                             type="button"
                             data-testid="record-events-add"
                             onClick={addEvent}
-                            className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 text-xs font-semibold text-secondary dark:bg-surface-elevated"
+                            className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-none bg-surface px-3 py-2 text-[12px] font-medium text-secondary hover:text-primary dark:border dark:border-border dark:bg-[#262B31]"
                         >
                             <Plus size={13} strokeWidth={2} />
                             {t('history.edit.addEvent')}
@@ -320,19 +329,19 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
                         {saveError}
                     </p>
                 )}
-                <div className="flex shrink-0 justify-end gap-2 border-t border-border-subtle px-7 py-4">
+                <div className="flex shrink-0 justify-end gap-2 border-t border-black/5 bg-main-bg px-7 py-4 dark:border-border">
                     <button
                         type="button"
                         onClick={close}
                         disabled={busy}
-                        className="min-w-24 cursor-pointer rounded-xl border-none bg-surface px-5 py-2.5 text-sm font-semibold text-secondary disabled:opacity-50 dark:bg-surface-elevated"
+                        className="min-w-24 cursor-pointer rounded-lg border-none bg-surface px-4 py-2.5 text-sm font-medium tracking-[0.14px] text-secondary disabled:opacity-50 dark:border dark:border-border dark:bg-[#262B31]"
                     >
                         {t('common.cancel')}
                     </button>
                     <button
                         type="submit"
                         disabled={busy || drafts.length === 0}
-                        className="cursor-pointer rounded-xl border-none bg-action px-5 py-2.5 text-sm font-semibold text-on-action disabled:opacity-50"
+                        className="min-w-24 cursor-pointer rounded-lg border-none bg-action px-6 py-2.5 text-sm font-medium tracking-[0.14px] text-on-action disabled:opacity-50"
                     >
                         {busy ? t('history.edit.saving') : t('history.edit.save')}
                     </button>

@@ -46,5 +46,12 @@ export const modalCancelBtnCls =
 export const modalPrimaryBtnCls =
     'inline-flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full border-0 bg-action px-5 py-3 text-sm font-[550] leading-5 text-on-action transition-opacity duration-100 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-strong-border disabled:cursor-not-allowed disabled:opacity-50';
 
+/** Borderless gray field used by the roast summary and heat editor modals. */
+export const filledInputCls =
+    'w-full min-h-9 rounded border border-transparent bg-surface px-3 py-2 text-[13px] text-primary outline-none box-border transition-colors placeholder:text-muted focus-visible:border-secondary disabled:cursor-not-allowed disabled:opacity-50 dark:border-border dark:bg-[#262B31]';
+
+/** Small uppercase section label paired with filledInputCls. */
+export const sectionLabelCls = 'mb-1.5 text-[11px] font-semibold uppercase tracking-[0.4px] text-muted';
+
 /** Inline validation under form fields. */
 export const formErrorCls = 'text-[11px] text-red-500 mt-1';

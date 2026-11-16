@@ -2,16 +2,9 @@ import type { ProfileSource, SessionSummary } from '@entities/roast-profile';
 import { formatDuration } from '@shared/lib/format';
 import type { Bean } from '@shared/types/database.types';
 import { FormSelect } from '@shared/ui/FormSelect';
-import {
-    inputCls,
-    labelCls,
-    modalCancelBtnCls,
-    modalFooterChrome,
-    modalHeaderChrome,
-    modalPrimaryBtnCls,
-} from '@shared/ui/form-styles';
+import { filledInputCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
-import { Check, ChevronRight, History, Plus } from 'lucide-react';
+import { ChevronRight, History } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { fmtDate } from '../lib/format';
 import { type ProfileFormState, ROAST_LEVELS } from '../lib/types';
@@ -70,19 +63,21 @@ export const ProfileFormBody = ({
 
     return (
         <form onSubmit={onSubmit} className="flex flex-col flex-1 overflow-hidden">
-            <div className={modalHeaderChrome}>
+            <div className="shrink-0">
                 <ModalHeader
                     titleId="new-profile-modal-title"
                     title={isEditing ? t('newProfileModal.editTitle') : t('newProfileModal.fromSession')}
                     onClose={onClose}
                     closeLabel={t('common.close')}
-                    className="px-8 pt-6 pb-4"
+                    className="px-7 pt-5 pb-4"
+                    titleClassName="m-0 text-[22px] font-normal leading-[1.1] tracking-[-0.4px] text-primary"
+                    closeClassName="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-muted transition-colors hover:bg-surface hover:text-primary dark:hover:bg-surface-elevated"
                     leading={
                         onBack ? (
                             <button
                                 type="button"
                                 onClick={onBack}
-                                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl border-none bg-surface text-muted transition-all duration-200 hover:text-primary dark:bg-surface-elevated"
+                                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-none bg-surface text-muted transition-colors hover:text-primary dark:bg-[#262B31]"
                             >
                                 <ChevronRight size={14} strokeWidth={2.5} className="rotate-180" />
                             </button>
@@ -91,8 +86,8 @@ export const ProfileFormBody = ({
                 />
 
                 {selectedSession ? (
-                    <div className="px-8 pb-4">
-                        <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface/60 dark:bg-surface-elevated border border-transparent dark:border-border text-[12px] text-secondary shadow-(--shadow-inset)">
+                    <div className="px-7 pb-3">
+                        <div className="flex items-center gap-2 rounded bg-surface px-3 py-2 text-[12px] text-secondary dark:border dark:border-border dark:bg-[#262B31]">
                             <History size={14} strokeWidth={2} className="text-muted flex-shrink-0" />
                             <span>
                                 {t('newProfileModal.basedOn')}{' '}
@@ -108,10 +103,10 @@ export const ProfileFormBody = ({
                 ) : null}
             </div>
 
-            <div className="px-8 py-6 overflow-y-auto flex-1">
-                <div className="flex flex-col gap-6">
+            <div className="grid flex-1 grid-cols-2 gap-x-12 overflow-y-auto px-7 pt-2 pb-6">
+                <div className="flex min-w-0 flex-col gap-4">
                     <div>
-                        <label className={labelCls}>
+                        <label className={`${sectionLabelCls} block`}>
                             {t('newProfileModal.profileName')} <span className="text-red-400">*</span>
                         </label>
                         <input
@@ -120,24 +115,28 @@ export const ProfileFormBody = ({
                             value={form.name}
                             onChange={setField('name')}
                             placeholder={t('newProfileModal.profileNamePlaceholder')}
-                            className={inputCls}
+                            className={filledInputCls}
                         />
                     </div>
 
                     <div>
-                        <label className={labelCls}>{t('newProfileModal.description')}</label>
+                        <label className={`${sectionLabelCls} block`}>{t('newProfileModal.description')}</label>
                         <textarea
                             value={form.description}
                             onChange={setField('description')}
                             placeholder={t('newProfileModal.descriptionPlaceholder')}
                             rows={2}
-                            className={`${inputCls} min-h-[56px] resize-none`}
+                            className={`${filledInputCls} min-h-[56px] resize-none`}
                         />
                     </div>
 
                     <div>
-                        <label className={labelCls}>{t('newProfileModal.targetLevel')}</label>
-                        <FormSelect value={form.target_level} onChange={setField('target_level')}>
+                        <label className={`${sectionLabelCls} block`}>{t('newProfileModal.targetLevel')}</label>
+                        <FormSelect
+                            className={`${filledInputCls} h-9 px-3 py-1.5 shadow-none hover:border-transparent`}
+                            value={form.target_level}
+                            onChange={setField('target_level')}
+                        >
                             {ROAST_LEVELS.map((l) => (
                                 <option key={l} value={l}>
                                     {t(`newProfileModal.roastLevel.${l}`)}
@@ -152,12 +151,14 @@ export const ProfileFormBody = ({
                         <button
                             type="button"
                             onClick={onEditHeat}
-                            className="w-full cursor-pointer rounded-xl border-none bg-surface py-2.5 text-[13px] font-medium text-primary dark:bg-surface-elevated"
+                            className="w-full cursor-pointer rounded-lg border-none bg-surface py-2.5 text-[13px] font-medium text-secondary hover:text-primary dark:border dark:border-border dark:bg-[#262B31]"
                         >
                             {t('heaterEventsEditor.editHeat')}
                         </button>
                     ) : null}
+                </div>
 
+                <div className="min-w-0">
                     <ProfileDefaultSourceFields
                         beans={beans}
                         blends={blends}
@@ -167,30 +168,26 @@ export const ProfileFormBody = ({
                 </div>
             </div>
 
-            <div className={modalFooterChrome}>
+            <div className="shrink-0 border-t border-black/5 bg-main-bg px-7 py-4 dark:border-border">
                 {saveConflict && (
-                    <p role="alert" className="mb-3 text-sm text-red-500">
+                    <p role="alert" className="mb-3 text-[12px] text-red-500">
                         {t('history.edit.conflict')}
                     </p>
                 )}
-                <div className="flex gap-3">
-                    <button type="button" onClick={onClose} className={modalCancelBtnCls}>
+                <div className="flex justify-end gap-2">
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="min-w-24 cursor-pointer rounded-lg border-none bg-surface px-4 py-2.5 text-sm font-medium tracking-[0.14px] text-secondary dark:border dark:border-border dark:bg-[#262B31]"
+                    >
                         {t('newProfileModal.cancel')}
                     </button>
                     <button
                         type="submit"
                         disabled={!isValid}
-                        className={`${modalPrimaryBtnCls} flex items-center justify-center gap-2`}
+                        className="min-w-32 cursor-pointer rounded-lg border-none bg-action px-6 py-2.5 text-sm font-medium tracking-[0.14px] text-on-action disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        {isEditing ? (
-                            <>
-                                <Check size={16} strokeWidth={2.5} /> {t('newProfileModal.saveProfile')}
-                            </>
-                        ) : (
-                            <>
-                                <Plus size={16} strokeWidth={2.5} /> {t('newProfileModal.createProfile')}
-                            </>
-                        )}
+                        {isEditing ? t('newProfileModal.saveProfile') : t('newProfileModal.createProfile')}
                     </button>
                 </div>
             </div>

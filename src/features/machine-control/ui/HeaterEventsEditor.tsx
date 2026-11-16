@@ -1,8 +1,8 @@
 import { FormSelect } from '@shared/ui/FormSelect';
-import { formErrorCls, inputCls } from '@shared/ui/form-styles';
-import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
+import { filledInputCls, formErrorCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
+import { X } from 'lucide-react';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -272,64 +272,72 @@ export const HeaterEventsEditor = ({
             }}
             dismissable={false}
             labelledBy="heater-events-editor-title"
-            contentClassName={`${modalPanel.compare} !h-[min(760px,calc(100dvh-48px))]`}
+            contentClassName={`${modalPanel.compare} relative !h-[min(760px,calc(100dvh-48px))]`}
             // 집중 모드 차트는 z-9999. 포털이 그보다 낮으면 편집창이 차트 뒤에 남는다.
             overlayClassName="!z-[10000]"
             data-testid="heater-events-editor"
         >
             <div className="flex min-h-0 flex-1 flex-col">
-                <div className="shrink-0 border-b border-border-subtle px-7 py-5">
-                    <ModalHeader
-                        titleId="heater-events-editor-title"
-                        title={t('heaterEventsEditor.title')}
-                        subtitle={
-                            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-secondary">
-                                <span>
-                                    {mode === 'batch'
-                                        ? t('heaterEventsEditor.subtitleBatch')
-                                        : mode === 'history'
-                                          ? t('heaterEventsEditor.subtitleHistory')
-                                          : t('heaterEventsEditor.subtitleProfile')}
-                                </span>
-                                <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-semibold">
-                                    {sourceLabel}
-                                </span>
-                                {boundsNote && <span className="text-xs text-muted">{boundsNote}</span>}
-                                {canRevert && (
-                                    <button
-                                        type="button"
-                                        className="cursor-pointer border-none bg-transparent text-xs font-medium text-red-600"
-                                        disabled={busy}
-                                        onClick={() => void handleApply(null)}
-                                    >
-                                        {t('heaterEventsEditor.revert')}
-                                    </button>
-                                )}
-                            </div>
-                        }
-                        onClose={() => {
-                            if (!busy) onClose();
-                        }}
-                        closeLabel={t('common.close')}
-                    />
+                <button
+                    type="button"
+                    onClick={() => {
+                        if (!busy) onClose();
+                    }}
+                    aria-label={t('common.close')}
+                    className="absolute top-3 end-3 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-muted transition-colors hover:bg-surface hover:text-primary dark:hover:bg-surface-elevated"
+                >
+                    <X size={18} strokeWidth={2.3} />
+                </button>
+                <div className="shrink-0 px-7 pt-6 pb-4 pe-14">
+                    <h2
+                        id="heater-events-editor-title"
+                        className="m-0 text-[22px] font-normal leading-[1.1] tracking-[-0.4px] text-primary"
+                    >
+                        {t('heaterEventsEditor.title')}
+                    </h2>
+                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
+                        <span>
+                            {mode === 'batch'
+                                ? t('heaterEventsEditor.subtitleBatch')
+                                : mode === 'history'
+                                  ? t('heaterEventsEditor.subtitleHistory')
+                                  : t('heaterEventsEditor.subtitleProfile')}
+                        </span>
+                        <span className="rounded bg-surface px-2 py-0.5 text-[11px] font-semibold text-secondary dark:bg-[#262B31]">
+                            {sourceLabel}
+                        </span>
+                        {boundsNote && <span className="text-xs">{boundsNote}</span>}
+                        {canRevert && (
+                            <button
+                                type="button"
+                                className="cursor-pointer border-none bg-transparent p-0 text-xs font-medium text-red-600"
+                                disabled={busy}
+                                onClick={() => void handleApply(null)}
+                            >
+                                {t('heaterEventsEditor.revert')}
+                            </button>
+                        )}
+                    </div>
                 </div>
-                <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] overflow-hidden">
-                    <section className="flex min-h-0 min-w-0 flex-col overflow-y-auto border-r border-border-subtle">
+                <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-x-10 overflow-hidden px-7 pb-6">
+                    <section className="flex min-h-0 min-w-0 flex-col overflow-y-auto">
                         <fieldset
                             disabled={busy}
                             aria-labelledby="heater-events-rule-title"
-                            className="m-5 min-w-0 shrink-0 rounded-xl border border-border bg-surface-elevated p-4"
+                            className="m-0 mb-5 min-w-0 shrink-0 border-0 p-0"
                         >
-                            <h3 id="heater-events-rule-title" className="m-0 text-sm font-semibold text-primary">
+                            <h3 id="heater-events-rule-title" className={`${sectionLabelCls} m-0`}>
                                 {t('heaterEventsEditor.ruleTitle')}
                             </h3>
-                            <p className="mt-1 mb-3 text-xs text-muted">{t('heaterEventsEditor.ruleHint')}</p>
+                            <p className="mt-0 mb-2 text-[11px] leading-snug text-muted">
+                                {t('heaterEventsEditor.ruleHint')}
+                            </p>
                             {dischargeOpenSupported && (
                                 <label className="mb-3 block text-[11px] font-semibold text-muted">
                                     {t('heaterEventsEditor.action')}
                                     <FormSelect
                                         aria-label={t('heaterEventsEditor.action')}
-                                        className="mt-1 py-2 text-xs"
+                                        className="mt-1 py-2 text-[13px]"
                                         value={ruleAction}
                                         onChange={(event) =>
                                             setRuleAction(
@@ -367,7 +375,7 @@ export const HeaterEventsEditor = ({
                                         onChange={(e) => {
                                             if (isDecimalDraft(e.target.value, BT_DECIMALS)) setRuleBt(e.target.value);
                                         }}
-                                        className={`${inputCls} mt-1 py-2 text-xs`}
+                                        className={`${filledInputCls} mt-1`}
                                         inputMode="decimal"
                                         aria-label={t('heaterEventsEditor.bt')}
                                     />
@@ -381,7 +389,7 @@ export const HeaterEventsEditor = ({
                                                 if (isDecimalDraft(e.target.value, HEAT_DECIMALS, heaterBounds.min < 0))
                                                     setRuleHeater(e.target.value);
                                             }}
-                                            className={`${inputCls} mt-1 py-2 text-xs`}
+                                            className={`${filledInputCls} mt-1`}
                                             inputMode="decimal"
                                             aria-label={t('heaterEventsEditor.heat')}
                                         />
@@ -391,7 +399,7 @@ export const HeaterEventsEditor = ({
                                     type="button"
                                     disabled={rows.length >= MAX_EVENTS || hasDischarge}
                                     onClick={addBtRule}
-                                    className="min-h-10 cursor-pointer rounded-xl border border-strong-border bg-main-bg px-3 py-2.5 text-xs font-semibold whitespace-nowrap text-primary shadow-xs hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="min-h-9 cursor-pointer rounded-lg border-none bg-surface px-4 py-2 text-[13px] font-medium whitespace-nowrap text-secondary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 dark:border dark:border-border dark:bg-[#262B31]"
                                 >
                                     {t('heaterEventsEditor.ruleAdd')}
                                 </button>
@@ -411,15 +419,14 @@ export const HeaterEventsEditor = ({
                             lockedCount={lockedCount}
                             invalidCell={invalidCell}
                             allowNegativeHeat={heaterBounds.min < 0}
-                            dischargeOpenSupported={dischargeOpenSupported}
                             onSelect={setSelected}
                             onUpdate={update}
                             onDelete={(key) => setRows((prev) => prev.filter((row) => row.key !== key))}
                         />
                     </section>
-                    <section className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto bg-surface-elevated/50 px-5 py-5">
-                        <h3 className="m-0 text-sm font-semibold text-primary">{t('heaterEventsEditor.chartTitle')}</h3>
-                        <div className="h-[240px] shrink-0">
+                    <section className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto">
+                        <h3 className={`${sectionLabelCls} m-0`}>{t('heaterEventsEditor.chartTitle')}</h3>
+                        <div className="h-[240px] shrink-0 rounded-lg bg-surface p-2 dark:bg-[#262B31]">
                             <HeatStepChart
                                 events={parsed}
                                 tpTime={tpTime}
@@ -431,9 +438,9 @@ export const HeaterEventsEditor = ({
                                 onSelect={setSelected}
                             />
                         </div>
-                        <p className="m-0 text-xs text-muted">{t('heaterEventsEditor.chartHint')}</p>
+                        <p className="m-0 text-[11px] leading-snug text-muted">{t('heaterEventsEditor.chartHint')}</p>
                         {rows[selected] && (
-                            <div className="w-fit rounded-lg border border-border bg-main-bg px-3 py-2 text-xs text-secondary shadow-(--shadow-elevation)">
+                            <div className="w-fit rounded bg-surface px-3 py-2 font-inconsolata text-[13px] text-secondary dark:bg-[#262B31]">
                                 <span className="font-semibold text-primary">
                                     #{String(selected + 1).padStart(2, '0')}
                                 </span>
@@ -450,16 +457,16 @@ export const HeaterEventsEditor = ({
                     </section>
                 </div>
                 {error && (
-                    <p role="alert" className={`${formErrorCls} shrink-0 px-7 pb-2`}>
+                    <p role="alert" className={`${formErrorCls} shrink-0 px-7 pb-3`}>
                         {error}
                     </p>
                 )}
-                <div className="flex shrink-0 justify-end gap-2 border-t border-border-subtle px-7 py-4">
+                <div className="flex shrink-0 justify-end gap-2 border-t border-black/5 bg-main-bg px-7 py-4 dark:border-border">
                     <button
                         type="button"
                         onClick={onClose}
                         disabled={busy}
-                        className="min-w-24 cursor-pointer rounded-xl border-none bg-surface px-5 py-2.5 text-sm font-semibold text-secondary disabled:opacity-50 dark:bg-surface-elevated"
+                        className="min-w-24 cursor-pointer rounded-lg border-none bg-surface px-4 py-2.5 text-sm font-medium tracking-[0.14px] text-secondary disabled:opacity-50 dark:border dark:border-border dark:bg-[#262B31]"
                     >
                         {t('heaterEventsEditor.cancel')}
                     </button>
@@ -467,7 +474,7 @@ export const HeaterEventsEditor = ({
                         type="button"
                         onClick={submit}
                         disabled={busy}
-                        className="cursor-pointer rounded-xl border-none bg-action px-5 py-2.5 text-sm font-semibold text-on-action disabled:opacity-50 dark:[&&]:!text-on-action"
+                        className="min-w-32 cursor-pointer rounded-lg border-none bg-action px-6 py-2.5 text-sm font-medium tracking-[0.14px] text-on-action disabled:opacity-50 dark:[&&]:!text-on-action"
                     >
                         {busy
                             ? t('heaterEventsEditor.saving')

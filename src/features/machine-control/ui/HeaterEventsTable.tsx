@@ -1,6 +1,6 @@
 import { logger } from '@shared/lib/logger';
 import { useTimeEditRoot } from '@shared/lib/useTimeEditRoot';
-import { inputCls } from '@shared/ui/form-styles';
+import { filledInputCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { ListOrdered, Trash2 } from 'lucide-react';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,7 +19,6 @@ export const HeaterEventsTable = ({
     lockedCount,
     invalidCell,
     allowNegativeHeat,
-    dischargeOpenSupported,
     onSelect,
     onUpdate,
     onDelete,
@@ -32,7 +31,6 @@ export const HeaterEventsTable = ({
     lockedCount: number;
     invalidCell?: { row: number; field: 'time' | 'bt' | 'heat' } | null;
     allowNegativeHeat: boolean;
-    dischargeOpenSupported?: boolean;
     onSelect: (index: number) => void;
     onUpdate: (key: string, patch: Partial<DraftRow>) => void;
     onDelete?: (key: string) => void;
@@ -45,19 +43,19 @@ export const HeaterEventsTable = ({
             ref={setTimeRoot}
             disabled={busy}
             aria-labelledby="heater-events-steps-title"
-            className="m-0 flex min-h-40 min-w-0 flex-1 flex-col border-0 border-t border-border-subtle px-5 py-4"
+            className="m-0 flex min-h-40 min-w-0 flex-1 flex-col border-0 p-0"
         >
-            <div className="mb-3 flex shrink-0 items-center gap-2">
-                <h3 id="heater-events-steps-title" className="m-0 text-sm font-semibold text-primary">
+            <div className="mb-1.5 flex shrink-0 items-center gap-2">
+                <h3 id="heater-events-steps-title" className={`${sectionLabelCls} m-0`}>
                     {t('heaterEventsEditor.stepsTitle')}
                 </h3>
-                <span className="rounded-md bg-surface px-2 py-0.5 text-xs font-medium text-secondary">
+                <span className="rounded bg-surface px-1.5 py-0.5 font-inconsolata text-[11px] text-secondary dark:bg-[#262B31]">
                     {rows.length}
                 </span>
             </div>
             <div className="min-h-0 flex-1 overflow-auto">
                 {rows.length === 0 ? (
-                    <div className="flex min-h-32 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface-elevated px-5 py-5 text-center">
+                    <div className="flex min-h-32 flex-col items-center justify-center rounded-lg bg-surface px-5 py-5 dark:bg-[#262B31] text-center">
                         <ListOrdered size={22} strokeWidth={1.5} className="mb-2 text-muted" aria-hidden="true" />
                         <p className="m-0 text-sm font-medium text-primary">{t('heaterEventsEditor.empty')}</p>
                         <p className="mt-1 mb-0 max-w-80 text-xs leading-5 text-muted">
@@ -65,27 +63,13 @@ export const HeaterEventsTable = ({
                         </p>
                     </div>
                 ) : (
-                    <table className="w-full min-w-[280px] table-fixed border-separate border-spacing-y-1.5 text-xs">
+                    <table className="w-full min-w-[280px] table-fixed border-separate border-spacing-y-1 text-xs">
                         <colgroup>
                             <col className="w-8" />
                             <col />
-                            <col className="w-[84px]" />
+                            <col className="w-[104px]" />
                             <col className={onDelete ? 'w-8' : 'w-2'} />
                         </colgroup>
-                        <thead>
-                            <tr className="text-[11px] font-semibold text-muted">
-                                <th className="sticky top-0 z-10 bg-main-bg" />
-                                <th className="sticky top-0 z-10 bg-main-bg px-1 pb-1 text-left">
-                                    {t('heaterEventsEditor.condition')}
-                                </th>
-                                <th className="sticky top-0 z-10 bg-main-bg px-1 pb-1 text-left">
-                                    {dischargeOpenSupported
-                                        ? t('heaterEventsEditor.action')
-                                        : `${t('heaterEventsEditor.heat')} (${heaterUnit})`}
-                                </th>
-                                <th className="sticky top-0 z-10 bg-main-bg" />
-                            </tr>
-                        </thead>
                         <tbody>
                             {rows.map((row, i) => {
                                 const locked = i < lockedCount;
@@ -93,8 +77,8 @@ export const HeaterEventsTable = ({
                                     invalidCell?.row === i + 1 && invalidCell.field === field;
                                 const cellClass =
                                     i === selected
-                                        ? 'border-(--color-control-heat) bg-surface-warm-solid'
-                                        : 'border-border bg-main-bg';
+                                        ? 'border-(--color-control-heat)/45 bg-(--color-control-heat)/8'
+                                        : 'border-transparent bg-transparent hover:bg-surface/60';
                                 return (
                                     <tr
                                         key={row.key}
@@ -103,94 +87,99 @@ export const HeaterEventsTable = ({
                                         onFocus={() => onSelect(i)}
                                     >
                                         <td
-                                            className={`${cellClass} rounded-l-xl border-y border-l py-2 pl-2 text-[11px] font-semibold text-muted`}
+                                            className={`${cellClass} rounded-l-lg border-y border-l py-1.5 pl-2 text-[11px] font-semibold text-muted`}
                                         >
                                             {String(i + 1).padStart(2, '0')}
                                         </td>
-                                        <td className={`${cellClass} border-y px-1 py-2`}>
-                                            <div className="mb-1 text-[11px] font-semibold text-secondary">
-                                                {row.trigger === 'time'
-                                                    ? `${t('heaterEventsEditor.conditionTime')} (m:ss)`
-                                                    : `${t('heaterEventsEditor.conditionBt')} (°${unit})`}
-                                            </div>
-                                            {row.trigger === 'time' ? (
-                                                <input
-                                                    value={row.t}
-                                                    onChange={(event) => {
-                                                        if (event.target.value === row.t) return;
-                                                        if (!isPartialTime(event.target.value)) {
-                                                            event.target.value = row.t;
-                                                            return;
-                                                        }
-                                                        if (!unhandledTimeInputs.current.has(event.target)) {
-                                                            unhandledTimeInputs.current.add(event.target);
-                                                            logger.capture(
-                                                                new Error(
-                                                                    'Heater event time input bypassed beforeinput',
-                                                                ),
-                                                            );
-                                                        }
-                                                        onUpdate(row.key, { t: event.target.value });
-                                                    }}
-                                                    data-time-key={row.key}
-                                                    className={`${inputCls} min-w-0 px-2 py-1.5 text-xs${cellInvalid('time') ? ' border-red-500' : ''}`}
-                                                    aria-invalid={cellInvalid('time') || undefined}
-                                                    inputMode="numeric"
-                                                    autoComplete="off"
-                                                    spellCheck={false}
-                                                    aria-label={t('heaterEventsEditor.time')}
-                                                    readOnly={locked}
-                                                />
-                                            ) : (
-                                                <input
-                                                    value={row.bt}
-                                                    onChange={(e) => {
-                                                        if (!isDecimalDraft(e.target.value, BT_DECIMALS)) {
-                                                            e.target.value = row.bt;
-                                                            return;
-                                                        }
-                                                        onUpdate(row.key, { bt: e.target.value });
-                                                    }}
-                                                    className={`${inputCls} min-w-0 px-2 py-1.5 text-xs${cellInvalid('bt') ? ' border-red-500' : ''}`}
-                                                    aria-invalid={cellInvalid('bt') || undefined}
-                                                    inputMode="decimal"
-                                                    aria-label={t('heaterEventsEditor.bt')}
-                                                    readOnly={locked}
-                                                />
-                                            )}
+                                        <td className={`${cellClass} border-y px-1 py-1.5`}>
+                                            <label className="flex items-center gap-2">
+                                                <span className="shrink-0 whitespace-nowrap text-[11px] font-medium text-muted">
+                                                    {row.trigger === 'time'
+                                                        ? `${t('heaterEventsEditor.conditionTime')} (m:ss)`
+                                                        : `${t('heaterEventsEditor.conditionBt')} (°${unit})`}
+                                                </span>
+                                                {row.trigger === 'time' ? (
+                                                    <input
+                                                        value={row.t}
+                                                        onChange={(event) => {
+                                                            if (event.target.value === row.t) return;
+                                                            if (!isPartialTime(event.target.value)) {
+                                                                event.target.value = row.t;
+                                                                return;
+                                                            }
+                                                            if (!unhandledTimeInputs.current.has(event.target)) {
+                                                                unhandledTimeInputs.current.add(event.target);
+                                                                logger.capture(
+                                                                    new Error(
+                                                                        'Heater event time input bypassed beforeinput',
+                                                                    ),
+                                                                );
+                                                            }
+                                                            onUpdate(row.key, { t: event.target.value });
+                                                        }}
+                                                        data-time-key={row.key}
+                                                        className={`${filledInputCls} min-w-0 px-2 py-1.5${cellInvalid('time') ? ' border-red-500' : ''}`}
+                                                        aria-invalid={cellInvalid('time') || undefined}
+                                                        inputMode="numeric"
+                                                        autoComplete="off"
+                                                        spellCheck={false}
+                                                        aria-label={t('heaterEventsEditor.time')}
+                                                        readOnly={locked}
+                                                    />
+                                                ) : (
+                                                    <input
+                                                        value={row.bt}
+                                                        onChange={(e) => {
+                                                            if (!isDecimalDraft(e.target.value, BT_DECIMALS)) {
+                                                                e.target.value = row.bt;
+                                                                return;
+                                                            }
+                                                            onUpdate(row.key, { bt: e.target.value });
+                                                        }}
+                                                        className={`${filledInputCls} min-w-0 px-2 py-1.5${cellInvalid('bt') ? ' border-red-500' : ''}`}
+                                                        aria-invalid={cellInvalid('bt') || undefined}
+                                                        inputMode="decimal"
+                                                        aria-label={t('heaterEventsEditor.bt')}
+                                                        readOnly={locked}
+                                                    />
+                                                )}
+                                            </label>
                                         </td>
-                                        <td className={`${cellClass} border-y px-1 py-2 align-bottom`}>
+                                        <td className={`${cellClass} border-y px-1 py-1.5`}>
                                             {row.kind === 'discharge_open' ? (
-                                                <span className="flex min-h-10 items-center text-xs font-medium text-secondary">
+                                                <span className="flex min-h-9 items-center text-xs font-medium text-secondary">
                                                     {t('heaterEventsEditor.dischargeOpen')}
                                                 </span>
                                             ) : (
-                                                <input
-                                                    value={row.heater}
-                                                    onChange={(e) => {
-                                                        if (
-                                                            !isDecimalDraft(
-                                                                e.target.value,
-                                                                HEAT_DECIMALS,
-                                                                allowNegativeHeat,
-                                                            )
-                                                        ) {
-                                                            e.target.value = row.heater;
-                                                            return;
-                                                        }
-                                                        onUpdate(row.key, { heater: e.target.value });
-                                                    }}
-                                                    className={`${inputCls} min-w-0 px-2 py-1.5 text-xs${cellInvalid('heat') ? ' border-red-500' : ''}`}
-                                                    aria-invalid={cellInvalid('heat') || undefined}
-                                                    inputMode="decimal"
-                                                    aria-label={t('heaterEventsEditor.heat')}
-                                                    readOnly={locked}
-                                                />
+                                                <div className="flex items-center gap-1.5">
+                                                    <input
+                                                        value={row.heater}
+                                                        onChange={(e) => {
+                                                            if (
+                                                                !isDecimalDraft(
+                                                                    e.target.value,
+                                                                    HEAT_DECIMALS,
+                                                                    allowNegativeHeat,
+                                                                )
+                                                            ) {
+                                                                e.target.value = row.heater;
+                                                                return;
+                                                            }
+                                                            onUpdate(row.key, { heater: e.target.value });
+                                                        }}
+                                                        className={`${filledInputCls} min-w-0 px-2 py-1.5${cellInvalid('heat') ? ' border-red-500' : ''}`}
+                                                        aria-invalid={cellInvalid('heat') || undefined}
+                                                        inputMode="decimal"
+                                                        aria-label={t('heaterEventsEditor.heat')}
+                                                        readOnly={locked}
+                                                    />
+                                                    <span className="shrink-0 text-[11px] text-muted">
+                                                        {heaterUnit}
+                                                    </span>
+                                                </div>
                                             )}
                                         </td>
-                                        <td
-                                            className={`${cellClass} rounded-r-xl border-y border-r py-2 pr-1 align-bottom`}
-                                        >
+                                        <td className={`${cellClass} rounded-r-lg border-y border-r py-1.5 pr-1`}>
                                             {onDelete && (
                                                 <button
                                                     type="button"

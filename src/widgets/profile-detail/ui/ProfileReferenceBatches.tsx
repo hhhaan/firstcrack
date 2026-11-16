@@ -123,12 +123,12 @@ export const ProfileReferenceBatches = ({
                                             <ChevronRight size={13} strokeWidth={1.5} aria-hidden="true" />
                                         </SurfaceButton>
                                     )}
-                                    <div className="flex w-32 shrink-0 justify-center">
+                                    <div className="flex w-24 shrink-0 justify-center">
                                         {current ? (
                                             <Badge
                                                 tone="good"
                                                 icon={<Check size={12} strokeWidth={1.5} aria-hidden="true" />}
-                                                className="text-emerald-800 dark:text-emerald-200"
+                                                className="h-7 w-full justify-center gap-1 border border-transparent px-2.5 text-[11px] text-emerald-800 dark:text-emerald-200"
                                             >
                                                 {t('profiles.detail.currentReference')}
                                             </Badge>
@@ -136,7 +136,7 @@ export const ProfileReferenceBatches = ({
                                             <SurfaceButton
                                                 data-testid="profile-reference-set"
                                                 disabled={isPending}
-                                                className="w-full border-border bg-main-bg text-secondary hover:border-strong-border hover:text-primary"
+                                                className="h-7 w-full border-border bg-main-bg px-2.5 text-[11px] text-secondary hover:border-strong-border hover:text-primary"
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     select(batch);

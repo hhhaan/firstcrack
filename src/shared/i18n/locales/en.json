@@ -1766,7 +1766,7 @@
             "editEvents": "Edit events",
             "editHeat": "Edit heat",
             "eventsTitle": "Edit key events",
-            "eventsHint": "Correct a saved mark, add a missing one, or remove one. Charge stays as recorded. Drop moves only within the recorded curve; the chart, roast time and development then end at the new Drop.",
+            "eventsHint": "Charge is fixed. Drop moves only within the recorded curve, and moving it changes the roast time.",
             "noEvents": "No key events recorded.",
             "noHeat": "No heat steps yet.",
             "event": "Event",

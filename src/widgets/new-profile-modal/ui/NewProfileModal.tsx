@@ -70,7 +70,13 @@ const NewProfileModalOpen = ({
 
     return (
         <>
-            <ModalShell onClose={onClose} labelledBy="new-profile-modal-title" contentClassName={modalPanel.formLg}>
+            <ModalShell
+                onClose={onClose}
+                labelledBy="new-profile-modal-title"
+                contentClassName={
+                    form.mode === 'session-list' && !editingProfile ? modalPanel.formLg : modalPanel.formXl
+                }
+            >
                 {form.mode === 'session-list' && !editingProfile ? (
                     <ProfileSessionPicker
                         sessions={form.sessions}

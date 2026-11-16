@@ -1766,7 +1766,7 @@
             "editEvents": "编辑事件",
             "editHeat": "编辑火力",
             "eventsTitle": "编辑关键事件",
-            "eventsHint": "修改已保存事件的时间和温度，或添加、删除事件。Charge 保持原样。Drop 只能在已记录的曲线范围内移动，图表、烘焙时间和发展指标将以移动后的 Drop 为终点。",
+            "eventsHint": "Charge 固定不变。Drop 只能在已记录的曲线内移动，移动后烘焙时间也会改变。",
             "noEvents": "没有记录的关键事件。",
             "noHeat": "还没有火力设定。",
             "event": "事件",

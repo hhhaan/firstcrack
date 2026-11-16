@@ -6,12 +6,11 @@ import { useCreateProduct, useUpdateProduct } from '@entities/product';
 import { useRoastProfiles } from '@entities/roast-profile';
 import { useFormEscape } from '@shared/lib/useFormEscape';
 import { FormSelect } from '@shared/ui/FormSelect';
-import { inputCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
-import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
-import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
+import { filledInputCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
+import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -101,47 +100,56 @@ export const AddProductModal = ({ open, onClose, editing }: Props) => {
     };
 
     return (
-        <ModalShell onClose={onClose} labelledBy="add-product-modal-title" contentClassName={modalPanel.formSm}>
-            <div className={modalHeaderChrome}>
-                <ModalHeader
-                    titleId="add-product-modal-title"
-                    title={editing ? t('orders.product.editTitle') : t('orders.product.newTitle')}
-                    onClose={onClose}
-                    closeLabel={t('common.close')}
-                    className="px-8 pt-6 pb-5"
-                />
-            </div>
+        <ModalShell
+            onClose={onClose}
+            labelledBy="add-product-modal-title"
+            contentClassName={`${modalPanel.formSm} relative`}
+        >
+            <button
+                type="button"
+                onClick={onClose}
+                aria-label={t('common.close')}
+                className="absolute top-3 end-3 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-muted transition-colors hover:bg-surface hover:text-primary dark:hover:bg-surface-elevated"
+            >
+                <X size={18} strokeWidth={2.3} />
+            </button>
+            <h2
+                id="add-product-modal-title"
+                className="m-0 shrink-0 px-7 pt-6 pb-5 pe-14 text-[22px] font-normal leading-[1.1] tracking-[-0.4px] text-primary"
+            >
+                {editing ? t('orders.product.editTitle') : t('orders.product.newTitle')}
+            </h2>
 
-            <ModalScrollBody contentClassName="p-8 space-y-5">
+            <ModalScrollBody contentClassName="space-y-3.5 px-7 pb-6">
                 <div>
-                    <label className={labelCls} htmlFor="product-name">
+                    <label className={`${sectionLabelCls} block`} htmlFor="product-name">
                         {t('orders.product.name')}
                     </label>
                     <input
                         id="product-name"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        className={inputCls}
+                        className={filledInputCls}
                         autoComplete="off"
                     />
                 </div>
 
                 <div>
-                    <label className={labelCls} htmlFor="product-sku">
+                    <label className={`${sectionLabelCls} block`} htmlFor="product-sku">
                         SKU
                     </label>
                     <input
                         id="product-sku"
                         value={sku}
                         onChange={(e) => setSku(e.target.value)}
-                        className={inputCls}
+                        className={filledInputCls}
                         autoComplete="off"
                     />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                     <div>
-                        <label className={labelCls} htmlFor="product-net-weight">
+                        <label className={`${sectionLabelCls} block`} htmlFor="product-net-weight">
                             {t('orders.product.netWeight')}
                         </label>
                         <div className="relative">
@@ -151,15 +159,15 @@ export const AddProductModal = ({ open, onClose, editing }: Props) => {
                                 min={1}
                                 value={netWeight}
                                 onChange={(e) => setNetWeight(e.target.value)}
-                                className={`${inputCls} pr-10`}
+                                className={`${filledInputCls} pr-10`}
                             />
-                            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] font-medium text-muted">
+                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-muted">
                                 g
                             </span>
                         </div>
                     </div>
                     <div>
-                        <label className={labelCls} htmlFor="product-yield">
+                        <label className={`${sectionLabelCls} block`} htmlFor="product-yield">
                             {t('orders.product.yield')}
                         </label>
                         <div className="relative">
@@ -170,9 +178,9 @@ export const AddProductModal = ({ open, onClose, editing }: Props) => {
                                 max={100}
                                 value={yieldPct}
                                 onChange={(e) => setYieldPct(e.target.value)}
-                                className={`${inputCls} pr-10`}
+                                className={`${filledInputCls} pr-10`}
                             />
-                            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] font-medium text-muted">
+                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-muted">
                                 %
                             </span>
                         </div>
@@ -180,11 +188,12 @@ export const AddProductModal = ({ open, onClose, editing }: Props) => {
                 </div>
 
                 <div>
-                    <label className={labelCls} htmlFor="product-source">
+                    <label className={`${sectionLabelCls} block`} htmlFor="product-source">
                         {t('orders.product.source')}
                     </label>
                     <FormSelect
                         id="product-source"
+                        className={`${filledInputCls} h-9 px-3 py-1.5 shadow-none hover:border-transparent`}
                         value={sourceValue}
                         onChange={(e) => {
                             const v = e.target.value;
@@ -212,10 +221,15 @@ export const AddProductModal = ({ open, onClose, editing }: Props) => {
                 </div>
 
                 <div>
-                    <label className={labelCls} htmlFor="product-profile">
+                    <label className={`${sectionLabelCls} block`} htmlFor="product-profile">
                         {t('orders.product.profile')}
                     </label>
-                    <FormSelect id="product-profile" value={profileId} onChange={(e) => setProfileId(e.target.value)}>
+                    <FormSelect
+                        id="product-profile"
+                        className={`${filledInputCls} h-9 px-3 py-1.5 shadow-none hover:border-transparent`}
+                        value={profileId}
+                        onChange={(e) => setProfileId(e.target.value)}
+                    >
                         <option value="">{t('orders.product.profileNone')}</option>
                         {profiles.map((p) => (
                             <option key={p.id} value={p.id}>
@@ -226,13 +240,23 @@ export const AddProductModal = ({ open, onClose, editing }: Props) => {
                 </div>
             </ModalScrollBody>
 
-            <ModalFooter
-                onCancel={onClose}
-                cancelLabel={t('common.cancel')}
-                onPrimary={() => void onSubmit()}
-                primaryDisabled={!valid || submitting}
-                primaryLabel={editing ? t('common.save') : t('common.add')}
-            />
+            <div className="flex shrink-0 justify-end gap-2 border-t border-black/5 bg-main-bg px-7 py-4 dark:border-border">
+                <button
+                    type="button"
+                    onClick={onClose}
+                    className="min-w-24 cursor-pointer rounded-lg border-none bg-surface px-4 py-2.5 text-sm font-medium tracking-[0.14px] text-secondary dark:border dark:border-border dark:bg-[#262B31]"
+                >
+                    {t('common.cancel')}
+                </button>
+                <button
+                    type="button"
+                    onClick={() => void onSubmit()}
+                    disabled={!valid || submitting}
+                    className="min-w-24 cursor-pointer rounded-lg border-none bg-action px-6 py-2.5 text-sm font-medium tracking-[0.14px] text-on-action disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                    {editing ? t('common.save') : t('common.add')}
+                </button>
+            </div>
         </ModalShell>
     );
 };

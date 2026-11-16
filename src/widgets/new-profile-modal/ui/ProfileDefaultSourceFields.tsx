@@ -1,5 +1,5 @@
 import type { ProfileSource } from '@entities/roast-profile';
-import { labelCls } from '@shared/ui/form-styles';
+import { filledInputCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -21,20 +21,22 @@ export const ProfileDefaultSourceFields = ({
         { kind: 'blend' as const, label: t('newProfileModal.blend'), items: blends },
     ];
     return (
-        <fieldset className="border-t border-black/4 dark:border-border pt-6">
-            <legend className={labelCls}>{t('newProfileModal.registeredSources')}</legend>
-            <p className="text-xs text-muted mb-2">{t('newProfileModal.registeredSourcesHint')}</p>
+        <fieldset className="m-0 min-w-0 border-0 p-0">
+            <legend className={`${sectionLabelCls} p-0`}>{t('newProfileModal.registeredSources')}</legend>
+            <p className="mt-0 mb-2 text-[11px] leading-snug text-muted">
+                {t('newProfileModal.registeredSourcesHint')}
+            </p>
             <input
                 aria-label={t('newProfileModal.searchSources')}
                 placeholder={t('newProfileModal.searchSources')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="mb-2 w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-secondary"
+                className={`${filledInputCls} mb-2`}
             />
-            <div className="max-h-52 overflow-y-auto space-y-3">
+            <div className="max-h-[420px] space-y-2.5 overflow-y-auto">
                 {groups.map((group) => (
                     <div key={group.kind}>
-                        <p className="text-xs text-muted mb-1">{group.label}</p>
+                        <p className="mt-0 mb-1 text-[11px] font-semibold text-muted">{group.label}</p>
                         {group.items
                             .filter((item) => item.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()))
                             .map((item) => {
@@ -42,8 +44,12 @@ export const ProfileDefaultSourceFields = ({
                                     group.kind === 'bean' ? s.bean_id === item.id : s.blend_id === item.id,
                                 );
                                 return (
-                                    <label key={item.id} className="flex items-center gap-2 py-1 text-sm text-primary">
+                                    <label
+                                        key={item.id}
+                                        className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-[13px] text-primary hover:bg-surface"
+                                    >
                                         <input
+                                            className="size-4 cursor-pointer accent-action"
                                             type="checkbox"
                                             checked={checked}
                                             onChange={() =>
