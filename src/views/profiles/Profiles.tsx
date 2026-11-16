@@ -281,6 +281,8 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
             <div className="mb-3 flex h-10 items-center gap-2 rounded-xl border border-border bg-input-bg px-3 py-2 shadow-xs focus-within:border-secondary">
                 <Search size={14} strokeWidth={2} className="shrink-0 text-muted" />
                 <input
+                    type="search"
+                    aria-label={t('profiles.searchPlaceholder')}
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder={t('profiles.searchPlaceholder')}
@@ -317,11 +319,20 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
                         return (
                             <div
                                 key={profile.id}
-                                onClick={(e) => !atCapacity && handleProfileClick(profile.id, e.shiftKey)}
-                                className={`shrink-0 bg-main-bg rounded-2xl px-4 pb-2 pt-4 transition-all duration-150 border ${atCapacity ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'} ${isSelected || isCompareSelected ? 'border-strong-border shadow-xs' : 'border-border hover:border-strong-border'}`}
+                                className={`relative shrink-0 bg-main-bg rounded-2xl px-4 pb-2 pt-4 transition-all duration-150 border focus-within:ring-2 focus-within:ring-strong-border ${atCapacity ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'} ${isSelected || isCompareSelected ? 'border-strong-border shadow-xs' : 'border-border hover:border-strong-border'}`}
                             >
+                                {/* ponytail: stretched button = whole card is the hit target; nested hide button sits above it */}
+                                <button
+                                    type="button"
+                                    aria-labelledby={`profile-${profile.id}-name profile-${profile.id}-meta`}
+                                    aria-pressed={compareMode ? isCompareSelected : undefined}
+                                    aria-current={isSelected ? 'true' : undefined}
+                                    disabled={atCapacity}
+                                    onClick={(e) => handleProfileClick(profile.id, e.shiftKey)}
+                                    className="absolute inset-0 cursor-[inherit] rounded-2xl border-none bg-transparent outline-none"
+                                />
                                 {compareMode && (
-                                    <div className="flex justify-end -mt-1 mb-1">
+                                    <div className="pointer-events-none flex justify-end -mt-1 mb-1" aria-hidden="true">
                                         <div
                                             className={`w-4 h-4 rounded flex items-center justify-center transition-colors ${isCompareSelected ? 'text-white dark:text-palette-black' : 'bg-surface dark:bg-surface-elevated '}`}
                                             style={
@@ -335,18 +346,23 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
                                     </div>
                                 )}
 
-                                <div className="mb-1 flex justify-end">
+                                <div className="pointer-events-none relative mb-1 flex justify-end [&>button]:pointer-events-auto">
                                     <CatalogVisibilityButton
                                         hidden={hidden.has(profile.id)}
                                         name={profile.name}
                                         onToggle={() => setHidden(profile.id, !hidden.has(profile.id))}
                                     />
                                 </div>
-                                <Sparkline data={syntheticCurve(profile)} color={sparkColor} />
+                                <div aria-hidden="true" className="pointer-events-none">
+                                    <Sparkline data={syntheticCurve(profile)} color={sparkColor} />
+                                </div>
 
-                                <div className="flex items-start justify-between mt-3">
+                                <div className="pointer-events-none flex items-start justify-between mt-3">
                                     <div>
-                                        <div className="flex items-center gap-1.25 mb-px">
+                                        <div
+                                            id={`profile-${profile.id}-name`}
+                                            className="flex items-center gap-1.25 mb-px"
+                                        >
                                             <span className="text-sm font-medium leading-5 text-primary tracking-[0.14px]">
                                                 {profile.name}
                                             </span>
@@ -366,10 +382,15 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
                                                     strokeWidth={2}
                                                     fill="currentColor"
                                                     className="text-amber-400"
+                                                    role="img"
+                                                    aria-label={t('profiles.detail.default')}
                                                 />
                                             )}
                                         </div>
-                                        <div className="text-[12px] text-muted tracking-[0.14px]">
+                                        <div
+                                            id={`profile-${profile.id}-meta`}
+                                            className="text-[12px] text-muted tracking-[0.14px]"
+                                        >
                                             {profile.drop_temp_celsius != null
                                                 ? `${t('profiles.drop')} ${formatTemp(profile.drop_temp_celsius, unit)}`
                                                 : profile.target_level}

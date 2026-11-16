@@ -135,7 +135,13 @@ export const ProfileDetail = ({
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                     <ProfileDefaultBadge id={selected.id} defaultId={defaultId} onSetDefault={onSetDefault} />
-                    <button type="button" title={t('profiles.detail.edit')} onClick={onEdit} className={iconBtnClass}>
+                    <button
+                        type="button"
+                        title={t('profiles.detail.edit')}
+                        aria-label={t('profiles.detail.edit')}
+                        onClick={onEdit}
+                        className={iconBtnClass}
+                    >
                         <Pencil size={14} strokeWidth={1.5} color="var(--color-secondary)" />
                     </button>
                     <Popover open={moreOpen} onOpenChange={setMoreOpen}>
@@ -185,7 +191,7 @@ export const ProfileDetail = ({
                 </div>
             </div>
 
-            <div className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto px-1 [&>*]:shrink-0">
+            <div className="visible-scrollbar -mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto px-1 [&>*]:shrink-0">
                 <ProfileRoastSummary profile={selected} />
 
                 <ProfileRoastChart

@@ -90,7 +90,10 @@ describe('Profiles preview switch', () => {
         });
 
         const cardFor = (name: string) =>
-            [...host.querySelectorAll('span')].find((node) => node.textContent === name)?.closest('.rounded-2xl');
+            [...host.querySelectorAll('span')]
+                .find((node) => node.textContent === name)
+                ?.closest('.rounded-2xl')
+                ?.querySelector('button[aria-labelledby]');
         await act(async () => {
             cardFor('Beta')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         });
@@ -121,7 +124,12 @@ describe('Profiles preview switch', () => {
 
         await click(button('profiles.compare.enter'));
         expect(button('history.compare.open')?.disabled).toBe(true);
-        await click([...host.querySelectorAll('span')].find((node) => node.textContent === 'Beta'));
+        await click(
+            [...host.querySelectorAll('span')]
+                .find((node) => node.textContent === 'Beta')
+                ?.closest('.rounded-2xl')
+                ?.querySelector('button[aria-labelledby]'),
+        );
         await click(button('history.compare.open'));
 
         expect(host.querySelector('[data-testid="compare-report"]')?.textContent).toBe('p1:Alpha,p2:Beta');
