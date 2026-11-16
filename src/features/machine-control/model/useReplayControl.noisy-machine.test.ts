@@ -106,7 +106,7 @@ const renderRig = async (
             liveBt: inputs.liveBt,
             elapsed: inputs.elapsed,
             roasting: inputs.roasting,
-            dischargeAssist: { enabled: true, closeEnabled: true, closeSec: 10 },
+            dischargeAssist: { enabled: true, closeEnabled: true, closeSec: 10, leadC: 1 },
             confirmedTurningPoint: inputs.confirmedTurningPoint,
             observationQuality: 'valid',
             onCommitted: committed,

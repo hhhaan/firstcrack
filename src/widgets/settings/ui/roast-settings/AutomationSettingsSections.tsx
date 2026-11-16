@@ -1,8 +1,11 @@
 import {
     AUTO_DROP_START_MIN_MAX,
+    DISCHARGE_ASSIST_LEAD_C_MAX,
     DISCHARGE_ASSIST_SEC_MAX,
     fromDisplayTemp,
+    fromDisplayTempDelta,
     toDisplayTemp,
+    toDisplayTempDelta,
     updateRoastSettings,
     useBbpStore,
     useRoastSettings,
@@ -132,7 +135,7 @@ export const AutomationSettingsSections = () => {
 
             <SettingsSection group="automation">
                 <SettingsSection.Header title={tk('dischargeAssist')} description={tk('dischargeAssistDescription')} />
-                <SettingsSection.Body>
+                <SettingsSection.Body className="grid gap-3">
                     <SettingsCheckRow
                         checked={roastSettings.dischargeAssistEnabled}
                         label={tk('dischargeAssistEnabled')}
@@ -140,6 +143,23 @@ export const AutomationSettingsSections = () => {
                             updateRoastSettings({ dischargeAssistEnabled: !roastSettings.dischargeAssistEnabled })
                         }
                     />
+                    <SettingsOptionRow justify="between">
+                        <div>
+                            <div className={settingsOptionLabelCls}>{tk('dischargeAssistLead')}</div>
+                            <div className={settingsOptionDescCls}>{tk('dischargeAssistLeadDescription')}</div>
+                        </div>
+                        <NumberInput
+                            value={toDisplayTempDelta(roastSettings.dischargeAssistLeadC, unit)}
+                            onChange={(v) =>
+                                updateRoastSettings({ dischargeAssistLeadC: fromDisplayTempDelta(v, unit) })
+                            }
+                            min={0}
+                            max={toDisplayTempDelta(DISCHARGE_ASSIST_LEAD_C_MAX, unit)}
+                            step={0.5}
+                            suffix={tempSuffix}
+                            disabled={!roastSettings.dischargeAssistEnabled}
+                        />
+                    </SettingsOptionRow>
                 </SettingsSection.Body>
             </SettingsSection>
 

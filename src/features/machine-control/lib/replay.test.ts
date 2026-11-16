@@ -7,7 +7,6 @@ import {
     extractReplayEvents,
     hasHeatSetRecord,
     judgeReplay,
-    PRE_DROP_BT_LEAD_C,
     preDropLeadDue,
     type ReplayPoint,
     referenceTimeAtBt,
@@ -382,16 +381,16 @@ describe('extractReplayEvents BT identity', () => {
 });
 
 describe('preDropLeadDue', () => {
-    it('is due from the fixed margin under the discharge BT and stays due above it', () => {
-        expect(preDropLeadDue(205, 205 - PRE_DROP_BT_LEAD_C - 0.1)).toBe(false);
-        expect(preDropLeadDue(205, 205 - PRE_DROP_BT_LEAD_C)).toBe(true);
-        expect(preDropLeadDue(205, 205)).toBe(true);
+    it('is due from the margin under the discharge BT and stays due above it', () => {
+        expect(preDropLeadDue(205, 203.9, 1)).toBe(false);
+        expect(preDropLeadDue(205, 204, 1)).toBe(true);
+        expect(preDropLeadDue(205, 205, 1)).toBe(true);
         // A fast rise that skips the whole margin in one sample is still due.
-        expect(preDropLeadDue(205, 208)).toBe(true);
+        expect(preDropLeadDue(205, 208, 1)).toBe(true);
     });
 
     it('is never due on a non-finite reading', () => {
-        expect(preDropLeadDue(205, Number.NaN)).toBe(false);
-        expect(preDropLeadDue(Number.NaN, 204.9)).toBe(false);
+        expect(preDropLeadDue(205, Number.NaN, 1)).toBe(false);
+        expect(preDropLeadDue(Number.NaN, 204.9, 1)).toBe(false);
     });
 });

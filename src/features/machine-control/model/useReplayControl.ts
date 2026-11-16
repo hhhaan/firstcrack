@@ -705,7 +705,7 @@ export const useReplayControl = ({
             liveBt == null ||
             lastValidDeviceTimestamp == null ||
             !Number.isFinite(lastValidDeviceTimestamp) ||
-            !preDropLeadDue(dropBt, liveBt)
+            !preDropLeadDue(dropBt, liveBt, dischargeAssist.leadC)
         ) {
             preDropConfirm.current = null;
             return;
@@ -722,6 +722,7 @@ export const useReplayControl = ({
         void writePreDropOutputs(controller.signal);
     }, [
         dischargeAssist.enabled,
+        dischargeAssist.leadC,
         active,
         stopCause,
         roasting,

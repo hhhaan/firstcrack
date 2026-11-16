@@ -554,6 +554,8 @@
                 "dischargeAssist": "Discharge assist",
                 "dischargeAssistDescription": "Turns the stirrer and cooler on just before discharge.",
                 "dischargeAssistEnabled": "Turn on stirrer and cooler",
+                "dischargeAssistLead": "Stirrer and cooler lead",
+                "dischargeAssistLeadDescription": "Turn on this far below the discharge temperature",
                 "dischargeClose": "Close the discharge door",
                 "dischargeCloseDescription": "Closes the discharge door automatically after discharge.",
                 "dischargeCloseEnabled": "Close the discharge door",

@@ -126,9 +126,10 @@ export type RoastSettings = {
     replayOnCharge: boolean;
     /**
      * W60A and virtual discharge assist: stirrer and cooler just under the discharge BT.
-     * The lead is a fixed BT margin, not a setting.
      */
     dischargeAssistEnabled: boolean;
+    /** °C under the discharge BT where the stirrer and cooler start. 0–10, step 0.5. */
+    dischargeAssistLeadC: number;
     /** Close the discharge door after an acknowledged open. Off keeps the close seconds stored. */
     dischargeCloseEnabled: boolean;
     /** Seconds after an acknowledged discharge open. Integer 0–120. */

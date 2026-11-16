@@ -34,7 +34,7 @@ const BASE: Omit<ReplayControlInputs, 'writeHeater' | 'cancelUnsentHeater'> = {
     observationQuality: 'valid',
     lastValidReceivedAtMs: 1_000,
     nowMs: 1_500,
-    dischargeAssist: { enabled: true, closeEnabled: true, closeSec: 10 },
+    dischargeAssist: { enabled: true, closeEnabled: true, closeSec: 10, leadC: 1 },
 };
 
 const mount = (probe: ReactElement) => {

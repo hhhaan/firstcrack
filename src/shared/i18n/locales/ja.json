@@ -554,6 +554,8 @@
                 "dischargeAssist": "排出補助",
                 "dischargeAssistDescription": "排出の直前に攪拌機とクーラーを自動で入れます。",
                 "dischargeAssistEnabled": "攪拌機・クーラーを入れる",
+                "dischargeAssistLead": "攪拌機・クーラーのタイミング",
+                "dischargeAssistLeadDescription": "排出温度よりこの分低いときに入れます",
                 "dischargeClose": "排出扉を閉じる",
                 "dischargeCloseDescription": "排出後に排出扉を自動で閉じます。",
                 "dischargeCloseEnabled": "排出扉を閉じる",

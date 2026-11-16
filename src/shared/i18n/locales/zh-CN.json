@@ -554,6 +554,8 @@
                 "dischargeAssist": "出豆辅助",
                 "dischargeAssistDescription": "出豆前自动打开搅拌器和冷却器。",
                 "dischargeAssistEnabled": "打开搅拌器和冷却器",
+                "dischargeAssistLead": "搅拌器和冷却器提前量",
+                "dischargeAssistLeadDescription": "比出豆温度低这么多时打开",
                 "dischargeClose": "关闭出豆门",
                 "dischargeCloseDescription": "出豆后自动关闭出豆门。",
                 "dischargeCloseEnabled": "关闭出豆门",

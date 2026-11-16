@@ -90,6 +90,7 @@ export const AUTO_DROP_START_MIN_DEFAULT = 7;
  */
 export const AUTO_DROP_START_MIN_MAX = 30;
 export const DISCHARGE_ASSIST_SEC_MAX = 120;
+export const DISCHARGE_ASSIST_LEAD_C_MAX = 10;
 const AUTO_DROP_START_MIN_MIN = 1;
 
 const isPidDropBehavior = (v: unknown): v is PidDropBehavior => v === 'hold' || v === 'zero';
@@ -167,6 +168,7 @@ const DEFAULT_SETTINGS: RoastSettings = {
     autoDropMode: 'standard',
     replayOnCharge: false,
     dischargeAssistEnabled: true,
+    dischargeAssistLeadC: 1,
     dischargeCloseEnabled: true,
     dischargeAssistCloseSec: 10,
     autoDropStartMin: AUTO_DROP_START_MIN_DEFAULT,
@@ -461,6 +463,12 @@ export const normalizeRoastSettings = (
         autoDropMode: merged.autoDropMode === 'sensitive' ? 'sensitive' : 'standard',
         replayOnCharge: asBool(merged.replayOnCharge, DEFAULT_SETTINGS.replayOnCharge),
         dischargeAssistEnabled: asBool(merged.dischargeAssistEnabled, DEFAULT_SETTINGS.dischargeAssistEnabled),
+        dischargeAssistLeadC: clampNum(
+            merged.dischargeAssistLeadC,
+            0,
+            DISCHARGE_ASSIST_LEAD_C_MAX,
+            DEFAULT_SETTINGS.dischargeAssistLeadC,
+        ),
         // Before the split one switch ran both; an old "off" keeps the close off too.
         dischargeCloseEnabled: asBool(
             rest.dischargeCloseEnabled,

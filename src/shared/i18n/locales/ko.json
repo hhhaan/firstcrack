@@ -554,6 +554,8 @@
                 "dischargeAssist": "배출 보조",
                 "dischargeAssistDescription": "배출 직전에 교반기와 쿨러를 자동으로 켭니다.",
                 "dischargeAssistEnabled": "교반기·쿨러 켜기",
+                "dischargeAssistLead": "교반기·쿨러 시점",
+                "dischargeAssistLeadDescription": "배출 온도보다 이만큼 낮을 때 켭니다",
                 "dischargeClose": "배출문 닫기",
                 "dischargeCloseDescription": "배출 후 배출문을 자동으로 닫습니다.",
                 "dischargeCloseEnabled": "배출문 닫기",

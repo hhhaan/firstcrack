@@ -53,7 +53,7 @@ export const baseMachineControlInput = (): MachineControlCompositionInput => ({
     liveBt: 180,
     elapsed: 30,
     roasting: true,
-    dischargeAssist: { enabled: true, closeEnabled: true, closeSec: 10 },
+    dischargeAssist: { enabled: true, closeEnabled: true, closeSec: 10, leadC: 1 },
     confirmedTurningPoint: null,
     observationQuality: 'valid',
 });

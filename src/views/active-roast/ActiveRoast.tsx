@@ -932,6 +932,7 @@ export const ActiveRoast = ({
             enabled: roastSettings.dischargeAssistEnabled,
             closeEnabled: roastSettings.dischargeCloseEnabled,
             closeSec: roastSettings.dischargeAssistCloseSec,
+            leadC: roastSettings.dischargeAssistLeadC,
         },
         confirmedTurningPoint: confirmedTP,
         observationQuality,

@@ -53,6 +53,7 @@ export {
     btSmoothingToAlpha,
     chartSpanSec,
     coercePollIntervalForPlan,
+    DISCHARGE_ASSIST_LEAD_C_MAX,
     DISCHARGE_ASSIST_SEC_MAX,
     FONT_SLIDER_MAX,
     FONT_SLIDER_MIN,

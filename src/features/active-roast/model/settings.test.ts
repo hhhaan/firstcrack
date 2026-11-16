@@ -711,8 +711,15 @@ describe('normalize — discharge assist', () => {
         });
     });
 
-    it('drops the stored lead seconds; the lead is a fixed BT margin', () => {
+    it('drops the stored lead seconds; the lead is a BT margin', () => {
         expect(normalizeRoastSettings({ dischargeAssistLeadSec: 30 })).not.toHaveProperty('dischargeAssistLeadSec');
+    });
+
+    it('defaults the BT lead to 1C and clamps it to 0–10C', () => {
+        expect(normalizeRoastSettings({}).dischargeAssistLeadC).toBe(1);
+        expect(normalizeRoastSettings({ dischargeAssistLeadC: 2.5 }).dischargeAssistLeadC).toBe(2.5);
+        expect(normalizeRoastSettings({ dischargeAssistLeadC: 99 }).dischargeAssistLeadC).toBe(10);
+        expect(normalizeRoastSettings({ dischargeAssistLeadC: -3 }).dischargeAssistLeadC).toBe(0);
     });
 });
 
