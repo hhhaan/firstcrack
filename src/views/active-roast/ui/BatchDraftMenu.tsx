@@ -3,6 +3,7 @@ import { summaryPrefill } from '@features/active-roast/lib/summaryPrefill';
 import type { RoastSaveDraft } from '@features/active-roast/model/batch';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
+import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -33,17 +34,17 @@ export const BatchDraftMenu = ({ sessionId }: { sessionId: string }) => {
     return (
         <Popover>
             <PopoverTrigger asChild>
-                <button
-                    type="button"
+                <SurfaceButton
                     aria-label={t('activeRoast.header.batchDraft')}
                     title={t('activeRoast.header.batchDraft')}
-                    className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded border-none bg-transparent p-0 text-muted outline-none hover:text-primary focus-visible:outline-2 focus-visible:outline-(--color-primary)"
+                    className="shrink-0"
+                    icon={<SlidersHorizontal size={16} strokeWidth={1.5} aria-hidden="true" />}
                 >
-                    <SlidersHorizontal size={16} />
-                </button>
+                    {t('activeRoast.header.batchDraft')}
+                </SurfaceButton>
             </PopoverTrigger>
             <PopoverContent
-                align="start"
+                align="end"
                 sideOffset={6}
                 className="w-72 rounded-lg border border-black/15 bg-main-bg p-3 shadow-[0_2px_10px_rgba(0,0,0,0.06)]"
             >

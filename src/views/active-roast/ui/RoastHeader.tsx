@@ -253,9 +253,6 @@ export const RoastHeader = ({
                             onSelect={selectSource}
                         />
                     )}
-                    {runningSessionId && canSelectSource && (
-                        <BatchDraftMenu key={`draft:${runningSessionId}`} sessionId={runningSessionId} />
-                    )}
                 </div>
 
                 {pendingSource !== null && pendingSource.sessionId === sessionId && charged && scheduled && (
@@ -303,6 +300,9 @@ export const RoastHeader = ({
                     )}
                 </div>
             </div>
+            {runningSessionId && canSelectSource && (
+                <BatchDraftMenu key={`draft:${runningSessionId}`} sessionId={runningSessionId} />
+            )}
         </div>
     );
 };
