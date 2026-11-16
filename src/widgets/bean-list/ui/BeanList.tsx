@@ -5,6 +5,7 @@ import { Badge } from '@shared/ui/Badge';
 import { CatalogVisibilityButton } from '@shared/ui/CatalogVisibilityControls';
 import { currencySymbol, formatAmount } from '@widgets/cost-calculator/lib/format';
 import { Search } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface BeanListProps {
@@ -19,6 +20,7 @@ interface BeanListProps {
     assetsReady?: boolean;
     hidden?: ReadonlySet<string>;
     onToggleHidden?: (id: string) => void;
+    filter?: ReactNode;
 }
 
 const Skeleton = () => (
@@ -51,6 +53,7 @@ export const BeanList = ({
     assetsReady = false,
     hidden,
     onToggleHidden,
+    filter,
 }: BeanListProps) => {
     const { t, i18n } = useTranslation();
     const searchLower = search.toLowerCase();
@@ -69,6 +72,7 @@ export const BeanList = ({
                     className="w-full border-none bg-transparent font-body text-sm font-[450] leading-5 tracking-[0.24px] text-primary outline-none"
                 />
             </div>
+            {filter}
 
             {isLoading ? (
                 <Skeleton />
@@ -92,34 +96,34 @@ export const BeanList = ({
                                 onClick={() => onSelect(bean.id)}
                                 className="cursor-pointer rounded-2xl border border-border bg-main-bg px-4 py-4 transition-colors duration-150 hover:border-strong-border data-[selected=true]:border-strong-border data-[selected=true]:shadow-xs"
                             >
-                                <div className="mb-2 flex items-start justify-between">
-                                    <div>
-                                        <div className="mb-0.5 text-sm font-medium leading-5 tracking-[0.24px] text-primary">
+                                <div className="flex items-start gap-3">
+                                    <div className="min-w-0 flex-1">
+                                        <div className="truncate text-sm font-medium leading-5 tracking-[0.24px] text-primary">
                                             {bean.name}
                                         </div>
-                                        <div className="text-xs tracking-[0.14px] text-muted">
+                                        <div className="mt-0.5 truncate text-xs tracking-[0.14px] text-muted">
                                             {bean.origin ?? '—'} · {bean.process ?? '—'}
                                         </div>
                                     </div>
-                                    {onToggleHidden && (
-                                        <CatalogVisibilityButton
-                                            hidden={hidden?.has(bean.id) ?? false}
-                                            name={bean.name}
-                                            onToggle={() => onToggleHidden(bean.id)}
-                                        />
-                                    )}
-                                    {status === 'Good' ? (
-                                        <Badge tone="good" className="ml-2">
-                                            {cfg.label}
-                                        </Badge>
-                                    ) : (
-                                        <Badge color={cfg.color} bg={cfg.bg} className="ml-2 px-[7px]">
-                                            {cfg.label}
-                                        </Badge>
-                                    )}
+                                    <div className="flex shrink-0 items-center gap-1">
+                                        {status === 'Good' ? (
+                                            <Badge tone="good">{cfg.label}</Badge>
+                                        ) : (
+                                            <Badge color={cfg.color} bg={cfg.bg} className="px-[7px]">
+                                                {cfg.label}
+                                            </Badge>
+                                        )}
+                                        {onToggleHidden && (
+                                            <CatalogVisibilityButton
+                                                hidden={hidden?.has(bean.id) ?? false}
+                                                name={bean.name}
+                                                onToggle={() => onToggleHidden(bean.id)}
+                                            />
+                                        )}
+                                    </div>
                                 </div>
 
-                                <div className="mb-1 h-1 overflow-hidden rounded-full bg-surface">
+                                <div className="mt-3.5 mb-1.5 h-1 overflow-hidden rounded-full bg-surface">
                                     <div
                                         className={`h-full rounded-full ${stockBarClass[status]}`}
                                         style={{
@@ -128,7 +132,7 @@ export const BeanList = ({
                                         }}
                                     />
                                 </div>
-                                <div className="flex items-baseline justify-between gap-2 font-mono text-xs">
+                                <div className="flex items-baseline justify-between gap-2 font-mono text-[11px] tabular-nums">
                                     <span className="text-muted">
                                         {(currentGrams / 1000).toFixed(2)}kg / {(bean.capacity_grams / 1000).toFixed(2)}
                                         kg

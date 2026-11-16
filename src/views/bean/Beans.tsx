@@ -136,8 +136,8 @@ export const Beans = ({ onNavigate, onUpgrade }: BeansProps) => {
 
     const leftPanel = (
         <div className="flex flex-col gap-2">
-            <CatalogVisibilityFilter checked={showHidden} onChange={setShowHidden} />
             <BeanList
+                filter={<CatalogVisibilityFilter checked={showHidden} onChange={setShowHidden} />}
                 beans={visibleBeans}
                 hidden={hidden}
                 onToggleHidden={(id) => setHidden(id, !hidden.has(id))}
