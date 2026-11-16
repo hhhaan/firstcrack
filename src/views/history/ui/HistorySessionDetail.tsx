@@ -62,7 +62,7 @@ export const HistorySessionDetail = ({
                 <span className="truncate">{backLabel ?? t('history.title')}</span>
             </button>
             <header className="mb-4 flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-[1_1_20rem]">
                     <RecordTitleEditor key={session.id} session={session} />
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
                         <span>{formatDateTimeShort(session.roasted_at)}</span>
@@ -81,12 +81,12 @@ export const HistorySessionDetail = ({
                         )}
                     </div>
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <div ref={setExportContainer} className="flex flex-wrap items-center gap-2" />
+                <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+                    <div ref={setExportContainer} className="flex min-w-0 max-w-full flex-wrap items-center gap-2" />
                     <button
                         type="button"
                         onClick={() => onSaveAsProfile(session.id)}
-                        className="inline-flex shrink-0 cursor-pointer items-center rounded-full border border-border-subtle bg-main-bg px-4 py-2 text-[12px] font-medium text-secondary transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
+                        className="inline-flex max-w-full cursor-pointer items-center rounded-full border border-border-subtle bg-main-bg px-4 py-2 text-[12px] font-medium text-secondary transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
                     >
                         {t('history.saveAsProfile')}
                     </button>
@@ -105,7 +105,7 @@ export const HistorySessionDetail = ({
                                 type="button"
                                 data-testid="history-set-reference"
                                 onClick={onSetReference}
-                                className="inline-flex shrink-0 cursor-pointer items-center rounded-full border border-border-subtle bg-main-bg px-4 py-2 text-[12px] font-medium text-secondary transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
+                                className="inline-flex max-w-full cursor-pointer items-center rounded-full border border-border-subtle bg-main-bg px-4 py-2 text-[12px] font-medium text-secondary transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
                             >
                                 {t('profiles.detail.setReference')}
                             </button>
@@ -128,13 +128,12 @@ export const HistorySessionDetail = ({
                     ))}
                 </dl>
             </section>
-            <div className="grid min-w-0 items-start gap-6 @min-[1000px]:grid-cols-[minmax(0,1fr)_248px]">
+            <div className="grid min-w-0 items-start gap-6 @min-[900px]:grid-cols-[minmax(0,1fr)_280px]">
                 <div className="@container min-w-0 space-y-6">
                     <HistorySessionChart session={session} exportContainer={exportContainer} />
                     <SessionScorecard session={session} />
-                    <RecordSections key={session.id} session={session} />
                 </div>
-                <aside className="grid min-w-0 gap-4 @min-[640px]:grid-cols-2 @min-[1000px]:grid-cols-1">
+                <aside className="grid min-w-0 gap-4 @min-[640px]:grid-cols-2 @min-[900px]:grid-cols-1">
                     <section className="min-w-0 rounded-2xl border border-border bg-surface-warm p-4">
                         <h2 className="m-0 mb-3 flex items-center gap-2 text-[13px] font-semibold text-primary">
                             <Package size={15} strokeWidth={1.5} className="text-muted" />
@@ -158,6 +157,9 @@ export const HistorySessionDetail = ({
                         <RecordTextEditor key={session.id} session={session} />
                     </section>
                 </aside>
+            </div>
+            <div className="@container mt-6 min-w-0">
+                <RecordSections key={session.id} session={session} />
             </div>
         </article>
     );
