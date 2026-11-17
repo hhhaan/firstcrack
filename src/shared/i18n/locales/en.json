@@ -82,7 +82,9 @@
         "save": "Save",
         "add": "Add",
         "edit": "Edit",
-        "delete": "Delete"
+        "delete": "Delete",
+        "confirm": "Confirm",
+        "dismiss": "Dismiss"
     },
     "auth": {
         "oauthCompleting": "Completing sign-in…",
@@ -906,7 +908,21 @@
             "banner": "Machine limit: {{used}}/{{max}}. Upgrade to Pro+ for unlimited machines.",
             "title": "Machine limit reached",
             "description": "Plans below Pro+ can register {{max}} machine. Upgrade to Pro+ to connect more roasters."
-        }
+        },
+        "connectFailedTitle": "Connection failed",
+        "connectFailedBody": "Cannot connect to \"{{name}}\". Check the connection settings and network.",
+        "connectErrorTitle": "Connection error",
+        "connectErrorBody": "A problem occurred while connecting. Check the sidecar status and network.",
+        "pid": {
+            "onFailed": "Could not turn PID on.",
+            "offFailed": "Could not turn PID off.",
+            "svFailed": "Could not change the target temperature."
+        },
+        "control": {
+            "sendFailed": "Could not send the control command.",
+            "deliveryUnconfirmed": "Could not confirm control command delivery."
+        },
+        "deviceValue": "Device {{value}}"
     },
     "addMachine": {
         "onboarding": "Add machine",
@@ -1402,6 +1418,22 @@
                 "fallback": "TP fallback — not a detected rise",
                 "collapsedWaiting": "Replay waiting for a real turning point",
                 "collapsedFallback": "Replay TP fallback — not a detected rise"
+            },
+            "observationHold": "Waiting for temperature data",
+            "standby": "Standby",
+            "running": "Replay running",
+            "deliveryRetry": "Retrying heat command confirmation {{attempt}}/{{limit}}",
+            "sliderLocked": "Slider locked",
+            "lockedHint": "Stay at the machine while Replay runs. To adjust manually, turn Replay off first. Heat changed on the machine panel may be overwritten by the next Replay command. For Giesen, set the unit to Manual instead of Auto.",
+            "machineMismatch": "A profile recorded on another machine cannot be replayed — choose one recorded on this machine",
+            "blocked": "Cannot turn on now — check whether the batch was dropped and the machine connection and heater control",
+            "stop": {
+                "disconnected": "Replay stopped: connection lost",
+                "unwritable": "Replay stopped: heater control unavailable",
+                "manual": "Replay stopped: manual control",
+                "profileChanged": "Replay stopped: profile changed",
+                "timingGap": "Replay stopped while the screen was frozen — check the current heat",
+                "writeFailed": "Replay stopped: heat command could not be sent or confirmed — check the current heat"
             }
         },
         "reference": {
@@ -1692,7 +1724,8 @@
             "sensors": "Sensors",
             "temperatures": "Temperature",
             "resetZoom": "Reset zoom",
-            "noSelectedSensorData": "No recorded values for this sensor in the visible batches."
+            "noSelectedSensorData": "No recorded values for this sensor in the visible batches.",
+            "tempAndRor": "Temperature and RoR"
         },
         "cupping": {
             "title": "Cupping",
@@ -2526,7 +2559,8 @@
             "history": "History",
             "order_fulfillment": "Order fulfillment",
             "order_cancel": "Order cancel"
-        }
+        },
+        "blendDeduction": "{{name}} blend deduction"
     },
     "inventoryAsset": {
         "totalLabel": "Total green inventory value",
@@ -2569,5 +2603,9 @@
         "darkDesc": "Easier on the eyes",
         "system": "System",
         "systemDesc": "Follow your OS setting"
+    },
+    "app": {
+        "unknownError": "An unknown error occurred.",
+        "retry": "Try again"
     }
 }

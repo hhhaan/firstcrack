@@ -173,8 +173,8 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
                     });
                     Sentry.captureMessage(`로스터 연결 실패: ${machine.name} — ${status.error}`, 'warning');
                     sendOsNotification(
-                        '연결 실패',
-                        `「${machine.name}」로스터에 연결할 수 없습니다. 연결 정보와 네트워크 상태를 확인해 주세요.`,
+                        t('machines.connectFailedTitle'),
+                        t('machines.connectFailedBody', { name: machine.name }),
                     );
                 }
                 return status;
@@ -194,9 +194,7 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
                     data: { roasterKey: machine.roasterKey, error: String(e) },
                 });
                 const validationMessage = isSidecarHttpError(e) && e.status === 400 && e.message ? e.message : null;
-                const detail =
-                    validationMessage ??
-                    '로스터 연결 중 문제가 발생했습니다. 사이드카 상태와 네트워크를 확인해 주세요.';
+                const detail = validationMessage ?? t('machines.connectErrorBody');
                 if (validationMessage) {
                     setSidecarStatus({
                         connected: false,
@@ -211,7 +209,7 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
                     useToastStore.getState().show(validationMessage, 'error');
                 }
                 try {
-                    sendOsNotification('연결 오류', `「${machine.name}」 ${detail}`);
+                    sendOsNotification(t('machines.connectErrorTitle'), `「${machine.name}」 ${detail}`);
                 } catch {
                     // OS notification is best-effort when permission is denied.
                 }

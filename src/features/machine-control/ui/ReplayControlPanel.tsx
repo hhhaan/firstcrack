@@ -16,24 +16,16 @@ interface Props {
     commandsLocked?: boolean;
 }
 
-export const REPLAY_OBSERVATION_HOLD_TEXT = '온도 데이터 확인 대기';
-
-const replayStatus = (active: boolean, observationHold: boolean) => {
-    if (observationHold) return { label: '대기', className: 'text-amber-600 dark:text-amber-500' };
-    if (active) return { label: 'On', className: 'text-emerald-500' };
-    return { label: 'Off', className: 'text-muted' };
-};
-
 // 'finished'는 배치 종료라 안내하지 않는다. 'pid'도 켜는 UI가 없어 안내하지 않는다.
 // 맵에 없으면 렌더 생략. 중지는 useReplayControl이 그대로 한다.
-const STOP_REASON_TEXT: Partial<Record<ReplayStopReason, string>> = {
-    disconnected: '연결 끊김으로 재생 중지',
-    unwritable: '히터 제어 불가로 재생 중지',
-    manual: '수동 조작으로 재생 중지',
-    profileChanged: '프로파일 변경으로 재생 중지',
-    timingGap: '화면이 멈췄던 동안 재생 중지 — 현재 화력을 확인하세요',
-    writeFailed: '화력 명령 전송·설정 확인 실패로 재생 중지 — 현재 화력을 확인하세요',
-};
+const STOP_REASONS: ReadonlySet<ReplayStopReason> = new Set([
+    'disconnected',
+    'unwritable',
+    'manual',
+    'profileChanged',
+    'timingGap',
+    'writeFailed',
+]);
 
 /**
  * Replay Assist 패널 (#300) — 레퍼런스 배치의 가스 조작을 BT 도달 시점에 재생.
@@ -46,13 +38,13 @@ const replayDisabledHint = (
     t: (key: string) => string,
 ): string | undefined => {
     if (replay.machineMismatch) {
-        return '다른 기기에서 기록된 프로파일은 재생할 수 없습니다 — 이 기기로 기록한 프로파일을 선택하세요';
+        return t('activeRoast.replay.machineMismatch');
     }
     if (replay.referenceLoading) return undefined;
     if (replay.missingHeatSet) return t('activeRoast.replay.missingHeatSet');
     if (!replay.available) return t('activeRoast.replay.invalidPlan');
     if (!replay.active && replay.blocked) {
-        return '지금은 켤 수 없습니다 — 배출 여부와 기기 연결·히터 제어 상태를 확인하세요';
+        return t('activeRoast.replay.blocked');
     }
     return undefined;
 };
@@ -63,7 +55,9 @@ export const ReplayControlPanel = ({ replay, unit, heaterUnit, onEditHeat, comma
         replay.stopReason === 'dischargeAttempted'
             ? t('heaterEventsEditor.dischargeHint')
             : replay.stopReason
-              ? STOP_REASON_TEXT[replay.stopReason]
+              ? STOP_REASONS.has(replay.stopReason)
+                  ? t(`activeRoast.replay.stop.${replay.stopReason}`)
+                  : undefined
               : undefined;
     const tpWait = resolveReplayTpWait({
         active: replay.active,
@@ -79,7 +73,7 @@ export const ReplayControlPanel = ({ replay, unit, heaterUnit, onEditHeat, comma
         : chrome === 'running'
           ? 'text-emerald-500'
           : 'text-muted';
-    const statusLabel = observationHold ? replayStatus(true, true).label : replay.active ? 'On' : 'Off';
+    const statusLabel = observationHold ? t('activeRoast.replay.standby') : replay.active ? 'On' : 'Off';
     const statusAttr = observationHold ? 'observation-hold' : (chrome ?? 'off');
     const disabledHint = replayDisabledHint(replay, t);
 
@@ -169,12 +163,15 @@ const ReplayPanelMessages = ({
 
             {replay.active && observationHold && (
                 <p className="text-[11px] leading-snug text-amber-600 dark:text-amber-500">
-                    {REPLAY_OBSERVATION_HOLD_TEXT}
+                    {t('activeRoast.replay.observationHold')}
                 </p>
             )}
             {replay.active && replay.deliveryAttempt > 1 && (
                 <p className="text-[11px] leading-snug text-amber-600 dark:text-amber-500" role="status">
-                    화력 명령 확인 재시도 {replay.deliveryAttempt}/{HEATER_DELIVERY_LIMIT}
+                    {t('activeRoast.replay.deliveryRetry', {
+                        attempt: replay.deliveryAttempt,
+                        limit: HEATER_DELIVERY_LIMIT,
+                    })}
                 </p>
             )}
             {replay.active && !observationHold && isReplayTpHold(chrome) && (
@@ -203,13 +200,12 @@ const ReplayPanelMessages = ({
             {replay.active && (
                 <div className="group relative flex items-center gap-1 text-[11px] text-amber-600 dark:text-amber-500">
                     <Info size={12} strokeWidth={2} className="shrink-0" />
-                    <span>슬라이더 잠김</span>
+                    <span>{t('activeRoast.replay.sliderLocked')}</span>
                     <span
                         role="tooltip"
                         className="pointer-events-none absolute bottom-full left-0 right-0 z-10 mb-1 hidden rounded-md border border-border-subtle bg-surface-elevated p-2 leading-snug text-secondary group-hover:block"
                     >
-                        재생 중에는 자리를 비우지 마세요. 수동 조절은 체크 해제 후 하세요. 기기 조작반에서 바꾼 화력은
-                        다음 재생 명령으로 덮일 수 있습니다. 기센은 본체 Auto를 Manual로 두어야 합니다.
+                        {t('activeRoast.replay.lockedHint')}
                     </span>
                 </div>
             )}

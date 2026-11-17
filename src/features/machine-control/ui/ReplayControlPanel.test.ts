@@ -73,7 +73,7 @@ describe('ReplayControlPanel 무효 관측 대기 (R05)', () => {
                 nextEventTrigger: 'bt',
             }),
         );
-        expect(container.textContent).toContain('온도 데이터 확인 대기');
+        expect(container.textContent).toContain('Waiting for temperature data');
         expect(container.textContent).not.toContain('On');
         expect(container.textContent).not.toContain('BT 140');
         expect(container.querySelector('.text-emerald-500')).toBeNull();
@@ -91,7 +91,7 @@ describe('ReplayControlPanel 무효 관측 대기 (R05)', () => {
         );
         expect(container.textContent).toContain('On');
         expect(container.textContent).toContain('BT 140');
-        expect(container.textContent).not.toContain('온도 데이터 확인 대기');
+        expect(container.textContent).not.toContain('Waiting for temperature data');
         unmount();
     });
 

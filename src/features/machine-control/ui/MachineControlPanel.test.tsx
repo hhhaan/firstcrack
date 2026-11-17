@@ -299,7 +299,7 @@ describe('MachineControlPanel display', () => {
 
         act(() => (host.querySelector('[aria-label="Collapse machine control"]') as HTMLButtonElement).click());
         expect(stop).not.toHaveBeenCalled();
-        expect(host.querySelector('[aria-label="Replay 재생 중"]')).not.toBeNull();
+        expect(host.querySelector('[aria-label="activeRoast.replay.running"]')).not.toBeNull();
         unmount();
     });
 

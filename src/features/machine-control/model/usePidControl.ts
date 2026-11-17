@@ -1,4 +1,5 @@
 import type { PidCapability, PidRuntime, PidState, PidUntil } from '@entities/machine';
+import { i18n } from '@shared/i18n';
 import { logger } from '@shared/lib/logger';
 import { sidecar } from '@shared/lib/sidecar';
 import { useToastStore } from '@shared/store/toast';
@@ -127,7 +128,7 @@ export const usePidControl = ({
         } catch (err) {
             // 반복이 실패한 켜기를 매 렌더 다시 시도하지 않게 한다. 사람이 다시 체크한다.
             setLoop(false);
-            reportError(err, 'PID를 켜지 못했습니다.');
+            reportError(err, i18n.t('machines.pid.onFailed'));
         } finally {
             setBusy(false);
         }
@@ -145,7 +146,7 @@ export const usePidControl = ({
             }
             return true;
         } catch (err) {
-            if (notify) reportError(err, 'PID를 끄지 못했습니다.');
+            if (notify) reportError(err, i18n.t('machines.pid.offFailed'));
             return false;
         } finally {
             setBusy(false);
@@ -166,7 +167,7 @@ export const usePidControl = ({
             try {
                 await sidecar.pidSetSv(next);
             } catch (err) {
-                reportError(err, '목표 온도를 바꾸지 못했습니다.');
+                reportError(err, i18n.t('machines.pid.svFailed'));
             }
         },
         [engaged],

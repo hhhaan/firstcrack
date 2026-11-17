@@ -6,6 +6,12 @@ import { type ControlRole, createControlSender } from '../lib/controlSender';
 import { HOLD_DELAY_MS, HOLD_INTERVAL_MS } from '../lib/useHoldRepeat';
 import { HeaterScale } from './HeaterScale';
 
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({
+        t: (key: string, opts?: { value?: number }) => (key === 'machines.deviceValue' ? `기기 ${opts?.value}` : key),
+    }),
+}));
+
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const renderScale = (overrides: Partial<Parameters<typeof HeaterScale>[0]> = {}) => {

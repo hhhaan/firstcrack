@@ -1,3 +1,4 @@
+import { i18n } from '@shared/i18n';
 import { deliverCommand } from './commandDelivery';
 import type { ControlCommand, ControlRetry, ControlRole } from './controlTypes';
 import { deliverHeaterCommand } from './heaterDelivery';
@@ -63,6 +64,6 @@ export const deliverManualControls = async ({
         applied,
         cancelled,
         missing,
-        error: errors[missing[0]] ?? initialError ?? new Error('제어 명령 전달을 확인하지 못했습니다.'),
+        error: errors[missing[0]] ?? initialError ?? new Error(i18n.t('machines.control.deliveryUnconfirmed')),
     };
 };

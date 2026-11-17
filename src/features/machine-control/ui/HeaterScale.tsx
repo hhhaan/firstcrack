@@ -1,6 +1,7 @@
 import type { ControlLimit } from '@entities/machine';
 import { cn } from '@shared/lib/cn';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CONVERGE_TOLERANCE, type ControlRole } from '../lib/controlSender';
 import { percentTicks, showLiveFollow, stepPercent } from '../lib/snapPercent';
 import { useHoldRepeat } from '../lib/useHoldRepeat';
@@ -44,6 +45,7 @@ export const HeaterScale = ({
     onChange,
     onCommit,
 }: Props) => {
+    const { t } = useTranslation();
     const min = limit.min ?? 0;
     const max = limit.max ?? 100;
     const unit = limit.unit || '%';
@@ -183,7 +185,9 @@ export const HeaterScale = ({
                         {!unsupported && <span className="ml-0.5 text-sm tracking-normal text-muted">{unit}</span>}
                     </div>
                     {live && feedback != null && (
-                        <span className="font-inconsolata text-[12px] text-muted">기기 {Math.round(feedback)}</span>
+                        <span className="font-inconsolata text-[12px] text-muted">
+                            {t('machines.deviceValue', { value: Math.round(feedback) })}
+                        </span>
                     )}
                 </div>
             </div>

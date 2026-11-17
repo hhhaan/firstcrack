@@ -1,4 +1,5 @@
 import type { BeanStockEventInsert } from '@entities/bean-stock-event';
+import { i18n } from '@shared/i18n';
 import { buildBlendDeductions } from './buildBlendDeductions';
 
 export type RoastStockBlendSource = {
@@ -60,7 +61,7 @@ export const buildRoastStockEvents = ({
                 delta_grams: -d.grams,
                 event_type: 'roast',
                 reference_id: referenceId,
-                note: `${blend.name} 블렌드 차감`,
+                note: i18n.t('inventory.blendDeduction', { name: blend.name }),
             });
         }
     }

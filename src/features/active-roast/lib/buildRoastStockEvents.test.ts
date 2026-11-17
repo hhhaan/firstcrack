@@ -1,7 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { i18n } from '@shared/i18n';
+import ko from '@shared/i18n/locales/ko.json';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { buildRoastStockEvents } from './buildRoastStockEvents';
 
 describe('buildRoastStockEvents', () => {
+    beforeAll(async () => {
+        await i18n.init({ lng: 'ko', resources: { ko: { translation: ko } } });
+    });
     it('returns empty when deductionGrams <= 0', () => {
         expect(
             buildRoastStockEvents({

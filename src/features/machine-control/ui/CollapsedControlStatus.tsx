@@ -5,7 +5,6 @@ import {
     type ReplayTpWaitFacts,
     resolveReplayTpWait,
 } from '../lib/replayStatus';
-import { REPLAY_OBSERVATION_HOLD_TEXT } from './ReplayControlPanel';
 
 const PID_DOT: Record<string, string> = {
     running: 'bg-emerald-500',
@@ -44,8 +43,16 @@ export const CollapsedControlStatus = ({
                 <span
                     role="img"
                     className={`h-2 w-2 rounded-full ${replay.observationHold ? 'bg-amber-500' : 'bg-emerald-500'}`}
-                    title={replay.observationHold ? REPLAY_OBSERVATION_HOLD_TEXT : 'Replay 재생 중'}
-                    aria-label={replay.observationHold ? REPLAY_OBSERVATION_HOLD_TEXT : 'Replay 재생 중'}
+                    title={
+                        replay.observationHold
+                            ? t('activeRoast.replay.observationHold')
+                            : t('activeRoast.replay.running')
+                    }
+                    aria-label={
+                        replay.observationHold
+                            ? t('activeRoast.replay.observationHold')
+                            : t('activeRoast.replay.running')
+                    }
                 />
             )}
             {isReplayTpHold(replayChrome) && (

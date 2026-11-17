@@ -1,4 +1,5 @@
 import type { ControlCapability, SidecarStatus } from '@entities/machine';
+import { i18n } from '@shared/i18n';
 import { logger } from '@shared/lib/logger';
 import { sidecar, subscribeSidecarSettings } from '@shared/lib/sidecar';
 import { useToastStore } from '@shared/store/toast';
@@ -71,7 +72,7 @@ export const useMachineControl = (
                     if (origins?.heater === 'replay') return;
                     useToastStore
                         .getState()
-                        .show(err instanceof Error ? err.message : '제어 명령을 보내지 못했습니다.', 'error');
+                        .show(err instanceof Error ? err.message : i18n.t('machines.control.sendFailed'), 'error');
                 },
                 onSendingChange: setSending,
             }),

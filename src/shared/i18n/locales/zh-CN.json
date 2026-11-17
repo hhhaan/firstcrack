@@ -82,7 +82,9 @@
         "save": "保存",
         "add": "添加",
         "edit": "编辑",
-        "delete": "删除"
+        "delete": "删除",
+        "confirm": "确认",
+        "dismiss": "关闭"
     },
     "auth": {
         "oauthCompleting": "正在完成登录…",
@@ -903,10 +905,24 @@
         "startRoasting": "开始烘焙",
         "selectMachine": "请选择设备",
         "limit": {
-            "banner": "Machine limit: {{used}}/{{max}}. Upgrade to Pro+ for unlimited machines.",
-            "title": "Machine limit reached",
-            "description": "Plans below Pro+ can register {{max}} machine. Upgrade to Pro+ to connect more roasters."
-        }
+            "banner": "设备上限 {{used}}/{{max}}。升级到 Pro+ 可无限连接。",
+            "title": "设备注册上限",
+            "description": "Pro 以下套餐最多可注册 {{max}} 台设备。如需连接更多烘焙机，请升级到 Pro+。"
+        },
+        "connectFailedTitle": "连接失败",
+        "connectFailedBody": "无法连接到“{{name}}”。请检查连接信息和网络状态。",
+        "connectErrorTitle": "连接错误",
+        "connectErrorBody": "连接时出现问题。请检查 sidecar 状态和网络。",
+        "pid": {
+            "onFailed": "无法开启 PID。",
+            "offFailed": "无法关闭 PID。",
+            "svFailed": "无法更改目标温度。"
+        },
+        "control": {
+            "sendFailed": "无法发送控制命令。",
+            "deliveryUnconfirmed": "无法确认控制命令已送达。"
+        },
+        "deviceValue": "设备 {{value}}"
     },
     "addMachine": {
         "onboarding": "添加设备",
@@ -1402,6 +1418,22 @@
                 "fallback": "TP 回退 — 不是实测上升",
                 "collapsedWaiting": "Replay 等待实际转折点",
                 "collapsedFallback": "Replay TP 回退 — 不是实测上升"
+            },
+            "observationHold": "等待温度数据确认",
+            "standby": "等待",
+            "running": "Replay 播放中",
+            "deliveryRetry": "重试确认火力命令 {{attempt}}/{{limit}}",
+            "sliderLocked": "滑块已锁定",
+            "lockedHint": "播放期间请勿离开。手动调整请先取消勾选。在设备面板上更改的火力可能被下一条播放命令覆盖。Giesen 需将本机 Auto 设为 Manual。",
+            "machineMismatch": "无法播放在其他设备上记录的曲线 — 请选择在此设备上记录的曲线",
+            "blocked": "当前无法开启 — 请检查是否已排豆以及设备连接和加热控制状态",
+            "stop": {
+                "disconnected": "因连接中断而停止播放",
+                "unwritable": "因无法控制加热而停止播放",
+                "manual": "因手动操作而停止播放",
+                "profileChanged": "因曲线变更而停止播放",
+                "timingGap": "画面卡住期间已停止播放 — 请确认当前火力",
+                "writeFailed": "因火力命令发送或设置确认失败而停止播放 — 请确认当前火力"
             }
         },
         "reference": {
@@ -1417,7 +1449,7 @@
         }
     },
     "schedule": {
-        "title": "Roast Schedule",
+        "title": "烘焙计划",
         "dateFormat": "yyyy年M月d日 (eee)",
         "monthFormat": "yyyy年 M月",
         "weekDateFormat": "M/d",
@@ -1657,25 +1689,25 @@
             "open": "对比 ({{count}})",
             "title": "烘焙记录对比 ({{count}})",
             "close": "关闭",
-            "curveOverlay": "Curve Overlay",
+            "curveOverlay": "曲线叠加",
             "noCurves": "所选记录没有曲线数据",
-            "noCurveData": "No curve data",
-            "events": "Events",
-            "phases": "Phases",
-            "phaseDrying": "Drying",
-            "phaseMaillard": "Maillard",
-            "phaseDevelopment": "Development",
+            "noCurveData": "无曲线数据",
+            "events": "事件",
+            "phases": "阶段",
+            "phaseDrying": "干燥",
+            "phaseMaillard": "美拉德",
+            "phaseDevelopment": "发展",
             "sidebarTitle": "已选 {{count}} 条",
-            "charge": "Charge",
-            "date": "Date",
-            "profile": "Profile",
-            "duration": "Duration",
+            "charge": "投豆",
+            "date": "日期",
+            "profile": "曲线",
+            "duration": "时长",
             "chargeTemp": "投豆温度",
-            "dropTemp": "Drop Temp",
+            "dropTemp": "排豆温度",
             "dtr": "DTR",
-            "dtrRolling": "DTR Rolling",
-            "level": "Level",
-            "weight": "Weight",
+            "dtrRolling": "DTR (Rolling)",
+            "level": "烘焙度",
+            "weight": "重量",
             "workspaceHint": "在同一视图中比较烘焙曲线与各批次结果。",
             "chartHint": "移动光标查看数值 · 滚动缩放 · 悬停批次以突出显示",
             "chartKeyboardHint": "使用左右方向键移动时间。Home移至起点，End移至终点。",
@@ -1692,7 +1724,8 @@
             "sensors": "显示传感器",
             "temperatures": "温度",
             "resetZoom": "重置缩放",
-            "noSelectedSensorData": "当前显示的批次中没有此传感器的记录。"
+            "noSelectedSensorData": "当前显示的批次中没有此传感器的记录。",
+            "tempAndRor": "温度和RoR"
         },
         "table": {
             "date": "日期",
@@ -1943,7 +1976,7 @@
         "ruleHeatRange": "未能添加步骤。BT 条件的火力超出 {{min}}–{{max}}{{unit}}。",
         "ruleHeatStep": "未能添加步骤。BT 条件的火力不是 {{step}}{{unit}} 的间隔。",
         "tooMany": "超过 60 步就不能作为重放计划保存。",
-        "chartHeat": "Heat set",
+        "chartHeat": "火力设定",
         "chartBt": "BT",
         "ruleWhen": "回温点后，当 BT 达到",
         "ruleThen": "将火力设为",
@@ -2209,7 +2242,7 @@
         "fieldDefault": "项目 {{n}}",
         "fieldType": "类型",
         "fieldTypeSlider": "分数",
-        "fieldTypePassFail": "Pass / Fail",
+        "fieldTypePassFail": "通过 / 未通过",
         "fieldTypeSelect": "选项",
         "fieldScale": "刻度",
         "scaleSca": "0–10 · 0.25",
@@ -2217,7 +2250,7 @@
         "scaleStars": "1–5 · 1",
         "scaleCustom": "自定义",
         "fieldOptions": "选项",
-        "fieldOptionsPlaceholder": "Pass, Fail",
+        "fieldOptionsPlaceholder": "通过, 未通过",
         "fieldNonScoreHint": "Pass/Fail 和选项只记录。总分只加分数项。",
         "formsBack": "场次列表",
         "newForm": "新建表单",
@@ -2526,7 +2559,8 @@
             "history": "历史",
             "order_fulfillment": "订单履约",
             "order_cancel": "订单取消"
-        }
+        },
+        "blendDeduction": "{{name}} 配方扣减"
     },
     "inventoryAsset": {
         "totalLabel": "生豆库存资产合计",
@@ -2569,5 +2603,9 @@
         "darkDesc": "对眼睛更友好",
         "system": "跟随系统",
         "systemDesc": "跟随操作系统设置"
+    },
+    "app": {
+        "unknownError": "发生未知错误。",
+        "retry": "重试"
     }
 }

@@ -82,7 +82,9 @@
         "save": "保存",
         "add": "追加",
         "edit": "編集",
-        "delete": "削除"
+        "delete": "削除",
+        "confirm": "確認",
+        "dismiss": "閉じる"
     },
     "auth": {
         "oauthCompleting": "サインインを完了しています…",
@@ -903,10 +905,24 @@
         "startRoasting": "ローストを開始",
         "selectMachine": "マシンを選択してください",
         "limit": {
-            "banner": "Machine limit: {{used}}/{{max}}. Upgrade to Pro+ for unlimited machines.",
-            "title": "Machine limit reached",
-            "description": "Plans below Pro+ can register {{max}} machine. Upgrade to Pro+ to connect more roasters."
-        }
+            "banner": "マシン上限 {{used}}/{{max}}。Pro+で無制限に接続できます。",
+            "title": "マシン登録上限",
+            "description": "Pro未満のプランでは{{max}}台までマシンを登録できます。さらに接続するにはPro+にアップグレードしてください。"
+        },
+        "connectFailedTitle": "接続失敗",
+        "connectFailedBody": "「{{name}}」に接続できません。接続情報とネットワークを確認してください。",
+        "connectErrorTitle": "接続エラー",
+        "connectErrorBody": "接続中に問題が発生しました。サイドカーの状態とネットワークを確認してください。",
+        "pid": {
+            "onFailed": "PIDをオンにできませんでした。",
+            "offFailed": "PIDをオフにできませんでした。",
+            "svFailed": "目標温度を変更できませんでした。"
+        },
+        "control": {
+            "sendFailed": "制御コマンドを送信できませんでした。",
+            "deliveryUnconfirmed": "制御コマンドの配信を確認できませんでした。"
+        },
+        "deviceValue": "機器 {{value}}"
     },
     "addMachine": {
         "onboarding": "マシン追加",
@@ -1402,6 +1418,22 @@
                 "fallback": "TP フォールバック — 実測の上昇ではない",
                 "collapsedWaiting": "Replay 実測 TP 待ち",
                 "collapsedFallback": "Replay TP フォールバック — 実測の上昇ではない"
+            },
+            "observationHold": "温度データの確認待ち",
+            "standby": "待機",
+            "running": "Replay再生中",
+            "deliveryRetry": "火力コマンド確認を再試行 {{attempt}}/{{limit}}",
+            "sliderLocked": "スライダーロック中",
+            "lockedHint": "再生中は席を離れないでください。手動調整はチェックを外してから行ってください。機器の操作パネルで変えた火力は次の再生コマンドで上書きされることがあります。Giesenは本体のAutoをManualにしてください。",
+            "machineMismatch": "別の機器で記録されたプロファイルは再生できません — この機器で記録したプロファイルを選択してください",
+            "blocked": "今はオンにできません — 排出状況、機器接続、ヒーター制御の状態を確認してください",
+            "stop": {
+                "disconnected": "接続が切れたため再生を停止",
+                "unwritable": "ヒーター制御不可のため再生を停止",
+                "manual": "手動操作のため再生を停止",
+                "profileChanged": "プロファイル変更のため再生を停止",
+                "timingGap": "画面が停止していたため再生を停止 — 現在の火力を確認してください",
+                "writeFailed": "火力コマンドの送信・設定確認に失敗したため再生を停止 — 現在の火力を確認してください"
             }
         },
         "reference": {
@@ -1417,7 +1449,7 @@
         }
     },
     "schedule": {
-        "title": "Roast Schedule",
+        "title": "ロースト予定",
         "dateFormat": "yyyy年M月d日 (eee)",
         "monthFormat": "yyyy年 M月",
         "weekDateFormat": "M/d",
@@ -1657,25 +1689,25 @@
             "open": "比較する ({{count}})",
             "title": "セッション比較 ({{count}})",
             "close": "閉じる",
-            "curveOverlay": "Curve Overlay",
+            "curveOverlay": "カーブ重ね表示",
             "noCurves": "選択したセッションにカーブデータがありません",
-            "noCurveData": "No curve data",
-            "events": "Events",
-            "phases": "Phases",
-            "phaseDrying": "Drying",
-            "phaseMaillard": "Maillard",
-            "phaseDevelopment": "Development",
+            "noCurveData": "カーブデータなし",
+            "events": "イベント",
+            "phases": "フェーズ",
+            "phaseDrying": "乾燥",
+            "phaseMaillard": "メイラード",
+            "phaseDevelopment": "デベロップメント",
             "sidebarTitle": "{{count}}件選択",
-            "charge": "Charge",
-            "date": "Date",
-            "profile": "Profile",
-            "duration": "Duration",
+            "charge": "投入",
+            "date": "日付",
+            "profile": "プロファイル",
+            "duration": "時間",
             "chargeTemp": "チャージ温度",
-            "dropTemp": "Drop Temp",
+            "dropTemp": "排出温度",
             "dtr": "DTR",
-            "dtrRolling": "DTR Rolling",
-            "level": "Level",
-            "weight": "Weight",
+            "dtrRolling": "DTR (Rolling)",
+            "level": "ロースト度",
+            "weight": "重量",
             "workspaceHint": "焙煎曲線とバッチごとの結果をまとめて比較できます。",
             "chartHint": "カーソルで値を確認 · スクロールで拡大 · バッチにホバーで強調",
             "chartKeyboardHint": "左右の矢印キーで時点を移動します。Homeは先頭、Endは最後に移動します。",
@@ -1692,7 +1724,8 @@
             "sensors": "表示するセンサー",
             "temperatures": "温度",
             "resetZoom": "全体を表示",
-            "noSelectedSensorData": "表示中のバッチにはこのセンサーの記録がありません。"
+            "noSelectedSensorData": "表示中のバッチにはこのセンサーの記録がありません。",
+            "tempAndRor": "温度とRoR"
         },
         "table": {
             "date": "日付",
@@ -1931,7 +1964,7 @@
         "ruleHeatRange": "ステップを追加できません。BT条件の火力が{{min}}–{{max}}{{unit}}の外です。",
         "ruleHeatStep": "ステップを追加できません。BT条件の火力が{{step}}{{unit}}間隔ではありません。",
         "tooMany": "60ステップを超えると再生計画として保存されません。",
-        "chartHeat": "Heat set",
+        "chartHeat": "火力設定",
         "chartBt": "BT",
         "ruleWhen": "TP後にBTが達したら",
         "ruleThen": "火力を",
@@ -2209,7 +2242,7 @@
         "fieldDefault": "項目 {{n}}",
         "fieldType": "種類",
         "fieldTypeSlider": "スコア",
-        "fieldTypePassFail": "Pass / Fail",
+        "fieldTypePassFail": "合格 / 不合格",
         "fieldTypeSelect": "選択",
         "fieldScale": "スケール",
         "scaleSca": "0–10 · 0.25",
@@ -2217,7 +2250,7 @@
         "scaleStars": "1–5 · 1",
         "scaleCustom": "カスタム",
         "fieldOptions": "選択肢",
-        "fieldOptionsPlaceholder": "Pass, Fail",
+        "fieldOptionsPlaceholder": "合格, 不合格",
         "fieldNonScoreHint": "Pass/Failと選択は記録のみ。合計はスコア項目だけです。",
         "formsBack": "セッション一覧",
         "newForm": "新しいフォーム",
@@ -2526,7 +2559,8 @@
             "history": "履歴",
             "order_fulfillment": "注文履行",
             "order_cancel": "注文キャンセル"
-        }
+        },
+        "blendDeduction": "{{name}} ブレンド消費"
     },
     "inventoryAsset": {
         "totalLabel": "生豆在庫資産合計",
@@ -2569,5 +2603,9 @@
         "darkDesc": "目に優しい画面",
         "system": "システム",
         "systemDesc": "OS設定に合わせる"
+    },
+    "app": {
+        "unknownError": "不明なエラーが発生しました。",
+        "retry": "再試行"
     }
 }

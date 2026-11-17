@@ -444,7 +444,10 @@ it('shows sidecar validation text in OS notification when permitted', async () =
         await act(async () => {
             await api.current?.handleConnect(machine);
         });
-        expect(osNotification.send).toHaveBeenCalledWith('연결 오류', '「Virtual」 Serial port required');
+        expect(osNotification.send).toHaveBeenCalledWith(
+            'machines.connectErrorTitle',
+            '「Virtual」 Serial port required',
+        );
     } finally {
         act(() => root.unmount());
     }
