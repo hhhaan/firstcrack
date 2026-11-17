@@ -455,8 +455,12 @@ export const ActiveRoast = ({
         applyDrop();
     }, [applyDrop]);
 
+    const workspaceOwnerRef = useRef(workspaceOwnerId);
+    useEffect(() => {
+        workspaceOwnerRef.current = workspaceOwnerId;
+    }, [workspaceOwnerId]);
     const prepareFillCharge = useCallback(
-        () => prepareDoorCharge(chargeAdmission.ready, rawBT, triggerCharge),
+        () => prepareDoorCharge(chargeAdmission.ready, rawBT, triggerCharge, () => workspaceOwnerRef.current),
         [chargeAdmission.ready, rawBT, triggerCharge],
     );
 
