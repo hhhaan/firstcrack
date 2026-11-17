@@ -58,11 +58,14 @@ export const DoorCommandProbe = ({
     disabled,
     hopperOpenAllowed = false,
     hidden = false,
+    prepareFillCharge,
 }: {
     roaster: string | null;
     disabled: boolean;
     hopperOpenAllowed?: boolean;
     hidden?: boolean;
+    /** Called right before fill_open. Returns the Charge to run on delivery, or null to not send. */
+    prepareFillCharge?: () => (() => void) | null;
 }) => {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
@@ -73,10 +76,17 @@ export const DoorCommandProbe = ({
 
     const send = async (id: Device['id'], action: Command, label: string) => {
         if (disabled || hidden || inFlight.current || (action === 'fill_open' && !hopperOpenAllowed)) return;
+        const charge = action === 'fill_open' ? prepareFillCharge?.() : undefined;
+        if (charge === null) {
+            const error = t('machines.doorProbe.hopperOpenUnavailable');
+            setReceipts((current) => ({ ...current, [id]: { label, error, sent: current[id]?.sent } }));
+            return;
+        }
         inFlight.current = true;
         setPending(action);
         try {
             await sidecar.doorProbe(action);
+            charge?.();
             setReceipts((current) => ({ ...current, [id]: { label, error: null, sent: action } }));
         } catch (caught) {
             const error = isSidecarHttpError(caught) ? caught.message : t('machines.doorProbe.failed');
