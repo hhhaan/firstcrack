@@ -9,8 +9,9 @@ export const replayPoints: ReplayPoint[] = [
     { t: 120, bt: 110, heaterSet: 40 },
 ];
 
-export const pidRuntime = (state: PidRuntime['state']): PidRuntime => ({
+export const pidRuntime = (state: PidRuntime['state'], until: PidRuntime['until'] = 'drop'): PidRuntime => ({
     state,
+    until,
     sv: 200,
     duty: 40,
     pv: 180,
@@ -47,6 +48,7 @@ export const baseMachineControlInput = (): MachineControlCompositionInput => ({
     pidRuntime: null,
     roastFinished: false,
     pidDropBehavior: 'hold',
+    chargeOriginMs: null,
     replayPoints,
     replayMachineMismatch: false,
     replayDropTime: null,

@@ -147,6 +147,7 @@ export const ActiveRoast = ({
     const {
         phase,
         elapsed,
+        roastStartMs,
         liveData,
         pid: pidRuntime,
         sessionId,
@@ -162,6 +163,7 @@ export const ActiveRoast = ({
         useShallow((s) => ({
             phase: s.phase,
             elapsed: s.elapsed,
+            roastStartMs: s.roastStartMs,
             liveData: s.liveData,
             pid: s.pid,
             sessionId: s.sessionId,
@@ -820,6 +822,9 @@ export const ActiveRoast = ({
     const handleHeaterCommitted = useCallback(
         (value: number, heaterUnit: string) => {
             if (!Number.isFinite(value) || roastEnded) return;
+            // PID가 화력을 잡는 동안은 Heater 라벨을 남기지 않는다. FAULT는 사람이 다시 잡으므로 남긴다.
+            const pidState = useRoastingStore.getState().pid?.state;
+            if (pidState === 'running' || pidState === 'holding') return;
             if (bbpActive) {
                 const events = useBbpStore.getState().events;
                 if (isRepeatHeaterCommit(events, value)) return;
@@ -920,6 +925,7 @@ export const ActiveRoast = ({
             logEntries.some((e) => e.event === 'Drop'),
         ),
         pidDropBehavior: roastSettings.pidDropBehavior,
+        chargeOriginMs: roastStartMs > 0 ? roastStartMs : null,
         replayPoints,
         replayMachineMismatch,
         replayDropTime,
@@ -1229,7 +1235,6 @@ export const ActiveRoast = ({
                     <MachineControlPanel
                         model={machineControl}
                         liveData={liveData}
-                        pidDropBehavior={roastSettings.pidDropBehavior}
                         replayPoints={replayPoints}
                         temperatureUnit={unit}
                         commandsLocked={reviewing}

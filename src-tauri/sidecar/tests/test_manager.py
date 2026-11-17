@@ -195,6 +195,67 @@ class TestStatus:
         assert s["error"] is not None
 
 
+class TestResetWithPid:
+    """/reset은 로스트 PID를 끄지만, Charge까지 도는 대기 PID는 건드리지 않는다."""
+
+    async def _connect(self, manager, monkeypatch) -> FakeAdapter:
+        monkeypatch.setattr(config, "PID_TICK_S", 0.01)
+        fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(50)])
+        with patch("manager.make_adapter", return_value=fake):
+            await manager.connect("virtual", {})
+        await manager.read_temperatures()
+        return fake
+
+    @staticmethod
+    def _heater_writes(fake: FakeAdapter) -> list[float]:
+        return [c["heater"] for c in fake.control_calls if c["heater"] is not None]
+
+    async def test_running_wait_pid_survives_reset(self, manager, monkeypatch):
+        fake = await self._connect(manager, monkeypatch)
+        await manager.pid_start(200.0, until="charge")
+        await asyncio.sleep(0.03)
+        writes_before = len(self._heater_writes(fake))
+        epoch_before = manager.status()["connection_epoch"]
+
+        await manager.reset_roast()
+        await asyncio.sleep(0.05)
+
+        assert 0.0 not in self._heater_writes(fake)[writes_before:]
+        state = manager.pid_state()
+        assert state is not None
+        assert state["state"] == "running"
+        assert state["until"] == "charge"
+        assert state["sv"] == 200.0
+        assert manager.status()["connection_epoch"] == epoch_before
+        await manager.disconnect()
+
+    async def test_running_drop_pid_is_zeroed_and_dropped(self, manager, monkeypatch):
+        fake = await self._connect(manager, monkeypatch)
+        await manager.pid_start(200.0)
+        await asyncio.sleep(0.03)
+        fake.control_calls.clear()
+
+        await manager.reset_roast()
+
+        assert 0.0 in self._heater_writes(fake)
+        assert manager.pid_state() is None
+        await manager.disconnect()
+
+    async def test_faulted_wait_pid_takes_the_drop_path(self, manager, monkeypatch):
+        fake = await self._connect(manager, monkeypatch)
+        await manager.pid_start(200.0, until="charge")
+        monkeypatch.setattr(config, "SAFETY_MAX_BT_C", 100.0)
+        await asyncio.sleep(0.05)
+        assert manager.pid_state()["state"] == "fault"
+        fake.control_calls.clear()
+
+        await manager.reset_roast()
+
+        assert 0.0 in self._heater_writes(fake)
+        assert manager.pid_state() is None
+        await manager.disconnect()
+
+
 # ---------------------------------------------------------------------------
 # connect()
 # ---------------------------------------------------------------------------
@@ -1288,7 +1349,7 @@ class TestHardwareAlertDedupe:
 
     async def test_pid_stop_success_allows_next_incident(self, manager):
         class _Pid:
-            async def stop(self, reason: str = "user", *, mode: str = "hold") -> None:
+            async def stop(self, reason: str = "user", *, mode: str = "hold", charge_age_s: float = 0.0) -> None:
                 return None
 
             def state(self):

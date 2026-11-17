@@ -20,6 +20,7 @@ FAULT 진입 시 연결이 살아 있으면 heater 0을 시도한다. 해제는 
 
 import logging
 import time
+from collections import deque
 from dataclasses import dataclass
 from typing import Any, Awaitable, Callable
 
@@ -39,6 +40,12 @@ FAULT = "fault"
 # stop() 모드 — DROP 시 화력을 어떻게 둘지
 STOP_HOLD = "hold"   # 현재 피드백 duty를 세트포인트에 써서 유지 (연속 배치용)
 STOP_ZERO = "zero"   # heater 0
+STOP_CHARGE = "charge"  # 콩이 들어간 순간의 duty를 남긴다 (대기 PID 전용)
+
+UNTIL_DROP = "drop"
+UNTIL_CHARGE = "charge"
+
+_DUTY_HISTORY_S = 3600
 
 
 @dataclass
@@ -78,6 +85,12 @@ class PidRunner:
         self._hold_since: float | None = None
         self._last_duty: float | None = None
         self._last_pv: float | None = None
+        self._until = UNTIL_DROP
+        self._seed: float | None = None
+        self._safety_faulted = False
+        self._duty_history: deque[tuple[float, float]] = deque(
+            maxlen=round(_DUTY_HISTORY_S / config.PID_TICK_S)
+        )
 
     # ── 조회 ───────────────────────────────────────────────────────────────
 
@@ -85,10 +98,15 @@ class PidRunner:
     def state_name(self) -> str:
         return self._state
 
+    @property
+    def runs_until_charge(self) -> bool:
+        return self._until == UNTIL_CHARGE and self._state in (RUNNING, HOLDING)
+
     def state(self) -> dict[str, Any]:
         snap = self._pid.snapshot()
         return {
             "state": self._state,
+            "until": self._until,
             "sv": snap["sv"] if self._state != OFF else None,
             "duty": round(self._last_duty, 1) if self._last_duty is not None else None,
             "pv": round(self._last_pv, 1) if self._last_pv is not None else None,
@@ -100,7 +118,7 @@ class PidRunner:
 
     # ── 수명 주기 ──────────────────────────────────────────────────────────
 
-    async def start(self, sv: float) -> None:
+    async def start(self, sv: float, *, until: str = UNTIL_DROP) -> None:
         """제어 시작. 현재 머신 duty를 읽어 그 값에서 이어받는다(bumpless).
 
         FAULT였더라도 사용자가 명시적으로 다시 켜는 것이므로 상태를 초기화한다.
@@ -122,14 +140,22 @@ class PidRunner:
         self._ticks_since_send = 0
         self._write_failures = 0
         self._hold_since = None
-        _log.info("PID 시작: SV=%.1f°C seed=%s", sv, seed)
+        self._until = until
+        self._seed = seed
+        self._safety_faulted = False
+        self._duty_history.clear()
+        _log.info("PID 시작: SV=%.1f°C seed=%s until=%s", sv, seed, until)
 
-    async def stop(self, reason: str = "user", *, mode: str = STOP_HOLD) -> None:
+    async def stop(
+        self, reason: str = "user", *, mode: str = STOP_HOLD, charge_age_s: float = 0.0
+    ) -> None:
         """제어 중단.
 
         mode=hold: 머신이 보고하는 현재 duty를 세트포인트에 되써서 화력을 유지한다.
           Artisan이 PID를 끌 때 하는 동작과 같다. 연속 배치에서 재승온 시간을 아낀다.
         mode=zero: heater 0.
+        mode=charge: charge_age_s초 전(콩 투입) 시점의 duty. 그 뒤 duty는 투입 낙차에
+          대한 반응이라 Charge 화력이 아니다. 해당 tick이 없으면 시드, 시드도 없으면 hold.
         """
         if self._state == OFF:
             return
@@ -139,9 +165,13 @@ class PidRunner:
         self._error = None
         self._hold_since = None
         try:
+            charge_duty = self._charge_duty(charge_age_s) if mode == STOP_CHARGE else None
             if mode == STOP_ZERO:
                 await self._write_duty(0.0)
                 self._last_duty = 0.0
+            elif charge_duty is not None:
+                await self._write_duty(charge_duty)
+                self._last_duty = charge_duty
             elif self._read_feedback is not None:
                 feedback = await self._read_feedback()
                 if feedback is not None:
@@ -202,10 +232,20 @@ class PidRunner:
         duty = self._pid.update(pv.bt, now)
         if duty is None:
             return
+        self._duty_history.append((now, duty))
         self._last_duty = duty
         await self._emit(duty)
 
     # ── 내부 ───────────────────────────────────────────────────────────────
+
+    def _charge_duty(self, charge_age_s: float) -> float | None:
+        if self._safety_faulted:
+            return 0.0
+        beans_at = self._clock() - charge_age_s
+        for ts, duty in reversed(self._duty_history):
+            if ts <= beans_at:
+                return duty
+        return self._seed
 
     async def _enter_or_continue_hold(self, now: float) -> None:
         """PV를 믿을 수 없는 구간 — 쓰기를 멈추고 머신이 마지막 duty를 유지하게 둔다."""
@@ -245,6 +285,7 @@ class PidRunner:
     async def _fault(self, message: str, *, attempt_safe_off: bool) -> None:
         self._pid.release()
         self._state = FAULT
+        self._safety_faulted = True
         self._error = message
         self._hold_since = None
         _log.error("PID FAULT: %s", message)
