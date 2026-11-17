@@ -2,9 +2,7 @@ import {
     AUTO_DROP_START_MIN_MAX,
     DISCHARGE_ASSIST_LEAD_C_MAX,
     DISCHARGE_ASSIST_SEC_MAX,
-    fromDisplayTemp,
     fromDisplayTempDelta,
-    toDisplayTemp,
     toDisplayTempDelta,
     updateRoastSettings,
     useBbpStore,
@@ -18,7 +16,6 @@ import {
     SettingsOptionRow,
     settingsOptionDescCls,
     settingsOptionLabelCls,
-    settingsOptionSwitchCls,
 } from '../SettingsOptionRow';
 import { SettingsSection } from '../SettingsSection';
 import { NumberInput } from './RoastSettingsFields';
@@ -43,8 +40,6 @@ export const AutomationSettingsSections = () => {
     const tk = (key: string) => t(`settings.tabs.roast.${key}`);
     const unit = roastSettings.temperatureUnit;
     const tempSuffix = `°${unit}`;
-    const dispT = (celsius: number) => Math.round(toDisplayTemp(celsius, unit));
-    const storeT = (display: number) => fromDisplayTemp(display, unit);
     const autoDropDescription = t('settings.tabs.roast.autoDropDescription', {
         minutes: roastSettings.autoDropStartMin,
     });
@@ -243,45 +238,6 @@ export const AutomationSettingsSections = () => {
             onChange={() => updateRoastSettings({ bbpJoinCharge: !roastSettings.bbpJoinCharge })}
         />
         */}
-                </SettingsSection.Body>
-            </SettingsSection>
-
-            <SettingsSection group="automation">
-                <SettingsSection.Header
-                    title={tk('phaseTemperatures')}
-                    description={tk('phaseTemperaturesDescription')}
-                />
-                <SettingsSection.Body className="grid gap-1.5">
-                    <SettingsOptionRow justify="between">
-                        <label htmlFor="roast-auto-yellow" className="min-w-0 flex-1 cursor-pointer">
-                            <div className={settingsOptionLabelCls}>{tk('yellowPoint')}</div>
-                            <div id="roast-auto-yellow-description" className={settingsOptionDescCls}>
-                                {tk('yellowPointDescription')}
-                            </div>
-                        </label>
-                        <div className="flex shrink-0 items-center gap-4">
-                            <NumberInput
-                                value={dispT(roastSettings.yellowTempC)}
-                                onChange={(v) => updateRoastSettings({ yellowTempC: storeT(v) })}
-                                min={dispT(50)}
-                                max={dispT(300)}
-                                suffix={tempSuffix}
-                            />
-                            <input
-                                id="roast-auto-yellow"
-                                type="checkbox"
-                                role="switch"
-                                aria-checked={roastSettings.autoYellowEnabled}
-                                aria-label={tk('yellowPoint')}
-                                aria-describedby="roast-auto-yellow-description"
-                                checked={roastSettings.autoYellowEnabled}
-                                onChange={() =>
-                                    updateRoastSettings({ autoYellowEnabled: !roastSettings.autoYellowEnabled })
-                                }
-                                className={settingsOptionSwitchCls}
-                            />
-                        </div>
-                    </SettingsOptionRow>
                 </SettingsSection.Body>
             </SettingsSection>
 
