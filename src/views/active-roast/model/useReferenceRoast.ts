@@ -88,6 +88,11 @@ export const useReferenceRoast = ({
     const referenceTpTime = sourceEvents.find((event) => event.type === 'TP')?.time_sec ?? null;
     const referenceFcStartSec = sourceEvents.find((event) => event.type === 'FC Start')?.time_sec ?? null;
     const heatEvents = selected.storedHeat ?? undefined;
+    // Recorded Charge temperature first (what History shows); else the first curve sample at t>=0.
+    const chargeEventTemp = sourceEvents.find((event) => event.type === 'Charge')?.temp_c;
+    const chargeCurveBt = selected.points.find((point) => point.t >= 0)?.bt;
+    const chargeBt = chargeEventTemp ?? chargeCurveBt;
+    const referenceChargeBtC = chargeBt != null && Number.isFinite(chargeBt) ? chargeBt : null;
     const referenceLog = useMemo(
         () =>
             selected.name
@@ -127,6 +132,7 @@ export const useReferenceRoast = ({
         replayDropTime,
         referenceTpTime,
         referenceFcStartSec,
+        referenceChargeBtC,
         replayMachineMismatch: isReplayMachineMismatch(
             selected.machineKey ?? null,
             machineSnapshot?.machine_roaster_key ?? null,

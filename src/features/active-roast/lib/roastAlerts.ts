@@ -1,6 +1,13 @@
-export type RoastAlertKind = 'ror-crash' | 'bt-over' | 'after-charge' | 'before-fc' | 'before-drop' | 'after-drop';
+export type RoastAlertKind =
+    | 'ror-crash'
+    | 'bt-over'
+    | 'charge-temp'
+    | 'after-charge'
+    | 'before-fc'
+    | 'before-drop'
+    | 'after-drop';
 
-export type TimeAlertKind = Exclude<RoastAlertKind, 'ror-crash' | 'bt-over'>;
+export type TimeAlertKind = Exclude<RoastAlertKind, 'ror-crash' | 'bt-over' | 'charge-temp'>;
 
 export type RoastAlertThresholds = {
     /** Fire when BT RoR falls to or below this (°C/min). */
@@ -63,6 +70,45 @@ export const evaluateRoastAlerts = (
     thresholds: RoastAlertThresholds,
     active: readonly RoastAlertKind[] = [],
 ): RoastAlertKind[] => ALL_KINDS.filter((kind) => holds(kind, input, thresholds, active.includes(kind)));
+
+/** In band = within this distance of the target, from either side (preheat rises, a hot drum cools down). */
+const CHARGE_TEMP_BAND_C = 2;
+/** Once active, stay active until BT leaves by this much, so hovering on the edge does not flicker. */
+const CHARGE_TEMP_REARM_C = 5;
+/**
+ * BT must stay in band this long. Right after Drop the empty drum falls through the Charge temperature
+ * in a second or two (measured 201→146→197); that pass must not ring. A 30 °C/min preheat still spends ~8 s in band.
+ */
+export const CHARGE_TEMP_DWELL_MS = 5000;
+
+export type ChargeTempState = {
+    /** When BT entered the band; null when outside or unknown. */
+    enteredAtMs: number | null;
+    /** Banner condition. */
+    active: boolean;
+    /** Already rang in this wait. One sound per wait for Charge, however often BT re-enters. */
+    rung: boolean;
+};
+
+export const CHARGE_TEMP_IDLE: ChargeTempState = { enteredAtMs: null, active: false, rung: false };
+
+/**
+ * One reading of the charge-temperature alarm. Reset to CHARGE_TEMP_IDLE when a new wait starts
+ * or the target changes. A missing reading (disconnect, stale) keeps the alarm as it was but restarts the dwell.
+ */
+export const stepChargeTemp = (
+    prev: ChargeTempState,
+    bt: number | null,
+    targetC: number,
+    nowMs: number,
+): ChargeTempState => {
+    if (bt == null || !Number.isFinite(bt)) return { ...prev, enteredAtMs: null };
+    const inBand = Math.abs(bt - targetC) <= (prev.active ? CHARGE_TEMP_REARM_C : CHARGE_TEMP_BAND_C);
+    if (!inBand) return { ...prev, enteredAtMs: null, active: false };
+    const enteredAtMs = prev.enteredAtMs ?? nowMs;
+    const active = prev.active || nowMs - enteredAtMs >= CHARGE_TEMP_DWELL_MS;
+    return { enteredAtMs, active, rung: prev.rung || active };
+};
 
 const dueAfter = (elapsedSec: number, originSec: number, offsetMin: number): boolean =>
     elapsedSec >= originSec + offsetMin * 60;

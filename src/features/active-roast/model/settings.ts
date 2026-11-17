@@ -176,6 +176,7 @@ const DEFAULT_SETTINGS: RoastSettings = {
     alertsEnabled: true,
     alertSoundEnabled: true,
     alertTpEnabled: true,
+    alertChargeTempEnabled: true,
     alertSoundKind: 'pulse',
     alertRorCrashCPerMin: 0,
     alertBtMaxC: 250,
@@ -487,6 +488,7 @@ export const normalizeRoastSettings = (
         alertsEnabled: asBool(merged.alertsEnabled, DEFAULT_SETTINGS.alertsEnabled),
         alertSoundEnabled: asBool(merged.alertSoundEnabled, DEFAULT_SETTINGS.alertSoundEnabled),
         alertTpEnabled: asBool(merged.alertTpEnabled, DEFAULT_SETTINGS.alertTpEnabled),
+        alertChargeTempEnabled: asBool(merged.alertChargeTempEnabled, DEFAULT_SETTINGS.alertChargeTempEnabled),
         alertSoundKind: isAlertSoundKind(merged.alertSoundKind)
             ? merged.alertSoundKind
             : DEFAULT_SETTINGS.alertSoundKind,

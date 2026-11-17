@@ -26,6 +26,8 @@ const defaults: Props = {
     timeAlerts: off,
     referenceFcStartSec: 480,
     referenceDropSec: 600,
+    chargeTempEnabled: true,
+    referenceChargeBtC: null,
 };
 
 describe('roast alert lifecycle', () => {
@@ -50,6 +52,87 @@ describe('roast alert lifecycle', () => {
         root = createRoot(document.createElement('div'));
     });
     afterEach(() => act(() => root.unmount()));
+
+    describe('charge temperature', () => {
+        let now = 0;
+        beforeEach(() => {
+            now = 0;
+            vi.spyOn(Date, 'now').mockImplementation(() => now);
+        });
+        afterEach(() => vi.restoreAllMocks());
+        const at = (bt: number | null, sec: number, phase: 'preheating' | 'standby' | 'roasting' = 'preheating') => {
+            now = sec * 1000;
+            useRoastingStore.setState({ phase, liveData: bt == null ? null : ({ bt } as never) });
+            render({ referenceChargeBtC: 200 });
+        };
+
+        it('rings after BT holds the target, once per wait, and clears on Charge', () => {
+            at(150, 0);
+            at(199, 10);
+            expect(alerts).toEqual([]);
+            at(200, 15);
+            expect(alerts).toEqual(['charge-temp']);
+            expect(playAlertSound).toHaveBeenCalledTimes(1);
+            at(210, 20);
+            expect(alerts).toEqual([]);
+            at(200, 30);
+            at(200, 36);
+            expect(alerts).toEqual(['charge-temp']);
+            expect(playAlertSound).toHaveBeenCalledTimes(1);
+            at(200, 40, 'roasting');
+            expect(alerts).toEqual([]);
+        });
+
+        it('stays fully off while sound is muted (global mute rule)', () => {
+            const muted = (bt: number, sec: number) => {
+                now = sec * 1000;
+                useRoastingStore.setState({ phase: 'preheating', liveData: { bt } as never });
+                render({ referenceChargeBtC: 200, soundEnabled: false });
+            };
+            muted(150, 0);
+            muted(200, 15);
+            muted(200, 30);
+            expect(alerts).toEqual([]);
+            expect(playAlertSound).not.toHaveBeenCalled();
+        });
+
+        it('ignores the fast fall through the target right after Drop, then rings on recovery', () => {
+            at(210, 0, 'standby');
+            at(200, 1, 'standby');
+            at(150, 3, 'standby');
+            expect(alerts).toEqual([]);
+            at(199, 100, 'standby');
+            at(200, 106, 'standby');
+            expect(alerts).toEqual(['charge-temp']);
+            expect(playAlertSound).toHaveBeenCalledTimes(1);
+        });
+
+        it('keeps the alarm through a dropped reading instead of ringing again', () => {
+            at(200, 0);
+            at(200, 5);
+            at(null, 6);
+            expect(alerts).toEqual(['charge-temp']);
+            at(200, 7);
+            at(200, 20);
+            expect(playAlertSound).toHaveBeenCalledTimes(1);
+        });
+
+        it('starts a fresh wait when the reference target changes', () => {
+            at(200, 0);
+            at(200, 5);
+            now = 6000;
+            render({ referenceChargeBtC: 210 });
+            expect(alerts).toEqual([]);
+            useRoastingStore.setState({ liveData: { bt: 210 } as never });
+            now = 7000;
+            render({ referenceChargeBtC: 210 });
+            now = 12000;
+            useRoastingStore.setState({ liveData: { bt: 209 } as never });
+            render({ referenceChargeBtC: 210 });
+            expect(alerts).toEqual(['charge-temp']);
+            expect(playAlertSound).toHaveBeenCalledTimes(2);
+        });
+    });
 
     it.each(['automatic', 'manual'])('notifies once for %s TP and ignores duplicate/moved marks', (kind) => {
         render();
@@ -88,9 +171,23 @@ describe('roast alert lifecycle', () => {
         render();
         const patch = { afterTurningPoint: true, timeAlerts: { ...off, afterChargeMin: 1 } };
         render({ ...patch, soundEnabled: false });
-        expect(alerts).toEqual(['after-charge']);
+        expect(alerts).toEqual([]);
         expect(playAlertSound).not.toHaveBeenCalled();
+        // Unmuting arms the time alarm fresh; TP stays consumed.
         render(patch);
+        expect(playAlertSound).toHaveBeenCalledTimes(1);
+    });
+
+    it('global mute: no alarm kind ever plays a sound', () => {
+        const muted = { soundEnabled: false, timeAlerts: { ...off, afterChargeMin: 1 }, btMaxC: 150 };
+        render(muted);
+        act(() =>
+            useRoastingStore.setState({
+                liveData: { bt: 200, et: 220, ror: 5, ror_et: 1, heater: 70, fan: 40, drum: 50 },
+            }),
+        );
+        render({ ...muted, afterTurningPoint: true });
+        expect(alerts).toEqual(['bt-over']);
         expect(playAlertSound).not.toHaveBeenCalled();
     });
 

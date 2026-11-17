@@ -24,6 +24,7 @@ import { NumberInput } from './RoastSettingsFields';
 
 const TimeAlertRow = ({
     enabled,
+    disabled,
     minutes,
     label,
     description,
@@ -31,6 +32,7 @@ const TimeAlertRow = ({
     onMinutes,
 }: {
     enabled: boolean;
+    disabled: boolean;
     minutes: number;
     label: string;
     description: string;
@@ -52,10 +54,11 @@ const TimeAlertRow = ({
                     id={id}
                     type="checkbox"
                     role="switch"
-                    aria-checked={enabled}
+                    aria-checked={!disabled && enabled}
                     aria-label={label}
                     aria-describedby={`${id}-description`}
-                    checked={enabled}
+                    checked={!disabled && enabled}
+                    disabled={disabled}
                     onChange={onEnabled}
                     className={settingsOptionSwitchCls}
                 />
@@ -127,6 +130,15 @@ export const AlertSettingsSection = () => {
                     description={tk('alertTpDescription')}
                     onChange={() => updateRoastSettings({ alertTpEnabled: !roastSettings.alertTpEnabled })}
                 />
+                <SettingsCheckRow
+                    checked={roastSettings.alertSoundEnabled && roastSettings.alertChargeTempEnabled}
+                    disabled={!roastSettings.alertSoundEnabled}
+                    label={tk('alertChargeTemp')}
+                    description={tk('alertChargeTempDescription')}
+                    onChange={() =>
+                        updateRoastSettings({ alertChargeTempEnabled: !roastSettings.alertChargeTempEnabled })
+                    }
+                />
                 <SettingsOptionRow justify="between">
                     <div>
                         <div className={settingsOptionLabelCls}>{tk('alertRorCrash')}</div>
@@ -154,6 +166,7 @@ export const AlertSettingsSection = () => {
                     />
                 </SettingsOptionRow>
                 <TimeAlertRow
+                    disabled={!roastSettings.alertSoundEnabled}
                     enabled={roastSettings.alertAfterChargeEnabled}
                     minutes={roastSettings.alertAfterChargeMin}
                     label={tk('alertAfterCharge')}
@@ -166,6 +179,7 @@ export const AlertSettingsSection = () => {
                     onMinutes={(v) => updateRoastSettings({ alertAfterChargeMin: v })}
                 />
                 <TimeAlertRow
+                    disabled={!roastSettings.alertSoundEnabled}
                     enabled={roastSettings.alertBeforeFcEnabled}
                     minutes={roastSettings.alertBeforeFcMin}
                     label={tk('alertBeforeFc')}
@@ -174,6 +188,7 @@ export const AlertSettingsSection = () => {
                     onMinutes={(v) => updateRoastSettings({ alertBeforeFcMin: v })}
                 />
                 <TimeAlertRow
+                    disabled={!roastSettings.alertSoundEnabled}
                     enabled={roastSettings.alertBeforeDropEnabled}
                     minutes={roastSettings.alertBeforeDropMin}
                     label={tk('alertBeforeDrop')}
@@ -186,6 +201,7 @@ export const AlertSettingsSection = () => {
                     onMinutes={(v) => updateRoastSettings({ alertBeforeDropMin: v })}
                 />
                 <TimeAlertRow
+                    disabled={!roastSettings.alertSoundEnabled}
                     enabled={roastSettings.alertAfterDropEnabled}
                     minutes={roastSettings.alertAfterDropMin}
                     label={tk('alertAfterDrop')}

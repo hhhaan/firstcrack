@@ -281,6 +281,7 @@ export const ActiveRoast = ({
         referenceLog,
         heatTarget,
         referenceFcStartSec,
+        referenceChargeBtC,
         replayMachineMismatch,
     } = useReferenceRoast({ workspaceOwnerId, targetProfileId, historyReference, unit, bbpEnabled, machineSnapshot });
     // biome-ignore lint/correctness/useExhaustiveDependencies: identity for in-flight Replay profile confirm
@@ -570,6 +571,9 @@ export const ActiveRoast = ({
         timeAlerts,
         referenceFcStartSec,
         referenceDropSec: replayDropTime,
+        chargeTempEnabled: roastSettings.alertChargeTempEnabled,
+        // Another machine's probe reads differently — same rule as Replay.
+        referenceChargeBtC: replayMachineMismatch ? null : referenceChargeBtC,
     });
 
     // ── Effect: 온도 처리 설정을 연결/변경 시 사이드카에 전달 ────

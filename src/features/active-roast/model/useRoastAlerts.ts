@@ -1,12 +1,28 @@
 import type { LogEntry } from '@shared/types/roast';
 import { useEffect, useRef, useState } from 'react';
 import { type AlertSoundKind, playAlertSound, primeAlertAudio } from '../lib/alertSound';
-import { evaluateRoastAlerts, evaluateTimeAlerts, type RoastAlertKind, type TimeAlertConfig } from '../lib/roastAlerts';
+import {
+    CHARGE_TEMP_IDLE,
+    type ChargeTempState,
+    evaluateRoastAlerts,
+    evaluateTimeAlerts,
+    type RoastAlertKind,
+    stepChargeTemp,
+    type TimeAlertConfig,
+} from '../lib/roastAlerts';
 import { logEntryTimeSec } from '../lib/serialize-roast-events';
 import { useRoastingStore } from './status';
 
+const NO_TIME_ALERTS: TimeAlertConfig = {
+    afterChargeMin: null,
+    beforeFcMin: null,
+    beforeDropMin: null,
+    afterDropMin: null,
+};
+
 type UseRoastAlertsParams = {
     enabled: boolean;
+    /** Global mute. Off → no alarm plays a sound, ever; every switchable alarm (TP, charge temperature, time) is fully off. */
     soundEnabled: boolean;
     soundKind: AlertSoundKind;
     tpEnabled: boolean;
@@ -18,6 +34,9 @@ type UseRoastAlertsParams = {
     timeAlerts: TimeAlertConfig;
     referenceFcStartSec: number | null;
     referenceDropSec: number | null;
+    chargeTempEnabled: boolean;
+    /** Reference BT at Charge (°C). Null → the charge-temperature alarm is a no-op. */
+    referenceChargeBtC: number | null;
 };
 
 /**
@@ -38,10 +57,13 @@ export const useRoastAlerts = ({
     btMaxC,
     afterTurningPoint,
     logEntries,
-    timeAlerts,
+    timeAlerts: timeAlertsSetting,
     referenceFcStartSec,
     referenceDropSec,
+    chargeTempEnabled,
+    referenceChargeBtC,
 }: UseRoastAlertsParams): RoastAlertKind[] => {
+    const timeAlerts = soundEnabled ? timeAlertsSetting : NO_TIME_ALERTS;
     const phase = useRoastingStore((s) => s.phase);
     const liveData = useRoastingStore((s) => s.liveData);
     const elapsed = useRoastingStore((s) => s.elapsed);
@@ -64,17 +86,28 @@ export const useRoastAlerts = ({
     const sessionRef = useRef(sessionId);
     const tpSeenRef = useRef(false);
     const rorReadyRef = useRef(false);
+    const chargeTempRef = useRef<{ target: number | null; state: ChargeTempState }>({
+        target: null,
+        state: CHARGE_TEMP_IDLE,
+    });
 
     const dropEntry = logEntries.find((e) => e.event === 'Drop');
     const dropped = dropEntry != null || logEntries.some((e) => e.event === 'End');
     const roasting = enabled && phase === 'roasting';
+    const chargeWaiting =
+        enabled &&
+        soundEnabled &&
+        chargeTempEnabled &&
+        referenceChargeBtC != null &&
+        (phase === 'preheating' || phase === 'standby');
     const afterDropMin = timeAlerts.afterDropMin;
     const afterDropDue = afterDropMin != null && postDropKey != null && afterDropDueKey === postDropKey;
 
     // Charge is a click, so the context is created on a user gesture and is running by the first alarm.
     useEffect(() => {
-        if (soundEnabled && (roasting || (enabled && postDropKey != null && afterDropMin != null))) primeAlertAudio();
-    }, [roasting, soundEnabled, enabled, postDropKey, afterDropMin]);
+        if (soundEnabled && (roasting || chargeWaiting || (enabled && postDropKey != null && afterDropMin != null)))
+            primeAlertAudio();
+    }, [roasting, chargeWaiting, soundEnabled, enabled, postDropKey, afterDropMin]);
 
     useEffect(() => {
         if (!enabled || afterDropMin == null || postDropKey == null) {
@@ -140,6 +173,19 @@ export const useRoastAlerts = ({
               )
             : [];
         const next: RoastAlertKind[] = [...threshold, ...timed];
+        // Charge, Drop (next wait), toggling the alarm off, or a new reference all start a fresh wait.
+        const chargeTemp = chargeTempRef.current;
+        if (!chargeWaiting || chargeTemp.target !== referenceChargeBtC) {
+            chargeTemp.target = chargeWaiting ? referenceChargeBtC : null;
+            chargeTemp.state = CHARGE_TEMP_IDLE;
+        }
+        let chargeTempRings = false;
+        if (chargeWaiting && referenceChargeBtC != null) {
+            const prevState = chargeTemp.state;
+            chargeTemp.state = stepChargeTemp(prevState, liveData?.bt ?? null, referenceChargeBtC, Date.now());
+            chargeTempRings = chargeTemp.state.rung && !prevState.rung;
+            if (chargeTemp.state.active) next.push('charge-temp');
+        }
         if (afterDropDue && !next.includes('after-drop')) next.push('after-drop');
 
         const rising = next.filter((k) => !activeRef.current.includes(k));
@@ -151,10 +197,13 @@ export const useRoastAlerts = ({
             activeRef.current = next;
             setActive(next);
         }
-        if (soundEnabled && (rising.length > 0 || (roasting && tpEnabled && newTp && !dropped)))
-            playAlertSound(soundKind);
+        // charge-temp sounds once per wait (chargeTempRings), not on every re-entry.
+        const risingSound = rising.some((k) => k !== 'charge-temp') || chargeTempRings;
+        if (soundEnabled && (risingSound || (roasting && tpEnabled && newTp && !dropped))) playAlertSound(soundKind);
     }, [
         roasting,
+        chargeWaiting,
+        referenceChargeBtC,
         afterDropDue,
         soundEnabled,
         soundKind,

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 const ALERT_KEYS: Record<RoastAlertKind, string> = {
     'ror-crash': 'activeRoast.alerts.rorCrash',
     'bt-over': 'activeRoast.alerts.btOver',
+    'charge-temp': 'activeRoast.alerts.chargeTemp',
     'after-charge': 'activeRoast.alerts.afterCharge',
     'before-fc': 'activeRoast.alerts.beforeFc',
     'before-drop': 'activeRoast.alerts.beforeDrop',
