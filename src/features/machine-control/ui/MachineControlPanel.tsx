@@ -27,6 +27,7 @@ interface Props {
     /** Saved curve is on screen. Sliders, Replay, and the heat editor stay off. */
     commandsLocked?: boolean;
     hopperOpenAllowed?: boolean;
+    prepareFillCharge?: () => (() => void) | null;
 }
 
 /**
@@ -44,6 +45,7 @@ export const MachineControlPanel = ({
     hotkeysEnabled = false,
     commandsLocked = false,
     hopperOpenAllowed = false,
+    prepareFillCharge,
 }: Props) => {
     const entitled = useFeature(FEATURE.machineControl);
     const replayEntitled = useFeature(FEATURE.machineReplay);
@@ -105,6 +107,7 @@ export const MachineControlPanel = ({
                     roaster={machine.connectionStatus?.roaster ?? null}
                     disabled={commandsLocked || !writable}
                     hopperOpenAllowed={hopperOpenAllowed}
+                    prepareFillCharge={prepareFillCharge}
                 />
                 <MachineControlChannels
                     limits={limits}
