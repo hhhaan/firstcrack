@@ -78,6 +78,7 @@ import {
     calcDevTime,
     calcTargetDelta,
 } from './lib/display-derivatives';
+import { prepareDoorCharge } from './lib/door-charge';
 import { applyExplicitDisconnectReset } from './lib/explicit-disconnect-reset';
 import { useLeadingLock } from './lib/leading-gate';
 import { getRoastPhaseColor, getRoastPhaseName } from './lib/roast-phase';
@@ -455,6 +456,15 @@ export const ActiveRoast = ({
     const markDrop = useCallback(() => {
         applyDrop();
     }, [applyDrop]);
+
+    const workspaceOwnerRef = useRef(workspaceOwnerId);
+    useEffect(() => {
+        workspaceOwnerRef.current = workspaceOwnerId;
+    }, [workspaceOwnerId]);
+    const prepareFillCharge = useCallback(
+        () => prepareDoorCharge(chargeAdmission.ready, rawBT, triggerCharge, () => workspaceOwnerRef.current),
+        [chargeAdmission.ready, rawBT, triggerCharge],
+    );
 
     const chargeLock = useLeadingLock(2000);
     const markCharge = useCallback(() => {
@@ -1238,7 +1248,8 @@ export const ActiveRoast = ({
                         replayPoints={replayPoints}
                         temperatureUnit={unit}
                         commandsLocked={reviewing}
-                        hopperOpenAllowed={hopperOpenAllowed}
+                        hopperOpenAllowed={hopperOpenAllowed && chargeAdmission.ready}
+                        prepareFillCharge={prepareFillCharge}
                         hotkeysEnabled={isRoastShortcutBaseEnabled({
                             isActive,
                             showEndRoastModal: saveFlow.flow.endRoastModal,

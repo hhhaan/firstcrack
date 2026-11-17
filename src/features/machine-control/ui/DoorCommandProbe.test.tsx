@@ -39,8 +39,17 @@ const renderProbe = (roaster: string | null = 'giesen_w45a_w60a') => {
     document.body.append(host);
     const root = createRoot(host);
     roots.push(root);
-    const render = (disabled = false, hidden = false, hopperOpenAllowed = true) =>
-        act(() => root.render(createElement(DoorCommandProbe, { roaster, disabled, hidden, hopperOpenAllowed })));
+    const render = (
+        disabled = false,
+        hidden = false,
+        hopperOpenAllowed = true,
+        prepareFillCharge?: () => (() => void) | null,
+    ) =>
+        act(() =>
+            root.render(
+                createElement(DoorCommandProbe, { roaster, disabled, hidden, hopperOpenAllowed, prepareFillCharge }),
+            ),
+        );
     render();
     const open = async () => {
         await act(async () => buttonNamed('machines.doorProbe.title').click());
@@ -228,5 +237,54 @@ describe('DoorCommandProbe equipment popover', () => {
         render(false, true);
         expect(document.querySelector('[role="dialog"]')).toBeNull();
         expect(doorProbe).not.toHaveBeenCalled();
+    });
+
+    describe('fill open → Charge', () => {
+        const setup = async (prepare: () => (() => void) | null) => {
+            const { open, render } = renderProbe();
+            render(false, false, true, prepare);
+            await open();
+        };
+
+        it('prepares before sending and charges once after delivery', async () => {
+            const charge = vi.fn();
+            const prepare = vi.fn(() => charge);
+            let finish!: (value: DoorProbeResult) => void;
+            doorProbe.mockReturnValueOnce(
+                new Promise<DoorProbeResult>((resolve) => {
+                    finish = resolve;
+                }),
+            );
+            await setup(prepare);
+            act(() => command('fillOpen').click());
+            expect(prepare.mock.invocationCallOrder[0]).toBeLessThan(doorProbe.mock.invocationCallOrder[0]);
+            expect(charge).not.toHaveBeenCalled();
+            await act(async () => finish(report()));
+            expect(charge).toHaveBeenCalledOnce();
+        });
+
+        it('does not charge when delivery fails or times out', async () => {
+            const charge = vi.fn();
+            doorProbe.mockRejectedValueOnce(new Error('timeout'));
+            await setup(() => charge);
+            await act(async () => command('fillOpen').click());
+            expect(doorProbe).toHaveBeenCalledOnce();
+            expect(charge).not.toHaveBeenCalled();
+        });
+
+        it('does not open the hopper when Charge cannot start', async () => {
+            await setup(() => null);
+            await act(async () => command('fillOpen').click());
+            expect(doorProbe).not.toHaveBeenCalled();
+            expect(document.body.textContent).toContain('machines.doorProbe.hopperOpenUnavailable');
+        });
+
+        it('never charges from closing the hopper', async () => {
+            const prepare = vi.fn(() => vi.fn());
+            await setup(prepare);
+            await act(async () => command('fillClose').click());
+            expect(doorProbe).toHaveBeenCalledExactlyOnceWith('fill_close');
+            expect(prepare).not.toHaveBeenCalled();
+        });
     });
 });
