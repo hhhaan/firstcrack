@@ -169,6 +169,8 @@ const DEFAULT_SETTINGS: RoastSettings = {
     dischargeAssistLeadC: 1,
     dischargeCloseEnabled: true,
     dischargeAssistCloseSec: 10,
+    fillCloseEnabled: true,
+    fillCloseSec: 10,
     autoDropStartMin: AUTO_DROP_START_MIN_DEFAULT,
     preChargeDisplaySec: 60,
     alertsEnabled: true,
@@ -474,6 +476,8 @@ export const normalizeRoastSettings = (
             merged.dischargeAssistCloseSec,
             DEFAULT_SETTINGS.dischargeAssistCloseSec,
         ),
+        fillCloseEnabled: asBool(merged.fillCloseEnabled, DEFAULT_SETTINGS.fillCloseEnabled),
+        fillCloseSec: coerceDischargeAssistSec(merged.fillCloseSec, DEFAULT_SETTINGS.fillCloseSec),
         autoDropStartMin: coerceAutoDropStartMin(
             merged.autoDropStartMin,
             previous?.autoDropStartMin ?? AUTO_DROP_START_MIN_DEFAULT,

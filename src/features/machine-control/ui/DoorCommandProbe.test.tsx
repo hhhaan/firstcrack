@@ -44,10 +44,18 @@ const renderProbe = (roaster: string | null = 'giesen_w45a_w60a') => {
         hidden = false,
         hopperOpenAllowed = true,
         prepareFillCharge?: () => (() => void) | null,
+        fillClose?: { enabled: boolean; sec: number },
     ) =>
         act(() =>
             root.render(
-                createElement(DoorCommandProbe, { roaster, disabled, hidden, hopperOpenAllowed, prepareFillCharge }),
+                createElement(DoorCommandProbe, {
+                    roaster,
+                    disabled,
+                    hidden,
+                    hopperOpenAllowed,
+                    prepareFillCharge,
+                    fillClose,
+                }),
             ),
         );
     render();
@@ -285,6 +293,73 @@ describe('DoorCommandProbe equipment popover', () => {
             await act(async () => command('fillClose').click());
             expect(doorProbe).toHaveBeenCalledExactlyOnceWith('fill_close');
             expect(prepare).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('hopper auto close', () => {
+        beforeEach(() => vi.useFakeTimers());
+        afterEach(() => vi.useRealTimers());
+        const setup = async (fillClose: { enabled: boolean; sec: number }) => {
+            const probe = renderProbe();
+            probe.render(false, false, true, undefined, fillClose);
+            await probe.open();
+            return probe;
+        };
+
+        it('closes the hopper the set seconds after an acknowledged open', async () => {
+            await setup({ enabled: true, sec: 5 });
+            await act(async () => command('fillOpen').click());
+            await act(async () => vi.advanceTimersByTime(4999));
+            expect(doorProbe).toHaveBeenCalledExactlyOnceWith('fill_open');
+            await act(async () => vi.advanceTimersByTime(1));
+            expect(doorProbe).toHaveBeenLastCalledWith('fill_close');
+            expect(doorProbe).toHaveBeenCalledTimes(2);
+        });
+
+        it('does not close when off, when the open failed, or after a manual hopper command', async () => {
+            const probe = await setup({ enabled: false, sec: 5 });
+            await act(async () => command('fillOpen').click());
+            await act(async () => vi.advanceTimersByTime(10_000));
+            expect(doorProbe).toHaveBeenCalledTimes(1);
+
+            probe.render(false, false, true, undefined, { enabled: true, sec: 5 });
+            doorProbe.mockRejectedValueOnce(new Error('timeout'));
+            await act(async () => command('fillOpen').click());
+            await act(async () => vi.advanceTimersByTime(10_000));
+            expect(doorProbe).toHaveBeenCalledTimes(2);
+
+            await act(async () => command('fillOpen').click());
+            await act(async () => command('fillClose').click());
+            await act(async () => command('fillOpen').click());
+            await act(async () => vi.advanceTimersByTime(4999));
+            expect(doorProbe).toHaveBeenCalledTimes(5);
+            await act(async () => vi.advanceTimersByTime(1));
+            expect(doorProbe).toHaveBeenCalledTimes(6);
+        });
+
+        it('waits for another command on the wire instead of skipping the close', async () => {
+            await setup({ enabled: true, sec: 1 });
+            await act(async () => command('fillOpen').click());
+            let finish!: (value: DoorProbeResult) => void;
+            doorProbe.mockReturnValueOnce(
+                new Promise<DoorProbeResult>((resolve) => {
+                    finish = resolve;
+                }),
+            );
+            act(() => command('stirrerOn').click());
+            await act(async () => vi.advanceTimersByTime(1000));
+            expect(doorProbe).toHaveBeenCalledTimes(2);
+            await act(async () => finish(report()));
+            await act(async () => vi.advanceTimersByTime(500));
+            expect(doorProbe).toHaveBeenLastCalledWith('fill_close');
+        });
+
+        it('drops the pending close on unmount', async () => {
+            await setup({ enabled: true, sec: 5 });
+            await act(async () => command('fillOpen').click());
+            for (const root of roots.splice(0)) act(() => root.unmount());
+            await act(async () => vi.advanceTimersByTime(10_000));
+            expect(doorProbe).toHaveBeenCalledOnce();
         });
     });
 });

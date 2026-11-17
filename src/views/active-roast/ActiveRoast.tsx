@@ -455,6 +455,10 @@ export const ActiveRoast = ({
         applyDrop();
     }, [applyDrop]);
 
+    const fillClose = useMemo(
+        () => ({ enabled: roastSettings.fillCloseEnabled, sec: roastSettings.fillCloseSec }),
+        [roastSettings.fillCloseEnabled, roastSettings.fillCloseSec],
+    );
     const prepareFillCharge = useCallback(
         () => prepareDoorCharge(chargeAdmission.ready, rawBT, triggerCharge),
         [chargeAdmission.ready, rawBT, triggerCharge],
@@ -1247,6 +1251,7 @@ export const ActiveRoast = ({
                         commandsLocked={reviewing}
                         hopperOpenAllowed={hopperOpenAllowed && chargeAdmission.ready}
                         prepareFillCharge={prepareFillCharge}
+                        fillClose={fillClose}
                         hotkeysEnabled={isRoastShortcutBaseEnabled({
                             isActive,
                             showEndRoastModal: saveFlow.flow.endRoastModal,

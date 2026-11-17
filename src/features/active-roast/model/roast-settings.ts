@@ -131,6 +131,10 @@ export type RoastSettings = {
     dischargeCloseEnabled: boolean;
     /** Seconds after an acknowledged discharge open. Integer 0–120. */
     dischargeAssistCloseSec: number;
+    /** Close the hopper (fill) door after an acknowledged open. Off keeps the close seconds stored. */
+    fillCloseEnabled: boolean;
+    /** Seconds after an acknowledged hopper open. Integer 0–120. */
+    fillCloseSec: number;
     /**
      * Minutes after Charge before auto Drop may fire.
      * The detector fires only once elapsed exceeds this value (`elapsed > minutes * 60`).

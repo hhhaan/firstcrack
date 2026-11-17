@@ -28,6 +28,7 @@ interface Props {
     commandsLocked?: boolean;
     hopperOpenAllowed?: boolean;
     prepareFillCharge?: () => (() => void) | null;
+    fillClose?: { enabled: boolean; sec: number };
 }
 
 /**
@@ -46,6 +47,7 @@ export const MachineControlPanel = ({
     commandsLocked = false,
     hopperOpenAllowed = false,
     prepareFillCharge,
+    fillClose,
 }: Props) => {
     const entitled = useFeature(FEATURE.machineControl);
     const replayEntitled = useFeature(FEATURE.machineReplay);
@@ -108,6 +110,7 @@ export const MachineControlPanel = ({
                     disabled={commandsLocked || !writable}
                     hopperOpenAllowed={hopperOpenAllowed}
                     prepareFillCharge={prepareFillCharge}
+                    fillClose={fillClose}
                 />
                 <MachineControlChannels
                     limits={limits}

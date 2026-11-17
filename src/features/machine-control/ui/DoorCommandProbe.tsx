@@ -12,7 +12,7 @@ import {
     RotateCw,
     SlidersHorizontal,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const DEVICES = [
@@ -59,6 +59,7 @@ export const DoorCommandProbe = ({
     hopperOpenAllowed = false,
     hidden = false,
     prepareFillCharge,
+    fillClose,
 }: {
     roaster: string | null;
     disabled: boolean;
@@ -66,16 +67,36 @@ export const DoorCommandProbe = ({
     hidden?: boolean;
     /** Called right before fill_open. Returns the Charge to run on delivery, or null to not send. */
     prepareFillCharge?: () => (() => void) | null;
+    /** Close the hopper this many seconds after an acknowledged fill_open, like the discharge close. */
+    fillClose?: { enabled: boolean; sec: number };
 }) => {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const inFlight = useRef(false);
     const [pending, setPending] = useState<Command | null>(null);
     const [receipts, setReceipts] = useState<Partial<Record<Device['id'], Receipt>>>({});
+    const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const clearFillClose = useCallback(() => {
+        if (closeTimer.current != null) clearTimeout(closeTimer.current);
+        closeTimer.current = null;
+    }, []);
+    const fillCloseEnabled = fillClose?.enabled ?? false;
+    useEffect(() => {
+        if (!fillCloseEnabled) clearFillClose();
+    }, [fillCloseEnabled, clearFillClose]);
+    // Remount on reconnect (key) or unmount drops the pending close; never close on a different link.
+    useEffect(() => clearFillClose, [clearFillClose]);
     if (roaster !== 'giesen_w45a_w60a' && roaster !== 'virtual') return null;
 
-    const send = async (id: Device['id'], action: Command, label: string) => {
-        if (disabled || hidden || inFlight.current || (action === 'fill_open' && !hopperOpenAllowed)) return;
+    const send = async (id: Device['id'], action: Command, label: string, auto = false) => {
+        if (!auto && (disabled || hidden || (action === 'fill_open' && !hopperOpenAllowed))) return;
+        if (inFlight.current) {
+            // Another command is on the wire; the hopper must still close.
+            if (auto) closeTimer.current = setTimeout(() => void send(id, action, label, true), 500);
+            return;
+        }
+        // Any manual hopper command replaces the pending auto close.
+        if (id === 'fill') clearFillClose();
         const charge = action === 'fill_open' ? prepareFillCharge?.() : undefined;
         if (charge === null) {
             const error = t('machines.doorProbe.hopperOpenUnavailable');
@@ -87,6 +108,12 @@ export const DoorCommandProbe = ({
         try {
             await sidecar.doorProbe(action);
             charge?.();
+            if (action === 'fill_open' && fillClose?.enabled) {
+                closeTimer.current = setTimeout(() => {
+                    closeTimer.current = null;
+                    void send('fill', 'fill_close', 'close', true);
+                }, fillClose.sec * 1000);
+            }
             setReceipts((current) => ({ ...current, [id]: { label, error: null, sent: action } }));
         } catch (caught) {
             const error = isSidecarHttpError(caught) ? caught.message : t('machines.doorProbe.failed');

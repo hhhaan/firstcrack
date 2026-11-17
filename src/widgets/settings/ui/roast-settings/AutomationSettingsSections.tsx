@@ -186,6 +186,32 @@ export const AutomationSettingsSections = () => {
                 </SettingsSection.Body>
             </SettingsSection>
 
+            <SettingsSection group="automation">
+                <SettingsSection.Header title={tk('fillClose')} description={tk('fillCloseDescription')} />
+                <SettingsSection.Body className="grid gap-3">
+                    <SettingsCheckRow
+                        checked={roastSettings.fillCloseEnabled}
+                        label={tk('fillCloseEnabled')}
+                        onChange={() => updateRoastSettings({ fillCloseEnabled: !roastSettings.fillCloseEnabled })}
+                    />
+                    <SettingsOptionRow justify="between">
+                        <div>
+                            <div className={settingsOptionLabelCls}>{tk('fillCloseDelay')}</div>
+                            <div className={settingsOptionDescCls}>{tk('fillCloseDelayDescription')}</div>
+                        </div>
+                        <NumberInput
+                            value={roastSettings.fillCloseSec}
+                            onChange={(v) => updateRoastSettings({ fillCloseSec: v })}
+                            min={0}
+                            max={DISCHARGE_ASSIST_SEC_MAX}
+                            integer
+                            suffix={tk('dischargeAssistSecUnit')}
+                            disabled={!roastSettings.fillCloseEnabled}
+                        />
+                    </SettingsOptionRow>
+                </SettingsSection.Body>
+            </SettingsSection>
+
             {/* PID 미사용. 나중에 넣을 때 주석 해제.
 <SettingsSection group="automation">
     <SettingsSection.Header title={tk('pidDropBehavior')} description={tk('pidDropBehaviorDescription')} />
