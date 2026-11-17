@@ -10,8 +10,10 @@ import {
     stepChargeTemp,
     type TimeAlertConfig,
 } from '../lib/roastAlerts';
+import type { SensorObservation } from '../lib/sensorObservation';
 import { logEntryTimeSec } from '../lib/serialize-roast-events';
 import { useRoastingStore } from './status';
+import { useEffectivePollIntervalMs } from './useEffectivePollInterval';
 
 const NO_TIME_ALERTS: TimeAlertConfig = {
     afterChargeMin: null,
@@ -66,6 +68,10 @@ export const useRoastAlerts = ({
     const timeAlerts = soundEnabled ? timeAlertsSetting : NO_TIME_ALERTS;
     const phase = useRoastingStore((s) => s.phase);
     const liveData = useRoastingStore((s) => s.liveData);
+    const observation = useRoastingStore((s) => s.displayObservation);
+    const connected = useRoastingStore((s) => s.sidecarConnected);
+    const reconnecting = useRoastingStore((s) => s.reconnecting);
+    const maxObservationGapMs = useEffectivePollIntervalMs() * 1.5;
     const elapsed = useRoastingStore((s) => s.elapsed);
     const sessionId = useRoastingStore((s) => s.sessionId ?? s.completed?.snapshot.sessionId ?? null);
     // Stable across Drop: live sessionId clears, the snapshot keeps the same id.
@@ -90,6 +96,8 @@ export const useRoastAlerts = ({
         target: null,
         state: CHARGE_TEMP_IDLE,
     });
+    const chargeObservationRef = useRef<SensorObservation | null>(null);
+    const chargeLastValidRef = useRef<SensorObservation | null>(null);
 
     const dropEntry = logEntries.find((e) => e.event === 'Drop');
     const dropped = dropEntry != null || logEntries.some((e) => e.event === 'End');
@@ -178,11 +186,49 @@ export const useRoastAlerts = ({
         if (!chargeWaiting || chargeTemp.target !== referenceChargeBtC) {
             chargeTemp.target = chargeWaiting ? referenceChargeBtC : null;
             chargeTemp.state = CHARGE_TEMP_IDLE;
+            chargeObservationRef.current = null;
+            chargeLastValidRef.current = null;
         }
         let chargeTempRings = false;
         if (chargeWaiting && referenceChargeBtC != null) {
             const prevState = chargeTemp.state;
-            chargeTemp.state = stepChargeTemp(prevState, liveData?.bt ?? null, referenceChargeBtC, Date.now());
+            const receivedAt = observation?.lastValidReceivedAtMs;
+            const deviceTime = observation?.lastValidDeviceTimestamp;
+            const ageMs = receivedAt == null ? Infinity : Date.now() - receivedAt;
+            const fresh =
+                connected &&
+                !reconnecting &&
+                observation?.quality === 'valid' &&
+                observation.isNew &&
+                receivedAt != null &&
+                deviceTime != null &&
+                ageMs >= 0 &&
+                ageMs <= maxObservationGapMs;
+            if (!fresh) {
+                chargeTemp.state = stepChargeTemp(prevState, null, referenceChargeBtC, Date.now());
+                chargeLastValidRef.current = null;
+            } else if (observation !== chargeObservationRef.current) {
+                const previous = chargeLastValidRef.current;
+                const receiptGap = receivedAt - (previous?.lastValidReceivedAtMs ?? receivedAt);
+                const readGap = (deviceTime - (previous?.lastValidDeviceTimestamp ?? deviceTime)) * 1000;
+                if (
+                    previous &&
+                    (receiptGap <= 0 ||
+                        receiptGap > maxObservationGapMs ||
+                        readGap <= 0 ||
+                        readGap > maxObservationGapMs)
+                ) {
+                    chargeTemp.state = stepChargeTemp(prevState, null, referenceChargeBtC, receivedAt);
+                }
+                chargeTemp.state = stepChargeTemp(
+                    chargeTemp.state,
+                    liveData?.bt ?? null,
+                    referenceChargeBtC,
+                    receivedAt,
+                );
+                chargeLastValidRef.current = observation;
+            }
+            chargeObservationRef.current = observation;
             chargeTempRings = chargeTemp.state.rung && !prevState.rung;
             if (chargeTemp.state.active) next.push('charge-temp');
         }
@@ -213,6 +259,10 @@ export const useRoastAlerts = ({
         dropped,
         dropEntry,
         liveData,
+        observation,
+        connected,
+        reconnecting,
+        maxObservationGapMs,
         elapsed,
         afterTurningPoint,
         rorCrashCPerMin,

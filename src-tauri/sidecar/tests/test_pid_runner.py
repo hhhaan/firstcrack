@@ -425,6 +425,59 @@ class TestChargeRelease:
         await r.stop("charge", mode="charge", charge_age_s=0.0)
         assert m.writes[-1] == pytest.approx(latest)
 
+    @pytest.mark.parametrize("first_write_succeeds", [False, True])
+    async def test_failed_write_does_not_become_charge_duty(self, first_write_succeeds):
+        m = FakeMachine(bt=200.0, feedback=40.0)
+        r = make_runner(m, duty_deadband=0.0, resend_every_n_ticks=1)
+        await r.start(sv=200.0, until="charge")
+        if first_write_succeeds:
+            await run_ticks(m, r, 1)
+            assert m.writes == [40.0]
+
+        m.bt = 150.0
+        m.write_error = OSError("PLC busy")
+        await run_ticks(m, r, 1)
+        m.write_error = None
+        await r.stop("charge", mode="charge")
+        assert m.writes == ([40.0, 40.0] if first_write_succeeds else [40.0])
+
+    async def test_deadband_skipped_duty_does_not_become_charge_duty(self):
+        m = FakeMachine(bt=200.0, feedback=40.0)
+        r = make_runner(m, duty_deadband=5.0, resend_every_n_ticks=999)
+        await r.start(sv=200.0, until="charge")
+        await run_ticks(m, r, 1)
+        m.bt = 199.9
+        await run_ticks(m, r, 1)
+        assert m.writes == [40.0]
+
+        await r.stop("charge", mode="charge")
+        assert m.writes == [40.0, 40.0]
+
+    async def test_charge_uses_write_completion_time(self):
+        m = FakeMachine(bt=200.0, feedback=40.0)
+
+        async def delayed_write(duty: float) -> None:
+            m.advance(3.0)
+            await m.write_duty(duty)
+
+        r = PidRunner(
+            read_pv=m.read_pv,
+            write_duty=delayed_write,
+            read_feedback=m.read_feedback,
+            gains=PidGains(kp=20.0, ki=0.01, kd=3.0),
+            clock=m.clock,
+            duty_deadband=0.0,
+            resend_every_n_ticks=1,
+        )
+        await r.start(sv=200.0, until="charge")
+        await run_ticks(m, r, 1)  # 40 applied at t=4
+        m.bt = 150.0
+        await run_ticks(m, r, 1)  # 100 applied at t=8
+        assert m.writes == [40.0, 100.0]
+
+        await r.stop("charge", mode="charge", charge_age_s=2.0)  # Charge at t=6
+        assert m.writes[-1] == 40.0
+
     async def test_engaged_after_the_beans_writes_engage_feedback(self):
         m = FakeMachine(bt=150.0, feedback=35.0)
         r = make_runner(m, duty_deadband=0.0, resend_every_n_ticks=1)

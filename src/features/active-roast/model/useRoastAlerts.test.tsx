@@ -5,10 +5,12 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { playAlertSound } from '../lib/alertSound';
+import { reduceSensorObservation, sensorObservationTick } from '../lib/sensorObservation';
 import { useRoastingStore } from './status';
 import { useRoastAlerts } from './useRoastAlerts';
 
 vi.mock('../lib/alertSound', () => ({ playAlertSound: vi.fn(), primeAlertAudio: vi.fn() }));
+vi.mock('./useEffectivePollInterval', () => ({ useEffectivePollIntervalMs: () => 1000 }));
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 type Props = Parameters<typeof useRoastAlerts>[0];
@@ -48,6 +50,9 @@ describe('roast alert lifecycle', () => {
             completed: null,
             elapsed: 60,
             liveData: null,
+            displayObservation: null,
+            sidecarConnected: true,
+            reconnecting: false,
         });
         root = createRoot(document.createElement('div'));
     });
@@ -55,15 +60,44 @@ describe('roast alert lifecycle', () => {
 
     describe('charge temperature', () => {
         let now = 0;
+        let last: { bt: number | null; sec: number } | null;
         beforeEach(() => {
             now = 0;
+            last = null;
             vi.spyOn(Date, 'now').mockImplementation(() => now);
         });
         afterEach(() => vi.restoreAllMocks());
-        const at = (bt: number | null, sec: number, phase: 'preheating' | 'standby' | 'roasting' = 'preheating') => {
+        const observe = (bt: number | null, sec: number, quality: Parameters<typeof sensorObservationTick>[1] = {}) => {
             now = sec * 1000;
-            useRoastingStore.setState({ phase, liveData: bt == null ? null : ({ bt } as never) });
+            act(() => {
+                const store = useRoastingStore.getState();
+                store.updateLiveData({
+                    bt,
+                    et: 220,
+                    ror: 0,
+                    ror_et: 0,
+                    heater: 0,
+                    fan: 0,
+                    drum: 0,
+                    timestamp: sec,
+                    receivedAtMs: now,
+                });
+                store.updateDisplayObservation(
+                    reduceSensorObservation(
+                        store.displayObservation,
+                        sensorObservationTick(now, { bt, deviceTimestamp: sec, ...quality }),
+                    ),
+                );
+            });
+        };
+        const at = (bt: number | null, sec: number, phase: 'preheating' | 'standby' | 'roasting' = 'preheating') => {
+            if (last) {
+                for (let tick = last.sec + 1; tick < sec; tick++) observe(last.bt, tick);
+            }
+            act(() => useRoastingStore.setState({ phase }));
+            observe(bt, sec);
             render({ referenceChargeBtC: 200 });
+            last = { bt, sec };
         };
 
         it('rings after BT holds the target, once per wait, and clears on Charge', () => {
@@ -123,14 +157,66 @@ describe('roast alert lifecycle', () => {
             now = 6000;
             render({ referenceChargeBtC: 210 });
             expect(alerts).toEqual([]);
-            useRoastingStore.setState({ liveData: { bt: 210 } as never });
-            now = 7000;
+            observe(210, 7);
             render({ referenceChargeBtC: 210 });
-            now = 12000;
-            useRoastingStore.setState({ liveData: { bt: 209 } as never });
-            render({ referenceChargeBtC: 210 });
+            for (let sec = 8; sec <= 12; sec++) observe(209, sec);
             expect(alerts).toEqual(['charge-temp']);
             expect(playAlertSound).toHaveBeenCalledTimes(2);
+        });
+
+        it('finishes dwell on fresh identical store readings without changing liveData identity', () => {
+            at(200, 0);
+            const initial = useRoastingStore.getState().liveData;
+            for (let sec = 1; sec < 5; sec++) observe(200, sec);
+            expect(alerts).toEqual([]);
+            observe(200, 5);
+            expect(useRoastingStore.getState().liveData).toBe(initial);
+            expect(alerts).toEqual(['charge-temp']);
+            expect(playAlertSound).toHaveBeenCalledTimes(1);
+        });
+
+        it.each(['stale', 'null', 'retransmit', 'gap', 'disconnect', 'reconnecting'] as const)(
+            'restarts unfinished dwell after %s instead of using retained BT',
+            (interruption) => {
+                at(200, 0);
+                for (let sec = 1; sec <= 3; sec++) observe(200, sec);
+                if (interruption === 'stale') observe(200, 4, { stale: true });
+                if (interruption === 'null') observe(null, 4);
+                if (interruption === 'retransmit') observe(200, 4, { deviceTimestamp: 3 });
+                if (interruption === 'disconnect') {
+                    act(() => useRoastingStore.getState().setConnected(false));
+                    now = 10_000;
+                    render({ referenceChargeBtC: 200 });
+                    act(() => useRoastingStore.getState().setConnected(true));
+                }
+                if (interruption === 'reconnecting') {
+                    act(() => useRoastingStore.getState().setReconnecting(true));
+                    now = 10_000;
+                    render({ referenceChargeBtC: 200 });
+                    act(() => useRoastingStore.getState().setReconnecting(false));
+                }
+                now = 10_000;
+                render({ referenceChargeBtC: 200 });
+                expect(alerts).toEqual([]);
+                expect(playAlertSound).not.toHaveBeenCalled();
+                for (let sec = 11; sec < 16; sec++) observe(200, sec);
+                expect(alerts).toEqual([]);
+                observe(200, 16);
+                expect(alerts).toEqual(['charge-temp']);
+                expect(playAlertSound).toHaveBeenCalledTimes(1);
+            },
+        );
+
+        it('does not replay an already consumed sound after stale readings and reconnect', () => {
+            at(200, 0);
+            at(200, 5);
+            observe(200, 6, { stale: true });
+            act(() => useRoastingStore.getState().setConnected(false));
+            act(() => useRoastingStore.getState().setConnected(true));
+            observe(210, 7);
+            for (let sec = 8; sec <= 14; sec++) observe(200, sec);
+            expect(alerts).toEqual(['charge-temp']);
+            expect(playAlertSound).toHaveBeenCalledTimes(1);
         });
     });
 

@@ -123,7 +123,6 @@ class PidRunner:
 
         FAULT였더라도 사용자가 명시적으로 다시 켜는 것이므로 상태를 초기화한다.
         """
-        now = self._clock()
         seed = None
         if self._read_feedback is not None:
             try:
@@ -131,6 +130,7 @@ class PidRunner:
             except Exception as exc:  # 피드백 실패는 치명적이지 않다 — 0에서 시작
                 _log.warning("PID engage: heater 피드백 읽기 실패 — %s", exc)
 
+        now = self._clock()
         self._pid.reset()
         self._pid.set_target(sv)
         self._pid.engage(now, seed_output=seed)
@@ -144,6 +144,8 @@ class PidRunner:
         self._seed = seed
         self._safety_faulted = False
         self._duty_history.clear()
+        if seed is not None:
+            self._duty_history.append((now, seed))
         _log.info("PID 시작: SV=%.1f°C seed=%s until=%s", sv, seed, until)
 
     async def stop(
@@ -232,7 +234,6 @@ class PidRunner:
         duty = self._pid.update(pv.bt, now)
         if duty is None:
             return
-        self._duty_history.append((now, duty))
         self._last_duty = duty
         await self._emit(duty)
 
@@ -281,6 +282,7 @@ class PidRunner:
         self._write_failures = 0
         self._last_sent = duty
         self._ticks_since_send = 0
+        self._duty_history.append((self._clock(), duty))
 
     async def _fault(self, message: str, *, attempt_safe_off: bool) -> None:
         self._pid.release()

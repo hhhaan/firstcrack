@@ -317,6 +317,45 @@ describe('usePidControl 반복', () => {
         hook.unmount();
     });
 
+    it('저장으로 roastFinished가 풀려도 Drop의 회복 대기 마감은 유지한다', async () => {
+        const hook = await renderPid({ ...wait, roasting: true });
+        await act(async () => hook.get().toggleLoop(true));
+        await hook.rerender({ ...wait, roastFinished: true, liveBt: 190 });
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(60_000);
+        });
+        await hook.rerender({ ...wait, roastFinished: false, liveBt: 120 });
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(LOOP_RESUME_MAX_WAIT_MS - 60_000 - 1);
+        });
+        expect(pidOn).not.toHaveBeenCalled();
+        expect(hook.get().loopWaiting).toBe(true);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(1);
+        });
+        expect(pidOn).toHaveBeenCalledTimes(1);
+        hook.unmount();
+    });
+
+    it('다음 Drop은 회복 마감을 다시 잡고 unmount는 타이머를 정리한다', async () => {
+        const hook = await renderPid({ ...wait, roasting: true });
+        await act(async () => hook.get().toggleLoop(true));
+        await hook.rerender({ ...wait, roastFinished: true, liveBt: 190 });
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(60_000);
+        });
+        await hook.rerender({ ...wait, roasting: true, liveBt: 120 });
+        await hook.rerender({ ...wait, roastFinished: true, liveBt: 120 });
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(LOOP_RESUME_MAX_WAIT_MS - 1);
+        });
+        expect(pidOn).not.toHaveBeenCalled();
+        expect(hook.get().loopWaiting).toBe(true);
+        expect(vi.getTimerCount()).toBe(1);
+        hook.unmount();
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
     it('FAULT는 반복을 끄고, 켜기에 실패해도 반복을 끈다', async () => {
         const hook = await renderPid(wait);
         await act(async () => hook.get().toggleLoop(true));

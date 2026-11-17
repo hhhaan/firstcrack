@@ -197,10 +197,37 @@ describe('reference roast read composition', () => {
         expect(current().referenceLog?.name).toBe('History');
         expect(current().referenceTimeline.bbp).toEqual([]);
         expect(current().replayPoints).toEqual([{ t: 0, bt: 180, heaterSet: 20 }]);
+        expect(current().referenceChargeBtC).toBe(180);
         await render({ historyReference: { ...history, ownerId: 'foreign' } });
         expect(current().reference).toBeNull();
         expect(current().referenceLog?.name).toBe('Profile');
         expect(current().referenceTimeline.bbp).toEqual([{ t: 20, bt: 200 }]);
+        expect(current().referenceChargeBtC).toBe(120);
+    });
+
+    it('prefers a recorded Charge temperature even while the measured curve is unavailable', async () => {
+        client.removeQueries({ queryKey: roastCurveKeys.byPath('source.tsv') });
+        client.setQueryData(roastProfileKeys.all('owner'), [
+            {
+                ...profile,
+                source_session: {
+                    ...profile.source_session,
+                    events: [{ type: 'Charge', time_sec: 0, temp_c: 185 }],
+                },
+            },
+        ]);
+        await render();
+        expect(current().referenceLog?.loading).toBe(true);
+        expect(current().referenceChargeBtC).toBe(185);
+    });
+
+    it('does not use a synthetic Charge target when the source has no TSV', async () => {
+        client.setQueryData(roastProfileKeys.all('owner'), [
+            { ...profile, source_session: { ...profile.source_session, tsv_path: null } },
+        ]);
+        await render();
+        expect(current().backgroundCurvePoints.length).toBeGreaterThan(0);
+        expect(current().referenceChargeBtC).toBeNull();
     });
 
     it.each([
@@ -235,6 +262,7 @@ describe('reference roast read composition', () => {
         expect(current().referenceId).toBe('profile');
         expect(current().referenceLog).toBeUndefined();
         expect(current().heatTarget).toBeUndefined();
+        expect(current().referenceChargeBtC).toBeNull();
         expect(empty).toEqual([]);
         await render({ targetProfileId: null });
         expect(current().referenceId).toBeNull();
@@ -250,6 +278,7 @@ describe('reference roast read composition', () => {
         expect(current().referenceLog?.entries).toEqual([]);
         expect(current().heatEvents).toBeUndefined();
         expect(current().replayDropTime).toBeNull();
+        expect(current().referenceChargeBtC).toBeNull();
     });
 
     it.each([false, true])(
@@ -261,6 +290,7 @@ describe('reference roast read composition', () => {
             expect(current().referenceLog?.loading).toBe(true);
             expect(current().replayPoints).toBeNull();
             expect(current().backgroundCurvePoints.length > 0).toBe(!selectHistory);
+            expect(current().referenceChargeBtC).toBeNull();
             vi.mocked(fetchTsvFromR2).mockRejectedValue(new Error('download failed'));
             await act(async () => {
                 await client.resetQueries({
@@ -271,6 +301,7 @@ describe('reference roast read composition', () => {
             expect(current().referenceLog).toMatchObject({ loading: false, error: true });
             expect(current().historyReferenceFailed).toBe(selectHistory);
             expect(current().backgroundCurvePoints.length > 0).toBe(!selectHistory);
+            expect(current().referenceChargeBtC).toBeNull();
         },
     );
 

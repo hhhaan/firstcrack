@@ -100,6 +100,7 @@ export const usePidControl = ({
     /** 마지막 Drop 뒤 BT가 회복됐는가. Drop 전(첫 예열)은 true */
     const [settled, setSettled] = useState(true);
     const troughRef = useRef<number | null>(null);
+    const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     // Drop과 roasting 해제가 같은 렌더에 오면, effect가 회복 대기를 걸기 전에 반복이 켜 버린다.
     // 렌더 중에 먼저 내린다.
     const [prevRoastFinished, setPrevRoastFinished] = useState(roastFinished);
@@ -217,14 +218,21 @@ export const usePidControl = ({
         if (release == null) setOffAttempt(0);
     }, [release]);
 
-    // Drop마다 회복을 다시 기다린다.
+    // Drop마다 회복을 다시 기다린다. 저장이 roastFinished를 내려도 마감은 유지한다.
     useEffect(() => {
         if (!roastFinished) return;
+        if (settleTimerRef.current != null) clearTimeout(settleTimerRef.current);
         troughRef.current = null;
         setSettled(false);
-        const timer = setTimeout(() => setSettled(true), LOOP_RESUME_MAX_WAIT_MS);
-        return () => clearTimeout(timer);
+        settleTimerRef.current = setTimeout(() => setSettled(true), LOOP_RESUME_MAX_WAIT_MS);
     }, [roastFinished]);
+
+    useEffect(
+        () => () => {
+            if (settleTimerRef.current != null) clearTimeout(settleTimerRef.current);
+        },
+        [],
+    );
 
     useEffect(() => {
         if (settled || liveBt == null) return;

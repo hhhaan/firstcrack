@@ -47,6 +47,7 @@ export const useReferenceRoast = ({
             ? {
                   name: reference.name,
                   points: historyCurve.data ?? [],
+                  measuredCurve: true,
                   loading: historyCurve.isLoading,
                   error: historyCurve.isError,
                   events: reference.events,
@@ -60,6 +61,7 @@ export const useReferenceRoast = ({
             : {
                   name: targetProfile?.name,
                   points: profileCurve.points,
+                  measuredCurve: profileCurve.source === 'session',
                   loading: profileCurve.isLoading,
                   error: profileCurve.isError,
                   events: source?.events,
@@ -77,6 +79,7 @@ export const useReferenceRoast = ({
         historyCurve.isLoading,
         historyCurve.isError,
         profileCurve.points,
+        profileCurve.source,
         profileCurve.isLoading,
         profileCurve.isError,
     ]);
@@ -90,7 +93,7 @@ export const useReferenceRoast = ({
     const heatEvents = selected.storedHeat ?? undefined;
     // Recorded Charge temperature first (what History shows); else the first curve sample at t>=0.
     const chargeEventTemp = sourceEvents.find((event) => event.type === 'Charge')?.temp_c;
-    const chargeCurveBt = selected.points.find((point) => point.t >= 0)?.bt;
+    const chargeCurveBt = selected.measuredCurve ? selected.points.find((point) => point.t >= 0)?.bt : null;
     const chargeBt = chargeEventTemp ?? chargeCurveBt;
     const referenceChargeBtC = chargeBt != null && Number.isFinite(chargeBt) ? chargeBt : null;
     const referenceLog = useMemo(
