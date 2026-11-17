@@ -1,7 +1,9 @@
 import type { EditScope } from '@features/schedule';
+import { cn } from '@shared/lib/cn';
+import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
-import { ArrowRight, Layers, Pencil } from 'lucide-react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /**
@@ -22,37 +24,37 @@ interface RecurringEditScopeModalProps {
     recurrenceLabel: string;
 }
 
-export const RecurringEditScopeModal = ({
-    open,
+export const RecurringEditScopeModal = (props: RecurringEditScopeModalProps) =>
+    props.open ? <RecurringEditScopeDialog {...props} /> : null;
+
+// Same layout as RecurringDeleteScopeModal: pick a scope, then confirm.
+const RecurringEditScopeDialog = ({
     onClose,
     onConfirm,
     batchLabel,
     recurrenceLabel,
 }: RecurringEditScopeModalProps) => {
     const { t } = useTranslation();
-    if (!open) return null;
+    const scopeGroup = useId();
+    const [selectedScope, setSelectedScope] = useState<EditScope>('single');
 
     const SCOPE_OPTIONS: {
         scope: EditScope;
-        icon: React.ReactNode;
         title: string;
         description: string;
     }[] = [
         {
             scope: 'single',
-            icon: <Pencil size={16} strokeWidth={1.5} />,
             title: t('schedule.recurringEditScope.single.title'),
             description: t('schedule.recurringEditScope.single.description'),
         },
         {
             scope: 'from_this',
-            icon: <ArrowRight size={16} strokeWidth={1.5} />,
             title: t('schedule.recurringEditScope.fromThis.title'),
             description: t('schedule.recurringEditScope.fromThis.description'),
         },
         {
             scope: 'all',
-            icon: <Layers size={16} strokeWidth={1.5} />,
             title: t('schedule.recurringEditScope.all.title'),
             description: t('schedule.recurringEditScope.all.description'),
         },
@@ -63,59 +65,64 @@ export const RecurringEditScopeModal = ({
             onClose={onClose}
             labelledBy="recurring-edit-scope-title"
             overlayClassName="z-[10000]"
-            contentClassName={modalPanel.sm}
+            contentClassName={cn(modalPanel.sm, 'max-h-[calc(100dvh-48px)] overflow-y-auto p-5')}
         >
-            {/* Header */}
-            <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-palette-blue/12 dark:bg-surface-elevated text-palette-blue dark:text-primary flex items-center justify-center shrink-0">
-                    <Layers size={18} strokeWidth={1.5} />
-                </div>
-                <div>
-                    <h2
-                        id="recurring-edit-scope-title"
-                        className="text-[18px] font-semibold text-primary tracking-[-0.3px] leading-tight"
-                    >
-                        {t('schedule.recurringEditScope.title')}
-                    </h2>
-                    <p className="text-[12px] text-muted mt-0.5 leading-snug">{batchLabel}</p>
-                </div>
-            </div>
-            <p className="text-[12px] text-secondary bg-surface dark:bg-surface-elevated rounded-xl px-3 py-2 mb-5">
+            <ModalHeader
+                title={t('schedule.recurringEditScope.title')}
+                titleId="recurring-edit-scope-title"
+                onClose={onClose}
+                closeLabel={t('common.close')}
+                className="items-start"
+                titleClassName="m-0 text-xl font-semibold leading-7 tracking-tight text-primary"
+                subtitle={<p className="mt-1 break-words text-xs leading-5 text-muted">{batchLabel}</p>}
+                closeClassName="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-none bg-transparent text-muted transition-colors hover:bg-surface hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            />
+            <p className="mb-4 mt-3 text-xs leading-5 text-secondary">
                 {t('schedule.recurringEditScope.recurringBatch', { recurrence: recurrenceLabel })}
             </p>
 
-            {/* Scope options */}
-            <div className="flex flex-col gap-2 mb-4">
-                {SCOPE_OPTIONS.map(({ scope, icon, title, description }) => (
-                    <div
-                        key={scope}
-                        className="flex items-start gap-3 px-3.5 py-3 rounded-xl bg-surface dark:bg-surface-elevated hover:bg-surface-raised cursor-pointer transition-colors border border-transparent dark:border-border hover:border-border"
-                        onClick={() => onConfirm(scope)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter') onConfirm(scope);
-                        }}
-                    >
-                        <div className="w-8 h-8 rounded-lg bg-main-bg text-muted flex items-center justify-center shrink-0 mt-0.5">
-                            {icon}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <div className="text-[13px] font-semibold text-primary">{title}</div>
-                            <div className="text-[11px] text-muted mt-0.5 leading-snug">{description}</div>
-                        </div>
-                    </div>
-                ))}
-            </div>
+            <fieldset className="m-0 min-w-0 border-none p-0">
+                <legend className="sr-only">{t('schedule.recurringEditScope.title')}</legend>
+                <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+                    {SCOPE_OPTIONS.map(({ scope, title, description }) => (
+                        <label
+                            key={scope}
+                            className={cn(
+                                'flex cursor-pointer items-start gap-3 px-3 py-3 transition-colors hover:bg-surface-elevated',
+                                selectedScope === scope && 'bg-surface-elevated',
+                            )}
+                        >
+                            <input
+                                type="radio"
+                                name={scopeGroup}
+                                value={scope}
+                                checked={selectedScope === scope}
+                                onChange={() => setSelectedScope(scope)}
+                                className="mt-0.5 size-4 shrink-0 cursor-pointer accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                            />
+                            <span className="min-w-0">
+                                <span className="block text-[13px] font-medium leading-5 text-primary">{title}</span>
+                                <span className="mt-1 block text-xs leading-5 text-muted">{description}</span>
+                            </span>
+                        </label>
+                    ))}
+                </div>
+            </fieldset>
 
-            {/* Cancel */}
-            <div>
+            <div className="mt-5 flex justify-end gap-3">
                 <button
                     type="button"
                     onClick={onClose}
-                    className="w-full py-2.5 rounded-xl border border-border bg-surface dark:bg-surface-elevated text-secondary text-[13px] font-medium cursor-pointer hover:bg-surface-raised transition-colors shadow-(--shadow-inset)"
+                    className="h-8 min-w-18 cursor-pointer rounded-lg border border-border bg-main-bg px-4 text-sm text-primary transition-colors duration-100 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                     {t('common.cancel')}
+                </button>
+                <button
+                    type="button"
+                    onClick={() => onConfirm(selectedScope)}
+                    className="h-8 min-w-18 cursor-pointer rounded-lg border-none bg-action px-4 text-sm text-on-action transition-opacity duration-100 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                    {t('common.edit')}
                 </button>
             </div>
         </ModalShell>
