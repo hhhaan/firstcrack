@@ -12,12 +12,12 @@ import { useFormEscape } from '@shared/lib/useFormEscape';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
-import { inputCls, labelCls } from '@shared/ui/form-styles';
-import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
+import { filledInputCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { format } from 'date-fns';
+import { X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { deriveBatchQuantities } from '../lib/batch-quantities';
@@ -223,97 +223,114 @@ export const AddBatchModal = ({
     if (!open) return null;
 
     return (
-        <ModalShell onClose={onClose} labelledBy="add-batch-modal-title" contentClassName={modalPanel.formMd}>
+        <ModalShell
+            onClose={onClose}
+            labelledBy="add-batch-modal-title"
+            contentClassName={`${modalPanel.formXl} max-w-[960px] relative`}
+        >
             <SelectMenuGroup>
-                <div className="shrink-0 bg-white/60 dark:bg-main-bg backdrop-blur-sm border-b border-black/4 dark:border-border">
-                    <ModalHeader
-                        titleId="add-batch-modal-title"
-                        title={isEdit ? t('addBatchModal.editBatch') : t('addBatchModal.addBatch')}
-                        onClose={onClose}
-                        closeLabel={t('common.close')}
-                        className="px-8 pt-6 pb-5"
-                        titleClassName="font-(--font-display) text-[22px] text-primary tracking-[-0.02em] m-0"
-                        subtitle={
-                            isEdit && editingBatch ? (
-                                <p className="text-[12px] text-muted mt-0.5 m-0">{editingBatch.bean_name}</p>
-                            ) : undefined
-                        }
-                    />
+                {/* Same chrome as RoastSummaryModal: borderless header, floating ghost close. */}
+                <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label={t('common.close')}
+                    className="absolute top-3 end-3 z-10 w-9 h-9 rounded-xl border-none bg-transparent text-muted flex items-center justify-center cursor-pointer transition-colors hover:text-primary hover:bg-surface dark:hover:bg-surface-elevated"
+                >
+                    <X size={18} strokeWidth={2.3} />
+                </button>
+                <div className="shrink-0 px-7 pt-6 pb-5 pe-14">
+                    <h2
+                        id="add-batch-modal-title"
+                        className="text-[22px] font-normal leading-[1.1] text-primary tracking-[-0.4px] m-0"
+                    >
+                        {isEdit ? t('addBatchModal.editBatch') : t('addBatchModal.addBatch')}
+                    </h2>
+                    {isEdit && editingBatch && (
+                        <p className="text-[12px] text-muted mt-1 m-0">{editingBatch.bean_name}</p>
+                    )}
                 </div>
 
-                <ModalScrollBody contentClassName="p-8 space-y-6">
-                    <BatchFormHeader
-                        date={date}
-                        isDateDisabled={isDateDisabled}
-                        dateChanged={dateChanged}
-                        machineId={machineId}
-                        machines={machines}
-                        onDateChange={setDate}
-                        onMachineSelect={setMachineId}
-                    />
-
-                    <BatchTypeTabs batchType={batchType} onBatchTypeChange={setBatchType} />
-
-                    <BatchSourceFields
-                        batchType={batchType}
-                        profileId={profileId}
-                        beanId={beanId}
-                        blendId={blendId}
-                        profileItems={profileItems}
-                        beanItems={beanItems}
-                        blends={blends}
-                        stockSummaries={stockSummaries}
-                        plannedGrams={plannedGrams}
-                        stockSummaryEffectiveGrams={stockSummary?.effectiveGrams}
-                        stockChecks={stockChecks}
-                        onProfileSelect={handleProfileSelect}
-                        onBeanSelect={handleBeanSelect}
-                        onBlendSelect={setBlendId}
-                        sourceInvalid={sourceAttempted && !hasSource}
-                    />
-
-                    <BatchQuantityFields
-                        targetRoasted={targetRoasted}
-                        batchSize={batchSize}
-                        yieldPct={yieldPct}
-                        targetNum={targetNum}
-                        batchCount={batchCount}
-                        greenNeeded={greenNeededKg}
-                        yieldNum={yieldNum}
-                        onTargetRoastedChange={setTargetRoasted}
-                        onBatchSizeChange={setBatchSize}
-                        onYieldPctChange={setYieldPct}
-                    />
-
-                    <BatchStockPanel
-                        selectedBean={stockSummary ? selectedBean : undefined}
-                        effectiveStockKg={stockChecks.effectiveStockKg}
-                        greenNeeded={stockChecks.greenNeeded}
-                        stockSufficient={stockChecks.stockSufficient}
-                        stockPct={stockChecks.stockPct}
-                    />
-
-                    {isRruleVisible && (
-                        <BatchRecurrenceFields
-                            recurringInterval={recurringInterval}
-                            recurringHorizonShort={stockChecks.recurringHorizonShort}
-                            onRecurringIntervalChange={setRecurringInterval}
+                <ModalScrollBody
+                    className="visible-scrollbar"
+                    contentClassName="grid grid-cols-2 items-start gap-6 gap-x-14 px-7 pb-6"
+                >
+                    {/* Left: what and where. Right: how much, stock, repeat, notes. */}
+                    <div className="min-w-0 space-y-3.5">
+                        <BatchFormHeader
+                            date={date}
+                            isDateDisabled={isDateDisabled}
+                            dateChanged={dateChanged}
+                            machineId={machineId}
+                            machines={machines}
+                            onDateChange={setDate}
+                            onMachineSelect={setMachineId}
                         />
-                    )}
 
-                    <div>
-                        <label className={labelCls}>{t('addBatchModal.notes')}</label>
-                        <textarea
-                            className={`${inputCls} resize-none`}
-                            rows={3}
-                            placeholder={t('addBatchModal.notesPlaceholder')}
-                            value={notes}
-                            onChange={(e) => setNotes(e.target.value)}
+                        <BatchTypeTabs batchType={batchType} onBatchTypeChange={setBatchType} />
+
+                        <BatchSourceFields
+                            batchType={batchType}
+                            profileId={profileId}
+                            beanId={beanId}
+                            blendId={blendId}
+                            profileItems={profileItems}
+                            beanItems={beanItems}
+                            blends={blends}
+                            stockSummaries={stockSummaries}
+                            plannedGrams={plannedGrams}
+                            stockSummaryEffectiveGrams={stockSummary?.effectiveGrams}
+                            stockChecks={stockChecks}
+                            onProfileSelect={handleProfileSelect}
+                            onBeanSelect={handleBeanSelect}
+                            onBlendSelect={setBlendId}
+                            sourceInvalid={sourceAttempted && !hasSource}
                         />
+                    </div>
+
+                    <div className="min-w-0 space-y-3.5">
+                        <BatchQuantityFields
+                            targetRoasted={targetRoasted}
+                            batchSize={batchSize}
+                            yieldPct={yieldPct}
+                            targetNum={targetNum}
+                            batchCount={batchCount}
+                            greenNeeded={greenNeededKg}
+                            yieldNum={yieldNum}
+                            onTargetRoastedChange={setTargetRoasted}
+                            onBatchSizeChange={setBatchSize}
+                            onYieldPctChange={setYieldPct}
+                        />
+
+                        <BatchStockPanel
+                            selectedBean={stockSummary ? selectedBean : undefined}
+                            effectiveStockKg={stockChecks.effectiveStockKg}
+                            greenNeeded={stockChecks.greenNeeded}
+                            stockSufficient={stockChecks.stockSufficient}
+                            stockPct={stockChecks.stockPct}
+                        />
+
+                        {isRruleVisible && (
+                            <BatchRecurrenceFields
+                                recurringInterval={recurringInterval}
+                                recurringHorizonShort={stockChecks.recurringHorizonShort}
+                                onRecurringIntervalChange={setRecurringInterval}
+                            />
+                        )}
+
+                        <div>
+                            <div className={sectionLabelCls}>{t('addBatchModal.notes')}</div>
+                            <textarea
+                                className={`${filledInputCls} resize-none`}
+                                rows={3}
+                                placeholder={t('addBatchModal.notesPlaceholder')}
+                                value={notes}
+                                onChange={(e) => setNotes(e.target.value)}
+                            />
+                        </div>
                     </div>
                 </ModalScrollBody>
 
-                <div className="shrink-0 border-t border-black/4 dark:border-border bg-white/60 dark:bg-main-bg px-8 py-4 flex items-center justify-between gap-3">
+                <div className="shrink-0 px-7 py-4 border-t border-black/5 dark:border-border flex items-center gap-6 bg-main-bg dark:bg-main-bg">
                     {dateChanged && newDateKey && (
                         <p className="text-[12px] text-amber-600 font-medium">
                             {t('addBatchModal.dateChanged', {
@@ -323,11 +340,11 @@ export const AddBatchModal = ({
                             })}
                         </p>
                     )}
-                    <div className="flex items-center gap-3 ml-auto">
+                    <div className="ms-auto flex shrink-0 justify-end gap-2">
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-5 py-2.5 rounded-xl border border-border dark:border-0 bg-surface dark:bg-surface-elevated text-secondary text-[13px] font-medium cursor-pointer hover:bg-surface-raised transition-colors shadow-(--shadow-inset)"
+                            className="px-4 py-2.5 rounded-lg bg-surface dark:bg-[#262B31] text-secondary text-sm font-medium cursor-pointer tracking-[0.14px] dark:border dark:border-border"
                         >
                             {t('addBatchModal.cancel')}
                         </button>
@@ -335,7 +352,7 @@ export const AddBatchModal = ({
                             type="button"
                             onClick={handleSubmit}
                             disabled={!canSubmit}
-                            className="px-5 py-2.5 rounded-xl border border-transparent bg-action text-on-action text-[13px] font-semibold cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="min-w-32 px-6 py-2.5 rounded-lg border-none bg-action text-on-action text-sm font-medium tracking-[0.14px] cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                             {saving
                                 ? t('addBatchModal.saving')

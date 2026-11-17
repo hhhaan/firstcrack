@@ -34,7 +34,7 @@ export const BeanSelector = ({
                             className={`px-4.5 py-3.5 rounded-2xl border border-black/6 dark:border-border flex items-center justify-between cursor-pointer transition-[color,background-color,box-shadow,opacity] duration-200 ${
                                 isSelected
                                     ? 'bg-action text-on-action shadow-[0_8px_20px_rgba(0,0,0,0.12)]'
-                                    : 'bg-white/70 dark:bg-surface-elevated text-primary shadow-(--shadow-ring)'
+                                    : 'bg-white/70 dark:bg-surface-elevated text-primary'
                             }`}
                         >
                             <div>

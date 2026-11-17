@@ -1,5 +1,5 @@
 import { sanitizeDecimal } from '@shared/lib/format';
-import { inputCls, labelCls } from '@shared/ui/form-styles';
+import { filledInputCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
@@ -45,10 +45,10 @@ export const CounterInput = ({
 
     return (
         <div>
-            <label className={labelCls}>{label}</label>
+            <label className={`block truncate whitespace-nowrap ${sectionLabelCls}`}>{label}</label>
             <div className="relative group">
                 <input
-                    className={`${inputCls} pr-10`}
+                    className={`${filledInputCls} pr-10`}
                     type="text"
                     inputMode="decimal"
                     placeholder={placeholder}

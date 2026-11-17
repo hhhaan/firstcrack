@@ -2,10 +2,10 @@ import type { Machine } from '@entities/machine';
 import { getDateFnsLocale } from '@shared/i18n';
 import { cn } from '@shared/lib/cn';
 import { Calendar } from '@shared/ui/calendar/Calendar';
-import { inputCls, labelCls } from '@shared/ui/form-styles';
+import { filledInputCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
 import { format } from 'date-fns';
-import { CalendarIcon, Cpu } from 'lucide-react';
+import { CalendarIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SearchableSelect, useSelectMenu } from './SearchableSelect';
@@ -41,9 +41,7 @@ export const BatchFormHeader = ({
     return (
         <div className="grid grid-cols-2 gap-4">
             <div>
-                <label className={labelCls}>
-                    <CalendarIcon size={12} /> {t('addBatchModal.date')}
-                </label>
+                <div className={sectionLabelCls}>{t('addBatchModal.date')}</div>
                 <Popover
                     open={calendarOpen}
                     onOpenChange={(open) => {
@@ -55,7 +53,7 @@ export const BatchFormHeader = ({
                             type="button"
                             disabled={isDateDisabled}
                             className={cn(
-                                inputCls,
+                                filledInputCls,
                                 'flex items-center gap-2 text-left',
                                 !isDateDisabled && 'cursor-pointer',
                                 isDateDisabled && 'opacity-60 cursor-not-allowed',
@@ -89,9 +87,7 @@ export const BatchFormHeader = ({
                 </Popover>
             </div>
             <div>
-                <label className={labelCls}>
-                    <Cpu size={12} /> {t('addBatchModal.machine')}
-                </label>
+                <div className={sectionLabelCls}>{t('addBatchModal.machine')}</div>
                 <SearchableSelect
                     menuId="machine"
                     placeholder={t('addBatchModal.machine')}

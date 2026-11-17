@@ -30,7 +30,7 @@ export const BatchQuantityFields = ({
 
     return (
         <>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-3">
                 <CounterInput
                     label={t('addBatchModal.targetRoasted')}
                     placeholder="0"
@@ -48,27 +48,17 @@ export const BatchQuantityFields = ({
             </div>
 
             {targetNum > 0 && (
-                <div className="rounded-2xl bg-surface/50 dark:bg-surface-elevated border border-border dark:border-border p-4">
-                    <div className="flex items-stretch gap-0 divide-x divide-border-subtle">
-                        <div className="flex-1 flex flex-col items-center py-1 px-4">
-                            <span className="text-[26px] font-bold text-primary tabular-nums leading-none">
-                                {batchCount}
-                            </span>
-                            <span className="text-[11px] text-muted mt-1.5">{t('addBatchModal.batches')}</span>
+                <div className="grid grid-cols-3 gap-1.5">
+                    {[
+                        { label: t('addBatchModal.batches'), value: batchCount },
+                        { label: t('addBatchModal.greenNeeded'), value: greenNeeded },
+                        { label: t('addBatchModal.yield'), value: `${yieldNum}%` },
+                    ].map(({ label, value }) => (
+                        <div key={label} className="bg-surface dark:bg-[#262B31] rounded px-2 py-2">
+                            <div className="text-[10px] text-muted font-semibold uppercase mb-0.5">{label}</div>
+                            <div className="font-inconsolata text-[15px] text-primary tabular-nums">{value}</div>
                         </div>
-                        <div className="flex-1 flex flex-col items-center py-1 px-4">
-                            <span className="text-[26px] font-bold text-primary tabular-nums leading-none">
-                                {greenNeeded}
-                            </span>
-                            <span className="text-[11px] text-muted mt-1.5">{t('addBatchModal.greenNeeded')}</span>
-                        </div>
-                        <div className="flex-1 flex flex-col items-center py-1 px-4">
-                            <span className="text-[26px] font-bold text-primary tabular-nums leading-none">
-                                {yieldNum}%
-                            </span>
-                            <span className="text-[11px] text-muted mt-1.5">{t('addBatchModal.yield')}</span>
-                        </div>
-                    </div>
+                    ))}
                 </div>
             )}
         </>

@@ -1,8 +1,8 @@
 import type { StockSummary } from '@entities/bean-stock-event';
 import type { BlendWithComponents } from '@entities/blend';
 import type { Bean, RoastProfile } from '@shared/types/database.types';
-import { formErrorCls, labelCls } from '@shared/ui/form-styles';
-import { AlertTriangle, Package } from 'lucide-react';
+import { formErrorCls, sectionLabelCls } from '@shared/ui/form-styles';
+import { AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { BatchType } from '../lib/types';
 import { SearchableSelect } from './SearchableSelect';
@@ -54,7 +54,7 @@ export const BatchSourceFields = ({
     return (
         <div className="grid grid-cols-2 gap-4">
             <div>
-                <label className={labelCls}>{t('addBatchModal.roastProfile')}</label>
+                <div className={sectionLabelCls}>{t('addBatchModal.roastProfile')}</div>
                 <SearchableSelect
                     menuId="profile"
                     placeholder={t('addBatchModal.profilePlaceholder')}
@@ -76,9 +76,7 @@ export const BatchSourceFields = ({
             <div>
                 {batchType === 'Single Origin' ? (
                     <>
-                        <label className={labelCls}>
-                            <Package size={12} /> {t('addBatchModal.greenCoffeeLot')}
-                        </label>
+                        <div className={sectionLabelCls}>{t('addBatchModal.greenCoffeeLot')}</div>
                         <SearchableSelect
                             menuId="source"
                             invalid={sourceInvalid}
@@ -116,9 +114,7 @@ export const BatchSourceFields = ({
                     </>
                 ) : (
                     <>
-                        <label className={labelCls}>
-                            <Package size={12} /> {t('addBatchModal.blend')}
-                        </label>
+                        <div className={sectionLabelCls}>{t('addBatchModal.blend')}</div>
                         <SearchableSelect
                             menuId="source"
                             invalid={sourceInvalid}

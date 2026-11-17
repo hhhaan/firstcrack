@@ -1,4 +1,5 @@
-import { labelCls, tabCls } from '@shared/ui/form-styles';
+import { cn } from '@shared/lib/cn';
+import { sectionLabelCls } from '@shared/ui/form-styles';
 import { useTranslation } from 'react-i18next';
 import type { BatchType } from '../lib/types';
 
@@ -14,14 +15,19 @@ export const BatchTypeTabs = ({ batchType, onBatchTypeChange }: Props) => {
 
     return (
         <div>
-            <label className={labelCls}>{t('addBatchModal.type')}</label>
-            <div className="flex rounded-full bg-surface-elevated p-1">
+            <div className={sectionLabelCls}>{t('addBatchModal.type')}</div>
+            <div className="flex gap-2">
                 {BATCH_TYPES.map((bt) => (
                     <button
                         key={bt}
                         type="button"
                         onClick={() => onBatchTypeChange(bt)}
-                        className={tabCls(batchType === bt)}
+                        className={cn(
+                            'min-w-0 flex-1 truncate whitespace-nowrap px-2 py-1.5 rounded-md text-[12px] font-medium tracking-[0.2px] border-none cursor-pointer transition-colors',
+                            batchType === bt
+                                ? 'bg-action text-on-action'
+                                : 'bg-surface dark:bg-[#262B31] text-secondary hover:text-primary',
+                        )}
                     >
                         {bt === 'Single Origin'
                             ? t('addBatchModal.batchType.singleOrigin')

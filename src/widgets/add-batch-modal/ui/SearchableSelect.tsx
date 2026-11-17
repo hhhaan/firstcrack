@@ -1,5 +1,5 @@
 import { cn } from '@shared/lib/cn';
-import { inputCls } from '@shared/ui/form-styles';
+import { filledInputCls } from '@shared/ui/form-styles';
 import { Check } from 'lucide-react';
 import {
     createContext,
@@ -93,7 +93,7 @@ export const SearchableSelect = ({
                 onClick={() => setOpen(!open)}
                 aria-invalid={invalid || undefined}
                 className={cn(
-                    inputCls,
+                    filledInputCls,
                     'text-left flex items-center justify-between gap-2',
                     invalid && 'border-red-500',
                 )}

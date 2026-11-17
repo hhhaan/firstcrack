@@ -17,7 +17,7 @@ export const BatchStockPanel = ({ selectedBean, effectiveStockKg, greenNeeded, s
 
     return (
         <div
-            className={`rounded-2xl border p-4 transition-colors ${
+            className={`rounded-lg border p-3 transition-colors ${
                 !stockSufficient
                     ? 'border-amber-200 bg-amber-50'
                     : 'border-border dark:border-border bg-surface/40 dark:bg-main-bg'

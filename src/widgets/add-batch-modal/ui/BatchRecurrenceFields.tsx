@@ -1,7 +1,7 @@
 import { cn } from '@shared/lib/cn';
 import type { RecurrenceInterval } from '@shared/lib/rrule';
-import { labelCls } from '@shared/ui/form-styles';
-import { AlertTriangle, Repeat } from 'lucide-react';
+import { sectionLabelCls } from '@shared/ui/form-styles';
+import { AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { RECURRENCE_OPTIONS } from '../lib/types';
 
@@ -20,18 +20,16 @@ export const BatchRecurrenceFields = ({
 
     return (
         <div>
-            <label className={labelCls}>
-                <Repeat size={12} /> {t('addBatchModal.recurrence')}
-            </label>
-            <div className="flex flex-wrap gap-2">
+            <div className={sectionLabelCls}>{t('addBatchModal.recurrence')}</div>
+            <div className="flex flex-wrap gap-1">
                 <button
                     type="button"
                     onClick={() => onRecurringIntervalChange(null)}
                     className={cn(
-                        'px-3 py-2 rounded-xl text-[13px] font-medium transition-all border',
+                        'px-2.5 py-1 rounded-md text-[11px] font-medium tracking-[0.2px] border-none cursor-pointer transition-colors',
                         recurringInterval === null
-                            ? 'bg-action text-on-action dark:bg-transparent dark:text-secondary dark:border-border border-primary shadow-sm dark:shadow-none'
-                            : 'bg-surface dark:bg-surface-elevated text-secondary border-border dark:border-border hover:border-black/15',
+                            ? 'bg-action text-on-action'
+                            : 'bg-surface dark:bg-[#262B31] text-secondary hover:text-primary',
                     )}
                 >
                     {t('addBatchModal.none')}
@@ -42,10 +40,10 @@ export const BatchRecurrenceFields = ({
                         type="button"
                         onClick={() => onRecurringIntervalChange(value)}
                         className={cn(
-                            'px-3 py-2 rounded-xl text-[13px] font-medium transition-all border',
+                            'px-2.5 py-1 rounded-md text-[11px] font-medium tracking-[0.2px] border-none cursor-pointer transition-colors',
                             recurringInterval === value
-                                ? 'bg-action text-on-action dark:bg-transparent dark:text-secondary dark:border-border border-primary shadow-sm dark:shadow-none'
-                                : 'bg-surface dark:bg-surface-elevated text-secondary border-border dark:border-border hover:border-black/15',
+                                ? 'bg-action text-on-action'
+                                : 'bg-surface dark:bg-[#262B31] text-secondary hover:text-primary',
                         )}
                     >
                         {t(`schedule.recurrence.${value}`)}
