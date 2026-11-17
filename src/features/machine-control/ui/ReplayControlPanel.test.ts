@@ -95,14 +95,17 @@ describe('ReplayControlPanel 무효 관측 대기 (R05)', () => {
         unmount();
     });
 
-    it('화력 계획이 없으면 사유를 보여 주고 체크박스를 막는다', () => {
+    it('화력 계획이 없으면 사유는 체크박스 툴팁에만 보여 준다', () => {
         const { container, unmount } = renderPanel(
             replayStub({
                 available: false,
                 missingHeatSet: true,
             }),
         );
-        expect(container.textContent).toContain('No heat plan is available for Replay.');
+        expect(container.querySelector('label [role="tooltip"]')?.textContent).toContain(
+            en.activeRoast.replay.missingHeatSet,
+        );
+        expect(container.querySelector('p')).toBeNull();
         expect((container.querySelector('input[type="checkbox"]') as HTMLInputElement).disabled).toBe(true);
         unmount();
     });

@@ -147,10 +147,6 @@ const ReplayPanelMessages = ({
                     {stopText}
                 </p>
             )}
-            {!replay.active && !stopText && replay.missingHeatSet && (
-                <p className="text-[11px] leading-snug text-secondary">{t('activeRoast.replay.missingHeatSet')}</p>
-            )}
-
             {onEditHeat && (
                 <button
                     type="button"
