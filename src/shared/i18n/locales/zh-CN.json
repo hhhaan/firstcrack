@@ -331,36 +331,6 @@
                 "sidebarHide": "隐藏{{name}}",
                 "sidebarShow": "显示{{name}}"
             },
-            "notifications": {
-                "label": "通知",
-                "title": "提醒与通知",
-                "description": "选择需要关注的消息，同时避免与侧边栏工作流页面重复。",
-                "operationalTitle": "运营提醒",
-                "operationalDescription": "烘焙和设备监控时有用的提示。",
-                "milestoneAlerts": "烘焙节点提醒",
-                "disconnectWarning": "设备断开警告",
-                "maintenanceReminder": "维护提醒",
-                "deliveryTitle": "通知方式",
-                "deliveryDescription": "工作时应用显示通知的方式。",
-                "bannerNotifications": "横幅通知",
-                "soundAlerts": "声音提醒",
-                "highPriorityOnly": "仅高优先级提醒"
-            },
-            "session": {
-                "label": "会话",
-                "title": "烘焙会话行为",
-                "description": "设置影响每次烘焙从开始到结束流程的默认值。",
-                "startTitle": "会话开始",
-                "startDescription": "帮助你更快开始烘焙。",
-                "autoStartTimer": "自动开始烘焙计时",
-                "openActiveRoast": "立即打开正在烘焙视图",
-                "confirmBeforeStart": "开始会话前确认",
-                "endTitle": "会话结束",
-                "endDescription": "保持总结和最终复盘的一致性。",
-                "showSummary": "结束后显示烘焙总结",
-                "confirmDiscard": "丢弃会话前确认",
-                "keepNotesVisible": "保持烘焙备注可见"
-            },
             "system": {
                 "label": "系统",
                 "title": "系统与数据",

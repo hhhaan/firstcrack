@@ -331,36 +331,6 @@
                 "sidebarHide": "{{name}}を隠す",
                 "sidebarShow": "{{name}}を表示"
             },
-            "notifications": {
-                "label": "通知",
-                "title": "通知とリマインダー",
-                "description": "サイドバーの作業画面を重複させず、必要なメッセージだけを受け取ります。",
-                "operationalTitle": "運用通知",
-                "operationalDescription": "ロースト中や機器監視中に役立つ通知です。",
-                "milestoneAlerts": "ローストマイルストーン通知",
-                "disconnectWarning": "マシン切断警告",
-                "maintenanceReminder": "メンテナンス通知",
-                "deliveryTitle": "通知方法",
-                "deliveryDescription": "作業中に通知を表示する方法です。",
-                "bannerNotifications": "バナー通知",
-                "soundAlerts": "サウンド通知",
-                "highPriorityOnly": "高優先度の通知のみ"
-            },
-            "session": {
-                "label": "セッション",
-                "title": "ローストセッションの動作",
-                "description": "各ローストセッションの開始から終了までに適用される小さな既定値です。",
-                "startTitle": "セッション開始",
-                "startDescription": "焙煎を素早く始められる設定です。",
-                "autoStartTimer": "ローストタイマーを自動開始",
-                "openActiveRoast": "ロースト中画面をすぐに開く",
-                "confirmBeforeStart": "セッション開始前に確認",
-                "endTitle": "セッション終了",
-                "endDescription": "サマリーと最終確認を一貫させます。",
-                "showSummary": "終了後にローストサマリーを表示",
-                "confirmDiscard": "セッション破棄前に確認",
-                "keepNotesVisible": "ローストノートを表示したままにする"
-            },
             "system": {
                 "label": "システム",
                 "title": "システムとデータ",

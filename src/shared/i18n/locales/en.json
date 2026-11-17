@@ -331,36 +331,6 @@
                 "sidebarHide": "Hide {{name}}",
                 "sidebarShow": "Show {{name}}"
             },
-            "notifications": {
-                "label": "Notifications",
-                "title": "Alerts and reminders",
-                "description": "Choose which notifications to receive.",
-                "operationalTitle": "Operational alerts",
-                "operationalDescription": "Useful prompts during roasting and equipment monitoring.",
-                "milestoneAlerts": "Roast milestone alerts",
-                "disconnectWarning": "Machine disconnect warning",
-                "maintenanceReminder": "Maintenance reminder",
-                "deliveryTitle": "Delivery style",
-                "deliveryDescription": "How the app should surface notifications while you work.",
-                "bannerNotifications": "Banner notifications",
-                "soundAlerts": "Sound alerts",
-                "highPriorityOnly": "Only high-priority alerts"
-            },
-            "session": {
-                "label": "Session",
-                "title": "Roast session behavior",
-                "description": "Defaults for each roast session.",
-                "startTitle": "Session start",
-                "startDescription": "Help you start a roast faster.",
-                "autoStartTimer": "Auto-start roast timer",
-                "openActiveRoast": "Open active roast view immediately",
-                "confirmBeforeStart": "Confirm before starting session",
-                "endTitle": "Session end",
-                "endDescription": "Consistency for summaries and final review.",
-                "showSummary": "Show roast summary after end",
-                "confirmDiscard": "Confirm before discarding session",
-                "keepNotesVisible": "Keep roast notes visible"
-            },
             "system": {
                 "label": "System",
                 "title": "System and data",

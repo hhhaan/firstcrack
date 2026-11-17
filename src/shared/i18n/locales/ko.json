@@ -331,36 +331,6 @@
                 "sidebarHide": "{{name}} 숨기기",
                 "sidebarShow": "{{name}} 표시"
             },
-            "notifications": {
-                "label": "알림",
-                "title": "알림과 리마인더",
-                "description": "받을 알림을 선택합니다.",
-                "operationalTitle": "운영 알림",
-                "operationalDescription": "로스팅과 장비 모니터링 중 유용한 알림입니다.",
-                "milestoneAlerts": "로스팅 마일스톤 알림",
-                "disconnectWarning": "머신 연결 해제 경고",
-                "maintenanceReminder": "정비 리마인더",
-                "deliveryTitle": "알림 방식",
-                "deliveryDescription": "작업 중 알림을 표시하는 방식입니다.",
-                "bannerNotifications": "배너 알림",
-                "soundAlerts": "사운드 알림",
-                "highPriorityOnly": "높은 우선순위 알림만"
-            },
-            "session": {
-                "label": "세션",
-                "title": "로스팅 세션 동작",
-                "description": "로스팅 세션 기본값",
-                "startTitle": "세션 시작",
-                "startDescription": "로스팅을 빠르게 시작할 수 있게 도와줍니다.",
-                "autoStartTimer": "로스팅 타이머 자동 시작",
-                "openActiveRoast": "진행 중 로스팅 화면 즉시 열기",
-                "confirmBeforeStart": "세션 시작 전 확인",
-                "endTitle": "세션 종료",
-                "endDescription": "요약과 최종 검토를 일관되게 유지합니다.",
-                "showSummary": "종료 후 로스팅 요약 표시",
-                "confirmDiscard": "세션을 버리기 전 확인",
-                "keepNotesVisible": "로스팅 노트 계속 표시"
-            },
             "system": {
                 "label": "시스템",
                 "title": "시스템과 데이터",
