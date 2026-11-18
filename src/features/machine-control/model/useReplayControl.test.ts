@@ -2984,3 +2984,167 @@ describe('useReplayControl', () => {
         h.unmount();
     });
 });
+
+describe('optional pre-Charge hopper replay', () => {
+    const fill = { kind: 'fill_open', t: 0, bt: 180, trigger: 'bt' } as const;
+    const heat = { t: 0, bt: 180, heater: 80, trigger: 'time' } as const;
+    const waiting = (extra: Partial<ReplayControlInputs> = {}): Partial<ReplayControlInputs> => ({
+        ...BASE,
+        roasting: false,
+        hopperOpenAllowed: true,
+        hopperWaitId: crypto.randomUUID(),
+        sessionId: null,
+        profileHeaterEvents: [fill, heat],
+        dischargeOpenSupported: true,
+        connectionEpoch: 1,
+        liveBt: 181,
+        lastValidReceivedAtMs: 1000,
+        lastValidDeviceTimestamp: 1,
+        pollIntervalMs: 1000,
+        nowMs: 1000,
+        ...extra,
+    });
+    const next = (input: Partial<ReplayControlInputs>, n: number) => ({
+        ...input,
+        nowMs: n * 1000,
+        lastValidReceivedAtMs: n * 1000,
+        lastValidDeviceTimestamp: n,
+    });
+    it('requires explicit arming then one second of fresh BT; Charge continues heat without reopening', async () => {
+        const writeFillOpen = vi.fn(async (_signal: AbortSignal, guard: () => boolean) =>
+            guard() ? ({ wrote: 1 } as DoorProbeResult) : null,
+        );
+        const input = waiting({ writeFillOpen });
+        const h = await renderReplay(input);
+        await h.rerender(next(input, 2));
+        expect(writeFillOpen).not.toHaveBeenCalled();
+        await act(() => h.get().toggle());
+        await h.rerender(next(input, 3));
+        expect(writeFillOpen).toHaveBeenCalledOnce();
+        expect(h.writeHeater).not.toHaveBeenCalled();
+        await h.rerender({ ...next(input, 4), roasting: true, hopperOpenAllowed: false, sessionId: 'filled-batch' });
+        expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(80);
+        expect(h.get().firedCount).toBe(2);
+        expect(writeFillOpen).toHaveBeenCalledOnce();
+        await h.unmount();
+    });
+    it('manual OFF survives remount until explicit ON or another wait', async () => {
+        const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
+        const input = waiting({ writeFillOpen, armOnCharge: true });
+        const h = await renderReplay(input);
+        await act(() => h.get().toggle());
+        await h.unmount();
+        const restored = await renderReplay(next(input, 2));
+        await restored.rerender(next(input, 3));
+        expect(restored.get().active).toBe(false);
+        expect(writeFillOpen).not.toHaveBeenCalled();
+        await act(() => restored.get().toggle());
+        await restored.rerender(next(input, 4));
+        expect(writeFillOpen).toHaveBeenCalledOnce();
+        await restored.unmount();
+    });
+
+    it('ordinary Charge consumes an unexecuted optional hopper row', async () => {
+        const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
+        const input = waiting({ writeFillOpen, armOnCharge: true, liveBt: 170 });
+        const h = await renderReplay(input);
+        await h.rerender({ ...next(input, 2), roasting: true, hopperOpenAllowed: false, sessionId: 'ordinary-batch' });
+        expect(writeFillOpen).not.toHaveBeenCalled();
+        expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(80);
+        await h.unmount();
+    });
+    it.each(['stale', 'null', 'spike', 'retransmit', 'poll_error', 'reconnecting'] as const)(
+        '%s resets qualifying dwell',
+        async (quality) => {
+            const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
+            const input = waiting({ writeFillOpen, armOnCharge: true });
+            const h = await renderReplay(input);
+            await h.rerender({ ...next(input, 2), observationQuality: quality });
+            await h.rerender(next(input, 3));
+            expect(writeFillOpen).not.toHaveBeenCalled();
+            await h.rerender(next(input, 4));
+            expect(writeFillOpen).toHaveBeenCalledOnce();
+            await h.unmount();
+        },
+    );
+    it.each([
+        { lastValidReceivedAtMs: 1000, lastValidDeviceTimestamp: 1, nowMs: 3000 },
+        { lastValidReceivedAtMs: 2000, lastValidDeviceTimestamp: 1, nowMs: 2000 },
+        { lastValidReceivedAtMs: 1000, lastValidDeviceTimestamp: 2, nowMs: 2000 },
+        { lastValidReceivedAtMs: 3000, lastValidDeviceTimestamp: 3, nowMs: 3000 },
+        { lastValidReceivedAtMs: 500, lastValidDeviceTimestamp: 0.5, nowMs: 2000 },
+    ])('does not count stale, duplicate, gapped or reversed clocks: %j', async (sample) => {
+        const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
+        const input = waiting({ writeFillOpen, armOnCharge: true });
+        const h = await renderReplay(input);
+        await h.rerender({ ...input, ...sample });
+        expect(writeFillOpen).not.toHaveBeenCalled();
+        await h.unmount();
+    });
+    it('does not retry uncertain delivery after toggling, reconnect or remount in the same wait', async () => {
+        const writeFillOpen = vi.fn(async () => {
+            throw new Error('lost response');
+        });
+        const input = waiting({ writeFillOpen, armOnCharge: true });
+        const h = await renderReplay(input);
+        await h.rerender(next(input, 2));
+        expect(writeFillOpen).toHaveBeenCalledOnce();
+        expect(h.get().active).toBe(false);
+        await act(() => h.get().toggle());
+        await h.rerender(next(input, 3));
+        await h.rerender({ ...next(input, 4), connectionEpoch: 2 });
+        await h.unmount();
+        const remount = await renderReplay({ ...next(input, 5), connectionEpoch: 2 });
+        await remount.rerender({ ...next(input, 6), connectionEpoch: 2 });
+        expect(writeFillOpen).toHaveBeenCalledOnce();
+        await remount.unmount();
+    });
+    it('wait PID permits hopper arming, holds heat until released, and retains terminal discharge', async () => {
+        const writeFillOpen = vi.fn(async (_signal: AbortSignal, guard: () => boolean) =>
+            guard() ? ({ wrote: 1 } as DoorProbeResult) : null,
+        );
+        const input = waiting({
+            writeFillOpen,
+            armOnCharge: true,
+            pidEngaged: true,
+            waitPidEngaged: true,
+            auditOwnerId: 'owner',
+            auditActorId: 'actor',
+            writeDischargeOpen: vi.fn(async () => ({ wrote: 5 }) as DoorProbeResult),
+            profileHeaterEvents: [fill, heat, { kind: 'discharge_open', t: 300, bt: 205, trigger: 'bt' }],
+        });
+        const h = await renderReplay(input);
+        await h.rerender(next(input, 2));
+        expect(writeFillOpen).toHaveBeenCalledOnce();
+        await h.rerender({ ...next(input, 3), hopperOpenAllowed: false, sessionId: 'pid-filled' });
+        expect(h.get().active).toBe(true);
+        expect(h.writeHeater).not.toHaveBeenCalled();
+        await h.rerender({
+            ...next(input, 4),
+            hopperOpenAllowed: false,
+            sessionId: 'pid-filled',
+            roasting: true,
+            pidEngaged: false,
+            waitPidEngaged: false,
+        });
+        expect(h.get().active).toBe(true);
+        expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(80);
+        await h.unmount();
+    });
+    it('replay-on-Charge arms each new wait, OFF holds for that wait, Drop still switches heat off', async () => {
+        const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
+        const input = waiting({ writeFillOpen, armOnCharge: true, liveBt: 170, dropBehavior: 'zero' });
+        const h = await renderReplay(input);
+        expect(h.get().active).toBe(true);
+        await act(() => h.get().toggle());
+        await h.rerender(next(input, 2));
+        expect(h.get().active).toBe(false);
+        await h.rerender({ ...next(input, 3), roasting: true, hopperOpenAllowed: false, sessionId: 'batch-a' });
+        expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(80);
+        await h.rerender({ ...next(input, 4), roastFinished: true, hopperWaitId: 'next-cycle', dropBehavior: 'zero' });
+        expect(h.writeHeater).toHaveBeenLastCalledWith(0, 'safety');
+        expect(h.get().active).toBe(true);
+        expect(writeFillOpen).not.toHaveBeenCalled();
+        await h.unmount();
+    });
+});

@@ -35,18 +35,19 @@ export interface HeaterReplayEvent {
     id?: string;
 }
 
-export type ReplayEvent =
-    | HeaterReplayEvent
-    | {
-          kind: 'discharge_open';
-          t: number;
-          bt: number;
-          trigger: 'bt';
-          heater?: never;
-          id?: string;
-      };
+type DoorReplayEvent<Kind extends 'fill_open' | 'discharge_open'> = {
+    kind: Kind;
+    t: number;
+    bt: number;
+    trigger: 'bt';
+    heater?: never;
+    id?: string;
+};
 
-export const isHeaterReplayEvent = (event: ReplayEvent): event is HeaterReplayEvent => event.kind !== 'discharge_open';
+export type ReplayEvent = HeaterReplayEvent | DoorReplayEvent<'fill_open'> | DoorReplayEvent<'discharge_open'>;
+
+export const isHeaterReplayEvent = (event: ReplayEvent): event is HeaterReplayEvent =>
+    event.kind !== 'discharge_open' && event.kind !== 'fill_open';
 
 export const supportsDischargeOpen = (roaster: string | null | undefined): boolean =>
     roaster === 'giesen_w45a_w60a' || roaster === 'virtual';
@@ -241,6 +242,11 @@ export const judgeReplay = (
     let i = nextIndex;
     while (i < plan.events.length) {
         const e = plan.events[i];
+        // Hopper is pre-Charge only; ordinary Charge consumes its place without opening it.
+        if (e.kind === 'fill_open') {
+            i += 1;
+            continue;
+        }
         // TP 시각과 같은 이벤트는 시간 쪽 — BT 골짜기 부근은 값이 평평해 BT 트리거가 불안정하다
         const fires =
             eventTrigger(e, plan.tpTime) === 'time'

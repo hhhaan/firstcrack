@@ -183,8 +183,12 @@ const ReplayPanelMessages = ({
                         {t('activeRoast.replay.next', {
                             condition: formatReplayCondition(replay.nextEvent, replay.nextEventTrigger, unit),
                             heater:
-                                replay.nextEvent.kind === 'discharge_open'
-                                    ? t('heaterEventsEditor.dischargeOpen')
+                                replay.nextEvent.kind === 'discharge_open' || replay.nextEvent.kind === 'fill_open'
+                                    ? t(
+                                          replay.nextEvent.kind === 'fill_open'
+                                              ? 'heaterEventsEditor.fillOpen'
+                                              : 'heaterEventsEditor.dischargeOpen',
+                                      )
                                     : formatReplayHeater(replay.nextEvent.heater, heaterUnit),
                         })}
                     </p>

@@ -111,6 +111,9 @@ export const MachineControlPanel = ({
                     hopperOpenAllowed={hopperOpenAllowed}
                     prepareFillCharge={prepareFillCharge}
                     fillClose={fillClose}
+                    openHopper={model.openHopper}
+                    onFillClose={model.cancelHopperClose}
+                    hopperCloseError={model.hopperCloseError}
                 />
                 <MachineControlChannels
                     limits={limits}

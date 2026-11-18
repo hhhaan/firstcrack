@@ -6,6 +6,7 @@ import type { ControlCommand, ControlOrigin, ControlRole } from '../lib/controlS
 import { createGasOffDiagnostics, type GasOffDiagnosticContext } from '../lib/gasOffDiagnostics';
 import { numericHeaterStep } from '../lib/heater-events';
 import { type DischargeAssist, type ReplayPoint, supportsDischargeOpen } from '../lib/replay';
+import { useHopperControl } from './useHopperControl';
 import { type MachineFeedback, useMachineControl } from './useMachineControl';
 import { usePidControl } from './usePidControl';
 import {
@@ -16,6 +17,10 @@ import {
 } from './useReplayControl';
 
 export interface MachineControlCompositionInput {
+    hopperWaitId?: string | null;
+    hopperOpenAllowed?: boolean;
+    prepareFillCharge?: () => (() => void) | null;
+    fillClose?: { enabled: boolean; sec: number };
     auditOwnerId?: string;
     auditActorId?: string;
     sidecarConnected: boolean;
@@ -70,6 +75,10 @@ export interface MachineControlCompositionInput {
  * Replay stop cancels unsent Replay heater writes and does not restart.
  */
 export const useMachineControlComposition = ({
+    hopperWaitId,
+    hopperOpenAllowed = false,
+    prepareFillCharge,
+    fillClose,
     auditOwnerId,
     auditActorId,
     sidecarConnected,
@@ -170,6 +179,19 @@ export const useMachineControlComposition = ({
     }, [machine.commitNow]);
     const retryEpoch = machine.connectionStatus?.connection_epoch;
     const dischargeOpenSupported = supportsDischargeOpen(machine.connectionStatus?.roaster);
+    const hopper = useHopperControl({
+        waitId: hopperWaitId,
+        allowed:
+            controlEntitled &&
+            machine.writable &&
+            dischargeOpenSupported &&
+            hopperOpenAllowed &&
+            !reconnecting &&
+            (!pidActive || (waitPidActive && (pidRuntime.state === 'running' || pidRuntime.state === 'holding'))),
+        connectionEpoch: retryEpoch,
+        prepareCharge: prepareFillCharge,
+        fillClose,
+    });
     const writeDischargeOpen = useCallback(
         async (signal: AbortSignal) => {
             if (!dischargeOpenSupported || retryEpoch == null || signal.aborted) return null;
@@ -220,6 +242,10 @@ export const useMachineControlComposition = ({
         heaterWritable: replayEntitled && machine.writable && machine.limits.heater != null,
         // fault included — heater ownership stays with PID until it is off
         pidEngaged: pidActive,
+        waitPidEngaged: waitPidActive && (pidRuntime.state === 'running' || pidRuntime.state === 'holding'),
+        hopperWaitId,
+        hopperOpenAllowed,
+        writeFillOpen: hopper.openHopper,
         roastFinished,
         sidecarConnected,
         safeOffUnacknowledged: machine.safeOffUnacknowledged,
@@ -251,8 +277,8 @@ export const useMachineControlComposition = ({
     }, [replay.active, machine.cancelManualHeaterRetry]);
 
     useEffect(() => {
-        if (waitPidActive) replay.stop();
-    }, [waitPidActive, replay.stop]);
+        if (waitPidActive && !replay.plan?.events.some((event) => event.kind === 'fill_open')) replay.stop();
+    }, [waitPidActive, replay.stop, replay.plan]);
 
     // Manual heater edits stop Replay. Replay's own setValue must not stop itself.
     const changeManual = useCallback(
@@ -263,7 +289,22 @@ export const useMachineControlComposition = ({
         [replay.stop, machine.setValue],
     );
 
-    return { machine, pid, replay, pidActive, changeManual, commitManual };
+    const cancelHopperClose = useCallback(() => {
+        hopper.cancel();
+        if (hopperOpenAllowed) replay.stop();
+    }, [hopper.cancel, hopperOpenAllowed, replay.stop]);
+
+    return {
+        machine,
+        pid,
+        replay,
+        pidActive,
+        changeManual,
+        commitManual,
+        openHopper: hopper.openHopper,
+        cancelHopperClose,
+        hopperCloseError: hopper.closeError,
+    };
 };
 
 export type MachineControlComposition = ReturnType<typeof useMachineControlComposition>;

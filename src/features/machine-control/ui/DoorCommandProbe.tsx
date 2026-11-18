@@ -1,6 +1,6 @@
 import { cn } from '@shared/lib/cn';
 import { isSidecarHttpError, sidecar } from '@shared/lib/sidecar';
-import type { DoorProbeAction } from '@shared/types/sidecar';
+import type { DoorProbeAction, DoorProbeResult } from '@shared/types/sidecar';
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
 import {
     ArrowDownToLine,
@@ -60,6 +60,9 @@ export const DoorCommandProbe = ({
     hidden = false,
     prepareFillCharge,
     fillClose,
+    openHopper,
+    onFillClose,
+    hopperCloseError,
 }: {
     roaster: string | null;
     disabled: boolean;
@@ -69,6 +72,9 @@ export const DoorCommandProbe = ({
     prepareFillCharge?: () => (() => void) | null;
     /** Close the hopper this many seconds after an acknowledged fill_open, like the discharge close. */
     fillClose?: { enabled: boolean; sec: number };
+    openHopper?: () => Promise<DoorProbeResult | null>;
+    onFillClose?: () => void;
+    hopperCloseError?: string | null;
 }) => {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
@@ -97,7 +103,8 @@ export const DoorCommandProbe = ({
         }
         // Any manual hopper command replaces the pending auto close.
         if (id === 'fill') clearFillClose();
-        const charge = action === 'fill_open' ? prepareFillCharge?.() : undefined;
+        if (action === 'fill_close') onFillClose?.();
+        const charge = action === 'fill_open' && !openHopper ? prepareFillCharge?.() : undefined;
         if (charge === null) {
             const error = t('machines.doorProbe.hopperOpenUnavailable');
             setReceipts((current) => ({ ...current, [id]: { label, error, sent: current[id]?.sent } }));
@@ -106,9 +113,14 @@ export const DoorCommandProbe = ({
         inFlight.current = true;
         setPending(action);
         try {
-            await sidecar.doorProbe(action);
+            if (action === 'fill_open' && openHopper) {
+                const delivered = await openHopper();
+                if (!delivered) return;
+            } else {
+                await sidecar.doorProbe(action);
+            }
             charge?.();
-            if (action === 'fill_open' && fillClose?.enabled) {
+            if (action === 'fill_open' && !openHopper && fillClose?.enabled) {
                 closeTimer.current = setTimeout(() => {
                     closeTimer.current = null;
                     void send('fill', 'fill_close', 'close', true);
@@ -126,7 +138,10 @@ export const DoorCommandProbe = ({
 
     const controls = (device: Device, card: boolean) => {
         const busy = device.actions.some(([action]) => action === pending);
-        const receipt = receipts[device.id];
+        const receipt =
+            device.id === 'fill' && hopperCloseError
+                ? { label: 'close', error: hopperCloseError, sent: receipts.fill?.sent }
+                : receipts[device.id];
         return (
             <section
                 key={device.id}

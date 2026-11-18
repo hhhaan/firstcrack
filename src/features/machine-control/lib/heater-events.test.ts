@@ -676,3 +676,55 @@ describe('history-edited Heat set (#623)', () => {
         ]);
     });
 });
+
+describe('optional hopper plan storage', () => {
+    const fill = { kind: 'fill_open', t: 0, bt: 185.5, trigger: 'bt' } as const;
+    const heat = { t: 0, bt: 185, heater: 50, trigger: 'time' } as const;
+    const discharge = { kind: 'discharge_open', t: 300, bt: 205, trigger: 'bt' } as const;
+    it('round-trips distinct optional door actions without heater fields or session IDs', () => {
+        expect(parseHeaterEvents(heaterEventsToJson([{ ...fill, id: 'session-only' }, heat, discharge]))).toEqual([
+            fill,
+            heat,
+            discharge,
+        ]);
+        expect(
+            profileHeatTarget(
+                [
+                    { t: 0, bt: 180 },
+                    { t: 600, bt: 205 },
+                ],
+                null,
+                [fill, heat, discharge],
+            ),
+        ).toEqual({ xs: [0, 600], values: [50, 50] });
+        expect(withEditedHeaterLog([], [fill, heat, discharge], '%')).toEqual([
+            { id: 'heater-plan-1', type: 'Heater', time_sec: 0, temp_c: 185, note: '50%' },
+        ]);
+        expect(patchHeaterPlanMarker([fill, heat, discharge], 'heater-plan-0', { note: '80%' })).toBeNull();
+    });
+    it.each([
+        [heat, fill],
+        [fill, fill, heat],
+        [{ ...fill, t: 1 }, heat],
+        [{ ...fill, trigger: 'time' }, heat],
+        [{ ...fill, heater: 50 }, heat],
+        [{ ...fill, bt: -1 }, heat],
+        [{ ...fill, bt: 401 }, heat],
+        [{ ...fill, bt: Number.NaN }, heat],
+    ])('rejects malformed, repeated or misplaced fill: %j', (...events) => {
+        expect(parseHeaterEvents(events)).toBeNull();
+    });
+    it('validates fill placement and BT while preserving a terminal discharge', () => {
+        const row = { kind: 'fill_open', t: '0:00', bt: '185.5', heater: '', trigger: 'bt' } as const;
+        expect(validateHeaterDraft([row], 'C', { min: 0, max: 100 })).toEqual({ ok: true, events: [fill] });
+        expect(validateHeaterDraft([row, row], 'C', { min: 0, max: 100 })).toEqual({
+            ok: false,
+            issue: { code: 'fill', row: 2 },
+        });
+        expect(normalizeHeaterPlan([fill, heat, discharge], 60, { min: 0, max: 100 })?.events).toEqual([
+            fill,
+            heat,
+            discharge,
+        ]);
+    });
+});

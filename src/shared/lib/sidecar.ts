@@ -274,7 +274,10 @@ export const sidecar = {
      * 409 = 미연결/쓰기 미지원, 400 = 형식 오류.
      */
     /** W60A Artisan commands. Successful delivery does not confirm physical movement. */
-    doorProbe: async (action: DoorProbeAction, options?: { connectionEpoch?: number; signal?: AbortSignal }) => {
+    doorProbe: async (
+        action: DoorProbeAction,
+        options?: { connectionEpoch?: number; signal?: AbortSignal; beforeDispatch?: () => void },
+    ) => {
         const guard = () => {
             if (action === 'fill_open' && !canOpenHopper()) {
                 throw new SidecarHttpError('/door-probe', 409, i18n.t('machines.doorProbe.hopperOpenUnavailable'));
@@ -295,7 +298,10 @@ export const sidecar = {
                 },
                 DEFAULT_TIMEOUT_MS,
                 false,
-                guard,
+                () => {
+                    guard();
+                    options?.beforeDispatch?.();
+                },
             );
         } catch (error) {
             if (isSidecarHttpError(error)) {

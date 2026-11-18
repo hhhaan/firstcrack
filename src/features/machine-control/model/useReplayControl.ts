@@ -21,6 +21,7 @@ import {
     type ReplayDischargeAudit,
     reportReplayDischargeAuditFailure,
 } from '../lib/replayDischargeAudit';
+import { consumeHopperAttempt, hopperAttempted } from './useHopperControl';
 import { useReplayStopDiagnostics } from './useReplayStopDiagnostics';
 
 /** Matches R04 `ObservationQuality`. Duplicated so this slice does not import another feature. */
@@ -31,6 +32,10 @@ export type DischargeDelivery =
     | { phase: 'settled'; accepted: boolean; timeSec: number; bt: number };
 
 export interface ReplayControlInputs {
+    hopperWaitId?: string | null;
+    hopperOpenAllowed?: boolean;
+    waitPidEngaged?: boolean;
+    writeFillOpen?: (signal: AbortSignal, canDispatch: () => boolean) => Promise<DoorProbeResult | null>;
     /** Stable live Charge UUID, preserved by Drop undo. Required for physical actions. */
     sessionId?: string | null;
     /** Frozen into intent/result. Missing workspace identity blocks automatic discharge. */
@@ -176,6 +181,7 @@ const sameNumber = (left: number, right: number) => left === right || (Number.is
 
 // Session lifetime, including view remount and Drop undo. An ambiguous delivery is still an attempt.
 const dischargeAttemptedSessions = new Set<string>();
+const cancelledHopperWaits = new Set<string>();
 
 /**
  * Render-phase plan updates compare these keys, not array identity.
@@ -199,6 +205,10 @@ const replayProfileEventsKey = (events: unknown): string => JSON.stringify(event
  * 마지막으로 충족한 화력 하나를 적용하고, 이후 이벤트부터 이어간다.
  */
 export const useReplayControl = ({
+    hopperWaitId,
+    hopperOpenAllowed = false,
+    waitPidEngaged = false,
+    writeFillOpen,
     sessionId,
     auditOwnerId,
     auditActorId,
@@ -295,25 +305,28 @@ export const useReplayControl = ({
     const rawPlan = overrideInvalid ? null : resolvedPlan;
     const rawEvents = rawPlan?.events ?? null;
     const hasDischarge = rawEvents?.some((event) => event.kind === 'discharge_open') ?? false;
+    const hasFill = rawEvents?.[0]?.kind === 'fill_open';
+    const fillBlocked = hasFill && (!dischargeOpenSupported || !writeFillOpen || connectionEpoch == null);
     const dischargeBlocked =
         hasDischarge &&
         (!dischargeOpenSupported ||
-            !sessionId ||
+            (!sessionId && !(hasFill && hopperOpenAllowed)) ||
             !auditOwnerId ||
             !auditActorId ||
             connectionEpoch == null ||
             !writeDischargeOpen);
 
+    const [prevRoasting, setPrevRoasting] = useState(roasting);
     // 안전 중지 — 조건이 하나라도 성립하는 동안 active로 남아 있으면 안 된다
     const stopCause = referenceMachineMismatch
         ? 'profileChanged'
-        : dischargeBlocked
+        : dischargeBlocked || fillBlocked
           ? 'unwritable'
           : replayStopCause({
                 sidecarConnected,
-                pidEngaged,
+                pidEngaged: pidEngaged && !(hasFill && waitPidEngaged),
                 heaterWritable,
-                roastFinished,
+                roastFinished: roastFinished && !(hasFill && hopperOpenAllowed && !prevRoasting),
             });
 
     const [active, setActive] = useState(false);
@@ -345,6 +358,14 @@ export const useReplayControl = ({
     const [deliveryAttempt, setDeliveryAttempt] = useState(0);
     const deliveryController = useRef<AbortController | null>(null);
     const dischargeDwell = useRef<DischargeDwellEvidence | null>(null);
+    const fillDwell = useRef<{
+        firstDevice: number;
+        firstReceipt: number;
+        device: number;
+        receipt: number;
+        judged: number;
+        age: number;
+    } | null>(null);
     const dischargeObservation = useRef<{ sample: DischargeObservation; monotonicMs: number } | null>(null);
     const writeGenRef = useRef(0);
     const onDischargeDeliveryRef = useRef(onDischargeDelivery);
@@ -428,6 +449,7 @@ export const useReplayControl = ({
 
     const invalidateInFlightWrite = useCallback(() => {
         dischargeDwell.current = null;
+        fillDwell.current = null;
         writeGenRef.current += 1;
         deliveryController.current?.abort();
         // 세대만 올리면 늦은 응답은 무시되지만, sender에 남은 Replay heater는 그대로 나간다 (#368 R03).
@@ -441,6 +463,7 @@ export const useReplayControl = ({
      * 큐 취소도 여기서: effect까지 미루면 in-flight 슬롯이 비며 Replay heater가 먼저 나간다. */
     const bumpWriteGenOnRenderStop = () => {
         dischargeDwell.current = null;
+        fillDwell.current = null;
         writeGenRef.current += 1;
         deliveryController.current?.abort();
         cancelUnsentHeater();
@@ -459,14 +482,14 @@ export const useReplayControl = ({
     );
 
     const [previousConnectionEpoch, setPreviousConnectionEpoch] = useState(connectionEpoch);
-    const doorConnectionReplaced = hasDischarge && connectionEpoch !== previousConnectionEpoch;
+    const doorConnectionReplaced = (hasDischarge || hasFill) && connectionEpoch !== previousConnectionEpoch;
     if (connectionEpoch !== previousConnectionEpoch) {
         setPreviousConnectionEpoch(connectionEpoch);
         // A new connection invalidates old deliveries; reconnecting holds Replay without switching it off.
         // eslint-disable-next-line react-hooks/refs -- connection replacement invalidates the pending owner immediately
         bumpWriteGenOnRenderStop();
         if (writing) setWriting(false);
-        if (hasDischarge && active) {
+        if ((hasDischarge || hasFill) && active) {
             setActive(false);
             setStopReason('profileChanged');
         }
@@ -480,7 +503,7 @@ export const useReplayControl = ({
         bumpWriteGenOnRenderStop();
         if (writing) setWriting(false);
         setIndex(0);
-        if (hasDischarge && active) {
+        if (hasDischarge && active && !(hasFill && previousSessionId == null && sessionId != null)) {
             setActive(false);
             setStopReason('profileChanged');
         }
@@ -554,7 +577,6 @@ export const useReplayControl = ({
     // 인덱스가 "모든 이벤트 재생 완료"로 새어나온다. 이전 배치의 중지 사유도 함께
     // 지운다 — 새 배치 패널에 지난 'pid'/'manual' 안내가 남으면 안 된다.
     // reconnect 중에는 phase가 유지되므로(#233) 순간 끊김으로는 오리셋되지 않는다.
-    const [prevRoasting, setPrevRoasting] = useState(roasting);
     if (roasting !== prevRoasting) {
         setPrevRoasting(roasting);
         setIndex(0);
@@ -577,6 +599,23 @@ export const useReplayControl = ({
             !dischargeBlocked &&
             !(hasDischarge && sessionId && dischargeAttemptedSessions.has(sessionId));
         if (arm) setActive(true);
+    }
+
+    const [armedHopperWait, setArmedHopperWait] = useState<string | null>(null);
+    if (
+        hasFill &&
+        armOnCharge &&
+        hopperOpenAllowed &&
+        hopperWaitId &&
+        armedHopperWait !== hopperWaitId &&
+        !cancelledHopperWaits.has(hopperWaitId) &&
+        stopCause == null &&
+        !roasting
+    ) {
+        setArmedHopperWait(hopperWaitId);
+        setIndex(0);
+        setActive(true);
+        setStopReason(null);
     }
 
     useEffect(() => {
@@ -603,13 +642,15 @@ export const useReplayControl = ({
             if (reason === 'profileChanged' && !active) return;
             // 수동 개입은 active 여부와 무관하게 safe-off 재시도를 취소한다 —
             // 배출 후 사람이 만진 화력을 재시도가 덮으면 안 된다 (#316)
+            if (reason === 'manual' && hasFill && hopperOpenAllowed && hopperWaitId)
+                cancelledHopperWaits.add(hopperWaitId);
             setSafeOffIssued(false);
             invalidateInFlightWrite();
             if (!active) return;
             setActive(false);
             setStopReason(reason);
         },
-        [active, invalidateInFlightWrite],
+        [active, invalidateInFlightWrite, hasFill, hopperOpenAllowed, hopperWaitId],
     );
 
     useEffect(() => {
@@ -641,6 +682,10 @@ export const useReplayControl = ({
 
     const setEnabled = useCallback(
         (enabled: boolean) => {
+            if (hasFill && hopperOpenAllowed && hopperWaitId) {
+                if (enabled) cancelledHopperWaits.delete(hopperWaitId);
+                else cancelledHopperWaits.add(hopperWaitId);
+            }
             if (enabled && hasDischarge && sessionId && dischargeAttemptedSessions.has(sessionId)) {
                 setActive(false);
                 setStopReason('dischargeAttempted');
@@ -652,7 +697,16 @@ export const useReplayControl = ({
             // 시작·재개 모두 현재 조건의 마지막 화력으로 동기화한다.
             setIndex(0);
         },
-        [plan, referenceMachineMismatch, hasDischarge, sessionId, dischargeBlocked],
+        [
+            plan,
+            referenceMachineMismatch,
+            hasDischarge,
+            sessionId,
+            dischargeBlocked,
+            hasFill,
+            hopperOpenAllowed,
+            hopperWaitId,
+        ],
     );
 
     const toggle = useCallback(() => {
@@ -683,6 +737,119 @@ export const useReplayControl = ({
         nowMs != null &&
         (lastValidReceivedAtMs === null || nowMs - lastValidReceivedAtMs > PROPOSED_OBSERVATION_STALE_LIMIT_MS);
     const observationHold = active && (observationQuality !== 'valid' || lastValidAgeHold);
+
+    const fill = plan?.events[0]?.kind === 'fill_open' ? plan.events[0] : null;
+    const fillEligible =
+        active &&
+        stopCause == null &&
+        !roasting &&
+        hopperOpenAllowed &&
+        !!hopperWaitId &&
+        !!fill &&
+        dischargeOpenSupported &&
+        !!writeFillOpen &&
+        !reconnecting &&
+        observationQuality === 'valid' &&
+        liveBt != null &&
+        Number.isFinite(liveBt) &&
+        liveBt >= fill.bt &&
+        liveBt >= 0 &&
+        liveBt <= 400 &&
+        pollIntervalMs != null &&
+        Number.isFinite(pollIntervalMs) &&
+        pollIntervalMs > 0 &&
+        pollIntervalMs <= 1000 &&
+        lastValidDeviceTimestamp != null &&
+        Number.isFinite(lastValidDeviceTimestamp) &&
+        lastValidReceivedAtMs != null &&
+        Number.isFinite(lastValidReceivedAtMs) &&
+        nowMs != null &&
+        Number.isFinite(nowMs) &&
+        nowMs >= lastValidReceivedAtMs &&
+        nowMs - lastValidReceivedAtMs <= pollIntervalMs * 1.5;
+    const fillEligibility = useRef(false);
+    useLayoutEffect(() => {
+        fillEligibility.current = fillEligible;
+        if (!fillEligible) fillDwell.current = null;
+    }, [fillEligible]);
+    useEffect(() => {
+        if (!fillEligible || !hopperWaitId) {
+            fillDwell.current = null;
+            return;
+        }
+        const gap = pollIntervalMs * 1.5;
+        const dwell = fillDwell.current;
+        if (dwell && dwell.device === lastValidDeviceTimestamp && dwell.receipt === lastValidReceivedAtMs) return;
+        if (dwell && (lastValidDeviceTimestamp <= dwell.device || lastValidReceivedAtMs <= dwell.receipt)) {
+            fillDwell.current = null;
+            return;
+        }
+        if (
+            !dwell ||
+            (lastValidDeviceTimestamp - dwell.device) * 1000 > gap ||
+            lastValidReceivedAtMs - dwell.receipt > gap
+        ) {
+            fillDwell.current = {
+                firstDevice: lastValidDeviceTimestamp,
+                firstReceipt: nowMs,
+                device: lastValidDeviceTimestamp,
+                receipt: lastValidReceivedAtMs,
+                judged: performance.now(),
+                age: nowMs - lastValidReceivedAtMs,
+            };
+            return;
+        }
+        dwell.device = lastValidDeviceTimestamp;
+        dwell.receipt = lastValidReceivedAtMs;
+        dwell.judged = performance.now();
+        dwell.age = nowMs - lastValidReceivedAtMs;
+        if (
+            dwell.device - dwell.firstDevice < 1 ||
+            dwell.receipt - dwell.firstReceipt < 1000 ||
+            writing ||
+            hopperAttempted(hopperWaitId)
+        )
+            return;
+        consumeHopperAttempt(hopperWaitId);
+        const gen = ++writeGenRef.current;
+        const controller = new AbortController();
+        deliveryController.current = controller;
+        setWriting(true);
+        setDeliveryAttempt(1);
+        const evidence = dwell;
+        void writeFillOpen(
+            controller.signal,
+            () =>
+                gen === writeGenRef.current &&
+                !controller.signal.aborted &&
+                fillEligibility.current &&
+                fillDwell.current === evidence &&
+                evidence.age + performance.now() - evidence.judged <= gap,
+        ).then(
+            (response) => {
+                if (gen !== writeGenRef.current) return;
+                setWriting(false);
+                if (response?.wrote === 1) return;
+                setActive(false);
+                setStopReason('writeFailed');
+            },
+            () => {
+                if (gen !== writeGenRef.current) return;
+                setWriting(false);
+                setActive(false);
+                setStopReason('writeFailed');
+            },
+        );
+    }, [
+        fillEligible,
+        hopperWaitId,
+        writeFillOpen,
+        pollIntervalMs,
+        lastValidDeviceTimestamp,
+        lastValidReceivedAtMs,
+        nowMs,
+        writing,
+    ]);
 
     // Stirrer and cooler lead. Same gates as an ordinary BT write: before TP the BT falls
     // through the discharge threshold, and a held observation is not a reading.
@@ -860,7 +1027,8 @@ export const useReplayControl = ({
                 }
             }
         }
-        if (!active || stopCause != null || !roasting || reconnecting || liveBt == null || plan == null) return;
+        if (!active || stopCause != null || !roasting || reconnecting || pidEngaged || liveBt == null || plan == null)
+            return;
         if (observationQuality !== 'valid' || lastValidAgeHold) return;
         if (writing) return;
         const result = judgeReplay(plan, index, { bt: liveBt, elapsed, afterTurningPoint });
@@ -1057,6 +1225,7 @@ export const useReplayControl = ({
         stopCause,
         roasting,
         reconnecting,
+        pidEngaged,
         liveBt,
         elapsed,
         afterTurningPoint,

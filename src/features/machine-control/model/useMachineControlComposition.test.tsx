@@ -20,6 +20,7 @@ vi.mock('@shared/lib/sidecar', () => ({
         pidOn: vi.fn(),
         pidOff: vi.fn(),
         pidSetSv: vi.fn(),
+        doorProbe: vi.fn(),
     },
 }));
 vi.mock('@shared/lib/logger', () => ({
@@ -88,6 +89,7 @@ describe('useMachineControlComposition', () => {
         vi.useFakeTimers();
         features.plan = 'pro_plus';
         getStatus.mockReset();
+        vi.mocked(sidecar.doorProbe).mockReset();
         setControl.mockReset();
         pidOff.mockReset();
         vi.mocked(logger.capture).mockClear();
@@ -97,6 +99,89 @@ describe('useMachineControlComposition', () => {
     });
     afterEach(() => {
         vi.useRealTimers();
+    });
+
+    it('runs acknowledged precharge hopper, Charge, heat replay and configured close on one epoch', async () => {
+        getStatus.mockResolvedValue(verifiedHeaterStatus);
+        const charge = vi.fn();
+        const prepareFillCharge = vi.fn(() => charge);
+        vi.mocked(sidecar.doorProbe).mockImplementation(async (action, options) => {
+            options?.beforeDispatch?.();
+            return { action, wrote: action === 'fill_open' ? 1 : 2 } as Awaited<ReturnType<typeof sidecar.doorProbe>>;
+        });
+        const input: MachineControlCompositionInput = {
+            ...base(),
+            roasting: false,
+            elapsed: 0,
+            hopperWaitId: 'composed-hopper-cycle',
+            hopperOpenAllowed: true,
+            prepareFillCharge,
+            fillClose: { enabled: true, sec: 2 },
+            replayOnCharge: true,
+            replayHeaterEvents: [
+                { kind: 'fill_open', t: 0, bt: 180, trigger: 'bt' },
+                { t: 0, bt: 180, heater: 60, trigger: 'time' },
+            ],
+            lastValidReceivedAtMs: 1000,
+            lastValidDeviceTimestamp: 1,
+            pollIntervalMs: 1000,
+            nowMs: 1000,
+        };
+        const h = await renderComposition(input);
+        expect(h.get().replay.active).toBe(true);
+        await h.rerender({ ...input, lastValidReceivedAtMs: 2000, lastValidDeviceTimestamp: 2, nowMs: 2000 });
+        expect(sidecar.doorProbe).toHaveBeenCalledExactlyOnceWith(
+            'fill_open',
+            expect.objectContaining({ connectionEpoch: 7 }),
+        );
+        expect(charge).toHaveBeenCalledOnce();
+        expect(setControl).not.toHaveBeenCalled();
+        await h.rerender({
+            ...input,
+            roasting: true,
+            hopperOpenAllowed: false,
+            lastValidReceivedAtMs: 2000,
+            lastValidDeviceTimestamp: 2,
+            nowMs: 2000,
+            diagnostics: { sessionId: 'composed-charged-batch', receivedAtMs: null, sample: null },
+        });
+        expect(setControl).toHaveBeenCalledExactlyOnceWith({ heater: 60 });
+        await act(async () => vi.advanceTimersByTimeAsync(2000));
+        expect(sidecar.doorProbe).toHaveBeenLastCalledWith(
+            'fill_close',
+            expect.objectContaining({ connectionEpoch: 7 }),
+        );
+        await h.unmount();
+    });
+
+    it('manual hopper close cancels precharge Replay without resuming it in the same wait', async () => {
+        getStatus.mockResolvedValue(verifiedHeaterStatus);
+        const input: MachineControlCompositionInput = {
+            ...base(),
+            roasting: false,
+            elapsed: 0,
+            hopperWaitId: 'manually-closed-wait',
+            hopperOpenAllowed: true,
+            replayOnCharge: true,
+            replayHeaterEvents: [
+                { kind: 'fill_open', t: 0, bt: 180, trigger: 'bt' },
+                { t: 0, bt: 180, heater: 60, trigger: 'time' },
+            ],
+            lastValidReceivedAtMs: 1000,
+            lastValidDeviceTimestamp: 1,
+            pollIntervalMs: 1000,
+            nowMs: 1000,
+        };
+        const h = await renderComposition(input);
+        expect(h.get().replay.active).toBe(true);
+        await act(() => h.get().cancelHopperClose());
+        expect(h.get().replay.active).toBe(false);
+        await h.rerender({ ...input, lastValidReceivedAtMs: 2000, lastValidDeviceTimestamp: 2, nowMs: 2000 });
+        expect(sidecar.doorProbe).not.toHaveBeenCalled();
+        await h.unmount();
+        const remount = await renderComposition(input);
+        expect(remount.get().replay.active).toBe(false);
+        await remount.unmount();
     });
 
     it('allows Pro manual controls while blocking Replay toggle and saved Charge auto-start', async () => {

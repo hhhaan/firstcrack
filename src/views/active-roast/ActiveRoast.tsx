@@ -922,9 +922,16 @@ export const ActiveRoast = ({
         if (event.accepted) applyDropRef.current({ timeSec: event.timeSec, bt: event.bt });
     }, []);
 
+    const hopperWaitSessionId = useRoastingStore((state) => state.completed?.snapshot.sessionId ?? 'first');
     const machineControl = useMachineControlComposition({
+        hopperWaitId: workspaceOwnerId ? `${workspaceOwnerId}:${user?.id}:${hopperWaitSessionId}` : null,
+        hopperOpenAllowed: hopperOpenAllowed && chargeAdmission.ready && !reviewing,
+        prepareFillCharge,
+        fillClose,
         auditOwnerId:
-            isWorkspaceReady && storeActions.sessionOwnerId === workspaceOwnerId ? workspaceOwnerId : undefined,
+            isWorkspaceReady && (hopperOpenAllowed || storeActions.sessionOwnerId === workspaceOwnerId)
+                ? workspaceOwnerId
+                : undefined,
         auditActorId: user?.id,
         sidecarConnected,
         reconnecting,

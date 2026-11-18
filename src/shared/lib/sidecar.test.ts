@@ -304,6 +304,29 @@ describe('sidecar.waitUntilReady', () => {
         });
     });
 
+    it('captures the issuing sample after authentication immediately before fetch', async () => {
+        let authenticate!: (token: string) => void;
+        vi.mocked(invoke).mockReturnValueOnce(
+            new Promise<string>((done) => {
+                authenticate = done;
+            }),
+        );
+        const beforeDispatch = vi.fn();
+        const fetchMock = vi.fn(async (_url: unknown, _init?: RequestInit) => {
+            expect(beforeDispatch).toHaveBeenCalledOnce();
+            return new Response(JSON.stringify({ action: 'fill_open', wrote: 1 }));
+        });
+        vi.stubGlobal('fetch', fetchMock);
+        const pending = sidecar.doorProbe('fill_open', { connectionEpoch: 7, beforeDispatch });
+        expect(beforeDispatch).not.toHaveBeenCalled();
+        authenticate('token');
+        await pending;
+        expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toEqual({
+            action: 'fill_open',
+            connection_epoch: 7,
+        });
+    });
+
     it('keeps probe delivery results and errors unchanged when telemetry fails', async () => {
         const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ action: 'fill_open', wrote: 1 })));
         vi.stubGlobal('fetch', fetchMock);
