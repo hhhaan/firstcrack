@@ -78,11 +78,15 @@ describe('HeaterEventsEditor', () => {
     );
 
     it.each([
-        ['C', '192'],
-        ['F', '377.6'],
+        ['profile', 'C', undefined, '192'],
+        ['profile', 'F', undefined, '377.6'],
+        ['profile', 'C', 201, '201'],
+        ['batch', 'F', 201, '393.8'],
+        ['history', 'C', 201, '201'],
+        ['history', 'C', Number.NaN, '192'],
     ] as const)(
-        'prepends one hopper action and preserves heat and final discharge in %s',
-        async (unit, displayedBt) => {
+        'prepends one hopper action in %s using %s Charge %s and preserves existing steps',
+        async (mode, unit, chargeBtC, displayedBt) => {
             host = document.createElement('div');
             document.body.appendChild(host);
             const root = createRoot(host);
@@ -90,7 +94,8 @@ describe('HeaterEventsEditor', () => {
             const heat = { t: 120, bt: 150, heater: 60, trigger: 'bt' as const };
             const discharge = { kind: 'discharge_open' as const, t: 300, bt: 205, trigger: 'bt' as const };
             const props = {
-                mode: 'profile' as const,
+                mode,
+                chargeBtC,
                 events: [heat, discharge],
                 tpTime: 60,
                 btPoints: [
@@ -139,15 +144,37 @@ describe('HeaterEventsEditor', () => {
             expect(hopperChart?.querySelector('circle')?.getAttribute('cx')).toBe('48');
             await act(async () =>
                 [...document.querySelectorAll('button')]
-                    .find((button) => button.textContent === 'heaterEventsEditor.save')
+                    .find(
+                        (button) =>
+                            button.textContent ===
+                            (mode === 'batch' ? 'heaterEventsEditor.applyBatch' : 'heaterEventsEditor.save'),
+                    )
                     ?.click(),
             );
             const saved = parseHeaterEvents(heaterEventsToJson(onApply.mock.calls[0][0]));
-            expect(saved).toEqual([{ kind: 'fill_open', t: 0, bt: 192, trigger: 'bt' }, heat, discharge]);
+            expect(saved).toEqual([
+                { kind: 'fill_open', t: 0, bt: Number.isFinite(chargeBtC) ? chargeBtC : 192, trigger: 'bt' },
+                heat,
+                discharge,
+            ]);
             await act(async () =>
-                root.render(createElement(HeaterEventsEditor, { ...props, key: 'reopen', events: saved ?? [] })),
+                root.render(
+                    createElement(HeaterEventsEditor, {
+                        ...props,
+                        key: 'reopen',
+                        chargeBtC: 222,
+                        events: saved ?? [],
+                    }),
+                ),
             );
             expect(document.querySelector('tbody tr')?.textContent).toContain('heaterEventsEditor.fillOpen');
+            const savedBt = document.querySelector<HTMLInputElement>('tbody tr input');
+            expect(savedBt?.value).toBe(displayedBt);
+            await act(async () => {
+                Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(savedBt, '200');
+                savedBt?.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+            expect(savedBt?.value).toBe('200');
             expect(document.querySelector<HTMLSelectElement>('select option[value="fill_open"]')?.disabled).toBe(true);
             await act(async () => document.querySelector<HTMLButtonElement>('tbody tr button')?.click());
             expect(document.querySelectorAll('tbody tr')).toHaveLength(2);

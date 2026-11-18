@@ -21,6 +21,7 @@ interface Props {
     liveData: { heater: number | null; fan: number; drum: number } | null;
     /** Curve points for the batch heat editor. Replay itself reads the same points via the model. */
     replayPoints: ReplayPoint[] | null;
+    referenceChargeBtC?: number | null;
     /** 표시 온도 단위 — Replay 안내 문구용 */
     temperatureUnit: 'C' | 'F';
     hotkeysEnabled?: boolean;
@@ -42,6 +43,7 @@ export const MachineControlPanel = ({
     model,
     liveData,
     replayPoints,
+    referenceChargeBtC,
     temperatureUnit,
     hotkeysEnabled = false,
     commandsLocked = false,
@@ -140,6 +142,7 @@ export const MachineControlPanel = ({
                         events={replay.plan?.events ?? []}
                         tpTime={replay.plan?.tpTime ?? Number.POSITIVE_INFINITY}
                         btPoints={replayPoints ?? []}
+                        chargeBtC={referenceChargeBtC}
                         source={replay.source}
                         unit={temperatureUnit}
                         heaterMin={limits.heater?.min}

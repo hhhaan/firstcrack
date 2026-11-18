@@ -1255,6 +1255,7 @@ export const ActiveRoast = ({
                         model={machineControl}
                         liveData={liveData}
                         replayPoints={replayPoints}
+                        referenceChargeBtC={referenceChargeBtC}
                         temperatureUnit={unit}
                         commandsLocked={reviewing}
                         hopperOpenAllowed={hopperOpenAllowed && chargeAdmission.ready}

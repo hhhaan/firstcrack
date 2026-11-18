@@ -13,6 +13,7 @@ type Props = {
     events: ReplayEvent[];
     tpTime: number;
     btPoints: ReplayPoint[];
+    chargeBtC?: number | null;
     source: ReplayPlanSource | null;
     unit: 'C' | 'F';
     /** `history` edits the saved record, including new and removed steps. Never sends machine commands. */
@@ -27,6 +28,7 @@ export const ProfileHeaterEventsEditor = ({
     events,
     tpTime,
     btPoints,
+    chargeBtC,
     source,
     unit,
     mode = 'profile',
@@ -46,6 +48,7 @@ export const ProfileHeaterEventsEditor = ({
             events={events}
             tpTime={tpTime}
             btPoints={btPoints}
+            chargeBtC={chargeBtC}
             source={source}
             unit={unit}
             heaterMin={heater.min}

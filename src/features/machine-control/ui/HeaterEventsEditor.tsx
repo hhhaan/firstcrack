@@ -31,6 +31,7 @@ type Props = {
     events: ReplayEvent[];
     tpTime: number;
     btPoints: ReplayPoint[];
+    chargeBtC?: number | null;
     source: ReplayPlanSource | null;
     unit: 'C' | 'F';
     heaterMin?: number;
@@ -73,6 +74,7 @@ export const HeaterEventsEditor = ({
     events,
     tpTime,
     btPoints,
+    chargeBtC,
     source,
     unit,
     heaterMin,
@@ -342,14 +344,19 @@ export const HeaterEventsEditor = ({
                                         aria-label={t('heaterEventsEditor.action')}
                                         className={`${filledInputCls} mt-1 h-9 px-3 py-1.5 shadow-none hover:border-transparent`}
                                         value={ruleAction}
-                                        onChange={(event) =>
+                                        onChange={(event) => {
+                                            if (event.target.value === 'fill_open') {
+                                                const charge =
+                                                    chargeBtC != null && Number.isFinite(chargeBtC) ? chargeBtC : 192;
+                                                setRuleBt(String(Math.round(toDisplayBt(charge, unit) * 10) / 10));
+                                            }
                                             setRuleAction(
                                                 event.target.value === 'discharge_open' ||
                                                     event.target.value === 'fill_open'
                                                     ? event.target.value
                                                     : 'heater',
-                                            )
-                                        }
+                                            );
+                                        }}
                                     >
                                         <option value="heater">{t('heaterEventsEditor.heat')}</option>
                                         <option value="fill_open" disabled={hasFill || lockedCount > 0}>

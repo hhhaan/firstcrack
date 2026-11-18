@@ -1,4 +1,5 @@
 import type { TemperatureUnit } from '@features/active-roast';
+import { parseStoredRoastEvents } from '@features/active-roast/lib/serialize-roast-events';
 import { heaterEventsToJson } from '@features/machine-control/lib/heater-events';
 import type { ReplayPoint } from '@features/machine-control/lib/replay';
 import { ProfileHeaterEventsEditor } from '@features/machine-control/ui/ProfileHeaterEventsEditor';
@@ -27,6 +28,10 @@ export const RecordHeaterEditor = ({ session, points, unit, onSave, errorText, o
             events={plan.events}
             tpTime={plan.tpTime}
             btPoints={points}
+            chargeBtC={
+                parseStoredRoastEvents(session.events).find((event) => event.type === 'Charge')?.temp_c ??
+                points.find((point) => point.t >= 0)?.bt
+            }
             source={plan.source}
             unit={unit}
             saveErrorMessage={errorText}
