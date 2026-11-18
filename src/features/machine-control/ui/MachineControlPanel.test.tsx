@@ -246,11 +246,10 @@ describe('MachineControlPanel display', () => {
         unmount();
     });
 
-    it('offers the PID entry before Charge and hides it while roasting unless a PID is active', () => {
+    it('hides the idle PID entry and keeps active controls for shutdown', () => {
         const entry = '[aria-label="PID target temperature"]';
         const waiting = renderPanel(panelModel({ pidStartable: true }));
-        expect(waiting.host.querySelector(entry)).not.toBeNull();
-        expect(waiting.host.textContent).toContain('Charge');
+        expect(waiting.host.querySelector(entry)).toBeNull();
         waiting.unmount();
 
         const roasting = renderPanel(panelModel({ pidStartable: false }));

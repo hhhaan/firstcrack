@@ -68,6 +68,7 @@ const base = {
     chargeOriginMs: null,
     liveBt: null,
     startAllowed: false,
+    defaultSvC: null,
 };
 
 const offResponse = { ok: true, pid: runtime('off') } as Awaited<ReturnType<typeof sidecar.pidOff>>;
@@ -381,5 +382,21 @@ describe('usePidControl 반복', () => {
         await act(async () => hook.get().toggleLoop(false));
         expect(pidOff).toHaveBeenCalledWith('zero');
         hook.unmount();
+    });
+});
+
+describe('usePidControl 기본 목표', () => {
+    it('기본값은 defaultSvC(범위 클램프), 없으면 200, 사용자가 정하면 유지', async () => {
+        const props = { ...base, runtime: null, roastFinished: false };
+        const a = await renderPid({ ...props, defaultSvC: 185.4 });
+        expect(a.get().sv).toBe(185);
+        await a.rerender({ ...props, defaultSvC: 400 });
+        expect(a.get().sv).toBe(250);
+        await a.rerender({ ...props, defaultSvC: null });
+        expect(a.get().sv).toBe(200);
+        await a.rerender({ ...props, defaultSvC: 190 });
+        await act(async () => a.get().previewSv(170));
+        expect(a.get().sv).toBe(170);
+        await a.unmount();
     });
 });

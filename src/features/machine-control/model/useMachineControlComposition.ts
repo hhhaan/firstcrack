@@ -42,6 +42,8 @@ export interface MachineControlCompositionInput {
     referenceTpTime?: number | null;
     /** 프로파일 heater_events jsonb (#435) */
     replayHeaterEvents?: unknown;
+    /** Reference profile Charge BT (°C). Default PID target until the user sets one. */
+    referenceChargeBtC?: number | null;
     /** Raw sensor BT. `observationQuality` must validate this stream, not the display EMA. */
     liveBt: number | null;
     elapsed: number;
@@ -93,6 +95,7 @@ export const useMachineControlComposition = ({
     replayDropTime,
     referenceTpTime,
     replayHeaterEvents,
+    referenceChargeBtC,
     liveBt,
     elapsed,
     roasting,
@@ -162,6 +165,7 @@ export const useMachineControlComposition = ({
         chargeOriginMs,
         dropBehavior: pidDropBehavior,
         liveBt,
+        defaultSvC: referenceChargeBtC ?? null,
         startAllowed: controlEntitled && machine.writable && machine.limits.heater != null && !reconnecting,
     });
 

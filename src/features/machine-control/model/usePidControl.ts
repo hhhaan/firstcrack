@@ -82,6 +82,8 @@ export const usePidControl = ({
     liveBt,
     /** 권한·쓰기 가능. false면 반복이 PID를 켜지 않는다 */
     startAllowed,
+    /** 레퍼런스 프로파일의 Charge 온도(°C). 사용자가 건드리기 전까지의 기본 목표 */
+    defaultSvC,
 }: {
     sidecarConnected: boolean;
     capability: PidCapability | undefined;
@@ -92,8 +94,13 @@ export const usePidControl = ({
     dropBehavior: 'hold' | 'zero';
     liveBt: number | null;
     startAllowed: boolean;
+    defaultSvC: number | null;
 }) => {
-    const [sv, setSv] = useState<number>(FALLBACK_SV_C);
+    const svMin = capability?.sv_min ?? 50;
+    const svMax = capability?.sv_max ?? 250;
+    /** 사용자·사이드카가 정한 목표. null이면 기본값(레퍼런스 Charge 온도)을 따른다 */
+    const [pinnedSv, setPinnedSv] = useState<number | null>(null);
+    const sv = pinnedSv ?? Math.round(Math.min(svMax, Math.max(svMin, defaultSvC ?? FALLBACK_SV_C)));
     const [busy, setBusy] = useState(false);
     /** 체크하면 취소할 때까지 배치마다 대기 PID를 다시 켠다 */
     const [loop, setLoop] = useState(false);
@@ -107,6 +114,12 @@ export const usePidControl = ({
     if (roastFinished !== prevRoastFinished) {
         setPrevRoastFinished(roastFinished);
         if (roastFinished) setSettled(false);
+    }
+    // 다른 프로파일을 고르면 그 Charge 온도가 새 목표다. 돌고 있는 PID는 사이드카 SV가 진실이라 건드리지 않는다.
+    const [prevDefaultSvC, setPrevDefaultSvC] = useState(defaultSvC);
+    if (defaultSvC !== prevDefaultSvC) {
+        setPrevDefaultSvC(defaultSvC);
+        if (!(runtime?.state === 'running' || runtime?.state === 'holding')) setPinnedSv(null);
     }
     /** 자동 해제 실패 횟수 — deps에 들어가 재시도 effect를 다시 발사시킨다 */
     const [offAttempt, setOffAttempt] = useState(0);
@@ -155,7 +168,7 @@ export const usePidControl = ({
     }, []);
 
     /** 슬라이더를 끄는 동안의 화면 갱신만 — 머신에는 보내지 않는다 */
-    const previewSv = useCallback((next: number) => setSv(next), []);
+    const previewSv = useCallback((next: number) => setPinnedSv(next), []);
 
     /**
      * 실제 목표 온도 변경. 슬라이더에서 손을 뗀 시점에만 부른다.
@@ -163,7 +176,7 @@ export const usePidControl = ({
      */
     const commitSv = useCallback(
         async (next: number) => {
-            setSv(next);
+            setPinnedSv(next);
             if (!engaged) return; // OFF면 다음 시작 때 반영된다
             try {
                 await sidecar.pidSetSv(next);
@@ -179,7 +192,7 @@ export const usePidControl = ({
     useEffect(() => {
         if (svAdoptedRef.current || !engaged || runtime?.sv == null) return;
         svAdoptedRef.current = true;
-        setSv(runtime.sv);
+        setPinnedSv(runtime.sv);
     }, [engaged, runtime?.sv]);
 
     useEffect(() => {
@@ -274,8 +287,8 @@ export const usePidControl = ({
         toggleLoop,
         /** 반복 중 Drop 뒤 BT 회복을 기다리는 중 */
         loopWaiting: loop && !settled && state === 'off',
-        svMin: capability?.sv_min ?? 50,
-        svMax: capability?.sv_max ?? 250,
+        svMin,
+        svMax,
         sv,
         state,
         engaged,
