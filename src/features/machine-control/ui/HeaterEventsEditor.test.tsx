@@ -78,6 +78,120 @@ describe('HeaterEventsEditor', () => {
     );
 
     it.each([
+        ['C', '192'],
+        ['F', '377.6'],
+    ] as const)(
+        'prepends one hopper action and preserves heat and final discharge in %s',
+        async (unit, displayedBt) => {
+            host = document.createElement('div');
+            document.body.appendChild(host);
+            const root = createRoot(host);
+            const onApply = vi.fn();
+            const heat = { t: 120, bt: 150, heater: 60, trigger: 'bt' as const };
+            const discharge = { kind: 'discharge_open' as const, t: 300, bt: 205, trigger: 'bt' as const };
+            const props = {
+                mode: 'profile' as const,
+                events: [heat, discharge],
+                tpTime: 60,
+                btPoints: [
+                    { t: 60, bt: 90 },
+                    { t: 120, bt: 150 },
+                    { t: 240, bt: 192 },
+                ],
+                source: 'profile' as const,
+                unit,
+                dischargeOpenSupported: true,
+                onClose: () => {},
+                onApply,
+            };
+            await act(async () => root.render(createElement(HeaterEventsEditor, props)));
+            const select = document.querySelector<HTMLSelectElement>('select');
+            const add = [...document.querySelectorAll('button')].find(
+                (button) => button.textContent === 'heaterEventsEditor.ruleAdd',
+            );
+            await act(async () => {
+                if (!select) throw new Error('Action selector missing');
+                select.value = 'fill_open';
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+            expect(add?.disabled).toBe(false);
+            expect(document.querySelector('[aria-labelledby="heater-events-rule-title"]')?.textContent).toContain(
+                'heaterEventsEditor.ruleWhenFill',
+            );
+            expect(
+                document.querySelector(
+                    '[aria-labelledby="heater-events-rule-title"] input[aria-label="heaterEventsEditor.heat"]',
+                ),
+            ).toBeNull();
+            await act(async () => add?.click());
+            const rows = document.querySelectorAll('tbody tr');
+            expect(rows).toHaveLength(3);
+            expect(rows[0].textContent).toContain('heaterEventsEditor.fillOpen');
+            expect(rows[0].textContent).toContain('heaterEventsEditor.conditionBtBeforeCharge');
+            expect(rows[0].querySelector<HTMLInputElement>('input')?.value).toBe(displayedBt);
+            expect(rows[0].querySelector('input[aria-label="heaterEventsEditor.heat"]')).toBeNull();
+            expect(rows[2].textContent).toContain('heaterEventsEditor.dischargeOpen');
+            expect(add?.disabled).toBe(true);
+            const hopperChart = document.querySelector('svg [role="button"]');
+            expect(hopperChart?.getAttribute('aria-label')).toBe(
+                `BT ${Math.round(Number(displayedBt))}°${unit}, heaterEventsEditor.fillOpen`,
+            );
+            expect(hopperChart?.querySelector('circle')?.getAttribute('cx')).toBe('48');
+            await act(async () =>
+                [...document.querySelectorAll('button')]
+                    .find((button) => button.textContent === 'heaterEventsEditor.save')
+                    ?.click(),
+            );
+            const saved = parseHeaterEvents(heaterEventsToJson(onApply.mock.calls[0][0]));
+            expect(saved).toEqual([{ kind: 'fill_open', t: 0, bt: 192, trigger: 'bt' }, heat, discharge]);
+            await act(async () =>
+                root.render(createElement(HeaterEventsEditor, { ...props, key: 'reopen', events: saved ?? [] })),
+            );
+            expect(document.querySelector('tbody tr')?.textContent).toContain('heaterEventsEditor.fillOpen');
+            expect(document.querySelector<HTMLSelectElement>('select option[value="fill_open"]')?.disabled).toBe(true);
+            await act(async () => document.querySelector<HTMLButtonElement>('tbody tr button')?.click());
+            expect(document.querySelectorAll('tbody tr')).toHaveLength(2);
+            expect(document.querySelector<HTMLOptionElement>('select option[value="fill_open"]')?.disabled).toBe(false);
+            await act(async () => root.unmount());
+        },
+    );
+
+    it('does not prepend a hopper action after execution locks the first row', async () => {
+        host = document.createElement('div');
+        document.body.appendChild(host);
+        const root = createRoot(host);
+        await act(async () =>
+            root.render(
+                createElement(HeaterEventsEditor, {
+                    mode: 'batch',
+                    events: [{ t: 0, bt: 100, heater: 60, trigger: 'time' }],
+                    tpTime: 60,
+                    btPoints: [],
+                    source: 'batch',
+                    unit: 'C',
+                    dischargeOpenSupported: true,
+                    lockedCount: 1,
+                    onClose: () => {},
+                    onApply: () => {},
+                }),
+            ),
+        );
+        expect(document.querySelector<HTMLOptionElement>('option[value="fill_open"]')?.disabled).toBe(true);
+        const select = document.querySelector<HTMLSelectElement>('select');
+        await act(async () => {
+            if (!select) throw new Error('Action selector missing');
+            select.value = 'fill_open';
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        expect(
+            [...document.querySelectorAll('button')].find(
+                (button) => button.textContent === 'heaterEventsEditor.ruleAdd',
+            )?.disabled,
+        ).toBe(true);
+        await act(async () => root.unmount());
+    });
+
+    it.each([
         ['giesen_standard', 'time'],
         ['giesen_standard', 'bt'],
         ['giesen_w45a_w60a', 'time'],

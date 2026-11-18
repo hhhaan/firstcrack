@@ -19,7 +19,7 @@ import {
     toDisplayBt,
     validateHeaterDraft,
 } from '../lib/heater-events';
-import { eventTrigger, MAX_EVENTS, type ReplayEvent, type ReplayPoint } from '../lib/replay';
+import { eventTrigger, isHeaterReplayEvent, MAX_EVENTS, type ReplayEvent, type ReplayPoint } from '../lib/replay';
 import { type DraftRow, HeaterEventsTable } from './HeaterEventsTable';
 import { HeatStepChart } from './HeatStepChart';
 
@@ -52,7 +52,7 @@ const toDraft = (events: ReplayEvent[], tpTime: number, unit: 'C' | 'F'): DraftR
         key: e.id ?? `${i}-${e.t}-${e.heater}-${e.trigger ?? ''}`,
         t: formatEditTime(e.t),
         bt: String(Math.round(toDisplayBt(e.bt, unit) * 10) / 10),
-        heater: e.kind === 'discharge_open' ? '' : String(e.heater),
+        heater: isHeaterReplayEvent(e) ? String(e.heater) : '',
         kind: e.kind,
         trigger: eventTrigger(e, tpTime),
         referenceT: e.t,
@@ -100,7 +100,7 @@ export const HeaterEventsEditor = ({
     const [invalidCell, setInvalidCell] = useState<{ row: number; field: 'time' | 'bt' | 'heat' } | null>(null);
     const [ruleBt, setRuleBt] = useState(() => String(toDisplayBt(192, unit)));
     const [ruleHeater, setRuleHeater] = useState('50');
-    const [ruleAction, setRuleAction] = useState<'heater' | 'discharge_open'>('heater');
+    const [ruleAction, setRuleAction] = useState<'heater' | 'fill_open' | 'discharge_open'>('heater');
     const [selected, setSelected] = useState(0);
     const [busy, setBusy] = useState(false);
     const inFlight = useRef(false);
@@ -132,6 +132,7 @@ export const HeaterEventsEditor = ({
         if (issue.code === 'time') return t('heaterEventsEditor.timeInvalid', { row: issue.row });
         if (issue.code === 'bt') return t('heaterEventsEditor.btInvalid', { row: issue.row });
         if (issue.code === 'discharge') return t('heaterEventsEditor.dischargeInvalid');
+        if (issue.code === 'fill') return t('heaterEventsEditor.fillInvalid');
         if (issue.code === 'heat-empty') return t('heaterEventsEditor.heatEmpty', { row: issue.row });
         if (issue.code === 'heat-range') {
             return t('heaterEventsEditor.heatRange', {
@@ -166,22 +167,20 @@ export const HeaterEventsEditor = ({
             setError(t('heaterEventsEditor.ruleBt'));
             return;
         }
-        if (ruleAction === 'discharge_open' && dischargeOpenSupported) {
-            if (rows.some((row) => row.kind === 'discharge_open')) return;
-            const referenceT = parsed[parsed.length - 1]?.t ?? 0;
-            setSelected(rows.length);
-            setRows((prev) => [
-                ...prev,
-                {
-                    key: `discharge-${Date.now()}`,
-                    kind: 'discharge_open',
-                    t: formatEditTime(referenceT),
-                    referenceT,
-                    bt: String(bt),
-                    heater: '',
-                    trigger: 'bt',
-                },
-            ]);
+        if (ruleAction !== 'heater' && dischargeOpenSupported) {
+            if (rows.some((row) => row.kind === ruleAction) || (ruleAction === 'fill_open' && lockedCount > 0)) return;
+            const referenceT = ruleAction === 'fill_open' ? 0 : (parsed[parsed.length - 1]?.t ?? 0);
+            const row: DraftRow = {
+                key: `${ruleAction}-${Date.now()}`,
+                kind: ruleAction,
+                t: formatEditTime(referenceT),
+                referenceT,
+                bt: String(bt),
+                heater: '',
+                trigger: 'bt',
+            };
+            setSelected(ruleAction === 'fill_open' ? 0 : rows.length);
+            setRows((prev) => (ruleAction === 'fill_open' ? [row, ...prev] : [...prev, row]));
             clearError();
             return;
         }
@@ -263,7 +262,9 @@ export const HeaterEventsEditor = ({
                 : t('heaterEventsEditor.sourceTsv');
     const canRevert = mode !== 'profile' && source != null && source !== 'tsv';
     const hasDischarge = rows.some((row) => row.kind === 'discharge_open');
-    const dischargeRule = ruleAction === 'discharge_open' && dischargeOpenSupported;
+    const hasFill = rows.some((row) => row.kind === 'fill_open');
+    const doorRule = ruleAction !== 'heater' && dischargeOpenSupported;
+    const fillRule = ruleAction === 'fill_open' && dischargeOpenSupported;
 
     return (
         <ModalShell
@@ -329,9 +330,11 @@ export const HeaterEventsEditor = ({
                             <h3 id="heater-events-rule-title" className={`${sectionLabelCls} m-0`}>
                                 {t('heaterEventsEditor.ruleTitle')}
                             </h3>
-                            <p className="mt-0 mb-2 text-[11px] leading-snug text-muted">
-                                {t('heaterEventsEditor.ruleHint')}
-                            </p>
+                            {!fillRule && (
+                                <p className="mt-0 mb-2 text-[11px] leading-snug text-muted">
+                                    {t('heaterEventsEditor.ruleHint')}
+                                </p>
+                            )}
                             {dischargeOpenSupported && (
                                 <label className={`${sectionLabelCls} mb-3 block`}>
                                     {t('heaterEventsEditor.action')}
@@ -341,11 +344,17 @@ export const HeaterEventsEditor = ({
                                         value={ruleAction}
                                         onChange={(event) =>
                                             setRuleAction(
-                                                event.target.value === 'discharge_open' ? 'discharge_open' : 'heater',
+                                                event.target.value === 'discharge_open' ||
+                                                    event.target.value === 'fill_open'
+                                                    ? event.target.value
+                                                    : 'heater',
                                             )
                                         }
                                     >
                                         <option value="heater">{t('heaterEventsEditor.heat')}</option>
+                                        <option value="fill_open" disabled={hasFill || lockedCount > 0}>
+                                            {t('heaterEventsEditor.fillOpen')}
+                                        </option>
                                         <option
                                             value="discharge_open"
                                             disabled={
@@ -358,6 +367,9 @@ export const HeaterEventsEditor = ({
                                     </FormSelect>
                                 </label>
                             )}
+                            {dischargeOpenSupported && (fillRule || hasFill) && (
+                                <p className="mt-0 mb-3 text-xs text-muted">{t('heaterEventsEditor.fillHint')}</p>
+                            )}
                             {dischargeOpenSupported &&
                                 (ruleAction === 'discharge_open' ||
                                     rows.some((row) => row.kind === 'discharge_open')) && (
@@ -366,10 +378,11 @@ export const HeaterEventsEditor = ({
                                     </p>
                                 )}
                             <div
-                                className={`grid items-end gap-2 ${dischargeRule ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]'}`}
+                                className={`grid items-end gap-2 ${doorRule ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]'}`}
                             >
                                 <label className="min-w-0 text-[11px] font-semibold text-muted">
-                                    {t('heaterEventsEditor.ruleWhen')} (°{unit})
+                                    {t(fillRule ? 'heaterEventsEditor.ruleWhenFill' : 'heaterEventsEditor.ruleWhen')} (°
+                                    {unit})
                                     <input
                                         value={ruleBt}
                                         onChange={(e) => {
@@ -380,7 +393,7 @@ export const HeaterEventsEditor = ({
                                         aria-label={t('heaterEventsEditor.bt')}
                                     />
                                 </label>
-                                {!dischargeRule && (
+                                {!doorRule && (
                                     <label className="min-w-0 text-[11px] font-semibold text-muted">
                                         {t('heaterEventsEditor.ruleThen')} ({heaterUnit})
                                         <input
@@ -397,14 +410,17 @@ export const HeaterEventsEditor = ({
                                 )}
                                 <button
                                     type="button"
-                                    disabled={rows.length >= MAX_EVENTS || hasDischarge}
+                                    disabled={
+                                        rows.length >= MAX_EVENTS ||
+                                        (fillRule ? hasFill || lockedCount > 0 : hasDischarge)
+                                    }
                                     onClick={addBtRule}
                                     className="min-h-9 cursor-pointer rounded-lg border-none bg-surface px-4 py-2 text-[13px] font-medium whitespace-nowrap text-secondary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 dark:border dark:border-border dark:bg-[#262B31]"
                                 >
                                     {t('heaterEventsEditor.ruleAdd')}
                                 </button>
                             </div>
-                            {hasDischarge && (
+                            {hasDischarge && !fillRule && (
                                 <p className="mt-2 mb-0 text-xs text-muted">
                                     {t('heaterEventsEditor.dischargeInvalid')}
                                 </p>
@@ -447,11 +463,13 @@ export const HeaterEventsEditor = ({
                                 {' · '}
                                 {rows[selected].trigger === 'time'
                                     ? `${t('heaterEventsEditor.conditionTime')} ${rows[selected].t}`
-                                    : `${t('heaterEventsEditor.conditionBt')} ${rows[selected].bt}°${unit}`}
+                                    : `${t(rows[selected].kind === 'fill_open' ? 'heaterEventsEditor.conditionBtBeforeCharge' : 'heaterEventsEditor.conditionBt')} ${rows[selected].bt}°${unit}`}
                                 {' · '}
-                                {rows[selected].kind === 'discharge_open'
-                                    ? t('heaterEventsEditor.dischargeOpen')
-                                    : `${t('heaterEventsEditor.heat')} ${rows[selected].heater}${heaterUnit}`}
+                                {rows[selected].kind === 'fill_open'
+                                    ? t('heaterEventsEditor.fillOpen')
+                                    : rows[selected].kind === 'discharge_open'
+                                      ? t('heaterEventsEditor.dischargeOpen')
+                                      : `${t('heaterEventsEditor.heat')} ${rows[selected].heater}${heaterUnit}`}
                             </div>
                         )}
                     </section>

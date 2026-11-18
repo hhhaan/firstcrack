@@ -283,8 +283,8 @@ async def handle_door_probe(request: web.Request) -> web.Response:
     if not isinstance(body, dict) or set(body) not in ({"action"}, {"action", "connection_epoch"}) or not isinstance(body.get("action"), str):
         return web.json_response({"error": "action is required"}, status=400)
     epoch = body.get("connection_epoch")
-    if "connection_epoch" in body and (type(epoch) is not int or epoch < 0 or body["action"] != "discharge_open"):
-        return web.json_response({"error": "invalid discharge connection epoch"}, status=400)
+    if "connection_epoch" in body and (type(epoch) is not int or epoch < 0 or body["action"] not in ("discharge_open", "fill_open", "fill_close")):
+        return web.json_response({"error": "invalid door connection epoch"}, status=400)
     manager: RoasterManager = request.app["manager"]
     try:
         transport = request.transport

@@ -14,14 +14,16 @@ const heater = (id: string, timeSec: number, note: string, tempC: number | null 
 });
 
 describe('review heater plan', () => {
-    it('preserves the terminal door action when a Heater mark is changed or removed', () => {
+    it('preserves both door actions when a Heater mark is changed or removed', () => {
+        const fill = { kind: 'fill_open', t: 0, bt: 200, trigger: 'bt' };
         const door = { kind: 'discharge_open', t: 30, bt: 205, trigger: 'bt' };
-        const previous = [heater('heat', 30, '80%')];
-        const stored = [{ t: 30, bt: 160, heater: 80, trigger: 'time' }, door];
-        expect(reviewHeaterToSave(previous, [], stored, [], previous)).toEqual([door]);
+        const previous = [heater('heat', 0, '80%', 200)];
+        const stored = [fill, { t: 0, bt: 200, heater: 80, trigger: 'time' }, door];
+        expect(reviewHeaterToSave(previous, [], stored, [], previous)).toEqual([fill, door]);
         const next = [heater('heat', 45, '70%')];
         expect(reviewHeaterToSave(previous, next, stored, next, previous)).toEqual([
-            { ...stored[0], t: 45, heater: 70 },
+            fill,
+            { ...stored[1], t: 45, bt: 160, heater: 70 },
             door,
         ]);
     });

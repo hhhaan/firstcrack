@@ -96,7 +96,7 @@ export const HeaterEventsTable = ({
                                                 <span className="shrink-0 whitespace-nowrap text-[11px] font-medium text-muted">
                                                     {row.trigger === 'time'
                                                         ? `${t('heaterEventsEditor.conditionTime')} (m:ss)`
-                                                        : `${t('heaterEventsEditor.conditionBt')} (°${unit})`}
+                                                        : `${t(row.kind === 'fill_open' ? 'heaterEventsEditor.conditionBtBeforeCharge' : 'heaterEventsEditor.conditionBt')} (°${unit})`}
                                                 </span>
                                                 {row.trigger === 'time' ? (
                                                     <input
@@ -146,9 +146,13 @@ export const HeaterEventsTable = ({
                                             </label>
                                         </td>
                                         <td className={`${cellClass} border-y px-1 py-1.5`}>
-                                            {row.kind === 'discharge_open' ? (
+                                            {row.kind === 'discharge_open' || row.kind === 'fill_open' ? (
                                                 <span className="flex min-h-9 items-center text-xs font-medium text-secondary">
-                                                    {t('heaterEventsEditor.dischargeOpen')}
+                                                    {t(
+                                                        row.kind === 'fill_open'
+                                                            ? 'heaterEventsEditor.fillOpen'
+                                                            : 'heaterEventsEditor.dischargeOpen',
+                                                    )}
                                                 </span>
                                             ) : (
                                                 <div className="flex items-center gap-1.5">

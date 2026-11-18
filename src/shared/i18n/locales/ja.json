@@ -1906,6 +1906,11 @@
     "heaterEventsEditor": {
         "action": "動作",
         "dischargeOpen": "排出扉を開く",
+        "fillOpen": "投入ホッパーを開く",
+        "fillInvalid": "投入ホッパーを開く動作は、BT 0–400°Cの条件で最初のステップに1回だけ追加できます。",
+        "fillHint": "投入前に実行します。ホッパーの指令はバッチごとに1回だけ送信し、自動再試行しません。実際のホッパーの状態は直接確認してください。",
+        "conditionBtBeforeCharge": "投入前のBT",
+        "ruleWhenFill": "投入前にBTが到達したら",
         "dischargeInvalid": "排出扉を開く動作は、BT 0–400°Cの条件で最後のステップに1回だけ追加できます。",
         "dischargeHint": "扉の指令はバッチごとに1回だけ送信し、自動再試行しません。実際の扉の状態は直接確認してください。",
         "title": "再生計画",

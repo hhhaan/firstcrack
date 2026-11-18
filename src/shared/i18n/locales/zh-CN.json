@@ -1918,6 +1918,11 @@
     "heaterEventsEditor": {
         "action": "动作",
         "dischargeOpen": "打开出豆门",
+        "fillOpen": "打开投豆斗",
+        "fillInvalid": "打开投豆斗只能作为第一步添加一次，BT条件范围为0–400°C。",
+        "fillHint": "投豆前执行。每批仅发送一次投豆斗开启命令，不自动重试。请自行确认实际投豆斗状态。",
+        "conditionBtBeforeCharge": "投豆前BT",
+        "ruleWhenFill": "投豆前BT达到时",
         "dischargeInvalid": "打开出豆门只能作为最后一步添加一次，BT条件范围为0–400°C。",
         "dischargeHint": "每批仅发送一次开门命令，不自动重试。请自行确认实际门状态。",
         "title": "重放计划",

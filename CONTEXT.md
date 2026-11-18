@@ -139,12 +139,16 @@ _Avoid_: Reference roast. 또 다른 프로파일. A second heat plan stored on 
 _Avoid_: Heat feedback. A future replay instruction.
 
 **Replay plan**:
-화력 재현 계획. An ordered set of Heat set instructions and their replay conditions for a batch. Supported W45A/W60A machines and the simulator can also carry one final BT-triggered discharge-open action. It is distinct from the record of the reference roast.
+화력 재현 계획. An ordered set of Heat set instructions and their replay conditions for a batch. Supported W45A/W60A machines and the simulator can also carry one initial BT-triggered hopper-open action at `t=0` and one final BT-triggered discharge-open action. It is distinct from the record of the reference roast.
 _Avoid_: Recorded heat set. A target temperature curve.
 
 **Replay condition**:
 화력 변경 조건. The selected criterion for applying a Heat set in a replay plan, such as elapsed time from Charge or reaching a BT on the rising side of TP.
 _Avoid_: Recorded time and BT as simultaneous requirements. Elapsed time from TP as a synonym for elapsed time from Charge.
+
+**Hopper-open action**:
+투입문 열기. An optional first Replay plan row `{ kind: 'fill_open', t: 0, bt, trigger: 'bt' }`, without a heater setpoint. It runs only before Charge, while the connected supported machine waits in preheating or standby. It is attempted once per waiting period; failure, timeout, abort, reconnect or an uncertain response does not mark Charge and never automatically retries the attempt. A successful acknowledgement can mark Charge using the command's captured send time and raw BT, subject to the same live waiting period. It does not confirm physical opening or bean movement. History edits keep this initial action separately from Heater marks and the final discharge action.
+_Avoid_: Detected bean entry. Confirmed door movement. A heater setpoint.
 
 **Discharge-open action**:
 배출문 열기. One physical command attempt after confirmed actual TP and fresh valid BT observations continuously at or above the threshold for at least one second. Both the sidecar read-clock and receipt clock must span that second; adjacent readings and observation age must stay within 1.5 polling intervals. Missing timing, invalid/repeated/out-of-order readings, a below-threshold BT, or an interrupted Replay/TP/plan/session/connection reset confirmation. Elapsed ticks alone never complete it. It is terminal in the replay plan and attempted at most once per live Charge session, including view remount, reconnect, OFF/ON and Drop undo. A failed, timed-out, aborted, or uncertain delivery is never a Drop and is never automatically retried. Roast settings supply the seconds before that action's reference time for one stirrer-on and one cooler-on. The default is 10, and 0 uses the reference time. With discharge assist off, neither those outputs nor a later close run. They do not move the discharge. After an acknowledged open, the same settings wait before one discharge-close. That wait defaults to 10 seconds, and 0 closes on the next timer turn. Failure, timeout, abort, or assist off does not close, and a failed close is not retried. Acknowledged delivery marks Drop at the issuing sample and then applies the existing heat-off policy. It does not confirm physical opening. A later temperature detection does not move that boundary. A replacement connection stops Replay and requires explicit rearming before any unattempted action.

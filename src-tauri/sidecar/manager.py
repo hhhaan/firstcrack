@@ -1366,10 +1366,14 @@ class RoasterManager:
                 self._adapter is adapter and self._connected and not self._resetting
                 and self._connection_epoch == epoch
                 and (request_current is None or request_current())
-                and (self._pid is None or self._pid.state().get("state") == "off")
+                and (
+                    self._pid is None
+                    or self._pid.state().get("state") == "off"
+                    or (action in ("fill_open", "fill_close") and self._pid.runs_until_charge)
+                )
             )
-        if expected_epoch is not None and (expected_epoch != epoch or action != "discharge_open" or not is_current()):
-            raise ControlUnavailable("배출문 명령의 연결이 변경되었습니다.")
+        if expected_epoch is not None and (expected_epoch != epoch or action not in ("discharge_open", "fill_open", "fill_close") or not is_current()):
+            raise ControlUnavailable("문 명령의 연결 또는 PID 상태가 변경되었습니다.")
         w60a = self._roaster_key == "giesen_w45a_w60a" and self._protocol == "s7"
         simulator = self._roaster_key == "virtual" and self._protocol == "virtual"
         if (
@@ -1392,10 +1396,10 @@ class RoasterManager:
                 result = await adapter.door_probe(commands[action], is_current=is_current) if expected_epoch is not None else await adapter.door_probe(commands[action])
             except Exception as exc:
                 if expected_epoch is not None and not is_current():
-                    raise ControlUnavailable("배출문 명령의 연결이 변경되었습니다.") from exc
+                    raise ControlUnavailable("문 명령의 연결 또는 PID 상태가 변경되었습니다.") from exc
                 raise
         if expected_epoch is not None and not is_current():
-            raise ControlUnavailable("배출문 명령의 연결이 변경되었습니다.")
+            raise ControlUnavailable("문 명령의 연결 또는 PID 상태가 변경되었습니다.")
         result["action"] = action
         self._record_door_probe(action, result)
         return result

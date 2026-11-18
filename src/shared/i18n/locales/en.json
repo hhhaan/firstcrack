@@ -1906,6 +1906,11 @@
     "heaterEventsEditor": {
         "action": "Action",
         "dischargeOpen": "Open discharge door",
+        "fillOpen": "Open hopper",
+        "fillInvalid": "Open hopper must be the first step, once, with a BT condition from 0–400°C.",
+        "fillHint": "Runs before Charge. The hopper command is sent once per batch without automatic retry. Check the physical hopper yourself.",
+        "conditionBtBeforeCharge": "BT before Charge",
+        "ruleWhenFill": "Before Charge, when BT reaches",
         "dischargeInvalid": "Open discharge door must be the final step, once, with a BT condition from 0–400°C.",
         "dischargeHint": "The door command is sent once per batch without automatic retry. Check the physical door yourself.",
         "title": "Replay Plan",

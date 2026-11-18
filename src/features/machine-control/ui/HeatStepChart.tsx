@@ -47,7 +47,11 @@ export const HeatStepChart = ({
     }
     // A BT step's stored t can be stale (a new door step is 0); draw it where the reference curve reaches its BT.
     const placed = events.map((e) =>
-        eventTrigger(e, tpTime) === 'bt' ? { ...e, t: referenceTimeAtBt(btPoints, e.bt, tpTime) ?? e.t } : e,
+        e.kind === 'fill_open'
+            ? { ...e, t: 0 }
+            : eventTrigger(e, tpTime) === 'bt'
+              ? { ...e, t: referenceTimeAtBt(btPoints, e.bt, tpTime) ?? e.t }
+              : e,
     );
     const heatEvents = placed.filter(isHeaterReplayEvent);
     const width = CHART_WIDTH;
@@ -57,6 +61,9 @@ export const HeatStepChart = ({
     const bts: number[] = [];
     for (const p of btPoints) {
         if (Number.isFinite(p.bt)) bts.push(p.bt);
+    }
+    for (const event of placed) {
+        if (!isHeaterReplayEvent(event) && Number.isFinite(event.bt)) bts.push(event.bt);
     }
     const minBt = (bts.length ? Math.min(...bts) : 80) - 10;
     const maxBt = (bts.length ? Math.max(...bts) : 220) + 10;
@@ -156,8 +163,8 @@ export const HeatStepChart = ({
                 )}
                 {placed.map(
                     (e) =>
-                        e.kind === 'discharge_open' && (
-                            <g key="discharge-guide">
+                        !isHeaterReplayEvent(e) && (
+                            <g key={`${e.kind}-guide`}>
                                 <line
                                     x1={x(e.t)}
                                     x2={x(e.t)}
@@ -175,7 +182,11 @@ export const HeatStepChart = ({
                                     fontSize="11"
                                     fontWeight="600"
                                 >
-                                    {t('heaterEventsEditor.dischargeOpen')}
+                                    {t(
+                                        e.kind === 'fill_open'
+                                            ? 'heaterEventsEditor.fillOpen'
+                                            : 'heaterEventsEditor.dischargeOpen',
+                                    )}
                                 </text>
                             </g>
                         ),
@@ -186,7 +197,7 @@ export const HeatStepChart = ({
                         className="cursor-pointer"
                         role="button"
                         tabIndex={0}
-                        aria-label={`${formatReplayCondition(e, eventTrigger(e, tpTime), unit)}, ${e.kind === 'discharge_open' ? t('heaterEventsEditor.dischargeOpen') : `${e.heater}${heaterUnit}`}`}
+                        aria-label={`${formatReplayCondition(e, eventTrigger(e, tpTime), unit)}, ${isHeaterReplayEvent(e) ? `${e.heater}${heaterUnit}` : t(e.kind === 'fill_open' ? 'heaterEventsEditor.fillOpen' : 'heaterEventsEditor.dischargeOpen')}`}
                         onKeyDown={(event) => {
                             if (event.key === 'Enter' || event.key === ' ') {
                                 event.preventDefault();
@@ -197,13 +208,13 @@ export const HeatStepChart = ({
                     >
                         <circle
                             cx={x(e.t)}
-                            cy={e.kind === 'discharge_open' ? yBt(e.bt) : yHeat(e.heater)}
+                            cy={isHeaterReplayEvent(e) ? yHeat(e.heater) : yBt(e.bt)}
                             r="12"
                             fill="transparent"
                         />
                         <circle
                             cx={x(e.t)}
-                            cy={e.kind === 'discharge_open' ? yBt(e.bt) : yHeat(e.heater)}
+                            cy={isHeaterReplayEvent(e) ? yHeat(e.heater) : yBt(e.bt)}
                             r={i === selected ? 5 : 3.5}
                             fill={i === selected ? 'var(--color-control-heat)' : 'var(--color-main-bg)'}
                             stroke="var(--color-control-heat)"
