@@ -76,6 +76,7 @@ export const MachineControlPanel = ({
     // PID가 화력을 잡고 있는 동안 heater 슬라이더를 열어 두면, 조작해도 다음 tick(1초)에
     // PID가 덮어써서 "슬라이더가 말을 안 듣는" 상태가 된다. 소유권을 명확히 한다.
     const pidHoldsHeater = pid.engaged;
+    const pidEntryOpen = pid.startable && entitled && writable && !commandsLocked;
     return (
         <div
             className={
@@ -158,8 +159,7 @@ export const MachineControlPanel = ({
                         }}
                     />
                 )}
-                {/* Standalone Auto Heat entry is hidden; keep active controls available for shutdown. */}
-                {(pidActive || pid.loop) && <PidControlPanel pid={pid} replayActive={replay.active} />}
+                {(pidActive || pidEntryOpen || pid.loop) && <PidControlPanel pid={pid} replayActive={replay.active} />}
             </div>
         </div>
     );

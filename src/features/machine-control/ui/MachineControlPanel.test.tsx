@@ -51,6 +51,7 @@ const panelModel = (
         pidState?: string;
         pidEngaged?: boolean;
         pidStartable?: boolean;
+        pidSupported?: boolean;
         pidError?: string | null;
         replayActive?: boolean;
         heaterUnit?: string;
@@ -72,7 +73,7 @@ const panelModel = (
             sending: false,
         },
         pid: {
-            supported: true,
+            supported: over.pidSupported ?? true,
             state: over.pidState ?? 'off',
             engaged: over.pidEngaged ?? false,
             startable: over.pidStartable ?? false,
@@ -246,29 +247,36 @@ describe('MachineControlPanel display', () => {
         unmount();
     });
 
-    it('hides the idle PID entry and keeps active controls for shutdown', () => {
-        const entry = '[aria-label="PID target temperature"]';
+    it('offers Auto Heat before Charge only when eligible and keeps active controls for shutdown', () => {
         const waiting = renderPanel(panelModel({ pidStartable: true }));
-        expect(waiting.host.querySelector(entry)).toBeNull();
+        expect(waiting.host.textContent).toContain('Auto Heat');
         waiting.unmount();
 
         const roasting = renderPanel(panelModel({ pidStartable: false }));
-        expect(roasting.host.querySelector(entry)).toBeNull();
+        expect(roasting.host.textContent).not.toContain('Auto Heat');
         roasting.unmount();
 
         const handover = renderPanel(
             panelModel({ pidStartable: false, pidActive: true, pidState: 'running', pidEngaged: true }),
         );
-        expect(handover.host.querySelector(entry)).not.toBeNull();
+        expect(handover.host.textContent).toContain('Auto Heat');
         handover.unmount();
 
         const locked = renderPanel(panelModel({ pidStartable: true }), false, true);
-        expect(locked.host.querySelector(entry)).toBeNull();
+        expect(locked.host.textContent).not.toContain('Auto Heat');
         locked.unmount();
+
+        const unwritable = renderPanel(panelModel({ pidStartable: true, writable: false }));
+        expect(unwritable.host.textContent).not.toContain('Auto Heat');
+        unwritable.unmount();
+
+        const unsupported = renderPanel(panelModel({ pidStartable: true, pidSupported: false }));
+        expect(unsupported.host.textContent).not.toContain('Auto Heat');
+        unsupported.unmount();
 
         flags.entitled = false;
         const notEntitled = renderPanel(panelModel({ pidStartable: true }));
-        expect(notEntitled.host.querySelector(entry)).toBeNull();
+        expect(notEntitled.host.textContent).not.toContain('Auto Heat');
         notEntitled.unmount();
     });
 
