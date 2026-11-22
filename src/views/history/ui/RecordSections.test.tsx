@@ -128,19 +128,6 @@ describe('History record editor baseline', () => {
         host.remove();
     });
 
-    it('labels both door actions in the saved replay plan', async () => {
-        server.heater_events = [
-            { kind: 'fill_open', t: 0, bt: 200, trigger: 'bt' },
-            { t: 30, bt: 160, heater: 80, trigger: 'time' },
-            { kind: 'discharge_open', t: 600, bt: 210, trigger: 'bt' },
-        ];
-        await render(server);
-        const rows = host.querySelector('[data-testid="history-section-heat"]')?.textContent;
-        expect(rows).toContain('heaterEventsEditor.fillOpen');
-        expect(rows).toContain('heaterEventsEditor.dischargeOpen');
-        expect(rows).not.toContain('undefined');
-    });
-
     it('rejects an old event draft after a refreshed record moves FC, and allows reopening on the latest row', async () => {
         const opened = server;
         await render(opened);

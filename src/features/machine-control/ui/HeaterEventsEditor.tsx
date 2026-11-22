@@ -1,4 +1,3 @@
-import { FormSelect } from '@shared/ui/FormSelect';
 import { filledInputCls, formErrorCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
@@ -19,7 +18,7 @@ import {
     toDisplayBt,
     validateHeaterDraft,
 } from '../lib/heater-events';
-import { eventTrigger, isHeaterReplayEvent, MAX_EVENTS, type ReplayEvent, type ReplayPoint } from '../lib/replay';
+import { eventTrigger, MAX_EVENTS, type ReplayEvent, type ReplayPoint } from '../lib/replay';
 import { type DraftRow, HeaterEventsTable } from './HeaterEventsTable';
 import { HeatStepChart } from './HeatStepChart';
 
@@ -31,14 +30,12 @@ type Props = {
     events: ReplayEvent[];
     tpTime: number;
     btPoints: ReplayPoint[];
-    chargeBtC?: number | null;
     source: ReplayPlanSource | null;
     unit: 'C' | 'F';
     heaterMin?: number;
     heaterMax?: number;
     heaterUnit?: string;
     heaterStep?: number;
-    dischargeOpenSupported?: boolean;
     /** ACK된 앞쪽 행. 실행 중에는 값을 바꿔도 다시 보내지 않는다. */
     lockedCount?: number;
     boundsNote?: string;
@@ -53,8 +50,7 @@ const toDraft = (events: ReplayEvent[], tpTime: number, unit: 'C' | 'F'): DraftR
         key: e.id ?? `${i}-${e.t}-${e.heater}-${e.trigger ?? ''}`,
         t: formatEditTime(e.t),
         bt: String(Math.round(toDisplayBt(e.bt, unit) * 10) / 10),
-        heater: isHeaterReplayEvent(e) ? String(e.heater) : '',
-        kind: e.kind,
+        heater: String(e.heater),
         trigger: eventTrigger(e, tpTime),
         referenceT: e.t,
         referenceBt: e.bt,
@@ -74,14 +70,12 @@ export const HeaterEventsEditor = ({
     events,
     tpTime,
     btPoints,
-    chargeBtC,
     source,
     unit,
     heaterMin,
     heaterMax,
     heaterUnit = '%',
     heaterStep,
-    dischargeOpenSupported = false,
     lockedCount = 0,
     boundsNote,
     saveErrorMessage,
@@ -102,7 +96,6 @@ export const HeaterEventsEditor = ({
     const [invalidCell, setInvalidCell] = useState<{ row: number; field: 'time' | 'bt' | 'heat' } | null>(null);
     const [ruleBt, setRuleBt] = useState(() => String(toDisplayBt(192, unit)));
     const [ruleHeater, setRuleHeater] = useState('50');
-    const [ruleAction, setRuleAction] = useState<'heater' | 'fill_open' | 'discharge_open'>('heater');
     const [selected, setSelected] = useState(0);
     const [busy, setBusy] = useState(false);
     const inFlight = useRef(false);
@@ -133,8 +126,6 @@ export const HeaterEventsEditor = ({
     const issueText = (issue: HeaterDraftIssue): string => {
         if (issue.code === 'time') return t('heaterEventsEditor.timeInvalid', { row: issue.row });
         if (issue.code === 'bt') return t('heaterEventsEditor.btInvalid', { row: issue.row });
-        if (issue.code === 'discharge') return t('heaterEventsEditor.dischargeInvalid');
-        if (issue.code === 'fill') return t('heaterEventsEditor.fillInvalid');
         if (issue.code === 'heat-empty') return t('heaterEventsEditor.heatEmpty', { row: issue.row });
         if (issue.code === 'heat-range') {
             return t('heaterEventsEditor.heatRange', {
@@ -167,23 +158,6 @@ export const HeaterEventsEditor = ({
         if (bt == null) {
             setInvalidCell(null);
             setError(t('heaterEventsEditor.ruleBt'));
-            return;
-        }
-        if (ruleAction !== 'heater' && dischargeOpenSupported) {
-            if (rows.some((row) => row.kind === ruleAction) || (ruleAction === 'fill_open' && lockedCount > 0)) return;
-            const referenceT = ruleAction === 'fill_open' ? 0 : (parsed[parsed.length - 1]?.t ?? 0);
-            const row: DraftRow = {
-                key: `${ruleAction}-${Date.now()}`,
-                kind: ruleAction,
-                t: formatEditTime(referenceT),
-                referenceT,
-                bt: String(bt),
-                heater: '',
-                trigger: 'bt',
-            };
-            setSelected(ruleAction === 'fill_open' ? 0 : rows.length);
-            setRows((prev) => (ruleAction === 'fill_open' ? [row, ...prev] : [...prev, row]));
-            clearError();
             return;
         }
         if (heater == null) {
@@ -263,10 +237,6 @@ export const HeaterEventsEditor = ({
                 ? t('heaterEventsEditor.sourceSession')
                 : t('heaterEventsEditor.sourceTsv');
     const canRevert = mode !== 'profile' && source != null && source !== 'tsv';
-    const hasDischarge = rows.some((row) => row.kind === 'discharge_open');
-    const hasFill = rows.some((row) => row.kind === 'fill_open');
-    const doorRule = ruleAction !== 'heater' && dischargeOpenSupported;
-    const fillRule = ruleAction === 'fill_open' && dischargeOpenSupported;
 
     return (
         <ModalShell
@@ -332,63 +302,12 @@ export const HeaterEventsEditor = ({
                             <h3 id="heater-events-rule-title" className={`${sectionLabelCls} m-0`}>
                                 {t('heaterEventsEditor.ruleTitle')}
                             </h3>
-                            {!fillRule && (
-                                <p className="mt-0 mb-2 text-[11px] leading-snug text-muted">
-                                    {t('heaterEventsEditor.ruleHint')}
-                                </p>
-                            )}
-                            {dischargeOpenSupported && (
-                                <label className={`${sectionLabelCls} mb-3 block`}>
-                                    {t('heaterEventsEditor.action')}
-                                    <FormSelect
-                                        aria-label={t('heaterEventsEditor.action')}
-                                        className={`${filledInputCls} mt-1 h-9 px-3 py-1.5 shadow-none hover:border-transparent`}
-                                        value={ruleAction}
-                                        onChange={(event) => {
-                                            if (event.target.value === 'fill_open') {
-                                                const charge =
-                                                    chargeBtC != null && Number.isFinite(chargeBtC) ? chargeBtC : 192;
-                                                setRuleBt(String(Math.round(toDisplayBt(charge, unit) * 10) / 10));
-                                            }
-                                            setRuleAction(
-                                                event.target.value === 'discharge_open' ||
-                                                    event.target.value === 'fill_open'
-                                                    ? event.target.value
-                                                    : 'heater',
-                                            );
-                                        }}
-                                    >
-                                        <option value="heater">{t('heaterEventsEditor.heat')}</option>
-                                        <option value="fill_open" disabled={hasFill || lockedCount > 0}>
-                                            {t('heaterEventsEditor.fillOpen')}
-                                        </option>
-                                        <option
-                                            value="discharge_open"
-                                            disabled={
-                                                ruleAction !== 'discharge_open' &&
-                                                rows.some((row) => row.kind === 'discharge_open')
-                                            }
-                                        >
-                                            {t('heaterEventsEditor.dischargeOpen')}
-                                        </option>
-                                    </FormSelect>
-                                </label>
-                            )}
-                            {dischargeOpenSupported && (fillRule || hasFill) && (
-                                <p className="mt-0 mb-3 text-xs text-muted">{t('heaterEventsEditor.fillHint')}</p>
-                            )}
-                            {dischargeOpenSupported &&
-                                (ruleAction === 'discharge_open' ||
-                                    rows.some((row) => row.kind === 'discharge_open')) && (
-                                    <p className="mt-0 mb-3 text-xs text-muted">
-                                        {t('heaterEventsEditor.dischargeHint')}
-                                    </p>
-                                )}
-                            <div
-                                className={`grid items-end gap-2 ${doorRule ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]'}`}
-                            >
+                            <p className="mt-0 mb-2 text-[11px] leading-snug text-muted">
+                                {t('heaterEventsEditor.ruleHint')}
+                            </p>
+                            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
                                 <label className="min-w-0 text-[11px] font-semibold text-muted">
-                                    {t(fillRule ? 'heaterEventsEditor.ruleWhenFill' : 'heaterEventsEditor.ruleWhen')} (°
+                                    {t('heaterEventsEditor.ruleWhen')} (°
                                     {unit})
                                     <input
                                         value={ruleBt}
@@ -400,38 +319,28 @@ export const HeaterEventsEditor = ({
                                         aria-label={t('heaterEventsEditor.bt')}
                                     />
                                 </label>
-                                {!doorRule && (
-                                    <label className="min-w-0 text-[11px] font-semibold text-muted">
-                                        {t('heaterEventsEditor.ruleThen')} ({heaterUnit})
-                                        <input
-                                            value={ruleHeater}
-                                            onChange={(e) => {
-                                                if (isDecimalDraft(e.target.value, HEAT_DECIMALS, heaterBounds.min < 0))
-                                                    setRuleHeater(e.target.value);
-                                            }}
-                                            className={`${filledInputCls} mt-1`}
-                                            inputMode="decimal"
-                                            aria-label={t('heaterEventsEditor.heat')}
-                                        />
-                                    </label>
-                                )}
+                                <label className="min-w-0 text-[11px] font-semibold text-muted">
+                                    {t('heaterEventsEditor.ruleThen')} ({heaterUnit})
+                                    <input
+                                        value={ruleHeater}
+                                        onChange={(e) => {
+                                            if (isDecimalDraft(e.target.value, HEAT_DECIMALS, heaterBounds.min < 0))
+                                                setRuleHeater(e.target.value);
+                                        }}
+                                        className={`${filledInputCls} mt-1`}
+                                        inputMode="decimal"
+                                        aria-label={t('heaterEventsEditor.heat')}
+                                    />
+                                </label>
                                 <button
                                     type="button"
-                                    disabled={
-                                        rows.length >= MAX_EVENTS ||
-                                        (fillRule ? hasFill || lockedCount > 0 : hasDischarge)
-                                    }
+                                    disabled={rows.length >= MAX_EVENTS}
                                     onClick={addBtRule}
                                     className="min-h-9 cursor-pointer rounded-lg border-none bg-surface px-4 py-2 text-[13px] font-medium whitespace-nowrap text-secondary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 dark:border dark:border-border dark:bg-[#262B31]"
                                 >
                                     {t('heaterEventsEditor.ruleAdd')}
                                 </button>
                             </div>
-                            {hasDischarge && !fillRule && (
-                                <p className="mt-2 mb-0 text-xs text-muted">
-                                    {t('heaterEventsEditor.dischargeInvalid')}
-                                </p>
-                            )}
                         </fieldset>
                         <HeaterEventsTable
                             unit={unit}
@@ -470,13 +379,9 @@ export const HeaterEventsEditor = ({
                                 {' · '}
                                 {rows[selected].trigger === 'time'
                                     ? `${t('heaterEventsEditor.conditionTime')} ${rows[selected].t}`
-                                    : `${t(rows[selected].kind === 'fill_open' ? 'heaterEventsEditor.conditionBtBeforeCharge' : 'heaterEventsEditor.conditionBt')} ${rows[selected].bt}°${unit}`}
+                                    : `${t('heaterEventsEditor.conditionBt')} ${rows[selected].bt}°${unit}`}
                                 {' · '}
-                                {rows[selected].kind === 'fill_open'
-                                    ? t('heaterEventsEditor.fillOpen')
-                                    : rows[selected].kind === 'discharge_open'
-                                      ? t('heaterEventsEditor.dischargeOpen')
-                                      : `${t('heaterEventsEditor.heat')} ${rows[selected].heater}${heaterUnit}`}
+                                {`${t('heaterEventsEditor.heat')} ${rows[selected].heater}${heaterUnit}`}
                             </div>
                         )}
                     </section>

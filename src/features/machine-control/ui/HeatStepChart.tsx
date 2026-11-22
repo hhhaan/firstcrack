@@ -1,13 +1,7 @@
 import { ChartNoAxesCombined } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatEditTime, toDisplayBt } from '../lib/heater-events';
-import {
-    eventTrigger,
-    isHeaterReplayEvent,
-    type ReplayEvent,
-    type ReplayPoint,
-    referenceTimeAtBt,
-} from '../lib/replay';
+import { eventTrigger, type ReplayEvent, type ReplayPoint, referenceTimeAtBt } from '../lib/replay';
 import { formatReplayCondition } from '../lib/replayDisplay';
 
 const CHART_PAD = { l: 48, r: 50, t: 20, b: 28 };
@@ -45,15 +39,10 @@ export const HeatStepChart = ({
             </div>
         );
     }
-    // A BT step's stored t can be stale (a new door step is 0); draw it where the reference curve reaches its BT.
+    // A BT step's stored t can be stale; draw it where the reference curve reaches its BT.
     const placed = events.map((e) =>
-        e.kind === 'fill_open'
-            ? { ...e, t: 0 }
-            : eventTrigger(e, tpTime) === 'bt'
-              ? { ...e, t: referenceTimeAtBt(btPoints, e.bt, tpTime) ?? e.t }
-              : e,
+        eventTrigger(e, tpTime) === 'bt' ? { ...e, t: referenceTimeAtBt(btPoints, e.bt, tpTime) ?? e.t } : e,
     );
-    const heatEvents = placed.filter(isHeaterReplayEvent);
     const width = CHART_WIDTH;
     const height = CHART_HEIGHT;
     const pad = CHART_PAD;
@@ -62,12 +51,9 @@ export const HeatStepChart = ({
     for (const p of btPoints) {
         if (Number.isFinite(p.bt)) bts.push(p.bt);
     }
-    for (const event of placed) {
-        if (!isHeaterReplayEvent(event) && Number.isFinite(event.bt)) bts.push(event.bt);
-    }
     const minBt = (bts.length ? Math.min(...bts) : 80) - 10;
     const maxBt = (bts.length ? Math.max(...bts) : 220) + 10;
-    const heatMax = Math.max(heaterMax, ...heatEvents.map((e) => e.heater), 1);
+    const heatMax = Math.max(heaterMax, ...placed.map((e) => e.heater), 1);
     const innerW = width - pad.l - pad.r;
     const innerH = height - pad.t - pad.b;
     const x = (t: number) => pad.l + (t / maxT) * innerW;
@@ -85,9 +71,9 @@ export const HeatStepChart = ({
         })
         .join(' ');
     const heatPath =
-        heatEvents.length === 0
+        placed.length === 0
             ? ''
-            : `M${x(heatEvents[0].t)} ${yHeat(heatEvents[0].heater)}${heatEvents
+            : `M${x(placed[0].t)} ${yHeat(placed[0].heater)}${placed
                   .slice(1)
                   .map((e) => ` H${x(e.t)} V${yHeat(e.heater)}`)
                   .join('')} H${x(maxT)}`;
@@ -161,43 +147,13 @@ export const HeatStepChart = ({
                         strokeDasharray="4 3"
                     />
                 )}
-                {placed.map(
-                    (e) =>
-                        !isHeaterReplayEvent(e) && (
-                            <g key={`${e.kind}-guide`}>
-                                <line
-                                    x1={x(e.t)}
-                                    x2={x(e.t)}
-                                    y1={pad.t}
-                                    y2={height - pad.b}
-                                    stroke="var(--color-primary)"
-                                    strokeDasharray="3 3"
-                                />
-                                <text
-                                    x={x(e.t) + 5}
-                                    y={pad.t + 10}
-                                    textAnchor={x(e.t) > width - pad.r - 80 ? 'end' : 'start'}
-                                    dx={x(e.t) > width - pad.r - 80 ? -10 : 0}
-                                    fill="var(--color-primary)"
-                                    fontSize="11"
-                                    fontWeight="600"
-                                >
-                                    {t(
-                                        e.kind === 'fill_open'
-                                            ? 'heaterEventsEditor.fillOpen'
-                                            : 'heaterEventsEditor.dischargeOpen',
-                                    )}
-                                </text>
-                            </g>
-                        ),
-                )}
                 {placed.map((e, i) => (
                     <g
                         key={`${e.t}-${e.heater}-${i}`}
                         className="cursor-pointer"
                         role="button"
                         tabIndex={0}
-                        aria-label={`${formatReplayCondition(e, eventTrigger(e, tpTime), unit)}, ${isHeaterReplayEvent(e) ? `${e.heater}${heaterUnit}` : t(e.kind === 'fill_open' ? 'heaterEventsEditor.fillOpen' : 'heaterEventsEditor.dischargeOpen')}`}
+                        aria-label={`${formatReplayCondition(e, eventTrigger(e, tpTime), unit)}, ${e.heater}${heaterUnit}`}
                         onKeyDown={(event) => {
                             if (event.key === 'Enter' || event.key === ' ') {
                                 event.preventDefault();
@@ -206,15 +162,10 @@ export const HeatStepChart = ({
                         }}
                         onClick={() => onSelect(i)}
                     >
+                        <circle cx={x(e.t)} cy={yHeat(e.heater)} r="12" fill="transparent" />
                         <circle
                             cx={x(e.t)}
-                            cy={isHeaterReplayEvent(e) ? yHeat(e.heater) : yBt(e.bt)}
-                            r="12"
-                            fill="transparent"
-                        />
-                        <circle
-                            cx={x(e.t)}
-                            cy={isHeaterReplayEvent(e) ? yHeat(e.heater) : yBt(e.bt)}
+                            cy={yHeat(e.heater)}
                             r={i === selected ? 5 : 3.5}
                             fill={i === selected ? 'var(--color-control-heat)' : 'var(--color-main-bg)'}
                             stroke="var(--color-control-heat)"

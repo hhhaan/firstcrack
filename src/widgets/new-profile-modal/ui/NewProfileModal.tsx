@@ -62,7 +62,7 @@ const NewProfileModalOpen = ({
     const queryClient = useQueryClient();
     const unit = useRoastSettings().temperatureUnit;
     const [heatOpen, setHeatOpen] = useState(false);
-    const { points, source: curveSource } = useResolvedProfileCurve(editingProfile ?? null);
+    const { points } = useResolvedProfileCurve(editingProfile ?? null);
     const heatEditor = useMemo(
         () => resolveProfileHeatEditor(editingProfile ?? null, points),
         [editingProfile, points],
@@ -112,11 +112,6 @@ const NewProfileModalOpen = ({
                     events={heatEditor.events}
                     tpTime={heatEditor.tpTime}
                     btPoints={points}
-                    chargeBtC={
-                        parseStoredRoastEvents(resolveSourceSession(editingProfile.source_session)?.events).find(
-                            (event) => event.type === 'Charge',
-                        )?.temp_c ?? (curveSource === 'session' ? points.find((point) => point.t >= 0)?.bt : null)
-                    }
                     source={heatEditor.source}
                     unit={unit}
                     onClose={() => setHeatOpen(false)}

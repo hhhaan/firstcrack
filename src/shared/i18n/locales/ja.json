@@ -873,7 +873,39 @@
             "on": "オン",
             "off": "オフ",
             "sending": "指令を送信中…",
-            "sent": "「{{action}}」指令を送信済み"
+            "sent": "「{{action}}」指令を送信済み",
+            "auto": {
+                "label": "自動",
+                "fill": "投入口を自動で開く",
+                "discharge": "排出口を自動で開く",
+                "target": "{{door}}の目標温度",
+                "reference": "リファレンス",
+                "manual": "手入力",
+                "useReference": "リファレンス {{value}} に戻す",
+                "noTarget": "目標温度なし",
+                "status": {
+                    "fill": {
+                        "notReady": "投入準備前",
+                        "fall": "降下待ち",
+                        "floor": "1分待ち",
+                        "ready": "監視中",
+                        "sent": "開く命令を送信",
+                        "failed": "開けませんでした",
+                        "cancelled": "今回の待機はオフ",
+                        "reconnected": "再接続 · もう一度オン"
+                    },
+                    "discharge": {
+                        "tp": "TP待ち",
+                        "floor": "3分待ち",
+                        "pid": "PID 作動中",
+                        "ready": "監視中",
+                        "sent": "開く命令を送信",
+                        "failed": "開けませんでした",
+                        "reconnected": "再接続 · もう一度オン",
+                        "unavailable": "使用できません"
+                    }
+                }
+            }
         },
         "startRoasting": "ローストを開始",
         "selectMachine": "マシンを選択してください",
@@ -1904,15 +1936,6 @@
         "editHeat": "火力を編集"
     },
     "heaterEventsEditor": {
-        "action": "動作",
-        "dischargeOpen": "排出扉を開く",
-        "fillOpen": "投入ホッパーを開く",
-        "fillInvalid": "投入ホッパーを開く動作は、BT 0–400°Cの条件で最初のステップに1回だけ追加できます。",
-        "fillHint": "投入前に実行します。ホッパーの指令はバッチごとに1回だけ送信し、自動再試行しません。実際のホッパーの状態は直接確認してください。",
-        "conditionBtBeforeCharge": "投入前のBT",
-        "ruleWhenFill": "投入前にBTが到達したら",
-        "dischargeInvalid": "排出扉を開く動作は、BT 0–400°Cの条件で最後のステップに1回だけ追加できます。",
-        "dischargeHint": "扉の指令はバッチごとに1回だけ送信し、自動再試行しません。実際の扉の状態は直接確認してください。",
         "title": "再生計画",
         "chartTitle": "基準火力の参考チャート",
         "stepsTitle": "火力再生計画",

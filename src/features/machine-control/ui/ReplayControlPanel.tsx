@@ -52,13 +52,9 @@ const replayDisabledHint = (
 export const ReplayControlPanel = ({ replay, unit, heaterUnit, onEditHeat, commandsLocked = false }: Props) => {
     const { t } = useTranslation();
     const stopText =
-        replay.stopReason === 'dischargeAttempted'
-            ? t('heaterEventsEditor.dischargeHint')
-            : replay.stopReason
-              ? STOP_REASONS.has(replay.stopReason)
-                  ? t(`activeRoast.replay.stop.${replay.stopReason}`)
-                  : undefined
-              : undefined;
+        replay.stopReason && STOP_REASONS.has(replay.stopReason)
+            ? t(`activeRoast.replay.stop.${replay.stopReason}`)
+            : undefined;
     const tpWait = resolveReplayTpWait({
         active: replay.active,
         nextEvent: replay.nextEvent,
@@ -142,7 +138,7 @@ const ReplayPanelMessages = ({
         <>
             {/* <p className="text-[11px] leading-snug text-secondary">{t('activeRoast.replay.syncOnStart')}</p> */}
 
-            {(!replay.active || replay.stopReason === 'dischargeAttempted') && stopText && (
+            {!replay.active && stopText && (
                 <p className="text-[11px] leading-snug text-amber-600 dark:text-amber-500" role="status">
                     {stopText}
                 </p>
@@ -176,20 +172,12 @@ const ReplayPanelMessages = ({
                 </p>
             )}
             {chrome === 'running' &&
-                replay.stopReason !== 'dischargeAttempted' &&
                 !observationHold &&
                 (replay.nextEvent && replay.nextEventTrigger ? (
                     <p className="font-inconsolata text-[13px] text-muted">
                         {t('activeRoast.replay.next', {
                             condition: formatReplayCondition(replay.nextEvent, replay.nextEventTrigger, unit),
-                            heater:
-                                replay.nextEvent.kind === 'discharge_open' || replay.nextEvent.kind === 'fill_open'
-                                    ? t(
-                                          replay.nextEvent.kind === 'fill_open'
-                                              ? 'heaterEventsEditor.fillOpen'
-                                              : 'heaterEventsEditor.dischargeOpen',
-                                      )
-                                    : formatReplayHeater(replay.nextEvent.heater, heaterUnit),
+                            heater: formatReplayHeater(replay.nextEvent.heater, heaterUnit),
                         })}
                     </p>
                 ) : (

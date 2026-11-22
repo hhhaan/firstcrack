@@ -105,10 +105,7 @@ describe('BT discharge replay', () => {
         vi.mocked(appendReplayDischargeAudit).mockReset().mockResolvedValue();
         vi.mocked(reportReplayDischargeAuditFailure).mockClear();
     });
-    const plan = [
-        { t: 0, bt: 180, heater: 80, trigger: 'time' },
-        { kind: 'discharge_open', t: 300, bt: 205, trigger: 'bt' },
-    ];
+    const plan = [{ t: 0, bt: 180, heater: 80, trigger: 'time' }];
     const inputs = (
         sessionId: string,
         writeDischargeOpen = vi.fn(async () => doorResponse()),
@@ -118,6 +115,7 @@ describe('BT discharge replay', () => {
         auditActorId: '10000000-0000-4000-8000-000000000002',
         connectionEpoch: 7,
         dischargeOpenSupported: true,
+        dischargeTargetBt: 205,
         writeDischargeOpen,
         profileHeaterEvents: plan,
         liveBt: 205,
@@ -155,7 +153,6 @@ describe('BT discharge replay', () => {
         );
         const options = { ...inputs('door-audit-payload'), roaster: 'virtual' };
         const h = await renderReplay(options);
-        await act(async () => h.get().toggle());
         await h.rerender(sample(options, 10_500, { liveBt: 206 }));
         await h.rerender(sample(options, 11_000, { liveBt: 207 }));
         expect(options.writeDischargeOpen).not.toHaveBeenCalled();
@@ -171,8 +168,9 @@ describe('BT discharge replay', () => {
             roaster: 'virtual',
             temperatureUnit: 'celsius',
             afterTurningPoint: true,
-            stepIndex: 1,
-            requested: { action: 'discharge_open', command: 5, targetBt: 205, t: 300, trigger: 'bt' },
+            stepIndex: 0,
+            requested: { action: 'discharge_open', command: 5, targetBt: 205, t: 0, trigger: 'bt' },
+            plan: null,
             policy: { requiredDwellMs: 1000, pollIntervalMs: 500, maxObservationGapMs: 750 },
             observation: {
                 rawBt: 207,
@@ -224,7 +222,6 @@ describe('BT discharge replay', () => {
         );
         const options = inputs('door-audit-account-switch');
         const h = await renderReplay(options);
-        await act(async () => h.get().toggle());
         await confirm(h, options);
         const intent = vi.mocked(appendReplayDischargeAudit).mock.calls[0][0];
         await h.rerender(sample(options, 11_500, { auditActorId: '10000000-0000-4000-8000-000000000099' }));
@@ -247,23 +244,25 @@ describe('BT discharge replay', () => {
         vi.mocked(appendReplayDischargeAudit).mockRejectedValueOnce(error);
         const options = inputs('door-audit-failure');
         const h = await renderReplay(options);
-        await act(async () => h.get().toggle());
         await confirm(h, options);
         expect(options.writeDischargeOpen).not.toHaveBeenCalled();
         expect(reportReplayDischargeAuditFailure).toHaveBeenCalledExactlyOnceWith(error);
         expect(h.get().deliveryAttempt).toBe(0);
-        await act(async () => h.get().toggle());
-        await act(async () => h.get().toggle());
+        expect(h.get().dischargeStatus).toBe('failed');
+        await h.rerender(sample(options, 11_500, { dischargeTargetBt: null }));
+        await h.rerender(sample(options, 12_000));
+        await h.rerender(sample(options, 12_500));
+        await h.rerender(sample(options, 13_000));
+        expect(options.writeDischargeOpen).not.toHaveBeenCalled();
         h.unmount();
         const remounted = await renderReplay(options);
-        await act(async () => remounted.get().toggle());
         await confirm(remounted, options);
         expect(options.writeDischargeOpen).not.toHaveBeenCalled();
         expect(appendReplayDischargeAudit).toHaveBeenCalledOnce();
         remounted.unmount();
     });
 
-    it.each(['off', 'quality', 'below_threshold', 'connection', 'profile', 'unmount', 'stalled_clock'] as const)(
+    it.each(['switch off', 'quality', 'below_threshold', 'connection', 'pid', 'unmount', 'stalled_clock'] as const)(
         'records cancellation without sending if intent persistence waits across %s',
         async (boundary) => {
             let finishIntent!: () => void;
@@ -275,11 +274,10 @@ describe('BT discharge replay', () => {
             );
             const options = inputs(`door-audit-wait-${boundary}`);
             const h = await renderReplay(options);
-            await act(async () => h.get().toggle());
             await confirm(h, options);
             expect(options.writeDischargeOpen).not.toHaveBeenCalled();
             let clock: ReturnType<typeof vi.spyOn> | undefined;
-            if (boundary === 'off') await act(async () => h.get().toggle());
+            if (boundary === 'switch off') await h.rerender(sample(options, 11_250, { dischargeTargetBt: null }));
             if (boundary === 'quality') await h.rerender(sample(options, 11_250, { observationQuality: 'spike' }));
             if (boundary === 'below_threshold') {
                 await h.rerender(sample(options, 11_250, { liveBt: 200 }));
@@ -288,7 +286,7 @@ describe('BT discharge replay', () => {
                 await h.rerender(sample(options, 12_500));
             }
             if (boundary === 'connection') await h.rerender(sample(options, 11_250, { connectionEpoch: 8 }));
-            if (boundary === 'profile') await h.rerender(sample(options, 11_250, { profileHeaterEvents: null }));
+            if (boundary === 'pid') await h.rerender(sample(options, 11_250, { pidEngaged: true }));
             if (boundary === 'unmount') h.unmount();
             if (boundary === 'stalled_clock')
                 clock = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1_000);
@@ -317,7 +315,6 @@ describe('BT discharge replay', () => {
         );
         const options = inputs('door-audit-new-observation');
         const h = await renderReplay(options);
-        await act(async () => h.get().toggle());
         await confirm(h, options);
         await h.rerender(sample(options, 11_500, { liveBt: 208 }));
         await act(async () => finishIntent());
@@ -344,7 +341,6 @@ describe('BT discharge replay', () => {
             );
             const options = { ...inputs(`door-audit-result-${failure}`), writeDischargeOpen };
             const h = await renderReplay(options);
-            await act(async () => h.get().toggle());
             await confirm(h, options);
             h.unmount();
             const error =
@@ -375,7 +371,6 @@ describe('BT discharge replay', () => {
             .mockRejectedValueOnce(new Error('result IO failed'));
         const options = inputs('door-audit-result-persistence');
         const h = await renderReplay(options);
-        await act(async () => h.get().toggle());
         await confirm(h, options);
         expect(options.writeDischargeOpen).toHaveBeenCalledOnce();
         expect(h.get().deliveryAttempt).toBe(0);
@@ -385,10 +380,22 @@ describe('BT discharge replay', () => {
         h.unmount();
     });
 
+    it('never opens within three minutes of Charge, then confirms afresh after the floor', async () => {
+        const options = inputs('door-floor');
+        const h = await renderReplay({ ...options, elapsed: 178.5 });
+        await h.rerender(sample(options, 10_500, { elapsed: 179 }));
+        await h.rerender(sample(options, 11_000, { elapsed: 179.5 }));
+        await h.rerender(sample(options, 11_500, { elapsed: 180 }));
+        expect(options.writeDischargeOpen).not.toHaveBeenCalled();
+        await h.rerender(sample(options, 12_000, { elapsed: 180.5 }));
+        await h.rerender(sample(options, 12_500, { elapsed: 181 }));
+        expect(options.writeDischargeOpen).toHaveBeenCalledOnce();
+        h.unmount();
+    });
+
     it('rejects a single spike and two brief highs separated by a below-target reading', async () => {
         const options = inputs('door-short-highs');
         const h = await renderReplay({ ...options, liveBt: 200 });
-        await act(async () => h.get().toggle());
         await h.rerender(sample(options, 10_500, { liveBt: 206 }));
         expect(options.writeDischargeOpen).not.toHaveBeenCalled();
         await h.rerender(sample(options, 11_000, { liveBt: 200 }));
@@ -426,7 +433,6 @@ describe('BT discharge replay', () => {
     it('cannot open from wall time, elapsed ticks or repeated renders of one observation', async () => {
         const options = inputs('door-render-clock');
         const h = await renderReplay(options);
-        await act(async () => h.get().toggle());
         await h.rerender({ ...options, nowMs: 10_500, elapsed: 300.5 });
         await h.rerender({ ...options, nowMs: 11_000, elapsed: 301 });
         expect(options.writeDischargeOpen).not.toHaveBeenCalled();
@@ -459,7 +465,6 @@ describe('BT discharge replay', () => {
     ])('restarts confirmation after an invalid or interrupted observation %j', async (interruption) => {
         const options = inputs(`door-reset-${crypto.randomUUID()}`);
         const h = await renderReplay(options);
-        await act(async () => h.get().toggle());
         await h.rerender(sample(options, 10_500));
         await h.rerender(sample(options, 10_750, interruption));
         await h.rerender(sample(options, 11_000));
@@ -473,7 +478,6 @@ describe('BT discharge replay', () => {
     it.each([500, 1_000])('restarts after a missed observation at %i ms polling', async (pollIntervalMs) => {
         const options = { ...inputs(`door-gap-${pollIntervalMs}`), pollIntervalMs };
         const h = await renderReplay(options);
-        await act(async () => h.get().toggle());
         const afterGap = 10_000 + pollIntervalMs * 1.5 + 1;
         await h.rerender(sample(options, afterGap));
         expect(options.writeDischargeOpen).not.toHaveBeenCalled();
@@ -484,61 +488,68 @@ describe('BT discharge replay', () => {
         h.unmount();
     });
 
-    it.each([
-        'off/on',
-        'manual',
-        'pid',
-        'disconnect',
-        'source',
-        'threshold',
-        'session',
-        'connection',
-        'TP',
-        'Drop',
-    ] as const)('cannot backdate confirmation with a cached observation after %s', async (boundary) => {
-        let options = inputs(`door-boundary-${boundary}`);
-        const h = await renderReplay(options);
-        await act(async () => h.get().toggle());
-        // No new sensor read: the ownership change arrives 700ms after the cached high reading.
-        options = { ...options, nowMs: 10_700 };
-        await h.rerender(options);
-        if (boundary === 'off/on') await act(async () => h.get().toggle());
-        if (boundary === 'manual') await act(async () => h.get().stop());
-        if (boundary === 'pid') await h.rerender({ ...options, pidEngaged: true });
-        if (boundary === 'disconnect') await h.rerender({ ...options, sidecarConnected: false });
-        if (boundary === 'source') {
-            options = { ...options, referenceDropTime: 600 };
+    it.each(['switch off/on', 'pid', 'disconnect', 'threshold', 'session', 'connection', 'TP', 'Drop'] as const)(
+        'cannot backdate confirmation with a cached observation after %s',
+        async (boundary) => {
+            let options = inputs(`door-boundary-${boundary}`);
+            const h = await renderReplay(options);
+            // No new sensor read: the ownership change arrives 700ms after the cached high reading.
+            options = { ...options, nowMs: 10_700 };
             await h.rerender(options);
-        }
-        if (boundary === 'threshold')
-            await act(async () =>
-                h.get().applyBatchEvents([
-                    { t: 0, bt: 180, heater: 80, trigger: 'time' },
-                    { kind: 'discharge_open', t: 300, bt: 204, trigger: 'bt' },
-                ]),
-            );
-        if (boundary === 'session') {
-            options = { ...options, sessionId: 'door-boundary-new-session' };
+            if (boundary === 'switch off/on') await h.rerender({ ...options, dischargeTargetBt: null });
+            if (boundary === 'pid') await h.rerender({ ...options, pidEngaged: true });
+            if (boundary === 'disconnect') await h.rerender({ ...options, sidecarConnected: false });
+            if (boundary === 'threshold') {
+                options = { ...options, dischargeTargetBt: 204 };
+                await h.rerender(options);
+            }
+            if (boundary === 'session') {
+                options = { ...options, sessionId: 'door-boundary-new-session' };
+                await h.rerender(options);
+            }
+            if (boundary === 'connection') {
+                options = { ...options, connectionEpoch: 8 };
+                await h.rerender(options);
+                // A replaced connection needs the switch turned off and on.
+                await h.rerender({ ...options, dischargeTargetBt: null });
+            }
+            if (boundary === 'TP') await h.rerender({ ...options, confirmedTurningPoint: null });
+            if (boundary === 'Drop') await h.rerender({ ...options, roastFinished: true });
             await h.rerender(options);
-        }
-        if (boundary === 'connection') {
-            options = { ...options, connectionEpoch: 8 };
-            await h.rerender(options);
-        }
-        if (boundary === 'TP') await h.rerender({ ...options, confirmedTurningPoint: null });
-        if (boundary === 'Drop') await h.rerender({ ...options, roastFinished: true });
-        await h.rerender(options);
-        if (!h.get().active) await act(async () => h.get().toggle());
-        await h.rerender(sample(options, 11_000));
-        expect(options.writeDischargeOpen).not.toHaveBeenCalled();
-        await h.rerender(sample(options, 11_500));
-        expect(options.writeDischargeOpen).not.toHaveBeenCalled();
-        await h.rerender(sample(options, 12_000));
-        expect(options.writeDischargeOpen).toHaveBeenCalledOnce();
-        h.unmount();
-    });
+            await h.rerender(sample(options, 11_000));
+            expect(options.writeDischargeOpen).not.toHaveBeenCalled();
+            await h.rerender(sample(options, 11_500));
+            expect(options.writeDischargeOpen).not.toHaveBeenCalled();
+            await h.rerender(sample(options, 12_000));
+            expect(options.writeDischargeOpen).toHaveBeenCalledOnce();
+            h.unmount();
+        },
+    );
 
-    it('requires a fresh observation after a pending heater acknowledgement even when dwell matured', async () => {
+    it.each(['Replay on', 'Replay off', 'manual stop', 'source change', 'plan removed'] as const)(
+        'keeps the discharge dwell across a %s',
+        async (change) => {
+            const options = inputs(`door-independent-${change}`);
+            const h = await renderReplay(options);
+            if (change === 'Replay off') await act(async () => h.get().toggle());
+            await h.rerender(sample(options, 10_500));
+            if (change === 'Replay on' || change === 'Replay off') await act(async () => h.get().toggle());
+            if (change === 'manual stop') await act(async () => h.get().stop('manual'));
+            const over: Partial<ReplayControlInputs> =
+                change === 'source change'
+                    ? { referenceDropTime: 600 }
+                    : change === 'plan removed'
+                      ? { profileHeaterEvents: null }
+                      : {};
+            await h.rerender(sample(options, 10_750, over));
+            expect(options.writeDischargeOpen).not.toHaveBeenCalled();
+            await h.rerender(sample(options, 11_000, over));
+            expect(options.writeDischargeOpen).toHaveBeenCalledOnce();
+            h.unmount();
+        },
+    );
+
+    it('does not wait on a pending heater acknowledgement, and the late acknowledgement sends nothing more', async () => {
         let resolve!: (value: number) => void;
         const writeHeater = vi.fn(
             () =>
@@ -549,23 +560,22 @@ describe('BT discharge replay', () => {
         const options = { ...inputs('door-pending-heater'), writeHeater };
         const h = await renderReplay(options);
         await act(async () => h.get().toggle());
+        expect(writeHeater).toHaveBeenCalledOnce();
         await confirm(h, options);
-        expect(options.writeDischargeOpen).not.toHaveBeenCalled();
+        expect(options.writeDischargeOpen).toHaveBeenCalledOnce();
         await act(async () => resolve(80));
-        expect(options.writeDischargeOpen).not.toHaveBeenCalled();
         await h.rerender(sample(options, 11_500));
         expect(options.writeDischargeOpen).toHaveBeenCalledOnce();
+        expect(writeHeater).toHaveBeenCalledOnce();
         h.unmount();
     });
 
     it('discards confirmation across a view remount', async () => {
         const options = inputs('door-remount-dwell');
         const h = await renderReplay(options);
-        await act(async () => h.get().toggle());
         await h.rerender(sample(options, 10_500));
         h.unmount();
         const remounted = await renderReplay(sample(options, 11_000));
-        await act(async () => remounted.get().toggle());
         await remounted.rerender(sample(options, 11_500));
         expect(options.writeDischargeOpen).not.toHaveBeenCalled();
         await remounted.rerender(sample(options, 12_000));
@@ -639,7 +649,6 @@ describe('BT discharge replay', () => {
         it('starts once after two valid reads 1C under the discharge BT, not at the discharge row time', async () => {
             const options = lead('pre-drop-margin');
             const h = await renderReplay(options);
-            await act(async () => h.get().toggle());
             await h.rerender(read(options, 1, { liveBt: 203.9 }));
             await h.rerender(read(options, 2, { liveBt: 203.9 }));
             expect(options.writePreDropOutputs).not.toHaveBeenCalled();
@@ -657,7 +666,6 @@ describe('BT discharge replay', () => {
         it('does not start at the discharge row time while the BT is far below', async () => {
             const options = lead('pre-drop-row-time', { elapsed: 289, liveBt: 180 });
             const h = await renderReplay(options);
-            await act(async () => h.get().toggle());
             await h.rerender({ ...options, elapsed: 290 });
             await h.rerender({ ...options, elapsed: 300 });
             expect(options.writePreDropOutputs).not.toHaveBeenCalled();
@@ -667,7 +675,6 @@ describe('BT discharge replay', () => {
         it('does not start on one read that jumps over the margin and comes back', async () => {
             const options = lead('pre-drop-one-jump');
             const h = await renderReplay(options);
-            await act(async () => h.get().toggle());
             await h.rerender(read(options, 1, { liveBt: 204.9 }));
             await h.rerender(read(options, 2, { liveBt: 200.1 }));
             await h.rerender(read(options, 3, { liveBt: 204.9 }));
@@ -679,7 +686,6 @@ describe('BT discharge replay', () => {
         it('does not count a re-render of the same read twice', async () => {
             const options = lead('pre-drop-same-read');
             const h = await renderReplay(options);
-            await act(async () => h.get().toggle());
             await h.rerender(read(options, 1, { liveBt: 204.9 }));
             await h.rerender(read(options, 1, { liveBt: 204.9, elapsed: 401 }));
             await h.rerender(read(options, 1, { liveBt: 204.95, elapsed: 402 }));
@@ -699,7 +705,6 @@ describe('BT discharge replay', () => {
         ])('restarts the count on a read that cannot be trusted %j', async (hold) => {
             const options = lead(`pre-drop-hold-${JSON.stringify(hold)}`);
             const h = await renderReplay(options);
-            await act(async () => h.get().toggle());
             await h.rerender(read(options, 1, { liveBt: 204.9 }));
             await h.rerender(read(options, 2, { liveBt: 204.9, ...hold }));
             await h.rerender(read(options, 3, { liveBt: 204.9 }));
@@ -716,7 +721,6 @@ describe('BT discharge replay', () => {
         ])('never starts with %j', async (off) => {
             const options = lead(`pre-drop-off-${JSON.stringify(off)}`, off);
             const h = await renderReplay(options);
-            await act(async () => h.get().toggle());
             await h.rerender(read(options, 1, { liveBt: 204.9, ...off }));
             await h.rerender(read(options, 2, { liveBt: 204.9, ...off }));
             await h.rerender(read(options, 3, { liveBt: 204.9, ...off }));
@@ -743,7 +747,6 @@ describe('BT discharge replay', () => {
                 writeDischargeClose,
             };
             const h = await renderReplay(options);
-            await act(async () => h.get().toggle());
             await confirm(h, options);
             await act(async () => {
                 await Promise.resolve();
@@ -769,7 +772,6 @@ describe('BT discharge replay', () => {
                 writeDischargeClose,
             };
             const h = await renderReplay(options);
-            await act(async () => h.get().toggle());
             await confirm(h, options);
             await act(async () => {
                 await Promise.resolve();
@@ -790,7 +792,6 @@ describe('BT discharge replay', () => {
                 writeDischargeClose,
             };
             const offHook = await renderReplay(off);
-            await act(async () => offHook.get().toggle());
             await confirm(offHook, off);
             await act(async () => {
                 await vi.advanceTimersByTimeAsync(10_000);
@@ -809,7 +810,6 @@ describe('BT discharge replay', () => {
                 writeDischargeClose: rejectedClose,
             };
             const rejectedHook = await renderReplay(rejected);
-            await act(async () => rejectedHook.get().toggle());
             await confirm(rejectedHook, rejected);
             await act(async () => {
                 await vi.advanceTimersByTimeAsync(10_000);
@@ -827,7 +827,6 @@ describe('BT discharge replay', () => {
                 writeDischargeClose,
             };
             const offHook = await renderReplay(off);
-            await act(async () => offHook.get().toggle());
             await confirm(offHook, off);
             await act(async () => {
                 await Promise.resolve();
@@ -847,7 +846,6 @@ describe('BT discharge replay', () => {
                 writeDischargeClose: sessionClose,
             };
             const sessionHook = await renderReplay(session);
-            await act(async () => sessionHook.get().toggle());
             await confirm(sessionHook, session);
             await act(async () => {
                 await Promise.resolve();
@@ -867,7 +865,6 @@ describe('BT discharge replay', () => {
                 writeDischargeClose: unmountClose,
             };
             const leavingHook = await renderReplay(leaving);
-            await act(async () => leavingHook.get().toggle());
             await confirm(leavingHook, leaving);
             await act(async () => {
                 await Promise.resolve();
@@ -892,7 +889,6 @@ describe('BT discharge replay', () => {
         const onDischargeDelivery = vi.fn();
         const options = { ...inputs('door-command-boundary', write), onDischargeDelivery };
         const h = await renderReplay(options);
-        await act(async () => h.get().toggle());
         await confirm(h, options);
         expect(onDischargeDelivery).toHaveBeenCalledExactlyOnceWith({ phase: 'started', timeSec: 301, bt: 205 });
         await h.rerender({ ...options, elapsed: 312, liveBt: 198 });
@@ -915,7 +911,6 @@ describe('BT discharge replay', () => {
         const onDischargeDelivery = vi.fn();
         const options = { ...inputs(`door-${kind}`, write), onDischargeDelivery };
         const h = await renderReplay(options);
-        await act(async () => h.get().toggle());
         await confirm(h, options);
         expect(onDischargeDelivery).toHaveBeenCalledWith({
             phase: 'settled',
@@ -938,9 +933,8 @@ describe('BT discharge replay', () => {
         const onDischargeDelivery = vi.fn();
         const options = { ...inputs('door-aborted-boundary', write), onDischargeDelivery };
         const h = await renderReplay(options);
-        await act(async () => h.get().toggle());
         await confirm(h, options);
-        await act(async () => h.get().toggle());
+        await h.rerender(sample(options, 11_000, { dischargeTargetBt: null }));
         expect(onDischargeDelivery).toHaveBeenCalledWith({
             phase: 'settled',
             accepted: false,
@@ -952,15 +946,17 @@ describe('BT discharge replay', () => {
         h.unmount();
     });
 
-    it('delivers heat before the terminal door action, once, and stays armed for actual Drop zero', async () => {
+    it('delivers heat alongside the door action, once, and stays armed for actual Drop zero', async () => {
         const options = inputs('door-success');
         const h = await renderReplay({ ...options, dropBehavior: 'zero' });
         await act(async () => h.get().toggle());
         expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(80);
         await confirm(h, { ...options, dropBehavior: 'zero' });
         expect(options.writeDischargeOpen).toHaveBeenCalledOnce();
-        expect(h.get().firedCount).toBe(2);
+        expect(h.get().dischargeStatus).toBe('sent');
+        expect(h.get().firedCount).toBe(1);
         expect(h.get().active).toBe(true);
+        expect(h.get().stopReason).toBeNull();
         await h.rerender({ ...options, dropBehavior: 'zero', roastFinished: true });
         expect(h.writeHeater).toHaveBeenLastCalledWith(0, 'safety');
         h.unmount();
@@ -972,58 +968,65 @@ describe('BT discharge replay', () => {
         { observationQuality: 'spike' as const },
         { observationQuality: null },
         { reconnecting: true },
-        { referenceMachineMismatch: true },
         { dischargeOpenSupported: false },
         { sessionId: null },
         { auditOwnerId: undefined },
         { auditActorId: undefined },
         { connectionEpoch: undefined },
         { liveBt: 204.9 },
+        { dischargeTargetBt: null },
+        { pidEngaged: true },
+        { roastFinished: true },
+        { sidecarConnected: false },
+        { roasting: false },
+        { elapsed: 179 },
     ])('does not open with a failed execution gate %j', async (gate) => {
-        const options = inputs(`door-gate-${JSON.stringify(gate)}`);
-        const h = await renderReplay({ ...options, ...gate });
-        await act(async () => h.get().toggle());
+        const options = { ...inputs(`door-gate-${JSON.stringify(gate)}`), ...gate };
+        const h = await renderReplay(options);
+        for (const at of [10_500, 11_000, 11_500, 12_000]) await h.rerender(sample(options, at, gate));
         expect(options.writeDischargeOpen).not.toHaveBeenCalled();
         h.unmount();
     });
 
-    it('does not retry an ambiguous failure, including OFF/ON, edits, source changes and remount', async () => {
+    it('does not retry an ambiguous failure, including switch off/on, target edits, Replay and remount', async () => {
         const options = inputs(
             'door-failed-remount',
             vi.fn(async () => doorResponse(null)),
         );
         const h = await renderReplay(options);
-        await act(async () => h.get().toggle());
         await confirm(h, options);
-        expect(h.get().stopReason).toBe('dischargeAttempted');
-        expect(h.get().firedCount).toBe(2);
+        expect(h.get().dischargeStatus).toBe('failed');
+        expect(h.get().stopReason).toBeNull();
+        await h.rerender(sample(options, 11_500, { dischargeTargetBt: null }));
         await act(async () => h.get().toggle());
-        await act(async () => h.get().applyBatchEvents(h.get().plan?.events ?? null));
-        await act(async () => h.get().toggle());
-        expect(h.get().active).toBe(false);
+        const edited = { ...options, dischargeTargetBt: 204 };
+        for (const at of [12_000, 12_500, 13_000, 13_500]) await h.rerender(sample(edited, at));
+        expect(h.get().active).toBe(true);
         expect(options.writeDischargeOpen).toHaveBeenCalledOnce();
         h.unmount();
-        const remounted = await renderReplay({
-            ...options,
-            profileHeaterEvents: plan.map((row) => ({ ...row, bt: 204 })),
-        });
-        await act(async () => remounted.get().toggle());
-        expect(remounted.get().active).toBe(false);
-        expect(remounted.writeHeater).not.toHaveBeenCalled();
+        const remounted = await renderReplay(sample(edited, 14_000));
+        for (const at of [14_500, 15_000, 15_500]) await remounted.rerender(sample(edited, at));
+        expect(remounted.get().dischargeStatus).toBe('failed');
         expect(options.writeDischargeOpen).toHaveBeenCalledOnce();
         remounted.unmount();
     });
 
-    it('requires explicit rearm after replacing a connection before the door threshold', async () => {
+    it('blocks the discharge after a mid-roast connection change until the switch goes off and on', async () => {
         const options = inputs('door-replaced-before-send');
         const h = await renderReplay({ ...options, liveBt: 204 });
-        await act(async () => h.get().toggle());
+        expect(h.get().dischargeStatus).toBe('ready');
+        const replaced = { ...options, connectionEpoch: 8 };
+        await h.rerender({ ...replaced, liveBt: 204 });
+        expect(h.get().dischargeStatus).toBe('reconnected');
+        // A full qualifying dwell on the new connection still does not open.
+        for (const at of [10_500, 11_000, 11_500, 12_000]) await h.rerender(sample(replaced, at));
         expect(options.writeDischargeOpen).not.toHaveBeenCalled();
-        await h.rerender({ ...options, connectionEpoch: 8 });
-        expect(h.get().active).toBe(false);
+        await h.rerender(sample(replaced, 12_500, { dischargeTargetBt: null }));
+        expect(h.get().dischargeStatus).toBeNull();
+        await h.rerender(sample(replaced, 13_000));
+        await h.rerender(sample(replaced, 13_500));
         expect(options.writeDischargeOpen).not.toHaveBeenCalled();
-        await act(async () => h.get().toggle());
-        await confirm(h, { ...options, connectionEpoch: 8 });
+        await h.rerender(sample(replaced, 14_000));
         expect(options.writeDischargeOpen).toHaveBeenCalledOnce();
         h.unmount();
     });
@@ -1043,30 +1046,15 @@ describe('BT discharge replay', () => {
         h.unmount();
     });
 
-    it('does not auto-arm or rewind an attempted session after real Drop and Drop undo', async () => {
-        const options = { ...inputs('door-undo-auto-arm'), armOnCharge: true };
+    it('does not resend the discharge for an attempted session after real Drop and Drop undo', async () => {
+        const options = inputs('door-undo-auto-arm');
         const h = await renderReplay(options);
-        await act(async () => h.get().toggle());
         await confirm(h, options);
-        await h.rerender({ ...options, roasting: false, roastFinished: true });
-        const count = h.writeHeater.mock.calls.length;
-        await h.rerender({ ...options, roasting: true, roastFinished: false });
-        await act(async () => h.get().restore(true));
-        expect(h.get().active).toBe(false);
-        expect(h.writeHeater).toHaveBeenCalledTimes(count);
         expect(options.writeDischargeOpen).toHaveBeenCalledOnce();
-        h.unmount();
-    });
-
-    it('does not send old-batch Drop zero when replacement and Drop arrive together', async () => {
-        const options = { ...inputs('door-replaced-and-drop'), liveBt: 204, dropBehavior: 'zero' as const };
-        const h = await renderReplay(options);
-        await act(async () => h.get().toggle());
-        const count = h.writeHeater.mock.calls.length;
-        await h.rerender({ ...options, connectionEpoch: 8, roastFinished: true });
-        expect(h.writeHeater).toHaveBeenCalledTimes(count);
-        expect(options.writeDischargeOpen).not.toHaveBeenCalled();
-        expect(h.get().active).toBe(false);
+        await h.rerender({ ...sample(options, 11_500), roasting: false, roastFinished: true });
+        for (const at of [12_000, 12_500, 13_000, 13_500]) await h.rerender(sample(options, at));
+        expect(h.get().dischargeStatus).toBe('sent');
+        expect(options.writeDischargeOpen).toHaveBeenCalledOnce();
         h.unmount();
     });
 
@@ -1081,7 +1069,7 @@ describe('BT discharge replay', () => {
         h.unmount();
     });
 
-    it('fences Drop-zero ownership after Drop clears a batch-only door override', async () => {
+    it('fences Drop-zero ownership after Drop clears a batch-only override', async () => {
         const options = {
             ...inputs('door-batch-only-safe-off'),
             profileHeaterEvents: undefined,
@@ -1089,15 +1077,11 @@ describe('BT discharge replay', () => {
             dropBehavior: 'zero' as const,
         };
         const h = await renderReplay(options);
-        await act(async () =>
-            h.get().applyBatchEvents([
-                { t: 0, bt: 180, heater: 80, trigger: 'time' },
-                { kind: 'discharge_open', t: 300, bt: 205, trigger: 'bt' },
-            ]),
-        );
+        await act(async () => h.get().applyBatchEvents([{ t: 0, bt: 180, heater: 70, trigger: 'time' }]));
+        expect(h.get().plan?.events.map((event) => event.heater)).toEqual([70]);
         await act(async () => h.get().toggle());
         await h.rerender({ ...options, roasting: false, roastFinished: true });
-        expect(h.get().plan?.events.every((event) => event.kind !== 'discharge_open')).toBe(true);
+        expect(h.get().plan?.events.map((event) => event.heater)).not.toEqual([70]);
         expect(h.writeHeater).toHaveBeenLastCalledWith(0, 'safety');
         const count = h.writeHeater.mock.calls.length;
         await h.rerender({
@@ -1111,7 +1095,52 @@ describe('BT discharge replay', () => {
         h.unmount();
     });
 
-    it.each(['off', 'observation', 'connection', 'profile', 'unmount'] as const)(
+    it('switching the hopper off mid-roast does not orphan a pending discharge', async () => {
+        let resolve!: (sent: DoorProbeResult) => void;
+        const write = vi.fn(
+            () =>
+                new Promise<DoorProbeResult>((done) => {
+                    resolve = done;
+                }),
+        );
+        const onDischargeDelivery = vi.fn();
+        const options = { ...inputs('door-fill-off-pending', write), onDischargeDelivery, fillTargetBt: 180 };
+        const h = await renderReplay(options);
+        await confirm(h, options);
+        expect(write).toHaveBeenCalledOnce();
+        await h.rerender(sample(options, 11_000, { fillTargetBt: null }));
+        await act(async () => resolve(doorResponse()));
+        expect(onDischargeDelivery).toHaveBeenLastCalledWith({
+            phase: 'settled',
+            accepted: true,
+            timeSec: 301,
+            bt: 205,
+        });
+        expect(h.get().dischargeStatus).toBe('sent');
+        h.unmount();
+    });
+
+    it('a new session abandons a pending discharge instead of settling it into the new batch', async () => {
+        let resolve!: (sent: DoorProbeResult) => void;
+        const write = vi.fn(
+            (_signal: AbortSignal) =>
+                new Promise<DoorProbeResult>((done) => {
+                    resolve = done;
+                }),
+        );
+        const onDischargeDelivery = vi.fn();
+        const options = { ...inputs('door-session-pending'), writeDischargeOpen: write, onDischargeDelivery };
+        const h = await renderReplay(options);
+        await confirm(h, options);
+        expect(write).toHaveBeenCalledOnce();
+        await h.rerender(sample(options, 11_000, { sessionId: 'door-session-pending-next' }));
+        expect(write.mock.calls[0][0].aborted).toBe(true);
+        await act(async () => resolve(doorResponse()));
+        expect(onDischargeDelivery.mock.calls.some((call) => call[0].accepted === true)).toBe(false);
+        h.unmount();
+    });
+
+    it.each(['switch off', 'connection', 'unmount'] as const)(
         'cancels pending delivery on %s and ignores its late completion',
         async (stop) => {
             let resolve!: (sent: DoorProbeResult | null) => void;
@@ -1123,14 +1152,10 @@ describe('BT discharge replay', () => {
             );
             const options = { ...inputs(`door-pending-${stop}`), writeDischargeOpen: write };
             const h = await renderReplay({ ...options, dropBehavior: 'zero' });
-            await act(async () => h.get().toggle());
             await confirm(h, { ...options, dropBehavior: 'zero' });
             expect(write).toHaveBeenCalledOnce();
-            if (stop === 'off') await act(async () => h.get().toggle());
-            if (stop === 'observation')
-                await h.rerender({ ...options, observationQuality: 'null', dropBehavior: 'zero' });
+            if (stop === 'switch off') await h.rerender({ ...options, dischargeTargetBt: null, dropBehavior: 'zero' });
             if (stop === 'connection') await h.rerender({ ...options, connectionEpoch: 8, dropBehavior: 'zero' });
-            if (stop === 'profile') await h.rerender({ ...options, profileHeaterEvents: null });
             if (stop === 'unmount') h.unmount();
             expect(write.mock.calls[0][0].aborted).toBe(true);
             const before = h.get();
@@ -1138,15 +1163,7 @@ describe('BT discharge replay', () => {
             expect(h.get().stopReason).toBe(before.stopReason);
             expect(h.get().active).toBe(before.active);
             expect(write).toHaveBeenCalledOnce();
-            if (stop === 'observation') {
-                await h.rerender({
-                    ...options,
-                    connectionEpoch: 7,
-                    roastFinished: true,
-                    dropBehavior: 'zero',
-                });
-                expect(h.writeHeater).toHaveBeenLastCalledWith(0, 'safety');
-            }
+            if (stop !== 'unmount') expect(h.get().dischargeStatus).not.toBe('sent');
             if (stop === 'connection') {
                 const count = h.writeHeater.mock.calls.length;
                 await h.rerender({ ...options, connectionEpoch: 8, roastFinished: true, dropBehavior: 'zero' });
@@ -2986,7 +3003,9 @@ describe('useReplayControl', () => {
 });
 
 describe('optional pre-Charge hopper replay', () => {
-    const fill = { kind: 'fill_open', t: 0, bt: 180, trigger: 'bt' } as const;
+    beforeEach(() => {
+        vi.mocked(appendReplayDischargeAudit).mockReset().mockResolvedValue();
+    });
     const heat = { t: 0, bt: 180, heater: 80, trigger: 'time' } as const;
     const waiting = (extra: Partial<ReplayControlInputs> = {}): Partial<ReplayControlInputs> => ({
         ...BASE,
@@ -2994,7 +3013,8 @@ describe('optional pre-Charge hopper replay', () => {
         hopperOpenAllowed: true,
         hopperWaitId: crypto.randomUUID(),
         sessionId: null,
-        profileHeaterEvents: [fill, heat],
+        fillTargetBt: 180,
+        profileHeaterEvents: [heat],
         dischargeOpenSupported: true,
         connectionEpoch: 1,
         liveBt: 181,
@@ -3010,41 +3030,61 @@ describe('optional pre-Charge hopper replay', () => {
         lastValidReceivedAtMs: n * 1000,
         lastValidDeviceTimestamp: n,
     });
-    it('requires explicit arming then one second of fresh BT; Charge continues heat without reopening', async () => {
+    /** A wait that fell below the target a minute ago, so the tests below exercise arming and the dwell. */
+    const settled = async (extra: Partial<ReplayControlInputs> = {}) => {
+        const input = waiting(extra);
+        const h = await renderReplay({
+            ...input,
+            armOnCharge: false,
+            liveBt: 170,
+            nowMs: -60_000,
+            lastValidReceivedAtMs: -60_000,
+            lastValidDeviceTimestamp: -60,
+        });
+        await h.unmount();
+        return input;
+    };
+    const audit = {
+        auditOwnerId: '10000000-0000-4000-8000-000000000001',
+        auditActorId: '10000000-0000-4000-8000-000000000002',
+    };
+    /** A roasting sample after Charge: real TP, raw BT at the discharge target. */
+    const roastAt = (input: Partial<ReplayControlInputs>, n: number, elapsed: number) => ({
+        ...next(input, n),
+        roasting: true,
+        hopperOpenAllowed: false,
+        confirmedTurningPoint: {},
+        liveBt: 205,
+        elapsed,
+    });
+
+    it('requires the switch on, then one second of fresh BT; Charge continues heat without reopening', async () => {
         const writeFillOpen = vi.fn(async (_signal: AbortSignal, guard: () => boolean) =>
             guard() ? ({ wrote: 1 } as DoorProbeResult) : null,
         );
-        const input = waiting({ writeFillOpen });
-        const h = await renderReplay(input);
-        await h.rerender(next(input, 2));
+        const input = await settled({ writeFillOpen, armOnCharge: true });
+        const off = { ...input, fillTargetBt: null };
+        const h = await renderReplay(off);
+        await h.rerender(next(off, 2));
+        await h.rerender(next(off, 3));
         expect(writeFillOpen).not.toHaveBeenCalled();
-        await act(() => h.get().toggle());
-        await h.rerender(next(input, 3));
+        expect(h.get().fillStatus).toBeNull();
+        await h.rerender(next(input, 4));
+        expect(h.get().fillStatus).toBe('ready');
+        expect(writeFillOpen).not.toHaveBeenCalled();
+        await h.rerender(next(input, 5));
         expect(writeFillOpen).toHaveBeenCalledOnce();
+        expect(h.get().fillStatus).toBe('sent');
+        expect(h.get().active).toBe(false);
         expect(h.writeHeater).not.toHaveBeenCalled();
-        await h.rerender({ ...next(input, 4), roasting: true, hopperOpenAllowed: false, sessionId: 'filled-batch' });
+        await h.rerender({ ...next(input, 6), roasting: true, hopperOpenAllowed: false, sessionId: 'filled-batch' });
         expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(80);
-        expect(h.get().firedCount).toBe(2);
+        expect(h.get().firedCount).toBe(1);
         expect(writeFillOpen).toHaveBeenCalledOnce();
         await h.unmount();
-    });
-    it('manual OFF survives remount until explicit ON or another wait', async () => {
-        const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
-        const input = waiting({ writeFillOpen, armOnCharge: true });
-        const h = await renderReplay(input);
-        await act(() => h.get().toggle());
-        await h.unmount();
-        const restored = await renderReplay(next(input, 2));
-        await restored.rerender(next(input, 3));
-        expect(restored.get().active).toBe(false);
-        expect(writeFillOpen).not.toHaveBeenCalled();
-        await act(() => restored.get().toggle());
-        await restored.rerender(next(input, 4));
-        expect(writeFillOpen).toHaveBeenCalledOnce();
-        await restored.unmount();
     });
 
-    it('ordinary Charge consumes an unexecuted optional hopper row', async () => {
+    it('ordinary Charge ends the wait without opening the hopper', async () => {
         const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
         const input = waiting({ writeFillOpen, armOnCharge: true, liveBt: 170 });
         const h = await renderReplay(input);
@@ -3057,7 +3097,7 @@ describe('optional pre-Charge hopper replay', () => {
         '%s resets qualifying dwell',
         async (quality) => {
             const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
-            const input = waiting({ writeFillOpen, armOnCharge: true });
+            const input = await settled({ writeFillOpen });
             const h = await renderReplay(input);
             await h.rerender({ ...next(input, 2), observationQuality: quality });
             await h.rerender(next(input, 3));
@@ -3075,49 +3115,43 @@ describe('optional pre-Charge hopper replay', () => {
         { lastValidReceivedAtMs: 500, lastValidDeviceTimestamp: 0.5, nowMs: 2000 },
     ])('does not count stale, duplicate, gapped or reversed clocks: %j', async (sample) => {
         const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
-        const input = waiting({ writeFillOpen, armOnCharge: true });
+        const input = await settled({ writeFillOpen });
         const h = await renderReplay(input);
         await h.rerender({ ...input, ...sample });
         expect(writeFillOpen).not.toHaveBeenCalled();
         await h.unmount();
     });
-    it('does not retry uncertain delivery after toggling, reconnect or remount in the same wait', async () => {
+    it('does not retry uncertain delivery after switch off/on, reconnect or remount in the same wait', async () => {
         const writeFillOpen = vi.fn(async () => {
             throw new Error('lost response');
         });
-        const input = waiting({ writeFillOpen, armOnCharge: true });
+        const input = await settled({ writeFillOpen });
         const h = await renderReplay(input);
         await h.rerender(next(input, 2));
         expect(writeFillOpen).toHaveBeenCalledOnce();
-        expect(h.get().active).toBe(false);
-        await act(() => h.get().toggle());
-        await h.rerender(next(input, 3));
-        await h.rerender({ ...next(input, 4), connectionEpoch: 2 });
+        expect(h.get().fillStatus).toBe('failed');
+        expect(h.get().stopReason).toBeNull();
+        await h.rerender({ ...next(input, 3), fillTargetBt: null });
+        for (const n of [4, 5, 6]) await h.rerender(next(input, n));
+        await h.rerender({ ...next(input, 7), connectionEpoch: 2, fillTargetBt: null });
+        for (const n of [8, 9, 10]) await h.rerender({ ...next(input, n), connectionEpoch: 2 });
         await h.unmount();
-        const remount = await renderReplay({ ...next(input, 5), connectionEpoch: 2 });
-        await remount.rerender({ ...next(input, 6), connectionEpoch: 2 });
+        const remount = await renderReplay({ ...next(input, 11), connectionEpoch: 2 });
+        for (const n of [12, 13]) await remount.rerender({ ...next(input, n), connectionEpoch: 2 });
         expect(writeFillOpen).toHaveBeenCalledOnce();
         await remount.unmount();
     });
-    it('wait PID permits hopper arming, holds heat until released, and retains terminal discharge', async () => {
+    it('a wait PID does not block the hopper, and heat starts once the PID is released at Charge', async () => {
         const writeFillOpen = vi.fn(async (_signal: AbortSignal, guard: () => boolean) =>
             guard() ? ({ wrote: 1 } as DoorProbeResult) : null,
         );
-        const input = waiting({
-            writeFillOpen,
-            armOnCharge: true,
-            pidEngaged: true,
-            waitPidEngaged: true,
-            auditOwnerId: 'owner',
-            auditActorId: 'actor',
-            writeDischargeOpen: vi.fn(async () => ({ wrote: 5 }) as DoorProbeResult),
-            profileHeaterEvents: [fill, heat, { kind: 'discharge_open', t: 300, bt: 205, trigger: 'bt' }],
-        });
+        const input = await settled({ writeFillOpen, armOnCharge: true, pidEngaged: true });
         const h = await renderReplay(input);
         await h.rerender(next(input, 2));
         expect(writeFillOpen).toHaveBeenCalledOnce();
+        // The composition keeps Replay out of roasting while the wait PID owns the heater.
         await h.rerender({ ...next(input, 3), hopperOpenAllowed: false, sessionId: 'pid-filled' });
-        expect(h.get().active).toBe(true);
+        expect(h.get().active).toBe(false);
         expect(h.writeHeater).not.toHaveBeenCalled();
         await h.rerender({
             ...next(input, 4),
@@ -3125,26 +3159,167 @@ describe('optional pre-Charge hopper replay', () => {
             sessionId: 'pid-filled',
             roasting: true,
             pidEngaged: false,
-            waitPidEngaged: false,
         });
         expect(h.get().active).toBe(true);
         expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(80);
+        expect(writeFillOpen).toHaveBeenCalledOnce();
         await h.unmount();
     });
-    it('replay-on-Charge arms each new wait, OFF holds for that wait, Drop still switches heat off', async () => {
+    it('never opens on a BT that has not fallen below the target, however long the wait', async () => {
         const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
-        const input = waiting({ writeFillOpen, armOnCharge: true, liveBt: 170, dropBehavior: 'zero' });
+        const input = waiting({ writeFillOpen });
         const h = await renderReplay(input);
-        expect(h.get().active).toBe(true);
-        await act(() => h.get().toggle());
-        await h.rerender(next(input, 2));
-        expect(h.get().active).toBe(false);
-        await h.rerender({ ...next(input, 3), roasting: true, hopperOpenAllowed: false, sessionId: 'batch-a' });
-        expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(80);
-        await h.rerender({ ...next(input, 4), roastFinished: true, hopperWaitId: 'next-cycle', dropBehavior: 'zero' });
-        expect(h.writeHeater).toHaveBeenLastCalledWith(0, 'safety');
-        expect(h.get().active).toBe(true);
+        for (const n of [61, 62, 63, 64]) await h.rerender(next(input, n));
+        expect(h.get().fillStatus).toBe('fall');
         expect(writeFillOpen).not.toHaveBeenCalled();
         await h.unmount();
+    });
+    it('a fall and recovery inside the first minute opens only after the minute', async () => {
+        const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
+        const input = waiting({ writeFillOpen });
+        const h = await renderReplay(input);
+        await h.rerender({ ...next(input, 2), liveBt: 150 });
+        for (const n of [3, 4, 5, 59, 60]) await h.rerender(next(input, n));
+        expect(h.get().fillStatus).toBe('floor');
+        expect(writeFillOpen).not.toHaveBeenCalled();
+        for (const n of [61, 62]) await h.rerender(next(input, n));
+        expect(writeFillOpen).toHaveBeenCalledOnce();
+        await h.unmount();
+    });
+    it('Drop undo and a second Drop on the same wait id start the wait over', async () => {
+        const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
+        const input = waiting({ writeFillOpen });
+        const h = await renderReplay({ ...input, liveBt: 150 });
+        await h.rerender({ ...next(input, 61), roasting: true, hopperOpenAllowed: false, sessionId: 'undone' });
+        for (const n of [62, 63, 64]) await h.rerender(next(input, n));
+        expect(writeFillOpen).not.toHaveBeenCalled();
+        await h.unmount();
+    });
+
+    it('never runs door rows saved in a profile plan while both door switches are off', async () => {
+        const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
+        const writeDischargeOpen = vi.fn(async () => doorResponse());
+        const fillRow = { kind: 'fill_open', t: 0, bt: 180, trigger: 'bt' };
+        const dischargeRow = { kind: 'discharge_open', t: 300, bt: 205, trigger: 'bt' };
+        const input = await settled({
+            ...audit,
+            writeFillOpen,
+            writeDischargeOpen,
+            armOnCharge: true,
+            fillTargetBt: null,
+            dischargeTargetBt: null,
+            profileHeaterEvents: [fillRow, heat, dischargeRow],
+        });
+        const h = await renderReplay(input);
+        expect(h.get().plan?.events).toEqual([expect.objectContaining({ heater: 80 })]);
+        for (const n of [2, 3, 4, 5]) await h.rerender(next(input, n));
+        const roast = { ...input, sessionId: crypto.randomUUID() };
+        await h.rerender({ ...roastAt(roast, 6, 0), liveBt: 180 });
+        expect(h.get().active).toBe(true);
+        for (const [n, elapsed] of [
+            [7, 180],
+            [8, 181],
+            [9, 182],
+            [10, 183],
+        ])
+            await h.rerender(roastAt(roast, n, elapsed));
+        expect(writeFillOpen).not.toHaveBeenCalled();
+        expect(writeDischargeOpen).not.toHaveBeenCalled();
+        expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(80);
+        await h.unmount();
+
+        const doorsOnly = await renderReplay({ ...input, profileHeaterEvents: [fillRow, dischargeRow] });
+        expect(doorsOnly.get().plan).toBeNull();
+        await doorsOnly.unmount();
+    });
+
+    it('opens the hopper and the discharge with Replay never switched on and no heat plan', async () => {
+        const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
+        const writeDischargeOpen = vi.fn(async () => doorResponse());
+        const input = waiting({
+            ...audit,
+            writeFillOpen,
+            writeDischargeOpen,
+            dischargeTargetBt: 205,
+            profileHeaterEvents: null,
+        });
+        const h = await renderReplay({ ...input, liveBt: 150 });
+        for (const n of [2, 3, 59, 60]) await h.rerender(next(input, n));
+        expect(writeFillOpen).not.toHaveBeenCalled();
+        for (const n of [61, 62]) await h.rerender(next(input, n));
+        expect(writeFillOpen).toHaveBeenCalledOnce();
+        expect(h.get().plan).toBeNull();
+        expect(h.get().active).toBe(false);
+
+        const roast = { ...input, sessionId: crypto.randomUUID() };
+        await h.rerender({ ...roastAt(roast, 63, 0), confirmedTurningPoint: null });
+        expect(h.get().dischargeStatus).toBe('tp');
+        await h.rerender(roastAt(roast, 64, 120));
+        expect(h.get().dischargeStatus).toBe('floor');
+        for (const [n, elapsed] of [
+            [65, 178],
+            [66, 179],
+            [67, 180],
+        ])
+            await h.rerender(roastAt(roast, n, elapsed));
+        expect(writeDischargeOpen).not.toHaveBeenCalled();
+        await h.rerender(roastAt(roast, 68, 181));
+        expect(writeDischargeOpen).toHaveBeenCalledOnce();
+        expect(h.get().active).toBe(false);
+        expect(h.get().dischargeStatus).toBe('sent');
+        expect(h.writeHeater).not.toHaveBeenCalled();
+        expect(writeFillOpen).toHaveBeenCalledOnce();
+        await h.unmount();
+    });
+
+    it('blocks the hopper after a mid-wait connection change until the switch goes off and on', async () => {
+        const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
+        const input = await settled({ writeFillOpen });
+        const h = await renderReplay({ ...input, liveBt: 179 });
+        const replaced = { ...input, connectionEpoch: 2 };
+        await h.rerender({ ...next(replaced, 2), liveBt: 179 });
+        expect(h.get().fillStatus).toBe('reconnected');
+        for (const n of [3, 4, 5]) await h.rerender(next(replaced, n));
+        expect(writeFillOpen).not.toHaveBeenCalled();
+        await h.rerender({ ...next(replaced, 6), fillTargetBt: null });
+        await h.rerender(next(replaced, 7));
+        expect(writeFillOpen).not.toHaveBeenCalled();
+        await h.rerender(next(replaced, 8));
+        expect(writeFillOpen).toHaveBeenCalledOnce();
+        await h.unmount();
+    });
+
+    it('a manual heater stop does not cancel the hopper', async () => {
+        const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
+        const input = await settled({ writeFillOpen });
+        const h = await renderReplay({ ...input, liveBt: 179 });
+        await act(async () => h.get().toggle());
+        expect(h.get().active).toBe(true);
+        await act(async () => h.get().stop('manual'));
+        expect(h.get().active).toBe(false);
+        expect(h.get().stopReason).toBe('manual');
+        await h.rerender(next(input, 2));
+        await h.rerender(next(input, 3));
+        expect(writeFillOpen).toHaveBeenCalledOnce();
+        await h.unmount();
+    });
+
+    it('cancelHopperWait ends automatic opening for the rest of the wait, across remount, until the next wait', async () => {
+        const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
+        const input = await settled({ writeFillOpen });
+        const h = await renderReplay({ ...input, liveBt: 179 });
+        await act(async () => h.get().cancelHopperWait());
+        expect(h.get().fillStatus).toBe('cancelled');
+        for (const n of [2, 3, 4, 5]) await h.rerender(next(input, n));
+        expect(writeFillOpen).not.toHaveBeenCalled();
+        await h.unmount();
+        const remount = await renderReplay(next(input, 6));
+        for (const n of [7, 8]) await remount.rerender(next(input, n));
+        expect(remount.get().fillStatus).toBe('cancelled');
+        expect(writeFillOpen).not.toHaveBeenCalled();
+        const nextWait = await settled({ writeFillOpen });
+        for (const n of [9, 10]) await remount.rerender(next(nextWait, n));
+        expect(writeFillOpen).toHaveBeenCalledOnce();
+        await remount.unmount();
     });
 });

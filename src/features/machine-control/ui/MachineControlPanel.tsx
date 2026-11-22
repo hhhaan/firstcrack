@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { controlFeedback } from '../lib/controlFeedback';
 import { isMachineControlPanelShown, MACHINE_CONTROL_CHANNEL_ROLES } from '../lib/controlPanelShown';
 import { numericHeaterStep } from '../lib/heater-events';
-import { type ReplayPoint, supportsDischargeOpen } from '../lib/replay';
+import type { ReplayPoint } from '../lib/replay';
 import type { MachineControlComposition } from '../model/useMachineControlComposition';
 import { CollapsedControlStatus } from './CollapsedControlStatus';
 import { DoorCommandProbe } from './DoorCommandProbe';
@@ -21,7 +21,6 @@ interface Props {
     liveData: { heater: number | null; fan: number; drum: number } | null;
     /** Curve points for the batch heat editor. Replay itself reads the same points via the model. */
     replayPoints: ReplayPoint[] | null;
-    referenceChargeBtC?: number | null;
     /** 표시 온도 단위 — Replay 안내 문구용 */
     temperatureUnit: 'C' | 'F';
     hotkeysEnabled?: boolean;
@@ -43,7 +42,6 @@ export const MachineControlPanel = ({
     model,
     liveData,
     replayPoints,
-    referenceChargeBtC,
     temperatureUnit,
     hotkeysEnabled = false,
     commandsLocked = false,
@@ -116,6 +114,8 @@ export const MachineControlPanel = ({
                     openHopper={model.openHopper}
                     onFillClose={model.cancelHopperClose}
                     hopperCloseError={model.hopperCloseError}
+                    doors={model.doors}
+                    unit={temperatureUnit}
                 />
                 <MachineControlChannels
                     limits={limits}
@@ -143,14 +143,12 @@ export const MachineControlPanel = ({
                         events={replay.plan?.events ?? []}
                         tpTime={replay.plan?.tpTime ?? Number.POSITIVE_INFINITY}
                         btPoints={replayPoints ?? []}
-                        chargeBtC={referenceChargeBtC}
                         source={replay.source}
                         unit={temperatureUnit}
                         heaterMin={limits.heater?.min}
                         heaterMax={limits.heater?.max}
                         heaterUnit={limits.heater?.unit ?? '%'}
                         heaterStep={numericHeaterStep((limits.heater as { step?: unknown } | undefined)?.step)}
-                        dischargeOpenSupported={supportsDischargeOpen(machine.connectionStatus?.roaster)}
                         lockedCount={replay.active ? replay.firedCount : 0}
                         onClose={() => setHeatEditorOpen(false)}
                         onApply={(events) => {

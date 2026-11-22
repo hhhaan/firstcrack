@@ -32,6 +32,7 @@ vi.mock('@shared/store/toast', () => ({
 
 import { logger } from '@shared/lib/logger';
 import { sidecar } from '@shared/lib/sidecar';
+import { useDoorTargetStore } from './doorTargets';
 import { type MachineControlCompositionInput, useMachineControlComposition } from './useMachineControlComposition';
 import {
     applyControl,
@@ -96,6 +97,7 @@ describe('useMachineControlComposition', () => {
         getStatus.mockResolvedValue(writableHeaterStatus);
         setControl.mockImplementation(applyControl);
         pidOff.mockResolvedValue(offPidResponse);
+        useDoorTargetStore.setState({ fill: null, discharge: null });
     });
     afterEach(() => {
         vi.useRealTimers();
@@ -118,17 +120,25 @@ describe('useMachineControlComposition', () => {
             prepareFillCharge,
             fillClose: { enabled: true, sec: 2 },
             replayOnCharge: true,
-            replayHeaterEvents: [
-                { kind: 'fill_open', t: 0, bt: 180, trigger: 'bt' },
-                { t: 0, bt: 180, heater: 60, trigger: 'time' },
-            ],
+            doorAuto: { fill: true, discharge: false },
+            referenceChargeBtC: 180,
+            replayHeaterEvents: [{ t: 0, bt: 180, heater: 60, trigger: 'time' }],
             lastValidReceivedAtMs: 1000,
             lastValidDeviceTimestamp: 1,
             pollIntervalMs: 1000,
             nowMs: 1000,
         };
-        const h = await renderComposition(input);
-        expect(h.get().replay.active).toBe(true);
+        // The wait fell below the hopper target a minute ago.
+        const h = await renderComposition({
+            ...input,
+            liveBt: 170,
+            lastValidReceivedAtMs: -60_000,
+            lastValidDeviceTimestamp: -60,
+            nowMs: -60_000,
+        });
+        await h.rerender(input);
+        expect(h.get().doors.fill).toMatchObject({ enabled: true, bt: 180, source: 'reference', status: 'ready' });
+        expect(h.get().replay.active).toBe(false);
         await h.rerender({ ...input, lastValidReceivedAtMs: 2000, lastValidDeviceTimestamp: 2, nowMs: 2000 });
         expect(sidecar.doorProbe).toHaveBeenCalledExactlyOnceWith(
             'fill_open',
@@ -154,7 +164,7 @@ describe('useMachineControlComposition', () => {
         await h.unmount();
     });
 
-    it('manual hopper close cancels precharge Replay without resuming it in the same wait', async () => {
+    it('manual hopper close cancels the automatic hopper for the rest of the wait without touching Replay', async () => {
         getStatus.mockResolvedValue(verifiedHeaterStatus);
         const input: MachineControlCompositionInput = {
             ...base(),
@@ -162,26 +172,85 @@ describe('useMachineControlComposition', () => {
             elapsed: 0,
             hopperWaitId: 'manually-closed-wait',
             hopperOpenAllowed: true,
-            replayOnCharge: true,
-            replayHeaterEvents: [
-                { kind: 'fill_open', t: 0, bt: 180, trigger: 'bt' },
-                { t: 0, bt: 180, heater: 60, trigger: 'time' },
-            ],
+            doorAuto: { fill: true, discharge: false },
+            referenceChargeBtC: 180,
+            replayHeaterEvents: [{ t: 0, bt: 180, heater: 60, trigger: 'time' }],
             lastValidReceivedAtMs: 1000,
             lastValidDeviceTimestamp: 1,
             pollIntervalMs: 1000,
             nowMs: 1000,
         };
-        const h = await renderComposition(input);
+        const at = (ms: number) => ({
+            ...input,
+            lastValidReceivedAtMs: ms,
+            lastValidDeviceTimestamp: ms / 1000,
+            nowMs: ms,
+        });
+        const h = await renderComposition({ ...at(-60_000), liveBt: 170 });
+        await h.rerender({ ...input, liveBt: 179 });
+        await act(async () => h.get().replay.toggle());
         expect(h.get().replay.active).toBe(true);
+        expect(h.get().doors.fill.status).toBe('ready');
         await act(() => h.get().cancelHopperClose());
-        expect(h.get().replay.active).toBe(false);
-        await h.rerender({ ...input, lastValidReceivedAtMs: 2000, lastValidDeviceTimestamp: 2, nowMs: 2000 });
-        expect(sidecar.doorProbe).not.toHaveBeenCalled();
+        expect(h.get().doors.fill.status).toBe('cancelled');
+        expect(h.get().replay.active).toBe(true);
+        for (const ms of [2000, 3000, 4000]) await h.rerender(at(ms));
+        expect(sidecar.doorProbe).not.toHaveBeenCalledWith('fill_open', expect.anything());
         await h.unmount();
-        const remount = await renderComposition(input);
-        expect(remount.get().replay.active).toBe(false);
+        const remount = await renderComposition(at(5000));
+        for (const ms of [6000, 7000]) await remount.rerender(at(ms));
+        expect(remount.get().doors.fill.status).toBe('cancelled');
+        expect(sidecar.doorProbe).not.toHaveBeenCalledWith('fill_open', expect.anything());
         await remount.unmount();
+    });
+
+    it('door targets default to reference Charge and Drop BT, yield to a typed target for that reference, and clear for another machine', async () => {
+        getStatus.mockResolvedValue(verifiedHeaterStatus);
+        const input: MachineControlCompositionInput = {
+            ...base(),
+            referenceChargeBtC: 182,
+            referenceDropBtC: 207,
+            referenceKey: 'ref-a',
+            doorAuto: { fill: true, discharge: true },
+        };
+        const h = await renderComposition(input);
+        expect(h.get().doors.fill).toMatchObject({ bt: 182, source: 'reference', referenceBt: 182 });
+        expect(h.get().doors.discharge).toMatchObject({ bt: 207, source: 'reference', referenceBt: 207 });
+        await act(async () => h.get().doors.setTarget('discharge', 210));
+        expect(h.get().doors.discharge).toMatchObject({ bt: 210, source: 'manual' });
+        await h.rerender({ ...input, referenceKey: 'ref-b' });
+        expect(h.get().doors.discharge).toMatchObject({ bt: 207, source: 'reference' });
+        await h.rerender({ ...input, referenceKey: 'ref-b', replayMachineMismatch: true });
+        expect(h.get().doors.fill.bt).toBeNull();
+        expect(h.get().doors.discharge.bt).toBeNull();
+        await h.rerender({ ...input, replayMachineMismatch: true });
+        expect(h.get().doors.discharge).toMatchObject({ bt: 210, source: 'manual' });
+        await h.unmount();
+    });
+
+    it.each([
+        { name: 'supported and entitled', plan: 'pro_plus', status: verifiedHeaterStatus, armed: true },
+        { name: 'no control entitlement', plan: 'free', status: verifiedHeaterStatus, armed: false },
+        { name: 'unsupported roaster', plan: 'pro_plus', status: writableHeaterStatus, armed: false },
+        {
+            name: 'not writable',
+            plan: 'pro_plus',
+            status: { ...verifiedHeaterStatus, control: { ...verifiedHeaterStatus.control, writable: false } },
+            armed: false,
+        },
+    ])('arms the discharge switch only when $name', async ({ plan, status, armed }) => {
+        features.plan = plan;
+        getStatus.mockResolvedValue(status);
+        const hook = await renderComposition({
+            ...base(),
+            referenceDropBtC: 207,
+            doorAuto: { fill: false, discharge: true },
+            auditOwnerId: 'owner',
+            auditActorId: 'actor',
+            diagnostics: { sessionId: `door-gate-${plan}-${armed}`, receivedAtMs: null, sample: null },
+        });
+        expect(hook.get().doors.discharge.status).toBe(armed ? 'tp' : null);
+        await hook.unmount();
     });
 
     it('allows Pro manual controls while blocking Replay toggle and saved Charge auto-start', async () => {

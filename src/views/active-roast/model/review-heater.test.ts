@@ -14,17 +14,13 @@ const heater = (id: string, timeSec: number, note: string, tempC: number | null 
 });
 
 describe('review heater plan', () => {
-    it('preserves both door actions when a Heater mark is changed or removed', () => {
-        const fill = { kind: 'fill_open', t: 0, bt: 200, trigger: 'bt' };
+    it('drops stored door rows when a Heater mark is changed', () => {
         const door = { kind: 'discharge_open', t: 30, bt: 205, trigger: 'bt' };
         const previous = [heater('heat', 0, '80%', 200)];
-        const stored = [fill, { t: 0, bt: 200, heater: 80, trigger: 'time' }, door];
-        expect(reviewHeaterToSave(previous, [], stored, [], previous)).toEqual([fill, door]);
+        const stored = [{ t: 0, bt: 200, heater: 80, trigger: 'time' }, door];
         const next = [heater('heat', 45, '70%')];
         expect(reviewHeaterToSave(previous, next, stored, next, previous)).toEqual([
-            fill,
-            { ...stored[1], t: 45, bt: 160, heater: 70 },
-            door,
+            { ...stored[0], t: 45, bt: 160, heater: 70 },
         ]);
     });
     const points = [

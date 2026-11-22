@@ -34,7 +34,10 @@ export type DischargeDelivery =
 export interface ReplayControlInputs {
     hopperWaitId?: string | null;
     hopperOpenAllowed?: boolean;
-    waitPidEngaged?: boolean;
+    /** Door card: hopper target BT while its automatic switch is on. null = off. Independent of Replay. */
+    fillTargetBt?: number | null;
+    /** Door card: discharge target BT while its automatic switch is on. null = off. Independent of Replay. */
+    dischargeTargetBt?: number | null;
     writeFillOpen?: (signal: AbortSignal, canDispatch: () => boolean) => Promise<DoorProbeResult | null>;
     /** Stable live Charge UUID, preserved by Drop undo. Required for physical actions. */
     sessionId?: string | null;
@@ -135,6 +138,10 @@ export interface ReplayControlInputs {
 }
 
 /** 재생 중지 사유 — 'finished'는 배치 종료라 UI에 표시하지 않는다 */
+/** Door card status line while that door's automatic switch is on. null = nothing to say. */
+export type FillAutoStatus = 'notReady' | 'fall' | 'floor' | 'ready' | 'sent' | 'failed' | 'cancelled' | 'reconnected';
+export type DischargeAutoStatus = 'tp' | 'floor' | 'pid' | 'ready' | 'sent' | 'failed' | 'reconnected' | 'unavailable';
+
 export type ReplayStopReason =
     | 'disconnected'
     | 'pid'
@@ -181,7 +188,21 @@ const sameNumber = (left: number, right: number) => left === right || (Number.is
 
 // Session lifetime, including view remount and Drop undo. An ambiguous delivery is still an attempt.
 const dischargeAttemptedSessions = new Set<string>();
+/**
+ * Earliest roast time an automatic discharge may open. A floor, not a tuned value: no real roast
+ * drops within three minutes of Charge, and a manual Drop is never gated.
+ */
+const DISCHARGE_FLOOR_SEC = 180;
 const cancelledHopperWaits = new Set<string>();
+// A failed or unconfirmed hopper send, per wait. Module-wide like the attempt itself, so a remount keeps it.
+const failedHopperWaits = new Set<string>();
+/**
+ * Earliest the automatic hopper may open after a Charge wait starts. A floor, not a tuned value:
+ * no drum is ready for the next Charge within a minute of Drop.
+ */
+const HOPPER_WAIT_FLOOR_MS = 60_000;
+// Per Charge wait: when it was first seen and the lowest valid BT since. Survives a view remount.
+const hopperWaits = new Map<string, { sinceMs: number; minBt: number }>();
 
 /**
  * Render-phase plan updates compare these keys, not array identity.
@@ -207,7 +228,8 @@ const replayProfileEventsKey = (events: unknown): string => JSON.stringify(event
 export const useReplayControl = ({
     hopperWaitId,
     hopperOpenAllowed = false,
-    waitPidEngaged = false,
+    fillTargetBt = null,
+    dischargeTargetBt = null,
     writeFillOpen,
     sessionId,
     auditOwnerId,
@@ -304,30 +326,32 @@ export const useReplayControl = ({
     );
     const rawPlan = overrideInvalid ? null : resolvedPlan;
     const rawEvents = rawPlan?.events ?? null;
-    const hasDischarge = rawEvents?.some((event) => event.kind === 'discharge_open') ?? false;
-    const hasFill = rawEvents?.[0]?.kind === 'fill_open';
-    const fillBlocked = hasFill && (!dischargeOpenSupported || !writeFillOpen || connectionEpoch == null);
-    const dischargeBlocked =
+    const hasFill = fillTargetBt != null && Number.isFinite(fillTargetBt);
+    const hasDischarge = dischargeTargetBt != null && Number.isFinite(dischargeTargetBt);
+    // Door automation runs only on the connection it was armed on. Arming happens when the switch
+    // turns on, on a new Charge wait (hopper), or on a new Charge (discharge). A replacement link
+    // mid-wait or mid-roast needs the switch turned off and on. An unset epoch adopts the first one.
+    const fillArmKey = hasFill ? (hopperWaitId ?? '') : null;
+    const [fillArm, setFillArm] = useState({ key: fillArmKey, epoch: connectionEpoch });
+    if (fillArm.key !== fillArmKey || (fillArm.epoch == null && connectionEpoch != null))
+        setFillArm({ key: fillArmKey, epoch: connectionEpoch });
+    const fillArmed =
+        hasFill && fillArm.key === fillArmKey && connectionEpoch != null && fillArm.epoch === connectionEpoch;
+    const dischargeArmKey = hasDischarge ? (sessionId ?? '') : null;
+    const [dischargeArm, setDischargeArm] = useState({ key: dischargeArmKey, epoch: connectionEpoch });
+    if (dischargeArm.key !== dischargeArmKey || (dischargeArm.epoch == null && connectionEpoch != null))
+        setDischargeArm({ key: dischargeArmKey, epoch: connectionEpoch });
+    const dischargeArmed =
         hasDischarge &&
-        (!dischargeOpenSupported ||
-            (!sessionId && !(hasFill && hopperOpenAllowed)) ||
-            !auditOwnerId ||
-            !auditActorId ||
-            connectionEpoch == null ||
-            !writeDischargeOpen);
+        dischargeArm.key === dischargeArmKey &&
+        connectionEpoch != null &&
+        dischargeArm.epoch === connectionEpoch;
 
     const [prevRoasting, setPrevRoasting] = useState(roasting);
     // 안전 중지 — 조건이 하나라도 성립하는 동안 active로 남아 있으면 안 된다
     const stopCause = referenceMachineMismatch
         ? 'profileChanged'
-        : dischargeBlocked || fillBlocked
-          ? 'unwritable'
-          : replayStopCause({
-                sidecarConnected,
-                pidEngaged: pidEngaged && !(hasFill && waitPidEngaged),
-                heaterWritable,
-                roastFinished: roastFinished && !(hasFill && hopperOpenAllowed && !prevRoasting),
-            });
+        : replayStopCause({ sidecarConnected, pidEngaged, heaterWritable, roastFinished });
 
     const [active, setActive] = useState(false);
     const [restoreRequest, setRestoreRequest] = useState<boolean | null>(null);
@@ -357,6 +381,15 @@ export const useReplayControl = ({
     const [writing, setWriting] = useState(false);
     const [deliveryAttempt, setDeliveryAttempt] = useState(0);
     const deliveryController = useRef<AbortController | null>(null);
+    // Each door has its own generation: a heat stop or the other door must not cancel its delivery.
+    const fillGenRef = useRef(0);
+    const dischargeGenRef = useRef(0);
+    const fillController = useRef<AbortController | null>(null);
+    const dischargeController = useRef<AbortController | null>(null);
+    const [fillWriting, setFillWriting] = useState(false);
+    const [dischargeWriting, setDischargeWriting] = useState(false);
+    const [dischargeOutcome, setDischargeOutcome] = useState<{ sessionId: string; sent: boolean } | null>(null);
+    const [, setCancelTick] = useState(0);
     const dischargeDwell = useRef<DischargeDwellEvidence | null>(null);
     const fillDwell = useRef<{
         firstDevice: number;
@@ -448,27 +481,21 @@ export const useReplayControl = ({
     const afterTurningPoint = confirmedTurningPoint != null && !confirmedTurningPoint.fallback;
 
     const invalidateInFlightWrite = useCallback(() => {
-        dischargeDwell.current = null;
-        fillDwell.current = null;
         writeGenRef.current += 1;
         deliveryController.current?.abort();
         // 세대만 올리면 늦은 응답은 무시되지만, sender에 남은 Replay heater는 그대로 나간다 (#368 R03).
         cancelUnsentHeater();
         setPendingWrite(null);
         setWriting(false);
-        settleDischarge(false);
-    }, [cancelUnsentHeater, settleDischarge]);
+    }, [cancelUnsentHeater]);
 
     /** 렌더 중 확정된 중단 — 단조 증가만, StrictMode 이중 호출은 fail-closed.
      * 큐 취소도 여기서: effect까지 미루면 in-flight 슬롯이 비며 Replay heater가 먼저 나간다. */
     const bumpWriteGenOnRenderStop = () => {
-        dischargeDwell.current = null;
-        fillDwell.current = null;
         writeGenRef.current += 1;
         deliveryController.current?.abort();
         cancelUnsentHeater();
         if (pendingWrite != null) setPendingWrite(null);
-        settleDischarge(false);
     };
 
     useEffect(
@@ -476,24 +503,52 @@ export const useReplayControl = ({
             writeGenRef.current += 1;
             deliveryController.current?.abort();
             cancelUnsentHeater();
+        },
+        [cancelUnsentHeater],
+    );
+    // Switching a door off, a replaced connection, or a new batch abandons that door's pending delivery.
+    useEffect(() => {
+        if (fillArmed) return;
+        fillGenRef.current += 1;
+        fillController.current?.abort();
+        fillDwell.current = null;
+        setFillWriting(false);
+    }, [fillArmed]);
+    const abandonDischarge = useCallback(() => {
+        dischargeGenRef.current += 1;
+        dischargeController.current?.abort();
+        dischargeDwell.current = null;
+        setDischargeWriting(false);
+        settleDischarge(false);
+    }, [settleDischarge]);
+    useEffect(() => {
+        if (!dischargeArmed) abandonDischarge();
+    }, [dischargeArmed, abandonDischarge]);
+    // A new session re-arms in the same render, so the armed check alone never sees it.
+    const dischargeSessionRef = useRef(sessionId);
+    useEffect(() => {
+        if (dischargeSessionRef.current === sessionId) return;
+        dischargeSessionRef.current = sessionId;
+        abandonDischarge();
+    }, [sessionId, abandonDischarge]);
+    useEffect(
+        () => () => {
+            fillGenRef.current += 1;
+            dischargeGenRef.current += 1;
+            fillController.current?.abort();
+            dischargeController.current?.abort();
             settleDischarge(false);
         },
-        [cancelUnsentHeater, settleDischarge],
+        [settleDischarge],
     );
 
     const [previousConnectionEpoch, setPreviousConnectionEpoch] = useState(connectionEpoch);
-    const doorConnectionReplaced = (hasDischarge || hasFill) && connectionEpoch !== previousConnectionEpoch;
     if (connectionEpoch !== previousConnectionEpoch) {
         setPreviousConnectionEpoch(connectionEpoch);
         // A new connection invalidates old deliveries; reconnecting holds Replay without switching it off.
         // eslint-disable-next-line react-hooks/refs -- connection replacement invalidates the pending owner immediately
         bumpWriteGenOnRenderStop();
         if (writing) setWriting(false);
-        if ((hasDischarge || hasFill) && active) {
-            setActive(false);
-            setStopReason('profileChanged');
-        }
-        if (hasDischarge && safeOffIssued) setSafeOffIssued(false);
     }
 
     const [previousSessionId, setPreviousSessionId] = useState(sessionId);
@@ -503,10 +558,6 @@ export const useReplayControl = ({
         bumpWriteGenOnRenderStop();
         if (writing) setWriting(false);
         setIndex(0);
-        if (hasDischarge && active && !(hasFill && previousSessionId == null && sessionId != null)) {
-            setActive(false);
-            setStopReason('profileChanged');
-        }
     }
 
     // Hold cancels queued Replay writes too; an already-sent response cannot consume the held event.
@@ -518,7 +569,7 @@ export const useReplayControl = ({
 
     // PID 등은 렌더에서 stopCause가 먼저 보인다. effect가 세대를 올리기 전에 도착한
     // 응답이 index·사유를 덮지 않게 이 커밋에서 무효화한다.
-    const stoppingForCause = active && stopCause != null && !doorConnectionReplaced;
+    const stoppingForCause = active && stopCause != null;
     if (stoppingForCause) {
         // eslint-disable-next-line react-hooks/refs -- monotonic invalidation; extra StrictMode bump is fail-closed
         bumpWriteGenOnRenderStop();
@@ -590,32 +641,8 @@ export const useReplayControl = ({
         // 이번 배치 편집본은 배치가 끝나면 버린다. Charge(false→true)에서는 유지.
         if (prevRoasting && !roasting) setBatchEvents(null);
         const arm =
-            !prevRoasting &&
-            roasting &&
-            armOnCharge &&
-            !roastFinished &&
-            rawPlan != null &&
-            !referenceMachineMismatch &&
-            !dischargeBlocked &&
-            !(hasDischarge && sessionId && dischargeAttemptedSessions.has(sessionId));
+            !prevRoasting && roasting && armOnCharge && !roastFinished && rawPlan != null && !referenceMachineMismatch;
         if (arm) setActive(true);
-    }
-
-    const [armedHopperWait, setArmedHopperWait] = useState<string | null>(null);
-    if (
-        hasFill &&
-        armOnCharge &&
-        hopperOpenAllowed &&
-        hopperWaitId &&
-        armedHopperWait !== hopperWaitId &&
-        !cancelledHopperWaits.has(hopperWaitId) &&
-        stopCause == null &&
-        !roasting
-    ) {
-        setArmedHopperWait(hopperWaitId);
-        setIndex(0);
-        setActive(true);
-        setStopReason(null);
     }
 
     useEffect(() => {
@@ -642,16 +669,25 @@ export const useReplayControl = ({
             if (reason === 'profileChanged' && !active) return;
             // 수동 개입은 active 여부와 무관하게 safe-off 재시도를 취소한다 —
             // 배출 후 사람이 만진 화력을 재시도가 덮으면 안 된다 (#316)
-            if (reason === 'manual' && hasFill && hopperOpenAllowed && hopperWaitId)
-                cancelledHopperWaits.add(hopperWaitId);
             setSafeOffIssued(false);
             invalidateInFlightWrite();
             if (!active) return;
             setActive(false);
             setStopReason(reason);
         },
-        [active, invalidateInFlightWrite, hasFill, hopperOpenAllowed, hopperWaitId],
+        [active, invalidateInFlightWrite],
     );
+
+    /** A manual hopper command ends automatic opening for this wait. Heat changes do not. */
+    const cancelHopperWait = useCallback(() => {
+        if (!hopperWaitId) return;
+        cancelledHopperWaits.add(hopperWaitId);
+        fillGenRef.current += 1;
+        fillController.current?.abort();
+        fillDwell.current = null;
+        setFillWriting(false);
+        setCancelTick((n) => n + 1);
+    }, [hopperWaitId]);
 
     useEffect(() => {
         if (safeOffNonce === 0 || safeOffEpoch !== connectionEpoch) return;
@@ -682,31 +718,13 @@ export const useReplayControl = ({
 
     const setEnabled = useCallback(
         (enabled: boolean) => {
-            if (hasFill && hopperOpenAllowed && hopperWaitId) {
-                if (enabled) cancelledHopperWaits.delete(hopperWaitId);
-                else cancelledHopperWaits.add(hopperWaitId);
-            }
-            if (enabled && hasDischarge && sessionId && dischargeAttemptedSessions.has(sessionId)) {
-                setActive(false);
-                setStopReason('dischargeAttempted');
-                return;
-            }
             setStopReason(null);
-            setActive(enabled && plan != null && !referenceMachineMismatch && !dischargeBlocked);
+            setActive(enabled && plan != null && !referenceMachineMismatch);
             if (!enabled) return;
             // 시작·재개 모두 현재 조건의 마지막 화력으로 동기화한다.
             setIndex(0);
         },
-        [
-            plan,
-            referenceMachineMismatch,
-            hasDischarge,
-            sessionId,
-            dischargeBlocked,
-            hasFill,
-            hopperOpenAllowed,
-            hopperWaitId,
-        ],
+        [plan, referenceMachineMismatch],
     );
 
     const toggle = useCallback(() => {
@@ -738,21 +756,42 @@ export const useReplayControl = ({
         (lastValidReceivedAtMs === null || nowMs - lastValidReceivedAtMs > PROPOSED_OBSERVATION_STALE_LIMIT_MS);
     const observationHold = active && (observationQuality !== 'valid' || lastValidAgeHold);
 
-    const fill = plan?.events[0]?.kind === 'fill_open' ? plan.events[0] : null;
+    // The automatic hopper opens only once BT has fallen below the row and risen back, never on the
+    // Drop-time BT. Tracked with Replay off too, so arming late still finds the fall. Render-phase
+    // and idempotent. Any Charge ends every wait: Drop undo returns to the same wait id.
+    if (roasting) hopperWaits.clear();
+    else if (hopperWaitId && nowMs != null && Number.isFinite(nowMs)) {
+        const wait = hopperWaits.get(hopperWaitId) ?? { sinceMs: nowMs, minBt: Number.POSITIVE_INFINITY };
+        if (
+            !reconnecting &&
+            observationQuality === 'valid' &&
+            liveBt != null &&
+            liveBt >= 0 &&
+            liveBt <= 400 &&
+            lastValidReceivedAtMs != null &&
+            nowMs >= lastValidReceivedAtMs &&
+            nowMs - lastValidReceivedAtMs <= PROPOSED_OBSERVATION_STALE_LIMIT_MS &&
+            liveBt < wait.minBt
+        )
+            wait.minBt = liveBt;
+        hopperWaits.set(hopperWaitId, wait);
+    }
+    const hopperWait = hopperWaitId ? hopperWaits.get(hopperWaitId) : undefined;
+
     const fillEligible =
-        active &&
-        stopCause == null &&
+        fillArmed &&
+        fillTargetBt != null &&
         !roasting &&
         hopperOpenAllowed &&
         !!hopperWaitId &&
-        !!fill &&
+        !cancelledHopperWaits.has(hopperWaitId) &&
         dischargeOpenSupported &&
         !!writeFillOpen &&
         !reconnecting &&
         observationQuality === 'valid' &&
         liveBt != null &&
         Number.isFinite(liveBt) &&
-        liveBt >= fill.bt &&
+        liveBt >= fillTargetBt &&
         liveBt >= 0 &&
         liveBt <= 400 &&
         pollIntervalMs != null &&
@@ -766,7 +805,10 @@ export const useReplayControl = ({
         nowMs != null &&
         Number.isFinite(nowMs) &&
         nowMs >= lastValidReceivedAtMs &&
-        nowMs - lastValidReceivedAtMs <= pollIntervalMs * 1.5;
+        nowMs - lastValidReceivedAtMs <= pollIntervalMs * 1.5 &&
+        !!hopperWait &&
+        hopperWait.minBt < fillTargetBt &&
+        nowMs - hopperWait.sinceMs >= HOPPER_WAIT_FLOOR_MS;
     const fillEligibility = useRef(false);
     useLayoutEffect(() => {
         fillEligibility.current = fillEligible;
@@ -806,38 +848,39 @@ export const useReplayControl = ({
         if (
             dwell.device - dwell.firstDevice < 1 ||
             dwell.receipt - dwell.firstReceipt < 1000 ||
-            writing ||
+            fillWriting ||
             hopperAttempted(hopperWaitId)
         )
             return;
         consumeHopperAttempt(hopperWaitId);
-        const gen = ++writeGenRef.current;
+        const gen = ++fillGenRef.current;
         const controller = new AbortController();
-        deliveryController.current = controller;
-        setWriting(true);
-        setDeliveryAttempt(1);
+        fillController.current = controller;
+        setFillWriting(true);
+        const waitId = hopperWaitId;
         const evidence = dwell;
         void writeFillOpen(
             controller.signal,
             () =>
-                gen === writeGenRef.current &&
+                gen === fillGenRef.current &&
                 !controller.signal.aborted &&
                 fillEligibility.current &&
                 fillDwell.current === evidence &&
                 evidence.age + performance.now() - evidence.judged <= gap,
         ).then(
             (response) => {
-                if (gen !== writeGenRef.current) return;
-                setWriting(false);
-                if (response?.wrote === 1) return;
-                setActive(false);
-                setStopReason('writeFailed');
+                if (gen !== fillGenRef.current) return;
+                setFillWriting(false);
+                if (response?.wrote !== 1) {
+                    failedHopperWaits.add(waitId);
+                    setCancelTick((n) => n + 1);
+                }
             },
             () => {
-                if (gen !== writeGenRef.current) return;
-                setWriting(false);
-                setActive(false);
-                setStopReason('writeFailed');
+                if (gen !== fillGenRef.current) return;
+                setFillWriting(false);
+                failedHopperWaits.add(waitId);
+                setCancelTick((n) => n + 1);
             },
         );
     }, [
@@ -848,23 +891,27 @@ export const useReplayControl = ({
         lastValidDeviceTimestamp,
         lastValidReceivedAtMs,
         nowMs,
-        writing,
+        fillWriting,
     ]);
 
     // Stirrer and cooler lead. Same gates as an ordinary BT write: before TP the BT falls
     // through the discharge threshold, and a held observation is not a reading.
-    const dropBt = plan?.events.find((event) => event.kind === 'discharge_open')?.bt;
+    const dropBt = dischargeTargetBt;
     const preDropSession = useRef<string | null>(null);
     const preDropConfirm = useRef<{ deviceTimestamp: number; count: number } | null>(null);
     useEffect(() => {
         if (
             !dischargeAssist.enabled ||
-            !active ||
-            stopCause != null ||
+            !dischargeArmed ||
+            pidEngaged ||
+            !sidecarConnected ||
+            roastFinished ||
             !roasting ||
             reconnecting ||
-            observationHold ||
+            observationQuality !== 'valid' ||
+            lastValidAgeHold ||
             !afterTurningPoint ||
+            !(elapsed >= DISCHARGE_FLOOR_SEC) ||
             !sessionId ||
             !dischargeOpenSupported ||
             !writePreDropOutputs ||
@@ -890,12 +937,16 @@ export const useReplayControl = ({
     }, [
         dischargeAssist.enabled,
         dischargeAssist.leadC,
-        active,
-        stopCause,
+        dischargeArmed,
+        pidEngaged,
+        sidecarConnected,
+        roastFinished,
         roasting,
         reconnecting,
-        observationHold,
+        observationQuality,
+        lastValidAgeHold,
         afterTurningPoint,
+        elapsed,
         sessionId,
         dischargeOpenSupported,
         writePreDropOutputs,
@@ -908,12 +959,13 @@ export const useReplayControl = ({
     useEffect(() => {
         dischargeDwell.current = null;
     }, [
-        rawPlan,
-        active,
+        dischargeTargetBt,
+        dischargeArmed,
         afterTurningPoint,
         roasting,
         reconnecting,
-        stopCause,
+        pidEngaged,
+        roastFinished,
         sessionId,
         auditOwnerId,
         auditActorId,
@@ -933,19 +985,28 @@ export const useReplayControl = ({
     // effect가 다시 돌면 기존 Level/순서/catch-up이 최신 정상 샘플로 재평가한다.
     useEffect(() => {
         let dischargeConfirmed = false;
-        const door = plan?.events.find((event) => event.kind === 'discharge_open');
+        const targetBt = dischargeTargetBt;
         // A render or elapsed tick cannot extend the physical hold; both clocks must advance on a new valid read.
         const maxObservationGapMs = pollIntervalMs != null ? pollIntervalMs * 1.5 : 0;
         if (
-            !active ||
-            stopCause != null ||
+            !dischargeArmed ||
+            targetBt == null ||
+            pidEngaged ||
+            !sidecarConnected ||
+            roastFinished ||
             !roasting ||
             reconnecting ||
             !afterTurningPoint ||
-            !door ||
+            !(elapsed >= DISCHARGE_FLOOR_SEC) ||
+            !dischargeOpenSupported ||
+            !writeDischargeOpen ||
+            !sessionId ||
+            !auditOwnerId ||
+            !auditActorId ||
+            connectionEpoch == null ||
             liveBt == null ||
             !Number.isFinite(liveBt) ||
-            liveBt < door.bt ||
+            liveBt < targetBt ||
             liveBt < 0 ||
             liveBt > 400 ||
             observationQuality !== 'valid' ||
@@ -1027,32 +1088,21 @@ export const useReplayControl = ({
                 }
             }
         }
-        if (!active || stopCause != null || !roasting || reconnecting || pidEngaged || liveBt == null || plan == null)
-            return;
-        if (observationQuality !== 'valid' || lastValidAgeHold) return;
-        if (writing) return;
-        const result = judgeReplay(plan, index, { bt: liveBt, elapsed, afterTurningPoint });
-        if (result.dischargeOpen) {
-            if (!dischargeConfirmed) return;
-            if (
-                !dischargeOpenSupported ||
-                !writeDischargeOpen ||
-                !sessionId ||
-                !auditOwnerId ||
-                !auditActorId ||
-                connectionEpoch == null ||
-                dischargeAttemptedSessions.has(sessionId) ||
-                !Number.isFinite(liveBt) ||
-                liveBt < 0 ||
-                liveBt > 400
-            ) {
-                setActive(false);
-                setStopReason('dischargeAttempted');
-                return;
-            }
+        if (
+            dischargeConfirmed &&
+            !dischargeWriting &&
+            !dischargeAttemptedSessions.has(sessionId ?? '') &&
+            targetBt != null &&
+            liveBt != null &&
+            sessionId &&
+            auditOwnerId &&
+            auditActorId &&
+            connectionEpoch != null &&
+            writeDischargeOpen
+        ) {
             const dwell = dischargeDwell.current;
             const observation = dischargeObservation.current;
-            if (!dwell || !observation || !door || pollIntervalMs == null) return;
+            if (!dwell || !observation || pollIntervalMs == null) return;
             const commandId = crypto.randomUUID();
             const intent: ReplayDischargeAudit = {
                 kind: 'intent',
@@ -1067,41 +1117,33 @@ export const useReplayControl = ({
                 roaster,
                 temperatureUnit: 'celsius',
                 afterTurningPoint: true,
-                stepIndex: index,
-                requested: { action: 'discharge_open', command: 5, targetBt: door.bt, t: door.t, trigger: 'bt' },
-                plan,
+                // The door card has no plan row; the audit schema keeps the fields.
+                stepIndex: 0,
+                requested: { action: 'discharge_open', command: 5, targetBt, t: 0, trigger: 'bt' },
+                plan: null,
                 policy: { requiredDwellMs: 1000, pollIntervalMs, maxObservationGapMs },
                 observation: observation.sample,
                 dwell,
                 physicalDoorState: 'unknown',
             };
+            // Delivery can be ambiguous. Consume this one attempt before sending.
             dischargeAttemptedSessions.add(sessionId);
-            setStopReason('dischargeAttempted');
-            // Delivery can be ambiguous. Consume this terminal action before sending, keeping real Drop safe-off armed.
-            setIndex(result.nextIndex);
-            writeGenRef.current += 1;
-            const gen = writeGenRef.current;
+            dischargeGenRef.current += 1;
+            const gen = dischargeGenRef.current;
             const controller = new AbortController();
-            deliveryController.current = controller;
+            dischargeController.current = controller;
             const issued = { timeSec: elapsed, bt: liveBt };
             dischargeFlight.current = issued;
             onDischargeDeliveryRef.current?.({ phase: 'started', ...issued });
-            setPendingWrite({
-                heater: undefined,
-                nextIndex: result.nextIndex,
-                oldEvents: plan.events,
-                id: plan.events[index]?.id,
-            });
-            setDeliveryAttempt(1);
-            setWriting(true);
+            setDischargeWriting(true);
             void (async () => {
                 try {
                     await appendReplayDischargeAudit(intent);
                 } catch (error) {
                     reportReplayDischargeAuditFailure(error);
-                    if (gen === writeGenRef.current) {
-                        setPendingWrite(null);
-                        setWriting(false);
+                    if (gen === dischargeGenRef.current) {
+                        setDischargeWriting(false);
+                        setDischargeOutcome({ sessionId, sent: false });
                         settleDischarge(false);
                     }
                     return;
@@ -1118,7 +1160,7 @@ export const useReplayControl = ({
                     ? latest.sample.ageMs + performance.now() - latest.monotonicMs
                     : Number.POSITIVE_INFINITY;
                 if (
-                    gen === writeGenRef.current &&
+                    gen === dischargeGenRef.current &&
                     !controller.signal.aborted &&
                     latest &&
                     currentDwell === dwell &&
@@ -1175,9 +1217,9 @@ export const useReplayControl = ({
                 } catch (error) {
                     reportReplayDischargeAuditFailure(error);
                 } finally {
-                    if (gen === writeGenRef.current) {
-                        setPendingWrite(null);
-                        setWriting(false);
+                    if (gen === dischargeGenRef.current) {
+                        setDischargeWriting(false);
+                        setDischargeOutcome({ sessionId, sent: outcome === 'sent' });
                         // Accepted delivery ends the roast at the issuing sample. Failure, timeout, and abort do not.
                         settleDischarge(outcome === 'sent');
                     }
@@ -1185,6 +1227,13 @@ export const useReplayControl = ({
             })();
             return;
         }
+        // Heat steps wait while a discharge is on the wire.
+        if (dischargeWriting) return;
+        if (!active || stopCause != null || !roasting || reconnecting || pidEngaged || liveBt == null || plan == null)
+            return;
+        if (observationQuality !== 'valid' || lastValidAgeHold) return;
+        if (writing) return;
+        const result = judgeReplay(plan, index, { bt: liveBt, elapsed, afterTurningPoint });
         if (result.nextIndex === index || result.heater == null) return;
         // Keep this step pending through bounded retries; later eligible steps cannot replace it.
         const heater = result.heater;
@@ -1249,7 +1298,53 @@ export const useReplayControl = ({
         roaster,
         settleDischarge,
         armDischargeClose,
+        dischargeTargetBt,
+        dischargeArmed,
+        dischargeWriting,
+        sidecarConnected,
+        roastFinished,
     ]);
+
+    const doorReplaced = (epoch: number | undefined) =>
+        epoch != null && connectionEpoch != null && epoch !== connectionEpoch;
+    const fillStatus: FillAutoStatus | null =
+        !hasFill || roasting || !hopperWaitId || fillTargetBt == null
+            ? null
+            : cancelledHopperWaits.has(hopperWaitId)
+              ? 'cancelled'
+              : failedHopperWaits.has(hopperWaitId)
+                ? 'failed'
+                : hopperAttempted(hopperWaitId)
+                  ? 'sent'
+                  : doorReplaced(fillArm.epoch)
+                    ? 'reconnected'
+                    : !hopperOpenAllowed || !dischargeOpenSupported || !writeFillOpen
+                      ? 'notReady'
+                      : !hopperWait || !(hopperWait.minBt < fillTargetBt)
+                        ? 'fall'
+                        : nowMs == null || nowMs - hopperWait.sinceMs < HOPPER_WAIT_FLOOR_MS
+                          ? 'floor'
+                          : 'ready';
+    const dischargeStatus: DischargeAutoStatus | null =
+        !hasDischarge || !roasting || !sessionId
+            ? null
+            : dischargeAttemptedSessions.has(sessionId)
+              ? dischargeOutcome?.sessionId === sessionId && dischargeOutcome.sent
+                  ? 'sent'
+                  : dischargeWriting
+                    ? 'ready'
+                    : 'failed'
+              : doorReplaced(dischargeArm.epoch)
+                ? 'reconnected'
+                : !dischargeOpenSupported || !writeDischargeOpen || !auditOwnerId || !auditActorId
+                  ? 'unavailable'
+                  : pidEngaged
+                    ? 'pid'
+                    : !afterTurningPoint
+                      ? 'tp'
+                      : !(elapsed >= DISCHARGE_FLOOR_SEC)
+                        ? 'floor'
+                        : 'ready';
 
     const nextEvent: ReplayEvent | null = active && plan ? (plan.events[index] ?? null) : null;
     const nextEventTrigger = nextEvent && plan ? eventTrigger(nextEvent, plan.tpTime) : null;
@@ -1264,7 +1359,7 @@ export const useReplayControl = ({
         applyBatchEvents,
         overrideInvalid,
         /** 레퍼런스에 Heat set 지시가 있고(합성/PID 기록 아님) 같은 기기이며 쓰기 가능한가 */
-        available: plan != null && !referenceMachineMismatch && !dischargeBlocked && heaterWritable && sidecarConnected,
+        available: plan != null && !referenceMachineMismatch && heaterWritable && sidecarConnected,
         /** 타겟 곡선 로딩 중 — 이전 계획/기록 없음 문구를 쓰지 않는다 */
         referenceLoading: referencePoints == null,
         /** 선택한 기준에 재생할 자체 화력 계획이 없다. */
@@ -1293,5 +1388,8 @@ export const useReplayControl = ({
         restore,
         /** 수동 개입 시 부모가 부른다 — 슬라이더 onChange에서, Replay 자신의 쓰기 경로에서는 부르지 않는다 */
         stop,
+        fillStatus,
+        dischargeStatus,
+        cancelHopperWait,
     };
 };

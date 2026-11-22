@@ -8,6 +8,7 @@ import {
     isRoastShortcutBaseEnabled,
     rorUnitLabel,
     selectHopperOpenAllowed,
+    updateRoastSettings,
     useBbpStore,
     useBbpTimer,
     useEffectivePollIntervalMs,
@@ -282,6 +283,7 @@ export const ActiveRoast = ({
         heatTarget,
         referenceFcStartSec,
         referenceChargeBtC,
+        referenceDropBtC,
         replayMachineMismatch,
     } = useReferenceRoast({ workspaceOwnerId, targetProfileId, historyReference, unit, bbpEnabled, machineSnapshot });
     // biome-ignore lint/correctness/useExhaustiveDependencies: identity for in-flight Replay profile confirm
@@ -922,6 +924,9 @@ export const ActiveRoast = ({
         if (event.accepted) applyDropRef.current({ timeSec: event.timeSec, bt: event.bt });
     }, []);
 
+    const setDoorAuto = useCallback((door: 'fill' | 'discharge', enabled: boolean) => {
+        updateRoastSettings(door === 'fill' ? { autoFillOpen: enabled } : { autoDischargeOpen: enabled });
+    }, []);
     const hopperWaitSessionId = useRoastingStore((state) => state.completed?.snapshot.sessionId ?? 'first');
     const machineControl = useMachineControlComposition({
         hopperWaitId: workspaceOwnerId ? `${workspaceOwnerId}:${user?.id}:${hopperWaitSessionId}` : null,
@@ -950,6 +955,10 @@ export const ActiveRoast = ({
         referenceTpTime,
         replayHeaterEvents: heatEvents,
         referenceChargeBtC,
+        referenceDropBtC,
+        referenceKey: referenceId ?? null,
+        doorAuto: { fill: roastSettings.autoFillOpen, discharge: roastSettings.autoDischargeOpen },
+        onDoorAutoChange: setDoorAuto,
         liveBt: replayBt,
         elapsed,
         roasting: phase === 'roasting',
@@ -1255,7 +1264,6 @@ export const ActiveRoast = ({
                         model={machineControl}
                         liveData={liveData}
                         replayPoints={replayPoints}
-                        referenceChargeBtC={referenceChargeBtC}
                         temperatureUnit={unit}
                         commandsLocked={reviewing}
                         hopperOpenAllowed={hopperOpenAllowed && chargeAdmission.ready}

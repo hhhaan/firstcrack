@@ -22,7 +22,7 @@ export const resolveReplayTpWait = ({
     confirmedTurningPoint,
 }: ReplayTpWaitFacts): ReplayTpWaitState => {
     if (!active || nextEvent == null || tpTime == null) return null;
-    if (nextEvent.kind === 'fill_open' || eventTrigger(nextEvent, tpTime) === 'time') return null;
+    if (eventTrigger(nextEvent, tpTime) === 'time') return null;
     if (confirmedTurningPoint == null) return 'waiting';
     if (confirmedTurningPoint.fallback) return 'fallback';
     return 'detected';

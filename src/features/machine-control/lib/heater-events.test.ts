@@ -53,37 +53,28 @@ describe('profileHeatTarget', () => {
     });
 });
 
-describe('discharge replay JSON', () => {
-    const door = { kind: 'discharge_open', t: 300, bt: 205, trigger: 'bt' } as const;
+describe('retired door rows in stored plans', () => {
+    const fill = { kind: 'fill_open', t: 0, bt: 185.5, trigger: 'bt' } as const;
+    const discharge = { kind: 'discharge_open', t: 300, bt: 205, trigger: 'bt' } as const;
     const heat = { t: 0, bt: 180, heater: 80 };
 
-    it('round-trips physical actions without fake heater values or changing legacy heat rows', () => {
-        expect(parseHeaterEvents(heaterEventsToJson([heat, door]))).toEqual([heat, door]);
-        expect(withEditedHeaterLog([], [heat, door], '%')).toEqual([
+    it('skips hopper and discharge rows so they never execute, keeping heat steps', () => {
+        expect(parseHeaterEvents([fill, heat, discharge])).toEqual([heat]);
+        expect(withEditedHeaterLog([], [fill, heat, discharge], '%')).toEqual([
             { id: 'heater-plan-0', type: 'Heater', time_sec: 0, temp_c: 180, note: '80%' },
         ]);
-        expect(editedHeatSet([{ t: 301 }], null, [heat, door])).toEqual([80]);
-        expect(patchHeaterPlanMarker([heat, door], 'heater-plan-1', { note: '10%' })).toBeNull();
+        expect(editedHeatSet([{ t: 301 }], null, [fill, heat, discharge])).toEqual([80]);
+        expect(patchHeaterPlanMarker([fill, heat, discharge], 'heater-plan-0', { note: '10%' })).toEqual([
+            { t: 0, bt: 180, heater: 10 },
+        ]);
     });
 
-    it.each([
-        [{ ...door, bt: -1 }],
-        [{ ...door, bt: 401 }],
-        [{ ...door, bt: Number.NaN }],
-        [{ ...door, trigger: 'time' }],
-        [{ ...door, heater: 0 }],
-        [{ ...door, t: -1 }],
-        [door, door],
-        [door, heat],
-        [{ ...door, kind: 'unsupported' }],
-    ])('rejects malformed or nonterminal door plans %j', (...raw) => {
-        expect(parseHeaterEvents(raw)).toBeNull();
-    });
-
-    it('keeps the final BT action after same-time heat sorting', () => {
-        const events =
-            resolveReplayPlan({ profileEvents: [{ ...heat, t: 300, bt: 210 }, door], points: [] }).plan?.events ?? [];
-        expect(events[events.length - 1]).toEqual(door);
+    it('a plan that held only door rows is no plan, not an invalid one', () => {
+        expect(resolveReplayPlan({ profileEvents: [fill, discharge], points: [] })).toEqual({
+            plan: null,
+            source: null,
+            overrideInvalid: false,
+        });
     });
 });
 
@@ -673,58 +664,6 @@ describe('history-edited Heat set (#623)', () => {
             { id: 'heater-plan-0', type: 'Heater', time_sec: 0, temp_c: 200, note: '65kPa' },
             { id: 'heater-plan-1', type: 'Heater', time_sec: 90, temp_c: 120, note: '45kPa' },
             { id: 'n', type: 'Note', time_sec: 110, note: 'x' },
-        ]);
-    });
-});
-
-describe('optional hopper plan storage', () => {
-    const fill = { kind: 'fill_open', t: 0, bt: 185.5, trigger: 'bt' } as const;
-    const heat = { t: 0, bt: 185, heater: 50, trigger: 'time' } as const;
-    const discharge = { kind: 'discharge_open', t: 300, bt: 205, trigger: 'bt' } as const;
-    it('round-trips distinct optional door actions without heater fields or session IDs', () => {
-        expect(parseHeaterEvents(heaterEventsToJson([{ ...fill, id: 'session-only' }, heat, discharge]))).toEqual([
-            fill,
-            heat,
-            discharge,
-        ]);
-        expect(
-            profileHeatTarget(
-                [
-                    { t: 0, bt: 180 },
-                    { t: 600, bt: 205 },
-                ],
-                null,
-                [fill, heat, discharge],
-            ),
-        ).toEqual({ xs: [0, 600], values: [50, 50] });
-        expect(withEditedHeaterLog([], [fill, heat, discharge], '%')).toEqual([
-            { id: 'heater-plan-1', type: 'Heater', time_sec: 0, temp_c: 185, note: '50%' },
-        ]);
-        expect(patchHeaterPlanMarker([fill, heat, discharge], 'heater-plan-0', { note: '80%' })).toBeNull();
-    });
-    it.each([
-        [heat, fill],
-        [fill, fill, heat],
-        [{ ...fill, t: 1 }, heat],
-        [{ ...fill, trigger: 'time' }, heat],
-        [{ ...fill, heater: 50 }, heat],
-        [{ ...fill, bt: -1 }, heat],
-        [{ ...fill, bt: 401 }, heat],
-        [{ ...fill, bt: Number.NaN }, heat],
-    ])('rejects malformed, repeated or misplaced fill: %j', (...events) => {
-        expect(parseHeaterEvents(events)).toBeNull();
-    });
-    it('validates fill placement and BT while preserving a terminal discharge', () => {
-        const row = { kind: 'fill_open', t: '0:00', bt: '185.5', heater: '', trigger: 'bt' } as const;
-        expect(validateHeaterDraft([row], 'C', { min: 0, max: 100 })).toEqual({ ok: true, events: [fill] });
-        expect(validateHeaterDraft([row, row], 'C', { min: 0, max: 100 })).toEqual({
-            ok: false,
-            issue: { code: 'fill', row: 2 },
-        });
-        expect(normalizeHeaterPlan([fill, heat, discharge], 60, { min: 0, max: 100 })?.events).toEqual([
-            fill,
-            heat,
-            discharge,
         ]);
     });
 });

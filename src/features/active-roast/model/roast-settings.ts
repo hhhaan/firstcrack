@@ -135,6 +135,10 @@ export type RoastSettings = {
     fillCloseEnabled: boolean;
     /** Seconds after an acknowledged hopper open. Integer 0–120. */
     fillCloseSec: number;
+    /** Door card: open the hopper at the Charge target BT during the Charge wait. Off by default. */
+    autoFillOpen: boolean;
+    /** Door card: open the discharge door at the Drop target BT while roasting. Off by default. */
+    autoDischargeOpen: boolean;
     /**
      * Minutes after Charge before auto Drop may fire.
      * The detector fires only once elapsed exceeds this value (`elapsed > minutes * 60`).

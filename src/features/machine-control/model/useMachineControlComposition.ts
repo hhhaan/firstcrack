@@ -6,6 +6,7 @@ import type { ControlCommand, ControlOrigin, ControlRole } from '../lib/controlS
 import { createGasOffDiagnostics, type GasOffDiagnosticContext } from '../lib/gasOffDiagnostics';
 import { numericHeaterStep } from '../lib/heater-events';
 import { type DischargeAssist, type ReplayPoint, supportsDischargeOpen } from '../lib/replay';
+import { type DoorKind, resolveDoorTarget, useDoorTargetStore } from './doorTargets';
 import { useHopperControl } from './useHopperControl';
 import { type MachineFeedback, useMachineControl } from './useMachineControl';
 import { usePidControl } from './usePidControl';
@@ -44,6 +45,13 @@ export interface MachineControlCompositionInput {
     replayHeaterEvents?: unknown;
     /** Reference profile Charge BT (°C). Default PID target until the user sets one. */
     referenceChargeBtC?: number | null;
+    /** Reference Drop BT (°C). Default discharge target on the door card. */
+    referenceDropBtC?: number | null;
+    /** Selected reference identity. A typed door target applies only to this reference. */
+    referenceKey?: string | null;
+    /** Door card automatic switches (persisted settings). Independent of Replay. */
+    doorAuto?: { fill: boolean; discharge: boolean };
+    onDoorAutoChange?: (door: DoorKind, enabled: boolean) => void;
     /** Raw sensor BT. `observationQuality` must validate this stream, not the display EMA. */
     liveBt: number | null;
     elapsed: number;
@@ -96,6 +104,10 @@ export const useMachineControlComposition = ({
     referenceTpTime,
     replayHeaterEvents,
     referenceChargeBtC,
+    referenceDropBtC,
+    referenceKey = null,
+    doorAuto,
+    onDoorAutoChange,
     liveBt,
     elapsed,
     roasting,
@@ -229,6 +241,15 @@ export const useMachineControlComposition = ({
         },
         [retryEpoch, machine.setValue, machine.commitNow],
     );
+    // Another machine's reference temperatures are not this drum's; only a typed target remains.
+    const referenceFillBt = replayMachineMismatch ? null : (referenceChargeBtC ?? null);
+    const referenceDischargeBt = replayMachineMismatch ? null : (referenceDropBtC ?? null);
+    const fillOverride = useDoorTargetStore((state) => state.fill);
+    const dischargeOverride = useDoorTargetStore((state) => state.discharge);
+    const setDoorOverride = useDoorTargetStore((state) => state.setOverride);
+    const fillTarget = resolveDoorTarget(fillOverride, referenceKey, referenceFillBt);
+    const dischargeTarget = resolveDoorTarget(dischargeOverride, referenceKey, referenceDischargeBt);
+    const doorsWritable = controlEntitled && machine.writable && dischargeOpenSupported;
     const replay = useReplayControl({
         auditOwnerId,
         auditActorId,
@@ -246,9 +267,10 @@ export const useMachineControlComposition = ({
         heaterWritable: replayEntitled && machine.writable && machine.limits.heater != null,
         // fault included — heater ownership stays with PID until it is off
         pidEngaged: pidActive,
-        waitPidEngaged: waitPidActive && (pidRuntime.state === 'running' || pidRuntime.state === 'holding'),
         hopperWaitId,
         hopperOpenAllowed,
+        fillTargetBt: doorsWritable && doorAuto?.fill ? fillTarget.bt : null,
+        dischargeTargetBt: doorsWritable && doorAuto?.discharge ? dischargeTarget.bt : null,
         writeFillOpen: hopper.openHopper,
         roastFinished,
         sidecarConnected,
@@ -281,8 +303,8 @@ export const useMachineControlComposition = ({
     }, [replay.active, machine.cancelManualHeaterRetry]);
 
     useEffect(() => {
-        if (waitPidActive && !replay.plan?.events.some((event) => event.kind === 'fill_open')) replay.stop();
-    }, [waitPidActive, replay.stop, replay.plan]);
+        if (waitPidActive) replay.stop();
+    }, [waitPidActive, replay.stop]);
 
     // Manual heater edits stop Replay. Replay's own setValue must not stop itself.
     const changeManual = useCallback(
@@ -295,8 +317,33 @@ export const useMachineControlComposition = ({
 
     const cancelHopperClose = useCallback(() => {
         hopper.cancel();
-        if (hopperOpenAllowed) replay.stop();
-    }, [hopper.cancel, hopperOpenAllowed, replay.stop]);
+        replay.cancelHopperWait();
+    }, [hopper.cancel, replay.cancelHopperWait]);
+
+    const setDoorAuto = useCallback(
+        (door: DoorKind, enabled: boolean) => onDoorAutoChange?.(door, enabled),
+        [onDoorAutoChange],
+    );
+    const setDoorTarget = useCallback(
+        (door: DoorKind, bt: number | null) => setDoorOverride(door, bt == null ? null : { referenceKey, bt }),
+        [setDoorOverride, referenceKey],
+    );
+    const doors = {
+        fill: {
+            enabled: doorAuto?.fill ?? false,
+            ...fillTarget,
+            referenceBt: referenceFillBt,
+            status: replay.fillStatus,
+        },
+        discharge: {
+            enabled: doorAuto?.discharge ?? false,
+            ...dischargeTarget,
+            referenceBt: referenceDischargeBt,
+            status: replay.dischargeStatus,
+        },
+        setEnabled: setDoorAuto,
+        setTarget: setDoorTarget,
+    };
 
     return {
         machine,
@@ -308,6 +355,7 @@ export const useMachineControlComposition = ({
         openHopper: hopper.openHopper,
         cancelHopperClose,
         hopperCloseError: hopper.closeError,
+        doors,
     };
 };
 

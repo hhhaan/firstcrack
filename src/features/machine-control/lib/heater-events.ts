@@ -3,7 +3,6 @@ import type { Json } from '@shared/types/database.types';
 import type { StoredRoastEvent } from '@shared/types/roast';
 import {
     extractReplayEvents,
-    isHeaterReplayEvent,
     MAX_EVENTS,
     type ReplayEvent,
     type ReplayPlan,
@@ -71,11 +70,10 @@ export const heaterFitsBounds = (heater: number, bounds: HeaterBounds): boolean 
 };
 
 export type HeaterDraftIssue =
-    | { code: 'time' | 'bt' | 'heat-empty' | 'heat-range' | 'heat-step' | 'discharge' | 'fill'; row: number }
+    | { code: 'time' | 'bt' | 'heat-empty' | 'heat-range' | 'heat-step'; row: number }
     | { code: 'too-many' };
 
 export type HeaterDraftInput = {
-    kind?: 'heater' | 'discharge_open' | 'fill_open';
     t: string;
     bt: string;
     heater: string;
@@ -91,19 +89,6 @@ export const issueForHeaterEvents = (events: ReplayEvent[], bounds: HeaterBounds
     if (events.length > MAX_EVENTS) return { code: 'too-many' };
     for (let i = 0; i < events.length; i++) {
         const event = events[i];
-        if (!isHeaterReplayEvent(event)) {
-            if (
-                event.trigger !== 'bt' ||
-                (event.kind === 'fill_open' ? i !== 0 || event.t !== 0 : i !== events.length - 1) ||
-                !Number.isFinite(event.t) ||
-                event.t < 0 ||
-                !Number.isFinite(event.bt) ||
-                event.bt < 0 ||
-                event.bt > 400
-            )
-                return { code: event.kind === 'fill_open' ? 'fill' : 'discharge', row: i + 1 };
-            continue;
-        }
         const heater = event.heater;
         if (!Number.isFinite(heater) || heater < bounds.min || heater > bounds.max) {
             return { code: 'heat-range', row: i + 1 };
@@ -137,12 +122,6 @@ export const validateHeaterDraft = (
                   ? Number.NaN
                   : fromDisplayBt(btDisplay, unit);
         if (!Number.isFinite(bt)) return { ok: false, issue: { code: 'bt', row: rowNo } };
-        if (row.kind === 'discharge_open' || row.kind === 'fill_open') {
-            if (row.trigger !== 'bt' || bt < 0 || bt > 400)
-                return { ok: false, issue: { code: row.kind === 'fill_open' ? 'fill' : 'discharge', row: rowNo } };
-            events.push({ kind: row.kind, t, bt, trigger: 'bt', ...(row.id ? { id: row.id } : {}) });
-            continue;
-        }
         const heater = parseFiniteNumber(row.heater);
         if (heater == null) return { ok: false, issue: { code: 'heat-empty', row: rowNo } };
         if (heater < bounds.min || heater > bounds.max) return { ok: false, issue: { code: 'heat-range', row: rowNo } };
@@ -166,27 +145,14 @@ export const parseHeaterEvents = (raw: unknown): ReplayEvent[] | null => {
         const bt = asFinite(rec.bt);
         const heater = asFinite(rec.heater);
         if (t == null || t < 0 || bt == null) return null;
-        if (rec.kind === 'discharge_open' || rec.kind === 'fill_open') {
-            if (
-                rec.trigger !== 'bt' ||
-                rec.heater != null ||
-                bt < 0 ||
-                bt > 400 ||
-                events.some((e) => e.kind === rec.kind) ||
-                (rec.kind === 'fill_open' && (events.length !== 0 || t !== 0))
-            )
-                return null;
-            events.push({ kind: rec.kind, t, bt, trigger: 'bt' });
-            continue;
-        }
+        // Retired door rows (hopper and discharge moved to the door card). Never executed.
+        if (rec.kind === 'discharge_open' || rec.kind === 'fill_open') continue;
         if ((rec.kind != null && rec.kind !== 'heater') || heater == null) return null;
         const trigger = rec.trigger;
         if (trigger != null && trigger !== 'time' && trigger !== 'bt') return null;
         events.push(trigger === 'time' || trigger === 'bt' ? { t, bt, heater, trigger } : { t, bt, heater });
     }
-    return events.some((event, index) => event.kind === 'discharge_open' && index !== events.length - 1)
-        ? null
-        : events;
+    return events;
 };
 
 /** null = no profile plan; undefined = a directly selected record's own TSV commands. */
@@ -201,10 +167,7 @@ export const profileHeatTarget = (
             ? extractReplayEvents(points, dropTime, referenceTpTime)?.events
             : parseHeaterEvents(profileEvents);
     const end = dropTime ?? points[points.length - 1]?.t;
-    const steps = events
-        ?.filter(isHeaterReplayEvent)
-        .filter((event) => end != null && event.t < end)
-        .sort((a, b) => a.t - b.t);
+    const steps = events?.filter((event) => end != null && event.t < end).sort((a, b) => a.t - b.t);
     if (!steps?.length || end == null) return undefined;
     return {
         xs: [...steps.map((event) => event.t), end],
@@ -223,7 +186,7 @@ export const editedHeatSet = (
 ): (number | null)[] | null => {
     const events = heaterEvents == null ? null : parseHeaterEvents(heaterEvents);
     if (!events) return null;
-    const steps = events.filter(isHeaterReplayEvent).sort((a, b) => a.t - b.t);
+    const steps = [...events].sort((a, b) => a.t - b.t);
     const end = dropTime ?? Number.POSITIVE_INFINITY;
     return points.map((p) => {
         if (p.t < 0 || p.t >= end) return p.heaterSet ?? null;
@@ -241,19 +204,13 @@ export const withEditedHeaterLog = (
 ): StoredRoastEvent[] => {
     const plan = heaterEvents == null ? null : parseHeaterEvents(heaterEvents);
     if (!plan) return events;
-    const rows: StoredRoastEvent[] = plan.flatMap((e, i) =>
-        !isHeaterReplayEvent(e)
-            ? []
-            : [
-                  {
-                      id: `heater-plan-${i}`,
-                      type: 'Heater',
-                      time_sec: e.t,
-                      temp_c: e.bt,
-                      note: `${e.heater}${heaterUnit}`,
-                  },
-              ],
-    );
+    const rows: StoredRoastEvent[] = plan.map((e, i) => ({
+        id: `heater-plan-${i}`,
+        type: 'Heater',
+        time_sec: e.t,
+        temp_c: e.bt,
+        note: `${e.heater}${heaterUnit}`,
+    }));
     return [...events.filter((e) => e.type !== 'Heater' || e.time_sec < 0), ...rows].sort(
         (a, b) => a.time_sec - b.time_sec,
     );
@@ -261,11 +218,7 @@ export const withEditedHeaterLog = (
 
 export const heaterEventsToJson = (events: ReplayEvent[]): Json =>
     events.map((e) =>
-        !isHeaterReplayEvent(e)
-            ? { kind: e.kind, t: e.t, bt: e.bt, trigger: e.trigger }
-            : e.trigger
-              ? { t: e.t, bt: e.bt, heater: e.heater, trigger: e.trigger }
-              : { t: e.t, bt: e.bt, heater: e.heater },
+        e.trigger ? { t: e.t, bt: e.bt, heater: e.heater, trigger: e.trigger } : { t: e.t, bt: e.bt, heater: e.heater },
     );
 
 const heaterNoteNumber = (note: string): number | null => {
@@ -287,13 +240,11 @@ export const patchHeaterPlanMarker = (
     if (!plan) return null;
     const at = Number(index[1]);
     const step = plan[at];
-    if (!step || !isHeaterReplayEvent(step)) return null;
+    if (!step) return null;
     const heater = patch.note == null ? step.heater : heaterNoteNumber(patch.note);
     if (heater == null) return null;
     const t = patch.timeSec != null && Number.isFinite(patch.timeSec) ? Math.max(0, Math.round(patch.timeSec)) : step.t;
-    return heaterEventsToJson(
-        plan.map((event, i) => (i === at && isHeaterReplayEvent(event) ? { ...event, t, heater } : event)),
-    );
+    return heaterEventsToJson(plan.map((event, i) => (i === at ? { ...event, t, heater } : event)));
 };
 
 /** A recorded Heater row (BBP, or a log with no separate heat plan). */
@@ -477,17 +428,7 @@ export const normalizeHeaterPlan = (
 ): ReplayPlan | null => {
     if (events.length === 0 || events.length > MAX_EVENTS) return null;
     if (bounds && issueForHeaterEvents(events, bounds)) return null;
-    const sorted = [...events].sort((a, b) =>
-        a.kind === 'fill_open'
-            ? -1
-            : b.kind === 'fill_open'
-              ? 1
-              : a.kind === 'discharge_open'
-                ? 1
-                : b.kind === 'discharge_open'
-                  ? -1
-                  : a.t - b.t || a.bt - b.bt,
-    );
+    const sorted = [...events].sort((a, b) => a.t - b.t || a.bt - b.bt);
     if (bounds && issueForHeaterEvents(sorted, bounds)) return null;
     return { events: sorted, tpTime };
 };
@@ -521,9 +462,7 @@ export const resolveReplayPlan = ({
     const extracted = points && points.length > 0 ? extractReplayEvents(points, dropTime, tpTime) : null;
     const bounds = resolveHeaterBounds({ min: heaterMin, max: heaterMax, step: heaterStep });
 
-    const inRangeTsv = extracted?.events.every((e) => isHeaterReplayEvent(e) && heaterFitsBounds(e.heater, bounds))
-        ? extracted
-        : null;
+    const inRangeTsv = extracted?.events.every((e) => heaterFitsBounds(e.heater, bounds)) ? extracted : null;
 
     if (batchEvents != null) {
         const batchPlan = normalizeHeaterPlan(batchEvents, tpTime, bounds);
@@ -533,6 +472,8 @@ export const resolveReplayPlan = ({
     if (profileEvents === null) return { plan: null, source: null, overrideInvalid: false };
     if (profileEvents !== undefined) {
         const parsedProfile = parseHeaterEvents(profileEvents);
+        // A plan that held only retired door rows is no plan, not an invalid one.
+        if (parsedProfile?.length === 0) return { plan: null, source: null, overrideInvalid: false };
         const profilePlan = parsedProfile ? normalizeHeaterPlan(parsedProfile, tpTime, bounds) : null;
         if (profilePlan) return { plan: profilePlan, source: 'profile', overrideInvalid: false };
         return { plan: null, source: 'profile', overrideInvalid: true };

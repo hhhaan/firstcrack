@@ -873,7 +873,39 @@
             "on": "켜기",
             "off": "끄기",
             "sending": "명령 전송 중…",
-            "sent": "{{action}} 명령 전송됨"
+            "sent": "{{action}} 명령 전송됨",
+            "auto": {
+                "label": "자동",
+                "fill": "투입문 자동 열기",
+                "discharge": "배출문 자동 열기",
+                "target": "{{door}} 목표 온도",
+                "reference": "레퍼런스",
+                "manual": "직접 입력",
+                "useReference": "레퍼런스 {{value}}로",
+                "noTarget": "목표 온도 없음",
+                "status": {
+                    "fill": {
+                        "notReady": "투입 준비 전",
+                        "fall": "하강 대기",
+                        "floor": "1분 대기",
+                        "ready": "목표 감시 중",
+                        "sent": "열기 전송됨",
+                        "failed": "열기 실패",
+                        "cancelled": "이번 대기 꺼짐",
+                        "reconnected": "재연결됨 · 다시 켜기"
+                    },
+                    "discharge": {
+                        "tp": "TP 대기",
+                        "floor": "3분 대기",
+                        "pid": "PID 켜짐",
+                        "ready": "목표 감시 중",
+                        "sent": "열기 전송됨",
+                        "failed": "열기 실패",
+                        "reconnected": "재연결됨 · 다시 켜기",
+                        "unavailable": "사용할 수 없음"
+                    }
+                }
+            }
         },
         "startRoasting": "로스팅 시작",
         "selectMachine": "머신을 선택하세요",
@@ -1904,15 +1936,6 @@
         "editHeat": "화력 편집"
     },
     "heaterEventsEditor": {
-        "action": "동작",
-        "dischargeOpen": "배출문 열기",
-        "fillOpen": "투입 호퍼 열기",
-        "fillInvalid": "투입 호퍼 열기는 BT 0–400°C 조건의 첫 단계에 한 번만 추가할 수 있습니다.",
-        "fillHint": "투입 전에 실행합니다. 호퍼 명령은 배치당 한 번만 전송하며 자동 재시도하지 않습니다. 실제 호퍼 열림은 직접 확인하세요.",
-        "conditionBtBeforeCharge": "투입 전 BT",
-        "ruleWhenFill": "투입 전 BT 도달 시",
-        "dischargeInvalid": "배출문 열기는 BT 0–400°C 조건의 마지막 단계에 한 번만 추가할 수 있습니다.",
-        "dischargeHint": "배출문 명령은 배치당 한 번만 전송하며 자동 재시도하지 않습니다. 실제 문 열림은 직접 확인하세요.",
         "title": "재현 계획",
         "chartTitle": "기준 화력 참고",
         "stepsTitle": "화력 실행 계획",

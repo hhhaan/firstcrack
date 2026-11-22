@@ -51,7 +51,8 @@ export type ReplayDischargeAudit = AuditIdentity &
               afterTurningPoint: true;
               stepIndex: number;
               requested: { action: 'discharge_open'; command: 5; targetBt: number; t: number; trigger: 'bt' };
-              plan: ReplayPlan;
+              /** null when the door card, not a plan row, owns the target. */
+              plan: ReplayPlan | null;
               policy: { requiredDwellMs: 1000; pollIntervalMs: number; maxObservationGapMs: number };
               observation: DischargeObservation;
               dwell: DischargeDwellEvidence;

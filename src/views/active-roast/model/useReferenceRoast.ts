@@ -96,6 +96,9 @@ export const useReferenceRoast = ({
     const chargeCurveBt = selected.measuredCurve ? selected.points.find((point) => point.t >= 0)?.bt : null;
     const chargeBt = chargeEventTemp ?? chargeCurveBt;
     const referenceChargeBtC = chargeBt != null && Number.isFinite(chargeBt) ? chargeBt : null;
+    // Recorded Drop temperature only; no curve guess for a door that ends the batch.
+    const dropBt = sourceEvents.find((event) => event.type === 'Drop')?.temp_c;
+    const referenceDropBtC = dropBt != null && Number.isFinite(dropBt) ? dropBt : null;
     const referenceLog = useMemo(
         () =>
             selected.name
@@ -136,6 +139,7 @@ export const useReferenceRoast = ({
         referenceTpTime,
         referenceFcStartSec,
         referenceChargeBtC,
+        referenceDropBtC,
         replayMachineMismatch: isReplayMachineMismatch(
             selected.machineKey ?? null,
             machineSnapshot?.machine_roaster_key ?? null,

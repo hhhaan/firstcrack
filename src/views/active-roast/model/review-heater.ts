@@ -57,12 +57,7 @@ export const heaterEventsFromLog = (
         rows.push({ ...step, t, bt, heater });
     }
     rows.sort((a, b) => a.t - b.t);
-    const plan = [
-        ...stored.filter((step) => step.kind === 'fill_open'),
-        ...rows,
-        ...stored.filter((step) => step.kind === 'discharge_open'),
-    ];
-    return plan.length > 0 ? plan : null;
+    return rows.length > 0 ? rows : null;
 };
 
 /** Keep the stored plan unless a Heater mark itself changed. */

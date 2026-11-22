@@ -35,19 +35,8 @@ export interface HeaterReplayEvent {
     id?: string;
 }
 
-type DoorReplayEvent<Kind extends 'fill_open' | 'discharge_open'> = {
-    kind: Kind;
-    t: number;
-    bt: number;
-    trigger: 'bt';
-    heater?: never;
-    id?: string;
-};
-
-export type ReplayEvent = HeaterReplayEvent | DoorReplayEvent<'fill_open'> | DoorReplayEvent<'discharge_open'>;
-
-export const isHeaterReplayEvent = (event: ReplayEvent): event is HeaterReplayEvent =>
-    event.kind !== 'discharge_open' && event.kind !== 'fill_open';
+/** Heat steps only. Door actions live on the door card, not in the plan. */
+export type ReplayEvent = HeaterReplayEvent;
 
 export const supportsDischargeOpen = (roaster: string | null | undefined): boolean =>
     roaster === 'giesen_w45a_w60a' || roaster === 'virtual';
@@ -237,28 +226,17 @@ export const judgeReplay = (
     plan: ReplayPlan,
     nextIndex: number,
     sample: ReplaySample,
-): { nextIndex: number; heater: number | null; dischargeOpen?: true } => {
+): { nextIndex: number; heater: number | null } => {
     let heater: number | null = null;
     let i = nextIndex;
     while (i < plan.events.length) {
         const e = plan.events[i];
-        // Hopper is pre-Charge only; ordinary Charge consumes its place without opening it.
-        if (e.kind === 'fill_open') {
-            i += 1;
-            continue;
-        }
         // TP 시각과 같은 이벤트는 시간 쪽 — BT 골짜기 부근은 값이 평평해 BT 트리거가 불안정하다
         const fires =
             eventTrigger(e, plan.tpTime) === 'time'
                 ? sample.elapsed >= e.t
                 : sample.afterTurningPoint && sample.bt >= e.bt;
         if (!fires) break;
-        // A physical action is a barrier: never coalesce across it or retry it as heat.
-        if (e.kind === 'discharge_open') {
-            if (heater != null) break;
-            // Threshold eligibility only; the physical caller must confirm sustained fresh observations.
-            return { nextIndex: i + 1, heater: null, dischargeOpen: true };
-        }
         heater = e.heater;
         i += 1;
     }

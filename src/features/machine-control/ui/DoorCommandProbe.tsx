@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { DoorKind } from '../model/doorTargets';
+import { DoorAutoControl, type DoorAutoState } from './DoorAutoControl';
 
 const DEVICES = [
     {
@@ -63,6 +65,8 @@ export const DoorCommandProbe = ({
     openHopper,
     onFillClose,
     hopperCloseError,
+    doors,
+    unit = 'C',
 }: {
     roaster: string | null;
     disabled: boolean;
@@ -75,6 +79,14 @@ export const DoorCommandProbe = ({
     openHopper?: () => Promise<DoorProbeResult | null>;
     onFillClose?: () => void;
     hopperCloseError?: string | null;
+    /** Automatic switch and target per door card. Absent = no automatic controls. */
+    doors?: {
+        fill: DoorAutoState;
+        discharge: DoorAutoState;
+        setEnabled: (door: DoorKind, enabled: boolean) => void;
+        setTarget: (door: DoorKind, bt: number | null) => void;
+    };
+    unit?: 'C' | 'F';
 }) => {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
@@ -192,6 +204,16 @@ export const DoorCommandProbe = ({
                         </button>
                     ))}
                 </div>
+                {card && doors && (device.id === 'fill' || device.id === 'discharge') && (
+                    <DoorAutoControl
+                        door={device.id}
+                        state={doors[device.id]}
+                        unit={unit}
+                        disabled={disabled || hidden}
+                        onEnabledChange={(enabled) => doors.setEnabled(device.id, enabled)}
+                        onTargetChange={(bt) => doors.setTarget(device.id, bt)}
+                    />
+                )}
                 <div
                     role="status"
                     aria-atomic="true"

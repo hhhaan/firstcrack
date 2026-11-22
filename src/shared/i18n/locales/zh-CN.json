@@ -873,7 +873,39 @@
             "on": "开启",
             "off": "停止",
             "sending": "正在发送命令…",
-            "sent": "已发送“{{action}}”命令"
+            "sent": "已发送“{{action}}”命令",
+            "auto": {
+                "label": "自动",
+                "fill": "自动打开投料门",
+                "discharge": "自动打开出豆门",
+                "target": "{{door}}目标温度",
+                "reference": "参考",
+                "manual": "手动输入",
+                "useReference": "恢复参考 {{value}}",
+                "noTarget": "无目标温度",
+                "status": {
+                    "fill": {
+                        "notReady": "尚未准备投料",
+                        "fall": "等待降温",
+                        "floor": "等待 1 分钟",
+                        "ready": "监控中",
+                        "sent": "已发送打开",
+                        "failed": "打开失败",
+                        "cancelled": "本次等待已关闭",
+                        "reconnected": "已重连 · 请重新打开"
+                    },
+                    "discharge": {
+                        "tp": "等待回温点",
+                        "floor": "等待 3 分钟",
+                        "pid": "PID 运行中",
+                        "ready": "监控中",
+                        "sent": "已发送打开",
+                        "failed": "打开失败",
+                        "reconnected": "已重连 · 请重新打开",
+                        "unavailable": "不可用"
+                    }
+                }
+            }
         },
         "startRoasting": "开始烘焙",
         "selectMachine": "请选择设备",
@@ -1916,15 +1948,6 @@
         "editHeat": "编辑火力"
     },
     "heaterEventsEditor": {
-        "action": "动作",
-        "dischargeOpen": "打开出豆门",
-        "fillOpen": "打开投豆斗",
-        "fillInvalid": "打开投豆斗只能作为第一步添加一次，BT条件范围为0–400°C。",
-        "fillHint": "投豆前执行。每批仅发送一次投豆斗开启命令，不自动重试。请自行确认实际投豆斗状态。",
-        "conditionBtBeforeCharge": "投豆前BT",
-        "ruleWhenFill": "投豆前BT达到时",
-        "dischargeInvalid": "打开出豆门只能作为最后一步添加一次，BT条件范围为0–400°C。",
-        "dischargeHint": "每批仅发送一次开门命令，不自动重试。请自行确认实际门状态。",
         "title": "重放计划",
         "chartTitle": "参考火力图",
         "stepsTitle": "火力重放计划",

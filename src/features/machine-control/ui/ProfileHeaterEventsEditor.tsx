@@ -2,7 +2,7 @@ import { ROASTER_REGISTRY, useMachines } from '@entities/machine';
 import { useTranslation } from 'react-i18next';
 import { useSidecarStatus } from '../api/useSidecarStatus';
 import { liveHeaterFromStatus, profileHeaterBounds, type ReplayPlanSource } from '../lib/heater-events';
-import { type ReplayEvent, type ReplayPoint, supportsDischargeOpen } from '../lib/replay';
+import type { ReplayEvent, ReplayPoint } from '../lib/replay';
 import { HeaterEventsEditor } from './HeaterEventsEditor';
 
 /** Profile or saved roast record — both carry the machine snapshot that fixes heater bounds. */
@@ -13,7 +13,6 @@ type Props = {
     events: ReplayEvent[];
     tpTime: number;
     btPoints: ReplayPoint[];
-    chargeBtC?: number | null;
     source: ReplayPlanSource | null;
     unit: 'C' | 'F';
     /** `history` edits the saved record, including new and removed steps. Never sends machine commands. */
@@ -28,7 +27,6 @@ export const ProfileHeaterEventsEditor = ({
     events,
     tpTime,
     btPoints,
-    chargeBtC,
     source,
     unit,
     mode = 'profile',
@@ -48,17 +46,12 @@ export const ProfileHeaterEventsEditor = ({
             events={events}
             tpTime={tpTime}
             btPoints={btPoints}
-            chargeBtC={chargeBtC}
             source={source}
             unit={unit}
             heaterMin={heater.min}
             heaterMax={heater.max}
             heaterUnit={heater.unit}
             heaterStep={heater.step}
-            dischargeOpenSupported={supportsDischargeOpen(
-                machines.find((machine) => machine.id === profile.machine_id)?.roasterKey ??
-                    profile.machine_roaster_key,
-            )}
             boundsNote={heater.origin === 'fallback' ? t('heaterEventsEditor.boundsFallback') : undefined}
             saveErrorMessage={saveErrorMessage}
             onClose={onClose}
