@@ -373,6 +373,16 @@ class ModbusAdapter:
                 )
         raise last_exc
 
+    async def _read_heater(self, cfg: dict[str, Any]) -> float | None:
+        """화력 읽기 실패는 이번 샘플만 비운다. 이미 읽은 BT·ET를 버리지 않는다."""
+        try:
+            return await self._read_channel(cfg)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            _log.warning("MODBUS heater channel unavailable: %s", exc)
+            return None
+
     async def read(self) -> Reading:
         if self._client is None or not self._client.connected:
             raise ConnectionError("MODBUS 클라이언트가 연결되지 않음")
@@ -386,7 +396,7 @@ class ModbusAdapter:
 
         bt = await self._read_channel(bt_cfg) if bt_cfg else -1.0
         et = await self._read_channel(et_cfg) if et_cfg else -1.0
-        heater = await self._read_channel(heater_cfg) if heater_cfg else None  # 레지스터 없음 = 채널 없음
+        heater = await self._read_heater(heater_cfg) if heater_cfg else None  # 레지스터 없음 = 채널 없음
         fan = await self._read_channel(fan_cfg) if fan_cfg else 0.0
         drum = await self._read_channel(drum_cfg) if drum_cfg else 0.0
 
