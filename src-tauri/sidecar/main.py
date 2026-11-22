@@ -280,8 +280,15 @@ async def handle_door_probe(request: web.Request) -> web.Response:
         body = await request.json()
     except Exception:
         return web.Response(status=400, text="invalid json")
-    if not isinstance(body, dict) or set(body) not in ({"action"}, {"action", "connection_epoch"}) or not isinstance(body.get("action"), str):
+    if (
+        not isinstance(body, dict)
+        or set(body) not in ({"action"}, {"action", "connection_epoch"}, {"action", "connection_epoch", "automatic"})
+        or not isinstance(body.get("action"), str)
+    ):
         return web.json_response({"error": "action is required"}, status=400)
+    # 자동화가 보낸 열기만 표시한다. 수동 호퍼 버튼도 epoch를 붙이므로 epoch로는 구분할 수 없다.
+    if "automatic" in body and (body["automatic"] is not True or body["action"] not in ("discharge_open", "fill_open")):
+        return web.json_response({"error": "invalid automatic door flag"}, status=400)
     epoch = body.get("connection_epoch")
     if "connection_epoch" in body and (type(epoch) is not int or epoch < 0 or body["action"] not in ("discharge_open", "fill_open", "fill_close")):
         return web.json_response({"error": "invalid door connection epoch"}, status=400)
@@ -289,7 +296,7 @@ async def handle_door_probe(request: web.Request) -> web.Response:
     try:
         transport = request.transport
         result = await manager.door_probe(
-            body["action"], expected_epoch=epoch,
+            body["action"], expected_epoch=epoch, automatic="automatic" in body,
             request_current=lambda: transport is not None and not transport.is_closing(),
         ) if epoch is not None else await manager.door_probe(body["action"])
     except control_guard.ControlRangeError as exc:

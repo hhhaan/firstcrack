@@ -13,7 +13,13 @@ from snap7.util.getters import get_int
 from snap7.util.setters import set_int
 
 from adapters.s7 import S7Adapter
-from control_guard import ControlRangeError, ControlUnavailable
+from control_guard import (
+    DISCHARGE_OPEN_AFTER_FILL_SECS,
+    FILL_OPEN_AFTER_DISCHARGE_SECS,
+    ControlRangeError,
+    ControlUnavailable,
+    door_interlock,
+)
 from main import create_app
 
 
@@ -285,7 +291,7 @@ class TestDoorProbe:
         manager._protocol = "virtual"
         manager._roaster_key = "virtual"
 
-        async def fake(write: int | None) -> dict:
+        async def fake(write: int | None, **_kwargs) -> dict:
             return {
                 "wrote": write,
                 "command_before": 0,
@@ -319,7 +325,7 @@ class TestDoorProbe:
         manager._protocol = "s7"
         manager._roaster_key = "giesen_w45a_w60a"
 
-        async def fake(write: int | None) -> dict:
+        async def fake(write: int | None, **_kwargs) -> dict:
             return {
                 "wrote": write,
                 "command_before": 0,
@@ -484,3 +490,311 @@ class TestDoorProbeRoute:
     async def test_missing_action_is_400(self, client):
         response = await client.post("/door-probe", json={})
         assert response.status == 400
+
+
+def _w60a(manager, adapter, clock: list[float]) -> None:
+    manager._adapter = adapter
+    manager._connected = True
+    manager._protocol = "s7"
+    manager._roaster_key = "giesen_w45a_w60a"
+    manager._connection_epoch = 2
+    manager._door_clock = lambda: clock[0]
+    manager._door_machine = ("giesen_w45a_w60a", "127.0.0.1")
+
+
+AUTO_FILL = {"action": "fill_open", "connection_epoch": 2, "automatic": True}
+AUTO_DISCHARGE = {"action": "discharge_open", "connection_epoch": 2, "automatic": True}
+
+
+def _written_commands(adapter) -> list[int]:
+    return [get_int(call.args[3], 0) for call in adapter._plc.write_area.call_args_list if call.args[1:3] == (2, 30)]
+
+
+class TestDoorInterlockRule:
+    @pytest.mark.parametrize(
+        "action,earlier,floor",
+        [("fill_open", "discharge_open", FILL_OPEN_AFTER_DISCHARGE_SECS), ("discharge_open", "fill_open", DISCHARGE_OPEN_AFTER_FILL_SECS)],
+    )
+    def test_automatic_open_waits_for_the_floor(self, action, earlier, floor):
+        last = {earlier: 1000.0}
+        assert door_interlock(action, automatic=True, now=1000.0 + floor - 0.1, last_opens=last)
+        assert door_interlock(action, automatic=True, now=1000.0 + floor, last_opens=last) is None
+        assert door_interlock(action, automatic=False, now=1000.0, last_opens=last) is None
+        assert door_interlock(action, automatic=True, now=1000.0, last_opens={action: 1000.0}) is None
+
+    @pytest.mark.parametrize("action", ["fill_close", "discharge_close", "read", "cooling_on"])
+    def test_other_actions_are_never_blocked(self, action):
+        assert door_interlock(action, automatic=True, now=0.0, last_opens={"fill_open": 0.0, "discharge_open": 0.0}) is None
+
+
+class TestDoorInterlockRoute:
+    @pytest.mark.parametrize(
+        "earlier,action,floor,command",
+        [("discharge_open", "fill_open", 60.0, 1), ("fill_open", "discharge_open", 180.0, 5)],
+    )
+    async def test_automatic_open_is_409_until_the_floor_passes(self, client, earlier, action, floor, command):
+        manager = client.server.app["manager"]
+        adapter = _adapter({})
+        clock = [1000.0]
+        _w60a(manager, adapter, clock)
+        assert (await client.post("/door-probe", json={"action": earlier})).status == 200
+        clock[0] = 1000.0 + floor - 0.1
+        rejected = await client.post("/door-probe", json={"action": action, "connection_epoch": 2, "automatic": True})
+        assert rejected.status == 409
+        assert f"{floor:.0f}초" in (await rejected.json())["error"]
+        clock[0] = 1000.0 + floor
+        allowed = await client.post("/door-probe", json={"action": action, "connection_epoch": 2, "automatic": True})
+        assert allowed.status == 200
+        assert _written_commands(adapter) == [{1: 5, 5: 1}[command], command]
+
+    @pytest.mark.parametrize("earlier,action", [("discharge_open", "fill_open"), ("fill_open", "discharge_open")])
+    async def test_untagged_manual_open_is_unaffected(self, client, earlier, action):
+        manager = client.server.app["manager"]
+        adapter = _adapter({})
+        _w60a(manager, adapter, [1000.0])
+        assert (await client.post("/door-probe", json={"action": earlier, "connection_epoch": 2, "automatic": True})).status == 200
+        response = await client.post("/door-probe", json={"action": action})
+        assert response.status == 200
+        assert adapter._plc.write_area.call_count == 2
+
+    async def test_manual_hopper_button_sends_an_epoch_but_is_not_automatic(self, client):
+        manager = client.server.app["manager"]
+        adapter = _adapter({})
+        _w60a(manager, adapter, [1000.0])
+        assert (await client.post("/door-probe", json={"action": "discharge_open"})).status == 200
+        response = await client.post("/door-probe", json={"action": "fill_open", "connection_epoch": 2})
+        assert response.status == 200
+        assert _written_commands(adapter) == [5, 1]
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            {"action": "fill_open", "automatic": True},
+            {"action": "fill_open", "connection_epoch": 2, "automatic": False},
+            {"action": "fill_close", "connection_epoch": 2, "automatic": True},
+        ],
+    )
+    async def test_automatic_flag_is_only_true_with_an_epoch_on_an_open(self, client, body):
+        manager = client.server.app["manager"]
+        adapter = _adapter({})
+        _w60a(manager, adapter, [1000.0])
+        assert (await client.post("/door-probe", json=body)).status == 400
+        assert adapter._plc.write_area.call_count == 0
+
+    @pytest.mark.parametrize("body", [{"action": "discharge_open"}, AUTO_DISCHARGE])
+    async def test_failure_before_the_write_starts_no_floor(self, client, body):
+        manager = client.server.app["manager"]
+        adapter = _adapter({})
+        adapter._plc.read_area.side_effect = OSError("test read failure")
+        clock = [1000.0]
+        _w60a(manager, adapter, clock)
+        manager._capture_hardware_error = MagicMock()
+        assert (await client.post("/door-probe", json=body)).status == 502
+        adapter._plc.read_area.side_effect = None
+        adapter._plc.read_area.return_value = bytearray(2)
+        clock[0] = 1001.0
+        assert (await client.post("/door-probe", json=AUTO_FILL)).status == 200
+
+    @pytest.mark.parametrize("body", [{"action": "discharge_open"}, AUTO_DISCHARGE])
+    async def test_failure_at_the_write_keeps_the_floor(self, client, body):
+        manager = client.server.app["manager"]
+        adapter = _adapter({})
+        store = adapter._plc.write_area.side_effect
+
+        def write(*args):
+            store(*args)
+            raise TimeoutError("recv timeout after send")
+
+        adapter._plc.write_area.side_effect = write
+        clock = [1000.0]
+        _w60a(manager, adapter, clock)
+        manager._capture_hardware_error = MagicMock()
+        assert (await client.post("/door-probe", json=body)).status == 502
+        adapter._plc.write_area.side_effect = store
+        clock[0] = 1001.0
+        assert (await client.post("/door-probe", json=AUTO_FILL)).status == 409
+        assert _written_commands(adapter) == [5]
+
+    async def test_open_that_reached_the_write_is_never_refused_by_the_interlock(self, client):
+        manager = client.server.app["manager"]
+        adapter = _adapter({})
+        clock = [1000.0]
+        _w60a(manager, adapter, clock)
+        store = adapter._plc.write_area.side_effect
+
+        def write(*args):
+            store(*args)
+            manager._door_opens["discharge_open"] = clock[0]
+
+        adapter._plc.write_area.side_effect = write
+        assert (await client.post("/door-probe", json=AUTO_FILL)).status == 200
+        adapter._plc.write_area.side_effect = store
+        clock[0] = 1010.0
+        rejected = await client.post("/door-probe", json=AUTO_DISCHARGE)
+        assert rejected.status == 409
+        assert "180초" in (await rejected.json())["error"]
+        assert _written_commands(adapter) == [1]
+
+    async def test_write_error_with_an_open_landing_meanwhile_is_still_a_hardware_error(self, client):
+        manager = client.server.app["manager"]
+        adapter = _adapter({})
+        _w60a(manager, adapter, [1000.0])
+        capture = MagicMock()
+        manager._capture_hardware_error = capture
+
+        def write(*_args):
+            manager._door_opens["discharge_open"] = 1000.0
+            raise OSError("write failed")
+
+        adapter._plc.write_area.side_effect = write
+        response = await client.post("/door-probe", json=AUTO_FILL)
+        assert response.status == 502
+        assert "초" not in (await response.json())["error"]
+        assert capture.call_count == 1
+        assert "fill_open" in manager._door_opens
+
+    async def test_concurrent_failures_before_the_write_leave_no_stamp(self, client):
+        manager = client.server.app["manager"]
+        adapter = _adapter({})
+        adapter._plc.read_area.side_effect = OSError("down")
+        clock = [1000.0]
+        _w60a(manager, adapter, clock)
+        manager._capture_hardware_error = MagicMock()
+        responses = await asyncio.gather(*[client.post("/door-probe", json={"action": "discharge_open"}) for _ in range(2)])
+        assert [r.status for r in responses] == [502, 502]
+        assert manager._door_opens == {}
+
+    async def test_request_cancelled_before_its_write_leaves_no_stamp(self, client):
+        manager = client.server.app["manager"]
+        adapter = _adapter({})
+        _w60a(manager, adapter, [1000.0])
+        adapter._io_lock.acquire()
+        pending = asyncio.create_task(manager.door_probe("discharge_open", expected_epoch=2, automatic=True))
+        await asyncio.sleep(0.05)
+        pending.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await pending
+        adapter._io_lock.release()
+        await asyncio.sleep(0.05)
+        assert _written_commands(adapter) == []
+        assert manager._door_opens == {}
+
+    async def test_floor_survives_a_reconnect_to_the_same_machine(self, client):
+        manager = client.server.app["manager"]
+        adapter = _adapter({})
+        clock = [1000.0]
+        _w60a(manager, adapter, clock)
+        assert (await client.post("/door-probe", json=AUTO_DISCHARGE)).status == 200
+        manager._connection_epoch = 3
+        clock[0] = 1005.0
+        response = await client.post("/door-probe", json={**AUTO_FILL, "connection_epoch": 3})
+        assert response.status == 409
+        assert _written_commands(adapter) == [5]
+
+    async def test_connect_keeps_the_floor_for_the_same_machine_and_clears_it_for_another(self, client):
+        manager = client.server.app["manager"]
+        clock = [1000.0]
+        manager._door_clock = lambda: clock[0]
+
+        async def auto_open(action: str) -> int:
+            body = {"action": action, "connection_epoch": manager._connection_epoch, "automatic": True}
+            return (await client.post("/door-probe", json=body)).status
+
+        await manager.connect("virtual", {})
+        assert await auto_open("fill_open") == 200
+        await manager.disconnect()
+        await manager.connect("virtual", {})
+        clock[0] = 1005.0
+        assert await auto_open("discharge_open") == 409
+        manager._door_machine = ("giesen_w45a_w60a", "192.0.2.1")
+        await manager.connect("virtual", {})
+        assert await auto_open("discharge_open") == 200
+        await manager.disconnect()
+
+    async def test_simulator_reset_clears_the_floor(self, client):
+        manager = client.server.app["manager"]
+        clock = [1000.0]
+        manager._door_clock = lambda: clock[0]
+        await manager.connect("virtual", {})
+        body = {"action": "discharge_open", "connection_epoch": manager._connection_epoch, "automatic": True}
+        assert (await client.post("/door-probe", json=body)).status == 200
+        await manager.reset_roast()
+        body = {"action": "fill_open", "connection_epoch": manager._connection_epoch, "automatic": True}
+        assert (await client.post("/door-probe", json=body)).status == 200
+        await manager.disconnect()
+
+    async def test_real_machine_reset_keeps_the_floor(self, client):
+        manager = client.server.app["manager"]
+        adapter = _adapter({})
+        _w60a(manager, adapter, [1000.0])
+        assert (await client.post("/door-probe", json={"action": "discharge_open"})).status == 200
+        await manager.reset_roast()
+        assert (await client.post("/door-probe", json=AUTO_FILL)).status == 409
+
+    async def test_queued_automatic_open_is_rechecked_under_io_lock_before_any_read(self, client):
+        manager = client.server.app["manager"]
+        adapter = _adapter({})
+        _w60a(manager, adapter, [1000.0])
+        parked = threading.Event()
+        release = threading.Event()
+        first = [True]
+
+        class ParkFirstLock:
+            def acquire(self, **_kwargs):
+                if first[0]:
+                    first[0] = False
+                    parked.set()
+                    release.wait(2)
+                return True
+
+            def release(self):
+                pass
+
+        adapter._io_lock = ParkFirstLock()
+        queued = asyncio.create_task(client.post("/door-probe", json=AUTO_FILL))
+        assert await asyncio.to_thread(parked.wait, 2)
+        assert (await client.post("/door-probe", json={"action": "discharge_open"})).status == 200
+        release.set()
+        rejected = await queued
+        assert rejected.status == 409
+        assert "60초" in (await rejected.json())["error"]
+        assert _written_commands(adapter) == [5]
+        assert adapter._plc.read_area.call_count == 1
+
+    async def test_simulator_follows_the_same_interlock(self, client):
+        from adapters.virtual import VirtualMachineAdapter
+
+        manager = client.server.app["manager"]
+        adapter = VirtualMachineAdapter()
+        await adapter.connect()
+        clock = [1000.0]
+        _w60a(manager, adapter, clock)
+        manager._protocol = "virtual"
+        manager._roaster_key = "virtual"
+        assert (await client.post("/door-probe", json={"action": "fill_open", "connection_epoch": 2, "automatic": True})).status == 200
+        clock[0] = 1179.0
+        assert (await client.post("/door-probe", json={"action": "discharge_open", "connection_epoch": 2, "automatic": True})).status == 409
+        assert adapter._door_command == 1
+        clock[0] = 1180.0
+        assert (await client.post("/door-probe", json={"action": "discharge_open", "connection_epoch": 2, "automatic": True})).status == 200
+        assert adapter._door_command == 5
+
+    async def test_open_written_before_a_failed_liveness_check_keeps_its_floor(self, client):
+        manager = client.server.app["manager"]
+        adapter = _adapter({})
+        clock = [1000.0]
+        _w60a(manager, adapter, clock)
+        store = adapter._plc.write_area.side_effect
+
+        def write(*args):
+            store(*args)
+            manager._pid = SimpleNamespace(state=lambda: {"state": "running"}, runs_until_charge=False)
+
+        adapter._plc.write_area.side_effect = write
+        assert (await client.post("/door-probe", json={"action": "discharge_open", "connection_epoch": 2, "automatic": True})).status == 409
+        manager._pid = None
+        adapter._plc.write_area.side_effect = store
+        clock[0] = 1001.0
+        response = await client.post("/door-probe", json={"action": "fill_open", "connection_epoch": 2, "automatic": True})
+        assert response.status == 409
+        assert _written_commands(adapter) == [5]

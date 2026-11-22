@@ -13,7 +13,7 @@ import sentry_sdk
 import config
 from adapters import WRITABLE_PROTOCOLS, make_adapter
 from adapters.modbus import is_modbus_write_spec
-from control_guard import ControlRangeError, ControlUnavailable, clamp_command
+from control_guard import ControlRangeError, ControlUnavailable, clamp_command, door_interlock
 from pid import PidGains
 from pid_runner import STOP_HOLD, STOP_ZERO, UNTIL_DROP, PidRunner, PvSample
 from roaster_registry import ROASTER_REGISTRY
@@ -418,6 +418,11 @@ class RoasterManager:
         self._resetting: bool = False
         # once=True 캡처가 이미 나간 event. 성공/disconnect 때 비운다.
         self._hw_alerts_sent: set[str] = set()
+        # fill_open/discharge_open → monotonic time of the last write that may have reached the machine.
+        # Kept across reconnects: a dropped link does not empty the drum. Cleared only for another machine.
+        self._door_opens: dict[str, float] = {}
+        self._door_machine: tuple[str, Any] | None = None
+        self._door_clock: Callable[[], float] = time.monotonic
 
     def _capture_hardware_error(
         self,
@@ -547,6 +552,9 @@ class RoasterManager:
             protocol = reg["protocol"]
             merged = _merge_connect_params(reg["default_params"], params)
             _validate_connect_params(protocol, merged)
+            if (roaster_key, merged.get("host")) != self._door_machine:
+                self._door_opens.clear()
+                self._door_machine = (roaster_key, merged.get("host"))
 
             self._adapter = make_adapter(protocol, merged)
             self._roaster_key = roaster_key
@@ -1268,6 +1276,7 @@ class RoasterManager:
                 return
 
             self._connection_epoch += 1
+            self._door_opens.clear()
             self._last_applied = {}
             self._resetting = True
             self._connected = False
@@ -1343,7 +1352,10 @@ class RoasterManager:
             "error": self._error,
         }
 
-    async def door_probe(self, action: str, *, expected_epoch: int | None = None, request_current: Callable[[], bool] | None = None) -> dict[str, Any]:
+    async def door_probe(
+        self, action: str, *, expected_epoch: int | None = None, automatic: bool = False,
+        request_current: Callable[[], bool] | None = None,
+    ) -> dict[str, Any]:
         """W60A Artisan 명령/명시적 읽기. 전송 완료는 물리 동작 확인이 아니다."""
         commands = {
             "read": None,
@@ -1361,7 +1373,8 @@ class RoasterManager:
             )
         adapter = self._adapter
         epoch = self._connection_epoch
-        def is_current() -> bool:
+        stale = "문 명령의 연결 또는 PID 상태가 변경되었습니다."
+        def link_current() -> bool:
             return (
                 self._adapter is adapter and self._connected and not self._resetting
                 and self._connection_epoch == epoch
@@ -1372,8 +1385,20 @@ class RoasterManager:
                     or (action in ("fill_open", "fill_close") and self._pid.runs_until_charge)
                 )
             )
-        if expected_epoch is not None and (expected_epoch != epoch or action not in ("discharge_open", "fill_open", "fill_close") or not is_current()):
-            raise ControlUnavailable("문 명령의 연결 또는 PID 상태가 변경되었습니다.")
+        def blocked() -> str | None:
+            # Runs on the S7 worker thread too; read key by key, since iterating the dict races other writers.
+            stamps = {name: self._door_opens.get(name) for name in ("fill_open", "discharge_open")}
+            last_opens = {name: at for name, at in stamps.items() if at is not None}
+            return door_interlock(action, automatic=automatic, now=self._door_clock(), last_opens=last_opens)
+        # The adapter calls this under its I/O lock, with stamp=True only immediately before the write. Check and
+        # stamp are atomic against a queued open, and a stamp exists exactly when the command may reach the PLC.
+        def write_gate(stamp: bool) -> None:
+            if reason := blocked():
+                raise ControlUnavailable(reason)
+            if stamp and action in ("fill_open", "discharge_open"):
+                self._door_opens[action] = self._door_clock()
+        if expected_epoch is not None and (expected_epoch != epoch or action not in ("discharge_open", "fill_open", "fill_close") or not link_current()):
+            raise ControlUnavailable(stale)
         w60a = self._roaster_key == "giesen_w45a_w60a" and self._protocol == "s7"
         simulator = self._roaster_key == "virtual" and self._protocol == "virtual"
         if (
@@ -1383,6 +1408,8 @@ class RoasterManager:
             or not hasattr(adapter, "door_probe")
         ):
             raise ControlUnavailable("W60A 또는 가상 머신 연결에서만 문 명령을 확인합니다.")
+        if reason := blocked():
+            raise ControlUnavailable(reason)
         if action in cooling:
             if not hasattr(adapter, "cooling_fan_probe"):
                 raise ControlUnavailable("이 연결은 쿨링팬 명령을 확인하지 않습니다.")
@@ -1393,13 +1420,15 @@ class RoasterManager:
             result = await adapter.stirrer_probe(stirrer[action])
         else:
             try:
-                result = await adapter.door_probe(commands[action], is_current=is_current) if expected_epoch is not None else await adapter.door_probe(commands[action])
+                result = await adapter.door_probe(
+                    commands[action], is_current=link_current if expected_epoch is not None else None, write_gate=write_gate,
+                )
             except Exception as exc:
-                if expected_epoch is not None and not is_current():
-                    raise ControlUnavailable("문 명령의 연결 또는 PID 상태가 변경되었습니다.") from exc
+                if expected_epoch is not None and not link_current():
+                    raise ControlUnavailable(stale) from exc
                 raise
-        if expected_epoch is not None and not is_current():
-            raise ControlUnavailable("문 명령의 연결 또는 PID 상태가 변경되었습니다.")
+        if expected_epoch is not None and not link_current():
+            raise ControlUnavailable(stale)
         result["action"] = action
         self._record_door_probe(action, result)
         return result

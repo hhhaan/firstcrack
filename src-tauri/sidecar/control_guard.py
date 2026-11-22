@@ -12,6 +12,7 @@
 """
 
 import math
+from collections.abc import Mapping
 from typing import Any
 
 # control()이 받는 role. write_map에 있어야 실제로 쓰인다.
@@ -75,3 +76,32 @@ def clamp_command(
             value = min(float(hi), value)
         clamped[role] = value
     return clamped
+
+
+# Mirrors the frontend floors (HOPPER_WAIT_FLOOR_MS 60 s after Drop, DISCHARGE_FLOOR_SEC 180 s
+# after Charge in useReplayControl.ts). Duplicated across languages; change both together.
+# Beans charged while the drum is still emptying land straight in the cooling tray.
+FILL_OPEN_AFTER_DISCHARGE_SECS = 60.0
+# No real roast drops within three minutes of Charge.
+DISCHARGE_OPEN_AFTER_FILL_SECS = 180.0
+
+# action → (earlier open it must wait for, floor, rejection message)
+_DOOR_OPEN_FLOORS: dict[str, tuple[str, float, str]] = {
+    "fill_open": ("discharge_open", FILL_OPEN_AFTER_DISCHARGE_SECS, "자동 호퍼 열기는 배출문을 연 뒤"),
+    "discharge_open": ("fill_open", DISCHARGE_OPEN_AFTER_FILL_SECS, "자동 배출문 열기는 호퍼를 연 뒤"),
+}
+
+
+def door_interlock(action: str, *, automatic: bool, now: float, last_opens: Mapping[str, float]) -> str | None:
+    """자동 문 열기를 지금 보내면 안 되는 이유. 보내도 되면 None.
+
+    last_opens: 이 머신에 마지막으로 쓴(도달했을 수 있는) fill_open/discharge_open의 monotonic 시각.
+    """
+    rule = _DOOR_OPEN_FLOORS.get(action)
+    if not automatic or rule is None:
+        return None
+    earlier, floor, subject = rule
+    last = last_opens.get(earlier)
+    if last is None or now - last >= floor:
+        return None
+    return f"{subject} {floor:.0f}초가 지나야 합니다 ({now - last:.0f}초 경과)."

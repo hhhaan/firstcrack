@@ -459,12 +459,15 @@ class S7Adapter:
 
         return await diagnostics.run(_read_one)
 
-    async def door_probe(self, write: int | None, *, is_current: Callable[[], bool] | None = None) -> dict[str, Any]:
+    async def door_probe(
+        self, write: int | None, *, is_current: Callable[[], bool] | None = None,
+        write_gate: Callable[[bool], None] | None = None,
+    ) -> dict[str, Any]:
         if write is None:
             return await self._read_actuator_probe("discharge_open", 2, 82, 6)
         if write not in (1, 2, 5, 6):
             raise ValueError("W60A door command must be 1, 2, 5, or 6")
-        return await self._write_actuator_commands(((2, 30, write, None),), is_current=is_current)
+        return await self._write_actuator_commands(((2, 30, write, None),), is_current=is_current, write_gate=write_gate)
 
     async def cooling_fan_probe(self, on: bool | None) -> dict[str, Any]:
         if on is None:
@@ -487,8 +490,13 @@ class S7Adapter:
         commands: tuple[tuple[int, int, int | bool, int | None], ...],
         bit_name: str | None = None,
         *, is_current: Callable[[], bool] | None = None,
+        write_gate: Callable[[bool], None] | None = None,
     ) -> dict[str, Any]:
-        """W60A.aset commands: Artisan writeInt/writeBool RMW, one lock per command."""
+        """W60A.aset commands: Artisan writeInt/writeBool RMW, one lock per command.
+
+        is_current is liveness only and is checked again after the write. write_gate(stamp) may refuse and
+        runs only before the write, so a command that reached write_area is never refused after the fact.
+        """
         from snap7.type import Area
         from snap7.util.getters import get_bool, get_int
         from snap7.util.setters import set_bool, set_int
@@ -524,6 +532,8 @@ class S7Adapter:
                     raise TimeoutError("S7 I/O 락 대기 시간 초과")
                 try:
                     check_session()
+                    if write_gate is not None:
+                        write_gate(False)
                     try:
                         size = 2 if bit is None else 1
                         self._throttle()
@@ -547,6 +557,8 @@ class S7Adapter:
                             set_bool(payload, 0, bit, bool(value))
                         self._throttle()
                         check_session()
+                        if write_gate is not None:
+                            write_gate(True)
                         TRACE.record("tx", "s7", f"actuator write_area db={db} offset={offset}", bytes(payload))
                         diagnostics.call("write", plc.write_area, Area.DB, db, offset, payload, details=details)
                         diagnostics.wrote(final_zero=index == len(commands) - 1 and value == 0 and bit is None)
