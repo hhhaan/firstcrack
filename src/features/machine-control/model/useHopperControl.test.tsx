@@ -50,6 +50,20 @@ const setup = async () => {
 const response = { action: 'fill_open', wrote: 1 } as DoorProbeResult;
 
 describe('shared manual and Replay hopper delivery', () => {
+    it('marks only an open sent by automation as automatic; the Open button sends an epoch alone', async () => {
+        vi.mocked(sidecar.doorProbe).mockResolvedValue(response);
+        const manual = await setup();
+        await act(async () => void (await manual.get().openHopper()));
+        expect(vi.mocked(sidecar.doorProbe).mock.calls[0][1]).toMatchObject({ connectionEpoch: 1, automatic: false });
+        await manual.unmount();
+
+        vi.mocked(sidecar.doorProbe).mockClear();
+        const auto = await setup();
+        await act(async () => void (await auto.get().openHopper(new AbortController().signal, () => true)));
+        expect(vi.mocked(sidecar.doorProbe).mock.calls[0][1]).toMatchObject({ connectionEpoch: 1, automatic: true });
+        await auto.unmount();
+    });
+
     it('prepares Charge at dispatch, commits only an acknowledged open and closes once', async () => {
         vi.useFakeTimers();
         let dispatch!: () => void;

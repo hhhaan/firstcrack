@@ -173,6 +173,8 @@ const DEFAULT_SETTINGS: RoastSettings = {
     fillCloseSec: 10,
     autoFillOpen: false,
     autoDischargeOpen: false,
+    reheatEnabled: false,
+    reheatHeater: null,
     autoDropStartMin: AUTO_DROP_START_MIN_DEFAULT,
     preChargeDisplaySec: 60,
     alertsEnabled: true,
@@ -482,6 +484,11 @@ export const normalizeRoastSettings = (
         fillCloseSec: coerceDischargeAssistSec(merged.fillCloseSec, DEFAULT_SETTINGS.fillCloseSec),
         autoFillOpen: asBool(merged.autoFillOpen, DEFAULT_SETTINGS.autoFillOpen),
         autoDischargeOpen: asBool(merged.autoDischargeOpen, DEFAULT_SETTINGS.autoDischargeOpen),
+        reheatEnabled: asBool(merged.reheatEnabled, DEFAULT_SETTINGS.reheatEnabled),
+        reheatHeater:
+            typeof merged.reheatHeater === 'number' && Number.isFinite(merged.reheatHeater)
+                ? merged.reheatHeater
+                : null,
         autoDropStartMin: coerceAutoDropStartMin(
             merged.autoDropStartMin,
             previous?.autoDropStartMin ?? AUTO_DROP_START_MIN_DEFAULT,

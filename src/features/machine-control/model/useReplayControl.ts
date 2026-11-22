@@ -1,3 +1,4 @@
+import { sustainedLow, TURNAROUND_FLOOR_MS, TURNAROUND_RISE_C } from '@shared/lib/batchTurnaround';
 import { isSidecarHttpError } from '@shared/lib/sidecar';
 import type { DoorProbeResult } from '@shared/types/sidecar';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -193,6 +194,13 @@ const dischargeAttemptedSessions = new Set<string>();
  * drops within three minutes of Charge, and a manual Drop is never gated.
  */
 const DISCHARGE_FLOOR_SEC = 180;
+/**
+ * Per live Charge session, the sidecar read clock of its first reading taken after Charge. Every
+ * floor must also pass on this clock: the host clock behind `elapsed` and `nowMs` can be set
+ * forward. `before` is the reading already held when the session appeared; it predates Charge, so
+ * only a newer one starts the clock.
+ */
+const dischargeDeviceStarts = new Map<string, { before: number | null; start: number | null }>();
 const cancelledHopperWaits = new Set<string>();
 // A failed or unconfirmed hopper send, per wait. Module-wide like the attempt itself, so a remount keeps it.
 const failedHopperWaits = new Set<string>();
@@ -200,9 +208,24 @@ const failedHopperWaits = new Set<string>();
  * Earliest the automatic hopper may open after a Charge wait starts. A floor, not a tuned value:
  * no drum is ready for the next Charge within a minute of Drop.
  */
-const HOPPER_WAIT_FLOOR_MS = 60_000;
+const HOPPER_WAIT_FLOOR_MS = TURNAROUND_FLOOR_MS;
 // Per Charge wait: when it was first seen and the lowest valid BT since. Survives a view remount.
-const hopperWaits = new Map<string, { sinceMs: number; minBt: number }>();
+type HopperWait = {
+    sinceMs: number;
+    /** Sidecar read clock of the first current reading in this wait. null = none yet, floor not passed. */
+    sinceDevice: number | null;
+    /** Lowest BT two consecutive post-floor readings both reached; one dip never lowers it. */
+    minBt: number;
+    lastBt: number | null;
+    lastReceivedAtMs: number;
+    epoch: number | undefined;
+};
+const hopperWaits = new Map<string, HopperWait>();
+const hopperFloorPassed = (wait: HopperWait, hostMs: number, deviceTimestamp: number | null | undefined) =>
+    hostMs - wait.sinceMs >= HOPPER_WAIT_FLOOR_MS &&
+    wait.sinceDevice != null &&
+    deviceTimestamp != null &&
+    (deviceTimestamp - wait.sinceDevice) * 1000 >= HOPPER_WAIT_FLOOR_MS;
 
 /**
  * Render-phase plan updates compare these keys, not array identity.
@@ -756,13 +779,53 @@ export const useReplayControl = ({
         (lastValidReceivedAtMs === null || nowMs - lastValidReceivedAtMs > PROPOSED_OBSERVATION_STALE_LIMIT_MS);
     const observationHold = active && (observationQuality !== 'valid' || lastValidAgeHold);
 
+    // Render-phase and idempotent. Only the current session is kept.
+    if (roasting && sessionId) {
+        let clock = dischargeDeviceStarts.get(sessionId);
+        if (!clock) {
+            clock = { before: lastValidDeviceTimestamp ?? null, start: null };
+            dischargeDeviceStarts.clear();
+            dischargeDeviceStarts.set(sessionId, clock);
+        }
+        if (
+            clock.start == null &&
+            !reconnecting &&
+            observationQuality === 'valid' &&
+            !lastValidAgeHold &&
+            lastValidDeviceTimestamp != null &&
+            Number.isFinite(lastValidDeviceTimestamp) &&
+            (clock.before == null || lastValidDeviceTimestamp > clock.before)
+        )
+            clock.start = lastValidDeviceTimestamp;
+    }
+    const dischargeDeviceStart = sessionId ? dischargeDeviceStarts.get(sessionId)?.start : undefined;
+    const dischargeFloorPassed =
+        elapsed >= DISCHARGE_FLOOR_SEC &&
+        dischargeDeviceStart != null &&
+        lastValidDeviceTimestamp != null &&
+        lastValidDeviceTimestamp - dischargeDeviceStart >= DISCHARGE_FLOOR_SEC;
+
     // The automatic hopper opens only once BT has fallen below the row and risen back, never on the
     // Drop-time BT. Tracked with Replay off too, so arming late still finds the fall. Render-phase
     // and idempotent. Any Charge ends every wait: Drop undo returns to the same wait id.
-    if (roasting) hopperWaits.clear();
+    // No wait id means no wait: Drop undo under a wait PID hides the roasting render from this hook.
+    if (roasting || !hopperWaitId) hopperWaits.clear();
     else if (hopperWaitId && nowMs != null && Number.isFinite(nowMs)) {
-        const wait = hopperWaits.get(hopperWaitId) ?? { sinceMs: nowMs, minBt: Number.POSITIVE_INFINITY };
-        if (
+        const known = hopperWaits.get(hopperWaitId);
+        // Another connection's readings are not this wait's evidence: the wait starts over on it.
+        const wait: HopperWait =
+            known && (known.epoch == null || connectionEpoch == null || known.epoch === connectionEpoch)
+                ? known
+                : {
+                      sinceMs: nowMs,
+                      sinceDevice: null,
+                      minBt: Number.POSITIVE_INFINITY,
+                      lastBt: null,
+                      lastReceivedAtMs: Number.NEGATIVE_INFINITY,
+                      epoch: connectionEpoch,
+                  };
+        wait.epoch ??= connectionEpoch;
+        const current =
             !reconnecting &&
             observationQuality === 'valid' &&
             liveBt != null &&
@@ -770,10 +833,27 @@ export const useReplayControl = ({
             liveBt <= 400 &&
             lastValidReceivedAtMs != null &&
             nowMs >= lastValidReceivedAtMs &&
-            nowMs - lastValidReceivedAtMs <= PROPOSED_OBSERVATION_STALE_LIMIT_MS &&
-            liveBt < wait.minBt
+            nowMs - lastValidReceivedAtMs <= PROPOSED_OBSERVATION_STALE_LIMIT_MS;
+        // A reading cached from before the wait would start the read clock early.
+        if (
+            current &&
+            wait.sinceDevice == null &&
+            lastValidDeviceTimestamp != null &&
+            Number.isFinite(lastValidDeviceTimestamp) &&
+            lastValidReceivedAtMs >= wait.sinceMs
         )
-            wait.minBt = liveBt;
+            wait.sinceDevice = lastValidDeviceTimestamp;
+        if (
+            current &&
+            // Each reading counts once, and only one received after the first minute: a probe blip
+            // at Drop, or a late render of an early reading, is never the fall.
+            lastValidReceivedAtMs > wait.lastReceivedAtMs &&
+            hopperFloorPassed(wait, lastValidReceivedAtMs, lastValidDeviceTimestamp)
+        ) {
+            wait.minBt = sustainedLow(wait.minBt, wait.lastBt, liveBt);
+            wait.lastBt = liveBt;
+            wait.lastReceivedAtMs = lastValidReceivedAtMs;
+        }
         hopperWaits.set(hopperWaitId, wait);
     }
     const hopperWait = hopperWaitId ? hopperWaits.get(hopperWaitId) : undefined;
@@ -792,6 +872,8 @@ export const useReplayControl = ({
         liveBt != null &&
         Number.isFinite(liveBt) &&
         liveBt >= fillTargetBt &&
+        // Risen off the bottom, not merely wobbling across the target.
+        liveBt >= (hopperWait?.minBt ?? Number.POSITIVE_INFINITY) + TURNAROUND_RISE_C &&
         liveBt >= 0 &&
         liveBt <= 400 &&
         pollIntervalMs != null &&
@@ -808,7 +890,7 @@ export const useReplayControl = ({
         nowMs - lastValidReceivedAtMs <= pollIntervalMs * 1.5 &&
         !!hopperWait &&
         hopperWait.minBt < fillTargetBt &&
-        nowMs - hopperWait.sinceMs >= HOPPER_WAIT_FLOOR_MS;
+        hopperFloorPassed(hopperWait, nowMs, lastValidDeviceTimestamp);
     const fillEligibility = useRef(false);
     useLayoutEffect(() => {
         fillEligibility.current = fillEligible;
@@ -911,7 +993,7 @@ export const useReplayControl = ({
             observationQuality !== 'valid' ||
             lastValidAgeHold ||
             !afterTurningPoint ||
-            !(elapsed >= DISCHARGE_FLOOR_SEC) ||
+            !dischargeFloorPassed ||
             !sessionId ||
             !dischargeOpenSupported ||
             !writePreDropOutputs ||
@@ -946,7 +1028,7 @@ export const useReplayControl = ({
         observationQuality,
         lastValidAgeHold,
         afterTurningPoint,
-        elapsed,
+        dischargeFloorPassed,
         sessionId,
         dischargeOpenSupported,
         writePreDropOutputs,
@@ -997,7 +1079,7 @@ export const useReplayControl = ({
             !roasting ||
             reconnecting ||
             !afterTurningPoint ||
-            !(elapsed >= DISCHARGE_FLOOR_SEC) ||
+            !dischargeFloorPassed ||
             !dischargeOpenSupported ||
             !writeDischargeOpen ||
             !sessionId ||
@@ -1277,6 +1359,7 @@ export const useReplayControl = ({
         pidEngaged,
         liveBt,
         elapsed,
+        dischargeFloorPassed,
         afterTurningPoint,
         plan,
         index,
@@ -1322,7 +1405,7 @@ export const useReplayControl = ({
                       ? 'notReady'
                       : !hopperWait || !(hopperWait.minBt < fillTargetBt)
                         ? 'fall'
-                        : nowMs == null || nowMs - hopperWait.sinceMs < HOPPER_WAIT_FLOOR_MS
+                        : nowMs == null || !hopperFloorPassed(hopperWait, nowMs, lastValidDeviceTimestamp)
                           ? 'floor'
                           : 'ready';
     const dischargeStatus: DischargeAutoStatus | null =
@@ -1342,7 +1425,7 @@ export const useReplayControl = ({
                     ? 'pid'
                     : !afterTurningPoint
                       ? 'tp'
-                      : !(elapsed >= DISCHARGE_FLOOR_SEC)
+                      : !dischargeFloorPassed
                         ? 'floor'
                         : 'ready';
 

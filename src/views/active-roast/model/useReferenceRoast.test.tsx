@@ -221,6 +221,26 @@ describe('reference roast read composition', () => {
         expect(current().referenceChargeBtC).toBe(185);
     });
 
+    it('takes the Drop target from the selected profile, else the recorded Drop event, never the curve', async () => {
+        const dropEvent = { type: 'Drop', time_sec: 600, temp_c: 207 };
+        const withDrop = { ...profile.source_session, events: [dropEvent] };
+        client.setQueryData(roastProfileKeys.all('owner'), [
+            { ...profile, drop_temp_celsius: 211, source_session: withDrop },
+        ]);
+        await render();
+        expect(current().referenceDropBtC).toBe(211);
+        client.setQueryData(roastProfileKeys.all('owner'), [
+            { ...profile, drop_temp_celsius: null, source_session: withDrop },
+        ]);
+        await render();
+        expect(current().referenceDropBtC).toBe(207);
+        client.setQueryData(roastProfileKeys.all('owner'), [
+            { ...profile, drop_temp_celsius: null, source_session: { ...profile.source_session, events: [] } },
+        ]);
+        await render();
+        expect(current().referenceDropBtC).toBeNull();
+    });
+
     it('does not use a synthetic Charge target when the source has no TSV', async () => {
         client.setQueryData(roastProfileKeys.all('owner'), [
             { ...profile, source_session: { ...profile.source_session, tsv_path: null } },

@@ -112,6 +112,15 @@ const panelModel = (
         pidActive: over.pidActive ?? false,
         changeManual: over.changeManual ?? vi.fn(),
         commitManual: over.commitManual ?? vi.fn(),
+        reheat: {
+            enabled: false,
+            heater: null,
+            valid: false,
+            bounds: { min: 0, max: 100, unit: over.heaterUnit ?? '%' },
+            status: null,
+            setEnabled: vi.fn(),
+            setHeater: vi.fn(),
+        },
     } as unknown as MachineControlComposition;
 };
 
@@ -247,14 +256,11 @@ describe('MachineControlPanel display', () => {
         unmount();
     });
 
-    it('offers Auto Heat before Charge only when eligible and keeps active controls for shutdown', () => {
+    it('hides the PID entry, keeps a running PID for shutdown, and offers Reheat where heat is writable', () => {
         const waiting = renderPanel(panelModel({ pidStartable: true }));
-        expect(waiting.host.textContent).toContain('Auto Heat');
+        expect(waiting.host.textContent).not.toContain('Auto Heat');
+        expect(waiting.host.textContent).toContain('Reheat');
         waiting.unmount();
-
-        const roasting = renderPanel(panelModel({ pidStartable: false }));
-        expect(roasting.host.textContent).not.toContain('Auto Heat');
-        roasting.unmount();
 
         const handover = renderPanel(
             panelModel({ pidStartable: false, pidActive: true, pidState: 'running', pidEngaged: true }),
@@ -262,21 +268,13 @@ describe('MachineControlPanel display', () => {
         expect(handover.host.textContent).toContain('Auto Heat');
         handover.unmount();
 
-        const locked = renderPanel(panelModel({ pidStartable: true }), false, true);
-        expect(locked.host.textContent).not.toContain('Auto Heat');
-        locked.unmount();
-
         const unwritable = renderPanel(panelModel({ pidStartable: true, writable: false }));
-        expect(unwritable.host.textContent).not.toContain('Auto Heat');
+        expect(unwritable.host.textContent).not.toContain('Reheat');
         unwritable.unmount();
-
-        const unsupported = renderPanel(panelModel({ pidStartable: true, pidSupported: false }));
-        expect(unsupported.host.textContent).not.toContain('Auto Heat');
-        unsupported.unmount();
 
         flags.entitled = false;
         const notEntitled = renderPanel(panelModel({ pidStartable: true }));
-        expect(notEntitled.host.textContent).not.toContain('Auto Heat');
+        expect(notEntitled.host.textContent).not.toContain('Reheat');
         notEntitled.unmount();
     });
 

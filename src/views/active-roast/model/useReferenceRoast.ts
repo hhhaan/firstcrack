@@ -96,8 +96,11 @@ export const useReferenceRoast = ({
     const chargeCurveBt = selected.measuredCurve ? selected.points.find((point) => point.t >= 0)?.bt : null;
     const chargeBt = chargeEventTemp ?? chargeCurveBt;
     const referenceChargeBtC = chargeBt != null && Number.isFinite(chargeBt) ? chargeBt : null;
-    // Recorded Drop temperature only; no curve guess for a door that ends the batch.
-    const dropBt = sourceEvents.find((event) => event.type === 'Drop')?.temp_c;
+    // A selected profile's Drop temperature first, else the recorded Drop event. Never a curve guess
+    // for a door that ends the batch.
+    const dropBt =
+        (reference ? null : targetProfile?.drop_temp_celsius) ??
+        sourceEvents.find((event) => event.type === 'Drop')?.temp_c;
     const referenceDropBtC = dropBt != null && Number.isFinite(dropBt) ? dropBt : null;
     const referenceLog = useMemo(
         () =>

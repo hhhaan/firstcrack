@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { useBbpStore } from '@features/active-roast/model/bbp';
-import { useRoastingStore } from '@features/active-roast/model/status';
+import { readRoastLiveMarker } from '@features/active-roast/model/roastLiveMarker';
+import { selectHopperOpenAllowed, useRoastingStore } from '@features/active-roast/model/status';
 import { deleteBbpTsv } from '@shared/lib/tsv-writer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyExplicitDisconnectReset } from './explicit-disconnect-reset';
@@ -24,6 +25,34 @@ afterEach(() => {
 });
 
 describe('applyExplicitDisconnectReset', () => {
+    it('holds the hopper after a mid-roast disconnect until the operator confirms, and not after an idle one', () => {
+        applyExplicitDisconnectReset(vi.fn(), vi.fn());
+        expect(useRoastingStore.getState().interruptedRoast).toBeNull();
+
+        useRoastingStore.getState().setConnected(true);
+        useRoastingStore.getState().startCharge();
+        const sessionId = useRoastingStore.getState().sessionId;
+        applyExplicitDisconnectReset(vi.fn(), vi.fn());
+        expect(useRoastingStore.getState().interruptedRoast?.sessionId).toBe(sessionId);
+        expect(readRoastLiveMarker()?.sessionId).toBe(sessionId);
+
+        useRoastingStore.getState().setConnected(true);
+        useRoastingStore.getState().enterPreheating();
+        expect(selectHopperOpenAllowed(useRoastingStore.getState())).toBe(false);
+
+        // A second Disconnect before confirming (to change a port, say) must not drop the hold.
+        applyExplicitDisconnectReset(vi.fn(), vi.fn());
+        expect(useRoastingStore.getState().interruptedRoast?.sessionId).toBe(sessionId);
+        expect(readRoastLiveMarker()?.sessionId).toBe(sessionId);
+        useRoastingStore.getState().setConnected(true);
+        useRoastingStore.getState().enterPreheating();
+        expect(selectHopperOpenAllowed(useRoastingStore.getState())).toBe(false);
+
+        useRoastingStore.getState().acknowledgeInterruptedRoast();
+        expect(selectHopperOpenAllowed(useRoastingStore.getState())).toBe(true);
+        expect(readRoastLiveMarker()).toBeNull();
+    });
+
     it('abandons an in-progress roast curve', () => {
         useRoastingStore.getState().setConnected(true);
         useRoastingStore.getState().startCharge();

@@ -3,7 +3,15 @@ import { registerHopperOpenGuard } from '@shared/lib/hopperOpenGuard';
 import type { LiveRoastPoint, LogEntry } from '@shared/types/roast';
 import type { ExtraSensorReading, TemperatureProcessing } from '@shared/types/sidecar';
 import { create } from 'zustand';
-import { type BatchActions, type BatchState, createBatchActions, initialBatchState, type RoastPhase } from './batch';
+import {
+    type BatchActions,
+    type BatchState,
+    createBatchActions,
+    initialBatchState,
+    isChargedPhase,
+    type RoastPhase,
+} from './batch';
+import { clearRoastLiveMarker, readRoastLiveMarker } from './roastLiveMarker';
 
 export { isChargedPhase, type RoastPhase } from './batch';
 
@@ -95,11 +103,19 @@ const initialState = {
     heatHoldAfterDrop: false,
 };
 
+const markerAtStartup = readRoastLiveMarker();
+
 export const useRoastingStore = create<RoastingState>((set, get) => ({
     ...initialState,
     ...initialBatchState,
+    // Creation always starts idle, so a marker here means that roast never reached Drop/End.
+    interruptedRoast: markerAtStartup
+        ? { sessionId: markerAtStartup.sessionId, chargedAtMs: markerAtStartup.chargedAtMs }
+        : null,
     ...createBatchActions(set, get, (patch) => {
         const state = get();
+        // Drop, End and batch reset all pass here. Only leaving a charged roast ends the marker.
+        if (isChargedPhase(state.phase)) clearRoastLiveMarker();
         set({
             ...initialState,
             sidecarConnected: state.sidecarConnected,
@@ -232,11 +248,15 @@ export const useRoastingStore = create<RoastingState>((set, get) => ({
 
     reset: () => {
         const { sidecarConnected, machineCapabilities } = get();
+        clearRoastLiveMarker();
         set({ ...initialState, ...initialBatchState, sidecarConnected, machineCapabilities });
     },
 }));
 
 export const selectHopperOpenAllowed = (state: RoastingState) =>
-    state.sidecarConnected && !state.reconnecting && (state.phase === 'preheating' || state.phase === 'standby');
+    state.sidecarConnected &&
+    !state.reconnecting &&
+    !state.interruptedRoast &&
+    (state.phase === 'preheating' || state.phase === 'standby');
 
 registerHopperOpenGuard(() => selectHopperOpenAllowed(useRoastingStore.getState()));

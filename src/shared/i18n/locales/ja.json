@@ -927,7 +927,20 @@
             "sendFailed": "制御コマンドを送信できませんでした。",
             "deliveryUnconfirmed": "制御コマンドの配信を確認できませんでした。"
         },
-        "deviceValue": "機器 {{value}}"
+        "deviceValue": "機器 {{value}}",
+        "reheat": {
+            "title": "バッチ間の再加熱",
+            "heat": "再加熱の火力",
+            "noHeat": "火力を入力してください",
+            "status": {
+                "trough": "底待ち",
+                "unconfirmed": "底を未確認 · 火力は維持",
+                "applied": "火力を適用",
+                "targetReached": "目標到達 · 投入待ち",
+                "stopped": "今回の待機は停止",
+                "failed": "火力を変更できませんでした"
+            }
+        }
     },
     "addMachine": {
         "onboarding": "マシン追加",
@@ -1108,6 +1121,10 @@
         }
     },
     "activeRoast": {
+        "interrupted": {
+            "message": "前回の焙煎は排出の記録なしに中断されました（{{time}} に投入）。ドラムを確認してから続けてください。確認するまで、自動投入とホッパーの開放は無効です。",
+            "acknowledge": "確認しました"
+        },
         "monitor": {
             "title": "焙煎モニター",
             "waiting": "接続中",

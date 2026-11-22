@@ -276,7 +276,13 @@ export const sidecar = {
     /** W60A Artisan commands. Successful delivery does not confirm physical movement. */
     doorProbe: async (
         action: DoorProbeAction,
-        options?: { connectionEpoch?: number; signal?: AbortSignal; beforeDispatch?: () => void },
+        options?: {
+            connectionEpoch?: number;
+            /** Sent by automation, never by a button. The sidecar holds automatic opens to its door interlock. */
+            automatic?: boolean;
+            signal?: AbortSignal;
+            beforeDispatch?: () => void;
+        },
     ) => {
         const guard = () => {
             if (action === 'fill_open' && !canOpenHopper()) {
@@ -293,6 +299,7 @@ export const sidecar = {
                     body: JSON.stringify({
                         action,
                         ...(options?.connectionEpoch != null ? { connection_epoch: options.connectionEpoch } : {}),
+                        ...(options?.connectionEpoch != null && options.automatic ? { automatic: true } : {}),
                     }),
                     signal: options?.signal,
                 },

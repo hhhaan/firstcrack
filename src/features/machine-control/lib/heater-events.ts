@@ -40,6 +40,9 @@ export const formatEditTime = (sec: number): string => {
 };
 
 /** BT is shown at 0.1°. Heater keeps two places for fractional units (kPa, 0.5 steps). */
+/** Typing filter for door and reheat inputs: up to three integer digits and one decimal digit. */
+export const isOneDecimalDraft = (value: string): boolean => /^\d{0,3}(\.\d?)?$/.test(value);
+
 export const BT_DECIMALS = 1;
 export const HEAT_DECIMALS = 2;
 

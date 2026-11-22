@@ -1,4 +1,5 @@
 import { i18n } from '@shared/i18n';
+import { sustainedLow, TURNAROUND_FLOOR_MS, TURNAROUND_RISE_C } from '@shared/lib/batchTurnaround';
 import { createBtFilter } from '@shared/lib/btFilter';
 import { useToastStore } from '@shared/store/toast';
 import type { LogEntry } from '@shared/types/roast';
@@ -90,6 +91,21 @@ const acceptedRawSamples = (points: RawPoint[], maxGapSec: number): RawSample[] 
     return samples;
 };
 
+type ChargeCooldown = {
+    minBt: number;
+    lastBt: number | null;
+    firstTimestamp: number | null;
+    lastTimestamp: number;
+    recoverySamples: number;
+};
+const freshCooldown = (): ChargeCooldown => ({
+    minBt: Number.POSITIVE_INFINITY,
+    lastBt: null,
+    firstTimestamp: null,
+    lastTimestamp: Number.NEGATIVE_INFINITY,
+    recoverySamples: 0,
+});
+
 export type AutoDropOnset = { timeSec: number; bt: number };
 
 export type UseAutoDetectionOptions = {
@@ -132,8 +148,15 @@ export const useAutoDetection = ({
     useEffect(() => {
         onAutoDropRef.current = onAutoDrop;
     }, [onAutoDrop]);
-    const autoChargedRef = useRef(false);
-    const chargeCooldownRef = useRef<{ minBt: number; lastTimestamp: number; recoverySamples: number } | null>(null);
+    // Mounting in the wait after a batch (remount, reload with recovered BBP) starts held, like a Drop.
+    // The first wait of the day has no Drop behind it and is not held.
+    const [startHeld] = useState(() => {
+        const state = useRoastingStore.getState();
+        return state.phase === 'standby' && state.awaitingNextCharge;
+    });
+    const autoChargedRef = useRef(startHeld);
+    // After Drop: automatic Charge stays off until BT has truly bottomed out and risen, and a minute has passed.
+    const chargeCooldownRef = useRef<ChargeCooldown | null>(startHeld ? freshCooldown() : null);
     const autoDroppedRef = useRef(false);
     const autoDropHeldRef = useRef(false);
     const machineAutoRef = useRef(createMachineAutoDetector());
@@ -169,6 +192,14 @@ export const useAutoDetection = ({
             if (linkChanged) {
                 machineAutoRef.current.reset();
                 machineNotedRef.current = null;
+                // Another link's readings are not this recovery's evidence; start the hold over.
+                if (chargeCooldownRef.current) chargeCooldownRef.current = freshCooldown();
+            }
+            // A recovered wait (reload) arrives after mount; hold it like a Drop.
+            if (state.awaitingNextCharge && !previous.awaitingNextCharge && !chargeCooldownRef.current) {
+                chargeCooldownRef.current = freshCooldown();
+                autoChargedRef.current = true;
+                detector.reset();
             }
             const sample = state.rawTemperature;
             const cooldown = chargeCooldownRef.current;
@@ -186,15 +217,21 @@ export const useAutoDetection = ({
                 sample.timestamp > cooldown.lastTimestamp
             ) {
                 cooldown.lastTimestamp = sample.timestamp;
-                if (sample.bt >= cooldown.minBt + (autoChargeMode === 'sensitive' ? 1 : 2)) {
-                    cooldown.recoverySamples++;
-                    if (cooldown.recoverySamples >= 2) {
-                        chargeCooldownRef.current = null;
-                        autoChargedRef.current = false;
+                cooldown.firstTimestamp ??= sample.timestamp;
+                // The first minute after Drop is never a bottom: a probe blip there would read as a rise.
+                if ((sample.timestamp - cooldown.firstTimestamp) * 1000 >= TURNAROUND_FLOOR_MS) {
+                    const previous = cooldown.lastBt;
+                    cooldown.lastBt = sample.bt;
+                    if (sample.bt >= cooldown.minBt + TURNAROUND_RISE_C) {
+                        cooldown.recoverySamples++;
+                        if (cooldown.recoverySamples >= 2) {
+                            chargeCooldownRef.current = null;
+                            autoChargedRef.current = false;
+                        }
+                    } else {
+                        cooldown.minBt = sustainedLow(cooldown.minBt, previous, sample.bt);
+                        cooldown.recoverySamples = 0;
                     }
-                } else {
-                    cooldown.minBt = Math.min(cooldown.minBt, sample.bt);
-                    cooldown.recoverySamples = 0;
                 }
             }
             if (state.rawTemperature === previous.rawTemperature) return;
@@ -372,7 +409,7 @@ export const useAutoDetection = ({
 
     const holdAutoChargeUntilRecovery = useCallback(() => {
         // ponytail: BT must rebound after Drop; manual Charge covers machines without a rebound.
-        chargeCooldownRef.current = { minBt: Infinity, lastTimestamp: -Infinity, recoverySamples: 0 };
+        chargeCooldownRef.current = freshCooldown();
         autoChargedRef.current = true;
         chargeDetectorRef.current?.reset();
         if (!autoChargeEnabled) return;

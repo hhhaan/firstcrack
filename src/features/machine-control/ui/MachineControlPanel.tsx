@@ -13,6 +13,7 @@ import { DoorCommandProbe } from './DoorCommandProbe';
 import { HeaterEventsEditor } from './HeaterEventsEditor';
 import { MachineControlChannels } from './MachineControlChannels';
 import { PidControlPanel } from './PidControlPanel';
+import { ReheatControlPanel } from './ReheatControlPanel';
 import { ReplayControlPanel } from './ReplayControlPanel';
 
 interface Props {
@@ -74,7 +75,6 @@ export const MachineControlPanel = ({
     // PID가 화력을 잡고 있는 동안 heater 슬라이더를 열어 두면, 조작해도 다음 tick(1초)에
     // PID가 덮어써서 "슬라이더가 말을 안 듣는" 상태가 된다. 소유권을 명확히 한다.
     const pidHoldsHeater = pid.engaged;
-    const pidEntryOpen = pid.startable && entitled && writable && !commandsLocked;
     return (
         <div
             className={
@@ -157,7 +157,11 @@ export const MachineControlPanel = ({
                         }}
                     />
                 )}
-                {(pidActive || pidEntryOpen || pid.loop) && <PidControlPanel pid={pid} replayActive={replay.active} />}
+                {/* PID entry stays hidden; a running or looping PID still shows so it can be turned off. */}
+                {(pidActive || pid.loop) && <PidControlPanel pid={pid} replayActive={replay.active} />}
+                {entitled && writable && limits.heater != null && (
+                    <ReheatControlPanel reheat={model.reheat} disabled={commandsLocked} />
+                )}
             </div>
         </div>
     );

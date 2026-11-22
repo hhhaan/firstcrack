@@ -4,12 +4,13 @@ import { sidecar } from '@shared/lib/sidecar';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { ControlCommand, ControlOrigin, ControlRole } from '../lib/controlSender';
 import { createGasOffDiagnostics, type GasOffDiagnosticContext } from '../lib/gasOffDiagnostics';
-import { numericHeaterStep } from '../lib/heater-events';
+import { heaterFitsBounds, numericHeaterStep, resolveHeaterBounds } from '../lib/heater-events';
 import { type DischargeAssist, type ReplayPoint, supportsDischargeOpen } from '../lib/replay';
 import { type DoorKind, resolveDoorTarget, useDoorTargetStore } from './doorTargets';
 import { useHopperControl } from './useHopperControl';
 import { type MachineFeedback, useMachineControl } from './useMachineControl';
 import { usePidControl } from './usePidControl';
+import { useReheatControl } from './useReheatControl';
 import {
     type DischargeDelivery,
     type ObservationQuality,
@@ -52,6 +53,9 @@ export interface MachineControlCompositionInput {
     /** Door card automatic switches (persisted settings). Independent of Replay. */
     doorAuto?: { fill: boolean; discharge: boolean };
     onDoorAutoChange?: (door: DoorKind, enabled: boolean) => void;
+    /** Between-batch reheat: one fixed heat after BT bottoms out post-Drop (persisted settings). */
+    reheat?: { enabled: boolean; heater: number | null };
+    onReheatChange?: (patch: { enabled?: boolean; heater?: number | null }) => void;
     /** Raw sensor BT. `observationQuality` must validate this stream, not the display EMA. */
     liveBt: number | null;
     elapsed: number;
@@ -108,6 +112,8 @@ export const useMachineControlComposition = ({
     referenceKey = null,
     doorAuto,
     onDoorAutoChange,
+    reheat: reheatSettings,
+    onReheatChange,
     liveBt,
     elapsed,
     roasting,
@@ -211,7 +217,8 @@ export const useMachineControlComposition = ({
     const writeDischargeOpen = useCallback(
         async (signal: AbortSignal) => {
             if (!dischargeOpenSupported || retryEpoch == null || signal.aborted) return null;
-            return sidecar.doorProbe('discharge_open', { connectionEpoch: retryEpoch, signal });
+            // Only the door card's automation calls this; the Open button sends no epoch and no flag.
+            return sidecar.doorProbe('discharge_open', { connectionEpoch: retryEpoch, automatic: true, signal });
         },
         [dischargeOpenSupported, retryEpoch],
     );
@@ -267,7 +274,8 @@ export const useMachineControlComposition = ({
         heaterWritable: replayEntitled && machine.writable && machine.limits.heater != null,
         // fault included — heater ownership stays with PID until it is off
         pidEngaged: pidActive,
-        hopperWaitId,
+        // The wait exists only between batches, whatever a wait PID does to Replay's own roasting flag.
+        hopperWaitId: roasting ? null : hopperWaitId,
         hopperOpenAllowed,
         fillTargetBt: doorsWritable && doorAuto?.fill ? fillTarget.bt : null,
         dischargeTargetBt: doorsWritable && doorAuto?.discharge ? dischargeTarget.bt : null,
@@ -306,13 +314,61 @@ export const useMachineControlComposition = ({
         if (waitPidActive) replay.stop();
     }, [waitPidActive, replay.stop]);
 
-    // Manual heater edits stop Replay. Replay's own setValue must not stop itself.
+    const heaterLimit = machine.limits.heater as
+        | { min?: number | null; max?: number | null; unit?: string | null; step?: unknown }
+        | undefined;
+    const heaterBounds = resolveHeaterBounds({
+        min: heaterLimit?.min,
+        max: heaterLimit?.max,
+        unit: heaterLimit?.unit,
+        step: numericHeaterStep(heaterLimit?.step),
+    });
+    const reheatHeater =
+        reheatSettings?.heater != null && heaterFitsBounds(reheatSettings.heater, heaterBounds)
+            ? reheatSettings.heater
+            : null;
+    // Sent on the Replay lane: no manual retry resends it, and a queued write can be cancelled.
+    const writeReheat = useCallback((value: number) => writeHeater(value, 'replay'), [writeHeater]);
+    const reheat = useReheatControl({
+        enabled: controlEntitled && (reheatSettings?.enabled ?? false),
+        heater: reheatHeater,
+        writable:
+            controlEntitled &&
+            sidecarConnected &&
+            !reconnecting &&
+            machine.writable &&
+            heaterLimit != null &&
+            !pidActive &&
+            !replay.active,
+        roasting,
+        roastFinished,
+        liveBt,
+        btValid:
+            observationQuality === 'valid' &&
+            lastValidReceivedAtMs != null &&
+            nowMs != null &&
+            nowMs - lastValidReceivedAtMs <= 5_000,
+        btReceivedAtMs: lastValidReceivedAtMs,
+        btDeviceTimestamp: lastValidDeviceTimestamp,
+        connectionEpoch: retryEpoch,
+        fillTargetBt: fillTarget.bt,
+        nowMs,
+        writeHeater: writeReheat,
+        cancelWrite: machine.cancelUnsentReplayHeater,
+        // A Drop safe-off retry would overwrite the reheat. A manual stop cancels it.
+        beforeWrite: replay.stop,
+    });
+
+    // Manual heater edits stop Replay and this wait's reheat. Their own writes must not stop themselves.
     const changeManual = useCallback(
         (role: ControlRole, value: number) => {
-            if (role === 'heater') replay.stop();
+            if (role === 'heater') {
+                replay.stop();
+                reheat.stop();
+            }
             machine.setValue(role, value);
         },
-        [replay.stop, machine.setValue],
+        [replay.stop, reheat.stop, machine.setValue],
     );
 
     const cancelHopperClose = useCallback(() => {
@@ -356,6 +412,15 @@ export const useMachineControlComposition = ({
         cancelHopperClose,
         hopperCloseError: hopper.closeError,
         doors,
+        reheat: {
+            enabled: reheatSettings?.enabled ?? false,
+            heater: reheatSettings?.heater ?? null,
+            valid: reheatHeater != null,
+            bounds: heaterBounds,
+            status: reheat.status,
+            setEnabled: (enabled: boolean) => onReheatChange?.({ enabled }),
+            setHeater: (heater: number | null) => onReheatChange?.({ heater }),
+        },
     };
 };
 

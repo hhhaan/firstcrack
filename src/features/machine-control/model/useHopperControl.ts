@@ -57,6 +57,8 @@ export const useHopperControl = (input: {
             try {
                 const response = await sidecar.doorProbe('fill_open', {
                     connectionEpoch: initial.connectionEpoch,
+                    // Automation passes its dispatch check; the Open button calls with no arguments.
+                    automatic: canDispatch != null,
                     signal: deliverySignal,
                     beforeDispatch: () => {
                         const current = latest.current;

@@ -29,6 +29,11 @@ vi.mock('@shared/lib/logger', () => ({
 vi.mock('@shared/store/toast', () => ({
     useToastStore: { getState: () => ({ show: vi.fn() }) },
 }));
+vi.mock('../lib/replayDischargeAudit', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../lib/replayDischargeAudit')>()),
+    appendReplayDischargeAudit: vi.fn(async () => {}),
+    reportReplayDischargeAuditFailure: vi.fn(),
+}));
 
 import { logger } from '@shared/lib/logger';
 import { sidecar } from '@shared/lib/sidecar';
@@ -128,14 +133,21 @@ describe('useMachineControlComposition', () => {
             pollIntervalMs: 1000,
             nowMs: 1000,
         };
-        // The wait fell below the hopper target a minute ago.
+        // The wait started two minutes ago and fell below the hopper target one minute in.
         const h = await renderComposition({
             ...input,
-            liveBt: 170,
-            lastValidReceivedAtMs: -60_000,
-            lastValidDeviceTimestamp: -60,
-            nowMs: -60_000,
+            lastValidReceivedAtMs: -120_000,
+            lastValidDeviceTimestamp: -120,
+            nowMs: -120_000,
         });
+        for (const sec of [-60, -59])
+            await h.rerender({
+                ...input,
+                liveBt: 170,
+                lastValidReceivedAtMs: sec * 1000,
+                lastValidDeviceTimestamp: sec,
+                nowMs: sec * 1000,
+            });
         await h.rerender(input);
         expect(h.get().doors.fill).toMatchObject({ enabled: true, bt: 180, source: 'reference', status: 'ready' });
         expect(h.get().replay.active).toBe(false);
@@ -186,7 +198,8 @@ describe('useMachineControlComposition', () => {
             lastValidDeviceTimestamp: ms / 1000,
             nowMs: ms,
         });
-        const h = await renderComposition({ ...at(-60_000), liveBt: 170 });
+        const h = await renderComposition(at(-120_000));
+        for (const ms of [-60_000, -59_000]) await h.rerender({ ...at(ms), liveBt: 170 });
         await h.rerender({ ...input, liveBt: 179 });
         await act(async () => h.get().replay.toggle());
         expect(h.get().replay.active).toBe(true);
@@ -251,6 +264,94 @@ describe('useMachineControlComposition', () => {
         });
         expect(hook.get().doors.discharge.status).toBe(armed ? 'tp' : null);
         await hook.unmount();
+    });
+
+    it('the discharge switch sends one automatic discharge_open on its epoch only after three minutes on both clocks', async () => {
+        getStatus.mockResolvedValue(verifiedHeaterStatus);
+        vi.mocked(sidecar.doorProbe).mockImplementation(
+            async (action) => ({ action, wrote: 5 }) as Awaited<ReturnType<typeof sidecar.doorProbe>>,
+        );
+        const input: MachineControlCompositionInput = {
+            ...base(),
+            referenceDropBtC: 205,
+            doorAuto: { fill: false, discharge: true },
+            auditOwnerId: '10000000-0000-4000-8000-000000000001',
+            auditActorId: '10000000-0000-4000-8000-000000000002',
+            diagnostics: { sessionId: 'composed-automatic-discharge', receivedAtMs: null, sample: null },
+            confirmedTurningPoint: {},
+            liveBt: 206,
+            pollIntervalMs: 500,
+        };
+        const at = (deviceSec: number, hostSec = deviceSec) => ({
+            ...input,
+            elapsed: hostSec,
+            lastValidDeviceTimestamp: deviceSec,
+            lastValidReceivedAtMs: hostSec * 1000,
+            nowMs: hostSec * 1000,
+        });
+        const dischargeOpens = () =>
+            vi.mocked(sidecar.doorProbe).mock.calls.filter(([action]) => action === 'discharge_open');
+        const h = await renderComposition(at(-0.5));
+        await h.rerender(at(0));
+        // The host clock leaps ten minutes; two seconds above the target still end under three minutes on the read clock.
+        for (const device of [177.5, 178, 178.5, 179, 179.5]) await h.rerender(at(device, device + 600));
+        expect(h.get().doors.discharge.status).toBe('floor');
+        for (const device of [180, 180.5]) await h.rerender(at(device, device + 600));
+        await act(async () => {});
+        expect(h.get().doors.discharge.status).toBe('ready');
+        expect(dischargeOpens()).toHaveLength(0);
+        await h.rerender(at(181, 781));
+        await act(async () => {});
+        expect(dischargeOpens()).toEqual([
+            ['discharge_open', expect.objectContaining({ connectionEpoch: 7, automatic: true })],
+        ]);
+        await h.unmount();
+    });
+
+    // Known gap: the wait clears only while Replay sees roasting, which a lingering wait PID hides.
+    it('a Drop undo under a wait PID does not let the hopper open within a minute of the second Drop', async () => {
+        getStatus.mockResolvedValue(verifiedHeaterStatus);
+        vi.mocked(sidecar.doorProbe).mockImplementation(async (action, options) => {
+            options?.beforeDispatch?.();
+            return { action, wrote: 1 } as Awaited<ReturnType<typeof sidecar.doorProbe>>;
+        });
+        const waiting: MachineControlCompositionInput = {
+            ...base(),
+            roasting: false,
+            roastFinished: true,
+            elapsed: 0,
+            hopperWaitId: 'owner:actor:undone-batch',
+            hopperOpenAllowed: true,
+            prepareFillCharge: () => () => {},
+            doorAuto: { fill: true, discharge: false },
+            referenceChargeBtC: 180,
+            pidRuntime: runtime('running', 'charge'),
+            pollIntervalMs: 1000,
+        };
+        const at = (sec: number, liveBt: number, over: Partial<MachineControlCompositionInput> = {}) => ({
+            ...waiting,
+            liveBt,
+            lastValidReceivedAtMs: sec * 1000,
+            lastValidDeviceTimestamp: sec,
+            nowMs: sec * 1000,
+            ...over,
+        });
+        const fillOpens = () => vi.mocked(sidecar.doorProbe).mock.calls.filter(([action]) => action === 'fill_open');
+        const h = await renderComposition(at(0, 200));
+        for (const sec of [61, 62]) await h.rerender(at(sec, 170));
+        await h.rerender(at(63, 172));
+        // Drop undo: roasting again with no completed batch, before the wait PID reports off.
+        const undone = {
+            roasting: true,
+            roastFinished: false,
+            hopperOpenAllowed: false,
+            hopperWaitId: 'owner:actor:first',
+        };
+        for (const sec of [64, 65]) await h.rerender(at(sec, 200, undone));
+        // The second Drop returns to the same wait id with BT at Drop above the target.
+        for (const sec of [66, 67, 68, 69]) await h.rerender(at(sec, 205));
+        expect(fillOpens()).toHaveLength(0);
+        await h.unmount();
     });
 
     it('allows Pro manual controls while blocking Replay toggle and saved Charge auto-start', async () => {

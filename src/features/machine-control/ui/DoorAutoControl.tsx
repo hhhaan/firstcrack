@@ -1,7 +1,7 @@
 import { cn } from '@shared/lib/cn';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BT_DECIMALS, fromDisplayBt, isDecimalDraft, toDisplayBt } from '../lib/heater-events';
+import { BT_DECIMALS, fromDisplayBt, isDecimalDraft, isOneDecimalDraft, toDisplayBt } from '../lib/heater-events';
 import type { DoorKind, DoorTargetSource } from '../model/doorTargets';
 import type { DischargeAutoStatus, FillAutoStatus } from '../model/useReplayControl';
 
@@ -76,7 +76,10 @@ export const DoorAutoControl = ({
                     aria-label={t('machines.doorProbe.auto.target', { door: label })}
                     value={draft ?? shown}
                     disabled={disabled}
-                    onChange={(e) => setDraft(e.target.value)}
+                    onChange={(e) => {
+                        // Digits with at most one decimal place; anything else is not typed at all.
+                        if (isOneDecimalDraft(e.target.value)) setDraft(e.target.value);
+                    }}
                     onBlur={commit}
                     onKeyDown={(e) => {
                         if (e.key === 'Enter') e.currentTarget.blur();

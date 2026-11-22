@@ -7,6 +7,7 @@ import { automaticBatchTitle, type RoastBatchIdentity } from '../lib/batch-title
 import { buildDropSummary, type DropOnset, planDropTransition } from '../lib/drop-transition';
 import { formatTemp } from '../lib/temperature';
 import { useBbpStore } from './bbp';
+import { clearRoastLiveMarker, writeRoastLiveMarker } from './roastLiveMarker';
 import { getRoastSettings, type TemperatureUnit } from './settings';
 
 export type RoastPhase = 'idle' | 'preheating' | 'standby' | 'roasting' | 'ended';
@@ -112,6 +113,8 @@ export interface BatchState {
     completed: CompletedRoast | null;
     lastAdhocSave: LastAdhocSave | null;
     reviewSessionId: string | null;
+    /** The last roast was cut off after Charge without Drop. Held until the operator confirms. */
+    interruptedRoast: { sessionId: string; chargedAtMs: number | null } | null;
 }
 export const emptySelection: RoastSelection = {
     blendId: null,
@@ -132,6 +135,7 @@ export const initialBatchState = {
     completed: null as CompletedRoast | null,
     lastAdhocSave: null as LastAdhocSave | null,
     reviewSessionId: null as string | null,
+    interruptedRoast: null as BatchState['interruptedRoast'],
 };
 export const selectRoastSelection = (state: BatchState): RoastSelection => state.activeSelection ?? state.prepared;
 /** Saved curve to keep on the roast chart. Charge and a workspace change clear it. */
@@ -530,7 +534,9 @@ export const createBatchActions = (
                   }
                 : {}),
             completed: state.completed ? { ...state.completed, restore: null } : null,
+            interruptedRoast: null,
         });
+        writeRoastLiveMarker({ owner: ownerId || null, sessionId, chargedAtMs: origin });
         return sessionId;
     },
     resetCurrentBatch: (opts: { chargeWait?: boolean; keepHeatHold?: boolean } = {}) => {
@@ -614,6 +620,10 @@ export const createBatchActions = (
         });
         return summary;
     },
+    acknowledgeInterruptedRoast: () => {
+        clearRoastLiveMarker();
+        set({ interruptedRoast: null });
+    },
     recoverChargeWait: () => {
         const state = get();
         if (isChargedPhase(state.phase)) return;
@@ -690,6 +700,11 @@ export const createBatchActions = (
             activeSelection: copySelection(restore.selection),
             machineSnapshot: restore.machineSnapshot,
             completed: null,
+        });
+        writeRoastLiveMarker({
+            owner: restore.sessionOwnerId,
+            sessionId: restore.sessionId,
+            chargedAtMs: restore.roastStartMs,
         });
         return restore;
     },

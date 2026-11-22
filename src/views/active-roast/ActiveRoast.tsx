@@ -34,7 +34,13 @@ import { useRoastChargeAdmission } from '@features/active-roast/model/useRoastCh
 import { useRoastLog } from '@features/active-roast/model/useRoastLog';
 import { useRoastMonitorBridge } from '@features/active-roast/model/useRoastMonitorBridge';
 import { ActiveRoastOnboarding } from '@features/active-roast/ui/ActiveRoastOnboarding';
-import { type DischargeDelivery, MachineControlPanel, useMachineControlComposition } from '@features/machine-control';
+import {
+    type DischargeDelivery,
+    MachineControlPanel,
+    resolveDoorTarget,
+    useDoorTargetStore,
+    useMachineControlComposition,
+} from '@features/machine-control';
 import { editedHeatSet } from '@features/machine-control/lib/heater-events';
 import type { ReplayStopReason } from '@features/machine-control/model/useReplayControl';
 import { useWeather } from '@shared/api/weather';
@@ -94,6 +100,7 @@ import { useRoastSaveFlow } from './model/useRoastSaveFlow';
 import { useRoastSourceCandidates } from './model/useRoastSourceCandidates';
 import { ActiveRoastSensorNotices } from './ui/ActiveRoastSensorNotices';
 import { EndRoastModal } from './ui/EndRoastModal';
+import { InterruptedRoastNotice } from './ui/InterruptedRoastNotice';
 import { PlanBatchContinueModal } from './ui/PlanBatchContinueModal';
 import { ReadFeedback } from './ui/ReadFeedback';
 import { ReplayProfileChangeModal } from './ui/ReplayProfileChangeModal';
@@ -181,6 +188,7 @@ export const ActiveRoast = ({
     );
     const storeActions = useRoastingStore.getState();
     const hopperOpenAllowed = useRoastingStore(selectHopperOpenAllowed);
+    const interruptedRoast = useRoastingStore((s) => s.interruptedRoast);
     const { enterStandby, startCharge: storeStartCharge, setConnected } = storeActions;
 
     const charged = isChargedPhase(phase);
@@ -428,7 +436,7 @@ export const ActiveRoast = ({
         onAutoCharge: triggerCharge,
         onAutoDrop: handleAutoDrop,
         onTurningPoint: handleTurningPoint,
-        autoChargeEnabled: roastSettings.autoChargeEnabled && chargeAdmission.ready,
+        autoChargeEnabled: roastSettings.autoChargeEnabled && chargeAdmission.ready && !interruptedRoast,
         autoChargeMode: roastSettings.autoChargeMode,
         pollIntervalMs,
         autoDropEnabled: roastSettings.autoDropEnabled,
@@ -562,6 +570,12 @@ export const ActiveRoast = ({
         ],
     );
 
+    const fillTargetOverride = useDoorTargetStore((state) => state.fill);
+    const chargeTargetBtC = resolveDoorTarget(
+        fillTargetOverride,
+        referenceId ?? null,
+        replayMachineMismatch ? null : referenceChargeBtC,
+    ).bt;
     const activeAlerts = useRoastAlerts({
         enabled: roastSettings.alertsEnabled,
         soundEnabled: roastSettings.alertSoundEnabled,
@@ -575,8 +589,9 @@ export const ActiveRoast = ({
         referenceFcStartSec,
         referenceDropSec: replayDropTime,
         chargeTempEnabled: roastSettings.alertChargeTempEnabled,
-        // Another machine's probe reads differently — same rule as Replay.
-        referenceChargeBtC: replayMachineMismatch ? null : referenceChargeBtC,
+        // The hopper card's target, so the alarm and the automatic hopper agree. Another machine's
+        // probe reads differently — same rule as Replay.
+        referenceChargeBtC: chargeTargetBtC,
     });
 
     // ── Effect: 온도 처리 설정을 연결/변경 시 사이드카에 전달 ────
@@ -789,7 +804,9 @@ export const ActiveRoast = ({
 
     const confirmEndRoast = useCallback(() => {
         lifecycle.confirmEndRoast(saveFlow.confirmEndRoast);
-    }, [lifecycle, saveFlow]);
+        // End mid-roast empties the drum like a Drop: the BT fall must not read as the next Charge.
+        holdAutoChargeUntilRecovery();
+    }, [lifecycle, saveFlow, holdAutoChargeUntilRecovery]);
 
     const recordDropWaitEvent = useCallback(
         (
@@ -927,9 +944,18 @@ export const ActiveRoast = ({
     const setDoorAuto = useCallback((door: 'fill' | 'discharge', enabled: boolean) => {
         updateRoastSettings(door === 'fill' ? { autoFillOpen: enabled } : { autoDischargeOpen: enabled });
     }, []);
+    const setReheat = useCallback((patch: { enabled?: boolean; heater?: number | null }) => {
+        updateRoastSettings({
+            ...(patch.enabled !== undefined ? { reheatEnabled: patch.enabled } : {}),
+            ...(patch.heater !== undefined ? { reheatHeater: patch.heater } : {}),
+        });
+    }, []);
     const hopperWaitSessionId = useRoastingStore((state) => state.completed?.snapshot.sessionId ?? 'first');
     const machineControl = useMachineControlComposition({
-        hopperWaitId: workspaceOwnerId ? `${workspaceOwnerId}:${user?.id}:${hopperWaitSessionId}` : null,
+        // No wait is tracked while a cut-off roast is unconfirmed, so the hopper's minute and its
+        // BT fall start at the confirmation, not before it.
+        hopperWaitId:
+            workspaceOwnerId && !interruptedRoast ? `${workspaceOwnerId}:${user?.id}:${hopperWaitSessionId}` : null,
         hopperOpenAllowed: hopperOpenAllowed && chargeAdmission.ready && !reviewing,
         prepareFillCharge,
         fillClose,
@@ -959,6 +985,8 @@ export const ActiveRoast = ({
         referenceKey: referenceId ?? null,
         doorAuto: { fill: roastSettings.autoFillOpen, discharge: roastSettings.autoDischargeOpen },
         onDoorAutoChange: setDoorAuto,
+        reheat: { enabled: roastSettings.reheatEnabled, heater: roastSettings.reheatHeater },
+        onReheatChange: setReheat,
         liveBt: replayBt,
         elapsed,
         roasting: phase === 'roasting',
@@ -1176,6 +1204,16 @@ export const ActiveRoast = ({
                 />
             )}
 
+            {interruptedRoast && (
+                <InterruptedRoastNotice
+                    chargedAtMs={interruptedRoast.chargedAtMs}
+                    onAcknowledge={() => {
+                        storeActions.acknowledgeInterruptedRoast();
+                        // The cut-off beans may still be dumped: their BT fall must not read as a Charge.
+                        holdAutoChargeUntilRecovery();
+                    }}
+                />
+            )}
             <ActiveRoastSensorNotices
                 showAutoChargeUnavailable={autoChargeUnavailable(
                     phase,

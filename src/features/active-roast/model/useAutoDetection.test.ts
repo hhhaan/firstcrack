@@ -407,16 +407,90 @@ describe('useAutoDetection — raw BT slope breaks (#448)', () => {
         expect(useToastStore.getState().toasts).toHaveLength(1);
     });
 
-    it('ignores Drop cool-down and rearms after BT recovers for the next batch', () => {
+    it('rearms only after BT truly bottoms out and rises 5°C, never within a minute of Drop', () => {
         const h = setup();
         act(() => h.result.holdAutoChargeUntilRecovery());
-        for (const [i, bt] of [200, 198, 196, 193, 190, 188, 187, 186, 188, 186, 187, 188].entries()) {
-            sample(i * 0.5, bt);
-        }
+        // A probe blip and a rebound inside the first minute do not count.
+        for (const [t, bt] of [
+            [0, 200],
+            [1, 160],
+            [2, 200],
+            [3, 201],
+            [30, 190],
+            [59, 175],
+        ])
+            sample(t, bt);
+        // Falling after the minute, then a 2°C wobble: still held.
+        for (const [t, bt] of [
+            [60, 170],
+            [61, 160],
+            [62, 150],
+            [63, 152],
+            [64, 152],
+        ])
+            sample(t, bt);
+        const charge = (from: number, top: number) => {
+            for (let i = 0; i <= 12; i++) sample(from + i * 0.5, top - Math.max(0, i - 6));
+        };
+        charge(65, 152);
         expect(h.onAutoCharge).not.toHaveBeenCalled();
-        sample(6, 189);
-        for (let i = 13; i <= 25; i++) sample(i * 0.5, 189 - Math.max(0, i - 19));
+        // A real rise off the bottom (now 146): two readings at least 5°C above it.
+        sample(80, 151);
+        sample(81, 152);
+        charge(82, 189);
         expect(h.onAutoCharge).toHaveBeenCalledTimes(1);
+    });
+
+    const chargeDip = (from: number, top: number) => {
+        for (let i = 0; i <= 12; i++) sample(from + i * 0.5, top - Math.max(0, i - 6));
+    };
+
+    it('one dropout while BT is still falling does not fake the bottom', () => {
+        const h = setup();
+        act(() => h.result.holdAutoChargeUntilRecovery());
+        // After the minute: 180, a single 100, then 179 and 178 — still cooling.
+        for (const [t, bt] of [
+            [0, 200],
+            [60, 180],
+            [61, 100],
+            [62, 179],
+            [63, 178],
+        ])
+            sample(t, bt);
+        chargeDip(64, 178);
+        expect(h.onAutoCharge).not.toHaveBeenCalled();
+    });
+
+    it('starts held when mounted in the wait after a batch, and holds a wait recovered after mount', () => {
+        act(() => useRoastingStore.setState({ awaitingNextCharge: true }));
+        const remounted = setup();
+        chargeDip(0, 200);
+        expect(remounted.onAutoCharge).not.toHaveBeenCalled();
+
+        act(() => useRoastingStore.setState({ awaitingNextCharge: false }));
+        const reloaded = setup();
+        act(() => useRoastingStore.getState().recoverChargeWait());
+        chargeDip(20, 200);
+        expect(reloaded.onAutoCharge).not.toHaveBeenCalled();
+        act(() => useRoastingStore.setState({ awaitingNextCharge: false }));
+    });
+
+    it("a replaced connection starts the hold over: its readings are not the old link's recovery", () => {
+        const h = setup();
+        act(() => h.result.holdAutoChargeUntilRecovery());
+        for (const [t, bt] of [
+            [0, 200],
+            [60, 150],
+            [61, 150],
+        ])
+            sample(t, bt);
+        act(() => useRoastingStore.setState({ reconnecting: true }));
+        act(() => useRoastingStore.setState({ reconnecting: false }));
+        // 5°C above the old bottom right away, on the new link.
+        sample(62, 156);
+        sample(63, 157);
+        chargeDip(64, 157);
+        expect(h.onAutoCharge).not.toHaveBeenCalled();
     });
 
     it('consumes batched identical readings and survives changing callback identities', () => {

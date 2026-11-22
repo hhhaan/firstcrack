@@ -927,7 +927,20 @@
             "sendFailed": "Could not send the control command.",
             "deliveryUnconfirmed": "Could not confirm control command delivery."
         },
-        "deviceValue": "Device {{value}}"
+        "deviceValue": "Device {{value}}",
+        "reheat": {
+            "title": "Reheat between batches",
+            "heat": "Reheat heat",
+            "noHeat": "Enter a heat value",
+            "status": {
+                "trough": "Waiting for bottom",
+                "unconfirmed": "Bottom not confirmed · heat unchanged",
+                "applied": "Heat applied",
+                "targetReached": "Target reached · waiting for Charge",
+                "stopped": "Stopped for this wait",
+                "failed": "Heat change failed"
+            }
+        }
     },
     "addMachine": {
         "onboarding": "Add machine",
@@ -1108,6 +1121,10 @@
         }
     },
     "activeRoast": {
+        "interrupted": {
+            "message": "The previous roast was interrupted without a Drop record (charged at {{time}}). Check the drum, then continue. Automatic Charge and hopper opening stay off until you confirm.",
+            "acknowledge": "Confirmed"
+        },
         "monitor": {
             "title": "Roast monitor",
             "waiting": "Connecting",

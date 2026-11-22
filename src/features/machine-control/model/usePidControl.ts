@@ -1,5 +1,6 @@
 import type { PidCapability, PidRuntime, PidState, PidUntil } from '@entities/machine';
 import { i18n } from '@shared/i18n';
+import { TURNAROUND_RISE_C } from '@shared/lib/batchTurnaround';
 import { logger } from '@shared/lib/logger';
 import { sidecar } from '@shared/lib/sidecar';
 import { useToastStore } from '@shared/store/toast';
@@ -21,7 +22,7 @@ const PID_OFF_RETRY_MS = 5000;
  * 시간 조건은 Drop 화력 0으로 BT가 계속 떨어지기만 하는 경우를 위한 것이다.
  * ponytail: 실측 한 건 기준. 실기 배치에서 조정할 값이다.
  */
-export const LOOP_RESUME_RISE_C = 5;
+export const LOOP_RESUME_RISE_C = TURNAROUND_RISE_C;
 export const LOOP_RESUME_MAX_WAIT_MS = 180_000;
 
 type PidOffMode = 'hold' | 'zero' | 'charge';

@@ -927,7 +927,20 @@
             "sendFailed": "无法发送控制命令。",
             "deliveryUnconfirmed": "无法确认控制命令已送达。"
         },
-        "deviceValue": "设备 {{value}}"
+        "deviceValue": "设备 {{value}}",
+        "reheat": {
+            "title": "批次间再加热",
+            "heat": "再加热火力",
+            "noHeat": "请输入火力",
+            "status": {
+                "trough": "等待触底",
+                "unconfirmed": "未确认触底 · 火力不变",
+                "applied": "已应用火力",
+                "targetReached": "已达目标 · 等待投料",
+                "stopped": "本次等待已停止",
+                "failed": "火力修改失败"
+            }
+        }
     },
     "addMachine": {
         "onboarding": "添加设备",
@@ -1108,6 +1121,10 @@
         }
     },
     "activeRoast": {
+        "interrupted": {
+            "message": "上一次烘焙在没有排豆记录的情况下中断了（{{time}} 投豆）。请先检查滚筒再继续。确认之前，自动投豆和投料门开启均已关闭。",
+            "acknowledge": "我已确认"
+        },
         "monitor": {
             "title": "烘焙监视器",
             "waiting": "连接中",

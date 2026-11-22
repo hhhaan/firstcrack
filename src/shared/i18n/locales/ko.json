@@ -927,7 +927,20 @@
             "sendFailed": "제어 명령을 보내지 못했습니다.",
             "deliveryUnconfirmed": "제어 명령 전달을 확인하지 못했습니다."
         },
-        "deviceValue": "기기 {{value}}"
+        "deviceValue": "기기 {{value}}",
+        "reheat": {
+            "title": "배치 사이 재가열",
+            "heat": "재가열 화력",
+            "noHeat": "화력을 입력하세요",
+            "status": {
+                "trough": "바닥 대기",
+                "unconfirmed": "바닥 미확인 · 화력 유지",
+                "applied": "화력 적용",
+                "targetReached": "목표 도달 · 투입 대기",
+                "stopped": "이번 대기 멈춤",
+                "failed": "화력 변경 실패"
+            }
+        }
     },
     "addMachine": {
         "onboarding": "머신 추가",
@@ -1487,6 +1500,10 @@
         }
     },
     "activeRoast": {
+        "interrupted": {
+            "message": "이전 로스팅이 배출 기록 없이 중단됐습니다({{time}} 투입). 드럼을 확인한 뒤 계속하세요. 확인 전에는 자동 투입과 투입문 열기가 꺼져 있습니다.",
+            "acknowledge": "확인했습니다"
+        },
         "monitor": {
             "title": "로스팅 모니터",
             "waiting": "연결 대기",
