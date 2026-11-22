@@ -513,6 +513,31 @@ class TestRead:
             {"id": "extra_1", "label": "Pressure", "unit": "Pa", "value": None},
         ]
 
+    async def test_heater_failure_keeps_temperatures(self):
+        regs = {
+            "BT": {"register": 53, "func": 3, "unit_id": 1, "div": 1},
+            "ET": {"register": 54, "func": 3, "unit_id": 1, "div": 1},
+            "heater": {"register": 45, "func": 3, "unit_id": 1},
+        }
+        adapter = ModbusAdapter(modbus_registers=regs)
+        client = AsyncMock()
+        client.connected = True
+
+        async def read(register, **_):
+            if register == 45:
+                raise IOError("illegal data address")
+            return MockModbusResponse(registers=[2105 if register == 53 else 2350])
+
+        client.read_holding_registers = AsyncMock(side_effect=read)
+        adapter._client = client
+        adapter._read_retries = 0
+
+        result = await adapter.read()
+
+        assert result.bt == 210.5
+        assert result.et == 235.0
+        assert result.heater is None
+
     async def test_extra_read_start_rotates_when_budget_expires(self, monkeypatch):
         regs = {
             "BT": {"register": 10, "func": 3, "unit_id": 1},
