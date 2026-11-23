@@ -363,6 +363,8 @@
                 "description": "温度単位、アラーム、投入・排出の検知、チャート表示を設定します。",
                 "temperatureUnit": "温度単位",
                 "temperatureUnitDescription": "温度を摂氏または華氏で表示します。",
+                "confirmDiscard": "破棄前に確認",
+                "confirmDiscardDescription": "ロースト概要で保存せずに破棄するときに確認します。",
                 "fontScale": "文字サイズ",
                 "fontScaleDescription": "グラフ内のイベントとフェーズのラベルサイズです。",
                 "updateRate": "更新レート",
@@ -1306,6 +1308,7 @@
             "discardConfirmMsg": "保存せずにこのローストを削除します。続行しますか？",
             "discardConfirmOk": "破棄",
             "discardConfirmCancel": "キャンセル",
+            "discardDontAskAgain": "今後表示しない",
             "discard": "保存しない",
             "levels": {
                 "light": "ライト",

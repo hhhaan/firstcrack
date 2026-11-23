@@ -15,6 +15,7 @@ export type DangerDeleteConfirmModalProps = {
     isLoading?: boolean;
     error?: string | null;
     warning?: ReactNode;
+    showIcon?: boolean;
     onClose: () => void;
     onConfirm: () => void;
     'data-testid'?: string;
@@ -32,6 +33,7 @@ export const DangerDeleteConfirmModal = ({
     isLoading,
     error,
     warning,
+    showIcon = true,
     onClose,
     onConfirm,
     'data-testid': dataTestId,
@@ -49,9 +51,11 @@ export const DangerDeleteConfirmModal = ({
             contentClassName={modalPanel.sm}
             data-testid={dataTestId}
         >
-            <div className="mb-4.5 flex h-11 w-11 items-center justify-center rounded-[14px] bg-(--color-phase-danger-bg) text-(--color-phase-danger)">
-                <Trash2 size={18} strokeWidth={2} />
-            </div>
+            {showIcon && (
+                <div className="mb-4.5 flex h-11 w-11 items-center justify-center rounded-[14px] bg-(--color-phase-danger-bg) text-(--color-phase-danger)">
+                    <Trash2 size={18} strokeWidth={2} />
+                </div>
+            )}
             <h2
                 id={titleId}
                 className="mb-2.5 font-(--font-mono) text-[28px] leading-[1.05] tracking-[-0.5px] text-primary"

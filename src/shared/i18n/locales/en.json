@@ -363,6 +363,8 @@
                 "description": "Units, alerts, auto detection, and chart display.",
                 "temperatureUnit": "Temperature Unit",
                 "temperatureUnitDescription": "Display temperatures in Celsius or Fahrenheit.",
+                "confirmDiscard": "Confirm before discarding",
+                "confirmDiscardDescription": "Ask before discarding an unsaved roast from the roast summary.",
                 "fontScale": "Font size",
                 "fontScaleDescription": "Size of the event and phase labels drawn on the chart.",
                 "updateRate": "Update Rate",
@@ -1306,6 +1308,7 @@
             "discardConfirmMsg": "This roast will be deleted without saving. Continue?",
             "discardConfirmOk": "Discard",
             "discardConfirmCancel": "Cancel",
+            "discardDontAskAgain": "Don't ask again",
             "discard": "Don't Save",
             "levels": {
                 "light": "Light",

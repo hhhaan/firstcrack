@@ -31,10 +31,6 @@ vi.mock('@entities/plan', () => ({
     useDayBatches: () => ({ data: planMock.batches }),
 }));
 
-vi.mock('@tauri-apps/plugin-dialog', () => ({
-    ask: vi.fn(),
-}));
-
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key }),
 }));
@@ -409,5 +405,43 @@ it('prefills an ad-hoc blend independently of the previous single-origin roast',
     expect(onSave).toHaveBeenCalledWith(
         expect.objectContaining({ beanId: null, blendId: 'blend-1', weightGrams: 5, deductStock: true }),
     );
+    unmount();
+});
+
+const clickTestId = (id: string) => act(() => (document.querySelector(`[data-testid="${id}"]`) as HTMLElement).click());
+
+it('confirms discard in an in-app modal before discarding', () => {
+    updateRoastSettings({ confirmDiscard: true });
+    const onDiscard = vi.fn();
+    const { unmount } = renderModal({ onDiscard });
+    clickTestId('roast-summary-discard');
+    expect(onDiscard).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-testid="roast-summary-discard-modal"]')).not.toBeNull();
+    clickTestId('roast-summary-discard-confirm');
+    expect(onDiscard).toHaveBeenCalledTimes(1);
+    expect(getRoastSettings().confirmDiscard).toBe(true);
+    unmount();
+});
+
+it("turns off the discard confirmation when Don't ask again is checked", () => {
+    updateRoastSettings({ confirmDiscard: true });
+    const onDiscard = vi.fn();
+    const { unmount } = renderModal({ onDiscard });
+    clickTestId('roast-summary-discard');
+    clickTestId('roast-summary-discard-dont-ask');
+    clickTestId('roast-summary-discard-confirm');
+    expect(onDiscard).toHaveBeenCalledTimes(1);
+    expect(getRoastSettings().confirmDiscard).toBe(false);
+    unmount();
+});
+
+it('discards immediately when the confirmation is turned off', () => {
+    updateRoastSettings({ confirmDiscard: false });
+    const onDiscard = vi.fn();
+    const { unmount } = renderModal({ onDiscard });
+    clickTestId('roast-summary-discard');
+    expect(onDiscard).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('[data-testid="roast-summary-discard-modal"]')).toBeNull();
+    updateRoastSettings({ confirmDiscard: true });
     unmount();
 });

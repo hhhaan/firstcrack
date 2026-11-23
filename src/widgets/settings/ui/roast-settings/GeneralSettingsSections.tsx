@@ -90,3 +90,19 @@ export const PollingSection = () => {
         </SettingsSection>
     );
 };
+export const DiscardConfirmSection = () => {
+    const { t } = useTranslation();
+    const { confirmDiscard } = useRoastSettings();
+    return (
+        <SettingsSection group="general">
+            <SettingsSection.Body>
+                <SettingsCheckRow
+                    checked={confirmDiscard}
+                    label={t('settings.tabs.roast.confirmDiscard')}
+                    description={t('settings.tabs.roast.confirmDiscardDescription')}
+                    onChange={() => updateRoastSettings({ confirmDiscard: !confirmDiscard })}
+                />
+            </SettingsSection.Body>
+        </SettingsSection>
+    );
+};

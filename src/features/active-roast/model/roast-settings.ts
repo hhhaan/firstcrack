@@ -49,6 +49,8 @@ export type RoastSettings = {
     showProfileFan: boolean;
     /** Current-time BT−target ° label on the temp chart */
     showTargetDeltaLabel: boolean;
+    /** Ask before discarding an unsaved roast from the summary modal (#317). */
+    confirmDiscard: boolean;
     showRoRChart: boolean;
     showRoRET: boolean;
     showControlChart: boolean;

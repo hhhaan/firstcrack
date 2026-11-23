@@ -9,7 +9,11 @@ import { AutomationSettingsSections } from './roast-settings/AutomationSettingsS
 import { AxisRangeSettingsSection, ControlChartSettingsSection } from './roast-settings/AxisRangeSettingsSections';
 import { AxisTickSettingsSection } from './roast-settings/AxisTickSettingsSection';
 import { DisplayStyleSections, DisplayVisibilitySections } from './roast-settings/DisplaySettingsSections';
-import { PollingSection, TemperatureUnitSection } from './roast-settings/GeneralSettingsSections';
+import {
+    DiscardConfirmSection,
+    PollingSection,
+    TemperatureUnitSection,
+} from './roast-settings/GeneralSettingsSections';
 import { RorSpanSection, SmoothingControls } from './roast-settings/SensorSettingsSections';
 
 export const RoastSettingsTab = () => (
@@ -31,5 +35,6 @@ export const RoastSettingsTab = () => (
         <BatchTitleSettings />
         <RorSpanSection />
         <PollingSection />
+        <DiscardConfirmSection />
     </div>
 );

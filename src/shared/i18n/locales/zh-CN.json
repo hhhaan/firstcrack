@@ -363,6 +363,8 @@
                 "description": "设置温度单位、报警、投入与排出检测，以及图表显示。",
                 "temperatureUnit": "温度单位",
                 "temperatureUnitDescription": "以摄氏或华氏显示温度。",
+                "confirmDiscard": "丢弃前确认",
+                "confirmDiscardDescription": "在烘焙摘要中不保存而丢弃时弹出确认。",
                 "fontScale": "字号",
                 "fontScaleDescription": "图内事件与阶段标签的大小。",
                 "updateRate": "更新频率",
@@ -1306,6 +1308,7 @@
             "discardConfirmMsg": "将不保存并删除此烘焙记录。继续吗？",
             "discardConfirmOk": "丢弃",
             "discardConfirmCancel": "取消",
+            "discardDontAskAgain": "不再提示",
             "discard": "不保存",
             "levels": {
                 "light": "浅烘焙",

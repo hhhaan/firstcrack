@@ -156,6 +156,7 @@ it('keeps section groups in order and commits the font slider only after the ges
             'general',
             'sensors',
             'general',
+            'general',
         ]);
         const slider = host.querySelector<HTMLInputElement>('input[name="fontScalePct"]');
         if (!slider) throw new Error('Missing font scale slider');

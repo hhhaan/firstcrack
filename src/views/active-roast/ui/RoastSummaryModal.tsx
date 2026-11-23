@@ -9,7 +9,7 @@ import {
 } from '@features/active-roast/lib/roastSummarySchema';
 import { isDeductDisplayEligible } from '@features/active-roast/lib/summaryPrefill';
 import { useBbpStore } from '@features/active-roast/model/bbp';
-import { useRoastSettings } from '@features/active-roast/model/settings';
+import { updateRoastSettings, useRoastSettings } from '@features/active-roast/model/settings';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { roastEventLabel } from '@shared/i18n/roast-event-label';
 import { sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
@@ -17,15 +17,15 @@ import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import type { PlanBatchHandoff, PlanBatchWithProgress } from '@shared/types/database.types';
 import { BeanCombobox } from '@shared/ui/BeanCombobox';
+import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { formErrorCls } from '@shared/ui/form-styles';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { Spinner } from '@shared/ui/Spinner';
-import { ask } from '@tauri-apps/plugin-dialog';
 import { Check, Coffee, X } from 'lucide-react';
-import { type Ref, useImperativeHandle, useMemo } from 'react';
+import { type Ref, useImperativeHandle, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RoastSummaryData } from '../model/useRoastCompletionFlow';
 import { useRoastSummaryForm } from '../model/useRoastSummaryForm';
@@ -89,7 +89,13 @@ export const RoastSummaryModal = ({
 }: RoastSummaryModalProps) => {
     const { t } = useTranslation();
     const snapshot = useRoastingStore((state) => state.completed?.snapshot);
-    const { batchTitleNumbering, totalBatchPrefix } = useRoastSettings();
+    const { batchTitleNumbering, totalBatchPrefix, confirmDiscard } = useRoastSettings();
+    const [discardOpen, setDiscardOpen] = useState(false);
+    const [dontAskAgain, setDontAskAgain] = useState(false);
+    const closeDiscard = () => {
+        setDiscardOpen(false);
+        setDontAskAgain(false);
+    };
     const { batchCounters } = useRoastProfiles(open ? (snapshot?.sessionOwnerId ?? '') : '');
     const profileId = snapshot?.selection.profileId;
     const batchNumbers = batchCounters
@@ -626,15 +632,11 @@ export const RoastSummaryModal = ({
                         )}
                         <button
                             type="button"
-                            onClick={async () => {
-                                // 확인 없는 즉시 폐기 방지 (#317) — 창 닫기 가드(#177)와 동급의 한 겹
-                                const ok = await ask(t('activeRoast.summary.discardConfirmMsg'), {
-                                    title: t('activeRoast.summary.discardConfirmTitle'),
-                                    kind: 'warning',
-                                    okLabel: t('activeRoast.summary.discardConfirmOk'),
-                                    cancelLabel: t('activeRoast.summary.discardConfirmCancel'),
-                                });
-                                if (ok) onDiscard();
+                            data-testid="roast-summary-discard"
+                            onClick={() => {
+                                // 확인 없는 즉시 폐기 방지 (#317) — 설정에서 끈 경우에만 바로 폐기
+                                if (confirmDiscard) setDiscardOpen(true);
+                                else onDiscard();
                             }}
                             className="px-4 py-2.5 rounded-lg bg-surface dark:bg-[#262B31] text-secondary text-sm font-medium cursor-pointer tracking-[0.14px] dark:border dark:border-border"
                         >
@@ -653,6 +655,35 @@ export const RoastSummaryModal = ({
                     </div>
                 </div>
             </ModalShell>
+            <DangerDeleteConfirmModal
+                open={discardOpen}
+                titleId="roast-summary-discard-title"
+                showIcon={false}
+                data-testid="roast-summary-discard-modal"
+                confirmButtonTestId="roast-summary-discard-confirm"
+                title={t('activeRoast.summary.discardConfirmTitle')}
+                description={t('activeRoast.summary.discardConfirmMsg')}
+                cancelLabel={t('activeRoast.summary.discardConfirmCancel')}
+                confirmLabel={t('activeRoast.summary.discardConfirmOk')}
+                warning={
+                    <label className="mb-5 flex cursor-pointer items-center gap-2 text-sm text-secondary">
+                        <input
+                            type="checkbox"
+                            data-testid="roast-summary-discard-dont-ask"
+                            checked={dontAskAgain}
+                            onChange={(e) => setDontAskAgain(e.target.checked)}
+                            className="h-4 w-4 accent-primary"
+                        />
+                        {t('activeRoast.summary.discardDontAskAgain')}
+                    </label>
+                }
+                onClose={closeDiscard}
+                onConfirm={() => {
+                    if (dontAskAgain) updateRoastSettings({ confirmDiscard: false });
+                    closeDiscard();
+                    onDiscard();
+                }}
+            />
         </>
     );
 };
