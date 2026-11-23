@@ -1,4 +1,4 @@
-import { sustainedLow, TURNAROUND_FLOOR_MS, TURNAROUND_RISE_C } from '@shared/lib/batchTurnaround';
+import { newTurnaround, noteTurnaround, turnaroundFloorPassed } from '@shared/lib/batchTurnaround';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type ReheatStatus = 'trough' | 'unconfirmed' | 'applied' | 'targetReached' | 'stopped' | 'failed';
@@ -8,7 +8,7 @@ type Phase = 'idle' | 'trough' | 'sending' | 'applied' | 'stopped' | 'failed';
 /** After this long without a confirmed bottom the panel says so. Nothing is written on a timer. */
 export const REHEAT_UNCONFIRMED_AFTER_MS = 180_000;
 
-const noEvidence = () => ({ min: Number.POSITIVE_INFINITY, last: null as number | null, at: Number.NEGATIVE_INFINITY });
+const noEvidence = () => ({ seen: newTurnaround(), at: Number.NEGATIVE_INFINITY });
 
 /**
  * Between batches: after Drop, wait for BT to bottom out and rise, then set one fixed heat.
@@ -130,20 +130,15 @@ export const useReheatControl = ({
         sinceMs != null &&
         btReceivedAtMs != null &&
         // Only readings received after the first minute count: a probe blip at Drop is not a bottom.
-        btReceivedAtMs - sinceMs >= TURNAROUND_FLOOR_MS &&
-        sinceDevice != null &&
-        btDeviceTimestamp != null &&
-        (btDeviceTimestamp - sinceDevice) * 1000 >= TURNAROUND_FLOOR_MS;
+        turnaroundFloorPassed(sinceMs, btReceivedAtMs, sinceDevice, btDeviceTimestamp);
     useEffect(() => {
         if (!due || liveBt == null || btReceivedAtMs == null) return;
-        const seen = evidence.current;
-        if (btReceivedAtMs <= seen.at) return;
-        const previous = seen.last;
-        seen.min = sustainedLow(seen.min, previous, liveBt);
-        seen.last = liveBt;
-        seen.at = btReceivedAtMs;
+        const wait = evidence.current;
+        if (btReceivedAtMs <= wait.at) return;
+        wait.seen = noteTurnaround(wait.seen, liveBt);
+        wait.at = btReceivedAtMs;
         // Two consecutive readings 5°C above a bottom that two consecutive readings reached.
-        if (previous == null || Math.min(previous, liveBt) < seen.min + TURNAROUND_RISE_C) return;
+        if (wait.seen.rises < 2) return;
         const gen = ++generation.current;
         setPhase('sending');
         beforeWrite?.();

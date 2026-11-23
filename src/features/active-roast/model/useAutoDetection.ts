@@ -1,5 +1,5 @@
 import { i18n } from '@shared/i18n';
-import { sustainedLow, TURNAROUND_FLOOR_MS, TURNAROUND_RISE_C } from '@shared/lib/batchTurnaround';
+import { newTurnaround, noteTurnaround, TURNAROUND_FLOOR_MS, type Turnaround } from '@shared/lib/batchTurnaround';
 import { createBtFilter } from '@shared/lib/btFilter';
 import { useToastStore } from '@shared/store/toast';
 import type { LogEntry } from '@shared/types/roast';
@@ -92,18 +92,14 @@ const acceptedRawSamples = (points: RawPoint[], maxGapSec: number): RawSample[] 
 };
 
 type ChargeCooldown = {
-    minBt: number;
-    lastBt: number | null;
+    seen: Turnaround;
     firstTimestamp: number | null;
     lastTimestamp: number;
-    recoverySamples: number;
 };
 const freshCooldown = (): ChargeCooldown => ({
-    minBt: Number.POSITIVE_INFINITY,
-    lastBt: null,
+    seen: newTurnaround(),
     firstTimestamp: null,
     lastTimestamp: Number.NEGATIVE_INFINITY,
-    recoverySamples: 0,
 });
 
 export type AutoDropOnset = { timeSec: number; bt: number };
@@ -220,17 +216,10 @@ export const useAutoDetection = ({
                 cooldown.firstTimestamp ??= sample.timestamp;
                 // The first minute after Drop is never a bottom: a probe blip there would read as a rise.
                 if ((sample.timestamp - cooldown.firstTimestamp) * 1000 >= TURNAROUND_FLOOR_MS) {
-                    const previous = cooldown.lastBt;
-                    cooldown.lastBt = sample.bt;
-                    if (sample.bt >= cooldown.minBt + TURNAROUND_RISE_C) {
-                        cooldown.recoverySamples++;
-                        if (cooldown.recoverySamples >= 2) {
-                            chargeCooldownRef.current = null;
-                            autoChargedRef.current = false;
-                        }
-                    } else {
-                        cooldown.minBt = sustainedLow(cooldown.minBt, previous, sample.bt);
-                        cooldown.recoverySamples = 0;
+                    cooldown.seen = noteTurnaround(cooldown.seen, sample.bt);
+                    if (cooldown.seen.rises >= 2) {
+                        chargeCooldownRef.current = null;
+                        autoChargedRef.current = false;
                     }
                 }
             }

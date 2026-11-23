@@ -1,4 +1,10 @@
-import { sustainedLow, TURNAROUND_FLOOR_MS, TURNAROUND_RISE_C } from '@shared/lib/batchTurnaround';
+import {
+    newTurnaround,
+    noteTurnaround,
+    TURNAROUND_RISE_C,
+    type Turnaround,
+    turnaroundFloorPassed,
+} from '@shared/lib/batchTurnaround';
 import { isSidecarHttpError } from '@shared/lib/sidecar';
 import type { DoorProbeResult } from '@shared/types/sidecar';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -206,28 +212,43 @@ const dischargeDeviceStarts = new Map<string, { before: number | null; start: nu
 const cancelledHopperWaits = new Set<string>();
 // A failed or unconfirmed hopper send, per wait. Module-wide like the attempt itself, so a remount keeps it.
 const failedHopperWaits = new Set<string>();
-/**
- * Earliest the automatic hopper may open after a Charge wait starts. A floor, not a tuned value:
- * no drum is ready for the next Charge within a minute of Drop.
- */
-const HOPPER_WAIT_FLOOR_MS = TURNAROUND_FLOOR_MS;
 // Per Charge wait: when it was first seen and the lowest valid BT since. Survives a view remount.
 type HopperWait = {
     sinceMs: number;
     /** Sidecar read clock of the first current reading in this wait. null = none yet, floor not passed. */
     sinceDevice: number | null;
-    /** Lowest BT two consecutive post-floor readings both reached; one dip never lowers it. */
-    minBt: number;
-    lastBt: number | null;
+    /** Bottom search over post-floor readings. The hopper reads only its bottom. */
+    seen: Turnaround;
     lastReceivedAtMs: number;
     epoch: number | undefined;
 };
 const hopperWaits = new Map<string, HopperWait>();
+/**
+ * Earliest the automatic hopper may open after a Charge wait starts. A floor, not a tuned value:
+ * no drum is ready for the next Charge within a minute of Drop.
+ */
 const hopperFloorPassed = (wait: HopperWait, hostMs: number, deviceTimestamp: number | null | undefined) =>
-    hostMs - wait.sinceMs >= HOPPER_WAIT_FLOOR_MS &&
-    wait.sinceDevice != null &&
-    deviceTimestamp != null &&
-    (deviceTimestamp - wait.sinceDevice) * 1000 >= HOPPER_WAIT_FLOOR_MS;
+    turnaroundFloorPassed(wait.sinceMs, hostMs, wait.sinceDevice, deviceTimestamp);
+
+/**
+ * How a new valid reading continues a door action's one-second hold. Both clocks must move forward
+ * and neither may skip more than `gapMs`; anything else starts the hold over. Shared by the hopper
+ * and discharge doors. `device` is the sidecar read clock in seconds, `receipt` the host clock in ms.
+ */
+const dwellStep = (
+    last: { device: number; receipt: number } | null,
+    device: number,
+    receipt: number,
+    gapMs: number,
+): 'same' | 'reset' | 'start' | 'extend' => {
+    if (!last) return 'start';
+    if (last.device === device && last.receipt === receipt) return 'same';
+    if (device <= last.device || receipt <= last.receipt) return 'reset';
+    return (device - last.device) * 1000 > gapMs || receipt - last.receipt > gapMs ? 'start' : 'extend';
+};
+/** The hold has lasted a second on both clocks. */
+const dwellHeld = (firstDevice: number, firstReceipt: number, device: number, receipt: number) =>
+    device - firstDevice >= 1 && receipt - firstReceipt >= 1000;
 
 /**
  * Render-phase plan updates compare these keys, not array identity.
@@ -827,8 +848,7 @@ export const useReplayControl = ({
                 : {
                       sinceMs: nowMs,
                       sinceDevice: null,
-                      minBt: Number.POSITIVE_INFINITY,
-                      lastBt: null,
+                      seen: newTurnaround(),
                       lastReceivedAtMs: Number.NEGATIVE_INFINITY,
                       epoch: connectionEpoch,
                   };
@@ -858,8 +878,7 @@ export const useReplayControl = ({
             lastValidReceivedAtMs > wait.lastReceivedAtMs &&
             hopperFloorPassed(wait, lastValidReceivedAtMs, lastValidDeviceTimestamp)
         ) {
-            wait.minBt = sustainedLow(wait.minBt, wait.lastBt, liveBt);
-            wait.lastBt = liveBt;
+            wait.seen = noteTurnaround(wait.seen, liveBt);
             wait.lastReceivedAtMs = lastValidReceivedAtMs;
         }
         hopperWaits.set(hopperWaitId, wait);
@@ -881,7 +900,7 @@ export const useReplayControl = ({
         Number.isFinite(liveBt) &&
         liveBt >= fillTargetBt &&
         // Risen off the bottom, not merely wobbling across the target.
-        liveBt >= (hopperWait?.minBt ?? Number.POSITIVE_INFINITY) + TURNAROUND_RISE_C &&
+        liveBt >= (hopperWait?.seen.min ?? Number.POSITIVE_INFINITY) + TURNAROUND_RISE_C &&
         liveBt >= 0 &&
         liveBt <= 400 &&
         pollIntervalMs != null &&
@@ -897,7 +916,7 @@ export const useReplayControl = ({
         nowMs >= lastValidReceivedAtMs &&
         nowMs - lastValidReceivedAtMs <= pollIntervalMs * 1.5 &&
         !!hopperWait &&
-        hopperWait.minBt < fillTargetBt &&
+        hopperWait.seen.min < fillTargetBt &&
         hopperFloorPassed(hopperWait, nowMs, lastValidDeviceTimestamp);
     const fillEligibility = useRef(false);
     useLayoutEffect(() => {
@@ -911,16 +930,13 @@ export const useReplayControl = ({
         }
         const gap = pollIntervalMs * 1.5;
         const dwell = fillDwell.current;
-        if (dwell && dwell.device === lastValidDeviceTimestamp && dwell.receipt === lastValidReceivedAtMs) return;
-        if (dwell && (lastValidDeviceTimestamp <= dwell.device || lastValidReceivedAtMs <= dwell.receipt)) {
+        const step = dwellStep(dwell, lastValidDeviceTimestamp, lastValidReceivedAtMs, gap);
+        if (step === 'same') return;
+        if (step === 'reset') {
             fillDwell.current = null;
             return;
         }
-        if (
-            !dwell ||
-            (lastValidDeviceTimestamp - dwell.device) * 1000 > gap ||
-            lastValidReceivedAtMs - dwell.receipt > gap
-        ) {
+        if (step === 'start' || !dwell) {
             fillDwell.current = {
                 firstDevice: lastValidDeviceTimestamp,
                 firstReceipt: nowMs,
@@ -936,8 +952,7 @@ export const useReplayControl = ({
         dwell.judged = performance.now();
         dwell.age = nowMs - lastValidReceivedAtMs;
         if (
-            dwell.device - dwell.firstDevice < 1 ||
-            dwell.receipt - dwell.firstReceipt < 1000 ||
+            !dwellHeld(dwell.firstDevice, dwell.firstReceipt, dwell.device, dwell.receipt) ||
             fillWriting ||
             hopperAttempted(hopperWaitId)
         )
@@ -1127,22 +1142,17 @@ export const useReplayControl = ({
             };
             dischargeObservation.current = { sample: observation, monotonicMs: performance.now() };
             const dwell = dischargeDwell.current;
-            const sameObservation =
-                dwell?.lastDeviceTimestamp === lastValidDeviceTimestamp &&
-                dwell.lastReceivedAtMs === lastValidReceivedAtMs;
-            if (!sameObservation) {
-                if (
-                    dwell &&
-                    (lastValidDeviceTimestamp <= dwell.lastDeviceTimestamp ||
-                        lastValidReceivedAtMs <= dwell.lastReceivedAtMs)
-                ) {
+            const step = dwellStep(
+                dwell && { device: dwell.lastDeviceTimestamp, receipt: dwell.lastReceivedAtMs },
+                lastValidDeviceTimestamp,
+                lastValidReceivedAtMs,
+                maxObservationGapMs,
+            );
+            if (step !== 'same') {
+                if (step === 'reset') {
                     dischargeDwell.current = null;
                     dischargeObservation.current = null;
-                } else if (
-                    !dwell ||
-                    (lastValidDeviceTimestamp - dwell.lastDeviceTimestamp) * 1_000 > maxObservationGapMs ||
-                    lastValidReceivedAtMs - dwell.lastReceivedAtMs > maxObservationGapMs
-                ) {
+                } else if (step === 'start' || !dwell) {
                     dischargeDwell.current = {
                         firstDeviceTimestamp: lastValidDeviceTimestamp,
                         lastDeviceTimestamp: lastValidDeviceTimestamp,
@@ -1172,9 +1182,12 @@ export const useReplayControl = ({
                     dwell.maxRawBt = Math.max(dwell.maxRawBt, liveBt);
                     dwell.samples.push(observation);
                     if (dwell.samples.length > 64) dwell.samples.splice(1, 1);
-                    dischargeConfirmed =
-                        lastValidDeviceTimestamp - dwell.firstDeviceTimestamp >= 1 &&
-                        lastValidReceivedAtMs - dwell.firstReceivedAtMs >= 1_000;
+                    dischargeConfirmed = dwellHeld(
+                        dwell.firstDeviceTimestamp,
+                        dwell.firstReceivedAtMs,
+                        lastValidDeviceTimestamp,
+                        lastValidReceivedAtMs,
+                    );
                 }
             }
         }
@@ -1411,7 +1424,7 @@ export const useReplayControl = ({
                     ? 'reconnected'
                     : !hopperOpenAllowed || !dischargeOpenSupported || !writeFillOpen
                       ? 'notReady'
-                      : !hopperWait || !(hopperWait.minBt < fillTargetBt)
+                      : !hopperWait || !(hopperWait.seen.min < fillTargetBt)
                         ? 'fall'
                         : nowMs == null || !hopperFloorPassed(hopperWait, nowMs, lastValidDeviceTimestamp)
                           ? 'floor'
