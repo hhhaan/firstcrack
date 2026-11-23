@@ -1000,6 +1000,32 @@ describe('BT discharge replay', () => {
         h.unmount();
     });
 
+    it('holds a heat step due at the discharge sample until a rejected discharge settles', async () => {
+        let resolve!: (sent: DoorProbeResult) => void;
+        const write = vi.fn(
+            () =>
+                new Promise<DoorProbeResult>((done) => {
+                    resolve = done;
+                }),
+        );
+        const options = {
+            ...inputs('door-heat-waits', write),
+            profileHeaterEvents: [...plan, { t: 301, bt: 205, heater: 50, trigger: 'time' }],
+        };
+        const h = await renderRoast(options);
+        await act(async () => h.get().toggle());
+        expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(80);
+        await confirm(h, options);
+        expect(write).toHaveBeenCalledOnce();
+        expect(h.writeHeater).toHaveBeenCalledOnce();
+        await h.rerender(sample(options, 11_250));
+        expect(h.writeHeater).toHaveBeenCalledOnce();
+        await act(async () => resolve(doorResponse(0)));
+        expect(h.writeHeater).toHaveBeenCalledTimes(2);
+        expect(h.writeHeater).toHaveBeenLastCalledWith(50);
+        h.unmount();
+    });
+
     it('does not accept a discharge aborted before the reply', async () => {
         let resolve!: (sent: DoorProbeResult) => void;
         const write = vi.fn(

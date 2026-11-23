@@ -1,6 +1,5 @@
-import { isSidecarHttpError } from '@shared/lib/sidecar';
 import type { DoorProbeResult } from '@shared/types/sidecar';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ControlOrigin } from '../lib/controlSender';
 import { carryReplayEventIds, remapReplayIndex, resolveReplayPlan } from '../lib/heater-events';
 import { deliverHeaterCommand } from '../lib/heaterDelivery';
@@ -9,32 +8,24 @@ import {
     eventTrigger,
     extractReplayEvents,
     judgeReplay,
-    PRE_DROP_CONFIRM_SAMPLES,
-    preDropLeadDue,
     type ReplayEvent,
     type ReplayPoint,
 } from '../lib/replay';
 import {
-    appendReplayDischargeAudit,
-    type DischargeDwellEvidence,
-    type DischargeObservation,
-    type ReplayDischargeAudit,
-    reportReplayDischargeAuditFailure,
-} from '../lib/replayDischargeAudit';
-import {
-    dwellHeld,
-    dwellStep,
+    type DischargeDelivery,
     type ObservationQuality,
     PROPOSED_OBSERVATION_STALE_LIMIT_MS,
     useDoorAutomation,
 } from './useDoorAutomation';
 import { useReplayStopDiagnostics } from './useReplayStopDiagnostics';
 
-export { type FillAutoStatus, type ObservationQuality, PROPOSED_OBSERVATION_STALE_LIMIT_MS } from './useDoorAutomation';
-
-export type DischargeDelivery =
-    | { phase: 'started'; timeSec: number; bt: number }
-    | { phase: 'settled'; accepted: boolean; timeSec: number; bt: number };
+export {
+    type DischargeAutoStatus,
+    type DischargeDelivery,
+    type FillAutoStatus,
+    type ObservationQuality,
+    PROPOSED_OBSERVATION_STALE_LIMIT_MS,
+} from './useDoorAutomation';
 
 export interface ReplayControlInputs {
     hopperWaitId?: string | null;
@@ -145,9 +136,6 @@ export interface ReplayControlInputs {
 }
 
 /** 재생 중지 사유 — 'finished'는 배치 종료라 UI에 표시하지 않는다 */
-/** Door card status line while that door's automatic switch is on. null = nothing to say. */
-export type DischargeAutoStatus = 'tp' | 'floor' | 'pid' | 'ready' | 'sent' | 'failed' | 'reconnected' | 'unavailable';
-
 export type ReplayStopReason =
     | 'disconnected'
     | 'pid'
@@ -189,21 +177,6 @@ const SAMPLE_GAP_LIMIT_S = 5;
 
 /** NaN !== NaN, so a bad elapsed or timestamp must not schedule another render. */
 const sameNumber = (left: number, right: number) => left === right || (Number.isNaN(left) && Number.isNaN(right));
-
-// Session lifetime, including view remount and Drop undo. An ambiguous delivery is still an attempt.
-const dischargeAttemptedSessions = new Set<string>();
-/**
- * Earliest roast time an automatic discharge may open. A floor, not a tuned value: no real roast
- * drops within three minutes of Charge, and a manual Drop is never gated.
- */
-const DISCHARGE_FLOOR_SEC = 180;
-/**
- * Per live Charge session, the sidecar read clock of its first reading taken after Charge. Every
- * floor must also pass on this clock: the host clock behind `elapsed` and `nowMs` can be set
- * forward. `before` is the reading already held when the session appeared; it predates Charge, so
- * only a newer one starts the clock.
- */
-const dischargeDeviceStarts = new Map<string, { before: number | null; start: number | null }>();
 
 /**
  * Render-phase plan updates compare these keys, not array identity.
@@ -328,19 +301,6 @@ export const useReplayControl = ({
     );
     const rawPlan = overrideInvalid ? null : resolvedPlan;
     const rawEvents = rawPlan?.events ?? null;
-    const hasDischarge = dischargeTargetBt != null && Number.isFinite(dischargeTargetBt);
-    // Door automation runs only on the connection it was armed on. Arming happens when the switch
-    // turns on, on a new Charge wait (hopper), or on a new Charge (discharge). A replacement link
-    // mid-wait or mid-roast needs the switch turned off and on. An unset epoch adopts the first one.
-    const dischargeArmKey = hasDischarge ? (sessionId ?? '') : null;
-    const [dischargeArm, setDischargeArm] = useState({ key: dischargeArmKey, epoch: connectionEpoch });
-    if (dischargeArm.key !== dischargeArmKey || (dischargeArm.epoch == null && connectionEpoch != null))
-        setDischargeArm({ key: dischargeArmKey, epoch: connectionEpoch });
-    const dischargeArmed =
-        hasDischarge &&
-        dischargeArm.key === dischargeArmKey &&
-        connectionEpoch != null &&
-        dischargeArm.epoch === connectionEpoch;
 
     const [prevRoasting, setPrevRoasting] = useState(roasting);
     // 안전 중지 — 조건이 하나라도 성립하는 동안 active로 남아 있으면 안 된다
@@ -376,80 +336,7 @@ export const useReplayControl = ({
     const [writing, setWriting] = useState(false);
     const [deliveryAttempt, setDeliveryAttempt] = useState(0);
     const deliveryController = useRef<AbortController | null>(null);
-    // Each door has its own generation: a heat stop or the other door must not cancel its delivery.
-    const dischargeGenRef = useRef(0);
-    const dischargeController = useRef<AbortController | null>(null);
-    const [dischargeWriting, setDischargeWriting] = useState(false);
-    const [dischargeOutcome, setDischargeOutcome] = useState<{ sessionId: string; sent: boolean } | null>(null);
-    const dischargeDwell = useRef<DischargeDwellEvidence | null>(null);
-    const dischargeObservation = useRef<{ sample: DischargeObservation; monotonicMs: number } | null>(null);
     const writeGenRef = useRef(0);
-    const onDischargeDeliveryRef = useRef(onDischargeDelivery);
-    useLayoutEffect(() => {
-        onDischargeDeliveryRef.current = onDischargeDelivery;
-    }, [onDischargeDelivery]);
-    const dischargeFlight = useRef<{ timeSec: number; bt: number } | null>(null);
-    const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const closeAbortRef = useRef<AbortController | null>(null);
-    const closeSessionRef = useRef<string | null>(null);
-    const dischargeAssistRef = useRef(dischargeAssist);
-    const writeDischargeCloseRef = useRef(writeDischargeClose);
-    const sessionIdRef = useRef(sessionId);
-    useLayoutEffect(() => {
-        dischargeAssistRef.current = dischargeAssist;
-        writeDischargeCloseRef.current = writeDischargeClose;
-        sessionIdRef.current = sessionId;
-    }, [dischargeAssist, writeDischargeClose, sessionId]);
-    const clearDischargeClose = useCallback(() => {
-        if (closeTimerRef.current != null) {
-            clearTimeout(closeTimerRef.current);
-            closeTimerRef.current = null;
-        }
-        closeAbortRef.current?.abort();
-        closeAbortRef.current = null;
-    }, []);
-    const armDischargeClose = useCallback(
-        (forSession: string) => {
-            const assist = dischargeAssistRef.current;
-            const writeClose = writeDischargeCloseRef.current;
-            if (!assist.closeEnabled || writeClose == null || sessionIdRef.current !== forSession) return;
-            clearDischargeClose();
-            closeSessionRef.current = forSession;
-            const controller = new AbortController();
-            closeAbortRef.current = controller;
-            closeTimerRef.current = setTimeout(() => {
-                closeTimerRef.current = null;
-                if (
-                    controller.signal.aborted ||
-                    !dischargeAssistRef.current.closeEnabled ||
-                    (sessionIdRef.current != null && sessionIdRef.current !== forSession)
-                ) {
-                    return;
-                }
-                void writeClose(controller.signal).catch(() => undefined);
-            }, assist.closeSec * 1000);
-        },
-        [clearDischargeClose],
-    );
-    useEffect(() => {
-        if (!dischargeAssist.closeEnabled) clearDischargeClose();
-    }, [dischargeAssist.closeEnabled, clearDischargeClose]);
-    // An accepted discharge ends the roast, which clears sessionId. Only another batch cancels the pending close.
-    useEffect(() => {
-        if (sessionId != null && sessionId !== closeSessionRef.current) clearDischargeClose();
-    }, [sessionId, clearDischargeClose]);
-    useEffect(() => clearDischargeClose, [clearDischargeClose]);
-    const settleDischarge = useCallback((accepted: boolean) => {
-        const flight = dischargeFlight.current;
-        if (!flight) return;
-        dischargeFlight.current = null;
-        onDischargeDeliveryRef.current?.({
-            phase: 'settled',
-            accepted,
-            timeSec: flight.timeSec,
-            bt: flight.bt,
-        });
-    }, []);
     const [safeOffNonce, setSafeOffNonce] = useState(0);
     const [pendingWrite, setPendingWrite] = useState<{
         heater: number | undefined;
@@ -488,32 +375,6 @@ export const useReplayControl = ({
             cancelUnsentHeater();
         },
         [cancelUnsentHeater],
-    );
-    // Switching a door off, a replaced connection, or a new batch abandons that door's pending delivery.
-    const abandonDischarge = useCallback(() => {
-        dischargeGenRef.current += 1;
-        dischargeController.current?.abort();
-        dischargeDwell.current = null;
-        setDischargeWriting(false);
-        settleDischarge(false);
-    }, [settleDischarge]);
-    useEffect(() => {
-        if (!dischargeArmed) abandonDischarge();
-    }, [dischargeArmed, abandonDischarge]);
-    // A new session re-arms in the same render, so the armed check alone never sees it.
-    const dischargeSessionRef = useRef(sessionId);
-    useEffect(() => {
-        if (dischargeSessionRef.current === sessionId) return;
-        dischargeSessionRef.current = sessionId;
-        abandonDischarge();
-    }, [sessionId, abandonDischarge]);
-    useEffect(
-        () => () => {
-            dischargeGenRef.current += 1;
-            dischargeController.current?.abort();
-            settleDischarge(false);
-        },
-        [settleDischarge],
     );
 
     const [previousConnectionEpoch, setPreviousConnectionEpoch] = useState(connectionEpoch);
@@ -724,127 +585,38 @@ export const useReplayControl = ({
         (lastValidReceivedAtMs === null || nowMs - lastValidReceivedAtMs > PROPOSED_OBSERVATION_STALE_LIMIT_MS);
     const observationHold = active && (observationQuality !== 'valid' || lastValidAgeHold);
 
-    // Render-phase and idempotent. Only the current session is kept.
-    if (roasting && sessionId) {
-        let clock = dischargeDeviceStarts.get(sessionId);
-        if (!clock) {
-            clock = { before: lastValidDeviceTimestamp ?? null, start: null };
-            dischargeDeviceStarts.clear();
-            dischargeDeviceStarts.set(sessionId, clock);
-        }
-        if (
-            clock.start == null &&
-            !reconnecting &&
-            observationQuality === 'valid' &&
-            !lastValidAgeHold &&
-            lastValidDeviceTimestamp != null &&
-            Number.isFinite(lastValidDeviceTimestamp) &&
-            (clock.before == null || lastValidDeviceTimestamp > clock.before)
-        )
-            clock.start = lastValidDeviceTimestamp;
-    }
-    const dischargeDeviceStart = sessionId ? dischargeDeviceStarts.get(sessionId)?.start : undefined;
-    const dischargeFloorPassed =
-        elapsed >= DISCHARGE_FLOOR_SEC &&
-        dischargeDeviceStart != null &&
-        lastValidDeviceTimestamp != null &&
-        lastValidDeviceTimestamp - dischargeDeviceStart >= DISCHARGE_FLOOR_SEC;
-
-    const { fillStatus, cancelHopperWait, doorReplaced } = useDoorAutomation({
+    const { fillStatus, dischargeStatus, cancelHopperWait, dischargeWriting, dischargeSending } = useDoorAutomation({
         hopperWaitId,
         hopperOpenAllowed,
         fillTargetBt,
+        dischargeTargetBt,
         writeFillOpen,
+        sessionId,
+        auditOwnerId,
+        auditActorId,
         liveBt,
+        elapsed,
         roasting,
+        afterTurningPoint,
+        pidEngaged,
+        roastFinished,
+        sidecarConnected,
         reconnecting,
         observationQuality,
         lastValidReceivedAtMs,
         lastValidDeviceTimestamp,
         pollIntervalMs,
         nowMs,
-        connectionEpoch,
-        dischargeOpenSupported,
-    });
-
-    // Stirrer and cooler lead. Same gates as an ordinary BT write: before TP the BT falls
-    // through the discharge threshold, and a held observation is not a reading.
-    const dropBt = dischargeTargetBt;
-    const preDropSession = useRef<string | null>(null);
-    const preDropConfirm = useRef<{ deviceTimestamp: number; count: number } | null>(null);
-    useEffect(() => {
-        if (
-            !dischargeAssist.enabled ||
-            !dischargeArmed ||
-            pidEngaged ||
-            !sidecarConnected ||
-            roastFinished ||
-            !roasting ||
-            reconnecting ||
-            observationQuality !== 'valid' ||
-            lastValidAgeHold ||
-            !afterTurningPoint ||
-            !dischargeFloorPassed ||
-            !sessionId ||
-            !dischargeOpenSupported ||
-            !writePreDropOutputs ||
-            dropBt == null ||
-            liveBt == null ||
-            lastValidDeviceTimestamp == null ||
-            !Number.isFinite(lastValidDeviceTimestamp) ||
-            !preDropLeadDue(dropBt, liveBt, dischargeAssist.leadC)
-        ) {
-            preDropConfirm.current = null;
-            return;
-        }
-        // A render cannot count twice; only a newer sidecar read is another observation.
-        const seen = preDropConfirm.current;
-        if (seen?.deviceTimestamp === lastValidDeviceTimestamp) return;
-        const count = seen && lastValidDeviceTimestamp > seen.deviceTimestamp ? seen.count + 1 : 1;
-        preDropConfirm.current = { deviceTimestamp: lastValidDeviceTimestamp, count };
-        if (count < PRE_DROP_CONFIRM_SAMPLES) return;
-        if (preDropSession.current === sessionId || dischargeAttemptedSessions.has(sessionId)) return;
-        preDropSession.current = sessionId;
-        const controller = new AbortController();
-        void writePreDropOutputs(controller.signal);
-    }, [
-        dischargeAssist.enabled,
-        dischargeAssist.leadC,
-        dischargeArmed,
-        pidEngaged,
-        sidecarConnected,
-        roastFinished,
-        roasting,
-        reconnecting,
-        observationQuality,
         lastValidAgeHold,
-        afterTurningPoint,
-        dischargeFloorPassed,
-        sessionId,
-        dischargeOpenSupported,
-        writePreDropOutputs,
-        dropBt,
-        liveBt,
-        lastValidDeviceTimestamp,
-    ]);
-
-    // biome-ignore lint/correctness/useExhaustiveDependencies: each ownership boundary must restart physical confirmation
-    useEffect(() => {
-        dischargeDwell.current = null;
-    }, [
-        dischargeTargetBt,
-        dischargeArmed,
-        afterTurningPoint,
-        roasting,
-        reconnecting,
-        pidEngaged,
-        roastFinished,
-        sessionId,
-        auditOwnerId,
-        auditActorId,
+        onDischargeDelivery,
         connectionEpoch,
-        pollIntervalMs,
-    ]);
+        dischargeOpenSupported,
+        roaster,
+        writeDischargeOpen,
+        writePreDropOutputs,
+        writeDischargeClose,
+        dischargeAssist,
+    });
 
     // 매 온도 샘플 판정. elapsed도 deps에 있어 BT가 정체해도 시간 트리거는 진행한다.
     // stopCause 가드: PID·연결 상태는 새 liveBt와 같은 커밋에 바뀔 수 있다 —
@@ -857,249 +629,8 @@ export const useReplayControl = ({
     // 무효인 채 elapsed만 흘러도 낡은 last-good으로 쓰지 않는다. 정상 복귀 후 이
     // effect가 다시 돌면 기존 Level/순서/catch-up이 최신 정상 샘플로 재평가한다.
     useEffect(() => {
-        let dischargeConfirmed = false;
-        const targetBt = dischargeTargetBt;
-        // A render or elapsed tick cannot extend the physical hold; both clocks must advance on a new valid read.
-        const maxObservationGapMs = pollIntervalMs != null ? pollIntervalMs * 1.5 : 0;
-        if (
-            !dischargeArmed ||
-            targetBt == null ||
-            pidEngaged ||
-            !sidecarConnected ||
-            roastFinished ||
-            !roasting ||
-            reconnecting ||
-            !afterTurningPoint ||
-            !dischargeFloorPassed ||
-            !dischargeOpenSupported ||
-            !writeDischargeOpen ||
-            !sessionId ||
-            !auditOwnerId ||
-            !auditActorId ||
-            connectionEpoch == null ||
-            liveBt == null ||
-            !Number.isFinite(liveBt) ||
-            liveBt < targetBt ||
-            liveBt < 0 ||
-            liveBt > 400 ||
-            observationQuality !== 'valid' ||
-            pollIntervalMs == null ||
-            !Number.isFinite(pollIntervalMs) ||
-            pollIntervalMs <= 0 ||
-            pollIntervalMs > 1_000 ||
-            lastValidReceivedAtMs == null ||
-            !Number.isFinite(lastValidReceivedAtMs) ||
-            lastValidDeviceTimestamp == null ||
-            !Number.isFinite(lastValidDeviceTimestamp) ||
-            nowMs == null ||
-            !Number.isFinite(nowMs) ||
-            nowMs < lastValidReceivedAtMs ||
-            nowMs - lastValidReceivedAtMs > maxObservationGapMs
-        ) {
-            dischargeDwell.current = null;
-            dischargeObservation.current = null;
-        } else {
-            const observation: DischargeObservation = {
-                rawBt: liveBt,
-                elapsed,
-                deviceTimestamp: lastValidDeviceTimestamp,
-                receivedAtMs: lastValidReceivedAtMs,
-                judgedAtMs: nowMs,
-                ageMs: nowMs - lastValidReceivedAtMs,
-                quality: 'valid',
-            };
-            dischargeObservation.current = { sample: observation, monotonicMs: performance.now() };
-            const dwell = dischargeDwell.current;
-            const step = dwellStep(
-                dwell && { device: dwell.lastDeviceTimestamp, receipt: dwell.lastReceivedAtMs },
-                lastValidDeviceTimestamp,
-                lastValidReceivedAtMs,
-                maxObservationGapMs,
-            );
-            if (step !== 'same') {
-                if (step === 'reset') {
-                    dischargeDwell.current = null;
-                    dischargeObservation.current = null;
-                } else if (step === 'start' || !dwell) {
-                    dischargeDwell.current = {
-                        firstDeviceTimestamp: lastValidDeviceTimestamp,
-                        lastDeviceTimestamp: lastValidDeviceTimestamp,
-                        // A cached valid read cannot backdate confirmation across rearming or a plan/TP reset.
-                        firstReceivedAtMs: nowMs,
-                        lastReceivedAtMs: lastValidReceivedAtMs,
-                        count: 1,
-                        minRawBt: liveBt,
-                        maxRawBt: liveBt,
-                        maxDeviceGapMs: 0,
-                        maxReceiptGapMs: 0,
-                        samples: [observation],
-                    };
-                } else {
-                    dwell.maxDeviceGapMs = Math.max(
-                        dwell.maxDeviceGapMs,
-                        (lastValidDeviceTimestamp - dwell.lastDeviceTimestamp) * 1_000,
-                    );
-                    dwell.maxReceiptGapMs = Math.max(
-                        dwell.maxReceiptGapMs,
-                        lastValidReceivedAtMs - dwell.lastReceivedAtMs,
-                    );
-                    dwell.lastDeviceTimestamp = lastValidDeviceTimestamp;
-                    dwell.lastReceivedAtMs = lastValidReceivedAtMs;
-                    dwell.count += 1;
-                    dwell.minRawBt = Math.min(dwell.minRawBt, liveBt);
-                    dwell.maxRawBt = Math.max(dwell.maxRawBt, liveBt);
-                    dwell.samples.push(observation);
-                    if (dwell.samples.length > 64) dwell.samples.splice(1, 1);
-                    dischargeConfirmed = dwellHeld(
-                        dwell.firstDeviceTimestamp,
-                        dwell.firstReceivedAtMs,
-                        lastValidDeviceTimestamp,
-                        lastValidReceivedAtMs,
-                    );
-                }
-            }
-        }
-        if (
-            dischargeConfirmed &&
-            !dischargeWriting &&
-            !dischargeAttemptedSessions.has(sessionId ?? '') &&
-            targetBt != null &&
-            liveBt != null &&
-            sessionId &&
-            auditOwnerId &&
-            auditActorId &&
-            connectionEpoch != null &&
-            writeDischargeOpen
-        ) {
-            const dwell = dischargeDwell.current;
-            const observation = dischargeObservation.current;
-            if (!dwell || !observation || pollIntervalMs == null) return;
-            const commandId = crypto.randomUUID();
-            const intent: ReplayDischargeAudit = {
-                kind: 'intent',
-                schemaVersion: 2,
-                ownerId: auditOwnerId,
-                actorId: auditActorId,
-                commandId,
-                recordedAtMs: Date.now(),
-                appVersion: __APP_VERSION__,
-                sessionId,
-                connectionEpoch,
-                roaster,
-                temperatureUnit: 'celsius',
-                afterTurningPoint: true,
-                // The door card has no plan row; the audit schema keeps the fields.
-                stepIndex: 0,
-                requested: { action: 'discharge_open', command: 5, targetBt, t: 0, trigger: 'bt' },
-                plan: null,
-                policy: { requiredDwellMs: 1000, pollIntervalMs, maxObservationGapMs },
-                observation: observation.sample,
-                dwell,
-                physicalDoorState: 'unknown',
-            };
-            // Delivery can be ambiguous. Consume this one attempt before sending.
-            dischargeAttemptedSessions.add(sessionId);
-            dischargeGenRef.current += 1;
-            const gen = dischargeGenRef.current;
-            const controller = new AbortController();
-            dischargeController.current = controller;
-            const issued = { timeSec: elapsed, bt: liveBt };
-            dischargeFlight.current = issued;
-            onDischargeDeliveryRef.current?.({ phase: 'started', ...issued });
-            setDischargeWriting(true);
-            void (async () => {
-                try {
-                    await appendReplayDischargeAudit(intent);
-                } catch (error) {
-                    reportReplayDischargeAuditFailure(error);
-                    if (gen === dischargeGenRef.current) {
-                        setDischargeWriting(false);
-                        setDischargeOutcome({ sessionId, sent: false });
-                        settleDischarge(false);
-                    }
-                    return;
-                }
-                let outcome: Extract<ReplayDischargeAudit, { kind: 'result' }>['outcome'] = 'cancelled_before_dispatch';
-                let dispatchedAtMs: number | null = null;
-                let dispatchObservation: DischargeObservation | null = null;
-                let response: DoorProbeResult | null = null;
-                let error: Extract<ReplayDischargeAudit, { kind: 'result' }>['error'] = null;
-                const latest = dischargeObservation.current;
-                const currentDwell = dischargeDwell.current;
-                // Disk IO can stall while React receives new observations, or while the entire UI is paused.
-                const ageMs = latest
-                    ? latest.sample.ageMs + performance.now() - latest.monotonicMs
-                    : Number.POSITIVE_INFINITY;
-                if (
-                    gen === dischargeGenRef.current &&
-                    !controller.signal.aborted &&
-                    latest &&
-                    currentDwell === dwell &&
-                    currentDwell.lastDeviceTimestamp - currentDwell.firstDeviceTimestamp >= 1 &&
-                    currentDwell.lastReceivedAtMs - currentDwell.firstReceivedAtMs >= 1_000 &&
-                    ageMs <= maxObservationGapMs
-                ) {
-                    dispatchObservation = {
-                        ...latest.sample,
-                        judgedAtMs: latest.sample.receivedAtMs + ageMs,
-                        ageMs,
-                    };
-                    dispatchedAtMs = Date.now();
-                    try {
-                        response = await writeDischargeOpen(controller.signal);
-                        outcome =
-                            response == null ? 'cancelled_before_dispatch' : response.wrote === 5 ? 'sent' : 'failed';
-                        if (response == null) dispatchedAtMs = null;
-                    } catch (cause) {
-                        // A lost/aborted response cannot establish whether the sidecar sent the command.
-                        outcome = 'unconfirmed';
-                        error = isSidecarHttpError(cause)
-                            ? { kind: 'sidecar', status: cause.status }
-                            : {
-                                  kind:
-                                      (cause instanceof Error || cause instanceof DOMException) &&
-                                      cause.name === 'AbortError'
-                                          ? 'abort'
-                                          : (cause instanceof Error || cause instanceof DOMException) &&
-                                              cause.name === 'TimeoutError'
-                                            ? 'timeout'
-                                            : 'unknown',
-                              };
-                    }
-                }
-                if (outcome === 'sent' && sessionId) armDischargeClose(sessionId);
-                try {
-                    await appendReplayDischargeAudit({
-                        kind: 'result',
-                        schemaVersion: 2,
-                        ownerId: intent.ownerId,
-                        actorId: intent.actorId,
-                        sessionId: intent.sessionId,
-                        commandId,
-                        recordedAtMs: Date.now(),
-                        outcome,
-                        dispatchedAtMs,
-                        dispatchObservation,
-                        response,
-                        error,
-                        aborted: controller.signal.aborted,
-                        physicalDoorState: 'unknown',
-                    });
-                } catch (error) {
-                    reportReplayDischargeAuditFailure(error);
-                } finally {
-                    if (gen === dischargeGenRef.current) {
-                        setDischargeWriting(false);
-                        setDischargeOutcome({ sessionId, sent: outcome === 'sent' });
-                        // Accepted delivery ends the roast at the issuing sample. Failure, timeout, and abort do not.
-                        settleDischarge(outcome === 'sent');
-                    }
-                }
-            })();
-            return;
-        }
         // Heat steps wait while a discharge is on the wire.
-        if (dischargeWriting) return;
+        if (dischargeWriting || dischargeSending()) return;
         if (!active || stopCause != null || !roasting || reconnecting || pidEngaged || liveBt == null || plan == null)
             return;
         if (observationQuality !== 'valid' || lastValidAgeHold) return;
@@ -1148,55 +679,19 @@ export const useReplayControl = ({
         pidEngaged,
         liveBt,
         elapsed,
-        dischargeFloorPassed,
         afterTurningPoint,
         plan,
         index,
         writing,
         observationQuality,
         lastValidAgeHold,
-        lastValidReceivedAtMs,
-        lastValidDeviceTimestamp,
-        pollIntervalMs,
-        nowMs,
         writeHeater,
         retryHeater,
         sessionId,
-        auditOwnerId,
-        auditActorId,
         connectionEpoch,
-        dischargeOpenSupported,
-        writeDischargeOpen,
-        roaster,
-        settleDischarge,
-        armDischargeClose,
-        dischargeTargetBt,
-        dischargeArmed,
         dischargeWriting,
-        sidecarConnected,
-        roastFinished,
+        dischargeSending,
     ]);
-
-    const dischargeStatus: DischargeAutoStatus | null =
-        !hasDischarge || !roasting || !sessionId
-            ? null
-            : dischargeAttemptedSessions.has(sessionId)
-              ? dischargeOutcome?.sessionId === sessionId && dischargeOutcome.sent
-                  ? 'sent'
-                  : dischargeWriting
-                    ? 'ready'
-                    : 'failed'
-              : doorReplaced(dischargeArm.epoch)
-                ? 'reconnected'
-                : !dischargeOpenSupported || !writeDischargeOpen || !auditOwnerId || !auditActorId
-                  ? 'unavailable'
-                  : pidEngaged
-                    ? 'pid'
-                    : !afterTurningPoint
-                      ? 'tp'
-                      : !dischargeFloorPassed
-                        ? 'floor'
-                        : 'ready';
 
     const nextEvent: ReplayEvent | null = active && plan ? (plan.events[index] ?? null) : null;
     const nextEventTrigger = nextEvent && plan ? eventTrigger(nextEvent, plan.tpTime) : null;
