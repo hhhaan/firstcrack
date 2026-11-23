@@ -286,6 +286,38 @@ _DIEDRICH_PERCENT_WRITE: dict[str, Any] = {
 }
 
 
+# iRm Series (IP-CC). Artisan writeSingle, unit 1, INT16 0–100. 레지스터는 항목별로.
+_IRM_PERCENT_READ: dict[str, Any] = {
+    "func": 3,
+    "unit_id": 1,
+    "float": False,
+    "div": 0,
+    "mode": "",
+    "unit": "%",
+}
+_IRM_PERCENT_WRITE: dict[str, Any] = {
+    "unit_id": 1,
+    "single": True,
+    "min": 0,
+    "max": 100,
+    "unit": "%",
+}
+_IRM_MITSUBISHI_TEMP_READ: dict[str, Any] = {
+    "func": 3,
+    "unit_id": 1,
+    "float": True,
+    "div": 0,
+    "mode": "C",
+}
+_IRM_OMRON_TEMP_READ: dict[str, Any] = {
+    "func": 4,
+    "unit_id": 1,
+    "float": False,
+    "div": 1,
+    "mode": "C",
+}
+
+
 # ---------------------------------------------------------------------------
 # 로스터 레지스트리
 # ---------------------------------------------------------------------------
@@ -2031,6 +2063,79 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         },
         "pid": None,
         "capabilities": ["heater"],
+    },
+    # -----------------------------------------------------------------------
+    # iRm (IP-CC) — MODBUS TCP. 출처: Artisan "iRm Series"/Mitsubishi_PLC.aset,
+    # Omron_PLC.aset (master c883d6a). 둘은 PLC 종류에 따른 레지스터만 다르다.
+    # host=10.100.0.15, port=502, unit 1. input1=BT, input2=ET.
+    # 화력/배기/드럼: slidercommands writeSingle, INT16 0–100, 읽기도 같은 레지스터
+    # (quantifiersource 4,5,_,6 = Air reg, Drum reg, Burner reg).
+    #   Mitsubishi: BT 2, ET 0 (holding, float32) / Air 150, Drum 140, Burner 300
+    #   Omron:      BT 2, ET 3 (input, ÷10)      / Air 30,  Drum 40,  Burner 50
+    # PID 게인은 aset pidKp/Ki/Kd. 미포함: 기기 PID(SV 500, on/off 502),
+    # Omron CHARGE/DROP 버튼(writeSingle 11, 514), extra 온도 입력 3·4.
+    # -----------------------------------------------------------------------
+    "irm_mitsubishi": {
+        "display_name": "iRm Series (Mitsubishi PLC)",
+        "brand": "iRm",
+        "models": ["iRm Series Mitsubishi"],
+        "protocol": "modbus",
+        "default_params": {
+            "mode": "tcp",
+            "host": "10.100.0.15",
+            "port": 502,
+            "comport": "COM5",
+            "baudrate": 115200,
+            "bytesize": 8,
+            "parity": "N",
+            "stopbits": 1,
+            "interval": 1,
+            "modbus_registers": {
+                "BT": {**_IRM_MITSUBISHI_TEMP_READ, "register": 2},
+                "ET": {**_IRM_MITSUBISHI_TEMP_READ, "register": 0},
+                "heater": {**_IRM_PERCENT_READ, "register": 300},
+                "fan": {**_IRM_PERCENT_READ, "register": 150},
+                "drum": {**_IRM_PERCENT_READ, "register": 140},
+            },
+            "write_map": {
+                "heater": {**_IRM_PERCENT_WRITE, "register": 300},
+                "fan": {**_IRM_PERCENT_WRITE, "register": 150},
+                "drum": {**_IRM_PERCENT_WRITE, "register": 140},
+            },
+        },
+        "pid": {"Kp": 36, "Ki": 0.02, "Kd": 5.4},
+        "capabilities": ["heater", "fan", "drum"],
+    },
+    "irm_omron": {
+        "display_name": "iRm Series (Omron PLC)",
+        "brand": "iRm",
+        "models": ["iRm Series Omron"],
+        "protocol": "modbus",
+        "default_params": {
+            "mode": "tcp",
+            "host": "10.100.0.15",
+            "port": 502,
+            "comport": "COM5",
+            "baudrate": 115200,
+            "bytesize": 8,
+            "parity": "N",
+            "stopbits": 1,
+            "interval": 1,
+            "modbus_registers": {
+                "BT": {**_IRM_OMRON_TEMP_READ, "register": 2},
+                "ET": {**_IRM_OMRON_TEMP_READ, "register": 3},
+                "heater": {**_IRM_PERCENT_READ, "register": 50},
+                "fan": {**_IRM_PERCENT_READ, "register": 30},
+                "drum": {**_IRM_PERCENT_READ, "register": 40},
+            },
+            "write_map": {
+                "heater": {**_IRM_PERCENT_WRITE, "register": 50},
+                "fan": {**_IRM_PERCENT_WRITE, "register": 30},
+                "drum": {**_IRM_PERCENT_WRITE, "register": 40},
+            },
+        },
+        "pid": {"Kp": 36, "Ki": 0.02, "Kd": 5.4},
+        "capabilities": ["heater", "fan", "drum"],
     },
 }
 
