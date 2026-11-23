@@ -1,18 +1,17 @@
 import { summarizeSessionEvents } from '@entities/roast-profile';
 import { formatTemp, type TemperatureUnit, useRoastSettings } from '@features/active-roast';
-import { roastColorDisplay } from '@features/active-roast/lib/roastColorText';
 import { parseStoredRoastEvents } from '@features/active-roast/lib/serialize-roast-events';
 import { COMPARE_COLORS } from '@shared/lib/compare-style';
 import { formatDateShort, formatDuration } from '@shared/lib/format';
 import { sessionRoastMetrics } from '@shared/lib/roast-delta';
 import { computeRoastWeights } from '@shared/lib/roastWeight';
-import { sessionBatchNumberLabel, sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
+import { sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
-import { Badge } from '@shared/ui/Badge';
 import { TablePagination } from '@shared/ui/TablePagination';
-import { Check, ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ColorCell, LevelCell, TitleCell } from './HistoryInlineCells';
 
 // ── Constants ──
 
@@ -32,10 +31,8 @@ const levelBg: Record<string, string> = {
     Dark: 'color-mix(in srgb, var(--color-palette-violet) 12%, transparent)',
 };
 
-/** Row actions stay visible (not hover-only) and pinned right when the table scrolls horizontally. */
-const stickyActionsCls = 'sticky right-0 z-[1] bg-main-bg text-right';
-const rowActionCls =
-    'inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-none bg-transparent text-muted transition focus-visible:outline-2 focus-visible:outline-(--color-primary)';
+const SELECT_COL_PX = 36;
+const checkboxCls = 'h-3.5 w-3.5 cursor-pointer accent-(--color-primary)';
 
 // ── Types ──
 
@@ -60,7 +57,7 @@ const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string): Column[] =
         label: 'roastTitle',
         width: '180px',
         sortable: false,
-        render: (s) => sessionRoastTitle(s) || '—',
+        render: (s) => <TitleCell session={s} />,
     },
     {
         key: 'bean',
@@ -142,38 +139,21 @@ const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string): Column[] =
         label: 'Level',
         width: '110px',
         sortable: true,
-        render: (s) =>
-            s.roast_level ? (
-                <Badge
-                    color={levelColor[s.roast_level] || 'var(--color-muted)'}
-                    bg={levelBg[s.roast_level] || 'var(--color-surface)'}
-                >
-                    {s.roast_level}
-                </Badge>
-            ) : (
-                <span className="text-muted">—</span>
-            ),
+        render: (s) => <LevelCell session={s} levelColor={levelColor} levelBg={levelBg} />,
     },
     {
         key: null,
         label: 'colorWhole',
         width: '160px',
         sortable: false,
-        render: (s) => roastColorDisplay(s.color_whole),
+        render: (s) => <ColorCell session={s} column="color_whole" />,
     },
     {
         key: null,
         label: 'colorGround',
         width: '160px',
         sortable: false,
-        render: (s) => roastColorDisplay(s.color_ground),
-    },
-    {
-        key: null,
-        label: '',
-        width: '48px',
-        sortable: false,
-        render: () => null,
+        render: (s) => <ColorCell session={s} column="color_ground" />,
     },
 ];
 
@@ -204,8 +184,10 @@ interface HistoryTableProps {
     filteredTotal: number;
     compareMode: boolean;
     compareIds: string[];
+    selectedIds: string[];
     onRowClick: (id: string) => void;
-    onDeleteClick: (id: string) => void;
+    onToggleSelect: (id: string) => void;
+    onToggleSelectAll: () => void;
     sortKey: SortKey;
     sortAsc: boolean;
     onSort: (key: SortKey) => void;
@@ -221,8 +203,10 @@ export const HistoryTable = ({
     filteredTotal,
     compareMode,
     compareIds,
+    selectedIds,
     onRowClick,
-    onDeleteClick,
+    onToggleSelect,
+    onToggleSelectAll,
     sortKey,
     sortAsc,
     onSort,
@@ -236,9 +220,9 @@ export const HistoryTable = ({
     const columns = columnsFor(unit, totalBatchPrefix);
     // Bean has no width so it absorbs leftover. Other columns stay at their px width.
     const beanMinPx = 180;
+    const allSelected = sessions.length > 0 && sessions.every((s) => selectedIds.includes(s.id));
     const tableMinPx =
-        (compareMode ? 40 : 0) +
-        columns.reduce((sum, col) => sum + (col.width ? Number.parseInt(col.width, 10) : beanMinPx), 0);
+        SELECT_COL_PX + columns.reduce((sum, col) => sum + (col.width ? Number.parseInt(col.width, 10) : beanMinPx), 0);
     const start = (page - 1) * pageSize + 1;
     const end = Math.min(page * pageSize, filteredTotal);
 
@@ -277,7 +261,7 @@ export const HistoryTable = ({
             <div className="overflow-x-auto [-webkit-overflow-scrolling:touch]">
                 <table className="w-full table-fixed border-collapse" style={{ minWidth: tableMinPx }}>
                     <colgroup>
-                        {compareMode && <col style={{ width: '40px' }} />}
+                        <col style={{ width: SELECT_COL_PX }} />
                         {columns.map((col, colIdx) => (
                             <col
                                 key={col.key || `col-${colIdx}`}
@@ -287,14 +271,25 @@ export const HistoryTable = ({
                     </colgroup>
                     <thead>
                         <tr className="border-b border-divider dark:border-border">
-                            {compareMode && <th style={{ width: '40px' }} />}
+                            <th className="px-3 py-0">
+                                {!compareMode && (
+                                    <input
+                                        type="checkbox"
+                                        className={checkboxCls}
+                                        checked={allSelected}
+                                        disabled={sessions.length === 0}
+                                        onChange={onToggleSelectAll}
+                                        aria-label={t('history.table.select')}
+                                    />
+                                )}
+                            </th>
                             {columns.map((col, colIdx) => {
                                 const responsiveClass = col.hideOnMd ? 'md:hidden lg:table-cell' : '';
                                 return (
                                     <th
                                         key={col.key || `col-${colIdx}`}
                                         onClick={() => col.sortable && col.key && onSort(col.key)}
-                                        className={`h-12 px-4 py-0 text-left text-sm font-medium leading-5 text-muted select-none whitespace-nowrap ${responsiveClass} ${col.sortable ? 'cursor-pointer' : 'cursor-default'} ${col.key === null && col.label === '' ? stickyActionsCls : ''}`}
+                                        className={`h-12 px-3 py-0 text-left text-[13px] font-medium leading-5 text-muted select-none whitespace-nowrap ${responsiveClass} ${col.sortable ? 'cursor-pointer' : 'cursor-default'}`}
                                         style={{ width: col.width, minWidth: col.minWidth }}
                                     >
                                         <span className="flex items-center gap-1 whitespace-nowrap">
@@ -323,10 +318,10 @@ export const HistoryTable = ({
                                         event.preventDefault();
                                         onRowClick(session.id);
                                     }}
-                                    className="group cursor-pointer border-b border-divider transition hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-(--color-primary) dark:border-border dark:hover:bg-surface-elevated"
+                                    className="group cursor-pointer border-b border-divider last:border-b-0 transition hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-(--color-primary) dark:border-border dark:hover:bg-surface-elevated"
                                 >
-                                    {compareMode && (
-                                        <td className="px-4 py-4" style={{ width: '40px' }}>
+                                    {compareMode ? (
+                                        <td className="px-3 py-3.5">
                                             <div
                                                 className="flex h-4 w-4 items-center justify-center rounded border transition"
                                                 style={
@@ -349,43 +344,34 @@ export const HistoryTable = ({
                                                 )}
                                             </div>
                                         </td>
+                                    ) : (
+                                        <td className="px-3 py-3.5" onClick={(event) => event.stopPropagation()}>
+                                            <input
+                                                type="checkbox"
+                                                className={`${checkboxCls} block`}
+                                                checked={selectedIds.includes(session.id)}
+                                                onChange={() => onToggleSelect(session.id)}
+                                                aria-label={t('history.table.select')}
+                                            />
+                                        </td>
                                     )}
                                     {columns.map((col, colIdx) => {
-                                        const isActions = col.key === null && col.label === '';
-                                        const cellClass = isActions
-                                            ? stickyActionsCls
-                                            : col.key === 'date'
-                                              ? 'font-mono text-muted'
-                                              : col.key === 'bean'
-                                                ? 'font-medium tracking-[0.14px] text-primary'
-                                                : 'tracking-[0.14px] text-secondary';
+                                        const cellClass =
+                                            col.key === 'date'
+                                                ? 'font-mono text-muted'
+                                                : col.key === 'bean'
+                                                  ? 'font-medium tracking-[0.14px] text-primary'
+                                                  : 'tracking-[0.14px] text-secondary';
                                         const responsiveClass = col.hideOnMd ? 'md:hidden lg:table-cell' : '';
                                         const cellTitle = getCellTitle(col, session);
                                         return (
                                             <td
                                                 key={col.key ?? `col-${colIdx}`}
                                                 title={cellTitle}
-                                                className={`overflow-hidden px-4 py-4 text-sm whitespace-nowrap ${cellClass} ${responsiveClass}`}
+                                                className={`overflow-hidden px-3 py-3.5 text-[13px] whitespace-nowrap ${cellClass} ${responsiveClass}`}
                                                 style={{ width: col.width, minWidth: col.minWidth }}
                                             >
-                                                {isActions ? (
-                                                    <span className="inline-flex items-center">
-                                                        <button
-                                                            type="button"
-                                                            onClick={(event) => {
-                                                                event.stopPropagation();
-                                                                onDeleteClick(session.id);
-                                                            }}
-                                                            className={`${rowActionCls} hover:bg-(--color-phase-danger-bg) hover:text-(--color-phase-danger)`}
-                                                            aria-label={t('history.delete.title')}
-                                                            title={t('history.delete.title')}
-                                                        >
-                                                            <Trash2 size={14} strokeWidth={2} />
-                                                        </button>
-                                                    </span>
-                                                ) : (
-                                                    col.render(session)
-                                                )}
+                                                {col.render(session)}
                                             </td>
                                         );
                                     })}

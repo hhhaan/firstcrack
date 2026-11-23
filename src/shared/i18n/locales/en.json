@@ -1789,7 +1789,8 @@
             "duration": "Duration",
             "loss": "Loss",
             "dtr": "DTR",
-            "level": "Level"
+            "level": "Level",
+            "select": "Select"
         },
         "delete": {
             "title": "Delete roast session?",
@@ -1797,7 +1798,9 @@
             "cancel": "Cancel",
             "confirm": "Delete",
             "blockedByProfile": "A profile is based on this record, so it can't be deleted. Delete the profile first.",
-            "failed": "Couldn't delete. Try again."
+            "failed": "Couldn't delete. Try again.",
+            "selected": "Delete ({{count}})",
+            "descriptionMany": "{{count}} sessions will be permanently deleted. This can't be undone."
         },
         "saveAsProfile": "Save as profile",
         "setReference": "Set as reference",
@@ -1849,7 +1852,8 @@
             "add": "Add note",
             "failed": "Could not save. Your changes are kept; please retry.",
             "inputName": "Free-text name"
-        }
+        },
+        "refresh": "Refresh"
     },
     "profiles": {
         "title": "Roast Profiles",

@@ -2,6 +2,7 @@ import { useActiveWorkspace } from '@entities/organization';
 import { ROAST_LEVELS } from '@entities/profile';
 import {
     useDeleteRoastSession,
+    useRefreshRoastSessions,
     useRoastSessionFilterMeta,
     useRoastSessions,
     useRoastSessionsPaginated,
@@ -23,7 +24,8 @@ import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { DateRangeFilter } from '@widgets/date-range-filter';
 import { NewProfileModal } from '@widgets/new-profile-modal';
 import { SessionCompareModal } from '@widgets/session-compare/ui/SessionCompareModal';
-import { Download, GitCompare, Search } from 'lucide-react';
+import { throttle } from 'es-toolkit';
+import { Download, GitCompare, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHistoryFilters } from './hooks/useHistoryFilters';
@@ -33,6 +35,7 @@ import { HistorySkeleton } from './ui/HistorySkeleton';
 import { HistoryTable } from './ui/HistoryTable';
 
 const PAGE_SIZE = 10;
+const REFRESH_THROTTLE_MS = 3000;
 
 const findById = <T extends { id: string }>(id: string | null, ...lists: T[][]): T | null => {
     if (!id) return null;
@@ -55,7 +58,10 @@ export const History = ({
 }) => {
     const { t } = useTranslation();
     const [selectedId, setSelectedId] = useState<string | null>(focus?.sessionId ?? null);
-    const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [checkedIds, setCheckedIds] = useState<string[]>([]);
+    const [deletingIds, setDeletingIds] = useState<string[]>([]);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
+    const [deletePending, setDeletePending] = useState(false);
     const [compareMode, setCompareMode] = useState(false);
     const [compareIds, setCompareIds] = useState<string[]>([]);
     const [showCompare, setShowCompare] = useState(false);
@@ -188,7 +194,23 @@ export const History = ({
     );
 
     const exportCsv = useExportCsv();
-    const deleteSession = useDeleteRoastSession(workspaceOwnerId);
+    const refreshSessions = useRefreshRoastSessions(workspaceOwnerId);
+    const [refreshing, setRefreshing] = useState(false);
+    // Leading-edge throttle: one server round per REFRESH_THROTTLE_MS however fast the button is clicked.
+    const handleRefresh = useMemo(
+        () =>
+            throttle(
+                () => {
+                    setRefreshing(true);
+                    void refreshSessions().finally(() => setRefreshing(false));
+                },
+                REFRESH_THROTTLE_MS,
+                { edges: ['leading'] },
+            ),
+        [refreshSessions],
+    );
+    useEffect(() => () => handleRefresh.cancel(), [handleRefresh]);
+    const { mutateAsync: deleteSessionAsync } = useDeleteRoastSession(workspaceOwnerId);
     const { mutateAsync: createProfile } = useCreateRoastProfile(workspaceOwnerId);
     const { mutateAsync: setReference, isPending: settingReference } = useSetProfileReference(workspaceOwnerId);
     const { data: profiles = [], isSuccess: profilesReady } = useRoastProfiles(workspaceOwnerId);
@@ -210,7 +232,8 @@ export const History = ({
         [createProfile],
     );
 
-    const deletingSession = findById(deletingId, displaySessions, rawSessions);
+    const deletingSession =
+        deletingIds.length === 1 ? findById(deletingIds[0] ?? null, displaySessions, rawSessions) : null;
 
     // ── Handlers ──
 
@@ -235,9 +258,11 @@ export const History = ({
             return;
         }
         setCompareMode(true);
-        setCompareIds(selectedId ? [selectedId] : []);
+        setCompareIds(
+            checkedIds.length > 0 ? checkedIds.slice(0, COMPARE_COLORS.length) : selectedId ? [selectedId] : [],
+        );
         setSelectedId(null);
-    }, [compareMode, selectedId]);
+    }, [compareMode, selectedId, checkedIds]);
 
     const compareSessions = useMemo(
         () => compareIds.map((id) => findById(id, rawSessions, displaySessions)).filter((session) => session != null),
@@ -271,27 +296,40 @@ export const History = ({
         setPendingExportRange(null);
     }, [isRawLoading, pendingExportRange, runExport]);
 
-    const handleDeleteClick = useCallback((id: string) => setDeletingId(id), []);
-    const resetDelete = deleteSession.reset;
+    const handleToggleChecked = useCallback((id: string) => {
+        setCheckedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    }, []);
+    const handleToggleCheckAll = useCallback(() => {
+        const pageIds = displaySessions.map((s) => s.id);
+        setCheckedIds((prev) =>
+            pageIds.every((id) => prev.includes(id))
+                ? prev.filter((id) => !pageIds.includes(id))
+                : [...new Set([...prev, ...pageIds])],
+        );
+    }, [displaySessions]);
     const handleCloseDelete = useCallback(() => {
-        setDeletingId(null);
-        resetDelete();
-    }, [resetDelete]);
-    // 23503 = FK violation: a profile still points at this session (RESTRICT, #352)
-    const deleteError = deleteSession.error
-        ? (deleteSession.error as { code?: string }).code === '23503'
-            ? t('history.delete.blockedByProfile')
-            : t('history.delete.failed')
-        : null;
-    const handleConfirmDelete = useCallback(() => {
-        if (!deletingId) return;
-        const id = deletingId;
-        setDeletingId(null);
-        setSelectedId((prev) => (prev === id ? null : prev));
-        deleteSession.mutate(id, {
-            onError: () => setDeletingId((current) => current ?? id),
-        });
-    }, [deletingId, deleteSession]);
+        if (deletePending) return;
+        setDeletingIds([]);
+        setDeleteError(null);
+    }, [deletePending]);
+    const handleConfirmDelete = useCallback(async () => {
+        if (deletingIds.length === 0) return;
+        setDeletePending(true);
+        setDeleteError(null);
+        const results = await Promise.allSettled(deletingIds.map((id) => deleteSessionAsync(id)));
+        setDeletePending(false);
+        const failed = deletingIds.filter((_, i) => results[i]?.status === 'rejected');
+        const deleted = new Set(deletingIds.filter((id) => !failed.includes(id)));
+        setCheckedIds((prev) => prev.filter((id) => !deleted.has(id)));
+        setSelectedId((prev) => (prev && deleted.has(prev) ? null : prev));
+        setDeletingIds(failed);
+        if (failed.length === 0) return;
+        // 23503 = FK violation: a profile still points at this session (RESTRICT, #352)
+        const blocked = results.some(
+            (r) => r.status === 'rejected' && (r.reason as { code?: string } | null)?.code === '23503',
+        );
+        setDeleteError(blocked ? t('history.delete.blockedByProfile') : t('history.delete.failed'));
+    }, [deletingIds, deleteSessionAsync, t]);
 
     const renderContent = (): React.ReactNode => {
         if (isError) {
@@ -311,8 +349,10 @@ export const History = ({
                 filteredTotal={displayTotal}
                 compareMode={compareMode}
                 compareIds={compareIds}
+                selectedIds={checkedIds}
                 onRowClick={handleRowClick}
-                onDeleteClick={handleDeleteClick}
+                onToggleSelect={handleToggleChecked}
+                onToggleSelectAll={handleToggleCheckAll}
                 sortKey={sortKey}
                 sortAsc={sortAsc}
                 onSort={setSort}
@@ -325,7 +365,7 @@ export const History = ({
     };
 
     return (
-        <PageLayout>
+        <PageLayout maxWidth="none">
             <div data-testid="history-page" className="contents">
                 {showCompare && compareSessions.length >= 2 ? (
                     <SessionCompareModal
@@ -382,6 +422,16 @@ export const History = ({
                             className="flex-col gap-4 md:flex-row"
                             actions={
                                 <div className="flex items-center gap-2">
+                                    {!compareMode && checkedIds.length > 0 && (
+                                        <SurfaceButton
+                                            size="md"
+                                            onClick={() => setDeletingIds(checkedIds)}
+                                            className="text-(--color-phase-danger) hover:bg-(--color-phase-danger-bg)"
+                                        >
+                                            <Trash2 size={14} strokeWidth={2} />
+                                            {t('history.delete.selected', { count: checkedIds.length })}
+                                        </SurfaceButton>
+                                    )}
                                     {totalSessions > 1 && (
                                         <SurfaceButton
                                             size="md"
@@ -451,6 +501,20 @@ export const History = ({
                                     onFromYM={setFromYM}
                                     onToYM={setToYM}
                                 />
+                                <button
+                                    type="button"
+                                    onClick={handleRefresh}
+                                    disabled={refreshing}
+                                    aria-label={t('history.refresh')}
+                                    title={t('history.refresh')}
+                                    className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border bg-input-bg text-muted shadow-xs transition hover:text-primary disabled:cursor-default"
+                                >
+                                    <RefreshCw
+                                        size={14}
+                                        strokeWidth={2}
+                                        className={refreshing ? 'animate-spin' : undefined}
+                                    />
+                                </button>
                             </div>
                         </div>
 
@@ -466,21 +530,26 @@ export const History = ({
                     />
                 )}
                 <DangerDeleteConfirmModal
-                    open={deletingId !== null}
+                    open={deletingIds.length > 0}
                     titleId="delete-session-modal-title"
+                    showIcon={false}
                     title={t('history.delete.title')}
-                    description={t('history.delete.description', {
-                        name: deletingSession
-                            ? `${sessionRoastTitle(deletingSession) ?? ''} (${formatDateTimeShort(deletingSession.roasted_at)})`.trim()
-                            : '',
-                    })}
+                    description={
+                        deletingIds.length > 1
+                            ? t('history.delete.descriptionMany', { count: deletingIds.length })
+                            : t('history.delete.description', {
+                                  name: deletingSession
+                                      ? `${sessionRoastTitle(deletingSession) ?? ''} (${formatDateTimeShort(deletingSession.roasted_at)})`.trim()
+                                      : '',
+                              })
+                    }
                     cancelLabel={t('history.delete.cancel')}
                     confirmLabel={t('history.delete.confirm')}
                     pendingLabel={`${t('history.delete.confirm')}…`}
-                    isLoading={deleteSession.isPending}
+                    isLoading={deletePending}
                     error={deleteError}
                     onClose={handleCloseDelete}
-                    onConfirm={handleConfirmDelete}
+                    onConfirm={() => void handleConfirmDelete()}
                 />
                 <ExportCsvModal
                     open={exportOpen}

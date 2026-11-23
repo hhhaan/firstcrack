@@ -1374,7 +1374,8 @@
             "duration": "시간",
             "loss": "손실률",
             "dtr": "DTR",
-            "level": "레벨"
+            "level": "레벨",
+            "select": "선택"
         },
         "delete": {
             "title": "로스팅 기록을 삭제할까요?",
@@ -1382,7 +1383,9 @@
             "cancel": "취소",
             "confirm": "삭제",
             "blockedByProfile": "이 기록을 기준으로 만든 프로파일이 있어 삭제할 수 없습니다. 프로파일을 먼저 삭제하세요.",
-            "failed": "삭제하지 못했습니다. 다시 시도하세요."
+            "failed": "삭제하지 못했습니다. 다시 시도하세요.",
+            "selected": "삭제 ({{count}})",
+            "descriptionMany": "기록 {{count}}개가 영구 삭제됩니다. 되돌릴 수 없습니다."
         },
         "saveAsProfile": "프로파일로 저장",
         "setReference": "기준",
@@ -1434,7 +1437,8 @@
             "add": "노트 추가",
             "failed": "저장하지 못했습니다. 입력은 유지됩니다. 다시 시도해 주세요.",
             "inputName": "직접 입력명"
-        }
+        },
+        "refresh": "새로고침"
     },
     "beans": {
         "title": "Bean Inventory",

@@ -36,7 +36,8 @@ vi.mock('@entities/organization', () => ({
 vi.mock('@entities/roast', () => ({
     sessionBeanName: (session: { beans?: { name: string } | null; bean_label?: string | null }) =>
         session.beans?.name ?? session.bean_label ?? null,
-    useDeleteRoastSession: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null }),
+    useDeleteRoastSession: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }),
+    useRefreshRoastSessions: () => vi.fn(),
     useRoastSessionFilterMeta: () => ({
         data: sessions.map((session) => ({ roasted_at: session.roasted_at, beans: { origin: 'Ethiopia' } })),
     }),

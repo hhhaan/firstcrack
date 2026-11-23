@@ -17,6 +17,7 @@ import {
     useQuery,
     useQueryClient,
 } from '@tanstack/react-query';
+import { useCallback } from 'react';
 import { roastSessionApi } from './api';
 import {
     beginOptimisticRoastSessionDelete,
@@ -80,6 +81,12 @@ export const invalidateRoastSessionQueries = async (
 
 /** Alias used by Active Roast save — same helper as update/delete/setOutput. */
 export const invalidateAfterCreateRoastSession = invalidateRoastSessionQueries;
+
+/** Manual refresh: pulls records saved on another device (no realtime, staleTime Infinity). */
+export const useRefreshRoastSessions = (userId: string) => {
+    const qc = useQueryClient();
+    return useCallback(() => invalidateRoastSessionQueries(qc, userId), [qc, userId]);
+};
 
 /** Bean join re-read from the bean cache so a relinked roast shows the new green bean before the refetch. */
 const beanRelation = (qc: QueryClient, userId: string, beanId: string | null): RoastSessionWithRelations['beans'] => {

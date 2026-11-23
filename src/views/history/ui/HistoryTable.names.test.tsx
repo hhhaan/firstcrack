@@ -10,6 +10,13 @@ vi.mock('@shared/lib/settings-store', () => ({
     settingsGet: vi.fn(async () => null),
     settingsSet: vi.fn(async () => undefined),
 }));
+vi.mock('@entities/organization', () => ({
+    useActiveWorkspace: () => ({ workspaceOwnerId: 'owner', isWorkspaceReady: true }),
+}));
+vi.mock('@entities/roast', () => ({
+    useUpdateRoastSession: () => ({ mutateAsync: vi.fn() }),
+    useSetRoastLevel: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 it('shows the roast title, linked green bean and profile in distinct cells without reinterpreting unlinked names', () => {
@@ -57,7 +64,9 @@ it('shows the roast title, linked green bean and profile in distinct cells witho
                     compareMode: false,
                     compareIds: [],
                     onRowClick: vi.fn(),
-                    onDeleteClick: vi.fn(),
+                    selectedIds: [],
+                    onToggleSelect: vi.fn(),
+                    onToggleSelectAll: vi.fn(),
                     sortKey: 'date',
                     sortAsc: false,
                     onSort: vi.fn(),
@@ -70,11 +79,12 @@ it('shows the roast title, linked green bean and profile in distinct cells witho
         );
         const rows = host.querySelectorAll('tbody tr');
         const cells = [...rows[0].querySelectorAll('td')].map((cell) => cell.textContent);
-        expect(cells[0]).toBe('26-10-19');
-        expect(cells.slice(1, 5)).toEqual(['Batch C', 'Green B', '#9 · PR13', 'Profile A']);
+        expect(cells[0]).toBe(''); // select checkbox
+        expect(cells[1]).toBe('26-10-19');
+        expect(cells.slice(2, 6)).toEqual(['Batch C', 'Green B', '#9 · PR13', 'Profile A']);
         const legacy = [...rows[1].querySelectorAll('td')].map((cell) => cell.textContent);
-        expect(legacy[0]).toBe('26-10-19');
-        expect(legacy.slice(1, 5)).toEqual(['Legacy name', '—', '—', 'Profile A']);
+        expect(legacy[1]).toBe('26-10-19');
+        expect(legacy.slice(2, 6)).toEqual(['Legacy name', '—', '—', 'Profile A']);
         const headers = [...host.querySelectorAll('thead th')].map((cell) => cell.textContent);
         const wholeIndex = headers.indexOf('history.expanded.colorWhole');
         const groundIndex = headers.indexOf('history.expanded.colorGround');

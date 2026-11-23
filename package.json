@@ -68,6 +68,7 @@
         "clsx": "^2.1.1",
         "date-fns": "^4.4.0",
         "echarts": "^6.1.0",
+        "es-toolkit": "^1.53.2",
         "i18next": "^26.4.2",
         "lucide-react": "^1.8.0",
         "react": "^19.3.0",

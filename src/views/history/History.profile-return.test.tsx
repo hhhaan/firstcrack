@@ -37,7 +37,8 @@ vi.mock('@entities/organization', () => ({
 }));
 
 vi.mock('@entities/roast', () => ({
-    useDeleteRoastSession: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null }),
+    useDeleteRoastSession: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }),
+    useRefreshRoastSessions: () => vi.fn(),
     useRoastSessionFilterMeta: () => ({ data: [{ roasted_at: session.roasted_at, beans: { origin: 'Ethiopia' } }] }),
     useRoastSessions: () => ({ data: [session], isLoading: false, isError: false }),
     useRoastSessionsPaginated: () => ({ data: { data: [session], total: 1 }, isLoading: false, isError: false }),

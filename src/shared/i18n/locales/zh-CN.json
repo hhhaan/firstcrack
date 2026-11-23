@@ -1761,7 +1761,8 @@
             "duration": "时长",
             "loss": "失重率",
             "dtr": "DTR",
-            "level": "烘焙度"
+            "level": "烘焙度",
+            "select": "选择"
         },
         "delete": {
             "title": "删除烘焙记录？",
@@ -1769,7 +1770,9 @@
             "cancel": "取消",
             "confirm": "删除",
             "blockedByProfile": "已有基于此记录创建的曲线，无法删除。请先删除该曲线。",
-            "failed": "删除失败，请重试。"
+            "failed": "删除失败，请重试。",
+            "selected": "删除 ({{count}})",
+            "descriptionMany": "{{count}} 条记录将被永久删除，无法恢复。"
         },
         "saveAsProfile": "保存为曲线",
         "setReference": "设为基准",
@@ -1849,7 +1852,8 @@
             "add": "添加笔记",
             "failed": "保存失败。输入已保留，请重试。",
             "inputName": "自由输入名称"
-        }
+        },
+        "refresh": "刷新"
     },
     "beanList": {
         "searchPlaceholder": "搜索生豆...",

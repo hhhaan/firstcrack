@@ -14,6 +14,7 @@ export {
     patchRoastSessionTsvPaths,
     roastSessionKeys,
     useDeleteRoastSession,
+    useRefreshRoastSessions,
     useRoastSession,
     useRoastSessionFilterMeta,
     useRoastSessionOptions,

@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 
 interface PageLayoutProps {
     children: ReactNode;
-    maxWidth?: number;
+    /** `'none'` lets dense tables use the full window width. */
+    maxWidth?: number | 'none';
     /** Fill the viewport height so children scroll internally instead of the page. */
     fill?: boolean;
 }
