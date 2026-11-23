@@ -34,13 +34,7 @@ import { useRoastChargeAdmission } from '@features/active-roast/model/useRoastCh
 import { useRoastLog } from '@features/active-roast/model/useRoastLog';
 import { useRoastMonitorBridge } from '@features/active-roast/model/useRoastMonitorBridge';
 import { ActiveRoastOnboarding } from '@features/active-roast/ui/ActiveRoastOnboarding';
-import {
-    type DischargeDelivery,
-    MachineControlPanel,
-    resolveDoorTarget,
-    useDoorTargetStore,
-    useMachineControlComposition,
-} from '@features/machine-control';
+import { type DischargeDelivery, MachineControlPanel, useMachineControlComposition } from '@features/machine-control';
 import { editedHeatSet } from '@features/machine-control/lib/heater-events';
 import type { ReplayStopReason } from '@features/machine-control/model/useReplayControl';
 import { useWeather } from '@shared/api/weather';
@@ -574,30 +568,6 @@ export const ActiveRoast = ({
         ],
     );
 
-    const fillTargetOverride = useDoorTargetStore((state) => state.fill);
-    const chargeTargetBtC = resolveDoorTarget(
-        fillTargetOverride,
-        referenceId ?? null,
-        replayMachineMismatch ? null : referenceChargeBtC,
-    ).bt;
-    const activeAlerts = useRoastAlerts({
-        enabled: roastSettings.alertsEnabled,
-        soundEnabled: roastSettings.alertSoundEnabled,
-        soundKind: roastSettings.alertSoundKind,
-        tpEnabled: roastSettings.alertTpEnabled,
-        rorCrashCPerMin: roastSettings.alertRorCrashCPerMin,
-        btMaxC: roastSettings.alertBtMaxC,
-        afterTurningPoint: turningPoints.length > 0,
-        logEntries,
-        timeAlerts,
-        referenceFcStartSec,
-        referenceDropSec: replayDropTime,
-        chargeTempEnabled: roastSettings.alertChargeTempEnabled,
-        // The hopper card's target, so the alarm and the automatic hopper agree. Another machine's
-        // probe reads differently — same rule as Replay.
-        referenceChargeBtC: chargeTargetBtC,
-    });
-
     // ── Effect: 온도 처리 설정을 연결/변경 시 사이드카에 전달 ────
     useEffect(() => {
         if (!sidecarConnected) return;
@@ -1012,6 +982,22 @@ export const ActiveRoast = ({
         onApplied: handleControlApplied,
         onDischargeDelivery,
         diagnostics: { sessionId: charged ? sessionId : null, receivedAtMs: feedbackReceivedAtMs, sample: liveData },
+    });
+    const activeAlerts = useRoastAlerts({
+        enabled: roastSettings.alertsEnabled,
+        soundEnabled: roastSettings.alertSoundEnabled,
+        soundKind: roastSettings.alertSoundKind,
+        tpEnabled: roastSettings.alertTpEnabled,
+        rorCrashCPerMin: roastSettings.alertRorCrashCPerMin,
+        btMaxC: roastSettings.alertBtMaxC,
+        afterTurningPoint: turningPoints.length > 0,
+        logEntries,
+        timeAlerts,
+        referenceFcStartSec,
+        referenceDropSec: replayDropTime,
+        chargeTempEnabled: roastSettings.alertChargeTempEnabled,
+        // The hopper card's target, so the alarm and the automatic hopper agree.
+        referenceChargeBtC: machineControl.doors.fill.bt,
     });
     useEffect(() => {
         if (reviewing) machineControl.replay.stop();
