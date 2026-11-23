@@ -139,7 +139,7 @@ _Avoid_: Reference roast. 또 다른 프로파일. A second heat plan stored on 
 _Avoid_: Heat feedback. A future replay instruction.
 
 **Replay plan**:
-화력 재현 계획. An ordered set of Heat set instructions and their replay conditions for a batch. Supported W45A/W60A machines and the simulator can also carry one initial BT-triggered hopper-open action at `t=0` and one final BT-triggered discharge-open action. It is distinct from the record of the reference roast.
+화력 재현 계획. An ordered set of Heat set instructions and their replay conditions for a batch. Door actions are not part of it: the hopper and discharge doors run from their own door cards, and a retired `fill_open` or `discharge_open` row in a stored plan is skipped. It is distinct from the record of the reference roast.
 _Avoid_: Recorded heat set. A target temperature curve.
 
 **Replay condition**:
