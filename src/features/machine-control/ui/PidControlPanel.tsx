@@ -32,23 +32,12 @@ export const PidControlPanel = ({ pid, replayActive }: Props) => {
 
     return (
         <div className="flex shrink-0 flex-col gap-2">
-            <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">Auto Heat (PID)</span>
-                {/* 반복 중 Drop 뒤 BT 회복을 기다리는 동안 */}
-                {pid.loopWaiting ? (
-                    <span className="text-[11px] font-medium text-amber-500">Waiting</span>
-                ) : (
-                    <span className={`text-[11px] font-medium ${STATE_COLOR[pid.state] ?? 'text-muted'}`}>
-                        {STATE_LABEL[pid.state] ?? pid.state}
-                    </span>
-                )}
-            </div>
-
-            <label className="flex cursor-pointer items-center justify-between gap-2">
-                <span className="min-w-0 truncate text-[12px] font-medium text-secondary">Preheat until Charge</span>
+            <label title="Preheat until Charge" className="flex cursor-pointer items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">Auto Heat</span>
                 <input
                     type="checkbox"
                     role="switch"
+                    aria-label="Preheat until Charge"
                     // 체크 = 반복. 취소할 때까지 배치마다 대기 중에 켜지고 Charge에서 놓인다.
                     // 앱 재시작 등으로 반복 없이 돌고 있는 PID도 체크로 보여야 풀어서 끌 수 있다.
                     checked={pid.loop || pid.engaged}
@@ -60,35 +49,56 @@ export const PidControlPanel = ({ pid, replayActive }: Props) => {
                 />
             </label>
 
-            <div className="flex flex-col gap-1">
-                <div className="flex items-baseline justify-between">
+            {(pid.loop || pid.engaged) && (
+                <label className="flex items-center justify-between gap-2">
                     <span className="text-[12px] font-medium text-secondary">Target</span>
-                    <span className="font-inconsolata text-[14px] text-primary">{Math.round(pid.sv)}°C</span>
-                </div>
-                <input
-                    type="range"
-                    min={pid.svMin}
-                    max={pid.svMax}
-                    step={1}
-                    value={pid.sv}
-                    aria-label="PID target temperature"
-                    // 드래그 중에는 화면만 갱신하고, 손을 뗄 때 한 번만 머신에 보낸다
-                    onChange={(e) => pid.previewSv(Number(e.target.value))}
-                    onPointerUp={(e) => void pid.commitSv(Number(e.currentTarget.value))}
-                    // 드래그 취소·포커스 이탈·AT 입력에서도 마지막 값이 나가야 한다 (#269)
-                    onLostPointerCapture={(e) => void pid.commitSv(Number(e.currentTarget.value))}
-                    onPointerCancel={(e) => void pid.commitSv(Number(e.currentTarget.value))}
-                    onBlur={(e) => void pid.commitSv(Number(e.currentTarget.value))}
-                    onKeyUp={(e) => void pid.commitSv(Number(e.currentTarget.value))}
-                    className="w-full accent-[#111827] dark:accent-[#F2F2F2]"
-                />
-            </div>
+                    <span className="flex items-baseline gap-0.5 font-inconsolata text-[14px] text-primary">
+                        <input
+                            // 입력 중인 글자는 DOM이 든다. sv가 바뀌면(프로파일 변경·사이드카 값) 새 값으로 다시 그린다
+                            key={pid.sv}
+                            type="number"
+                            inputMode="numeric"
+                            min={pid.svMin}
+                            max={pid.svMax}
+                            step={1}
+                            defaultValue={Math.round(pid.sv)}
+                            aria-label="PID target temperature"
+                            // 글자마다 보내면 "2"·"20"이 목표로 나간다. Enter·포커스 이탈에서 한 번만 보낸다
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') e.currentTarget.blur();
+                            }}
+                            onBlur={(e) => {
+                                const typed = Number(e.currentTarget.value);
+                                const next = Math.round(Math.min(pid.svMax, Math.max(pid.svMin, typed)));
+                                if (e.currentTarget.value === '' || !Number.isFinite(typed) || next === pid.sv) {
+                                    e.currentTarget.value = String(Math.round(pid.sv));
+                                    return;
+                                }
+                                void pid.commitSv(next);
+                            }}
+                            className="w-12 rounded-md border border-border-subtle bg-transparent px-1 py-0.5 text-right text-primary [appearance:textfield] focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                        />
+                        °C
+                    </span>
+                </label>
+            )}
 
             {pid.engaged && (
                 <div className="flex justify-between font-inconsolata text-[13px] text-muted">
                     <span>duty {pid.duty != null ? `${Math.round(pid.duty)}%` : '—'}</span>
                     <span>BT {pid.pv != null ? `${pid.pv.toFixed(1)}°C` : '—'}</span>
                 </div>
+            )}
+
+            {/* 반복 중 Drop 뒤 BT 회복을 기다리는 동안 */}
+            {pid.loopWaiting ? (
+                <span className="text-[11px] font-medium text-amber-500">Waiting</span>
+            ) : (
+                pid.state !== 'off' && (
+                    <span className={`text-[11px] font-medium ${STATE_COLOR[pid.state] ?? 'text-muted'}`}>
+                        {STATE_LABEL[pid.state] ?? pid.state}
+                    </span>
+                )
             )}
 
             {/* fault는 토스트로 흘려보내지 않는다 — 화력이 멈춘 이유는 계속 보여야 한다 */}

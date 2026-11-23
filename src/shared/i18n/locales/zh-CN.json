@@ -1449,8 +1449,6 @@
             "standby": "等待",
             "running": "Replay 播放中",
             "deliveryRetry": "重试确认火力命令 {{attempt}}/{{limit}}",
-            "sliderLocked": "滑块已锁定",
-            "lockedHint": "播放期间请勿离开。手动调整请先取消勾选。在设备面板上更改的火力可能被下一条播放命令覆盖。Giesen 需将本机 Auto 设为 Manual。",
             "machineMismatch": "无法播放在其他设备上记录的曲线 — 请选择在此设备上记录的曲线",
             "blocked": "当前无法开启 — 请检查是否已排豆以及设备连接和加热控制状态",
             "stop": {

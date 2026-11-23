@@ -1440,17 +1440,15 @@
                 "cancel": "Cancel"
             },
             "tp": {
-                "waiting": "Waiting for a real turning point",
+                "waiting": "Waiting for a turning point",
                 "fallback": "TP fallback — not a detected rise",
-                "collapsedWaiting": "Replay waiting for a real turning point",
+                "collapsedWaiting": "Replay waiting for a turning point",
                 "collapsedFallback": "Replay TP fallback — not a detected rise"
             },
             "observationHold": "Waiting for temperature data",
             "standby": "Standby",
             "running": "Replay running",
             "deliveryRetry": "Retrying heat command confirmation {{attempt}}/{{limit}}",
-            "sliderLocked": "Slider locked",
-            "lockedHint": "Stay at the machine while Replay runs. To adjust manually, turn Replay off first. Heat changed on the machine panel may be overwritten by the next Replay command. For Giesen, set the unit to Manual instead of Auto.",
             "machineMismatch": "A profile recorded on another machine cannot be replayed — choose one recorded on this machine",
             "blocked": "Cannot turn on now — check whether the batch was dropped and the machine connection and heater control",
             "stop": {

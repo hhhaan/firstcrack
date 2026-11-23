@@ -1,4 +1,3 @@
-import { Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { HEATER_DELIVERY_LIMIT } from '../lib/heaterDelivery';
 import { formatReplayCondition, formatReplayHeater } from '../lib/replayDisplay';
@@ -63,36 +62,29 @@ export const ReplayControlPanel = ({ replay, unit, heaterUnit, onEditHeat, comma
     });
     const chrome = collapsedReplayTpChrome(replay.active, tpWait);
     const observationHold = replay.observationHold;
-    const holding = isReplayTpHold(chrome) || observationHold;
-    const statusClass = holding
-        ? 'text-amber-600 dark:text-amber-500'
-        : chrome === 'running'
-          ? 'text-emerald-500'
-          : 'text-muted';
-    const statusLabel = observationHold ? t('activeRoast.replay.standby') : replay.active ? 'On' : 'Off';
     const statusAttr = observationHold ? 'observation-hold' : (chrome ?? 'off');
     const disabledHint = replayDisabledHint(replay, t);
 
     return (
         <div className="flex shrink-0 flex-col gap-2">
-            <div className="flex items-center justify-between">
+            <label
+                data-replay-status={statusAttr}
+                title={t('activeRoast.replay.label')}
+                className="group relative flex cursor-pointer items-center justify-between gap-2"
+            >
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">Replay</span>
-                <span data-replay-status={statusAttr} className={`text-[11px] font-medium ${statusClass}`}>
-                    {statusLabel}
-                </span>
-            </div>
-
-            <label className="group relative flex cursor-pointer items-center gap-2">
                 <input
                     type="checkbox"
+                    role="switch"
+                    aria-label={t('activeRoast.replay.label')}
                     checked={replay.active}
+                    aria-checked={replay.active}
                     onChange={() => {
                         if (!commandsLocked) replay.toggle();
                     }}
                     disabled={commandsLocked || !replay.available || (!replay.active && replay.blocked)}
-                    className="h-4 w-4 shrink-0 accent-[#111827] dark:accent-[#F2F2F2]"
+                    className="relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-primary/15 transition-colors checked:bg-primary before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-main-bg before:transition-transform checked:before:translate-x-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40 forced-colors:appearance-auto"
                 />
-                <span className="text-[12px] text-secondary">{t('activeRoast.replay.label')}</span>
                 {disabledHint && (
                     <span
                         role="tooltip"
@@ -147,7 +139,7 @@ const ReplayPanelMessages = ({
                 <button
                     type="button"
                     onClick={onEditHeat}
-                    className="w-full cursor-pointer rounded-lg border-none bg-surface py-1.5 text-[12px] font-medium text-primary dark:bg-surface-elevated"
+                    className="w-full cursor-pointer rounded-lg border-none bg-surface py-1.5 text-[12px] font-medium text-primary transition-[opacity,scale] duration-150 ease-out hover:opacity-85 enabled:active:scale-[0.96] dark:bg-surface-elevated"
                 >
                     {t('heaterEventsEditor.editHeat')}
                 </button>
@@ -183,20 +175,6 @@ const ReplayPanelMessages = ({
                 ) : (
                     <p className="text-[11px] text-muted">{t('activeRoast.replay.done')}</p>
                 ))}
-
-            {/* 상세 안내는 hover 툴팁으로 — 재생 내내 문단 2개가 패널을 차지하면 안 된다 */}
-            {replay.active && (
-                <div className="group relative flex items-center gap-1 text-[11px] text-amber-600 dark:text-amber-500">
-                    <Info size={12} strokeWidth={2} className="shrink-0" />
-                    <span>{t('activeRoast.replay.sliderLocked')}</span>
-                    <span
-                        role="tooltip"
-                        className="pointer-events-none absolute bottom-full left-0 right-0 z-10 mb-1 hidden rounded-md border border-border-subtle bg-surface-elevated p-2 leading-snug text-secondary group-hover:block"
-                    >
-                        {t('activeRoast.replay.lockedHint')}
-                    </span>
-                </div>
-            )}
         </>
     );
 };

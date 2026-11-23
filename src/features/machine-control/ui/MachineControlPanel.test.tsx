@@ -189,12 +189,12 @@ describe('MachineControlPanel display', () => {
         press(plus);
         expect(changeManual).toHaveBeenCalledExactlyOnceWith('heater', 45);
         expect(commitManual).toHaveBeenCalledTimes(1);
-        expect(pro.host.textContent).not.toContain('activeRoast.replay.label');
+        expect(pro.host.querySelector('[aria-label="activeRoast.replay.label"]')).toBeNull();
         pro.unmount();
 
         flags.plan = 'pro_plus';
         const proPlus = renderPanel(panelModel());
-        expect(proPlus.host.textContent).toContain('activeRoast.replay.label');
+        expect(proPlus.host.querySelector('[aria-label="activeRoast.replay.label"]')).not.toBeNull();
         proPlus.unmount();
     });
 

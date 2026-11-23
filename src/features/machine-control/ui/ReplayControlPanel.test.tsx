@@ -206,12 +206,10 @@ describe('ReplayControlPanel TP wait (#368 R08)', () => {
                 confirmedTurningPoint: null,
             }),
         });
-        expect(container.textContent).toContain('Waiting for a real turning point');
+        expect(container.textContent).toContain('Waiting for a turning point');
         expect(container.textContent).not.toContain('BT 110');
         const status = container.querySelector('[data-replay-status]');
         expect(status?.getAttribute('data-replay-status')).toBe('waiting');
-        expect(status?.className).toContain('text-amber');
-        expect(status?.className).not.toContain('text-emerald');
         unmount();
     });
 
@@ -252,11 +250,10 @@ describe('ReplayControlPanel TP wait (#368 R08)', () => {
             }),
         });
         expect(container.textContent).toContain('not a detected rise');
-        expect(container.textContent).not.toContain('Waiting for a real turning point');
+        expect(container.textContent).not.toContain('Waiting for a turning point');
         expect(container.textContent).not.toContain('BT 110');
         const status = container.querySelector('[data-replay-status]');
         expect(status?.getAttribute('data-replay-status')).toBe('fallback');
-        expect(status?.className).toContain('text-amber');
         unmount();
     });
 
@@ -269,11 +266,10 @@ describe('ReplayControlPanel TP wait (#368 R08)', () => {
             }),
         });
         expect(container.textContent).toContain('BT 110');
-        expect(container.textContent).not.toContain('Waiting for a real turning point');
+        expect(container.textContent).not.toContain('Waiting for a turning point');
         expect(container.textContent).not.toContain('not a detected rise');
         const status = container.querySelector('[data-replay-status]');
         expect(status?.getAttribute('data-replay-status')).toBe('running');
-        expect(status?.className).toContain('text-emerald');
         unmount();
     });
 
@@ -285,7 +281,7 @@ describe('ReplayControlPanel TP wait (#368 R08)', () => {
                 confirmedTurningPoint: null,
             }),
         });
-        expect(container.textContent).not.toContain('Waiting for a real turning point');
+        expect(container.textContent).not.toContain('Waiting for a turning point');
         expect(container.textContent).not.toContain('not a detected rise');
         expect(container.querySelector('[data-replay-status]')?.getAttribute('data-replay-status')).toBe('running');
         expect(container.textContent).toContain(`→ ${timeEvent.heater}%`);
