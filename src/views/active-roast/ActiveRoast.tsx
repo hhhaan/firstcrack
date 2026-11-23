@@ -469,8 +469,12 @@ export const ActiveRoast = ({
         () => ({ enabled: roastSettings.fillCloseEnabled, sec: roastSettings.fillCloseSec }),
         [roastSettings.fillCloseEnabled, roastSettings.fillCloseSec],
     );
+    const workspaceOwnerRef = useRef(workspaceOwnerId);
+    useEffect(() => {
+        workspaceOwnerRef.current = workspaceOwnerId;
+    }, [workspaceOwnerId]);
     const prepareFillCharge = useCallback(
-        () => prepareDoorCharge(chargeAdmission.ready, rawBT, triggerCharge),
+        () => prepareDoorCharge(chargeAdmission.ready, rawBT, triggerCharge, () => workspaceOwnerRef.current),
         [chargeAdmission.ready, rawBT, triggerCharge],
     );
 

@@ -1931,6 +1931,107 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         "pid": None,
         "capabilities": [],
     },
+    # -----------------------------------------------------------------------
+    # Typhoon — MODBUS TCP. 출처: Typhoon/Hybrid.aset, Shoproaster.aset.
+    # Artisan comm.py: input1=BT, input2=ET, input3=extra "Heat".
+    # 읽기 전용: aset에 PID/slider/button 쓰기 없음(구 Roaster.aset도 동일).
+    # ModbusAdapter.control()은 쓰기를 거부한다.
+    # host=192.168.0.210, port=502, unit 1, func 3, BT/ET div=1(÷10) °C
+    # Hybrid:      BT 819, ET 820, Heat 818
+    # Shoproaster: BT 53,  ET 54,  Heat 45
+    # -----------------------------------------------------------------------
+    "typhoon_hybrid": {
+        "display_name": "Typhoon Hybrid",
+        "brand": "Typhoon",
+        "models": ["Hybrid"],
+        "protocol": "modbus",
+        "default_params": {
+            "mode": "tcp",
+            "host": "192.168.0.210",
+            "port": 502,
+            "comport": "COM5",
+            "baudrate": 115200,
+            "bytesize": 8,
+            "parity": "N",
+            "stopbits": 1,
+            "interval": 1,
+            "modbus_registers": {
+                "BT": {
+                    "register": 819,
+                    "func": 3,
+                    "unit_id": 1,
+                    "float": False,
+                    "div": 1,
+                    "mode": "C",
+                },
+                "ET": {
+                    "register": 820,
+                    "func": 3,
+                    "unit_id": 1,
+                    "float": False,
+                    "div": 1,
+                    "mode": "C",
+                },
+                # aset extra "Heat" (input3, div 0) — 단위 미확인(실기 확인 필요).
+                "heater": {
+                    "register": 818,
+                    "func": 3,
+                    "unit_id": 1,
+                    "float": False,
+                    "div": 0,
+                    "mode": "",
+                },
+            },
+        },
+        "pid": None,
+        "capabilities": ["heater"],
+    },
+    "typhoon_shoproaster": {
+        "display_name": "Typhoon Shoproaster",
+        "brand": "Typhoon",
+        "models": ["Shoproaster"],
+        "protocol": "modbus",
+        "default_params": {
+            "mode": "tcp",
+            "host": "192.168.0.210",
+            "port": 502,
+            "comport": "COM5",
+            "baudrate": 115200,
+            "bytesize": 8,
+            "parity": "N",
+            "stopbits": 1,
+            "interval": 1,
+            "modbus_registers": {
+                "BT": {
+                    "register": 53,
+                    "func": 3,
+                    "unit_id": 1,
+                    "float": False,
+                    "div": 1,
+                    "mode": "C",
+                },
+                "ET": {
+                    "register": 54,
+                    "func": 3,
+                    "unit_id": 1,
+                    "float": False,
+                    "div": 1,
+                    "mode": "C",
+                },
+                # aset extra "Heat" (input3, div 0) — 단위 미확인(실기 확인 필요).
+                "heater": {
+                    "register": 45,
+                    "func": 3,
+                    "unit_id": 1,
+                    "float": False,
+                    "div": 0,
+                    "mode": "",
+                },
+            },
+        },
+        "pid": None,
+        "capabilities": ["heater"],
+    },
 }
 
 
