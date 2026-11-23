@@ -6,3 +6,6 @@ f64fca5f86cc344763cd980798bdbcacf85b3d51:src/features/active-roast/model/pending
 97804f93464ce4d189807a3705b600f01850cd22:src-tauri/sidecar/roaster_registry.py:generic-api-key:1806
 97804f93464ce4d189807a3705b600f01850cd22:src/entities/machine/roasterRegistry.ts:generic-api-key:800
 97804f93464ce4d189807a3705b600f01850cd22:src-tauri/sidecar/tests/test_w60a_discharge.py:generic-api-key:73
+# Public localStorage key for the live-roast marker; not a credential.
+489ea239edc6094c04bc3e22692d96f7b20b77c6:src/features/active-roast/model/roastLiveMarker.ts:generic-api-key:4
+489ea239edc6094c04bc3e22692d96f7b20b77c6:src/features/active-roast/model/roastLiveMarker.test.ts:generic-api-key:6
