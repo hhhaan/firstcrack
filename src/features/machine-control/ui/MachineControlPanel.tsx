@@ -158,6 +158,7 @@ export const MachineControlPanel = ({
                     />
                 )}
                 {/* PID entry stays hidden; a running or looping PID still shows so it can be turned off. */}
+                {/* 대기 PID 진입은 숨김(재가열이 대신함). 돌고 있는 PID는 끌 수 있게 보인다. loop 코드는 보존 */}
                 {(pidActive || pid.loop) && <PidControlPanel pid={pid} replayActive={replay.active} />}
                 {entitled && writable && limits.heater != null && (
                     <ReheatControlPanel reheat={model.reheat} disabled={commandsLocked} />

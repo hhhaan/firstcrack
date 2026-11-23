@@ -103,7 +103,11 @@ export const usePidControl = ({
     const [pinnedSv, setPinnedSv] = useState<number | null>(null);
     const sv = pinnedSv ?? Math.round(Math.min(svMax, Math.max(svMin, defaultSvC ?? FALLBACK_SV_C)));
     const [busy, setBusy] = useState(false);
-    /** 체크하면 취소할 때까지 배치마다 대기 PID를 다시 켠다 */
+    /**
+     * 체크하면 취소할 때까지 배치마다 대기 PID를 다시 켠다.
+     * 지금은 진입이 숨겨져 쓰이지 않는다(배치 사이 재가열이 대신함). 다시 쓸 수 있으니 지우지 말 것.
+     * 배치 사이 바닥 판정(floor·연속 두 reading·연결 교체 리셋)은 reheat·hopper와 다르다 — 다시 켤 때 맞춘다.
+     */
     const [loop, setLoop] = useState(false);
     /** 마지막 Drop 뒤 BT가 회복됐는가. Drop 전(첫 예열)은 true */
     const [settled, setSettled] = useState(true);
