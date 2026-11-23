@@ -70,7 +70,7 @@ Read before changing write paths:
 - Sentry capture: `docs/agent/sentry.md` — read before adding a failure report. One existing client per runtime, one report per failure path.
 
 ## Agent Rules
-- When implementing/editing code: NO chat/greetings/summaries — output ONLY precise code diffs (modified lines only). (Reviews, evaluations, questions, and planning are exempt — answer normally.)
+- After a code change, reply in a few lines: what changed and what is still unverified. Skip greetings and restating the diff.
 - Commit: `git add` then `git commit` with a conventional message the agent writes (`feat|fix|refactor|docs|style|test|chore`, first line ≤72). Never run `scripts/ai-commit.sh` or gen-cmt, and do not ask.
 
 ## Sidecar
