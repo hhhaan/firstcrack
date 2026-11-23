@@ -1719,7 +1719,6 @@
             "save": "저장",
             "weightUnit": "g",
             "outputWeight": "배출량 (로스팅 후)",
-            "outputWeightPlaceholder": "미계량 시 비워두세요",
             "weightTooLarge": "무게는 500kg 이하여야 합니다. 단위(kg)를 확인해 주세요.",
             "outputExceedsInput": "볶은 후 무게가 투입량보다 클 수 없습니다.",
             "lossRateMeasured": "감량률 {{pct}}%",

@@ -1318,7 +1318,6 @@
                 "dark": "ダーク"
             },
             "outputWeight": "排出量（焙煎後）",
-            "outputWeightPlaceholder": "未計量の場合は空欄",
             "weightTooLarge": "重量は500kg以下で入力してください。単位（kg）をご確認ください。",
             "outputExceedsInput": "焙煎後の重量が投入量を超えることはできません。",
             "lossRateMeasured": "減量率 {{pct}}%",

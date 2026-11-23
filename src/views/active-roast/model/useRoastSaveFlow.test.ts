@@ -274,17 +274,15 @@ describe('roast save identity and Continue lifecycle', () => {
         expect(h.onResetActiveRoast).toHaveBeenCalledTimes(2);
     });
 
-    it('summary save omits roast color fields from pending checkpoint and RPC payload', async () => {
+    it('summary save keeps roast colors in the pending checkpoint for recovery', async () => {
         const sessionId = '11111111-1111-4111-8111-111111111111';
         const h = renderFlow({ sessionId });
         act(() => h.api.confirmEndRoast({ ...summary, sessionId }));
-        await act(async () => h.api.handleSave(form));
+        await act(async () => h.api.handleSave({ ...form, colorWhole: '58.4', colorGround: '' }));
         const saved = mocks.resumeSave.mock.calls[0][0] as PendingRoastSave;
-        expect(saved.params.formData).not.toHaveProperty('colorWhole');
-        expect(saved.params.formData).not.toHaveProperty('colorGround');
+        expect(saved.params.formData).toMatchObject({ colorWhole: '58.4', colorGround: '' });
         const checkpoint = listPendingRoastSaves().find((p) => p.params.sessionId === sessionId);
-        expect(checkpoint?.params.formData).not.toHaveProperty('colorWhole');
-        expect(checkpoint?.params.formData).not.toHaveProperty('colorGround');
+        expect(checkpoint?.params.formData).toMatchObject({ colorWhole: '58.4', colorGround: '' });
     });
 
     it('keeps both draft and submitted owner bound to the Charge session after workspace changes', async () => {

@@ -183,6 +183,8 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
                     batchName: enteredTitle || (formData.batchName == null ? snapshot.selection.identity?.title : null),
                     weightGrams: formData.weightGrams,
                     outputWeightKg: formData.outputWeightKg,
+                    colorWhole: formData.colorWhole,
+                    colorGround: formData.colorGround,
                     roastLevel: formData.roastLevel,
                     beanId: formData.beanId,
                     blendId: formData.blendId ?? null,

@@ -2,6 +2,7 @@ import { useBlends } from '@entities/blend';
 import { useActiveWorkspace } from '@entities/organization';
 import { useRoastProfiles } from '@entities/roast-profile';
 import { eventMarkerCssColor, isChartEventMarker } from '@features/active-roast/lib/chart-config';
+import { ROAST_COLOR_INPUT_MAX_LENGTH } from '@features/active-roast/lib/roastColorText';
 import {
     MAX_BATCH_WEIGHT_KG,
     ROAST_LEVEL_VALUES,
@@ -548,41 +549,44 @@ export const RoastSummaryModal = ({
                         )}
 
                         <div className="mb-3.5">
-                            <div className={sectionLabelClass}>{t('activeRoast.summary.batchWeight')}</div>
-                            <div className="flex items-center gap-2">
-                                <input
-                                    type="number"
-                                    min={0}
-                                    max={MAX_BATCH_WEIGHT_KG}
-                                    step={0.1}
-                                    data-testid="roast-summary-weight"
-                                    {...register('weightGrams', { valueAsNumber: true })}
-                                    placeholder="0.0"
-                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary dark:border-border bg-surface dark:bg-[#262B31] text-primary text-[15px] font-inconsolata outline-none box-border"
-                                />
-                                <span className="shrink-0 whitespace-nowrap text-[11px] text-muted font-semibold tracking-[0.3px]">
-                                    kg
-                                </span>
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="min-w-0">
+                                    <div className={sectionLabelClass}>{t('activeRoast.summary.batchWeight')}</div>
+                                    <div className="relative">
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            max={MAX_BATCH_WEIGHT_KG}
+                                            step={0.1}
+                                            data-testid="roast-summary-weight"
+                                            {...register('weightGrams', { valueAsNumber: true })}
+                                            placeholder="0.0"
+                                            className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary dark:border-border bg-surface dark:bg-[#262B31] text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                        />
+                                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted font-semibold tracking-[0.3px]">
+                                            kg
+                                        </span>
+                                    </div>
+                                </div>
+                                <div className="min-w-0">
+                                    <div className={sectionLabelClass}>{t('activeRoast.summary.outputWeight')} </div>
+                                    <div className="relative">
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            max={MAX_BATCH_WEIGHT_KG}
+                                            step={0.01}
+                                            {...register('outputWeightKg', { valueAsNumber: true })}
+                                            placeholder="0.00"
+                                            className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary dark:border-border bg-surface dark:bg-[#262B31] text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                        />
+                                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted font-semibold tracking-[0.3px]">
+                                            kg
+                                        </span>
+                                    </div>
+                                </div>
                             </div>
                             {errors.weightGrams && <p className={formErrorCls}>{errors.weightGrams.message}</p>}
-                        </div>
-
-                        <div className="mb-3.5">
-                            <div className={sectionLabelClass}>{t('activeRoast.summary.outputWeight')}</div>
-                            <div className="flex items-center gap-2">
-                                <input
-                                    type="number"
-                                    min={0}
-                                    max={MAX_BATCH_WEIGHT_KG}
-                                    step={0.01}
-                                    {...register('outputWeightKg', { valueAsNumber: true })}
-                                    placeholder={t('activeRoast.summary.outputWeightPlaceholder')}
-                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary dark:border-border bg-surface dark:bg-[#262B31] text-primary text-[15px] font-inconsolata outline-none box-border"
-                                />
-                                <span className="shrink-0 whitespace-nowrap text-[11px] text-muted font-semibold tracking-[0.3px]">
-                                    kg
-                                </span>
-                            </div>
                             {errors.outputWeightKg ? (
                                 <p className={formErrorCls}>{errors.outputWeightKg.message}</p>
                             ) : (
@@ -592,6 +596,43 @@ export const RoastSummaryModal = ({
                                         : t('activeRoast.summary.lossRateEstimated')}
                                 </p>
                             )}
+                        </div>
+
+                        <div className="mb-3.5 grid grid-cols-2 gap-3">
+                            <div className="min-w-0">
+                                <label htmlFor="roast-summary-color-whole" className={sectionLabelClass}>
+                                    {t('history.expanded.colorWhole')}
+                                </label>
+                                <input
+                                    id="roast-summary-color-whole"
+                                    data-testid="roast-summary-color-whole"
+                                    type="text"
+                                    inputMode="decimal"
+                                    maxLength={ROAST_COLOR_INPUT_MAX_LENGTH}
+                                    {...register('colorWhole')}
+                                    placeholder="58.4, 59.1"
+                                    aria-invalid={Boolean(errors.colorWhole)}
+                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary dark:border-border bg-surface dark:bg-[#262B31] text-primary text-[15px] font-inconsolata outline-none box-border"
+                                />
+                                {errors.colorWhole && <p className={formErrorCls}>{errors.colorWhole.message}</p>}
+                            </div>
+                            <div className="min-w-0">
+                                <label htmlFor="roast-summary-color-ground" className={sectionLabelClass}>
+                                    {t('history.expanded.colorGround')}
+                                </label>
+                                <input
+                                    id="roast-summary-color-ground"
+                                    data-testid="roast-summary-color-ground"
+                                    type="text"
+                                    inputMode="decimal"
+                                    maxLength={ROAST_COLOR_INPUT_MAX_LENGTH}
+                                    {...register('colorGround')}
+                                    placeholder="58.4, 59.1"
+                                    aria-invalid={Boolean(errors.colorGround)}
+                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary dark:border-border bg-surface dark:bg-[#262B31] text-primary text-[15px] font-inconsolata outline-none box-border"
+                                />
+                                {errors.colorGround && <p className={formErrorCls}>{errors.colorGround.message}</p>}
+                            </div>
                         </div>
 
                         <label

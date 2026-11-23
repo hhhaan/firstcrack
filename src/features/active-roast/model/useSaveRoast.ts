@@ -24,6 +24,7 @@ import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 import { splitBatchBbp } from '../lib/batch-timeline';
 import { resumePendingRoastSave } from '../lib/resumePendingRoastSave';
+import { normalizeRoastColorText } from '../lib/roastColorText';
 import type { PendingRoastSave } from './pendingRoastSave';
 import type { SaveRoastFormData, SaveRoastParams, SaveRoastResult, SyncRoastCurve } from './save-roast-types';
 
@@ -127,6 +128,8 @@ export async function saveRoastCore(deps: SaveRoastDeps, params: SaveRoastParams
         duration_seconds: payloadParams.elapsed,
         // Drop log = discharge temp; End = confirmEndRoast capture; live rawBT only as last resort (#173)
         drop_temp_celsius: resolveDropTempCelsius(payloadParams.logEntries, payloadParams.rawBT),
+        color_whole: normalizeRoastColorText(formData.colorWhole),
+        color_ground: normalizeRoastColorText(formData.colorGround),
         roast_level: formData.roastLevel,
         scheduled_at: null,
         notes: formData.notes || null,

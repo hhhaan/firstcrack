@@ -21,6 +21,9 @@ export type SaveRoastFormData = {
     weightGrams: number;
     /** Measured roasted output, in kg. 0/undefined = not weighed. */
     outputWeightKg?: number;
+    /** Whole-bean / ground color text. Blank = not measured; editable later in History. */
+    colorWhole?: string;
+    colorGround?: string;
     roastLevel: string | null;
     beanId: string | null;
     blendId?: string | null;

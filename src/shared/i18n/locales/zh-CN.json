@@ -1318,7 +1318,6 @@
                 "dark": "深烘焙"
             },
             "outputWeight": "出豆量（烘焙后）",
-            "outputWeightPlaceholder": "未称重则留空",
             "weightTooLarge": "重量不得超过 500 公斤。请确认单位（kg）。",
             "outputExceedsInput": "烘焙后重量不能超过生豆投入量。",
             "lossRateMeasured": "失重率 {{pct}}%",

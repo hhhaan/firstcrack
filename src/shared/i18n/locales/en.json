@@ -1318,7 +1318,6 @@
                 "dark": "Dark"
             },
             "outputWeight": "Output Weight (roasted)",
-            "outputWeightPlaceholder": "Leave blank if not weighed",
             "weightTooLarge": "Weight must be 500 kg or less. Please check the unit (kg).",
             "outputExceedsInput": "Output weight cannot exceed the green charge weight.",
             "lossRateMeasured": "Weight loss {{pct}}%",

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isRoastColorTooLong, parseRoastColorReadings } from './roastColorText';
 
 /**
  * Physical sanity ceiling for a single batch, in kg. Commercial roasters top out
@@ -27,6 +28,9 @@ const roastSummaryShape = z.object({
     weightGrams: z.number(),
     /** Measured roasted output, kg. Blank input yields NaN — treated as "not weighed", not invalid. */
     outputWeightKg: z.union([z.number(), z.nan()]).optional(),
+    /** Whole-bean / ground color, same free text as History. Blank = not measured yet. */
+    colorWhole: z.string().optional(),
+    colorGround: z.string().optional(),
     roastLevel: z.string().nullable(),
     beanId: z.string().nullable(),
     blendId: z.string().nullable().optional(),
@@ -73,6 +77,15 @@ export const buildRoastSummarySchema = ({ t, hasHandoff }: BuildRoastSummarySche
                     path: ['outputWeightKg'],
                     message: t('activeRoast.summary.outputExceedsInput'),
                 });
+            }
+
+            for (const path of ['colorWhole', 'colorGround'] as const) {
+                const raw = data[path];
+                if (isRoastColorTooLong(raw)) {
+                    ctx.addIssue({ code: 'custom', path: [path], message: t('history.expanded.colorTooLong') });
+                } else if (parseRoastColorReadings(raw) == null) {
+                    ctx.addIssue({ code: 'custom', path: [path], message: t('history.expanded.colorInvalidNumbers') });
+                }
             }
 
             if (hasHandoff) return;

@@ -33,6 +33,8 @@ export const summaryFormInitialValues = (
         batchName: '',
         weightGrams: prefill.weightGrams,
         outputWeightKg: undefined,
+        colorWhole: '',
+        colorGround: '',
         roastLevel: prefill.roastLevel,
         beanId: prefill.beanId,
         ...(prefill.blendId && { blendId: prefill.blendId }),

@@ -93,3 +93,16 @@ describe('buildRoastSummarySchema existing refinements', () => {
         expect(handoffSchema.safeParse(form({ weightGrams: 12, outputWeightKg: 13 })).success).toBe(false);
     });
 });
+
+describe('buildRoastSummarySchema roast colors', () => {
+    it('accepts blank (not measured yet) and comma readings', () => {
+        expect(issuesFor(form({ colorWhole: '', colorGround: '58.4, 59.1' }))).toEqual([]);
+    });
+
+    it('rejects non-numeric color text like the History editor', () => {
+        const issues = issuesFor(form({ colorGround: 'dark' }));
+        expect(issues.map((i) => [i.path, i.message])).toEqual([
+            [['colorGround'], 'history.expanded.colorInvalidNumbers'],
+        ]);
+    });
+});
