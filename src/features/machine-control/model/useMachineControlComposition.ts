@@ -1,7 +1,7 @@
 import type { PidRuntime } from '@entities/machine';
 import { FEATURE, useFeature } from '@shared/lib/features';
 import { sidecar } from '@shared/lib/sidecar';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ControlCommand, ControlOrigin, ControlRole } from '../lib/controlSender';
 import { createGasOffDiagnostics, type GasOffDiagnosticContext } from '../lib/gasOffDiagnostics';
 import { heaterFitsBounds, numericHeaterStep, resolveHeaterBounds } from '../lib/heater-events';
@@ -60,7 +60,7 @@ export interface MachineControlCompositionInput {
     liveBt: number | null;
     elapsed: number;
     roasting: boolean;
-    /** Settings: start Replay when Charge begins. Off leaves the panel checkbox as the only start. */
+    /** Settings: start Replay when Charge begins. Off still starts it when the Charge releases a wait PID. */
     replayOnCharge?: boolean;
     /** Assembled at this boundary from flat roast settings. Off runs neither lead nor close. */
     dischargeAssist: DischargeAssist;
@@ -145,6 +145,12 @@ export const useMachineControlComposition = ({
     const pidActive = (pidRuntime?.state ?? 'off') !== 'off';
     const waitPidActive = pidActive && pidRuntime?.until === 'charge';
     const replayRoasting = roasting && !waitPidActive;
+    // 대기 PID는 Charge에서 그 순간의 duty를 남긴다. 프로파일 계획이 있으면 Replay가 넘겨받아
+    // 시작 화력이 배치마다 달라지지 않게 한다. FAULT는 안전 정지라 넘기지 않는다.
+    const [chargedFromWaitPid, setChargedFromWaitPid] = useState(false);
+    const waitPidRunning = waitPidActive && (pidRuntime?.state === 'running' || pidRuntime?.state === 'holding');
+    if (roasting && waitPidRunning && !chargedFromWaitPid) setChargedFromWaitPid(true);
+    if (!roasting && chargedFromWaitPid) setChargedFromWaitPid(false);
     const machine = useMachineControl(
         sidecarConnected,
         liveData,
@@ -270,6 +276,7 @@ export const useMachineControlComposition = ({
         elapsed,
         roasting: replayRoasting,
         armOnCharge: replayEntitled && replayOnCharge,
+        armAfterWaitPid: replayEntitled && roasting && chargedFromWaitPid,
         confirmedTurningPoint,
         heaterWritable: replayEntitled && machine.writable && machine.limits.heater != null,
         // fault included — heater ownership stays with PID until it is off

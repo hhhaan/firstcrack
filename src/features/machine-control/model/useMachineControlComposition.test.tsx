@@ -492,6 +492,91 @@ describe('useMachineControlComposition', () => {
         await hook.unmount();
     });
 
+    it('a Charge that releases a wait PID starts Replay and writes the first plan heat with the setting off', async () => {
+        const wait = { ...base(), roasting: false, replayOnCharge: false, pidRuntime: runtime('running', 'charge') };
+        const hook = await renderComposition(wait);
+        await hook.rerender({ ...wait, roasting: true });
+        await act(async () => vi.advanceTimersByTimeAsync(0));
+        expect(pidOff).toHaveBeenCalledWith('charge', 0);
+        expect(setControl.mock.calls.some(([cmd]) => cmd.heater !== undefined)).toBe(false);
+
+        await hook.rerender({ ...wait, roasting: true, pidRuntime: runtime('off', 'charge') });
+        await act(async () => vi.advanceTimersByTimeAsync(0));
+        expect(hook.get().replay.active).toBe(true);
+        expect(setControl).toHaveBeenCalledExactlyOnceWith({ heater: 60 });
+
+        // 다음 배치는 PID 없이 Charge — 설정이 꺼져 있으면 켜지 않는다.
+        await hook.rerender({ ...wait, roasting: false, roastFinished: true, pidRuntime: null });
+        await hook.rerender({ ...wait, roasting: true, pidRuntime: null });
+        expect(hook.get().replay.active).toBe(false);
+        await hook.unmount();
+    });
+
+    it('a faulted wait PID does not hand the heater to Replay at Charge', async () => {
+        const wait = { ...base(), roasting: true, replayOnCharge: false, pidRuntime: runtime('fault', 'charge') };
+        const hook = await renderComposition(wait);
+        await hook.rerender({ ...wait, pidRuntime: runtime('off', 'charge') });
+        expect(hook.get().replay.active).toBe(false);
+        await hook.unmount();
+    });
+
+    it('the wait PID handoff does not open the hopper while the hopper switch is off', async () => {
+        getStatus.mockResolvedValue(verifiedHeaterStatus);
+        const wait: MachineControlCompositionInput = {
+            ...base(),
+            roasting: false,
+            elapsed: 0,
+            replayOnCharge: false,
+            hopperWaitId: 'handoff-hopper',
+            hopperOpenAllowed: true,
+            pidRuntime: runtime('running', 'charge'),
+            doorAuto: { fill: false, discharge: false },
+            referenceChargeBtC: 180,
+            // A stored door row is skipped; only the switch can open the hopper.
+            replayHeaterEvents: [
+                { kind: 'fill_open', t: 0, bt: 180, trigger: 'bt' },
+                { t: 0, bt: 180, heater: 60, trigger: 'time' },
+            ],
+            lastValidReceivedAtMs: 1000,
+            lastValidDeviceTimestamp: 1,
+            pollIntervalMs: 1000,
+            nowMs: 1000,
+        };
+        // 대기는 1분 전에 호퍼 목표 아래로 내려갔다 — 가드가 아니라 스위치가 막는지 본다.
+        const hook = await renderComposition({
+            ...wait,
+            liveBt: 170,
+            lastValidReceivedAtMs: -60_000,
+            lastValidDeviceTimestamp: -60,
+            nowMs: -60_000,
+        });
+        await hook.rerender(wait);
+        await hook.rerender({ ...wait, lastValidReceivedAtMs: 2000, lastValidDeviceTimestamp: 2, nowMs: 2000 });
+        // Charge와 PID off 사이: Replay 쪽 roasting은 아직 false라 호퍼 대기 조건이 열려 있다.
+        for (const ms of [3000, 4000, 5000]) {
+            await hook.rerender({
+                ...wait,
+                roasting: true,
+                lastValidReceivedAtMs: ms,
+                lastValidDeviceTimestamp: ms / 1000,
+                nowMs: ms,
+            });
+            await act(async () => vi.advanceTimersByTimeAsync(0));
+        }
+        await hook.rerender({
+            ...wait,
+            roasting: true,
+            pidRuntime: runtime('off', 'charge'),
+            lastValidReceivedAtMs: 6000,
+            lastValidDeviceTimestamp: 6,
+            nowMs: 6000,
+        });
+        await act(async () => vi.advanceTimersByTimeAsync(0));
+        expect(sidecar.doorProbe).not.toHaveBeenCalled();
+        expect(hook.get().replay.active).toBe(true);
+        await hook.unmount();
+    });
+
     it('a wait PID engaged after a Replay Drop-zero cancels the unacknowledged zero retry', async () => {
         const roastInput = { ...base(), pidDropBehavior: 'zero' as const };
         const hook = await renderComposition(roastInput);
