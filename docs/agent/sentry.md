@@ -9,7 +9,13 @@ Done when that path has exactly one report, tagged with a fixed code, and expect
 
 ## Already wired
 
-Do not init a client or add a DSN.
+One project. Split only by tag `runtime`: `webview` | `tauri` | `sidecar` | `edge`. Release `first-crack@<app version>`. Do not init a client or add a DSN.
+
+Sidecar reporting is on when packaged or spawned by Tauri, or with `SIDECAR_SENTRY_SMOKE`; `SIDECAR_DISABLE_SENTRY` wins.
+
+## Dropped
+
+AbortError, user cancel, opaque network, HTTP 4xx except 429 (edge: anything under 500). Do not blanket-capture polling (`useSidecarPolling` temperature fetch, per-tick BBP writes, `persistLive`).
 
 | Runtime | Entry | Capture |
 |---------|--------|---------|
