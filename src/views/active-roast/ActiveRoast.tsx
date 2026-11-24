@@ -631,6 +631,8 @@ export const ActiveRoast = ({
     const roastPhaseName = getRoastPhaseName(charged, phase, elapsed, logEntries, bbpChargeWait);
     const roastPhaseColor = getRoastPhaseColor(charged, roastPhaseName);
     const resolvedTheme = useThemeStore((s) => s.resolvedTheme);
+    // Recorded Drop, else the end of the drawn reference curve (a profile without its source roast).
+    const referenceDropSec = replayDropTime ?? backgroundCurvePoints[backgroundCurvePoints.length - 1]?.t ?? null;
     // biome-ignore lint/correctness/useExhaustiveDependencies: intentional dependency array
     const eventMarkers = useMemo(
         () => [
@@ -656,6 +658,24 @@ export const ActiveRoast = ({
                           : [],
                   )
                 : []),
+            // Reference Drop BT at the end of the reference curve: the value the discharge door uses.
+            ...((!bbpActive || reviewing) &&
+            roastSettings.showTargetCurve &&
+            roastSettings.showProfileBt &&
+            referenceDropBtC != null &&
+            referenceDropSec != null
+                ? [
+                      {
+                          reference: true,
+                          timeSec: referenceDropSec,
+                          event: 'Drop',
+                          color: '',
+                          timeStr: formatElapsed(referenceDropSec),
+                          temp: formatTemp(referenceDropBtC, unit),
+                          tempC: referenceDropBtC,
+                      },
+                  ]
+                : []),
         ],
         [
             bbpChartEntries,
@@ -664,6 +684,10 @@ export const ActiveRoast = ({
             referenceLog,
             roastSettings.showTargetCurve,
             roastSettings.showProfileHeat,
+            roastSettings.showProfileBt,
+            referenceDropBtC,
+            referenceDropSec,
+            unit,
             resolvedTheme,
         ],
     );

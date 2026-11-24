@@ -43,7 +43,7 @@ export { compareChannels, isCompareControlChannel } from './compare-channels';
 export type { ChartOptionParams, ControlData, ResolvedChartColors, RoastEventMarker } from './types';
 
 export const buildRoastChartOption = (params: ChartOptionParams): EChartsOption => {
-    const printEnd = params.eventMarkers.find((marker) => marker.event === 'Drop')?.timeSec;
+    const printEnd = params.eventMarkers.find((marker) => !marker.reference && marker.event === 'Drop')?.timeSec;
     const paper = params.print
         ? {
               ...params,
