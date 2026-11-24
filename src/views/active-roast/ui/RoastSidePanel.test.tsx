@@ -142,6 +142,24 @@ describe('RoastSidePanel live readings (#358)', () => {
         expect(container.querySelector('[data-testid="dev-row"]')?.textContent).toContain('2:00');
     });
 
+    it('keeps complete Start and Rolling development pairs for long roasts', () => {
+        renderPanel({
+            dtrPct: 99.9,
+            devTimeStr: '442:58',
+            rollingDtrPct: 99.9,
+            rollingDevTimeStr: '123:45',
+        });
+
+        const cells = container.querySelector('[data-testid="roast-summary"]')?.children;
+        expect(cells).toHaveLength(4);
+        expect(Array.from(cells ?? [], (cell) => cell.textContent)).toEqual([
+            'DTR · Start99.9%',
+            'Dev · Start442:58',
+            'DTR · Rolling99.9%',
+            'Dev · Rolling123:45',
+        ]);
+    });
+
     it('hides BBP until a timer is active, then shows mm:ss', () => {
         renderPanel();
         expect(container.querySelector('[data-testid="bbp-timer"]')).toBeNull();

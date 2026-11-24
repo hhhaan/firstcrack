@@ -78,17 +78,27 @@ const SummaryCell = ({
     value,
     color,
     development = false,
+    compact = false,
 }: {
     testId?: string;
     label: string;
     value: string;
     color: string;
     development?: boolean;
+    compact?: boolean;
 }) => (
-    <div data-testid={testId} className="flex min-w-max flex-1 basis-[calc(50%_-_6px)] flex-col gap-1">
-        <span className="text-[11px] font-medium leading-none text-muted">{label}</span>
+    <div data-testid={testId} className="flex min-w-0 flex-col items-end gap-1 text-right">
+        <span className="flex min-h-[22px] items-end justify-end text-[11px] font-medium leading-none text-muted">
+            {label}
+        </span>
         <span
-            className={`${READING_FIGURE} whitespace-nowrap ${development ? 'text-[28px] @min-[232px]/readings:text-[32px]' : 'text-[22px]'}`}
+            className={`${READING_FIGURE} whitespace-nowrap ${
+                development
+                    ? compact
+                        ? 'text-[22px] @min-[232px]/readings:text-[28px]'
+                        : 'text-[28px] @min-[232px]/readings:text-[32px]'
+                    : 'text-[22px]'
+            }`}
             style={{ color }}
         >
             {value}
@@ -200,6 +210,7 @@ export const RoastSidePanel = ({
 }: RoastSidePanelProps) => {
     const { t } = useTranslation();
     const showRollingDtr = rollingDtrPct != null;
+    const compactDevelopment = devTimeStr.length > 5 || rollingDevTimeStr.length > 5;
     const showStartDev = dtrPct != null || (devTimeStr !== '' && devTimeStr !== '—');
     const dtrLabel = showRollingDtr ? 'DTR · Start' : 'DTR';
     const summaryCells: { testId?: string; label: string; value: string; color: string; development?: boolean }[] = [];
@@ -380,10 +391,10 @@ export const RoastSidePanel = ({
             {summaryCells.length > 0 && (
                 <div
                     data-testid="roast-summary"
-                    className="flex flex-wrap gap-x-3 gap-y-2.5 border-t border-border-subtle pt-2.5"
+                    className="grid grid-cols-2 gap-x-1 gap-y-2.5 border-t border-border-subtle pt-2.5 @min-[232px]/readings:gap-x-3"
                 >
                     {summaryCells.map((cell) => (
-                        <SummaryCell key={cell.label} {...cell} />
+                        <SummaryCell key={cell.label} {...cell} compact={compactDevelopment} />
                     ))}
                 </div>
             )}
