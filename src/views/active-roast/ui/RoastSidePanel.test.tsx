@@ -92,6 +92,7 @@ describe('RoastSidePanel live readings (#358)', () => {
         expect(et?.textContent).not.toContain('180.0°C');
         expect(et?.textContent).toContain('ΔET (30s)');
         expect(et?.textContent).not.toContain('ΔBT');
+        expect(bt?.textContent).toContain('BT (°C)');
         expect(bt?.textContent).toContain('200.0');
         expect(bt?.textContent).toContain('ΔBT (30s)');
         expect(bt?.textContent).not.toContain('Δ Target');
