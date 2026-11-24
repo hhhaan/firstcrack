@@ -7,7 +7,7 @@ import {
     reviewMarkToAdd,
 } from '@features/active-roast/lib/review-record-events';
 import type { RoastAlertKind } from '@features/active-roast/lib/roastAlerts';
-import { tempUnitLabel, toDisplayTemp } from '@features/active-roast/lib/temperature';
+import { formatTemp, tempUnitLabel, toDisplayTemp } from '@features/active-roast/lib/temperature';
 import { type TemperatureUnit, useRoastSettings } from '@features/active-roast/model/settings';
 import { useCurveStyles } from '@features/active-roast/model/useCurveStyles';
 import { isRoastEventMarkEnabled } from '@features/active-roast/model/useRoastKeyboardShortcuts';
@@ -41,7 +41,6 @@ const MetricColumn = ({
     detailLabel,
     detail,
     color,
-    primary = false,
     className = '',
 }: {
     metric?: string;
@@ -51,35 +50,21 @@ const MetricColumn = ({
     detailLabel?: string;
     detail?: string;
     color: string;
-    primary?: boolean;
     className?: string;
 }) => (
     <div
         data-roast-metric={metric}
         data-testid={testId}
-        className={`min-w-0 gap-1 text-right ${
-            primary
-                ? 'col-span-2 grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 @min-[232px]/readings:col-span-1 @min-[232px]/readings:flex @min-[232px]/readings:flex-col @min-[232px]/readings:items-end'
-                : 'flex flex-col items-end'
-        } ${className}`}
+        className={`flex min-w-0 flex-col items-end gap-1 text-right ${className}`}
     >
         <div className="text-[11px] font-medium leading-none text-muted">{label}</div>
-        <div
-            className={`${READING_FIGURE} justify-self-end whitespace-nowrap ${
-                primary
-                    ? 'text-[30px] @min-[232px]/readings:text-[34px]'
-                    : 'text-[22px] @min-[232px]/readings:text-[28px]'
-            }`}
-            style={{ color }}
-        >
+        <div className={`${READING_FIGURE} text-[34px]`} style={{ color }}>
             {value}
         </div>
         {detailLabel != null && (
             <>
-                <div className="text-[11px] font-medium leading-none text-muted @min-[232px]/readings:mt-1.5">
-                    {detailLabel}
-                </div>
-                <div className={`${READING_FIGURE} justify-self-end whitespace-nowrap text-lg`} style={{ color }}>
+                <div className="mt-1.5 text-[11px] font-medium leading-none text-muted">{detailLabel}</div>
+                <div className={`${READING_FIGURE} text-lg @min-[256px]/readings:text-2xl`} style={{ color }}>
                     {detail}
                 </div>
             </>
@@ -296,10 +281,66 @@ export const RoastSidePanel = ({
         >
             <RoastAlertBanner alerts={activeAlerts} />
             <div data-testid="roast-readings">
-                <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 @min-[232px]/readings:gap-y-4">
+                <div className="flex flex-col @min-[232px]/readings:hidden">
+                    <div className="text-right">
+                        <div className="mb-1 text-[11px] font-medium text-muted uppercase">ET</div>
+                        <div
+                            className="font-inconsolata text-[34px] font-medium leading-tight whitespace-nowrap"
+                            style={{ color: curves.et.current.color }}
+                        >
+                            {formatTemp(rawET, unit)}
+                        </div>
+                    </div>
+                    <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-medium text-muted uppercase">ΔET (30s)</span>
+                        <span
+                            className="font-inconsolata text-xl font-medium leading-tight"
+                            style={{ color: curves.et.current.color }}
+                        >
+                            {deltaET != null ? formatSigned(Number(deltaET)) + '°' : '—'}
+                        </span>
+                    </div>
+                    <div className="border-t border-border-subtle pt-3 text-right">
+                        <div className="mb-1 text-[11px] font-medium text-muted uppercase">BT</div>
+                        <div
+                            className="font-inconsolata text-[34px] font-medium leading-tight whitespace-nowrap"
+                            style={{ color: curves.bt.current.color }}
+                        >
+                            {formatTemp(rawBT, unit)}
+                        </div>
+                    </div>
+                    <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-medium text-muted uppercase">ΔBT (30s)</span>
+                        <span
+                            className="font-inconsolata text-xl font-medium leading-tight"
+                            style={{ color: curves.bt.current.color }}
+                        >
+                            {deltaBT != null ? formatSigned(Number(deltaBT)) + '°' : '—'}
+                        </span>
+                    </div>
+                    {showRoR && (
+                        <div className="border-t border-border-subtle pt-3 text-right">
+                            <div className="mb-1 text-[11px] font-medium text-muted">RoR</div>
+                            <div
+                                className="font-inconsolata text-[34px] font-medium leading-tight whitespace-nowrap"
+                                style={{ color: curves.ror.current.color }}
+                            >
+                                {displayRoR}
+                            </div>
+                        </div>
+                    )}
+                    {!hideRoastClock && (
+                        <div className="border-t border-border-subtle pt-3 text-right" data-testid="roast-time">
+                            <div className="mb-1 text-[11px] font-medium text-muted uppercase">Time</div>
+                            <div className="font-inconsolata text-[34px] font-medium leading-tight whitespace-nowrap text-primary">
+                                {timeStr}
+                            </div>
+                        </div>
+                    )}
+                </div>
+                <div className="hidden grid-cols-2 gap-x-3 gap-y-4 @min-[232px]/readings:grid">
                     <MetricColumn
                         metric="ET"
-                        primary
                         label={`ET (${tempUnitLabel(unit)})`}
                         value={formatProbe(rawET, unit)}
                         detailLabel="ΔET (30s)"
@@ -308,8 +349,7 @@ export const RoastSidePanel = ({
                     />
                     <MetricColumn
                         metric="BT"
-                        primary
-                        label={`BT (${tempUnitLabel(unit)})`}
+                        label="BT"
                         value={formatProbe(rawBT, unit)}
                         detailLabel="ΔBT (30s)"
                         detail={deltaBT != null ? formatSigned(Number(deltaBT)) : '—'}
@@ -321,11 +361,11 @@ export const RoastSidePanel = ({
                     {!hideRoastClock && (
                         <MetricColumn
                             metric="Time"
-                            className="col-start-2"
-                            testId="roast-time"
+                            testId="roast-time-wide"
                             label="Time"
                             value={timeStr}
                             color="var(--color-primary)"
+                            className="col-start-2"
                         />
                     )}
                 </div>
