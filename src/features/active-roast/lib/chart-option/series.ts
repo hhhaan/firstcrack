@@ -512,7 +512,8 @@ const phaseBarLabel = (width: number, name: string, timeLabel: string, fontSize:
 // Color line on the plot bottom, with the name and time just above it.
 export const buildPhaseSeries = (params: PhaseSeriesParams) => {
     const { phaseSegments, tempMinC, tempMaxC, temperatureUnit, colors, fontScale = 1 } = params;
-    const barHeight = scaleChartPx(PHASE_BAR_HEIGHT, fontScale);
+    // The bar keeps its height; only the label follows the font setting.
+    const barHeight = PHASE_BAR_HEIGHT;
     const labelSize = scaleChartPx(PHASE_BAR_LABEL_SIZE, fontScale);
     // y=0이 temp 축 min(기본 50°C) 밖일 수 있어 x 변환용 mid Y 사용
     const phaseCoordY = (toDisplayTemp(tempMinC, temperatureUnit) + toDisplayTemp(tempMaxC, temperatureUnit)) / 2;
@@ -579,13 +580,22 @@ export const buildPhaseSeries = (params: PhaseSeriesParams) => {
                         // Background-colored halo so curves crossing the label break behind it.
                         stroke: colors.phaseBarHalo,
                         lineWidth: 3,
+                        // zrender rich tokens do not inherit fontSize/fontFamily: a token with only
+                        // fontWeight renders at the 12px sans-serif default and ignores the font setting.
                         rich: {
                             name: {
+                                fontSize: labelSize,
+                                fontFamily: PHASE_BAR_FONT_FAMILY,
                                 fontWeight: PHASE_BAR_FONT_WEIGHT,
                                 fill: colors.phaseBarName,
                                 padding: [0, scaleChartPx(PHASE_BAR_LABEL_GAP, fontScale), 0, 0],
                             },
-                            time: { fontWeight: 400, fill: colors.phaseBarDuration },
+                            time: {
+                                fontSize: labelSize,
+                                fontFamily: PHASE_BAR_FONT_FAMILY,
+                                fontWeight: 400,
+                                fill: colors.phaseBarDuration,
+                            },
                         },
                         textAlign: 'center',
                         textVerticalAlign: 'bottom',

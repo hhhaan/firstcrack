@@ -280,6 +280,34 @@ describe('resolveReplayPlan', () => {
         });
     });
 
+    it('Charge 시간 행과 BT 규칙의 t가 같아도 시간 행이 먼저 실행된다', () => {
+        // 화력 변화 없는 기록에 BT 규칙만 추가한 계획: 편집기가 규칙 t를 마지막 행(0)에서 복사한다.
+        const plan = normalizeHeaterPlan(
+            [
+                { t: 0, bt: 222.1, heater: 55, trigger: 'time' },
+                { t: 0, bt: 170, heater: 40, trigger: 'bt' },
+                { t: 0, bt: 181, heater: 20, trigger: 'bt' },
+                { t: 0, bt: 190, heater: 0, trigger: 'bt' },
+            ],
+            100,
+        );
+        if (!plan) throw new Error('fixture broken');
+        const writes: number[] = [];
+        let index = 0;
+        for (const [elapsed, bt] of [
+            [1, 215],
+            [453, 170.1],
+            [510, 181],
+            [561, 190],
+            [570, 191.5],
+        ]) {
+            const result = judgeReplay(plan, index, { elapsed, bt, afterTurningPoint: elapsed > 100 });
+            if (result.heater != null) writes.push(result.heater);
+            index = result.nextIndex;
+        }
+        expect(writes).toEqual([55, 40, 20, 0]);
+    });
+
     it('0만 있는 편집본도 끄기 명령으로 남긴다', () => {
         expect(normalizeHeaterPlan([{ t: 0, bt: 180, heater: 0 }], 60)?.events).toEqual([{ t: 0, bt: 180, heater: 0 }]);
     });

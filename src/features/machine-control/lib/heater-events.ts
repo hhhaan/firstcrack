@@ -2,6 +2,7 @@ import { parseEditTime } from '@shared/lib/time-edit';
 import type { Json } from '@shared/types/database.types';
 import type { StoredRoastEvent } from '@shared/types/roast';
 import {
+    eventTrigger,
     extractReplayEvents,
     MAX_EVENTS,
     type ReplayEvent,
@@ -431,7 +432,10 @@ export const normalizeHeaterPlan = (
 ): ReplayPlan | null => {
     if (events.length === 0 || events.length > MAX_EVENTS) return null;
     if (bounds && issueForHeaterEvents(events, bounds)) return null;
-    const sorted = [...events].sort((a, b) => a.t - b.t || a.bt - b.bt);
+    // A time row's bt is the reading recorded at that moment, not a threshold. At equal t it runs first;
+    // sorted by bt it would land after the BT rules and fire together with the last one, replacing it.
+    const btFirst = (e: ReplayEvent) => (eventTrigger(e, tpTime) === 'bt' ? 1 : 0);
+    const sorted = [...events].sort((a, b) => a.t - b.t || btFirst(a) - btFirst(b) || a.bt - b.bt);
     if (bounds && issueForHeaterEvents(sorted, bounds)) return null;
     return { events: sorted, tpTime };
 };

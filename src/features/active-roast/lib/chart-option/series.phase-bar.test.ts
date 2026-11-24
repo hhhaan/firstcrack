@@ -39,4 +39,27 @@ describe('buildPhaseSeries', () => {
             rich: { time: { fill: '#14' } },
         });
     });
+
+    it('scales both label tokens with the font setting', () => {
+        const [, label] = buildPhaseSeries({
+            phaseSegments: [{ name: 'Drying', startSec: 0, endSec: 400, durationSec: 400, pct: 100, color: '#old' }],
+            tempMinC: 50,
+            tempMaxC: 250,
+            temperatureUnit: 'C',
+            colors: mockChartColors,
+            fontScale: 1.5,
+        });
+        const api = {
+            value: (index: number) => [0, 400, 400, 'Drying'][index],
+            coord: (point: number[]) => [32 + point[0], 110],
+        };
+        const caption = label.renderItem({ coordSys: { x: 32, y: 10, width: 400, height: 200 } }, api) as {
+            style: { fontSize: number; rich: Record<'name' | 'time', { fontSize: number }> };
+        };
+
+        // Rich tokens do not inherit the parent size, so each one must carry it.
+        expect(caption.style.rich.name.fontSize).toBe(caption.style.fontSize);
+        expect(caption.style.rich.time.fontSize).toBe(caption.style.fontSize);
+        expect(caption.style.fontSize).toBeCloseTo(13.2 * 1.5);
+    });
 });
