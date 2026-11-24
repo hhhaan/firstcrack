@@ -77,15 +77,20 @@ const SummaryCell = ({
     label,
     value,
     color,
+    development = false,
 }: {
     testId?: string;
     label: string;
     value: string;
     color: string;
+    development?: boolean;
 }) => (
-    <div data-testid={testId} className="flex min-w-0 flex-col gap-1">
+    <div data-testid={testId} className="flex min-w-max flex-1 basis-[calc(50%_-_6px)] flex-col gap-1">
         <span className="text-[11px] font-medium leading-none text-muted">{label}</span>
-        <span className={`${READING_FIGURE} whitespace-nowrap text-[22px]`} style={{ color }}>
+        <span
+            className={`${READING_FIGURE} whitespace-nowrap ${development ? 'text-[28px] @min-[232px]/readings:text-[32px]' : 'text-[22px]'}`}
+            style={{ color }}
+        >
             {value}
         </span>
     </div>
@@ -197,17 +202,19 @@ export const RoastSidePanel = ({
     const showRollingDtr = rollingDtrPct != null;
     const showStartDev = dtrPct != null || (devTimeStr !== '' && devTimeStr !== '—');
     const dtrLabel = showRollingDtr ? 'DTR · Start' : 'DTR';
-    const summaryCells: { testId?: string; label: string; value: string; color: string }[] = [];
+    const summaryCells: { testId?: string; label: string; value: string; color: string; development?: boolean }[] = [];
     if (showStartDev) {
         summaryCells.push(
             {
                 testId: 'dtr-row',
+                development: true,
                 label: dtrLabel,
                 value: dtrPct != null ? `${dtrPct}%` : '—',
                 color: PHASE_COLORS.development,
             },
             {
                 testId: 'dev-row',
+                development: true,
                 label: showRollingDtr ? 'Dev · Start' : 'Dev',
                 value: devTimeStr ?? '—',
                 color: PHASE_COLORS.development,
@@ -216,8 +223,8 @@ export const RoastSidePanel = ({
     }
     if (showRollingDtr) {
         summaryCells.push(
-            { label: 'DTR · Rolling', value: `${rollingDtrPct}%`, color: PHASE_COLORS.development },
-            { label: 'Dev · Rolling', value: rollingDevTimeStr, color: PHASE_COLORS.development },
+            { label: 'DTR · Rolling', value: `${rollingDtrPct}%`, color: PHASE_COLORS.development, development: true },
+            { label: 'Dev · Rolling', value: rollingDevTimeStr, color: PHASE_COLORS.development, development: true },
         );
     }
     if (targetDelta != null) {
@@ -373,7 +380,7 @@ export const RoastSidePanel = ({
             {summaryCells.length > 0 && (
                 <div
                     data-testid="roast-summary"
-                    className="grid grid-cols-2 gap-x-3 gap-y-2.5 border-t border-border-subtle pt-2.5"
+                    className="flex flex-wrap gap-x-3 gap-y-2.5 border-t border-border-subtle pt-2.5"
                 >
                     {summaryCells.map((cell) => (
                         <SummaryCell key={cell.label} {...cell} />
