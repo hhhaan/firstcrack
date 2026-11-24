@@ -402,6 +402,15 @@ describe('coercePollIntervalForPlan', () => {
 });
 
 describe('normalize — phase temperatures', () => {
+    it('clamps out-of-range yellow temp', () => {
+        expect(normalizeRoastSettings({ yellowTempC: 400 })).toMatchObject({ yellowTempC: 300 });
+        expect(normalizeRoastSettings({ yellowTempC: 10 })).toMatchObject({ yellowTempC: 50 });
+    });
+
+    it('keeps a valid yellow temp', () => {
+        expect(normalizeRoastSettings({ yellowTempC: 160 })).toMatchObject({ yellowTempC: 160 });
+    });
+
     it('defaults fcDualMarkEnabled to false', () => {
         expect(normalizeRoastSettings({})).toMatchObject({ fcDualMarkEnabled: false });
     });
@@ -418,6 +427,7 @@ describe('normalize — phase temperatures', () => {
             fcStartTempC: 195,
         } as Partial<import('./settings').RoastSettings>);
         expect(s.fcDualMarkEnabled).toBe(false);
+        expect(s.autoYellowEnabled).toBe(true);
     });
 });
 

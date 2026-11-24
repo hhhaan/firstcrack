@@ -16,7 +16,7 @@ import { detectTurningPoints, type TurningPoint } from '../lib/turningPoints';
 import type { PollIntervalMs, TemperatureUnit } from './settings';
 import { useRoastingStore } from './status';
 
-// TP 미확정이 이 시간을 넘으면 그 시점의 raw BT로 강제 확정한다
+// TP 미확정이 이 시간을 넘으면 그 시점의 raw BT로 강제 확정해 Yellow 게이트를 연다
 // (Artisan TP_max_roasttime 동일 — 에어로스터 등 TP 골짜기가 없는 머신 대응)
 const TP_FALLBACK_S = 120;
 
@@ -27,6 +27,7 @@ type RawPoint = {
     sensorTimestamp?: number | null;
     sensorClock?: string | null;
 };
+const YELLOW_CONFIRM_S = 1;
 
 const noteMachineSample = (
     detector: ReturnType<typeof createMachineAutoDetector>,
@@ -49,7 +50,7 @@ const noteMachineSample = (
 };
 
 /**
- * Keep discontinuities as NaN so TP does not bridge missing observations.
+ * Keep discontinuities as NaN so neither TP nor Yellow bridges missing observations.
  * Sensor clocks prove novelty; older raw recordings use the recording clock.
  */
 const acceptedRawSamples = (points: RawPoint[], maxGapSec: number): RawSample[] => {
@@ -101,11 +102,28 @@ const freshCooldown = (): ChargeCooldown => ({
     firstTimestamp: null,
     lastTimestamp: Number.NEGATIVE_INFINITY,
 });
+/** 마지막 상승 크로싱. 임계 아래로 내려가면 래치를 푼다. */
+const latestRisingCross = (samples: RawSample[], thresholdC: number): RawSample | null => {
+    let cross: RawSample | null = null;
+    let pending: RawSample | null = null;
+    for (let i = 1; i < samples.length; i++) {
+        const prev = samples[i - 1].bt;
+        const cur = samples[i];
+        if (!Number.isFinite(cur.bt) || cur.bt < thresholdC) {
+            pending = null;
+            cross = null;
+        } else {
+            if (prev < thresholdC) pending = cur;
+            if (pending && cur.time - pending.time >= YELLOW_CONFIRM_S) cross = pending;
+        }
+    }
+    return cross;
+};
 
 export type AutoDropOnset = { timeSec: number; bt: number };
 
 export type UseAutoDetectionOptions = {
-    /** `bt` is the display EMA. TP reads `btRaw` only. */
+    /** `bt` is the display EMA. TP/Yellow read `btRaw` only. */
     livePoints: (RawPoint & { bt: number })[];
     onAutoCharge: (bt: number, chargeTimeMs?: number) => void;
     onAutoDrop: (onset?: AutoDropOnset) => void;
@@ -117,8 +135,17 @@ export type UseAutoDetectionOptions = {
     autoDropMode: AutoDropMode;
     /** Fire only once `elapsed` exceeds this many minutes (`elapsed > minutes * 60`). */
     autoDropStartMin: number;
+    yellowTempC: number;
+    /** Display unit. Auto Yellow compares raw °C to `yellowTempC`; markEvent formats the log. */
     unit: TemperatureUnit;
+    markEvent?: (
+        event: string,
+        note: string,
+        buttonLabel?: string,
+        historical?: { timeSec: number; tempC: number | null },
+    ) => void;
     logEntries: LogEntry[];
+    autoYellowEnabled: boolean;
 };
 
 export const useAutoDetection = ({
@@ -132,7 +159,10 @@ export const useAutoDetection = ({
     autoDropEnabled,
     autoDropMode,
     autoDropStartMin,
+    yellowTempC,
+    markEvent,
     logEntries,
+    autoYellowEnabled,
 }: UseAutoDetectionOptions) => {
     const chargeDetectorRef = useRef<ReturnType<typeof createAutoChargeDetector> | null>(null);
     const dropDetectorRef = useRef<ReturnType<typeof createAutoDropDetector> | null>(null);
@@ -159,6 +189,7 @@ export const useAutoDetection = ({
     const machineNotedRef = useRef<{ sample: RawTemperatureSample | null; decision: MachineAutoDecision } | null>(null);
     // 발화 완료 TP를 그대로 보관 — 폴백→실감지 승격 시 재발화 판정에 identity 비교
     const tpFiredRef = useRef<TurningPoint | null>(null);
+    const yellowFiredRef = useRef(false);
     const [confirmedTP, setConfirmedTP] = useState<TurningPoint | null>(null);
 
     const phase = useRoastingStore((s) => s.phase);
@@ -174,6 +205,7 @@ export const useAutoDetection = ({
         latestRaw != null &&
         Number.isFinite(latestRaw.bt) &&
         elapsed - latestRaw.time <= maxGapSec;
+    const yellowCross = useMemo(() => latestRisingCross(rawSamples, yellowTempC), [rawSamples, yellowTempC]);
 
     // Consume each raw response synchronously, independently of React rendering and display dedupe.
     useEffect(() => {
@@ -341,6 +373,22 @@ export const useAutoDetection = ({
         };
     }, [autoDropEnabled, autoDropMode, pollIntervalMs, autoDropStartMin]);
 
+    // Auto Yellow — raw 상승 크로싱만, TP 확정 후 한 번 (FC는 수동). 로그 온도는 그 raw 샘플.
+    useEffect(() => {
+        if (phase !== 'roasting' || !markEvent || !yellowCross || !rawIsFresh) return;
+        if (logEntries.some((e) => e.event === 'Drop' || e.event === 'End')) return;
+        // 상승 크로싱만 발화: 뜨거운 드럼 투입 직후 하강은 임계 위여도 크로싱이 아니다.
+        // 크로싱은 게이트와 무관하게 시리즈에서 유지되고, 임계 아래로 내려가면 풀린다.
+        if (!confirmedTP) return;
+        if (autoYellowEnabled && !yellowFiredRef.current && !logEntries.some((e) => e.event === 'Yellow')) {
+            yellowFiredRef.current = true;
+            markEvent('Yellow', 'Auto-marked by temperature', undefined, {
+                timeSec: yellowCross.time,
+                tempC: yellowCross.bt,
+            });
+        }
+    }, [phase, yellowCross, markEvent, logEntries, autoYellowEnabled, confirmedTP, rawIsFresh]);
+
     // Turning Point — 필터를 통과한 raw BT. 시간 floor는 detectTurningPoints가 소유
     const detectedTPs = useMemo(() => {
         // 실TP 확정 후에는 결과가 쓰이지 않는다 — 매 폴링 tick마다 전체 시리즈 재탐색하는 낭비 차단.
@@ -361,7 +409,7 @@ export const useAutoDetection = ({
         setConfirmedTP(detectedTPs[0]);
     }, [detectedTPs, confirmedTP]);
 
-    // TP 타임아웃 폴백 — 미탐 시 TP가 영영 확정되지 않는 것 방지.
+    // TP 타임아웃 폴백 — 미탐 시 Yellow 자동마킹이 조용히 죽는 것 방지.
     // detectedTPs 가드: 같은 tick에 실감지가 있으면 lock-in effect에 양보 (폴백이 덮어쓰기 방지)
     useEffect(() => {
         if (phase !== 'roasting' || confirmedTP !== null || !rawIsFresh) return;
@@ -429,6 +477,7 @@ export const useAutoDetection = ({
         autoDroppedRef.current = false;
         autoDropHeldRef.current = false;
         tpFiredRef.current = null;
+        yellowFiredRef.current = false;
         setConfirmedTP(null);
     }, []);
 

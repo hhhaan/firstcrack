@@ -112,6 +112,9 @@ export type RoastSettings = {
     rorLabelInterval: number;
     rorYMin: number;
     rorYMax: number;
+    yellowTempC: number;
+    /** Independent: auto-mark Yellow when BT crosses yellowTempC after TP. */
+    autoYellowEnabled: boolean;
     /**
      * When true, FC button/⌘2 cycles: empty → FC Start → FC Rolling → clear.
      * When false, classic toggle mark/unmark FC Start only.

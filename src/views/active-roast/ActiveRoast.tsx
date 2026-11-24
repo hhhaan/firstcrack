@@ -436,8 +436,11 @@ export const ActiveRoast = ({
         autoDropEnabled: roastSettings.autoDropEnabled,
         autoDropMode: roastSettings.autoDropMode,
         autoDropStartMin: roastSettings.autoDropStartMin,
+        yellowTempC: roastSettings.yellowTempC,
         unit,
+        markEvent,
         logEntries,
+        autoYellowEnabled: roastSettings.autoYellowEnabled,
     });
 
     const applyDrop = useCallback(

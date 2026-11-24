@@ -160,6 +160,8 @@ const DEFAULT_SETTINGS: RoastSettings = {
     rorLabelInterval: 5,
     rorYMin: -5,
     rorYMax: 20,
+    yellowTempC: 150,
+    autoYellowEnabled: true,
     fcDualMarkEnabled: false,
     autoChargeEnabled: true,
     autoChargeMode: 'standard',
@@ -325,6 +327,8 @@ export const normalizeRoastSettings = (
         rorYMin = previous?.rorYMin ?? DEFAULT_SETTINGS.rorYMin;
         rorYMax = previous?.rorYMax ?? DEFAULT_SETTINGS.rorYMax;
     }
+    const yellowTempC = clampNum(merged.yellowTempC, 50, 300, DEFAULT_SETTINGS.yellowTempC);
+    const autoYellowEnabled = asBool(merged.autoYellowEnabled, DEFAULT_SETTINGS.autoYellowEnabled);
     const fcDualMarkEnabled = asBool(merged.fcDualMarkEnabled, DEFAULT_SETTINGS.fcDualMarkEnabled);
     const tempTicksC =
         normalizeTemperatureTicks(merged.tempTicksC) ?? previous?.tempTicksC ?? DEFAULT_SETTINGS.tempTicksC;
@@ -461,6 +465,7 @@ export const normalizeRoastSettings = (
             previous?.rorLabelInterval ?? rorSpacing * rorEvery,
             10000,
         ),
+        yellowTempC,
         autoChargeEnabled: asBool(merged.autoChargeEnabled, DEFAULT_SETTINGS.autoChargeEnabled),
         autoChargeMode: merged.autoChargeMode === 'sensitive' ? 'sensitive' : 'standard',
         autoDropEnabled: asBool(merged.autoDropEnabled, DEFAULT_SETTINGS.autoDropEnabled),
@@ -495,6 +500,7 @@ export const normalizeRoastSettings = (
             merged.autoDropStartMin,
             previous?.autoDropStartMin ?? AUTO_DROP_START_MIN_DEFAULT,
         ),
+        autoYellowEnabled,
         fcDualMarkEnabled,
         alertsEnabled: asBool(merged.alertsEnabled, DEFAULT_SETTINGS.alertsEnabled),
         alertSoundEnabled: asBool(merged.alertSoundEnabled, DEFAULT_SETTINGS.alertSoundEnabled),

@@ -21,6 +21,7 @@ type Props = {
         historical?: { timeSec: number; tempC: number | null },
     ) => void;
     logEntries?: LogEntry[];
+    autoYellowEnabled?: boolean;
     autoChargeEnabled?: boolean;
     autoChargeMode?: 'standard' | 'sensitive';
     autoDropEnabled?: boolean;
@@ -61,8 +62,11 @@ const renderAutoDetection = (initial: Props) => {
             autoDropEnabled: p.autoDropEnabled ?? true,
             autoDropMode: p.autoDropMode ?? 'standard',
             autoDropStartMin: p.autoDropStartMin ?? 7,
+            yellowTempC: 150,
             unit: 'C',
+            markEvent: p.markEvent,
             logEntries: p.logEntries ?? [],
+            autoYellowEnabled: p.autoYellowEnabled ?? true,
         });
         return null;
     };
@@ -112,6 +116,18 @@ const earlyCrossRawAt = (t: number) => (t <= 119 ? 200 - (52 * t) / 119 : 148 + 
 
 /** Hot-drum charge: raw falls through 150°C. The decoy EMA rises through it. */
 const descentRawAt = (t: number) => 210 - 0.5 * t;
+
+/**
+ * Cross 150°C, fall back through it (latch release), sit below until the fallback,
+ * then cross again. Slopes stay inside the glitch filter.
+ */
+const releasedCrossRawAt = (t: number) => {
+    if (t <= 30) return 200 - 2 * t;
+    if (t <= 40) return 140 + 2 * (t - 30);
+    if (t <= 50) return 160 - 2 * (t - 40);
+    if (t <= 120) return 140;
+    return 140 + 2 * (t - 120);
+};
 
 describe('useAutoDetection — fallback TP is provisional', () => {
     beforeEach(() => {
@@ -188,16 +204,45 @@ describe('useAutoDetection — Yellow gating (no FC auto)', () => {
         tick(h, props, 42, 120);
         expect(h.result.confirmedTP?.fallback).toBe(true);
         expect(h.result.confirmedTP?.temp).toBeCloseTo(150.5, 5);
+        expect(markEvent).not.toHaveBeenCalled();
+        h.render({ ...props, livePoints: rawSeries(121, earlyCrossRawAt, risingEma) });
+        expect(markEvent).toHaveBeenCalledWith('Yellow', 'Auto-marked by temperature', undefined, {
+            timeSec: 120,
+            tempC: 150.5,
+        });
     });
 
     it('does not fire Yellow while raw BT is descending through the threshold (hot-drum charge)', () => {
         const markEvent = vi.fn();
-        const props: Props = { livePoints: rawSeries(130, descentRawAt, risingEma), markEvent };
+        let props: Props = { livePoints: rawSeries(130, descentRawAt, risingEma), markEvent };
         const h = renderAutoDetection(props);
 
         tick(h, props, 42, 130);
         expect(h.result.confirmedTP?.fallback).toBe(true);
         expect(h.result.confirmedTP?.temp).toBeCloseTo(descentRawAt(130), 5);
+
+        props = { ...props, livePoints: rawSeries(131, descentRawAt, risingEma) };
+        tick(h, props, 210, 131);
+        expect(markEvent).not.toHaveBeenCalled();
+    });
+
+    it('drops the Yellow latch when raw BT falls back through the threshold', () => {
+        const markEvent = vi.fn();
+        let props: Props = { livePoints: rawSeries(120, releasedCrossRawAt, risingEma), markEvent };
+        const h = renderAutoDetection(props);
+
+        tick(h, props, 42, 120);
+        expect(h.result.confirmedTP?.fallback).toBe(true);
+        props = { ...props, livePoints: rawSeries(120.5, releasedCrossRawAt, risingEma) };
+        tick(h, props, 42, 121);
+        expect(markEvent).not.toHaveBeenCalled();
+
+        props = { ...props, livePoints: rawSeries(126, releasedCrossRawAt, risingEma) };
+        tick(h, props, 42, 126);
+        expect(markEvent).toHaveBeenCalledWith('Yellow', 'Auto-marked by temperature', undefined, {
+            timeSec: 125,
+            tempC: 150,
+        });
     });
 
     it('prefers a real turning point over the fallback at the timeout boundary', () => {
@@ -223,6 +268,26 @@ describe('useAutoDetection — Yellow gating (no FC auto)', () => {
         tick(h, props, 42, 120);
         props = { ...props, livePoints: rawSeries(140, earlyCrossRawAt, risingEma) };
         tick(h, props, 202, 140);
+
+        expect(markEvent).toHaveBeenCalledWith('Yellow', 'Auto-marked by temperature', undefined, {
+            timeSec: 120,
+            tempC: 150.5,
+        });
+        expect(markEvent).not.toHaveBeenCalledWith('FC Start', expect.anything());
+    });
+
+    it('skips Yellow auto-mark when autoYellowEnabled is false', () => {
+        const markEvent = vi.fn();
+        let props: Props = {
+            livePoints: rawSeries(120, earlyCrossRawAt, risingEma),
+            markEvent,
+            autoYellowEnabled: false,
+        };
+        const h = renderAutoDetection(props);
+
+        tick(h, props, 42, 120);
+        props = { ...props, livePoints: rawSeries(121, earlyCrossRawAt, risingEma) };
+        tick(h, props, 202, 121);
 
         expect(markEvent).not.toHaveBeenCalled();
     });
@@ -769,6 +834,24 @@ describe('raw BT observation regressions', () => {
         expect(h.result.confirmedTP?.timeSec).toBeGreaterThanOrEqual(60);
         expect(h.result.confirmedTP?.timeSec).toBeLessThanOrEqual(62);
         expect(onTurningPoint).toHaveBeenCalledTimes(1);
+    });
+
+    it('waits for sustained Yellow crossing and records the original raw crossing', () => {
+        const { markEvent } = run(
+            (t) =>
+                t <= 30
+                    ? 180 - 2 * t
+                    : t <= 59
+                      ? 120 + (29.4 / 29) * (t - 30)
+                      : t === 60
+                        ? 150.1
+                        : t < 100
+                          ? 149.4
+                          : 150 + (t - 100) * 0.3,
+            110,
+        );
+        expect(markEvent).toHaveBeenCalledTimes(1);
+        expect(markEvent.mock.calls[0][3]).toEqual({ timeSec: 100, tempC: 150 });
     });
 
     it('does not bridge missing raw data or reuse it for the timeout fallback', () => {
