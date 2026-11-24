@@ -13,21 +13,43 @@ vi.mock('react-i18next', () => ({
 }));
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-it('stays as a status notice until the operator acknowledges it', () => {
+it('shows a drum check with the previous Charge date until the operator confirms', () => {
     const onAcknowledge = vi.fn();
     const host = document.createElement('div');
-    document.body.appendChild(host);
     const root = createRoot(host);
+    const chargedAt = new Date(2026, 10, 23, 9, 5);
     try {
-        act(() => root.render(createElement(InterruptedRoastNotice, { chargedAtMs: Date.now(), onAcknowledge })));
+        act(() =>
+            root.render(createElement(InterruptedRoastNotice, { chargedAtMs: chargedAt.getTime(), onAcknowledge })),
+        );
         const notice = host.querySelector('[role="status"]');
-        expect(notice?.textContent).toMatch(/activeRoast\.interrupted\.message\|.*\d{1,2}.*\d{2}:\d{2}/);
+        expect(notice?.querySelector('h2')?.textContent).toBe('activeRoast.interrupted.title|');
+        expect(notice?.textContent).toContain('activeRoast.interrupted.message|');
+        const time = notice?.querySelector('time');
+        expect(time?.dateTime).toBe(chargedAt.toISOString());
+        expect(time?.textContent).toMatch(/activeRoast\.interrupted\.previousCharge\|.*2026.*09:05/);
         const button = host.querySelector('button');
         expect(button?.textContent).toBe('activeRoast.interrupted.acknowledge|');
+        expect(onAcknowledge).not.toHaveBeenCalled();
         act(() => button?.click());
         expect(onAcknowledge).toHaveBeenCalledOnce();
     } finally {
         act(() => root.unmount());
-        host.remove();
     }
 });
+
+it.each([null, Number.NaN, Number.POSITIVE_INFINITY, 1e20])(
+    'omits unknown or invalid Charge time (%s)',
+    (chargedAtMs) => {
+        const host = document.createElement('div');
+        const root = createRoot(host);
+        try {
+            act(() => root.render(createElement(InterruptedRoastNotice, { chargedAtMs, onAcknowledge: vi.fn() })));
+            expect(host.querySelector('time')).toBeNull();
+            expect(host.textContent).not.toMatch(/previousCharge|\?|Invalid Date/);
+            expect(host.querySelector('button')).not.toBeNull();
+        } finally {
+            act(() => root.unmount());
+        }
+    },
+);

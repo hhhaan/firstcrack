@@ -10,22 +10,38 @@ interface InterruptedRoastNoticeProps {
 
 export const InterruptedRoastNotice = ({ chargedAtMs, onAcknowledge }: InterruptedRoastNoticeProps) => {
     const { t, i18n } = useTranslation();
-    // With the date: a marker left from another day must not read as a roast from this morning.
-    const chargedAt =
-        chargedAtMs == null
-            ? '?'
-            : new Date(chargedAtMs).toLocaleString(i18n.language, {
-                  month: 'numeric',
-                  day: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  hour12: false,
-              });
+    const chargedAt = chargedAtMs == null ? null : new Date(chargedAtMs);
+    const hasChargeTime = chargedAt != null && Number.isFinite(chargedAt.getTime());
+
     return (
-        <div role="status" className="flex items-center gap-3 text-sm text-muted-foreground">
-            <TriangleAlert size={16} className="shrink-0 text-amber-400" />
-            <p>{t('activeRoast.interrupted.message', { time: chargedAt })}</p>
-            <SurfaceButton onClick={onAcknowledge}>{t('activeRoast.interrupted.acknowledge')}</SurfaceButton>
+        <div
+            role="status"
+            className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-border bg-surface-elevated px-4 py-3"
+        >
+            <div className="flex min-w-0 flex-1 items-start gap-3">
+                <TriangleAlert size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-secondary" />
+                <div className="space-y-1">
+                    <h2 className="text-sm font-medium text-primary">{t('activeRoast.interrupted.title')}</h2>
+                    <p className="text-sm leading-relaxed text-secondary">{t('activeRoast.interrupted.message')}</p>
+                    {hasChargeTime && (
+                        <time dateTime={chargedAt.toISOString()} className="block text-xs text-muted">
+                            {t('activeRoast.interrupted.previousCharge', {
+                                time: chargedAt.toLocaleString(i18n.language, {
+                                    year: 'numeric',
+                                    month: 'numeric',
+                                    day: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    hour12: false,
+                                }),
+                            })}
+                        </time>
+                    )}
+                </div>
+            </div>
+            <SurfaceButton onClick={onAcknowledge} className="shrink-0">
+                {t('activeRoast.interrupted.acknowledge')}
+            </SurfaceButton>
         </div>
     );
 };

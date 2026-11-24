@@ -1128,8 +1128,10 @@
     },
     "activeRoast": {
         "interrupted": {
-            "message": "The previous roast was interrupted without a Drop record (charged at {{time}}). Check the drum, then continue. Automatic Charge and hopper opening stay off until you confirm.",
-            "acknowledge": "Confirmed"
+            "title": "Check that the drum is empty",
+            "message": "The previous batch has no Drop record, so beans may still be in the drum. Automatic Charge and hopper opening are paused until you confirm.",
+            "previousCharge": "Previous Charge: {{time}}",
+            "acknowledge": "The drum is empty"
         },
         "monitor": {
             "title": "Roast monitor",
