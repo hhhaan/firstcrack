@@ -34,8 +34,8 @@ const ReheatInput = ({
     const [draft, setDraft] = useState<string | null>(null);
     return (
         <label className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium text-secondary">{caption}</span>
-            <span className="flex w-20 shrink-0 items-baseline gap-1 rounded-md border border-border-subtle px-1.5 py-0.5 font-inconsolata text-[14px] text-primary focus-within:outline-2 focus-within:outline-primary">
+            <span className="shrink-0 whitespace-nowrap text-[12px] font-medium text-secondary">{caption}</span>
+            <span className="flex min-w-0 max-w-18 flex-1 items-baseline gap-1 rounded-md border border-border-subtle px-1.5 py-0.5 font-inconsolata text-[14px] text-primary focus-within:outline-2 focus-within:outline-primary">
                 <input
                     type="text"
                     inputMode="decimal"

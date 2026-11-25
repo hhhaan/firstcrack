@@ -940,7 +940,7 @@
             "heat": "Gas to apply once",
             "noHeat": "Enter a heat value",
             "status": {
-                "trough": "Waiting for BT to rise again",
+                "trough": "Awaiting BT rebound",
                 "unconfirmed": "BT rise unconfirmed · gas unchanged",
                 "belowTarget": "BT trigger unconfirmed · gas unchanged",
                 "applied": "Heat applied",
