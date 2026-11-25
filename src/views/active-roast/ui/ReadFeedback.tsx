@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 const readingCell = 'flex min-w-0 max-w-full flex-col items-start break-words @min-[232px]/readings:items-end';
 const readingLabel =
-    'flex-1 text-left text-[11px] font-medium leading-none text-muted @min-[232px]/readings:text-right';
+    'flex-1 text-left text-[10px] font-medium leading-none text-muted @min-[232px]/readings:text-right';
 const readingValue = 'm-0 mt-1 font-inconsolata text-[15px] font-medium tabular-nums leading-none text-primary';
 
 /** Measured channels stay visible on read-only machines, without setpoint controls. */

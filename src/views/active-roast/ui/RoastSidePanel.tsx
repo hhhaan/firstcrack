@@ -57,13 +57,13 @@ const MetricColumn = ({
         data-testid={testId}
         className={`flex min-w-0 flex-col items-end gap-1 text-right ${className}`}
     >
-        <div className="text-[11px] font-medium leading-none text-muted">{label}</div>
+        <div className="text-[10px] font-medium leading-none text-muted">{label}</div>
         <div className={`${READING_FIGURE} ${metric === 'Time' ? 'text-[34px]' : 'text-[36px]'}`} style={{ color }}>
             {value}
         </div>
         {detailLabel != null && (
             <>
-                <div className="mt-1.5 text-xs font-medium leading-none text-muted">{detailLabel}</div>
+                <div className="mt-1.5 text-[11px] font-medium leading-none text-muted">{detailLabel}</div>
                 <div className={`${READING_FIGURE} text-[22px]`} style={{ color }}>
                     {detail}
                 </div>
@@ -89,7 +89,7 @@ const SummaryCell = ({
 }) => (
     <div data-testid={testId} className="flex min-w-0 flex-col items-end gap-1 text-right odd:last:col-span-2">
         <span
-            className={`flex min-h-[22px] items-end justify-end font-medium leading-none text-muted ${label.startsWith('Δ') ? 'text-xs' : 'text-[11px]'}`}
+            className={`flex min-h-[22px] items-end justify-end font-medium leading-none text-muted ${label.startsWith('Δ') ? 'text-[11px]' : 'text-[10px]'}`}
         >
             {label}
         </span>
@@ -304,7 +304,7 @@ export const RoastSidePanel = ({
             <div data-testid="roast-readings">
                 <div className="flex flex-col @min-[232px]/readings:hidden">
                     <div className="text-right">
-                        <div className="mb-1 text-[11px] font-medium text-muted uppercase">ET</div>
+                        <div className="mb-1 text-[10px] font-medium text-muted uppercase">ET</div>
                         <div
                             className="font-inconsolata text-[36px] font-medium leading-tight whitespace-nowrap"
                             style={{ color: curves.et.current.color }}
@@ -313,7 +313,7 @@ export const RoastSidePanel = ({
                         </div>
                     </div>
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium text-muted uppercase">ΔET (30s)</span>
+                        <span className="text-[11px] font-medium text-muted uppercase">ΔET (30s)</span>
                         <span
                             className="font-inconsolata text-[22px] font-medium leading-tight"
                             style={{ color: curves.et.current.color }}
@@ -322,7 +322,7 @@ export const RoastSidePanel = ({
                         </span>
                     </div>
                     <div className="border-t border-border-subtle pt-3 text-right">
-                        <div className="mb-1 text-[11px] font-medium text-muted uppercase">BT</div>
+                        <div className="mb-1 text-[10px] font-medium text-muted uppercase">BT</div>
                         <div
                             className="font-inconsolata text-[36px] font-medium leading-tight whitespace-nowrap"
                             style={{ color: curves.bt.current.color }}
@@ -331,7 +331,7 @@ export const RoastSidePanel = ({
                         </div>
                     </div>
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium text-muted uppercase">ΔBT (30s)</span>
+                        <span className="text-[11px] font-medium text-muted uppercase">ΔBT (30s)</span>
                         <span
                             className="font-inconsolata text-[22px] font-medium leading-tight"
                             style={{ color: curves.bt.current.color }}
@@ -341,7 +341,7 @@ export const RoastSidePanel = ({
                     </div>
                     {showRoR && (
                         <div className="border-t border-border-subtle pt-3 text-right">
-                            <div className="mb-1 text-[11px] font-medium text-muted">RoR</div>
+                            <div className="mb-1 text-[10px] font-medium text-muted">RoR</div>
                             <div
                                 className="font-inconsolata text-[36px] font-medium leading-tight whitespace-nowrap"
                                 style={{ color: curves.ror.current.color }}
@@ -352,7 +352,7 @@ export const RoastSidePanel = ({
                     )}
                     {!hideRoastClock && (
                         <div className="border-t border-border-subtle pt-3 text-right" data-testid="roast-time">
-                            <div className="mb-1 text-[11px] font-medium text-muted uppercase">Time</div>
+                            <div className="mb-1 text-[10px] font-medium text-muted uppercase">Time</div>
                             <div className="font-inconsolata text-[34px] font-medium leading-tight whitespace-nowrap text-primary">
                                 {timeStr}
                             </div>
