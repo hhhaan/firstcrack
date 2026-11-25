@@ -93,7 +93,7 @@ export type ChargeTempState = {
 export const CHARGE_TEMP_IDLE: ChargeTempState = { enteredAtMs: null, active: false, rung: false };
 
 /**
- * One reading of the charge-temperature alarm. Reset to CHARGE_TEMP_IDLE when a new wait starts
+ * One reading of the first batch's charge-temperature alarm. Reset to CHARGE_TEMP_IDLE when a new wait starts
  * or the target changes. A missing reading (disconnect, stale) keeps the alarm as it was but restarts the dwell.
  */
 export const stepChargeTemp = (
@@ -108,6 +108,35 @@ export const stepChargeTemp = (
     const enteredAtMs = prev.enteredAtMs ?? nowMs;
     const active = prev.active || nowMs - enteredAtMs >= CHARGE_TEMP_DWELL_MS;
     return { enteredAtMs, active, rung: prev.rung || active };
+};
+
+/** Between batches the alarm rings this far below the hopper target, ahead of the automatic hopper. */
+export const CHARGE_APPROACH_LEAD_C = 5;
+
+export type ChargeApproachState = {
+    /** Consecutive readings inside the lead while rising from the bottom. */
+    hits: number;
+    active: boolean;
+    /** Already rang in this wait. */
+    rung: boolean;
+};
+
+export const CHARGE_APPROACH_IDLE: ChargeApproachState = { hits: 0, active: false, rung: false };
+
+/**
+ * One raw reading of the between-batch charge-temperature alarm. `risen`: this reading is 5°C above
+ * the confirmed bottom, so the fall after Drop never rings. Two readings in a row ring; no dwell,
+ * because BT crosses the whole lead in seconds.
+ */
+export const stepChargeApproach = (
+    prev: ChargeApproachState,
+    bt: number,
+    targetC: number,
+    risen: boolean,
+): ChargeApproachState => {
+    const hits = risen && bt >= targetC - CHARGE_APPROACH_LEAD_C ? prev.hits + 1 : 0;
+    const near = bt >= targetC - CHARGE_APPROACH_LEAD_C - CHARGE_TEMP_REARM_C && bt <= targetC + CHARGE_TEMP_REARM_C;
+    return { hits, active: near && (prev.active || hits >= 2), rung: prev.rung || hits >= 2 };
 };
 
 const dueAfter = (elapsedSec: number, originSec: number, offsetMin: number): boolean =>

@@ -554,7 +554,7 @@
                 "alertTp": "TP notification",
                 "alertTpDescription": "Notify once at the turning point. Needs alarm sound on.",
                 "alertChargeTemp": "Charge temperature alarm",
-                "alertChargeTempDescription": "Notify when BT reaches the reference charge temperature while waiting. Needs a reference.",
+                "alertChargeTempDescription": "Notify as BT nears the Charge target while waiting. Between batches it rings 5°C before. Needs a reference or a hopper BT.",
                 "alertSoundKind": "Alarm tone",
                 "alertSoundKindDescription": "Use Preview to check it cuts through the roastery noise.",
                 "alertSoundPreview": "Preview",
@@ -1379,7 +1379,7 @@
         "alerts": {
             "rorCrash": "RoR crash — heat is stalling",
             "btOver": "BT over the ceiling",
-            "chargeTemp": "Charge temperature reached",
+            "chargeTemp": "Near Charge temperature",
             "afterCharge": "{{minutes}} min after charge",
             "beforeFc": "{{minutes}} min before first crack (reference)",
             "beforeDrop": "{{minutes}} min before drop (reference)",

@@ -13,6 +13,7 @@ import {
 import type { SensorObservation } from '../lib/sensorObservation';
 import { logEntryTimeSec } from '../lib/serialize-roast-events';
 import { useRoastingStore } from './status';
+import { useChargeApproach } from './useChargeApproach';
 import { useEffectivePollIntervalMs } from './useEffectivePollInterval';
 
 const NO_TIME_ALERTS: TimeAlertConfig = {
@@ -90,6 +91,7 @@ export const useRoastAlerts = ({
     const [afterDropDueKey, setAfterDropDueKey] = useState<string | null>(null);
     const activeRef = useRef<RoastAlertKind[]>([]);
     const sessionRef = useRef(sessionId);
+    const approachRungRef = useRef(false);
     const tpSeenRef = useRef(false);
     const rorReadyRef = useRef(false);
     const chargeTempRef = useRef<{ target: number | null; state: ChargeTempState }>({
@@ -102,20 +104,24 @@ export const useRoastAlerts = ({
     const dropEntry = logEntries.find((e) => e.event === 'Drop');
     const dropped = dropEntry != null || logEntries.some((e) => e.event === 'End');
     const roasting = enabled && phase === 'roasting';
-    const chargeWaiting =
-        enabled &&
-        soundEnabled &&
-        chargeTempEnabled &&
-        referenceChargeBtC != null &&
-        (phase === 'preheating' || phase === 'standby');
+    const chargeTempOn = enabled && soundEnabled && chargeTempEnabled && referenceChargeBtC != null;
+    // Between batches the alarm leads the hopper. The first batch has no bottom to rise from.
+    const approach = useChargeApproach(chargeTempOn ? referenceChargeBtC : null);
+    const chargeWaiting = chargeTempOn && !approach.waiting && (phase === 'preheating' || phase === 'standby');
     const afterDropMin = timeAlerts.afterDropMin;
     const afterDropDue = afterDropMin != null && postDropKey != null && afterDropDueKey === postDropKey;
 
     // Charge is a click, so the context is created on a user gesture and is running by the first alarm.
     useEffect(() => {
-        if (soundEnabled && (roasting || chargeWaiting || (enabled && postDropKey != null && afterDropMin != null)))
+        if (
+            soundEnabled &&
+            (roasting ||
+                chargeWaiting ||
+                (chargeTempOn && approach.waiting) ||
+                (enabled && postDropKey != null && afterDropMin != null))
+        )
             primeAlertAudio();
-    }, [roasting, chargeWaiting, soundEnabled, enabled, postDropKey, afterDropMin]);
+    }, [roasting, chargeWaiting, chargeTempOn, approach.waiting, soundEnabled, enabled, postDropKey, afterDropMin]);
 
     useEffect(() => {
         if (!enabled || afterDropMin == null || postDropKey == null) {
@@ -232,6 +238,9 @@ export const useRoastAlerts = ({
             chargeTempRings = chargeTemp.state.rung && !prevState.rung;
             if (chargeTemp.state.active) next.push('charge-temp');
         }
+        if (approach.active) next.push('charge-temp');
+        if (approach.rung && !approachRungRef.current) chargeTempRings = true;
+        approachRungRef.current = approach.rung;
         if (afterDropDue && !next.includes('after-drop')) next.push('after-drop');
 
         const rising = next.filter((k) => !activeRef.current.includes(k));
@@ -250,6 +259,8 @@ export const useRoastAlerts = ({
         roasting,
         chargeWaiting,
         referenceChargeBtC,
+        approach.active,
+        approach.rung,
         afterDropDue,
         soundEnabled,
         soundKind,

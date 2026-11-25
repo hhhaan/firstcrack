@@ -554,7 +554,7 @@
                 "alertTp": "TP通知",
                 "alertTpDescription": "检测到回温点时通知一次。仅在警报声开启时播放。",
                 "alertChargeTemp": "投豆温度提醒",
-                "alertChargeTempDescription": "等待时 BT 达到参考曲线的投豆温度时提醒。需要参考曲线。",
+                "alertChargeTempDescription": "等待时 BT 接近投豆目标时提醒。批次之间会在 5°C 前响起。需要参考曲线或投豆门 BT。",
                 "alertSoundKind": "警报音色",
                 "alertSoundKindDescription": "请用试听确认在烘焙车间噪音中能否听清。",
                 "alertSoundPreview": "试听",
@@ -1379,7 +1379,7 @@
         "alerts": {
             "rorCrash": "RoR 骤降 — 火力正在衰减",
             "btOver": "BT 超过上限",
-            "chargeTemp": "已达到投豆温度",
+            "chargeTemp": "接近投豆温度",
             "afterCharge": "投豆 {{minutes}} 分钟后",
             "beforeFc": "一爆前 {{minutes}} 分钟（参考）",
             "beforeDrop": "下豆前 {{minutes}} 分钟（参考）",

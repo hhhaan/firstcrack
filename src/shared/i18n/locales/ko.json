@@ -554,7 +554,7 @@
                 "alertTp": "TP 알림",
                 "alertTpDescription": "터닝 포인트에서 한 번 알림. 알림음 필요",
                 "alertChargeTemp": "투입 온도 알림",
-                "alertChargeTempDescription": "대기 중 BT가 레퍼런스 투입 온도에 닿으면 알림. 레퍼런스 필요",
+                "alertChargeTempDescription": "대기 중 BT가 투입 목표에 가까워지면 알림. 배치 사이에는 5°C 전에 울립니다. 레퍼런스나 투입문 BT 필요",
                 "alertSoundKind": "알람음",
                 "alertSoundKindDescription": "알람 발생 시 재생할 소리",
                 "alertSoundPreview": "미리듣기",
@@ -1762,7 +1762,7 @@
         "alerts": {
             "rorCrash": "RoR 크래시 — 화력이 죽고 있습니다",
             "btOver": "BT 상한 초과",
-            "chargeTemp": "투입 온도 도달",
+            "chargeTemp": "투입 온도 근접",
             "afterCharge": "투입 {{minutes}}분 후",
             "beforeFc": "1차 크랙 {{minutes}}분 전 (레퍼런스)",
             "beforeDrop": "배출 {{minutes}}분 전 (레퍼런스)",

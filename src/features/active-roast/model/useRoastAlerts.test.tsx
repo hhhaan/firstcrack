@@ -220,6 +220,105 @@ describe('roast alert lifecycle', () => {
         });
     });
 
+    describe('charge temperature between batches', () => {
+        let now = 0;
+        beforeEach(() => {
+            now = 0;
+            vi.spyOn(Date, 'now').mockImplementation(() => now);
+            useRoastingStore.setState({
+                phase: 'standby',
+                awaitingNextCharge: true,
+                observation: null,
+                rawTemperature: null,
+            });
+            render({ referenceChargeBtC: 217 });
+        });
+        afterEach(() => {
+            vi.restoreAllMocks();
+            useRoastingStore.setState({ awaitingNextCharge: false, observation: null, rawTemperature: null });
+        });
+        const read = (bt: number, sec: number, over: Parameters<typeof sensorObservationTick>[1] = {}) => {
+            now = sec * 1000;
+            act(() => {
+                const store = useRoastingStore.getState();
+                store.updateRawTemperature({ timestamp: sec, receivedAtMs: now, bt });
+                store.updateSensorObservation(
+                    reduceSensorObservation(
+                        store.observation,
+                        sensorObservationTick(now, { bt, deviceTimestamp: sec, ...over }),
+                    ),
+                );
+            });
+        };
+        const bottom = () => {
+            for (const sec of [61, 62]) read(150, sec);
+        };
+
+        it('rings once 5°C before the target on the second reading, and clears on Charge', () => {
+            bottom();
+            read(211.9, 300);
+            read(212, 301);
+            expect(alerts).toEqual([]);
+            read(213, 302);
+            expect(alerts).toEqual(['charge-temp']);
+            expect(playAlertSound).toHaveBeenCalledTimes(1);
+            read(217, 306);
+            read(230, 310);
+            expect(alerts).toEqual([]);
+            for (const sec of [320, 321, 322]) read(214, sec);
+            expect(playAlertSound).toHaveBeenCalledTimes(1);
+            act(() => useRoastingStore.setState({ phase: 'roasting', awaitingNextCharge: false }));
+            expect(alerts).toEqual([]);
+        });
+
+        it('stays quiet at Drop, on the way down, and on one spike', () => {
+            // A probe blip inside the first minute.
+            for (const [sec, bt] of [
+                [1, 190],
+                [2, 190],
+                [3, 215],
+                [4, 215],
+            ])
+                read(bt, sec);
+            // Falling through the target.
+            for (const [sec, bt] of [
+                [61, 219],
+                [62, 217],
+                [63, 214],
+                [64, 180],
+                [65, 150],
+                [66, 150],
+            ])
+                read(bt, sec);
+            read(214, 67);
+            read(160, 68);
+            expect(alerts).toEqual([]);
+            expect(playAlertSound).not.toHaveBeenCalled();
+        });
+
+        it('does not count a reading on either side of a stale or missing one', () => {
+            bottom();
+            read(213, 300);
+            read(213, 301, { stale: true });
+            read(213, 302);
+            expect(alerts).toEqual([]);
+            read(213, 310);
+            expect(alerts).toEqual([]);
+            read(213, 311);
+            expect(alerts).toEqual(['charge-temp']);
+        });
+
+        it('keeps the bottom when the target changes, and rings again for the new one', () => {
+            bottom();
+            for (const sec of [300, 301]) read(212, sec);
+            expect(playAlertSound).toHaveBeenCalledTimes(1);
+            render({ referenceChargeBtC: 219 });
+            expect(alerts).toEqual([]);
+            for (const sec of [302, 303]) read(214, sec);
+            expect(playAlertSound).toHaveBeenCalledTimes(2);
+        });
+    });
+
     it.each(['automatic', 'manual'])('notifies once for %s TP and ignores duplicate/moved marks', (kind) => {
         render();
         const patch = kind === 'automatic' ? { afterTurningPoint: true } : { logEntries: [tp] };
