@@ -33,7 +33,7 @@ const ReheatInput = ({
     return (
         <label className="flex items-center justify-between gap-2">
             <span className="text-[12px] font-medium text-secondary">{caption}</span>
-            <span className="flex items-baseline gap-0.5 font-inconsolata text-[14px] text-primary">
+            <span className="flex w-20 shrink-0 items-baseline gap-1 rounded-md border border-border-subtle px-1.5 py-0.5 font-inconsolata text-[14px] text-primary focus-within:outline-2 focus-within:outline-primary">
                 <input
                     type="text"
                     inputMode="decimal"
@@ -56,9 +56,9 @@ const ReheatInput = ({
                         const typed = Number(raw);
                         if (Number.isFinite(typed)) onCommit(typed);
                     }}
-                    className="w-12 rounded-md border border-border-subtle bg-transparent px-1 py-0.5 text-right text-primary tabular-nums focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+                    className="min-w-0 flex-1 border-none bg-transparent p-0 text-right text-primary tabular-nums outline-none disabled:opacity-60"
                 />
-                {suffix}
+                <span className="shrink-0 text-muted">{suffix}</span>
             </span>
         </label>
     );
