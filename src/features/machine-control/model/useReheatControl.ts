@@ -15,7 +15,7 @@ type Phase = 'idle' | 'trough' | 'sending' | 'applied' | 'stopped' | 'failed';
 /** After this long without a write the panel says so. Nothing is written on a timer. */
 export const REHEAT_UNCONFIRMED_AFTER_MS = 180_000;
 
-const noEvidence = () => ({ seen: newTurnaround(), at: Number.NEGATIVE_INFINITY, hits: 0 });
+const noEvidence = () => ({ seen: newTurnaround(), at: Number.NEGATIVE_INFINITY });
 
 /**
  * Between batches: after Drop, wait for BT to bottom out and rise to the reheat BT, then set one
@@ -150,15 +150,16 @@ export const useReheatControl = ({
         const previousBt = wait.seen.last;
         wait.seen = noteTurnaround(wait.seen, liveBt);
         wait.at = btReceivedAtMs;
-        // Confirm a crossing with a second reading; a crossing before the safe rebound never fires late.
-        const hit =
-            wait.seen.rises > 0 &&
-            (targetBt == null ||
-                (wait.seen.min < targetBt &&
-                    liveBt >= targetBt &&
-                    (wait.hits > 0 || (previousBt != null && previousBt < targetBt))));
-        wait.hits = hit ? wait.hits + 1 : 0;
-        if (wait.hits < 2) return;
+        // A crossing before the safe rebound never fires late; empty BT keeps the confirmed-rise rule.
+        const triggered =
+            targetBt == null
+                ? wait.seen.rises >= 2
+                : wait.seen.rises > 0 &&
+                  wait.seen.min < targetBt &&
+                  previousBt != null &&
+                  previousBt < targetBt &&
+                  liveBt >= targetBt;
+        if (!triggered) return;
         const gen = ++generation.current;
         setPhase('sending');
         beforeWrite?.();

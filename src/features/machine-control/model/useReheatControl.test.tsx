@@ -188,7 +188,7 @@ describe('between-batch reheat', () => {
         h.unmount();
     });
 
-    it('confirms an upward target crossing with a second reading and writes once', async () => {
+    it('writes immediately on an upward target crossing and only once', async () => {
         const h = await setup({ targetBt: 190, fillTargetBt: 217 });
         await h.drop();
         // Falls through 190 first: the way down is never the target.
@@ -199,16 +199,13 @@ describe('between-batch reheat', () => {
             [64, 150],
             [65, 160],
             [66, 180],
-            // One spike to the target is not the target.
-            [67, 191],
-            [68, 185],
-            [69, 190],
         ])
             await h.read(sec, bt);
         expect(h.writeHeater).not.toHaveBeenCalled();
-        await h.read(70, 191);
+        await h.read(67, 190);
         expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(70);
-        await h.read(71, 192);
+        await h.read(68, 185);
+        await h.read(69, 191);
         expect(h.writeHeater).toHaveBeenCalledOnce();
         expect(h.get().status).toBe('applied');
         h.unmount();
@@ -230,20 +227,19 @@ describe('between-batch reheat', () => {
         h.unmount();
     });
 
-    it('crosses a decimal target without requiring an exactly equal reading', async () => {
-        const h = await setup({ targetBt: 123 });
+    it('writes at 163.1°C when BT crosses a 163°C trigger from 162.8°C', async () => {
+        const h = await setup({ targetBt: 163 });
         await h.drop();
         for (const [sec, bt] of [
-            [61, 110],
-            [62, 110],
-            [63, 122.9],
-            [64, 123.1],
+            [61, 150],
+            [62, 150],
+            [63, 162.8],
         ])
             await h.read(sec, bt);
         expect(h.writeHeater).not.toHaveBeenCalled();
-        await h.read(65, 123.2);
+        await h.read(64, 163.1);
         expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(70);
-        await h.read(66, 124);
+        await h.read(65, 164);
         expect(h.writeHeater).toHaveBeenCalledOnce();
         h.unmount();
     });
@@ -276,8 +272,6 @@ describe('between-batch reheat', () => {
         expect(h.writeHeater).not.toHaveBeenCalled();
         await h.read(66, 151);
         await h.read(67, 156);
-        expect(h.writeHeater).not.toHaveBeenCalled();
-        await h.read(68, 157);
         expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(70);
         h.unmount();
     });
@@ -312,8 +306,8 @@ describe('between-batch reheat', () => {
             for (const [sec, bt] of [
                 [61, 150],
                 [62, 150],
-                [63, 159],
-                [64, 160],
+                [63, 158],
+                [64, 159],
             ])
                 await h.read(sec, bt);
             await h.render(pause);
@@ -324,10 +318,10 @@ describe('between-batch reheat', () => {
                 [128, 154],
                 [129, 155],
                 [130, 159],
-                [131, 160],
-                [132, 161],
             ])
                 await h.read(sec, bt);
+            expect(h.writeHeater).not.toHaveBeenCalled();
+            await h.read(131, 160);
             expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(70);
             h.unmount();
         },
