@@ -77,14 +77,14 @@ const SummaryCell = ({
     label,
     value,
     color,
-    development = false,
+    prominent = false,
     compact = false,
 }: {
     testId?: string;
     label: string;
     value: string;
     color: string;
-    development?: boolean;
+    prominent?: boolean;
     compact?: boolean;
 }) => (
     <div data-testid={testId} className="flex min-w-0 flex-col items-end gap-1 text-right odd:last:col-span-2">
@@ -93,7 +93,7 @@ const SummaryCell = ({
         </span>
         <span
             className={`${READING_FIGURE} whitespace-nowrap ${
-                development
+                prominent
                     ? compact
                         ? 'text-[22px] @min-[232px]/readings:text-[28px]'
                         : 'text-[28px] @min-[232px]/readings:text-[32px]'
@@ -213,19 +213,19 @@ export const RoastSidePanel = ({
     const compactDevelopment = devTimeStr.length > 5 || rollingDevTimeStr.length > 5;
     const showStartDev = dtrPct != null || (devTimeStr !== '' && devTimeStr !== '—');
     const dtrLabel = showRollingDtr ? 'DTR · Start' : 'DTR';
-    const summaryCells: { testId?: string; label: string; value: string; color: string; development?: boolean }[] = [];
+    const summaryCells: { testId?: string; label: string; value: string; color: string; prominent?: boolean }[] = [];
     if (showStartDev) {
         summaryCells.push(
             {
                 testId: 'dtr-row',
-                development: true,
+                prominent: true,
                 label: dtrLabel,
                 value: dtrPct != null ? `${dtrPct}%` : '—',
                 color: PHASE_COLORS.development,
             },
             {
                 testId: 'dev-row',
-                development: true,
+                prominent: true,
                 label: showRollingDtr ? 'Dev · Start' : 'Dev',
                 value: devTimeStr ?? '—',
                 color: PHASE_COLORS.development,
@@ -234,13 +234,14 @@ export const RoastSidePanel = ({
     }
     if (showRollingDtr) {
         summaryCells.push(
-            { label: 'DTR · Rolling', value: `${rollingDtrPct}%`, color: PHASE_COLORS.development, development: true },
-            { label: 'Dev · Rolling', value: rollingDevTimeStr, color: PHASE_COLORS.development, development: true },
+            { label: 'DTR · Rolling', value: `${rollingDtrPct}%`, color: PHASE_COLORS.development, prominent: true },
+            { label: 'Dev · Rolling', value: rollingDevTimeStr, color: PHASE_COLORS.development, prominent: true },
         );
     }
     if (targetDelta != null) {
         summaryCells.push({
             testId: 'target-delta',
+            prominent: true,
             label: 'Δ Target',
             value: formatSigned(targetDelta.deltaDisplay),
             color: TARGET_DELTA_COLORS[targetDelta.status],
