@@ -28,7 +28,7 @@ const ReheatInput = ({
     value: number | null;
     suffix: string;
     disabled: boolean;
-    descriptionId: string;
+    descriptionId?: string;
     onCommit: (value: number | null) => void;
 }) => {
     const [draft, setDraft] = useState<string | null>(null);
@@ -81,6 +81,7 @@ export const ReheatControlPanel = ({
     const { bounds } = reheat;
     const descriptionId = useId();
     const displayBt = reheat.targetBt == null ? null : Number(toDisplayBt(reheat.targetBt, unit).toFixed(BT_DECIMALS));
+    const hint = !reheat.valid ? t('machines.reheat.noHeat') : displayBt == null ? t('machines.reheat.emptyBt') : null;
     return (
         <div className="flex shrink-0 flex-col gap-2">
             <label
@@ -109,7 +110,7 @@ export const ReheatControlPanel = ({
                         value={displayBt}
                         suffix={`°${unit}`}
                         disabled={disabled}
-                        descriptionId={descriptionId}
+                        descriptionId={hint ? descriptionId : undefined}
                         onCommit={(typed) => {
                             if (typed == null) return reheat.setTargetBt(null);
                             const c = fromDisplayBt(typed, unit);
@@ -122,19 +123,16 @@ export const ReheatControlPanel = ({
                         value={reheat.heater}
                         suffix={bounds.unit}
                         disabled={disabled}
-                        descriptionId={descriptionId}
+                        descriptionId={hint ? descriptionId : undefined}
                         onCommit={(typed) => {
                             if (typed == null || (typed >= bounds.min && typed <= bounds.max)) reheat.setHeater(typed);
                         }}
                     />
-                    <p id={descriptionId} className="text-[11px] leading-relaxed text-secondary">
-                        {reheat.valid
-                            ? t(displayBt == null ? 'machines.reheat.ruleOnRise' : 'machines.reheat.ruleAtBt', {
-                                  bt: `${displayBt}°${unit}`,
-                                  heat: `${reheat.heater}${bounds.unit}`,
-                              })
-                            : t('machines.reheat.noHeat')}
-                    </p>
+                    {hint && (
+                        <p id={descriptionId} className="text-[11px] text-secondary">
+                            {hint}
+                        </p>
+                    )}
                 </>
             )}
             {reheat.enabled && reheat.valid && reheat.status && (

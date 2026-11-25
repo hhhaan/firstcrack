@@ -188,7 +188,7 @@ describe('between-batch reheat', () => {
         h.unmount();
     });
 
-    it('with a target BT, writes on the second reading at the target while rising from the bottom', async () => {
+    it('confirms an upward target crossing with a second reading and writes once', async () => {
         const h = await setup({ targetBt: 190, fillTargetBt: 217 });
         await h.drop();
         // Falls through 190 first: the way down is never the target.
@@ -214,21 +214,124 @@ describe('between-batch reheat', () => {
         h.unmount();
     });
 
-    it('a target below the bottom still waits for the 5°C rise', async () => {
-        const h = await setup({ targetBt: 140 });
+    it('never fires a 123°C trigger when the bottom is 147°C and BT rebounds to 152.7°C', async () => {
+        const h = await setup({ targetBt: 123 });
+        await h.drop();
+        for (const [sec, bt] of [
+            [61, 150],
+            [62, 147],
+            [63, 147],
+            [64, 152.7],
+            [65, 153],
+            [66, 160],
+        ])
+            await h.read(sec, bt);
+        expect(h.writeHeater).not.toHaveBeenCalled();
+        h.unmount();
+    });
+
+    it('crosses a decimal target without requiring an exactly equal reading', async () => {
+        const h = await setup({ targetBt: 123 });
+        await h.drop();
+        for (const [sec, bt] of [
+            [61, 110],
+            [62, 110],
+            [63, 122.9],
+            [64, 123.1],
+        ])
+            await h.read(sec, bt);
+        expect(h.writeHeater).not.toHaveBeenCalled();
+        await h.read(65, 123.2);
+        expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(70);
+        await h.read(66, 124);
+        expect(h.writeHeater).toHaveBeenCalledOnce();
+        h.unmount();
+    });
+
+    it.each([
+        ['a bottom equal to the trigger', [123, 123, 128, 129]],
+        ['a single below-trigger dip', [130, 130, 120, 124, 125]],
+        ['below-trigger readings only in the first minute', [147, 147, 152.7, 153]],
+    ])('requires sustained below-trigger evidence: %s', async (_name, readings) => {
+        const h = await setup({ targetBt: 123 });
+        await h.drop();
+        await h.read(1, 110);
+        await h.read(2, 110);
+        for (const [i, bt] of readings.entries()) await h.read(61 + i, bt);
+        expect(h.writeHeater).not.toHaveBeenCalled();
+        h.unmount();
+    });
+
+    it('does not fire late after a shallow crossing; a qualifying recross can fire', async () => {
+        const h = await setup({ targetBt: 152 });
         await h.drop();
         for (const [sec, bt] of [
             [61, 150],
             [62, 150],
-            [63, 154],
-            [64, 154],
+            [63, 152],
+            [64, 156],
+            [65, 157],
         ])
             await h.read(sec, bt);
         expect(h.writeHeater).not.toHaveBeenCalled();
-        for (const sec of [65, 66]) await h.read(sec, 156);
-        expect(h.writeHeater).toHaveBeenCalledOnce();
+        await h.read(66, 151);
+        await h.read(67, 156);
+        expect(h.writeHeater).not.toHaveBeenCalled();
+        await h.read(68, 157);
+        expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(70);
         h.unmount();
     });
+
+    it.each([123, 160])('editing the trigger to %s cannot reuse earlier below-trigger evidence', async (targetBt) => {
+        const h = await setup({ targetBt: 210 });
+        await h.drop();
+        for (const [sec, bt] of [
+            [61, 147],
+            [62, 147],
+            [63, 170],
+            [64, 171],
+        ])
+            await h.read(sec, bt);
+        await h.render({ targetBt });
+        for (const sec of [65, 66, 67]) await h.read(sec, 172);
+        expect(h.writeHeater).not.toHaveBeenCalled();
+        h.unmount();
+    });
+
+    it.each([
+        ['invalid BT', { btValid: false }, { btValid: true }],
+        ['unwritable heater', { writable: false }, { writable: true }],
+        ['disabled switch', { enabled: false }, { enabled: true }],
+        ['edited heat', { heater: 80 }, { heater: 70 }],
+        ['replaced connection', { connectionEpoch: 2 }, {}],
+    ] satisfies [string, Partial<Input>, Partial<Input>][])(
+        'discards crossing evidence after %s',
+        async (_name, pause, resume) => {
+            const h = await setup({ targetBt: 160 });
+            await h.drop();
+            for (const [sec, bt] of [
+                [61, 150],
+                [62, 150],
+                [63, 159],
+                [64, 160],
+            ])
+                await h.read(sec, bt);
+            await h.render(pause);
+            await h.render(resume);
+            for (const sec of [125, 126, 127]) await h.read(sec, 161);
+            expect(h.writeHeater).not.toHaveBeenCalled();
+            for (const [sec, bt] of [
+                [128, 154],
+                [129, 155],
+                [130, 159],
+                [131, 160],
+                [132, 161],
+            ])
+                await h.read(sec, bt);
+            expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(70);
+            h.unmount();
+        },
+    );
 
     it('a target the rise never reaches writes nothing and says the target is not reached', async () => {
         const h = await setup({ targetBt: 210 });

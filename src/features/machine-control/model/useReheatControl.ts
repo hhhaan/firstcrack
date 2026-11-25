@@ -114,10 +114,11 @@ export const useReheatControl = ({
             setSinceDevice(null);
         }
     }
-    // biome-ignore lint/correctness/useExhaustiveDependencies: every new wait or connection restarts the bottom search
+    // Changed settings or unavailable control must not reuse an earlier crossing or cached reading.
+    // biome-ignore lint/correctness/useExhaustiveDependencies: restart on eligibility changes, not on each reading
     useEffect(() => {
-        evidence.current = noEvidence();
-    }, [phase, sinceMs, connectionEpoch]);
+        evidence.current = { ...noEvidence(), at: btReceivedAtMs ?? Number.NEGATIVE_INFINITY };
+    }, [phase, sinceMs, connectionEpoch, targetBt, heater, enabled, writable, btValid]);
 
     // A write still queued must not outlive the switch or the heater's owner.
     if (phase === 'sending' && (!enabled || !writable)) setPhase('stopped');
@@ -146,10 +147,16 @@ export const useReheatControl = ({
         if (!due || liveBt == null || btReceivedAtMs == null) return;
         const wait = evidence.current;
         if (btReceivedAtMs <= wait.at) return;
+        const previousBt = wait.seen.last;
         wait.seen = noteTurnaround(wait.seen, liveBt);
         wait.at = btReceivedAtMs;
-        // Two consecutive readings at the reheat BT, each 5°C above a bottom that two readings reached.
-        const hit = wait.seen.rises > 0 && (targetBt == null || liveBt >= targetBt);
+        // Confirm a crossing with a second reading; a crossing before the safe rebound never fires late.
+        const hit =
+            wait.seen.rises > 0 &&
+            (targetBt == null ||
+                (wait.seen.min < targetBt &&
+                    liveBt >= targetBt &&
+                    (wait.hits > 0 || (previousBt != null && previousBt < targetBt))));
         wait.hits = hit ? wait.hits + 1 : 0;
         if (wait.hits < 2) return;
         const gen = ++generation.current;

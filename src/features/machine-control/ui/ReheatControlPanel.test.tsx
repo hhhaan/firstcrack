@@ -53,44 +53,46 @@ const mount = async (language: keyof typeof resources, unit: 'C' | 'F' = 'C', ov
 };
 
 describe('ReheatControlPanel condition and action', () => {
-    it.each([
-        ['en', 'After Drop, if BT is at least 123°C when it rebounds, set gas to 50% once.'],
-        ['ko', '배출 후 BT 재상승 시 123°C 이상이면 화력을 50%로 한 번 변경'],
-        ['ja', '排出後、BTの再上昇時に123°C以上なら、火力を50%に一度変更'],
-        ['zh-CN', '出豆后，BT 回升时若不低于123°C，将火力设为50%，仅执行一次'],
-    ] as const)('shows the minimum BT, rebound and one-time gas action in %s', async (language, rule) => {
+    it.each(['en', 'ko', 'ja', 'zh-CN'] as const)('shows compact trigger and action fields in %s', async (language) => {
         const { host, reheat, unmount } = await mount(language);
-        expect(host.querySelector('p')?.textContent).toBe(rule);
+        expect(host.querySelector('p')).toBeNull();
         expect(host.textContent).toContain(resources[language].machines.reheat.btCaption);
+        expect(host.textContent).toContain(resources[language].machines.reheat.heatCaption);
+        const inputs = host.querySelectorAll<HTMLInputElement>('input[type="text"]');
+        expect([...inputs].map((input) => input.value)).toEqual(['123', '50']);
         expect(host.querySelector('[role="status"]')?.textContent).toBe(
             resources[language].machines.reheat.status.trough,
         );
-        const description = host.querySelector('p')?.id;
-        for (const input of host.querySelectorAll('input[type="text"]')) {
-            expect(input.getAttribute('aria-describedby')).toBe(description);
-        }
+        for (const input of inputs) expect(input.getAttribute('aria-describedby')).toBeNull();
         expect(reheat.setHeater).not.toHaveBeenCalled();
         unmount();
     });
 
-    it('uses displayed temperature and native heater units in the rule', async () => {
+    it('uses displayed temperature and native heater units', async () => {
         const { host, unmount } = await mount('en', 'F', {
             heater: 7,
             targetBt: 100,
             bounds: { min: 0, max: 10, unit: 'step' },
         });
-        expect(host.querySelector('p')?.textContent).toBe(
-            'After Drop, if BT is at least 212°F when it rebounds, set gas to 7step once.',
-        );
+        const inputs = host.querySelectorAll<HTMLInputElement>('input[type="text"]');
+        expect([...inputs].map((input) => input.value)).toEqual(['212', '7']);
+        expect(host.textContent).toContain('°F');
+        expect(host.textContent).toContain('step');
         unmount();
     });
 
-    it('explains an empty minimum BT as confirmed rebound, without a temperature threshold', async () => {
-        const { host, unmount } = await mount('ko', 'C', { targetBt: null });
-        expect(host.querySelector('p')?.textContent).toBe('배출 후 BT 상승이 확인되면 화력을 50%로 한 번 변경');
-        expect(host.textContent).not.toContain('null');
-        unmount();
-    });
+    it.each(['en', 'ko', 'ja', 'zh-CN'] as const)(
+        'identifies an empty trigger as confirmed rebound in %s',
+        async (language) => {
+            const { host, unmount } = await mount(language, 'C', { targetBt: null });
+            const description = host.querySelector('p');
+            expect(description?.textContent).toBe(resources[language].machines.reheat.emptyBt);
+            for (const input of host.querySelectorAll<HTMLInputElement>('input[type="text"]')) {
+                expect(input.getAttribute('aria-describedby')).toBe(description?.id);
+            }
+            unmount();
+        },
+    );
 
     it('asks for gas before promising an action and identifies the separate Charge BT status', async () => {
         const unset = await mount('en', 'C', { heater: null, valid: false });

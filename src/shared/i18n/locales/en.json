@@ -936,23 +936,22 @@
         "deviceValue": "Device {{value}}",
         "reheat": {
             "title": "Reheat between batches",
-            "targetBt": "Minimum BT for reheat (optional)",
+            "targetBt": "BT trigger on the rise (optional)",
             "heat": "Gas to apply once",
             "noHeat": "Enter a heat value",
             "status": {
                 "trough": "Waiting for BT to rise again",
                 "unconfirmed": "BT rise unconfirmed · gas unchanged",
-                "belowTarget": "Reheat condition unmet · gas unchanged",
+                "belowTarget": "BT trigger unconfirmed · gas unchanged",
                 "applied": "Heat applied",
                 "targetReached": "Charge BT reached · waiting for Charge",
                 "stopped": "Stopped for this wait",
                 "failed": "Heat change failed"
             },
             "label": "Reheat",
-            "btCaption": "Min. BT",
+            "btCaption": "Trigger BT",
             "heatCaption": "Set gas",
-            "ruleAtBt": "After Drop, if BT is at least {{bt}} when it rebounds, set gas to {{heat}} once.",
-            "ruleOnRise": "After Drop, once BT is confirmed rising, set gas to {{heat}} once."
+            "emptyBt": "Empty BT: apply on confirmed rise"
         }
     },
     "addMachine": {
