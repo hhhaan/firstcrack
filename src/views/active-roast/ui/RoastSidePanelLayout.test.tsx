@@ -50,7 +50,7 @@ it.each([false, true])('orders automatic marks and manual controls by event time
     }
 });
 
-it('switches the temperature panel between 176px and 240px', () => {
+it('switches the temperature panel between 192px and 256px', () => {
     settings.logExpanded = false;
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -70,18 +70,18 @@ it('switches the temperature panel between 176px and 240px', () => {
         const panel = host.querySelector('[data-testid="roast-side-panel"]') as HTMLDivElement;
         const divider = panel.querySelector('[role="separator"]') as HTMLDivElement;
         divider.setPointerCapture = vi.fn();
-        expect(divider.getAttribute('aria-valuemin')).toBe('176');
-        expect(divider.getAttribute('aria-valuemax')).toBe('240');
-        expect(panel.style.width).toBe('176px');
+        expect(divider.getAttribute('aria-valuemin')).toBe('192');
+        expect(divider.getAttribute('aria-valuemax')).toBe('256');
+        expect(panel.style.width).toBe('192px');
         pointer(divider, 'pointerdown', 400);
         pointer(divider, 'pointermove', 398);
-        expect(panel.style.width).toBe('176px');
+        expect(panel.style.width).toBe('192px');
         pointer(divider, 'pointermove', 340);
-        expect(panel.style.width).toBe('240px');
+        expect(panel.style.width).toBe('256px');
         pointer(divider, 'lostpointercapture', 340);
         pointer(divider, 'pointerdown', 300);
         pointer(divider, 'pointermove', 360);
-        expect(panel.style.width).toBe('176px');
+        expect(panel.style.width).toBe('192px');
     } finally {
         act(() => root.unmount());
         host.remove();

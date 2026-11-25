@@ -8,8 +8,8 @@ import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { type ReferenceRoastLog, RoastLogViewer } from './RoastLogViewer';
 
-const SIDE_PANEL_NARROW_PX = 176;
-const SIDE_PANEL_WIDE_PX = 240;
+const SIDE_PANEL_NARROW_PX = 192;
+const SIDE_PANEL_WIDE_PX = 256;
 
 export const RoastSidePanelLayout = ({
     children,
