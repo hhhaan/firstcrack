@@ -87,7 +87,7 @@ const SummaryCell = ({
     development?: boolean;
     compact?: boolean;
 }) => (
-    <div data-testid={testId} className="flex min-w-0 flex-col items-end gap-1 text-right only:col-span-2">
+    <div data-testid={testId} className="flex min-w-0 flex-col items-end gap-1 text-right odd:last:col-span-2">
         <span className="flex min-h-[22px] items-end justify-end text-[11px] font-medium leading-none text-muted">
             {label}
         </span>
