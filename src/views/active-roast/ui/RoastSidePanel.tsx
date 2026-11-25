@@ -63,7 +63,7 @@ const MetricColumn = ({
         </div>
         {detailLabel != null && (
             <>
-                <div className="mt-1.5 text-[11px] font-medium leading-none text-muted">{detailLabel}</div>
+                <div className="mt-1.5 text-xs font-medium leading-none text-muted">{detailLabel}</div>
                 <div className={`${READING_FIGURE} text-xl`} style={{ color }}>
                     {detail}
                 </div>
@@ -88,7 +88,9 @@ const SummaryCell = ({
     compact?: boolean;
 }) => (
     <div data-testid={testId} className="flex min-w-0 flex-col items-end gap-1 text-right odd:last:col-span-2">
-        <span className="flex min-h-[22px] items-end justify-end text-[11px] font-medium leading-none text-muted">
+        <span
+            className={`flex min-h-[22px] items-end justify-end font-medium leading-none text-muted ${label.startsWith('Δ') ? 'text-xs' : 'text-[11px]'}`}
+        >
             {label}
         </span>
         <span
@@ -311,7 +313,7 @@ export const RoastSidePanel = ({
                         </div>
                     </div>
                     <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-medium text-muted uppercase">ΔET (30s)</span>
+                        <span className="text-xs font-medium text-muted uppercase">ΔET (30s)</span>
                         <span
                             className="font-inconsolata text-[22px] font-medium leading-tight"
                             style={{ color: curves.et.current.color }}
@@ -329,7 +331,7 @@ export const RoastSidePanel = ({
                         </div>
                     </div>
                     <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-medium text-muted uppercase">ΔBT (30s)</span>
+                        <span className="text-xs font-medium text-muted uppercase">ΔBT (30s)</span>
                         <span
                             className="font-inconsolata text-[22px] font-medium leading-tight"
                             style={{ color: curves.bt.current.color }}
