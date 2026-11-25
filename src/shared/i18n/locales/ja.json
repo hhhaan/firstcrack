@@ -1127,12 +1127,6 @@
         }
     },
     "activeRoast": {
-        "interrupted": {
-            "title": "ドラムが空であることを確認してください",
-            "message": "前回のバッチに排出記録がないため、豆が残っている可能性があります。確認するまで、自動投入とホッパーの開放を一時停止します。",
-            "previousCharge": "前回の投入: {{time}}",
-            "acknowledge": "ドラムは空です"
-        },
         "monitor": {
             "title": "焙煎モニター",
             "waiting": "接続中",

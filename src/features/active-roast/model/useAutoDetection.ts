@@ -175,10 +175,11 @@ export const useAutoDetection = ({
         onAutoDropRef.current = onAutoDrop;
     }, [onAutoDrop]);
     // Mounting in the wait after a batch (remount, reload with recovered BBP) starts held, like a Drop.
+    // So does a roast that was cut off: dumping its beans must not read as a Charge.
     // The first wait of the day has no Drop behind it and is not held.
     const [startHeld] = useState(() => {
         const state = useRoastingStore.getState();
-        return state.phase === 'standby' && state.awaitingNextCharge;
+        return state.interruptedRoast !== null || (state.phase === 'standby' && state.awaitingNextCharge);
     });
     const autoChargedRef = useRef(startHeld);
     // After Drop: automatic Charge stays off until BT has truly bottomed out and risen, and a minute has passed.
@@ -223,8 +224,10 @@ export const useAutoDetection = ({
                 // Another link's readings are not this recovery's evidence; start the hold over.
                 if (chargeCooldownRef.current) chargeCooldownRef.current = freshCooldown();
             }
-            // A recovered wait (reload) arrives after mount; hold it like a Drop.
-            if (state.awaitingNextCharge && !previous.awaitingNextCharge && !chargeCooldownRef.current) {
+            // A recovered wait (reload) or a mid-roast disconnect arrives after mount; hold it like a Drop.
+            const waitStarted = state.awaitingNextCharge && !previous.awaitingNextCharge;
+            const cutOff = state.interruptedRoast && !previous.interruptedRoast;
+            if ((waitStarted || cutOff) && !chargeCooldownRef.current) {
                 chargeCooldownRef.current = freshCooldown();
                 autoChargedRef.current = true;
                 detector.reset();
@@ -472,8 +475,10 @@ export const useAutoDetection = ({
         dropDetectorRef.current?.reset();
         machineAutoRef.current.reset();
         machineNotedRef.current = null;
-        autoChargedRef.current = false;
-        chargeCooldownRef.current = null;
+        // A reset before the next Charge (link lost in preheat, say) does not empty a cut-off drum.
+        const cutOff = useRoastingStore.getState().interruptedRoast !== null;
+        autoChargedRef.current = cutOff;
+        chargeCooldownRef.current = cutOff ? freshCooldown() : null;
         autoDroppedRef.current = false;
         autoDropHeldRef.current = false;
         tpFiredRef.current = null;

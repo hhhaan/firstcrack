@@ -94,7 +94,6 @@ import { useRoastSaveFlow } from './model/useRoastSaveFlow';
 import { useRoastSourceCandidates } from './model/useRoastSourceCandidates';
 import { ActiveRoastSensorNotices } from './ui/ActiveRoastSensorNotices';
 import { EndRoastModal } from './ui/EndRoastModal';
-import { InterruptedRoastNotice } from './ui/InterruptedRoastNotice';
 import { PlanBatchContinueModal } from './ui/PlanBatchContinueModal';
 import { ReadFeedback } from './ui/ReadFeedback';
 import { ReplayProfileChangeModal } from './ui/ReplayProfileChangeModal';
@@ -430,7 +429,7 @@ export const ActiveRoast = ({
         onAutoCharge: triggerCharge,
         onAutoDrop: handleAutoDrop,
         onTurningPoint: handleTurningPoint,
-        autoChargeEnabled: roastSettings.autoChargeEnabled && chargeAdmission.ready && !interruptedRoast,
+        autoChargeEnabled: roastSettings.autoChargeEnabled && chargeAdmission.ready,
         autoChargeMode: roastSettings.autoChargeMode,
         pollIntervalMs,
         autoDropEnabled: roastSettings.autoDropEnabled,
@@ -953,8 +952,7 @@ export const ActiveRoast = ({
     }, []);
     const hopperWaitSessionId = useRoastingStore((state) => state.completed?.snapshot.sessionId ?? 'first');
     const machineControl = useMachineControlComposition({
-        // No wait is tracked while a cut-off roast is unconfirmed, so the hopper's minute and its
-        // BT fall start at the confirmation, not before it.
+        // After a cut-off roast the drum may still hold beans: no automatic hopper wait until the next Charge.
         hopperWaitId:
             workspaceOwnerId && !interruptedRoast ? `${workspaceOwnerId}:${user?.id}:${hopperWaitSessionId}` : null,
         hopperOpenAllowed: hopperOpenAllowed && chargeAdmission.ready && !reviewing,
@@ -1221,16 +1219,6 @@ export const ActiveRoast = ({
                 />
             )}
 
-            {interruptedRoast && (
-                <InterruptedRoastNotice
-                    chargedAtMs={interruptedRoast.chargedAtMs}
-                    onAcknowledge={() => {
-                        storeActions.acknowledgeInterruptedRoast();
-                        // The cut-off beans may still be dumped: their BT fall must not read as a Charge.
-                        holdAutoChargeUntilRecovery();
-                    }}
-                />
-            )}
             <ActiveRoastSensorNotices
                 showAutoChargeUnavailable={autoChargeUnavailable(
                     phase,

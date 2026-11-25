@@ -540,6 +540,33 @@ describe('useAutoDetection — raw BT slope breaks (#448)', () => {
         act(() => useRoastingStore.setState({ awaitingNextCharge: false }));
     });
 
+    it('starts held after a cut-off roast, on mount and on a mid-roast disconnect', () => {
+        const interruptedRoast = { sessionId: 'old', chargedAtMs: 1 };
+        act(() => useRoastingStore.setState({ interruptedRoast }));
+        const reloaded = setup();
+        chargeDip(0, 200);
+        expect(reloaded.onAutoCharge).not.toHaveBeenCalled();
+
+        act(() => useRoastingStore.setState({ interruptedRoast: null }));
+        const disconnected = setup();
+        act(() => useRoastingStore.setState({ interruptedRoast }));
+        chargeDip(20, 200);
+        act(() => disconnected.result.resetAutoDetection());
+        chargeDip(40, 200);
+        expect(disconnected.onAutoCharge).not.toHaveBeenCalled();
+        // Held, not off: a real recovery arms it again.
+        for (const [t, bt] of [
+            [110, 150],
+            [111, 150],
+            [112, 156],
+            [113, 157],
+        ])
+            sample(t, bt);
+        chargeDip(114, 189);
+        expect(disconnected.onAutoCharge).toHaveBeenCalledTimes(1);
+        act(() => useRoastingStore.setState({ interruptedRoast: null }));
+    });
+
     it("a replaced connection starts the hold over: its readings are not the old link's recovery", () => {
         const h = setup();
         act(() => h.result.holdAutoChargeUntilRecovery());

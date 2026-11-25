@@ -1127,12 +1127,6 @@
         }
     },
     "activeRoast": {
-        "interrupted": {
-            "title": "请确认滚筒内没有咖啡豆",
-            "message": "上一批次没有排豆记录，滚筒内可能仍有咖啡豆。确认前，自动投豆和投料门开启将暂停。",
-            "previousCharge": "上次投豆：{{time}}",
-            "acknowledge": "滚筒内没有咖啡豆"
-        },
         "monitor": {
             "title": "烘焙监视器",
             "waiting": "连接中",

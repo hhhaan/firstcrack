@@ -7,7 +7,7 @@ import { automaticBatchTitle, type RoastBatchIdentity } from '../lib/batch-title
 import { buildDropSummary, type DropOnset, planDropTransition } from '../lib/drop-transition';
 import { formatTemp } from '../lib/temperature';
 import { useBbpStore } from './bbp';
-import { clearRoastLiveMarker, writeRoastLiveMarker } from './roastLiveMarker';
+import { writeRoastLiveMarker } from './roastLiveMarker';
 import { getRoastSettings, type TemperatureUnit } from './settings';
 
 export type RoastPhase = 'idle' | 'preheating' | 'standby' | 'roasting' | 'ended';
@@ -113,7 +113,7 @@ export interface BatchState {
     completed: CompletedRoast | null;
     lastAdhocSave: LastAdhocSave | null;
     reviewSessionId: string | null;
-    /** The last roast was cut off after Charge without Drop. Held until the operator confirms. */
+    /** The last roast was cut off after Charge without Drop. Held until the next Charge. */
     interruptedRoast: { sessionId: string; chargedAtMs: number | null } | null;
 }
 export const emptySelection: RoastSelection = {
@@ -619,10 +619,6 @@ export const createBatchActions = (
             completed: { summary, snapshot, restore: null, submitted: false },
         });
         return summary;
-    },
-    acknowledgeInterruptedRoast: () => {
-        clearRoastLiveMarker();
-        set({ interruptedRoast: null });
     },
     recoverChargeWait: () => {
         const state = get();

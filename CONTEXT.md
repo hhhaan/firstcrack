@@ -155,7 +155,7 @@ _Avoid_: Detected bean entry. Confirmed door movement. A heater setpoint.
 _Avoid_: PID. Automatic Charge. A heat setpoint that holds BT.
 
 **Interrupted roast**:
-중단된 로스팅. A Charge with no Drop or End behind it when the app starts again, or when the operator disconnects mid-roast: beans may still be in the drum. A local marker written at Charge and cleared at Drop, End or reset detects it. Until the operator confirms on the Active Roast notice, the hopper cannot open (automatic or button) and automatic Charge is off; a manual Charge also clears it. Confirming starts the same automatic-Charge hold as a Drop, and the hopper's waiting period starts at the confirmation.
+중단된 로스팅. A Charge with no Drop or End behind it when the app starts again, or when the operator disconnects mid-roast: beans may still be in the drum. A local marker written at Charge and cleared at Drop, End or reset detects it. No confirmation is asked. Until the next Charge, automatic hopper opening and between-batch reheat do not run; the manual hopper button works. Automatic Charge starts in the same hold as after a Drop.
 _Avoid_: Roast recovery. The roast itself is not restored.
 
 **Door interlock**:

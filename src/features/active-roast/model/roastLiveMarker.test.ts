@@ -80,10 +80,8 @@ describe('interrupted roast hold', () => {
         expect(state().interruptedRoast).toEqual({ sessionId: 'old-session', chargedAtMs: stored.chargedAtMs });
         state().enterPreheating();
         expect(state().phase).toBe('preheating');
-        expect(fresh.selectHopperOpenAllowed(state())).toBe(false);
         state().enterStandby();
         expect(state().phase).toBe('standby');
-        expect(fresh.selectHopperOpenAllowed(state())).toBe(false);
     });
 
     it('is not held without a marker', async () => {
@@ -101,18 +99,6 @@ describe('interrupted roast hold', () => {
             sessionId: 'unreadable',
             chargedAtMs: null,
         });
-        expect(fresh.selectHopperOpenAllowed(fresh.useRoastingStore.getState())).toBe(false);
-    });
-
-    it('is released by acknowledging, which also clears the marker', async () => {
-        localStorage.setItem(KEY, JSON.stringify(stored));
-        const fresh = await freshStore();
-        const state = () => fresh.useRoastingStore.getState();
-        state().enterPreheating();
-        state().acknowledgeInterruptedRoast();
-        expect(state().interruptedRoast).toBeNull();
-        expect(readRoastLiveMarker()).toBeNull();
-        expect(fresh.selectHopperOpenAllowed(state())).toBe(true);
     });
 
     it('is superseded by a manual Charge, which writes the new marker', async () => {

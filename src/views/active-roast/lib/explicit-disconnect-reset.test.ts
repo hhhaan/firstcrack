@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 describe('applyExplicitDisconnectReset', () => {
-    it('holds the hopper after a mid-roast disconnect until the operator confirms, and not after an idle one', () => {
+    it('marks a mid-roast disconnect until the next Charge, and not an idle one', () => {
         applyExplicitDisconnectReset(vi.fn(), vi.fn());
         expect(useRoastingStore.getState().interruptedRoast).toBeNull();
 
@@ -38,19 +38,18 @@ describe('applyExplicitDisconnectReset', () => {
 
         useRoastingStore.getState().setConnected(true);
         useRoastingStore.getState().enterPreheating();
-        expect(selectHopperOpenAllowed(useRoastingStore.getState())).toBe(false);
+        expect(selectHopperOpenAllowed(useRoastingStore.getState())).toBe(true);
 
-        // A second Disconnect before confirming (to change a port, say) must not drop the hold.
+        // A second Disconnect before the next Charge (to change a port, say) must not drop the hold.
         applyExplicitDisconnectReset(vi.fn(), vi.fn());
         expect(useRoastingStore.getState().interruptedRoast?.sessionId).toBe(sessionId);
         expect(readRoastLiveMarker()?.sessionId).toBe(sessionId);
         useRoastingStore.getState().setConnected(true);
         useRoastingStore.getState().enterPreheating();
-        expect(selectHopperOpenAllowed(useRoastingStore.getState())).toBe(false);
-
-        useRoastingStore.getState().acknowledgeInterruptedRoast();
         expect(selectHopperOpenAllowed(useRoastingStore.getState())).toBe(true);
-        expect(readRoastLiveMarker()).toBeNull();
+
+        useRoastingStore.getState().startCharge();
+        expect(useRoastingStore.getState().interruptedRoast).toBeNull();
     });
 
     it('abandons an in-progress roast curve', () => {

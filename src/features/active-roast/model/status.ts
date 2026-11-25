@@ -254,9 +254,6 @@ export const useRoastingStore = create<RoastingState>((set, get) => ({
 }));
 
 export const selectHopperOpenAllowed = (state: RoastingState) =>
-    state.sidecarConnected &&
-    !state.reconnecting &&
-    !state.interruptedRoast &&
-    (state.phase === 'preheating' || state.phase === 'standby');
+    state.sidecarConnected && !state.reconnecting && (state.phase === 'preheating' || state.phase === 'standby');
 
 registerHopperOpenGuard(() => selectHopperOpenAllowed(useRoastingStore.getState()));
