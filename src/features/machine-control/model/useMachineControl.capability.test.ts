@@ -13,7 +13,7 @@ vi.mock('@shared/lib/sidecar', () => ({
 
 import { sidecar, subscribeSidecarSettings } from '@shared/lib/sidecar';
 import type { ControlCommand } from '../lib/controlSender';
-import { useMachineControl } from './useMachineControl';
+import { type MachineFeedback, useMachineControl } from './useMachineControl';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -167,6 +167,34 @@ describe('useMachineControl capability 조회 (#269 회귀)', () => {
         hook.unmount();
         connected.unmount();
         vi.unstubAllEnvs();
+    });
+
+    it.each([
+        ['되읽기가 없으면 성공한 화력 0 쓰기를 확인으로 본다', {}, false, false],
+        ['되읽기가 있으면 값이 빠져도 확인될 때까지 미반영으로 센다', { heater: '%' }, false, true],
+        ['되읽기가 없어도 쓰기가 실패하면 미반영으로 센다', {}, true, true],
+    ] as const)('%s', async (_name, readUnits, fails, unacknowledged) => {
+        getStatus.mockResolvedValue({ connected: true, read_units: readUnits, control: CONTROL } as Awaited<
+            ReturnType<typeof sidecar.getStatus>
+        >);
+        if (fails) setControl.mockRejectedValue(new Error('write failed'));
+        const root = createRoot(document.createElement('div'));
+        let latest!: ReturnType<typeof useMachineControl>;
+        const Probe = ({ feedback }: { feedback: MachineFeedback }) => {
+            latest = useMachineControl(true, feedback);
+            return null;
+        };
+        const poll = () =>
+            act(async () => root.render(createElement(Probe, { feedback: { heater: null, fan: null, drum: null } })));
+        await poll();
+        await act(async () => {
+            latest.setValue('heater', 0);
+            await latest.commitNow().catch(() => null);
+        });
+        for (let i = 0; i < 12; i += 1) await poll();
+        expect(latest.safeOffUnacknowledged).toBe(unacknowledged);
+        expect(latest.desired.heater).toBe(0);
+        act(() => root.unmount());
     });
 
     it('최신 onCommitted를 sender 재생성 없이 사용한다', async () => {

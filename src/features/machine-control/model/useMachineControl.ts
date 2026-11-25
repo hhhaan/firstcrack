@@ -81,12 +81,20 @@ export const useMachineControl = (
 
     useEffect(() => sender.setOnCommitted(onCommitted), [onCommitted, sender]);
     useEffect(() => sender.setObserver(observer), [observer, sender]);
+    // 화력을 읽지 못하는 기계는 쓰기 성공이 유일한 확인이다. 피드백을 기다리면 배출 후
+    // 0을 계속 다시 써서 조작반에서 올린 화력을 덮는다. 실패한 쓰기는 그대로 재시도한다.
+    const readUnits = connectionStatus?.read_units;
+    const heaterUnread = readUnits != null && !('heater' in readUnits);
     const handleApplied = useCallback(
         (applied: ControlCommand) => {
-            setTracking((t) => ({ ...t, desired: { ...t.desired, ...applied } }));
+            setTracking((t) => ({
+                ...t,
+                desired: { ...t.desired, ...applied },
+                ...(heaterUnread && applied.heater === 0 && { zeroPolls: 0, zeroRequested: false }),
+            }));
             onApplied?.(applied);
         },
-        [onApplied],
+        [onApplied, heaterUnread],
     );
     useEffect(() => sender.setOnApplied(handleApplied), [handleApplied, sender]);
 
