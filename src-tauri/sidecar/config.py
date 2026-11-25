@@ -55,6 +55,7 @@ S7_PROBE_TIMEOUT_S = 1.0
 #   락을 놓는다"를 보장한다 (좀비 스레드가 생기지 않는 조건).
 S7_RECV_TIMEOUT_MS = 500          # snap7 RecvTimeout. 기본 3000 → 하향
 S7_READ_BUDGET_S = 2.0            # _read_all 진입~반환 벽시계 예산(락 대기 포함)
+S7_CONTROL_SESSION_WAIT_S = 0.4  # 원격 허용 대기. 읽기 락 상한(아래)보다 짧아야 샘플을 잃지 않는다
 S7_IO_LOCK_TIMEOUT_S = 0.5        # 읽기/쓰기 락 획득 상한 — 실패 = 읽기 실패로 승격
 S7_TEARDOWN_LOCK_TIMEOUT_S = 3.0  # connect 바인딩/disconnect 락 상한(최악 read보다 커야 함)
 # 관계식: 마지막 시도는 예산 만료 직전에 시작될 수 있으므로

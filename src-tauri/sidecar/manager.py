@@ -260,6 +260,12 @@ def _merge_connect_params(
     빈 write_map/channels 는 저장된 커스텀이 아니라 '없음'이다. 얕은 merge가
     알려진 머신의 주소 맵을 통째로 지우지 않게 레지스트리 값을 유지한다 (#270).
     """
+    superseded = defaults.get("superseded_bt")
+    if superseded and (
+        params.get("bt_db", superseded["db"]), params.get("bt_offset", superseded["offset"])
+    ) == (superseded["db"], superseded["offset"]):
+        # 저장된 옛 기본 주소만 버린다. 직접 고친 주소는 그대로 쓴다.
+        params = {k: v for k, v in params.items() if k not in ("bt_db", "bt_offset")}
     merged = {**defaults, **params}
     # Upgrade exact saved default heater maps; retain custom maps and other roles.
     default_heater = (defaults.get("write_map") or {}).get("heater", {})

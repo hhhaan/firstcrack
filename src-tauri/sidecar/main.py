@@ -135,6 +135,9 @@ async def handle_roasters(request: web.Request) -> web.Response:
         "pid_db",
         "pid_sv_register",
         "modbus_registers",
+        "superseded_bt",
+        "control_session",
+        "temperature_unit_bit",
     }
     result: dict[str, Any] = {}
     for key, reg in ROASTER_REGISTRY.items():

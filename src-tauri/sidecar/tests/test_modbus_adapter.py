@@ -660,6 +660,7 @@ class TestControl:
         client = AsyncMock()
         client.connected = True
         client.write_registers.return_value = MagicMock(isError=lambda: False)
+        client.read_holding_registers.return_value = MagicMock(isError=lambda: False, registers=[0])
         adapter._client = client
 
         await adapter.control(heater=200, fan=80)
@@ -671,6 +672,64 @@ class TestControl:
         assert heater.kwargs["device_id"] == 1
         assert list(heater.args[1]) == list(struct.unpack(">HH", struct.pack(">f", 200.0)))
         assert list(fan.args[1]) == list(struct.unpack(">HH", struct.pack(">f", 80.0)))
+
+    async def test_imf_temperature_setpoint_is_refused_in_manual_mode(self):
+        from control_guard import ControlUnavailable
+        from roaster_registry import ROASTER_REGISTRY
+
+        params = ROASTER_REGISTRY["imf_rm_auto"]["default_params"]
+        adapter = ModbusAdapter(mode="tcp", word_order="big", write_map=params["write_map"], modbus_registers=params["modbus_registers"])
+        client = AsyncMock()
+        client.connected = True
+        client.read_holding_registers.return_value = MagicMock(isError=lambda: False, registers=[256])
+        client.write_registers.return_value = MagicMock(isError=lambda: False)
+        adapter._client = client
+
+        with pytest.raises(ControlUnavailable):
+            await adapter.control(heater=200, fan=80)
+        client.write_registers.assert_not_awaited()
+        assert client.read_holding_registers.await_args.args[0] == 51
+        await adapter.control(fan=80, drum=60)
+        assert [c.args[0] for c in client.write_registers.await_args_list] == [42, 32]
+
+    async def test_imf_fahrenheit_machine_converts_reads_and_the_setpoint(self):
+        from roaster_registry import ROASTER_REGISTRY
+
+        params = ROASTER_REGISTRY["imf_rm_auto"]["default_params"]
+        adapter = ModbusAdapter(
+            mode="tcp", word_order="big", write_map=params["write_map"],
+            modbus_registers=params["modbus_registers"], temperature_unit_bit=params["temperature_unit_bit"],
+        )
+        client = AsyncMock()
+        client.connected = True
+        adapter._client = client
+        client.read_holding_registers.return_value = MagicMock(isError=lambda: False, registers=[0x0100])
+        adapter._device_fahrenheit = await adapter._read_bit(params["temperature_unit_bit"])
+        assert adapter._device_fahrenheit is True
+
+        client.read_holding_registers.return_value = MagicMock(
+            isError=lambda: False, registers=list(struct.unpack(">HH", struct.pack(">f", 392.0))),
+        )
+        assert await adapter._read_channel(params["modbus_registers"]["BT"]) == 200.0
+        assert await adapter._read_channel(params["modbus_registers"]["fan"]) == 392.0
+
+        client.read_holding_registers.return_value = MagicMock(isError=lambda: False, registers=[0])
+        client.write_registers.return_value = MagicMock(isError=lambda: False)
+        await adapter.control(heater=200)
+        assert list(client.write_registers.await_args.args[1]) == list(struct.unpack(">HH", struct.pack(">f", 392.0)))
+
+    async def test_easyster_smart_writes_heat_drum_and_damper(self):
+        from roaster_registry import ROASTER_REGISTRY
+
+        params = ROASTER_REGISTRY["easyster_smart"]["default_params"]
+        adapter = ModbusAdapter(mode="tcp", write_map=params["write_map"], modbus_registers=params["modbus_registers"])
+        client = AsyncMock()
+        client.connected = True
+        client.write_register.return_value = MagicMock(isError=lambda: False)
+        adapter._client = client
+
+        await adapter.control(heater=0, fan=5, drum=120)
+        assert [c.args for c in client.write_register.await_args_list] == [(8, 0), (7, 10), (6, 90)]
 
     async def test_diedrich_write_single_is_function_6(self):
         """Artisan writeSingle(1,6) / writeSingle(1,7). 0은 그대로, 범위 밖은 클램프."""

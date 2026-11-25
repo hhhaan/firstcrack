@@ -90,6 +90,7 @@ class ModbusAdapter:
         byte_order: str = "big",
         modbus_registers: dict[str, Any] | None = None,
         write_map: dict[str, dict[str, Any]] | None = None,
+        temperature_unit_bit: dict[str, Any] | None = None,
         **_: Any,
     ) -> None:
         self._mode = mode.lower()
@@ -105,6 +106,9 @@ class ModbusAdapter:
         self._byte_order = byte_order.lower() if isinstance(byte_order, str) else ""
         self._regs: dict[str, Any] = modbus_registers or {}
         self._write_map: dict[str, dict[str, Any]] = write_map or {}
+        # 머신이 화씨를 쓰는지 알려 주는 비트. 연결할 때 한 번 읽는다.
+        self._temperature_unit_bit = temperature_unit_bit
+        self._device_fahrenheit = False
         self._validate_registers()
         self._extra_cursor = 0
         self._client: Any = None
@@ -230,6 +234,12 @@ class ModbusAdapter:
             await asyncio.sleep(0.3)  # Artisan: "avoid possible hickups on startup"
         else:
             await asyncio.sleep(config.MODBUS_RTU_CONNECT_DELAY)
+        self._device_fahrenheit = False
+        if self._temperature_unit_bit is not None:
+            try:
+                self._device_fahrenheit = await self._read_bit(self._temperature_unit_bit)
+            except Exception as exc:
+                _log.warning("MODBUS temperature unit unavailable, assuming Celsius: %s", exc)
         _log.info("ModbusAdapter connected OK (mode=%s)", self._mode)
 
     async def disconnect(self) -> None:
@@ -244,6 +254,13 @@ class ModbusAdapter:
             except Exception as exc:
                 _log.warning("MODBUS close 실패/타임아웃 (무시): %s", exc)
 
+    async def _read_bit(self, spec: dict[str, Any]) -> bool:
+        """Holding register 한 개의 비트 하나."""
+        value = await self._read_channel({
+            "register": spec["register"], "func": 3, "unit_id": spec["unit_id"], "mode": "",
+        })
+        return bool((int(value) >> spec["bit"]) & 1)
+
     async def _read_channel(
         self, cfg: dict[str, Any], *, preserve_precision: bool = False
     ) -> float:
@@ -254,6 +271,8 @@ class ModbusAdapter:
         is_float: bool = cfg.get("float", False)
         div: int = cfg.get("div", 0)
         temp_mode: str = cfg.get("mode", "C")
+        if temp_mode == "C" and self._device_fahrenheit:
+            temp_mode = "F"
         word_order: str = cfg.get("word_order", self._word_order)
         byte_order: str = cfg.get("byte_order", self._byte_order)
         compensation: float = cfg.get("compensation", 0)
@@ -459,6 +478,8 @@ class ModbusAdapter:
             value = max(float(lo), value)
         if hi is not None:
             value = min(float(hi), value)
+        if spec.get("unit") == "C" and self._device_fahrenheit:
+            value = value * 9.0 / 5.0 + 32.0
         payload = self._float_registers(value, spec)
         TRACE.record(
             "tx", "modbus",
@@ -509,6 +530,10 @@ class ModbusAdapter:
             raise ControlUnavailable("이 머신은 제어 쓰기를 지원하지 않습니다.")
         if self._client is None or not self._client.connected:
             raise ConnectionError("MODBUS가 연결되지 않음")
+        for _role, spec, _value in targets:
+            requires = spec.get("requires_bit")
+            if requires and await self._read_bit(requires) is not requires["value"]:
+                raise ControlUnavailable(requires["message"])
         for role, spec, value in targets:
             if not math.isfinite(value):
                 raise ValueError(f"쓰기 값이 유한하지 않음: role={role} value={value}")

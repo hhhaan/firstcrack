@@ -32,6 +32,9 @@ const PY_ONLY_PARAM_KEYS = new Set([
     'pid_sv_register',
     'word_order',
     'path',
+    'superseded_bt',
+    'control_session',
+    'temperature_unit_bit',
 ]);
 
 /** CLI status lines (biome noConsole allows warn/error only). */

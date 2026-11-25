@@ -861,6 +861,15 @@ The first line stays the column header. Columns 9–13 are `et_raw`, `bt_raw`, `
 The metadata records the actual sidecar RoR window, BT RoR EMA, ET RoR EMA, display EMA alphas, warmup read count, units, timestamp clock, and algorithm version. Older archives omit `et_ror_ema_alpha`; those curves used `ror_ema_alpha` for both rates. Bump `MEASUREMENT_ALGORITHM_VERSION` when changing the sidecar measurement algorithm. Recorded samples are the frontend polling subset; this metadata does not promise exact recomputation of every sidecar/PID read. ET/RoR visibility settings affect only the live chart and tooltip; collection and archive writing continue.
 
 
+## Registry-only connection parameters
+
+These live in `roaster_registry.py`, are not returned by `GET /roasters`, and have no TypeScript mirror. None of them is verified on a real machine.
+
+- `control_session` (S7): `{db, offset, bit, value, release?, active_bit?}`. The adapter writes the bit before the first control value and again on every read after that. A connection that only reads never writes it. With `active_bit`, a value is sent only after that bit turns on (up to `S7_CONTROL_SESSION_WAIT_S`); otherwise the command returns 409. With `release`, disconnect writes that value. Other bits of the byte are kept. Used by `probat_gug_control_s7` (DB200.116.0, active bit 1) and `giesen_w6a_pro` (DB1003.0.0 watchdog).
+- `requires_bit` (Modbus write spec): the register bit that must hold before the write. `imf_rm_auto` / `imf_rm_control` refuse the temperature setpoint (409) while register 51 bit 8 says manual.
+- `temperature_unit_bit` (Modbus): read once at connect. When set, Celsius channels and Celsius setpoints are converted. An unreadable bit keeps Celsius.
+- `superseded_bt` (S7): the previous default BT cell. A saved machine that still holds exactly this cell gets the current default; an edited address is kept.
+
 ## POST /door-probe — W45A/W60A and W30A PRO actuator commands
 
 The application's shared `sidecar.doorProbe` entry point permits `fill_open` only while the live roast store is connected, not reconnecting, and in preheat or Charge wait (`preheating` / `standby`, including BBP after Drop). The hopper Open button uses the same admission predicate; `fill_close` remains available during roasting, subject to the normal connection, read-only and in-flight command gates. Manual and automatic opening callers are checked again after authentication resolves, immediately before HTTP dispatch. This is an application guard: raw authenticated HTTP requests bypass it, and a command already dispatched to the sidecar/PLC cannot be revoked by a subsequent Charge.

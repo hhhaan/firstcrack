@@ -751,3 +751,99 @@ def test_channel_count_is_bounded():
     ]
     with pytest.raises(ValueError, match="at most 128"):
         S7Adapter(channels=channels)
+
+
+class TestControlSession:
+    """원격 허용·워치독 비트. 기록만 하는 연결은 쓰지 않는다."""
+
+    def _adapter(self, key: str, active: bool = True):
+        params = ROASTER_REGISTRY[key]["default_params"]
+        adapter = S7Adapter(
+            host="127.0.0.1", channels=params["channels"], write_map=params["write_map"],
+            control_session=params["control_session"],
+        )
+        spec = params["control_session"]
+        cell = (spec["db"], spec["offset"])
+        memory = {cell: bytearray([0b1010_0000 | (1 if not spec["value"] else 0)])}
+
+        def write(db, offset, payload):
+            memory[(db, offset)] = bytearray(payload)
+            if (db, offset) == cell and "active_bit" in spec and active and payload[0] & 1:
+                memory[cell][0] |= 1 << spec["active_bit"]
+
+        plc = MagicMock()
+        plc.get_connected.return_value = True
+        plc.db_read.side_effect = lambda db, offset, size: bytearray(memory.get((db, offset), bytearray(size)))
+        plc.db_write.side_effect = write
+        adapter._plc = plc
+        adapter._min_interval = 0.0
+        adapter._bt_ch = params["channels"][0]
+        return adapter, plc, memory, cell
+
+    @staticmethod
+    def _writes(plc, cell):
+        return [c.args[2][0] for c in plc.db_write.call_args_list if c.args[:2] == cell]
+
+    async def test_reading_alone_never_takes_control(self):
+        adapter, plc, _, _ = self._adapter("probat_gug_control_s7")
+        await adapter.read()
+        await adapter.disconnect()
+        plc.db_write.assert_not_called()
+
+    async def test_first_command_requests_remote_before_the_value_and_reads_refresh_it(self):
+        adapter, plc, memory, cell = self._adapter("probat_gug_control_s7")
+        await adapter.control(heater=55)
+        assert [c.args[:2] for c in plc.db_write.call_args_list] == [cell, (200, 80)]
+        assert self._writes(plc, cell) == [0b1010_0001]
+        assert get_int(memory[(200, 80)], 0) == 55
+        await adapter.read()
+        assert self._writes(plc, cell)[-1] == 0b1010_0011
+
+    async def test_value_is_not_written_when_remote_stays_off(self, monkeypatch):
+        from control_guard import ControlUnavailable
+
+        monkeypatch.setattr(config, "S7_CONTROL_SESSION_WAIT_S", 0.02)
+        adapter, plc, _, cell = self._adapter("probat_gug_control_s7", active=False)
+        with pytest.raises(ControlUnavailable):
+            await adapter.control(heater=55)
+        assert {c.args[:2] for c in plc.db_write.call_args_list} == {cell}
+
+    async def test_disconnect_releases_remote(self):
+        adapter, plc, _, cell = self._adapter("probat_gug_control_s7")
+        await adapter.control(heater=55)
+        await adapter.disconnect()
+        assert self._writes(plc, cell)[-1] & 1 == 0
+        assert self._writes(plc, cell)[-1] & 0b1010_0000 == 0b1010_0000
+
+    async def test_w6a_pro_feeds_the_watchdog_after_the_first_command(self):
+        adapter, plc, _, cell = self._adapter("giesen_w6a_pro")
+        await adapter.read()
+        assert self._writes(plc, cell) == []
+        await adapter.control(heater=40)
+        await adapter.read()
+        assert self._writes(plc, cell) == [0b1010_0000, 0b1010_0000]
+        count = len(plc.db_write.call_args_list)
+        await adapter.disconnect()
+        assert len(plc.db_write.call_args_list) == count
+
+    async def test_failed_refresh_keeps_the_sample(self):
+        adapter, plc, _, cell = self._adapter("probat_gug_control_s7")
+        await adapter.control(heater=55)
+        original = plc.db_write.side_effect
+
+        def fail(db, offset, payload):
+            if (db, offset) == cell:
+                raise OSError("refused")
+            original(db, offset, payload)
+
+        plc.db_write.side_effect = fail
+        assert (await adapter.read()).bt is not None
+
+
+def test_giesen_w60_and_w1_channels_did_not_gain_readings():
+    for key in ("giesen_w45a_w60a", "giesen_w1"):
+        roles = [c["role"] for c in ROASTER_REGISTRY[key]["default_params"]["channels"]]
+        assert roles == ["BT", "ET", "heater", "fan", "drum", "fan_output", "airflow_setpoint", "temperature_setpoint", "heater_setpoint"]
+    for key, entry in ROASTER_REGISTRY.items():
+        if entry["protocol"] == "s7" and entry["default_params"].get("channels"):
+            S7Adapter(**entry["default_params"])

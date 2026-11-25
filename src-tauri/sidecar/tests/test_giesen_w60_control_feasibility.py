@@ -154,7 +154,7 @@ def test_w6a_pro_write_map_targets_db1001_42() -> None:
 
 
 def test_w6a_pro_pid_sv_register_is_never_written() -> None:
-    """DB1001.24는 fan 세트포인트(REAL)다 — SV로 쓰면 팬이 오작동한다.
+    """DB1001.24는 공기 온도 세트포인트(REAL)다 — INT SV로 쓰면 값이 깨진다.
 
     레지스트리에 값이 남아 있어도 쓰기 경로(write_map)에는 절대 들어가면 안 된다.
     """
@@ -164,13 +164,13 @@ def test_w6a_pro_pid_sv_register_is_never_written() -> None:
     assert (1001, 24) not in write_cells
 
 
-def test_w6a_pro_aset_confirms_fan_owns_register_24() -> None:
+def test_w6a_pro_aset_confirms_register_24_is_the_temperature_setpoint() -> None:
     aset = ARTISAN_W60A.parent / "W6A_PRO.aset"
     if not aset.is_file():
         pytest.skip("W6A_PRO.aset not in tree")
     text = aset.read_text(encoding="utf-8", errors="replace")
-    # 슬라이더 순서: pressure(30), drum(22), fan(24, REAL), heater(42)
-    assert 'setDBfloat(1001,24,{})' in text, "레지스터 24는 fan REAL 셀이어야 한다"
+    # 슬라이더 순서: pressure(30), drum(22), 공기 온도 SP(24, REAL), heater(42)
+    assert 'setDBfloat(1001,24,{})' in text, "레지스터 24는 온도 SP REAL 셀이어야 한다"
     assert 'setDBint(1001,42,{})' in text
     assert "PID_area=0" in text
 

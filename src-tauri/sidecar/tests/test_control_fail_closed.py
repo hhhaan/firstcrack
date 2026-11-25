@@ -194,21 +194,21 @@ def test_imf_control_is_writable(manager):
     limits = manager.write_limits()
     assert limits["heater"]["register"] == 24
     assert limits["fan"]["register"] == 42
-    assert "drum" not in limits
+    assert limits["drum"]["register"] == 32
     assert manager.status()["control"]["writable"] is True
 
 
 @pytest.mark.parametrize(
-    "role,offset,minimum,maximum,unit",
-    [("heater", 80, 0, 100, "%"), ("fan", 64, 25, 100, "%"), ("drum", 72, 25, 60, "RPM")],
+    "role,offset,minimum,maximum,unit,feedback",
+    [("heater", 80, 0, 100, "%", 82), ("fan", 64, 25, 100, "%", 66), ("drum", 72, 25, 60, "RPM", 72)],
 )
-def test_probat_gug_control_s7_write_map(role, offset, minimum, maximum, unit):
+def test_probat_gug_control_s7_write_map(role, offset, minimum, maximum, unit, feedback):
     params = ROASTER_REGISTRY["probat_gug_control_s7"]["default_params"]
     spec = params["write_map"][role]
     assert (spec["db"], spec["offset"], spec["type"], spec["div"]) == (200, offset, 0, 0)
     assert (spec["min"], spec["max"], spec["unit"]) == (minimum, maximum, unit)
     read = next(channel for channel in params["channels"] if channel["role"] == role)
-    assert (read["db"], read["offset"]) == (spec["db"], spec["offset"])
+    assert (read["db"], read["offset"]) == (200, feedback)
 
 
 class TestWritableHonorsProtocol:

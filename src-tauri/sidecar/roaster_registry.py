@@ -318,6 +318,10 @@ _IRM_OMRON_TEMP_READ: dict[str, Any] = {
 }
 
 
+def _easyster_read(register: int, unit: str, div: int = 0) -> dict[str, Any]:
+    return {"register": register, "func": 3, "unit_id": 1, "float": False, "div": div, "mode": "", "unit": unit}
+
+
 # ---------------------------------------------------------------------------
 # 로스터 레지스트리
 # ---------------------------------------------------------------------------
@@ -683,12 +687,14 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                     "div": 0,
                 },
             ],
+            # aset SAMPLING: setDBbool(1003,0,0,0) — PLC watchdog.
+            "control_session": {"db": 1003, "offset": 0, "bit": 0, "value": False},
             "write_map": _GIESEN_W6A_PRO_WRITE_MAP,
             # ⚠️ 아래 두 값은 **쓰지 않는다**. 하드웨어 PID 경로처럼 보이지만 아니다:
             #   1. Giesen 전 기종 .aset이 PID_area=0 — Artisan조차 Giesen을 PLC 내장
             #      PID로 구동한 적이 없다. software PID + duty 쓰기가 유일한 경로다.
-            #   2. DB1001.24는 W6A PRO의 **fan 세트포인트(REAL)** 셀이다
-            #      (aset: setDBfloat(1001,24,{})). 여기에 INT SV를 쓰면 팬이 오작동한다.
+            #   2. DB1001.24는 공기 온도 세트포인트(REAL, °C)다
+            #      (aset: 세 번째 슬라이더 SP 0-250 setDBfloat(1001,24,{})). INT로 쓰면 값이 깨진다.
             # 레지스트리 이력 보존용으로만 남긴다. INTERNAL_KEYS에 있어 /roasters로도 안 나간다.
             "pid_db": 1001,
             "pid_sv_register": 24,
@@ -765,7 +771,9 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
     # Bühler Roastmaster — S7 read-only (no control write in Artisan presets)
     # 출처: artisan/src/includes/Machines/Bühler/*.aset + canvas.py etypesdefault
     # Artisan type: 0=INT 1=FLOAT 2=FLOAT2INT → FC type: 0=int 1=float
-    # ET ← IT (inlet/burner °C; Artisan has no ET — ch1 is BT SP)
+    # BT ← ch1 (idx0). ETname="BT SP" names ch2 (idx1), which is not a measurement.
+    # superseded_bt: 예전 기본 BT(= ch2). 저장된 머신이 이 값이면 manager가 새 기본값을 쓴다.
+    # ET ← IT (inlet/burner °C; Artisan has no ET)
     # fan ← Air = extraname {0} (etype0); drum ← Drum = extraname {1} (etype1)
     #   quantifiersource event0←ch{0}, event1←ch{1}; etypesdefault=[Air,Drum,Damper,Burner]
     # -----------------------------------------------------------------------
@@ -780,8 +788,9 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             "port": 102,
             "rack": 0,
             "slot": 1,
+            "superseded_bt": {"db": 1604, "offset": 78},
             "channels": [
-                {"role": "BT", "db": 1604, "offset": 78, "area": 6, "type": 1, "div": 0},
+                {"role": "BT", "db": 1604, "offset": 16, "area": 6, "type": 1, "div": 0},
                 {"role": "ET", "db": 1604, "offset": 12, "area": 6, "type": 1, "div": 0},
                 {"role": "fan", "db": 1604, "offset": 24, "area": 6, "type": 1, "div": 0},
                 {"role": "drum", "db": 1604, "offset": 8, "area": 6, "type": 1, "div": 0},
@@ -801,8 +810,9 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             "port": 102,
             "rack": 0,
             "slot": 1,
+            "superseded_bt": {"db": 1604, "offset": 78},
             "channels": [
-                {"role": "BT", "db": 1604, "offset": 78, "area": 6, "type": 1, "div": 0},
+                {"role": "BT", "db": 1604, "offset": 16, "area": 6, "type": 1, "div": 0},
                 {"role": "ET", "db": 1604, "offset": 12, "area": 6, "type": 1, "div": 0},
                 {"role": "fan", "db": 1604, "offset": 24, "area": 6, "type": 1, "div": 0},
                 {"role": "drum", "db": 1604, "offset": 8, "area": 6, "type": 1, "div": 0},
@@ -822,8 +832,9 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             "port": 102,
             "rack": 0,
             "slot": 1,
+            "superseded_bt": {"db": 1606, "offset": 214},
             "channels": [
-                {"role": "BT", "db": 1606, "offset": 214, "area": 6, "type": 1, "div": 0},
+                {"role": "BT", "db": 1606, "offset": 244, "area": 6, "type": 1, "div": 0},
                 {"role": "ET", "db": 1606, "offset": 240, "area": 6, "type": 1, "div": 0},
                 {"role": "fan", "db": 1606, "offset": 232, "area": 6, "type": 1, "div": 0},
                 {"role": "drum", "db": 1606, "offset": 228, "area": 6, "type": 1, "div": 0},
@@ -843,8 +854,9 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             "port": 102,
             "rack": 0,
             "slot": 1,
+            "superseded_bt": {"db": 1630, "offset": 346},
             "channels": [
-                {"role": "BT", "db": 1630, "offset": 346, "area": 6, "type": 1, "div": 0},
+                {"role": "BT", "db": 84, "offset": 8, "area": 6, "type": 1, "div": 0},
                 {"role": "ET", "db": 84, "offset": 100, "area": 6, "type": 1, "div": 0},
                 {"role": "fan", "db": 84, "offset": 20, "area": 6, "type": 1, "div": 0},
                 {"role": "drum", "db": 84, "offset": 0, "area": 6, "type": 1, "div": 0},
@@ -899,6 +911,7 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                     "type": 0,
                     "div": 0,
                 },
+                {"role": "inlet", "label": "Inlet", "unit": "°C", "db": 100, "offset": 0, "area": 6, "type": 1, "div": 0},
             ],
         },
         "pid": None,
@@ -921,11 +934,12 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 {"role": "BT", "db": 200, "offset": 18, "area": 6, "type": 1, "div": 0},
                 {"role": "ET", "db": 200, "offset": 22, "area": 6, "type": 1, "div": 0},
                 # aset: db200/14=IT, db200/30=AT (REAL °C, 14/18/22/30 온도 4형제) — 게이지 아님.
-                # heater=Burner {3}=db200/80, fan=Air {0}=db200/64, drum={1}=db200/72 (전부 INT).
+                # 80/64는 명령 셀(aset 슬라이더와 같은 주소)이라 피드백이 아니다. 실측은 82/66.
+                # drum={1}=db200/72는 실측 셀이 알려져 있지 않다 (전부 INT).
                 {
                     "role": "heater",
                     "db": 200,
-                    "offset": 80,
+                    "offset": 82,
                     "area": 6,
                     "type": 0,
                     "div": 0,
@@ -933,7 +947,7 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 {
                     "role": "fan",
                     "db": 200,
-                    "offset": 64,
+                    "offset": 66,
                     "area": 6,
                     "type": 0,
                     "div": 0,
@@ -954,8 +968,11 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                     "type": 0,
                     "div": 2,
                 },
+                {"role": "inlet", "label": "Inlet", "unit": "°C", "db": 200, "offset": 14, "area": 6, "type": 1, "div": 0},
             ],
-            # Artisan G_UG_control.aset slidercommands. 읽기 셀과 같다.
+            # aset ON/SAMPLING: setDBbool(200,116,0,True), OFF: False. 비트 1 = 원격 활성.
+            "control_session": {"db": 200, "offset": 116, "bit": 0, "value": True, "release": False, "active_bit": 1},
+            # Artisan G_UG_control.aset slidercommands.
             # air=db200/64, drum=db200/72, burner=db200/80.
             # db200/96(세 번째 슬라이더)는 역할이 확정되지 않아 쓰지 않는다.
             "write_map": {
@@ -1187,6 +1204,16 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                     "div": 0,
                     "mode": "F",
                 },
+                "inlet": {
+                    "label": "Inlet",
+                    "unit": "°C",
+                    "register": 2,
+                    "func": 3,
+                    "unit_id": 1,
+                    "float": True,
+                    "div": 0,
+                    "mode": "F",
+                },
                 "heater": dict(_DIEDRICH_PERCENT_READ),
                 "fan": {**_DIEDRICH_PERCENT_READ, "register": 7},
             },
@@ -1225,6 +1252,16 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
                 "ET": {
                     "register": 4,
+                    "func": 3,
+                    "unit_id": 1,
+                    "float": True,
+                    "div": 0,
+                    "mode": "F",
+                },
+                "inlet": {
+                    "label": "Inlet",
+                    "unit": "°C",
+                    "register": 2,
                     "func": 3,
                     "unit_id": 1,
                     "float": True,
@@ -1352,10 +1389,21 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                     "div": 1,
                     "mode": "C",
                 },
+                # Smart.aset input4={3}, input6={0}, input5={1}, input3=Pa(÷10).
+                "heater": _easyster_read(2, "%"),
+                "fan": _easyster_read(1, "%"),
+                "drum": _easyster_read(0, "RPM"),
+                "pressure": {**_easyster_read(5, "Pa", div=1), "label": "Pressure"},
+            },
+            # 쓰기 주소 = 읽기 주소 + 6. fan·drum 범위는 TYPE 30 사용설명서 조작 방법.
+            "write_map": {
+                "heater": {"register": 8, "unit_id": 1, "single": True, "min": 0, "max": 100, "unit": "%"},
+                "fan": {"register": 7, "unit_id": 1, "single": True, "min": 10, "max": 100, "unit": "%"},
+                "drum": {"register": 6, "unit_id": 1, "single": True, "min": 10, "max": 90, "unit": "RPM"},
             },
         },
         "pid": None,
-        "capabilities": [],
+        "capabilities": ["heater", "fan", "drum"],
     },
     # -----------------------------------------------------------------------
     # Proaster — MODBUS (2개 항목)
@@ -2268,7 +2316,9 @@ def _factory_s7(
 # Artisan comm.py: input1=BT, input2=ET. +MODBUS 78 name2={1}=Drum, +MODBUS 910 name2={0}=Air.
 # RM_auto/RM_control 슬라이더 writeWord는 FLOAT32 2레지스터.
 #   Air {0} reg 42, 50–100%. IT SV(화력) reg 24, 0–550°C. Vortex(reg 22)는 슬라이더가 숨김.
-#   Drum reg 32는 읽기만. 쓰기 맵에 없다.
+#   Drum {1} reg 32, 50–100%.
+# PID_ON_action=writeSingle(1,51,0), PID_OFF_action=writeSingle(1,51,256): reg 51 비트 8 = 수동.
+# IT SV는 자동에서만 쓴다. reg 50 비트 8 = 머신이 화씨를 쓴다.
 _IMF_CONTROL_REGS = {
     "BT": _mb(10, float_=True),
     "ET": _mb(12, float_=True),  # ETname=IT
@@ -2279,11 +2329,19 @@ _IMF_CONTROL_REGS = {
 _IMF_CONTROL_WRITE = {
     "heater": {
         "register": 24, "unit_id": 1, "float": True, "min": 0, "max": 550, "unit": "C",
+        "requires_bit": {
+            "register": 51, "unit_id": 1, "bit": 8, "value": False,
+            "message": "머신이 수동 모드입니다. 자동 모드에서만 온도 설정값을 바꿀 수 있습니다.",
+        },
     },
     "fan": {
         "register": 42, "unit_id": 1, "float": True, "min": 50, "max": 100, "unit": "%",
     },
+    "drum": {
+        "register": 32, "unit_id": 1, "float": True, "min": 50, "max": 100, "unit": "%",
+    },
 }
+_IMF_FAHRENHEIT_BIT = {"register": 50, "unit_id": 1, "bit": 8}
 
 
 ROASTER_REGISTRY.update({
@@ -2307,27 +2365,27 @@ ROASTER_REGISTRY.update({
         display_name="IMF RM Auto",
         brand="IMF",
         models=["RM Auto"],
-        capabilities=["heater", "fan"],
-        params=_modbus_net(
+        capabilities=["heater", "fan", "drum"],
+        params={**_modbus_net(
             mode="tcp",
             host="192.168.2.32",
             word_order="big",
             registers={role: dict(spec) for role, spec in _IMF_CONTROL_REGS.items()},
             write_map={role: dict(spec) for role, spec in _IMF_CONTROL_WRITE.items()},
-        ),
+        ), "temperature_unit_bit": dict(_IMF_FAHRENHEIT_BIT)},
     ),
     "imf_rm_control": _factory_modbus(
         display_name="IMF RM Control",
         brand="IMF",
         models=["RM Control"],
-        capabilities=["heater", "fan"],
-        params=_modbus_net(
+        capabilities=["heater", "fan", "drum"],
+        params={**_modbus_net(
             mode="tcp",
             host="192.168.2.32",
             word_order="big",
             registers={role: dict(spec) for role, spec in _IMF_CONTROL_REGS.items()},
             write_map={role: dict(spec) for role, spec in _IMF_CONTROL_WRITE.items()},
-        ),
+        ), "temperature_unit_bit": dict(_IMF_FAHRENHEIT_BIT)},
     ),
     # IMF RM_legacy.aset — 16-bit holding, wordorderLittle=true.
     "imf_rm_legacy": _factory_modbus(
@@ -2476,7 +2534,7 @@ ROASTER_REGISTRY.update({
         ),
     ),
     # TT_Maestro_i06_Avantgarde.aset — DB31.
-    # +S7 34: Burner=idx3, Gas=idx2. +S7 56: Airflow=idx5, DrumSpeed=idx4.
+    # extraname1 ↔ 짝수 idx: Burner=idx2(31/4, REAL), Gas=idx3(31/32), Airflow=idx4(31/34), DrumSpeed=idx5(31/36).
     "petroncini_maestro_i06": _factory_s7(
         display_name="Petroncini TT Maestro i06",
         brand="Petroncini",
@@ -2486,10 +2544,10 @@ ROASTER_REGISTRY.update({
             channels=[
                 {"role": "BT", "db": 31, "offset": 0, "area": 6, "type": 1, "div": 0, "mode": "C"},
                 {"role": "ET", "db": 31, "offset": 8, "area": 6, "type": 1, "div": 0, "mode": "C"},
-                {"role": "gas", "label": "Gas", "db": 31, "offset": 4, "area": 6, "type": 1, "div": 0},
+                {"role": "burner", "label": "Burner", "db": 31, "offset": 4, "area": 6, "type": 1, "div": 0},
                 {"role": "heater", "db": 31, "offset": 32, "area": 6, "type": 0, "div": 0, "unit": "%"},
-                {"role": "drum", "db": 31, "offset": 34, "area": 6, "type": 0, "div": 0, "unit": "%"},
-                {"role": "fan", "db": 31, "offset": 36, "area": 6, "type": 0, "div": 0, "unit": "%"},
+                {"role": "fan", "db": 31, "offset": 34, "area": 6, "type": 0, "div": 0, "unit": "%"},
+                {"role": "drum", "db": 31, "offset": 36, "area": 6, "type": 0, "div": 0, "unit": "%"},
             ],
         ),
     ),
@@ -2535,6 +2593,40 @@ for _key, _pressure, _drum in (
     ROASTER_REGISTRY[_key]["default_params"] = with_airflow_controls(
         ROASTER_REGISTRY[_key]["default_params"], pressure=_pressure, drum=_drum,
     )
+
+# 나머지 Giesen: 배기압과 설정값을 읽기만 한다 (aset +S7 34/56/78). W1·W45A/W60A는 위에서 이미 갖는다.
+def _giesen_extra(role: str, label: str, unit: str, db: int, offset: int, type_: int = 0, compensation: int = 0) -> dict[str, Any]:
+    return {
+        "role": role, "label": label, "unit": unit, "db": db, "offset": offset, "area": 6, "type": type_, "div": 0,
+        **({"compensation": compensation} if compensation else {}),
+    }
+
+
+def _giesen_db2_extras(pressure_db: int, pressure_offset: int, heater_unit: str = "%") -> list[dict[str, Any]]:
+    return [
+        _giesen_extra("pressure", "Airflow pressure", "Pa", pressure_db, pressure_offset),
+        _giesen_extra("airflow_setpoint", "Airflow setpoint", "Pa", 2, 16),
+        _giesen_extra("temperature_setpoint", "Air temperature setpoint", "°C", 2, 10),
+        _giesen_extra("heater_setpoint", "Machine gas setpoint", heater_unit, 2, 14, compensation=-1),
+    ]
+
+
+for _key, _extras in (
+    *((k, _giesen_db2_extras(2, 52)) for k in (
+        "giesen_standard", "giesen_w15e", "giesen_w30a", "giesen_w30a_pro", "giesen_sample",
+        "giesen_w140a_v1", "giesen_w140a_v2", "giesen_wxa",
+    )),
+    ("giesen_wxa_coarse", _giesen_db2_extras(2, 52, heater_unit="step")),
+    ("giesen_wxa_plus", _giesen_db2_extras(4, 20)),
+    ("giesen_w6a_pro", [
+        _giesen_extra("pressure", "Airflow pressure", "Pa", 1006, 88),
+        _giesen_extra("airflow_setpoint", "Airflow setpoint", "Pa", 1006, 90),
+        _giesen_extra("temperature_setpoint", "Air temperature setpoint", "°C", 1006, 20, type_=1),
+        _giesen_extra("heater_setpoint", "Machine gas setpoint", "%", 1006, 106),
+    ]),
+):
+    _params = ROASTER_REGISTRY[_key]["default_params"]
+    ROASTER_REGISTRY[_key]["default_params"] = {**_params, "channels": [*_params["channels"], *_extras]}
 
 def _virtual_giesen(source_key: str, *, display_name: str, models: list[str]) -> dict[str, Any]:
     """Screen stand-in. Same logical limits as the Giesen key, no PLC address."""

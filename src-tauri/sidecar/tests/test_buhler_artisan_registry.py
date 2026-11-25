@@ -69,8 +69,8 @@ def parse_artisan_buhler_aset(path: Path) -> dict:
     n = len(area)
 
     names = [""] * n
-    names[0] = style.get("ETname", "ET")  # main ch1 (BT SP on Bühler)
-    names[1] = "BT"
+    names[0] = "BT"  # comm.py: main ch1 → BT, as on every other preset
+    names[1] = style.get("ETname", "ET")  # main ch2, "BT SP" on Bühler
     devices = [int(x.strip()) for x in extra.get("extradevices", "").split(",") if x.strip()]
     extraname1 = [x.strip() for x in extra.get("extraname1", "").split(",")]
     extraname2 = [x.strip() for x in extra.get("extraname2", "").split(",")]
@@ -163,3 +163,24 @@ def test_all_buhler_keys_present() -> None:
     for key in KEY_TO_ASET:
         assert key in ROASTER_REGISTRY
         assert ROASTER_REGISTRY[key]["brand"] == "Bühler"
+
+
+@pytest.mark.parametrize("key,cell", [
+    ("buhler_rm20_simatic", (1604, 16)),
+    ("buhler_rm20_simatic_legacy", (1604, 16)),
+    ("buhler_rm20_playone", (1606, 244)),
+    ("buhler_rm60_240", (84, 8)),
+])
+def test_saved_setpoint_address_moves_to_the_measured_bean_temperature(key: str, cell: tuple[int, int]) -> None:
+    from manager import _merge_connect_params
+
+    defaults = ROASTER_REGISTRY[key]["default_params"]
+    old = defaults["superseded_bt"]
+
+    def bt(params: dict) -> tuple[int, int]:
+        ch = _role_map(_merge_connect_params(defaults, params)["channels"])["BT"]
+        return ch["db"], ch["offset"]
+
+    assert bt({}) == cell
+    assert bt({"bt_db": old["db"], "bt_offset": old["offset"]}) == cell
+    assert bt({"bt_db": 77, "bt_offset": 4}) == (77, 4)

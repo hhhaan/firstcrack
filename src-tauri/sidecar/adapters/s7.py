@@ -10,6 +10,7 @@ from typing import Any
 import config
 from adapters.base import Reading
 from adapters.s7_diagnostics import S7Diagnostics
+from control_guard import ControlUnavailable
 from protocol_trace import TRACE
 
 _log = logging.getLogger(__name__)
@@ -87,6 +88,7 @@ class S7Adapter:
         slot: int = 0,
         channels: list[dict[str, Any]] | None = None,
         write_map: dict[str, dict[str, Any]] | None = None,
+        control_session: dict[str, Any] | None = None,
         **_: Any,
     ) -> None:
         self._host = host
@@ -96,6 +98,10 @@ class S7Adapter:
         self._channels = channels or []
         self._validate_channels()
         self._write_map = write_map or {}
+        # {db, offset, bit, value, release?, active_bit?}. 첫 제어 명령부터 읽을 때마다 다시 쓴다.
+        # 기록만 하는 연결은 이 비트를 건드리지 않아 기계 조작권을 가져가지 않는다.
+        self._control_session = control_session
+        self._control_session_held = False
         self._plc: Any = None
         # snap7 클라이언트는 스레드 세이프하지 않다. read()의 asyncio.wait_for 타임아웃은
         # executor 스레드를 중단시키지 못하므로(manager H7), 타임아웃 직후 들어온 쓰기가
@@ -224,6 +230,7 @@ class S7Adapter:
         self._session += 1
         plc = self._plc
         self._plc = None
+        held, self._control_session_held = self._control_session_held, False
 
         def _teardown() -> None:
             if plc is None:
@@ -239,6 +246,13 @@ class S7Adapter:
                 )
                 return
             try:
+                spec = self._control_session
+                if held and spec is not None and "release" in spec:
+                    try:
+                        if plc.get_connected():
+                            self._write_session_bit(plc, spec, spec["release"])
+                    except Exception:
+                        _log.warning("S7 control session release failed", exc_info=True)
                 try:
                     plc.disconnect()
                 except Exception:
@@ -262,6 +276,52 @@ class S7Adapter:
         if elapsed < self._min_interval:
             time.sleep(self._min_interval - elapsed)
         self._last_request_ts = time.monotonic()
+
+    def _write_session_bit(self, plc: Any, spec: dict[str, Any], value: bool) -> bytearray:
+        """같은 바이트의 다른 비트를 보존한다. 쓰기 전 바이트를 돌려준다. 락 안에서 호출."""
+        from snap7.util.setters import set_bool
+
+        db, offset = spec["db"], spec["offset"]
+        self._throttle()
+        before = bytearray(plc.db_read(db, offset, 1))
+        if len(before) != 1:
+            raise IOError(f"S7 읽기 응답 크기 불일치: {len(before)} != 1")
+        payload = bytearray(before)
+        set_bool(payload, 0, spec["bit"], bool(value))
+        self._throttle()
+        TRACE.record("tx", "s7", f"session bit db={db} offset={offset} bit={spec['bit']} value={value}", bytes(payload))
+        plc.db_write(db, offset, payload)
+        return before
+
+    def _begin_control_session(self, plc: Any, check_current: Callable[[], None]) -> None:
+        """제어 쓰기 전에 원격 허용을 요청하고, 활성 비트가 있으면 켜질 때까지 기다린다. 락 안에서 호출."""
+        from snap7.util.getters import get_bool
+
+        spec = self._control_session
+        if spec is None:
+            return
+        check_current()
+        self._control_session_held = True
+        before = self._write_session_bit(plc, spec, spec["value"])
+        active = spec.get("active_bit")
+        if active is None or get_bool(before, 0, active):
+            return
+        deadline = time.monotonic() + config.S7_CONTROL_SESSION_WAIT_S
+        while time.monotonic() < deadline:
+            check_current()
+            self._throttle()
+            if get_bool(bytearray(plc.db_read(spec["db"], spec["offset"], 1)), 0, active):
+                return
+        raise ControlUnavailable("머신이 원격 제어를 허용하지 않았습니다. 조작반에서 원격 제어를 켜고 다시 시도하세요.")
+
+    def _refresh_control_session(self, plc: Any, deadline: float) -> None:
+        spec = self._control_session
+        if spec is None or not self._control_session_held or time.monotonic() + 2 * self._attempt_cost() > deadline:
+            return
+        try:
+            self._write_session_bit(plc, spec, spec["value"])
+        except Exception as exc:
+            _log.warning("S7 control session refresh failed: %s", exc)
 
     def _attempt_cost(self) -> float:
         """한 번의 db_read/db_write가 최악의 경우 잡아먹는 시간(초)."""
@@ -388,6 +448,7 @@ class S7Adapter:
                 hp = self._read_channel_sync(self._hp_ch, plc, deadline, diagnostics=diagnostics) if self._hp_ch else None
                 fc = self._read_channel_sync(self._fc_ch, plc, deadline, diagnostics=diagnostics) if self._fc_ch else 0.0
                 drum = self._read_channel_sync(self._drum_ch, plc, deadline, diagnostics=diagnostics) if self._drum_ch else 0.0
+                self._refresh_control_session(plc, deadline)
                 values: dict[str, float | None] = {}
                 start = (
                     self._extra_cursor % len(self._extra_channels)
@@ -794,6 +855,7 @@ class S7Adapter:
             try:
                 # 락을 기다리던 구 연결의 명령이 새 PLC에 쓰이지 않게 한다.
                 _check_session()
+                self._begin_control_session(plc, _check_session)
                 for role, spec, value in targets:
                     self._write_channel_sync(
                         role, spec, value, plc,

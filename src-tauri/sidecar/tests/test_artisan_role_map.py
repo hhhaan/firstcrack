@@ -42,10 +42,10 @@ def test_probat_gug_gauges_are_int_cells_not_temperatures() -> None:
 
 
 def test_probat_gug_control_gauges_are_int_cells_not_temperatures() -> None:
-    """G_UG_control.aset: heater={3}=200/80, fan={0}=200/64, drum={1}=200/72 (INT)."""
+    """명령 셀(200/80, 200/64)이 아니라 실측 셀 200/82, 200/66을 읽는다. drum={1}=200/72 (INT)."""
     roles = _roles("probat_gug_control_s7")
-    assert (roles["heater"]["db"], roles["heater"]["offset"], roles["heater"]["type"]) == (200, 80, 0)
-    assert (roles["fan"]["db"], roles["fan"]["offset"], roles["fan"]["type"]) == (200, 64, 0)
+    assert (roles["heater"]["db"], roles["heater"]["offset"], roles["heater"]["type"]) == (200, 82, 0)
+    assert (roles["fan"]["db"], roles["fan"]["offset"], roles["fan"]["type"]) == (200, 66, 0)
     assert (roles["drum"]["db"], roles["drum"]["offset"], roles["drum"]["type"]) == (200, 72, 0)
 
 
@@ -77,17 +77,17 @@ def test_factory_lines_without_artisan_sliders_stay_read_only() -> None:
 
 
 def test_imf_control_writes_inlet_setpoint_and_air() -> None:
-    """RM_auto/RM_control: 화력=IT SV reg 24 °C, 에어=Air reg 42 %. Drum 쓰기는 없다."""
+    """RM_auto/RM_control: 화력=IT SV reg 24 °C, 에어=Air reg 42 %, 드럼=reg 32 %."""
     for key in ("imf_rm_auto", "imf_rm_control"):
         entry = ROASTER_REGISTRY[key]
-        assert entry["capabilities"] == ["heater", "fan"]
+        assert entry["capabilities"] == ["heater", "fan", "drum"]
         write = entry["default_params"]["write_map"]
-        assert write["heater"] == {
+        assert {k: v for k, v in write["heater"].items() if k != "requires_bit"} == {
             "register": 24, "unit_id": 1, "float": True, "min": 0, "max": 550, "unit": "C",
         }
         assert write["fan"]["register"] == 42
         assert (write["fan"]["min"], write["fan"]["max"], write["fan"]["unit"]) == (50, 100, "%")
-        assert "drum" not in write
+        assert (write["drum"]["register"], write["drum"]["min"], write["drum"]["max"]) == (32, 50, 100)
         assert entry["default_params"]["modbus_registers"]["heater"]["register"] == 24
 
 
@@ -183,8 +183,8 @@ def test_petroncini_maestro_reads_merkers() -> None:
     assert (traditional["BT"]["offset"], traditional["ET"]["offset"], traditional["BT"]["area"]) == (40, 42, 3)
     i06 = {c["role"]: c for c in ROASTER_REGISTRY["petroncini_maestro_i06"]["default_params"]["channels"]}
     assert (i06["BT"]["db"], i06["BT"]["offset"], i06["BT"]["type"], i06["BT"]["area"]) == (31, 0, 1, 6)
-    assert (i06["ET"]["offset"], i06["gas"]["offset"]) == (8, 4)
-    assert (i06["heater"]["offset"], i06["drum"]["offset"], i06["fan"]["offset"]) == (32, 34, 36)
+    assert (i06["ET"]["offset"], i06["burner"]["offset"]) == (8, 4)
+    assert (i06["heater"]["offset"], i06["fan"]["offset"], i06["drum"]["offset"]) == (32, 34, 36)
     assert i06["heater"]["unit"] == "%"
 
 
