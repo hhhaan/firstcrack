@@ -58,13 +58,16 @@ const MetricColumn = ({
         className={`flex min-w-0 flex-col items-end gap-1 text-right ${className}`}
     >
         <div className="text-[11px] font-medium leading-none text-muted">{label}</div>
-        <div className={`${READING_FIGURE} text-[34px]`} style={{ color }}>
+        <div
+            className={`${READING_FIGURE} ${metric === 'Time' ? 'text-[34px]' : 'text-[38px] @min-[238px]/readings:text-[40px]'}`}
+            style={{ color }}
+        >
             {value}
         </div>
         {detailLabel != null && (
             <>
                 <div className="mt-1.5 text-[11px] font-medium leading-none text-muted">{detailLabel}</div>
-                <div className={`${READING_FIGURE} text-lg @min-[256px]/readings:text-2xl`} style={{ color }}>
+                <div className={`${READING_FIGURE} text-[28px]`} style={{ color }}>
                     {detail}
                 </div>
             </>
@@ -303,7 +306,7 @@ export const RoastSidePanel = ({
                     <div className="text-right">
                         <div className="mb-1 text-[11px] font-medium text-muted uppercase">ET</div>
                         <div
-                            className="font-inconsolata text-[34px] font-medium leading-tight whitespace-nowrap"
+                            className="font-inconsolata text-[42px] font-medium leading-tight whitespace-nowrap"
                             style={{ color: curves.et.current.color }}
                         >
                             {formatTemp(rawET, unit)}
@@ -312,7 +315,7 @@ export const RoastSidePanel = ({
                     <div className="flex items-center justify-between">
                         <span className="text-[11px] font-medium text-muted uppercase">ΔET (30s)</span>
                         <span
-                            className="font-inconsolata text-xl font-medium leading-tight"
+                            className="font-inconsolata text-[28px] font-medium leading-tight"
                             style={{ color: curves.et.current.color }}
                         >
                             {deltaET != null ? formatSigned(Number(deltaET)) + '°' : '—'}
@@ -321,7 +324,7 @@ export const RoastSidePanel = ({
                     <div className="border-t border-border-subtle pt-3 text-right">
                         <div className="mb-1 text-[11px] font-medium text-muted uppercase">BT</div>
                         <div
-                            className="font-inconsolata text-[34px] font-medium leading-tight whitespace-nowrap"
+                            className="font-inconsolata text-[42px] font-medium leading-tight whitespace-nowrap"
                             style={{ color: curves.bt.current.color }}
                         >
                             {formatTemp(rawBT, unit)}
@@ -330,7 +333,7 @@ export const RoastSidePanel = ({
                     <div className="flex items-center justify-between">
                         <span className="text-[11px] font-medium text-muted uppercase">ΔBT (30s)</span>
                         <span
-                            className="font-inconsolata text-xl font-medium leading-tight"
+                            className="font-inconsolata text-[28px] font-medium leading-tight"
                             style={{ color: curves.bt.current.color }}
                         >
                             {deltaBT != null ? formatSigned(Number(deltaBT)) + '°' : '—'}
@@ -340,7 +343,7 @@ export const RoastSidePanel = ({
                         <div className="border-t border-border-subtle pt-3 text-right">
                             <div className="mb-1 text-[11px] font-medium text-muted">RoR</div>
                             <div
-                                className="font-inconsolata text-[34px] font-medium leading-tight whitespace-nowrap"
+                                className="font-inconsolata text-[42px] font-medium leading-tight whitespace-nowrap"
                                 style={{ color: curves.ror.current.color }}
                             >
                                 {displayRoR}
