@@ -936,11 +936,13 @@
         "deviceValue": "Device {{value}}",
         "reheat": {
             "title": "Reheat between batches",
+            "targetBt": "Reheat BT",
             "heat": "Reheat heat",
             "noHeat": "Enter a heat value",
             "status": {
                 "trough": "Waiting for bottom",
                 "unconfirmed": "Bottom not confirmed · heat unchanged",
+                "belowTarget": "Reheat BT not reached · heat unchanged",
                 "applied": "Heat applied",
                 "targetReached": "Target reached · waiting for Charge",
                 "stopped": "Stopped for this wait",

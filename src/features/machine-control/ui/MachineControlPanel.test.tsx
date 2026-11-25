@@ -115,16 +115,23 @@ const panelModel = (
         reheat: {
             enabled: false,
             heater: null,
+            targetBt: null,
             valid: false,
             bounds: { min: 0, max: 100, unit: over.heaterUnit ?? '%' },
             status: null,
             setEnabled: vi.fn(),
             setHeater: vi.fn(),
+            setTargetBt: vi.fn(),
         },
     } as unknown as MachineControlComposition;
 };
 
-const renderPanel = (model: MachineControlComposition, hotkeysEnabled = false, commandsLocked = false) => {
+const renderPanel = (
+    model: MachineControlComposition,
+    hotkeysEnabled = false,
+    commandsLocked = false,
+    temperatureUnit: 'C' | 'F' = 'C',
+) => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);
@@ -134,7 +141,7 @@ const renderPanel = (model: MachineControlComposition, hotkeysEnabled = false, c
                 model,
                 liveData: { heater: 40, fan: 0, drum: 0 },
                 replayPoints: [],
-                temperatureUnit: 'C',
+                temperatureUnit,
                 hotkeysEnabled,
                 commandsLocked,
             }),
@@ -276,6 +283,29 @@ describe('MachineControlPanel display', () => {
         const notEntitled = renderPanel(panelModel({ pidStartable: true }));
         expect(notEntitled.host.textContent).not.toContain('Reheat');
         notEntitled.unmount();
+    });
+
+    it('stores the reheat BT in °C whatever unit it is typed in, and clears it when emptied', () => {
+        const model = panelModel({ pidStartable: true });
+        Object.assign(model.reheat, { enabled: true, targetBt: 100 });
+        const { host, unmount } = renderPanel(model, false, false, 'F');
+        const input = host.querySelector('[aria-label="machines.reheat.targetBt"]') as HTMLInputElement;
+        expect(input.value).toBe('212');
+        const type = (value: string) => {
+            act(() => {
+                Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+            act(() => {
+                input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+            });
+        };
+        type('374');
+        expect(model.reheat.setTargetBt).toHaveBeenLastCalledWith(190);
+        type('');
+        expect(model.reheat.setTargetBt).toHaveBeenLastCalledWith(null);
+        expect(model.reheat.setHeater).not.toHaveBeenCalled();
+        unmount();
     });
 
     it('sends a manual heater step as change then commit, and folding sends nothing', () => {

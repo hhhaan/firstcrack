@@ -1,17 +1,25 @@
 import { newTurnaround, noteTurnaround, turnaroundFloorPassed } from '@shared/lib/batchTurnaround';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type ReheatStatus = 'trough' | 'unconfirmed' | 'applied' | 'targetReached' | 'stopped' | 'failed';
+export type ReheatStatus =
+    | 'trough'
+    | 'unconfirmed'
+    | 'belowTarget'
+    | 'applied'
+    | 'targetReached'
+    | 'stopped'
+    | 'failed';
 
 type Phase = 'idle' | 'trough' | 'sending' | 'applied' | 'stopped' | 'failed';
 
-/** After this long without a confirmed bottom the panel says so. Nothing is written on a timer. */
+/** After this long without a write the panel says so. Nothing is written on a timer. */
 export const REHEAT_UNCONFIRMED_AFTER_MS = 180_000;
 
-const noEvidence = () => ({ seen: newTurnaround(), at: Number.NEGATIVE_INFINITY });
+const noEvidence = () => ({ seen: newTurnaround(), at: Number.NEGATIVE_INFINITY, hits: 0 });
 
 /**
- * Between batches: after Drop, wait for BT to bottom out and rise, then set one fixed heat.
+ * Between batches: after Drop, wait for BT to bottom out and rise to the reheat BT, then set one
+ * fixed heat. Without a reheat BT the confirmed rise itself is the moment.
  * The hopper opens at its own target; this only reheats. One write per wait, never retried,
  * never repeated after a manual heat change, and never on a timer: without a confirmed rise it
  * does not write. Heat stays as set when the target passes without Charge.
@@ -19,6 +27,7 @@ const noEvidence = () => ({ seen: newTurnaround(), at: Number.NEGATIVE_INFINITY 
 export const useReheatControl = ({
     enabled,
     heater,
+    targetBt,
     writable,
     roasting,
     roastFinished,
@@ -36,6 +45,8 @@ export const useReheatControl = ({
     enabled: boolean;
     /** Operator heat for the reheat, already within the machine bounds. null = unset, never runs. */
     heater: number | null;
+    /** BT (°C) on the rise at which that heat is set. null = as soon as the rise is confirmed. */
+    targetBt: number | null;
     /** Heater writable now: connected, not reconnecting, no PID, no Replay, entitled. */
     writable: boolean;
     roasting: boolean;
@@ -137,8 +148,10 @@ export const useReheatControl = ({
         if (btReceivedAtMs <= wait.at) return;
         wait.seen = noteTurnaround(wait.seen, liveBt);
         wait.at = btReceivedAtMs;
-        // Two consecutive readings 5°C above a bottom that two consecutive readings reached.
-        if (wait.seen.rises < 2) return;
+        // Two consecutive readings at the reheat BT, each 5°C above a bottom that two readings reached.
+        const hit = wait.seen.rises > 0 && (targetBt == null || liveBt >= targetBt);
+        wait.hits = hit ? wait.hits + 1 : 0;
+        if (wait.hits < 2) return;
         const gen = ++generation.current;
         setPhase('sending');
         beforeWrite?.();
@@ -150,7 +163,7 @@ export const useReheatControl = ({
                 if (gen === generation.current) setPhase('failed');
             },
         );
-    }, [due, liveBt, btReceivedAtMs, heater, writeHeater, beforeWrite]);
+    }, [due, liveBt, btReceivedAtMs, heater, targetBt, writeHeater, beforeWrite]);
 
     /** A manual heat change owns the heater for the rest of this wait. */
     const stop = useCallback(() => {
@@ -161,7 +174,9 @@ export const useReheatControl = ({
         ? null
         : phase === 'trough' || phase === 'sending'
           ? sinceMs != null && nowMs != null && nowMs - sinceMs >= REHEAT_UNCONFIRMED_AFTER_MS
-              ? 'unconfirmed'
+              ? targetBt == null
+                  ? 'unconfirmed'
+                  : 'belowTarget'
               : 'trough'
           : phase === 'applied'
             ? !roasting && fillTargetBt != null && liveBt != null && liveBt >= fillTargetBt

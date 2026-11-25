@@ -53,9 +53,9 @@ export interface MachineControlCompositionInput {
     /** Door card automatic switches (persisted settings). Independent of Replay. */
     doorAuto?: { fill: boolean; discharge: boolean };
     onDoorAutoChange?: (door: DoorKind, enabled: boolean) => void;
-    /** Between-batch reheat: one fixed heat after BT bottoms out post-Drop (persisted settings). */
-    reheat?: { enabled: boolean; heater: number | null };
-    onReheatChange?: (patch: { enabled?: boolean; heater?: number | null }) => void;
+    /** Between-batch reheat: one fixed heat at a BT on the rise after Drop (persisted settings). */
+    reheat?: { enabled: boolean; heater: number | null; targetBt: number | null };
+    onReheatChange?: (patch: { enabled?: boolean; heater?: number | null; targetBt?: number | null }) => void;
     /** Raw sensor BT. `observationQuality` must validate this stream, not the display EMA. */
     liveBt: number | null;
     elapsed: number;
@@ -339,6 +339,7 @@ export const useMachineControlComposition = ({
     const reheat = useReheatControl({
         enabled: controlEntitled && (reheatSettings?.enabled ?? false),
         heater: reheatHeater,
+        targetBt: reheatSettings?.targetBt ?? null,
         writable:
             controlEntitled &&
             sidecarConnected &&
@@ -422,11 +423,13 @@ export const useMachineControlComposition = ({
         reheat: {
             enabled: reheatSettings?.enabled ?? false,
             heater: reheatSettings?.heater ?? null,
+            targetBt: reheatSettings?.targetBt ?? null,
             valid: reheatHeater != null,
             bounds: heaterBounds,
             status: reheat.status,
             setEnabled: (enabled: boolean) => onReheatChange?.({ enabled }),
             setHeater: (heater: number | null) => onReheatChange?.({ heater }),
+            setTargetBt: (targetBt: number | null) => onReheatChange?.({ targetBt }),
         },
     };
 };

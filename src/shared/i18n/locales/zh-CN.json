@@ -936,11 +936,13 @@
         "deviceValue": "设备 {{value}}",
         "reheat": {
             "title": "批次间再加热",
+            "targetBt": "再加热 BT",
             "heat": "再加热火力",
             "noHeat": "请输入火力",
             "status": {
                 "trough": "等待触底",
                 "unconfirmed": "未确认触底 · 火力不变",
+                "belowTarget": "未达到再加热 BT · 火力不变",
                 "applied": "已应用火力",
                 "targetReached": "已达目标 · 等待投料",
                 "stopped": "本次等待已停止",

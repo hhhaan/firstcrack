@@ -16,6 +16,7 @@ const setup = async (over: Partial<Input> = {}) => {
     let input: Input = {
         enabled: true,
         heater: 70,
+        targetBt: null,
         writable: true,
         roasting: true,
         roastFinished: false,
@@ -184,6 +185,65 @@ describe('between-batch reheat', () => {
         await h.read(69, 191);
         expect(h.get().status).toBe('targetReached');
         expect(h.writeHeater).toHaveBeenCalledOnce();
+        h.unmount();
+    });
+
+    it('with a target BT, writes on the second reading at the target while rising from the bottom', async () => {
+        const h = await setup({ targetBt: 190, fillTargetBt: 217 });
+        await h.drop();
+        // Falls through 190 first: the way down is never the target.
+        for (const [sec, bt] of [
+            [61, 195],
+            [62, 190],
+            [63, 150],
+            [64, 150],
+            [65, 160],
+            [66, 180],
+            // One spike to the target is not the target.
+            [67, 191],
+            [68, 185],
+            [69, 190],
+        ])
+            await h.read(sec, bt);
+        expect(h.writeHeater).not.toHaveBeenCalled();
+        await h.read(70, 191);
+        expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(70);
+        await h.read(71, 192);
+        expect(h.writeHeater).toHaveBeenCalledOnce();
+        expect(h.get().status).toBe('applied');
+        h.unmount();
+    });
+
+    it('a target below the bottom still waits for the 5°C rise', async () => {
+        const h = await setup({ targetBt: 140 });
+        await h.drop();
+        for (const [sec, bt] of [
+            [61, 150],
+            [62, 150],
+            [63, 154],
+            [64, 154],
+        ])
+            await h.read(sec, bt);
+        expect(h.writeHeater).not.toHaveBeenCalled();
+        for (const sec of [65, 66]) await h.read(sec, 156);
+        expect(h.writeHeater).toHaveBeenCalledOnce();
+        h.unmount();
+    });
+
+    it('a target the rise never reaches writes nothing and says the target is not reached', async () => {
+        const h = await setup({ targetBt: 210 });
+        await h.drop();
+        for (const [sec, bt] of [
+            [61, 150],
+            [62, 150],
+            [100, 180],
+            [176, 197],
+            [180, 197],
+            [300, 190],
+        ])
+            await h.read(sec, bt);
+        expect(h.writeHeater).not.toHaveBeenCalled();
+        expect(h.get().status).toBe('belowTarget');
         h.unmount();
     });
 

@@ -936,11 +936,13 @@
         "deviceValue": "機器 {{value}}",
         "reheat": {
             "title": "バッチ間の再加熱",
+            "targetBt": "再加熱のBT",
             "heat": "再加熱の火力",
             "noHeat": "火力を入力してください",
             "status": {
                 "trough": "底待ち",
                 "unconfirmed": "底を未確認 · 火力は維持",
+                "belowTarget": "再加熱のBTに未到達 · 火力は維持",
                 "applied": "火力を適用",
                 "targetReached": "目標到達 · 投入待ち",
                 "stopped": "今回の待機は停止",

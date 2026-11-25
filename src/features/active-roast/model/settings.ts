@@ -178,6 +178,7 @@ const DEFAULT_SETTINGS: RoastSettings = {
     autoDischargeOpen: false,
     reheatEnabled: false,
     reheatHeater: null,
+    reheatTargetBtC: null,
     autoDropStartMin: AUTO_DROP_START_MIN_DEFAULT,
     preChargeDisplaySec: 60,
     alertsEnabled: true,
@@ -495,6 +496,10 @@ export const normalizeRoastSettings = (
         reheatHeater:
             typeof merged.reheatHeater === 'number' && Number.isFinite(merged.reheatHeater)
                 ? merged.reheatHeater
+                : null,
+        reheatTargetBtC:
+            typeof merged.reheatTargetBtC === 'number' && Number.isFinite(merged.reheatTargetBtC)
+                ? merged.reheatTargetBtC
                 : null,
         autoDropStartMin: coerceAutoDropStartMin(
             merged.autoDropStartMin,

@@ -161,7 +161,7 @@ export const MachineControlPanel = ({
                 {/* 대기 PID 진입은 숨김(재가열이 대신함). 돌고 있는 PID는 끌 수 있게 보인다. loop 코드는 보존 */}
                 {(pidActive || pid.loop) && <PidControlPanel pid={pid} replayActive={replay.active} />}
                 {entitled && writable && limits.heater != null && (
-                    <ReheatControlPanel reheat={model.reheat} disabled={commandsLocked} />
+                    <ReheatControlPanel reheat={model.reheat} unit={temperatureUnit} disabled={commandsLocked} />
                 )}
             </div>
         </div>

@@ -144,10 +144,12 @@ export type RoastSettings = {
     autoFillOpen: boolean;
     /** Door card: open the discharge door at the Drop target BT while roasting. Off by default. */
     autoDischargeOpen: boolean;
-    /** Between batches: set one fixed heat once BT bottoms out after Drop. Off by default. */
+    /** Between batches: set one fixed heat on the BT rise after Drop. Off by default. */
     reheatEnabled: boolean;
     /** Heat for that reheat, in the machine's heater unit. null = unset, never runs. */
     reheatHeater: number | null;
+    /** BT (°C) on that rise at which the heat is set. null = as soon as the rise is confirmed. */
+    reheatTargetBtC: number | null;
     /**
      * Minutes after Charge before auto Drop may fire.
      * The detector fires only once elapsed exceeds this value (`elapsed > minutes * 60`).

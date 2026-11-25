@@ -936,11 +936,13 @@
         "deviceValue": "기기 {{value}}",
         "reheat": {
             "title": "배치 사이 재가열",
+            "targetBt": "재가열 BT",
             "heat": "재가열 화력",
             "noHeat": "화력을 입력하세요",
             "status": {
                 "trough": "바닥 대기",
                 "unconfirmed": "바닥 미확인 · 화력 유지",
+                "belowTarget": "재가열 BT 미도달 · 화력 유지",
                 "applied": "화력 적용",
                 "targetReached": "목표 도달 · 투입 대기",
                 "stopped": "이번 대기 멈춤",

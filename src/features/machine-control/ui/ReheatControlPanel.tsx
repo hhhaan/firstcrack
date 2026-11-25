@@ -1,28 +1,81 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isOneDecimalDraft } from '../lib/heater-events';
+import { BT_DECIMALS, fromDisplayBt, isOneDecimalDraft, toDisplayBt } from '../lib/heater-events';
 import type { MachineControlComposition } from '../model/useMachineControlComposition';
 
 const STATUS_CLASS: Record<string, string> = {
     trough: 'text-amber-500',
     unconfirmed: 'text-amber-500',
+    belowTarget: 'text-amber-500',
     applied: 'text-emerald-500',
     targetReached: 'text-amber-500',
     stopped: 'text-muted',
     failed: 'text-red-500',
 };
 
-/** Between-batch reheat: switch and heat, in the slot the hidden PID entry used. */
+/** One number: commits on blur or Enter, empty clears it. */
+const ReheatInput = ({
+    caption,
+    label,
+    value,
+    suffix,
+    disabled,
+    onCommit,
+}: {
+    caption: string;
+    label: string;
+    value: number | null;
+    suffix: string;
+    disabled: boolean;
+    onCommit: (value: number | null) => void;
+}) => {
+    const [draft, setDraft] = useState<string | null>(null);
+    return (
+        <label className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-medium text-secondary">{caption}</span>
+            <span className="flex items-baseline gap-0.5 font-inconsolata text-[14px] text-primary">
+                <input
+                    type="text"
+                    inputMode="decimal"
+                    value={draft ?? (value == null ? '' : String(value))}
+                    disabled={disabled}
+                    aria-label={label}
+                    onChange={(e) => {
+                        // Digits with at most one decimal place; anything else is not typed at all.
+                        if (isOneDecimalDraft(e.target.value)) setDraft(e.target.value);
+                    }}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter') e.currentTarget.blur();
+                        if (e.key === 'Escape') setDraft(null);
+                    }}
+                    onBlur={() => {
+                        if (draft == null) return;
+                        setDraft(null);
+                        const raw = draft.trim();
+                        if (raw === '') return onCommit(null);
+                        const typed = Number(raw);
+                        if (Number.isFinite(typed)) onCommit(typed);
+                    }}
+                    className="w-12 rounded-md border border-border-subtle bg-transparent px-1 py-0.5 text-right text-primary tabular-nums focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+                />
+                {suffix}
+            </span>
+        </label>
+    );
+};
+
+/** Between-batch reheat: switch, BT and heat, in the slot the hidden PID entry used. */
 export const ReheatControlPanel = ({
     reheat,
+    unit,
     disabled,
 }: {
     reheat: MachineControlComposition['reheat'];
+    unit: 'C' | 'F';
     disabled: boolean;
 }) => {
     const { t } = useTranslation();
     const { bounds } = reheat;
-    const [draft, setDraft] = useState<string | null>(null);
     return (
         <div className="flex shrink-0 flex-col gap-2">
             <label
@@ -42,37 +95,34 @@ export const ReheatControlPanel = ({
                 />
             </label>
             {reheat.enabled && (
-                <label className="flex items-center justify-between gap-2">
-                    <span className="text-[12px] font-medium text-secondary">Heat</span>
-                    <span className="flex items-baseline gap-0.5 font-inconsolata text-[14px] text-primary">
-                        <input
-                            type="text"
-                            inputMode="decimal"
-                            value={draft ?? (reheat.heater == null ? '' : String(reheat.heater))}
-                            disabled={disabled}
-                            aria-label={t('machines.reheat.heat')}
-                            onChange={(e) => {
-                                // Digits with at most one decimal place; anything else is not typed at all.
-                                if (isOneDecimalDraft(e.target.value)) setDraft(e.target.value);
-                            }}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter') e.currentTarget.blur();
-                                if (e.key === 'Escape') setDraft(null);
-                            }}
-                            onBlur={() => {
-                                if (draft == null) return;
-                                setDraft(null);
-                                const raw = draft.trim();
-                                if (raw === '') return reheat.setHeater(null);
-                                const typed = Number(raw);
-                                if (Number.isFinite(typed) && typed >= bounds.min && typed <= bounds.max)
-                                    reheat.setHeater(typed);
-                            }}
-                            className="w-12 rounded-md border border-border-subtle bg-transparent px-1 py-0.5 text-right text-primary tabular-nums focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
-                        />
-                        {bounds.unit}
-                    </span>
-                </label>
+                <>
+                    <ReheatInput
+                        caption="BT"
+                        label={t('machines.reheat.targetBt')}
+                        value={
+                            reheat.targetBt == null
+                                ? null
+                                : Number(toDisplayBt(reheat.targetBt, unit).toFixed(BT_DECIMALS))
+                        }
+                        suffix={`°${unit}`}
+                        disabled={disabled}
+                        onCommit={(typed) => {
+                            if (typed == null) return reheat.setTargetBt(null);
+                            const c = fromDisplayBt(typed, unit);
+                            if (c > 0 && c <= 400) reheat.setTargetBt(c);
+                        }}
+                    />
+                    <ReheatInput
+                        caption="Heat"
+                        label={t('machines.reheat.heat')}
+                        value={reheat.heater}
+                        suffix={bounds.unit}
+                        disabled={disabled}
+                        onCommit={(typed) => {
+                            if (typed == null || (typed >= bounds.min && typed <= bounds.max)) reheat.setHeater(typed);
+                        }}
+                    />
+                </>
             )}
             {reheat.enabled && (!reheat.valid || reheat.status) && (
                 <span
