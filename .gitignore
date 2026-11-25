@@ -88,6 +88,9 @@ artifacts/
 # Serena MCP
 .serena/
 
+# Local audit logs
+.audit/
+
 # Cline / Claude configuration
 .claude/
 .clinerules/
@@ -127,7 +130,7 @@ playwright-report/
 # Local generated artifacts
 output/
 
-design*
+/design.html
 
 # OS
 Thumbs.db
