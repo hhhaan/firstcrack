@@ -83,9 +83,25 @@ describe('DoorCommandProbe equipment popover', () => {
         document.body.innerHTML = '';
         vi.unstubAllGlobals();
     });
-    it.each([null, 'giesen_w6a', 'giesen_w30a'])('hides unsupported roaster %s', (roaster) => {
+    it.each([null, 'giesen_w6a', 'giesen_sample', 'giesen_w6a_pro'])('hides unsupported roaster %s', (roaster) => {
         expect(renderProbe(roaster).host.textContent).toBe('');
     });
+    it.each(['giesen_w1', 'giesen_standard', 'giesen_w15e', 'giesen_w30a'])(
+        'shows only the cooling fan and stirrer on %s',
+        async (roaster) => {
+            renderProbe(roaster);
+            await act(async () => buttonNamed('machines.doorProbe.cooling').click());
+            const dialog = document.querySelector('[role="dialog"]');
+            expect([...(dialog?.querySelectorAll('button') ?? [])].map((b) => b.getAttribute('aria-label'))).toEqual([
+                'machines.doorProbe.coolingOn',
+                'machines.doorProbe.coolingOff',
+                'machines.doorProbe.stirrerOn',
+                'machines.doorProbe.stirrerOff',
+            ]);
+            await act(async () => command('stirrerOn').click());
+            expect(doorProbe).toHaveBeenCalledWith('stirrer_on');
+        },
+    );
     it.each(['virtual', 'giesen_w45a_w60a', 'giesen_w30a_pro'])(
         'opens eight explicit actions on %s without sending commands',
         async (roaster) => {

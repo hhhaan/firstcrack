@@ -120,6 +120,56 @@ class TestDoorProbe:
         for key in ("cool_fan_after", "cool_fan_held", "stirrer_after", "stirrer_held"):
             assert result.get(key) is None
 
+    # Artisan c86685ae9, W30A.aset:113 — one bit, no DB2.30 command word.
+    @pytest.mark.parametrize("action,payload", [
+        ("cooling_on", b"\xa5"), ("cooling_off", b"\xa4"), ("stirrer_on", b"\xa6"), ("stirrer_off", b"\xa4"),
+    ])
+    @pytest.mark.parametrize("roaster", ["giesen_w1", "giesen_standard", "giesen_w15e", "giesen_w30a"])
+    async def test_classic_cooling_and_stirrer_write_one_db3_bit(self, roaster, action, payload):
+        from manager import RoasterManager
+
+        adapter = _adapter({(3, 0): bytearray(b"\xa4")})
+        manager = RoasterManager()
+        manager._connected, manager._protocol, manager._roaster_key = True, "s7", roaster
+        manager._adapter = adapter
+        with patch("manager.sentry_sdk"):
+            result = await manager.door_probe(action)
+        assert [(c[0], c.args) for c in adapter._plc.mock_calls] == [
+            ("read_area", (Area.DB, 3, 0, 1)),
+            ("write_area", (Area.DB, 3, 0, bytearray(payload))),
+        ]
+        assert result["wrote"] is None and result["command_before"] is None
+
+    @pytest.mark.parametrize("roaster", ["giesen_w1", "giesen_standard", "giesen_w15e", "giesen_w30a"])
+    @pytest.mark.parametrize("action", ["read", "fill_open", "fill_close", "discharge_open", "discharge_close"])
+    async def test_classic_refuses_doors_and_read(self, roaster, action):
+        from manager import RoasterManager
+
+        adapter = _adapter({})
+        manager = RoasterManager()
+        manager._connected, manager._protocol, manager._roaster_key = True, "s7", roaster
+        manager._adapter = adapter
+        with pytest.raises(ControlUnavailable):
+            await manager.door_probe(action)
+        assert adapter._plc.mock_calls == []
+
+    @pytest.mark.parametrize("roaster", ["giesen_w45a_w60a", "giesen_w30a_pro"])
+    @pytest.mark.parametrize("action,expected", [
+        ("cooling_on", [(2, 30, b"\x00\x08"), (3, 0, b"\xa5"), (2, 30, b"\x00\x00")]),
+        ("stirrer_on", [(2, 30, b"\x00\x07"), (2, 83, b"\xa6"), (2, 30, b"\x00\x00")]),
+    ])
+    async def test_w60a_keeps_the_command_word_sequence_through_the_manager(self, roaster, action, expected):
+        from manager import RoasterManager
+
+        adapter = _adapter({(3, 0): bytearray(b"\xa4"), (2, 83): bytearray(b"\xa4")})
+        manager = RoasterManager()
+        manager._connected, manager._protocol, manager._roaster_key = True, "s7", roaster
+        manager._adapter = adapter
+        with patch("manager.sentry_sdk"):
+            await manager.door_probe(action)
+        writes = [c.args[1:] for c in adapter._plc.mock_calls if c[0] == "write_area"]
+        assert writes == [(db, offset, bytearray(payload)) for db, offset, payload in expected]
+
     async def test_write_uses_the_same_buffer_read_by_artisan(self):
         command = _int_bytes(7)
         adapter = _adapter({})

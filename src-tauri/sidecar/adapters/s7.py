@@ -469,15 +469,21 @@ class S7Adapter:
             raise ValueError("W60A door command must be 1, 2, 5, or 6")
         return await self._write_actuator_commands(((2, 30, write, None),), is_current=is_current, write_gate=write_gate)
 
-    async def cooling_fan_probe(self, on: bool | None) -> dict[str, Any]:
+    async def cooling_fan_probe(self, on: bool | None, *, bit_only: bool = False) -> dict[str, Any]:
         if on is None:
             return await self._read_actuator_probe("cool_fan", 3, 0, 0)
+        if bit_only:  # classic Giesen (W30A.aset etc.): setDBbool(3,0,0,x)
+            return await self._write_actuator_commands(((3, 0, on, 0),), "cool_fan")
         return await self._write_actuator_commands(
             ((2, 30, 8 if on else 10, None), (3, 0, on, 0), (2, 30, 0, None)),
             "cool_fan",
         )
 
-    async def stirrer_probe(self, on: bool | None) -> dict[str, Any]:
+    async def stirrer_probe(self, on: bool | None, *, bit_only: bool = False) -> dict[str, Any]:
+        if bit_only:  # classic Giesen: setDBbool(3,0,1,x). No read probe: this stirrer bit is not DB2.83.1.
+            if on is None:
+                raise ValueError("classic Giesen stirrer has no read probe")
+            return await self._write_actuator_commands(((3, 0, on, 1),), "stirrer")
         if on is None:
             return await self._read_actuator_probe("stirrer", 2, 83, 1)
         return await self._write_actuator_commands(
@@ -516,7 +522,8 @@ class S7Adapter:
 
         def execute() -> dict[str, Any]:
             result: dict[str, Any] = {
-                "wrote": commands[0][2],
+                # A lone bit write has no DB2.30 command code.
+                "wrote": commands[0][2] if commands[0][3] is None else None,
                 "command_before": None,
                 "command_after": None,
                 "command_held": None,

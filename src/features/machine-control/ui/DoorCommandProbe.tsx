@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { supportsDischargeOpen } from '../lib/replay';
+import { supportsCoolingControls, supportsDischargeOpen } from '../lib/replay';
 import type { DoorKind } from '../model/doorTargets';
 import { DoorAutoControl, type DoorAutoState } from './DoorAutoControl';
 
@@ -105,7 +105,8 @@ export const DoorCommandProbe = ({
     }, [fillCloseEnabled, clearFillClose]);
     // Remount on reconnect (key) or unmount drops the pending close; never close on a different link.
     useEffect(() => clearFillClose, [clearFillClose]);
-    if (!supportsDischargeOpen(roaster)) return null;
+    if (!supportsCoolingControls(roaster)) return null;
+    const hasDoors = supportsDischargeOpen(roaster);
 
     const send = async (id: Device['id'], action: Command, label: string, auto = false) => {
         if (!auto && (disabled || hidden || (action === 'fill_open' && !hopperOpenAllowed))) return;
@@ -251,7 +252,7 @@ export const DoorCommandProbe = ({
                     type="button"
                     className="group flex w-full cursor-pointer items-center justify-between gap-1 border-none bg-transparent p-0 text-left text-[11px] font-semibold text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
-                    <span>{t('machines.doorProbe.title')}</span>
+                    <span>{t(hasDoors ? 'machines.doorProbe.title' : 'machines.doorProbe.cooling')}</span>
                     <span
                         aria-hidden="true"
                         className="flex size-[26px] items-center justify-center rounded-md transition-colors group-hover:bg-surface group-data-[state=open]:bg-surface group-data-[state=open]:text-primary"
@@ -264,14 +265,20 @@ export const DoorCommandProbe = ({
                 side="left"
                 align="start"
                 sideOffset={12}
-                aria-label={t('machines.doorProbe.title')}
+                aria-label={t(hasDoors ? 'machines.doorProbe.title' : 'machines.doorProbe.cooling')}
                 className="z-[10000] w-[276px] max-w-[calc(100vw-24px)] max-h-(--radix-popover-content-available-height) overflow-y-auto rounded-xl border-border bg-main-bg p-4 shadow-(--shadow-ring) dark:[&_button[data-primary]]:!text-on-action"
             >
-                <div className="pb-2.5 text-[10px] text-muted">{t('machines.doorProbe.doors')}</div>
-                <div className="grid grid-cols-2 gap-2">
-                    {DEVICES.slice(0, 2).map((device) => controls(device, true))}
-                </div>
-                <div className="mt-[18px] border-t border-border pt-4 pb-2.5 text-[10px] text-muted">
+                {hasDoors && (
+                    <>
+                        <div className="pb-2.5 text-[10px] text-muted">{t('machines.doorProbe.doors')}</div>
+                        <div className="grid grid-cols-2 gap-2">
+                            {DEVICES.slice(0, 2).map((device) => controls(device, true))}
+                        </div>
+                    </>
+                )}
+                <div
+                    className={cn('pb-2.5 text-[10px] text-muted', hasDoors && 'mt-[18px] border-t border-border pt-4')}
+                >
                     {t('machines.doorProbe.cooling')}
                 </div>
                 {DEVICES.slice(2).map((device) => controls(device, false))}

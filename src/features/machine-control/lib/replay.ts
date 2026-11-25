@@ -42,6 +42,13 @@ export type ReplayEvent = HeaterReplayEvent;
 export const supportsDischargeOpen = (roaster: string | null | undefined): boolean =>
     roaster === 'giesen_w45a_w60a' || roaster === 'giesen_w30a_pro' || roaster === 'virtual';
 
+/** Classic Giesen with a cooling fan and stirrer but no doors. Mirrors COOLING_BIT_ROASTERS in control_guard.py. */
+const COOLING_BIT_ROASTERS = new Set(['giesen_w1', 'giesen_standard', 'giesen_w15e', 'giesen_w30a']);
+
+/** Cooling fan and stirrer buttons. */
+export const supportsCoolingControls = (roaster: string | null | undefined): boolean =>
+    supportsDischargeOpen(roaster) || (roaster != null && COOLING_BIT_ROASTERS.has(roaster));
+
 /** Lead (stirrer + cooler) and door close switch separately. */
 export type DischargeAssist = {
     enabled: boolean;

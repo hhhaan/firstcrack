@@ -13,7 +13,7 @@ import sentry_sdk
 import config
 from adapters import WRITABLE_PROTOCOLS, make_adapter
 from adapters.modbus import is_modbus_write_spec
-from control_guard import DOOR_COMMAND_ROASTERS, ControlRangeError, ControlUnavailable, clamp_command, door_interlock
+from control_guard import COOLING_BIT_ROASTERS, DOOR_COMMAND_ROASTERS, ControlRangeError, ControlUnavailable, clamp_command, door_interlock
 from pid import PidGains
 from pid_runner import STOP_HOLD, STOP_ZERO, UNTIL_DROP, PidRunner, PvSample
 from roaster_registry import ROASTER_REGISTRY
@@ -1401,23 +1401,29 @@ class RoasterManager:
             raise ControlUnavailable(stale)
         giesen = self._roaster_key in DOOR_COMMAND_ROASTERS and self._protocol == "s7"
         simulator = self._roaster_key == "virtual" and self._protocol == "virtual"
+        # W1·W6·W15·W30A: 쿨링팬·교반기 비트만. 문 명령과 read는 거절한다.
+        bit_only = (
+            self._roaster_key in COOLING_BIT_ROASTERS and self._protocol == "s7"
+            and (action in cooling or action in stirrer)
+        )
+        variant = {"bit_only": True} if bit_only else {}
         if (
-            not (giesen or simulator)
+            not (giesen or simulator or bit_only)
             or not self._connected
             or adapter is None
             or not hasattr(adapter, "door_probe")
         ):
-            raise ControlUnavailable("W45A/W60A, W30A PRO 또는 가상 머신 연결에서만 문 명령을 확인합니다.")
+            raise ControlUnavailable("이 연결은 해당 문·냉각 명령을 지원하지 않습니다.")
         if reason := blocked():
             raise ControlUnavailable(reason)
         if action in cooling:
             if not hasattr(adapter, "cooling_fan_probe"):
                 raise ControlUnavailable("이 연결은 쿨링팬 명령을 확인하지 않습니다.")
-            result = await adapter.cooling_fan_probe(cooling[action])
+            result = await adapter.cooling_fan_probe(cooling[action], **variant)
         elif action in stirrer:
             if not hasattr(adapter, "stirrer_probe"):
                 raise ControlUnavailable("이 연결은 교반기 명령을 확인하지 않습니다.")
-            result = await adapter.stirrer_probe(stirrer[action])
+            result = await adapter.stirrer_probe(stirrer[action], **variant)
         else:
             try:
                 result = await adapter.door_probe(
