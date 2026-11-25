@@ -83,10 +83,10 @@ describe('DoorCommandProbe equipment popover', () => {
         document.body.innerHTML = '';
         vi.unstubAllGlobals();
     });
-    it.each([null, 'giesen_w6a'])('hides unsupported roaster %s', (roaster) => {
+    it.each([null, 'giesen_w6a', 'giesen_w30a'])('hides unsupported roaster %s', (roaster) => {
         expect(renderProbe(roaster).host.textContent).toBe('');
     });
-    it.each(['virtual', 'giesen_w45a_w60a'])(
+    it.each(['virtual', 'giesen_w45a_w60a', 'giesen_w30a_pro'])(
         'opens eight explicit actions on %s without sending commands',
         async (roaster) => {
             const { open } = renderProbe(roaster);

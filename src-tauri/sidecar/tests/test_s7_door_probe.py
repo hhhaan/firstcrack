@@ -306,13 +306,14 @@ class TestDoorProbe:
         assert result["action"] == "discharge_open"
         assert result["command_held"] is True
 
-    async def test_manager_rejects_other_roasters(self):
+    @pytest.mark.parametrize("roaster", ["giesen_w6a", "giesen_w30a"])
+    async def test_manager_rejects_other_roasters(self, roaster):
         from manager import RoasterManager
 
         manager = RoasterManager()
         manager._connected = True
         manager._protocol = "s7"
-        manager._roaster_key = "giesen_w6a"
+        manager._roaster_key = roaster
         manager._adapter = object()
         with pytest.raises(ControlUnavailable):
             await manager.door_probe("discharge_open")
@@ -388,14 +389,15 @@ class TestDoorProbeRoute:
         assert response.status == 409
         adapter._plc.write_area.assert_not_called()
 
+    @pytest.mark.parametrize("roaster", ["giesen_w45a_w60a", "giesen_w30a_pro"])
     @pytest.mark.parametrize("action,command", [("fill_open", 1), ("fill_close", 2), ("discharge_open", 5)])
-    async def test_matching_replay_epoch_delivers_exactly_one_command(self, client, action, command):
+    async def test_matching_replay_epoch_delivers_exactly_one_command(self, client, roaster, action, command):
         manager = client.server.app["manager"]
         adapter = _adapter({})
         manager._adapter = adapter
         manager._connected = True
         manager._protocol = "s7"
-        manager._roaster_key = "giesen_w45a_w60a"
+        manager._roaster_key = roaster
         manager._connection_epoch = 2
         response = await client.post("/door-probe", json={"action": action, "connection_epoch": 2})
         assert response.status == 200

@@ -13,7 +13,7 @@ import sentry_sdk
 import config
 from adapters import WRITABLE_PROTOCOLS, make_adapter
 from adapters.modbus import is_modbus_write_spec
-from control_guard import ControlRangeError, ControlUnavailable, clamp_command, door_interlock
+from control_guard import DOOR_COMMAND_ROASTERS, ControlRangeError, ControlUnavailable, clamp_command, door_interlock
 from pid import PidGains
 from pid_runner import STOP_HOLD, STOP_ZERO, UNTIL_DROP, PidRunner, PvSample
 from roaster_registry import ROASTER_REGISTRY
@@ -1356,7 +1356,7 @@ class RoasterManager:
         self, action: str, *, expected_epoch: int | None = None, automatic: bool = False,
         request_current: Callable[[], bool] | None = None,
     ) -> dict[str, Any]:
-        """W60A Artisan 명령/명시적 읽기. 전송 완료는 물리 동작 확인이 아니다."""
+        """W45A/W60A·W30A PRO Artisan 명령/명시적 읽기. 전송 완료는 물리 동작 확인이 아니다."""
         commands = {
             "read": None,
             "fill_open": 1,
@@ -1399,15 +1399,15 @@ class RoasterManager:
                 self._door_opens[action] = self._door_clock()
         if expected_epoch is not None and (expected_epoch != epoch or action not in ("discharge_open", "fill_open", "fill_close") or not link_current()):
             raise ControlUnavailable(stale)
-        w60a = self._roaster_key == "giesen_w45a_w60a" and self._protocol == "s7"
+        giesen = self._roaster_key in DOOR_COMMAND_ROASTERS and self._protocol == "s7"
         simulator = self._roaster_key == "virtual" and self._protocol == "virtual"
         if (
-            not (w60a or simulator)
+            not (giesen or simulator)
             or not self._connected
             or adapter is None
             or not hasattr(adapter, "door_probe")
         ):
-            raise ControlUnavailable("W60A 또는 가상 머신 연결에서만 문 명령을 확인합니다.")
+            raise ControlUnavailable("W45A/W60A, W30A PRO 또는 가상 머신 연결에서만 문 명령을 확인합니다.")
         if reason := blocked():
             raise ControlUnavailable(reason)
         if action in cooling:

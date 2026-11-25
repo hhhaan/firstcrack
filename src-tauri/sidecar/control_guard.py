@@ -85,6 +85,10 @@ FILL_OPEN_AFTER_DISCHARGE_SECS = 60.0
 # No real roast drops within three minutes of Charge.
 DISCHARGE_OPEN_AFTER_FILL_SECS = 180.0
 
+# 문 명령(DB2.30)을 보내도 되는 S7 머신. 프런트 supportsDischargeOpen(replay.ts)과 같이 바꾼다.
+# 근거: Artisan Giesen/W45A.aset, W60A.aset, W30A_PRO.aset. W30A 기본형에는 문 명령이 없다.
+DOOR_COMMAND_ROASTERS = frozenset({"giesen_w45a_w60a", "giesen_w30a_pro"})
+
 # action → (earlier open it must wait for, floor, rejection message)
 _DOOR_OPEN_FLOORS: dict[str, tuple[str, float, str]] = {
     "fill_open": ("discharge_open", FILL_OPEN_AFTER_DISCHARGE_SECS, "자동 호퍼 열기는 배출문을 연 뒤"),

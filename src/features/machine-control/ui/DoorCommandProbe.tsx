@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { supportsDischargeOpen } from '../lib/replay';
 import type { DoorKind } from '../model/doorTargets';
 import { DoorAutoControl, type DoorAutoState } from './DoorAutoControl';
 
@@ -104,7 +105,7 @@ export const DoorCommandProbe = ({
     }, [fillCloseEnabled, clearFillClose]);
     // Remount on reconnect (key) or unmount drops the pending close; never close on a different link.
     useEffect(() => clearFillClose, [clearFillClose]);
-    if (roaster !== 'giesen_w45a_w60a' && roaster !== 'virtual') return null;
+    if (!supportsDischargeOpen(roaster)) return null;
 
     const send = async (id: Device['id'], action: Command, label: string, auto = false) => {
         if (!auto && (disabled || hidden || (action === 'fill_open' && !hopperOpenAllowed))) return;

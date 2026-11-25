@@ -861,11 +861,11 @@ The first line stays the column header. Columns 9–13 are `et_raw`, `bt_raw`, `
 The metadata records the actual sidecar RoR window, BT RoR EMA, ET RoR EMA, display EMA alphas, warmup read count, units, timestamp clock, and algorithm version. Older archives omit `et_ror_ema_alpha`; those curves used `ror_ema_alpha` for both rates. Bump `MEASUREMENT_ALGORITHM_VERSION` when changing the sidecar measurement algorithm. Recorded samples are the frontend polling subset; this metadata does not promise exact recomputation of every sidecar/PID read. ET/RoR visibility settings affect only the live chart and tooltip; collection and archive writing continue.
 
 
-## POST /door-probe — W60A actuator commands
+## POST /door-probe — W45A/W60A and W30A PRO actuator commands
 
 The application's shared `sidecar.doorProbe` entry point permits `fill_open` only while the live roast store is connected, not reconnecting, and in preheat or Charge wait (`preheating` / `standby`, including BBP after Drop). The hopper Open button uses the same admission predicate; `fill_close` remains available during roasting, subject to the normal connection, read-only and in-flight command gates. Manual and automatic opening callers are checked again after authentication resolves, immediately before HTTP dispatch. This is an application guard: raw authenticated HTTP requests bypass it, and a command already dispatched to the sidecar/PLC cannot be revoked by a subsequent Charge.
 
-Requires a connected `giesen_w45a_w60a` S7 machine (or the simulator). Body: `{ "action": "fill_open" }`.
+Requires a connected `giesen_w45a_w60a` or `giesen_w30a_pro` S7 machine (or the simulator). The base `giesen_w30a` has no door commands in Artisan and is refused. W30A PRO uses the same command sequences; its door movement and the `DB2.82.6` discharge bit are not verified on a real machine. Body: `{ "action": "fill_open" }`.
 
 The door card's automatic discharge uses `{ "action": "discharge_open", "connection_epoch": 7 }`, with the current nonnegative integer from `/status`. Automatic `fill_open` and its delayed `fill_close` also accept this field; other actions reject it. A mismatched epoch returns 409. Epoch-protected hopper commands permit PID off or running/holding until Charge, and reject fault or roast PID ownership. Epoch-protected discharge requires PID off. Untagged manual commands retain their existing contract. The sidecar checks connection, PID ownership and request liveness again under the S7 I/O lock immediately before writing; cancellation prevents a queued write but cannot undo a command already sent. The frontend requires a stable live Charge session, at least 180 seconds of roast time, confirmed actual TP, valid current BT at or above the card's target, and latches the attempt before dispatch. It never automatically retries a discharge command, even after failed or uncertain delivery, reconnect, view remount or Drop undo. An acknowledged response marks Drop in the frontend at the issuing sample's roast time and raw BT, including the existing heat-off policy. A failed, timed-out, or aborted attempt does not mark Drop. The action does not confirm physical door movement.
 
@@ -873,7 +873,7 @@ Sidecar interlock. The sidecar keeps, per machine, the sidecar-monotonic time of
 
 The door card's automatic hopper opens only during preheat or Charge wait. Within one waiting period the frontend requires a valid BT below the card's target, then BT at or above it for one second, and at least 60 seconds since the period started; a Charge clears the period, including after Drop undo. A successful acknowledgement may mark Charge using the captured command send time and raw BT, while the same waiting period remains current. Failure, timeout, abort, reconnect or uncertain delivery neither marks Charge nor retries automatically. Saved `heater_events` may still contain retired `fill_open` / `discharge_open` rows from earlier versions; the frontend skips them, and a history Heater edit rewrites the plan without them. No schema migration.
 
-| action | Artisan W60A command sequence |
+| action | Artisan W60A / W30A PRO command sequence |
 | --- | --- |
 | `fill_open` / `fill_close` | `setDBint(2,30,1/2)` |
 | `discharge_open` / `discharge_close` | `setDBint(2,30,5/6)` |
@@ -881,7 +881,7 @@ The door card's automatic hopper opens only during preheat or Charge wait. Withi
 | `stirrer_on` / `stirrer_off` | `setDBint(2,30,7/9)` → `setDBbool(2,83,1,1/0)` → `setDBint(2,30,0)` |
 | `read` | Explicit DB2.30 and DB2.82.6 diagnostic reads, no writes |
 
-Reference: Artisan commit `5be39f640bced5e1e555d645f864daeae66ac11f`, `src/includes/Machines/Giesen/W60A.aset:113` and `src/artisanlib/s7port.py:407–502`.
+Reference: Artisan commit `5be39f640bced5e1e555d645f864daeae66ac11f`, `src/includes/Machines/Giesen/W60A.aset:113`, `W30A_PRO.aset:114` and `src/artisanlib/s7port.py:407–502`.
 Each command uses `read_area(Area.DB, ...)` then `write_area(Area.DB, ...)` under one I/O lock. The lock is released between commands, allowing polling between them. Every request uses the shared 40ms start-based throttle. INT writes preserve the same two-byte buffer; BOOL writes modify one bit of the one-byte buffer. No additional preflight or readback requests run on command actions. Door actions do not reset the command to zero. MACHINE ON is not implicitly sent.
 
 On successful delivery, `wrote` is the requested command code and `command_before` comes from the first mandatory RMW read. Cooling/stirrer `*_before` comes from that command's RMW read, not a simultaneous preflight snapshot. Unobserved `command_after`, `command_held`, `discharge_open_before/after`, and cooling/stirrer `*_after/held` are `null`; a 200 response does not confirm physical movement. The explicit `read` action returns observations. The simulator follows the same response contract.

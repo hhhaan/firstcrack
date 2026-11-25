@@ -38,8 +38,9 @@ export interface HeaterReplayEvent {
 /** Heat steps only. Door actions live on the door card, not in the plan. */
 export type ReplayEvent = HeaterReplayEvent;
 
+/** Mirrors DOOR_COMMAND_ROASTERS in the sidecar control_guard.py. Change both together. */
 export const supportsDischargeOpen = (roaster: string | null | undefined): boolean =>
-    roaster === 'giesen_w45a_w60a' || roaster === 'virtual';
+    roaster === 'giesen_w45a_w60a' || roaster === 'giesen_w30a_pro' || roaster === 'virtual';
 
 /** Lead (stirrer + cooler) and door close switch separately. */
 export type DischargeAssist = {
