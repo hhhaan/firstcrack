@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BT_DECIMALS, fromDisplayBt, isOneDecimalDraft, toDisplayBt } from '../lib/heater-events';
 import type { MachineControlComposition } from '../model/useMachineControlComposition';
@@ -20,6 +20,7 @@ const ReheatInput = ({
     value,
     suffix,
     disabled,
+    descriptionId,
     onCommit,
 }: {
     caption: string;
@@ -27,6 +28,7 @@ const ReheatInput = ({
     value: number | null;
     suffix: string;
     disabled: boolean;
+    descriptionId: string;
     onCommit: (value: number | null) => void;
 }) => {
     const [draft, setDraft] = useState<string | null>(null);
@@ -40,6 +42,7 @@ const ReheatInput = ({
                     value={draft ?? (value == null ? '' : String(value))}
                     disabled={disabled}
                     aria-label={label}
+                    aria-describedby={descriptionId}
                     onChange={(e) => {
                         // Digits with at most one decimal place; anything else is not typed at all.
                         if (isOneDecimalDraft(e.target.value)) setDraft(e.target.value);
@@ -76,13 +79,17 @@ export const ReheatControlPanel = ({
 }) => {
     const { t } = useTranslation();
     const { bounds } = reheat;
+    const descriptionId = useId();
+    const displayBt = reheat.targetBt == null ? null : Number(toDisplayBt(reheat.targetBt, unit).toFixed(BT_DECIMALS));
     return (
         <div className="flex shrink-0 flex-col gap-2">
             <label
                 title={t('machines.reheat.title')}
                 className="flex cursor-pointer items-center justify-between gap-2"
             >
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">Reheat</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                    {t('machines.reheat.label')}
+                </span>
                 <input
                     type="checkbox"
                     role="switch"
@@ -97,15 +104,12 @@ export const ReheatControlPanel = ({
             {reheat.enabled && (
                 <>
                     <ReheatInput
-                        caption="BT"
+                        caption={t('machines.reheat.btCaption')}
                         label={t('machines.reheat.targetBt')}
-                        value={
-                            reheat.targetBt == null
-                                ? null
-                                : Number(toDisplayBt(reheat.targetBt, unit).toFixed(BT_DECIMALS))
-                        }
+                        value={displayBt}
                         suffix={`°${unit}`}
                         disabled={disabled}
+                        descriptionId={descriptionId}
                         onCommit={(typed) => {
                             if (typed == null) return reheat.setTargetBt(null);
                             const c = fromDisplayBt(typed, unit);
@@ -113,23 +117,32 @@ export const ReheatControlPanel = ({
                         }}
                     />
                     <ReheatInput
-                        caption="Heat"
+                        caption={t('machines.reheat.heatCaption')}
                         label={t('machines.reheat.heat')}
                         value={reheat.heater}
                         suffix={bounds.unit}
                         disabled={disabled}
+                        descriptionId={descriptionId}
                         onCommit={(typed) => {
                             if (typed == null || (typed >= bounds.min && typed <= bounds.max)) reheat.setHeater(typed);
                         }}
                     />
+                    <p id={descriptionId} className="text-[11px] leading-relaxed text-secondary">
+                        {reheat.valid
+                            ? t(displayBt == null ? 'machines.reheat.ruleOnRise' : 'machines.reheat.ruleAtBt', {
+                                  bt: `${displayBt}°${unit}`,
+                                  heat: `${reheat.heater}${bounds.unit}`,
+                              })
+                            : t('machines.reheat.noHeat')}
+                    </p>
                 </>
             )}
-            {reheat.enabled && (!reheat.valid || reheat.status) && (
+            {reheat.enabled && reheat.valid && reheat.status && (
                 <span
                     role="status"
-                    className={`text-[11px] font-medium ${reheat.valid ? (STATUS_CLASS[reheat.status ?? ''] ?? 'text-muted') : 'text-muted'}`}
+                    className={`text-[11px] font-medium ${STATUS_CLASS[reheat.status] ?? 'text-muted'}`}
                 >
-                    {reheat.valid ? t(`machines.reheat.status.${reheat.status}`) : t('machines.reheat.noHeat')}
+                    {t(`machines.reheat.status.${reheat.status}`)}
                 </span>
             )}
         </div>

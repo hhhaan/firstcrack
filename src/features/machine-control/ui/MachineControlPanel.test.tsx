@@ -266,7 +266,7 @@ describe('MachineControlPanel display', () => {
     it('hides the PID entry, keeps a running PID for shutdown, and offers Reheat where heat is writable', () => {
         const waiting = renderPanel(panelModel({ pidStartable: true }));
         expect(waiting.host.textContent).not.toContain('Auto Heat');
-        expect(waiting.host.textContent).toContain('Reheat');
+        expect(waiting.host.textContent).toContain('machines.reheat.label');
         waiting.unmount();
 
         const handover = renderPanel(
@@ -276,12 +276,12 @@ describe('MachineControlPanel display', () => {
         handover.unmount();
 
         const unwritable = renderPanel(panelModel({ pidStartable: true, writable: false }));
-        expect(unwritable.host.textContent).not.toContain('Reheat');
+        expect(unwritable.host.textContent).not.toContain('machines.reheat.label');
         unwritable.unmount();
 
         flags.entitled = false;
         const notEntitled = renderPanel(panelModel({ pidStartable: true }));
-        expect(notEntitled.host.textContent).not.toContain('Reheat');
+        expect(notEntitled.host.textContent).not.toContain('machines.reheat.label');
         notEntitled.unmount();
     });
 

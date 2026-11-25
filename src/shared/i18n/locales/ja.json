@@ -936,18 +936,23 @@
         "deviceValue": "機器 {{value}}",
         "reheat": {
             "title": "バッチ間の再加熱",
-            "targetBt": "再加熱のBT",
-            "heat": "再加熱の火力",
+            "targetBt": "再加熱の最低BT（任意）",
+            "heat": "一度適用する火力",
             "noHeat": "火力を入力してください",
             "status": {
-                "trough": "底待ち",
-                "unconfirmed": "底を未確認 · 火力は維持",
-                "belowTarget": "再加熱のBTに未到達 · 火力は維持",
+                "trough": "BTの再上昇待ち",
+                "unconfirmed": "BTの上昇未確認 · 火力は維持",
+                "belowTarget": "再加熱条件を満たしていません · 火力は維持",
                 "applied": "火力を適用",
-                "targetReached": "目標到達 · 投入待ち",
+                "targetReached": "投入BTに到達 · 投入待ち",
                 "stopped": "今回の待機は停止",
                 "failed": "火力を変更できませんでした"
-            }
+            },
+            "label": "再加熱",
+            "btCaption": "最低BT",
+            "heatCaption": "火力変更",
+            "ruleAtBt": "排出後、BTの再上昇時に{{bt}}以上なら、火力を{{heat}}に一度変更",
+            "ruleOnRise": "排出後、BTの再上昇を確認したら、火力を{{heat}}に一度変更"
         }
     },
     "addMachine": {
