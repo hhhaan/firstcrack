@@ -10,7 +10,7 @@ import { interpolateProfileBT } from '@shared/data/roast-profiles';
 import { formatElapsed } from '@shared/lib/format';
 import { deriveRoastMetrics } from '@shared/lib/roast-delta';
 import type { LogEntry } from '@shared/types/roast';
-import type { LiveRoastPoint } from '../model/useSidecarPolling';
+// import type { LiveRoastPoint } from '../model/useSidecarPolling';
 
 export interface DevTimeResult {
     /** "m:ss (n%)" — 요약 모달용 (DTR을 따로 안 보여주는 곳) */
@@ -56,46 +56,48 @@ export const calcDevTime = (logEntries: LogEntry[], elapsed: number): DevTimeRes
     };
 };
 
-export interface DeltaResult {
-    deltaBT: string | null;
-    deltaET: string | null;
-}
-
-/** ΔBT, ΔET — 30초 전 대비 현재 온도 변화량 (pre-charge 포인트 제외) */
-export const calcDelta = (livePoints: LiveRoastPoint[], unit: TemperatureUnit): DeltaResult => {
-    // allocation-free backward walk; no early exit — livePoints can have rare
-    // out-of-order appends (see chart-pipeline-data.ts) and a full scan is cheap
-    let currentIdx = -1;
-    for (let i = livePoints.length - 1; i >= 0; i--) {
-        if (livePoints[i].time >= 0) {
-            currentIdx = i;
-            break;
-        }
-    }
-    if (currentIdx < 1) return { deltaBT: null, deltaET: null };
-
-    const current = livePoints[currentIdx];
-    const targetTime = current.time - 30;
-    let past = current;
-    let bestDist = Number.POSITIVE_INFINITY;
-    for (let i = currentIdx; i >= 0; i--) {
-        const p = livePoints[i];
-        if (p.time < 0) continue;
-        const dist = Math.abs(p.time - targetTime);
-        if (dist < bestDist) {
-            bestDist = dist;
-            past = p;
-        }
-    }
-    if (past === current) return { deltaBT: null, deltaET: null };
-    const dbt = toDisplayTemp(current.bt, unit) - toDisplayTemp(past.bt, unit);
-    const det =
-        current.et != null && past.et != null ? toDisplayTemp(current.et, unit) - toDisplayTemp(past.et, unit) : null;
-    return {
-        deltaBT: dbt.toFixed(1),
-        deltaET: det != null ? det.toFixed(1) : null,
-    };
-};
+// 30-second probe deltas are hidden; keep the calculation for restoration.
+// export interface DeltaResult {
+//     deltaBT: string | null;
+//     deltaET: string | null;
+// }
+//
+// /** ΔBT, ΔET — 30초 전 대비 현재 온도 변화량 (pre-charge 포인트 제외) */
+// export const calcDelta = (livePoints: LiveRoastPoint[], unit: TemperatureUnit): DeltaResult => {
+//     // allocation-free backward walk; no early exit — livePoints can have rare
+//     // out-of-order appends (see chart-pipeline-data.ts) and a full scan is cheap
+//     let currentIdx = -1;
+//     for (let i = livePoints.length - 1; i >= 0; i--) {
+//         if (livePoints[i].time >= 0) {
+//             currentIdx = i;
+//             break;
+//         }
+//     }
+//     if (currentIdx < 1) return { deltaBT: null, deltaET: null };
+//
+//     const current = livePoints[currentIdx];
+//     const targetTime = current.time - 30;
+//     let past = current;
+//     let bestDist = Number.POSITIVE_INFINITY;
+//     for (let i = currentIdx; i >= 0; i--) {
+//         const p = livePoints[i];
+//         if (p.time < 0) continue;
+//         const dist = Math.abs(p.time - targetTime);
+//         if (dist < bestDist) {
+//             bestDist = dist;
+//             past = p;
+//         }
+//     }
+//     if (past === current) return { deltaBT: null, deltaET: null };
+//     const dbt = toDisplayTemp(current.bt, unit) - toDisplayTemp(past.bt, unit);
+//     const det =
+//         current.et != null && past.et != null ? toDisplayTemp(current.et, unit) - toDisplayTemp(past.et, unit) : null;
+//     return {
+//         deltaBT: dbt.toFixed(1),
+//         deltaET: det != null ? det.toFixed(1) : null,
+//     };
+// };
+//
 
 export type TargetDeltaStatus = 'within' | 'over' | 'under';
 

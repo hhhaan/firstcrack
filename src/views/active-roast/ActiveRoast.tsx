@@ -75,7 +75,7 @@ import {
 import {
     buildEventMarkers,
     buildRoastLogDisplayEntries,
-    calcDelta,
+    // calcDelta,
     calcDevTime,
     calcTargetDelta,
 } from './lib/display-derivatives';
@@ -1060,7 +1060,7 @@ export const ActiveRoast = ({
     }, [editing.addNoteNow, noteInput]);
 
     // ── 표시용 파생값 ─────────────────────────────────────────────
-    const { deltaBT, deltaET } = useMemo(() => calcDelta(livePoints, unit), [livePoints, unit]);
+    // const { deltaBT, deltaET } = useMemo(() => calcDelta(livePoints, unit), [livePoints, unit]);
     const targetDelta = useMemo(
         () =>
             roastSettings.showTargetCurve && charged && !roastEnded
@@ -1336,8 +1336,8 @@ export const ActiveRoast = ({
                         readFeedback={<ReadFeedback />}
                         charged={charged}
                         roastEnded={roastEnded}
-                        deltaBT={deltaBT}
-                        deltaET={deltaET}
+                        // deltaBT={deltaBT}
+                        // deltaET={deltaET}
                         targetDelta={targetDelta}
                         activeAlerts={activeAlerts}
                         dtrPct={dtrPct}

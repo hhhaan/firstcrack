@@ -38,8 +38,8 @@ const MetricColumn = ({
     testId,
     label,
     value,
-    detailLabel,
-    detail,
+    // detailLabel,
+    // detail,
     color,
     className = '',
 }: {
@@ -47,8 +47,8 @@ const MetricColumn = ({
     testId?: string;
     label: string;
     value: string;
-    detailLabel?: string;
-    detail?: string;
+    // detailLabel?: string;
+    // detail?: string;
     color: string;
     className?: string;
 }) => (
@@ -61,14 +61,14 @@ const MetricColumn = ({
         <div className={`${READING_FIGURE} ${metric === 'Time' ? 'text-[34px]' : 'text-[36px]'}`} style={{ color }}>
             {value}
         </div>
-        {detailLabel != null && (
+        {/*{detailLabel != null && (
             <>
                 <div className="mt-1.5 text-[11px] font-medium leading-none text-muted">{detailLabel}</div>
                 <div className={`${READING_FIGURE} text-[22px]`} style={{ color }}>
                     {detail}
                 </div>
             </>
-        )}
+        )} */}
     </div>
 );
 
@@ -126,8 +126,8 @@ interface RoastSidePanelProps {
     readFeedback?: ReactNode;
     charged: boolean;
     roastEnded: boolean;
-    deltaBT: string | null;
-    deltaET: string | null;
+    // deltaBT: string | null;
+    // deltaET: string | null;
     targetDelta: TargetDeltaResult | null;
     activeAlerts: RoastAlertKind[];
     dtrPct: number | null;
@@ -176,8 +176,8 @@ export const RoastSidePanel = ({
     readFeedback,
     charged,
     roastEnded,
-    deltaBT,
-    deltaET,
+    // deltaBT,
+    // deltaET,
     targetDelta,
     activeAlerts,
     dtrPct,
@@ -312,7 +312,7 @@ export const RoastSidePanel = ({
                             {formatTemp(rawET, unit)}
                         </div>
                     </div>
-                    <div className="flex items-center justify-between">
+                    {/* <div className="flex items-center justify-between">
                         <span className="text-[11px] font-medium text-muted uppercase">ΔET (30s)</span>
                         <span
                             className="font-inconsolata text-[22px] font-medium leading-tight"
@@ -320,7 +320,7 @@ export const RoastSidePanel = ({
                         >
                             {deltaET != null ? formatSigned(Number(deltaET)) + '°' : '—'}
                         </span>
-                    </div>
+                    </div> */}
                     <div className="border-t border-border-subtle pt-3 text-right">
                         <div className="mb-1 text-[10px] font-medium text-muted uppercase">BT</div>
                         <div
@@ -330,7 +330,7 @@ export const RoastSidePanel = ({
                             {formatTemp(rawBT, unit)}
                         </div>
                     </div>
-                    <div className="flex items-center justify-between">
+                    {/* <div className="flex items-center justify-between">
                         <span className="text-[11px] font-medium text-muted uppercase">ΔBT (30s)</span>
                         <span
                             className="font-inconsolata text-[22px] font-medium leading-tight"
@@ -338,7 +338,7 @@ export const RoastSidePanel = ({
                         >
                             {deltaBT != null ? formatSigned(Number(deltaBT)) + '°' : '—'}
                         </span>
-                    </div>
+                    </div> */}
                     {showRoR && (
                         <div className="border-t border-border-subtle pt-3 text-right">
                             <div className="mb-1 text-[10px] font-medium text-muted">RoR</div>
@@ -360,20 +360,20 @@ export const RoastSidePanel = ({
                     )}
                 </div>
                 <div className="hidden grid-cols-2 gap-x-3 gap-y-4 @min-[232px]/readings:grid">
+                    {/* detailLabel="ΔET (30s)"
+                        detail={deltaET != null ? formatSigned(Number(deltaET)) : '—'} */}
                     <MetricColumn
                         metric="ET"
                         label={`ET (${tempUnitLabel(unit)})`}
                         value={formatProbe(rawET, unit)}
-                        detailLabel="ΔET (30s)"
-                        detail={deltaET != null ? formatSigned(Number(deltaET)) : '—'}
                         color={curves.et.current.color}
                     />
+                    {/* detailLabel="ΔBT (30s)"
+                        detail={deltaBT != null ? formatSigned(Number(deltaBT)) : '—'} */}
                     <MetricColumn
                         metric="BT"
                         label="BT"
                         value={formatProbe(rawBT, unit)}
-                        detailLabel="ΔBT (30s)"
-                        detail={deltaBT != null ? formatSigned(Number(deltaBT)) : '—'}
                         color={curves.bt.current.color}
                     />
                     {showRoR && (

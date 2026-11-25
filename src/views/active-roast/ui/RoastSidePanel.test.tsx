@@ -30,8 +30,8 @@ const baseProps = {
     phase: 'roasting',
     charged: true,
     roastEnded: false,
-    deltaBT: '1.0',
-    deltaET: '0.5',
+    // deltaBT: '1.0',
+    // deltaET: '0.5',
     targetDelta: null,
     activeAlerts: [] as RoastAlertKind[],
     dtrPct: null as number | null,
@@ -76,7 +76,7 @@ describe('RoastSidePanel live readings (#358)', () => {
         void act(() => root.render(createElement(RoastSidePanel, { ...baseProps, ...override })));
     };
 
-    it('keeps probe deltas together while session feedback stays outside the metric grid', () => {
+    it('hides 30-second probe deltas while keeping readings and session feedback', () => {
         renderPanel({
             targetDelta: { deltaDisplay: 1.2, status: 'within' },
             readFeedback: createElement('div', null, 'Gas feedback'),
@@ -90,10 +90,10 @@ describe('RoastSidePanel live readings (#358)', () => {
         expect(et?.textContent).toContain('ET (°C)');
         expect(et?.textContent).toContain('180.0');
         expect(et?.textContent).not.toContain('180.0°C');
-        expect(et?.textContent).toContain('ΔET (30s)');
+        expect(readings?.textContent).not.toContain('ΔET');
         expect(et?.textContent).not.toContain('ΔBT');
         expect(bt?.textContent).toContain('200.0');
-        expect(bt?.textContent).toContain('ΔBT (30s)');
+        expect(readings?.textContent).not.toContain('ΔBT');
         expect(bt?.textContent).not.toContain('Δ Target');
         expect(readings?.querySelector('[data-testid="target-delta"]')).toBeNull();
         expect(
