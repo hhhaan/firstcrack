@@ -64,7 +64,7 @@ const MetricColumn = ({
         {detailLabel != null && (
             <>
                 <div className="mt-1.5 text-xs font-medium leading-none text-muted">{detailLabel}</div>
-                <div className={`${READING_FIGURE} text-xl`} style={{ color }}>
+                <div className={`${READING_FIGURE} text-[22px]`} style={{ color }}>
                     {detail}
                 </div>
             </>
