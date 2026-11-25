@@ -2387,6 +2387,68 @@ ROASTER_REGISTRY.update({
             },
         ),
     ),
+    # Yoshan/*.aset — float holding, unit 1. input1=BT, input2=ET.
+    # YS.aset 만 TCP 이고 나머지는 USB 시리얼(RTU)이다.
+    # 쓰기는 YS 의 화력 슬라이더(writeSingle 21, INT16 0–100)만. 되읽기 채널은 aset 에 없다.
+    # aset 의 화력 버튼은 Drum 과 같은 11·7 에 쓴다. 옮기지 않는다.
+    "yoshan_ys": _factory_modbus(
+        display_name="Yoshan YS",
+        brand="Yoshan",
+        models=["YS"],
+        params=_modbus_net(
+            mode="tcp",
+            host="192.168.0.20",
+            word_order="little",
+            registers={
+                "BT": _mb(1, float_=True),
+                "ET": _mb(3, float_=True),
+            },
+            write_map={
+                "heater": {
+                    "register": 21, "unit_id": 1, "single": True, "min": 0, "max": 100, "unit": "%",
+                },
+            },
+        ),
+    ),
+    # BR.aset, BY.aset, DY.aset — 통신 설정과 레지스터가 같다.
+    "yoshan_br_by_dy": _factory_modbus(
+        display_name="Yoshan BR / BY / DY",
+        brand="Yoshan",
+        models=["BR", "BY", "DY"],
+        params={
+            **_modbus_net(
+                mode="rtu",
+                host="127.0.0.1",
+                word_order="big",
+                registers={
+                    "BT": _mb(0, float_=True),
+                    "ET": _mb(2, float_=True),
+                },
+            ),
+            "comport": "",
+            "baudrate": 9600,
+        },
+    ),
+    # EC-500.aset (roastertype_setup=Yoshan X) — parity 가 홀수다.
+    "yoshan_x": _factory_modbus(
+        display_name="Yoshan X (EC-500)",
+        brand="Yoshan",
+        models=["X", "EC-500"],
+        params={
+            **_modbus_net(
+                mode="rtu",
+                host="127.0.0.1",
+                word_order="little",
+                registers={
+                    "BT": _mb(4, float_=True),
+                    "ET": _mb(6, float_=True),
+                },
+            ),
+            "comport": "",
+            "baudrate": 9600,
+            "parity": "O",
+        },
+    ),
     # TT_Maestro_Avantgarde.aset — area 3 = MK, INT. idx0=BT, idx1=ET.
     "petroncini_maestro": _factory_s7(
         display_name="Petroncini TT Maestro",

@@ -133,6 +133,33 @@ def test_petroncini_asem_float_holding() -> None:
     assert regs["BT"]["float"] is True
 
 
+def test_yoshan_float_holding() -> None:
+    """Yoshan/*.aset: input1=BT, input2=ET, float, code 3, unit 1."""
+    expected = {
+        "yoshan_ys": ("tcp", "little", "N", 1, 3),
+        "yoshan_br_by_dy": ("rtu", "big", "N", 0, 2),
+        "yoshan_x": ("rtu", "little", "O", 4, 6),
+    }
+    for key, (mode, word_order, parity, bt, et) in expected.items():
+        params = ROASTER_REGISTRY[key]["default_params"]
+        regs = params["modbus_registers"]
+        assert (params["mode"], params["word_order"], params["parity"]) == (mode, word_order, parity)
+        assert (regs["BT"]["register"], regs["ET"]["register"]) == (bt, et)
+        for spec in regs.values():
+            assert (spec["float"], spec["func"], spec["unit_id"], spec["div"], spec["mode"]) == (True, 3, 1, 0, "C")
+        if mode == "rtu":
+            assert (params["baudrate"], params["comport"]) == (9600, "")
+        # 화력은 YS 슬라이더의 21번뿐. 11·7(드럼)을 화력으로 옮기면 안 된다.
+        assert set(regs) == {"BT", "ET"}
+        if key != "yoshan_ys":
+            assert "write_map" not in params
+    ys = ROASTER_REGISTRY["yoshan_ys"]["default_params"]
+    assert ys["host"] == "192.168.0.20"
+    assert ys["write_map"] == {
+        "heater": {"register": 21, "unit_id": 1, "single": True, "min": 0, "max": 100, "unit": "%"}
+    }
+
+
 def test_neuhaus_input_registers() -> None:
     """Neoroast/RFB: input1=reg 2 BT, input2=reg 1 ET, code 4, ÷10. RFB is UDP."""
     for key in ("neuhaus_neoroast", "neuhaus_rfb"):
