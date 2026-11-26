@@ -18,7 +18,6 @@ name: Rollback release (R2 pointer)
 #   - copy that MSI onto releases/latest/First-Crack-Windows.msi
 #   - copy its DMG onto releases/latest/First-Crack-arm64.dmg when it exists.
 #     A missing DMG only warns, and the old alias stays.
-#   - Intel artifacts and the legacy x64 alias remain untouched, even for old targets.
 #   - purge Cloudflare for latest.json only. Alias files are not purged.
 #   - verify the public latest.json version, then Slack.
 #

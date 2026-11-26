@@ -2,8 +2,6 @@
 
 Official builds, native CI tests, release cache warming, updater publication, health checks, and manual rollback support **Apple Silicon macOS and Windows x86_64**. Intel Mac support ended at **v1.3.26**. Local architecture detection and development helpers still work as before; they do not define official support.
 
-Intel workflow matrix entries remain commented out for reference. Uncommenting them alone does not restore updater publication, health checks, release gating, or rollback support.
-
 ## Preserve Intel installations and downloads
 
 - Keep all versioned Intel files under `releases/1.3.26/`, including `First-Crack-1.3.26-x86_64.dmg`, `First-Crack-1.3.26-x86_64.app.tar.gz`, and its `.sig`. The archived installer is [available here](https://dl.firstcrackiscoming.com/releases/1.3.26/First-Crack-1.3.26-x86_64.dmg).

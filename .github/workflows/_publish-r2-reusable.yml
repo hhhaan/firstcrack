@@ -153,7 +153,6 @@ jobs:
           # ponytail: Tauri MSI/DMG basenames include productName space ("First Crack_…") — rename on upload for URL safety; arch tags match latest.json keys (aarch64/x86_64)
           WIN_MSI_R2="First-Crack-${VERSION}-x86_64.msi"
 
-          # Intel v1.3.26 artifacts and the legacy x64 alias stay untouched.
           # Phase 1: fire all binary uploads in parallel
           pids=""
           $S3 "$AARCH64_TAR" "s3://$R2_BUCKET/releases/$VERSION/$AARCH64_TAR_R2" & pids="$pids $!"
