@@ -282,7 +282,8 @@ export const RoastSidePanel = ({
     };
     const chargeWait = bbpChargeWait && !charged && !roastEnded;
     const hideRoastClock = chargeWait || (roastEnded && bbpTimer != null);
-    const showRoR = charged;
+    // BBP charge wait: some roasters fire the burner when the falling BT RoR crosses a value.
+    const showRoR = charged || chargeWait;
     const endDisabled = reviewing || (!charged && !roastEnded);
     const curves = useCurveStyles();
     const eventButtons = useRoastSettings().eventButtons;

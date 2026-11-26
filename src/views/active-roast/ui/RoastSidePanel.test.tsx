@@ -113,14 +113,13 @@ describe('RoastSidePanel live readings (#358)', () => {
         expect(container.querySelector('[data-testid="dtr-row"]')).toBeNull();
 
         renderPanel({ phase: 'standby', charged: false, bbpChargeWait: true, bbpTimer: '1:05' });
-        expect(container.querySelectorAll('[data-roast-metric]')).toHaveLength(2);
-        expect(container.querySelector('[data-roast-metric="RoR"]')).toBeNull();
+        expect(container.querySelectorAll('[data-roast-metric]')).toHaveLength(3);
+        expect(container.querySelector('[data-roast-metric="RoR"]')?.textContent).toContain('12.0');
         expect(container.querySelector('[data-roast-metric="Time"]')).toBeNull();
-        expect(container.textContent).not.toContain('RoR');
         expect(container.querySelector('[data-testid="bbp-timer"]')?.textContent).toContain('1:05');
     });
 
-    it('shows RoR only after charge', () => {
+    it('shows RoR after charge and during BBP charge wait, not in first preheat', () => {
         renderPanel({ phase: 'preheating', charged: false });
         expect(container.querySelector('[data-roast-metric="RoR"]')).toBeNull();
         expect(container.textContent).not.toContain('RoR');
