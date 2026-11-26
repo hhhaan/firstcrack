@@ -33,7 +33,7 @@ jobs:
           echo "Version: $VERSION"
 
           # Each platform must expose a non-empty url + signature
-          for key in "darwin-aarch64" "darwin-x86_64" "windows-x86_64"; do
+          for key in "darwin-aarch64" "windows-x86_64"; do
             URL=$(jq -r --arg k "$key" '.platforms[$k].url // ""' latest.json)
             SIG=$(jq -r --arg k "$key" '.platforms[$k].signature // ""' latest.json)
             if [ -z "$URL" ]; then
@@ -53,10 +53,9 @@ jobs:
             echo "  OK (reachable): $URL"
           done
 
-          # HEAD-check the three landing aliases
+          # HEAD-check the supported landing aliases
           for ALIAS in \
             "releases/latest/First-Crack-arm64.dmg" \
-            "releases/latest/First-Crack-x64.dmg" \
             "releases/latest/First-Crack-Windows.msi"; do
             curl -fsSIL -o /dev/null "${R2_PUBLIC_URL}/${ALIAS}" || { echo "::error::Unreachable landing alias: ${ALIAS}"; exit 1; }
             echo "  OK (landing): $ALIAS"

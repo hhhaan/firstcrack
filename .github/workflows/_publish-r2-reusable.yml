@@ -41,7 +41,6 @@ jobs:
         run: |
           set -e
           AARCH64_SIG=$(find artifacts/macos-aarch64-apple-darwin -name "*.app.tar.gz.sig" | head -1)
-          X64_SIG=$(find artifacts/macos-x86_64-apple-darwin -name "*.app.tar.gz.sig" | head -1)
           WIN_SIG=$(find artifacts/windows-x86_64-pc-windows-msvc -name "*.msi.sig" | head -1)
 
           verify_sig() {
@@ -58,7 +57,6 @@ jobs:
           }
 
           verify_sig "$AARCH64_SIG" "macOS aarch64"
-          verify_sig "$X64_SIG"     "macOS x86_64"
           verify_sig "$WIN_SIG"     "Windows x86_64"
           echo "All .sig files valid."
 
@@ -143,34 +141,26 @@ jobs:
 
           AARCH64_TAR=$(find artifacts/macos-aarch64-apple-darwin -name "*.app.tar.gz" ! -name "*.sig" | head -1)
           AARCH64_SIG=$(find artifacts/macos-aarch64-apple-darwin -name "*.app.tar.gz.sig" | head -1)
-          X64_TAR=$(find artifacts/macos-x86_64-apple-darwin -name "*.app.tar.gz" ! -name "*.sig" | head -1)
-          X64_SIG=$(find artifacts/macos-x86_64-apple-darwin -name "*.app.tar.gz.sig" | head -1)
           WIN_MSI=$(find artifacts/windows-x86_64-pc-windows-msvc -name "*.msi" ! -name "*.sig" | head -1)
           WIN_SIG=$(find artifacts/windows-x86_64-pc-windows-msvc -name "*.msi.sig" | head -1)
           AARCH64_DMG=$(find artifacts/macos-aarch64-apple-darwin -name "*.dmg" | head -1)
-          X64_DMG=$(find artifacts/macos-x86_64-apple-darwin -name "*.dmg" | head -1)
 
           [ -z "$AARCH64_TAR" ] && echo "ERROR: macOS arm64 .app.tar.gz not found" && exit 1
-          [ -z "$X64_TAR" ]     && echo "ERROR: macOS x64 .app.tar.gz not found"   && exit 1
           [ -z "$WIN_MSI" ]     && echo "ERROR: Windows MSI not found"              && exit 1
 
           AARCH64_TAR_R2="First-Crack-${VERSION}-aarch64.app.tar.gz"
-          X64_TAR_R2="First-Crack-${VERSION}-x86_64.app.tar.gz"
           AARCH64_DMG_R2="First-Crack-${VERSION}-aarch64.dmg"
-          X64_DMG_R2="First-Crack-${VERSION}-x86_64.dmg"
           # ponytail: Tauri MSI/DMG basenames include productName space ("First Crack_…") — rename on upload for URL safety; arch tags match latest.json keys (aarch64/x86_64)
           WIN_MSI_R2="First-Crack-${VERSION}-x86_64.msi"
 
+          # Intel v1.3.26 artifacts and the legacy x64 alias stay untouched.
           # Phase 1: fire all binary uploads in parallel
           pids=""
           $S3 "$AARCH64_TAR" "s3://$R2_BUCKET/releases/$VERSION/$AARCH64_TAR_R2" & pids="$pids $!"
           [ -n "$AARCH64_SIG" ] && { $S3 "$AARCH64_SIG" "s3://$R2_BUCKET/releases/$VERSION/$AARCH64_TAR_R2.sig" & pids="$pids $!"; }
-          $S3 "$X64_TAR"     "s3://$R2_BUCKET/releases/$VERSION/$X64_TAR_R2" & pids="$pids $!"
-          [ -n "$X64_SIG" ]     && { $S3 "$X64_SIG"     "s3://$R2_BUCKET/releases/$VERSION/$X64_TAR_R2.sig" & pids="$pids $!"; }
           $S3 "$WIN_MSI"     "s3://$R2_BUCKET/releases/$VERSION/$WIN_MSI_R2" & pids="$pids $!"
           [ -n "$WIN_SIG" ]     && { $S3 "$WIN_SIG"     "s3://$R2_BUCKET/releases/$VERSION/$WIN_MSI_R2.sig" & pids="$pids $!"; }
           [ -n "$AARCH64_DMG" ] && { $S3 "$AARCH64_DMG" "s3://$R2_BUCKET/releases/$VERSION/$AARCH64_DMG_R2" & pids="$pids $!"; }
-          [ -n "$X64_DMG" ]     && { $S3 "$X64_DMG"     "s3://$R2_BUCKET/releases/$VERSION/$X64_DMG_R2" & pids="$pids $!"; }
 
           # Build latest.json while uploads run
           jq --null-input \
@@ -178,11 +168,9 @@ jobs:
             --arg pub_date  "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --arg aarch64_sig "$([ -n "$AARCH64_SIG" ] && cat "$AARCH64_SIG" || echo "")" \
             --arg aarch64_url "$R2_PUBLIC_URL/releases/$VERSION/$AARCH64_TAR_R2" \
-            --arg x64_sig   "$([ -n "$X64_SIG" ] && cat "$X64_SIG" || echo "")" \
-            --arg x64_url   "$R2_PUBLIC_URL/releases/$VERSION/$X64_TAR_R2" \
             --arg win_sig   "$([ -n "$WIN_SIG" ] && cat "$WIN_SIG" || echo "")" \
             --arg win_url   "$R2_PUBLIC_URL/releases/$VERSION/$WIN_MSI_R2" \
-            '{version:$version,notes:"",pub_date:$pub_date,platforms:{"darwin-aarch64":{signature:$aarch64_sig,url:$aarch64_url},"darwin-x86_64":{signature:$x64_sig,url:$x64_url},"windows-x86_64":{signature:$win_sig,url:$win_url}}}' \
+            '{version:$version,notes:"",pub_date:$pub_date,platforms:{"darwin-aarch64":{signature:$aarch64_sig,url:$aarch64_url},"windows-x86_64":{signature:$win_sig,url:$win_url}}}' \
             > latest.json
 
           if grep -q ' "url": ".* .*"' latest.json; then
@@ -205,7 +193,6 @@ jobs:
             --cache-control "no-cache, no-store, must-revalidate" \
             --content-type "application/json" & pids="$pids $!"
           [ -n "$AARCH64_DMG" ] && { $S3 "$AARCH64_DMG" "s3://$R2_BUCKET/releases/latest/First-Crack-arm64.dmg" & pids="$pids $!"; }
-          [ -n "$X64_DMG" ]     && { $S3 "$X64_DMG"     "s3://$R2_BUCKET/releases/latest/First-Crack-x64.dmg" & pids="$pids $!"; }
           $S3 "$WIN_MSI" "s3://$R2_BUCKET/releases/latest/First-Crack-Windows.msi" & pids="$pids $!"
 
           fail=0

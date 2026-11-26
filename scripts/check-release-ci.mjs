@@ -14,7 +14,6 @@ const required = [
     'zizmor',
     // TEMPORARY, revert after #1018 is fixed: clippy is ignorable (slow Ubuntu apt in CI).
     'native-tests (macos-latest)',
-    'native-tests (macos-15-intel)',
     'native-tests (windows-latest)',
 ];
 const optional = ['paths', 'ios-check'];

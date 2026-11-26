@@ -10,16 +10,15 @@ name: Rollback release (R2 pointer)
 #
 # Required objects under releases/{version}/, or the job fails before the pointer moves:
 #   First-Crack-{version}-aarch64.app.tar.gz + .sig
-#   First-Crack-{version}-x86_64.app.tar.gz + .sig
 #   First-Crack-{version}-x86_64.msi + .sig
 #
 # On success:
 #   - backup releases/latest.json to releases/latest.json.rollback-to-{version}.{time}.bak
 #   - rewrite latest.json version, URLs, and signatures to that version's files
 #   - copy that MSI onto releases/latest/First-Crack-Windows.msi
-#   - copy that version's DMGs onto releases/latest/First-Crack-arm64.dmg and
-#     First-Crack-x64.dmg when those objects exist. A missing DMG only warns,
-#     and the old alias stays.
+#   - copy its DMG onto releases/latest/First-Crack-arm64.dmg when it exists.
+#     A missing DMG only warns, and the old alias stays.
+#   - Intel artifacts and the legacy x64 alias remain untouched, even for old targets.
 #   - purge Cloudflare for latest.json only. Alias files are not purged.
 #   - verify the public latest.json version, then Slack.
 #
@@ -95,23 +94,17 @@ jobs:
 
           require "releases/${VERSION}/First-Crack-${VERSION}-aarch64.app.tar.gz"
           require "releases/${VERSION}/First-Crack-${VERSION}-aarch64.app.tar.gz.sig"
-          require "releases/${VERSION}/First-Crack-${VERSION}-x86_64.app.tar.gz"
-          require "releases/${VERSION}/First-Crack-${VERSION}-x86_64.app.tar.gz.sig"
           require "releases/${VERSION}/First-Crack-${VERSION}-x86_64.msi"
           require "releases/${VERSION}/First-Crack-${VERSION}-x86_64.msi.sig"
 
           # Landing aliases — warn if missing but don't hard-fail (updater still works)
-          for f in \
-            "First-Crack-${VERSION}-aarch64.dmg" \
-            "First-Crack-${VERSION}-x86_64.dmg"
-          do
-            if aws s3 ls "s3://${R2_BUCKET}/releases/${VERSION}/${f}" \
-                --endpoint-url "$R2_ENDPOINT" --region auto >/dev/null 2>&1; then
-              echo "  OK (landing): $f"
-            else
-              echo "::warning::Optional landing asset missing: releases/${VERSION}/${f}"
-            fi
-          done
+          DMG="First-Crack-${VERSION}-aarch64.dmg"
+          if aws s3 ls "s3://${R2_BUCKET}/releases/${VERSION}/${DMG}" \
+              --endpoint-url "$R2_ENDPOINT" --region auto >/dev/null 2>&1; then
+            echo "  OK (landing): $DMG"
+          else
+            echo "::warning::Optional landing asset missing: releases/${VERSION}/${DMG}"
+          fi
 
       - name: Backup current latest.json
         env:
@@ -154,25 +147,20 @@ jobs:
 
           mkdir -p sigs
           $S3 "s3://${R2_BUCKET}/${DEST}/First-Crack-${VERSION}-aarch64.app.tar.gz.sig" sigs/aarch64.sig
-          $S3 "s3://${R2_BUCKET}/${DEST}/First-Crack-${VERSION}-x86_64.app.tar.gz.sig" sigs/x64.sig
           $S3 "s3://${R2_BUCKET}/${DEST}/First-Crack-${VERSION}-x86_64.msi.sig" sigs/win.sig
 
           AARCH64_TAR_R2="First-Crack-${VERSION}-aarch64.app.tar.gz"
-          X64_TAR_R2="First-Crack-${VERSION}-x86_64.app.tar.gz"
           WIN_MSI_R2="First-Crack-${VERSION}-x86_64.msi"
           AARCH64_DMG_R2="First-Crack-${VERSION}-aarch64.dmg"
-          X64_DMG_R2="First-Crack-${VERSION}-x86_64.dmg"
 
           jq --null-input \
             --arg version   "$VERSION" \
             --arg pub_date  "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --arg aarch64_sig "$(cat sigs/aarch64.sig)" \
             --arg aarch64_url "$R2_PUBLIC_URL/releases/$VERSION/$AARCH64_TAR_R2" \
-            --arg x64_sig   "$(cat sigs/x64.sig)" \
-            --arg x64_url   "$R2_PUBLIC_URL/releases/$VERSION/$X64_TAR_R2" \
             --arg win_sig   "$(cat sigs/win.sig)" \
             --arg win_url   "$R2_PUBLIC_URL/releases/$VERSION/$WIN_MSI_R2" \
-            '{version:$version,notes:"rollback",pub_date:$pub_date,platforms:{"darwin-aarch64":{signature:$aarch64_sig,url:$aarch64_url},"darwin-x86_64":{signature:$x64_sig,url:$x64_url},"windows-x86_64":{signature:$win_sig,url:$win_url}}}' \
+            '{version:$version,notes:"rollback",pub_date:$pub_date,platforms:{"darwin-aarch64":{signature:$aarch64_sig,url:$aarch64_url},"windows-x86_64":{signature:$win_sig,url:$win_url}}}' \
             > latest.json
 
           if grep -q ' "url": ".* .*"' latest.json; then
@@ -201,10 +189,6 @@ jobs:
           if aws s3 ls "s3://${R2_BUCKET}/${DEST}/${AARCH64_DMG_R2}" \
               --endpoint-url "$R2_ENDPOINT" --region auto >/dev/null 2>&1; then
             copy_obj "${DEST}/${AARCH64_DMG_R2}" "releases/latest/First-Crack-arm64.dmg" & pids="$pids $!"
-          fi
-          if aws s3 ls "s3://${R2_BUCKET}/${DEST}/${X64_DMG_R2}" \
-              --endpoint-url "$R2_ENDPOINT" --region auto >/dev/null 2>&1; then
-            copy_obj "${DEST}/${X64_DMG_R2}" "releases/latest/First-Crack-x64.dmg" & pids="$pids $!"
           fi
           copy_obj "${DEST}/${WIN_MSI_R2}" "releases/latest/First-Crack-Windows.msi" & pids="$pids $!"
 

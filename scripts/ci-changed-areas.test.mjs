@@ -186,7 +186,6 @@ test('a skipped required check does not satisfy the release gate unless a succes
         'actionlint',
         'zizmor',
         'native-tests (macos-latest)',
-        'native-tests (macos-15-intel)',
         'native-tests (windows-latest)',
     ];
     const green = checks.map((name) => ({ name, status: 'completed', conclusion: 'success' }));
@@ -215,7 +214,6 @@ test('clippy is ignored by the release gate until #1018 is fixed', async () => {
         'actionlint',
         'zizmor',
         'native-tests (macos-latest)',
-        'native-tests (macos-15-intel)',
         'native-tests (windows-latest)',
     ];
     const green = checks.map((name) => ({ name, status: 'completed', conclusion: 'success' }));

@@ -31,7 +31,7 @@ CI "Sync version across manifests" overwrites from tag — tag is final authorit
 | main push `supabase/functions/**` | EF deploy → POST probe each deployed fn (transport errors/5xx/BOOT_ERROR = fail) | no |
 | CI (PR and main — main direct push is still possible) | Always: `check` (biome+i18n+registry+plan-caps+harness+knip+typecheck+eslint+secretlint+dependency-cruiser+bundle, one install), test, semgrep (ERROR only), gitleaks (this change), actionlint, zizmor. PR only: clippy, sidecar, edge-check run when that area changes (`scripts/ci-changed-areas.mjs`); a shared CI config change or an untrusted diff runs all three. main push always runs those three. ios-check off until iPad (`IOS_CHECK=true` and `src-tauri/**`). React Doctor skips the same docs-only paths as CI. | no |
 | schedule (Mon 09:00 KST) | gitleaks (HEAD tree + last 7d history) | no |
-| `pnpm release` / `v*` tag | 3-platform build (+ sidecar `/status` smoke) → `supabase db push` → R2 publish | no |
+| `pnpm release` / `v*` tag | Apple Silicon macOS + Windows build (+ sidecar `/status` smoke) → `supabase db push` → R2 publish | no |
 
 ### Hook bypass (use sparingly)
 CI still runs on remote — local skip is **not** a quality pass.
@@ -115,13 +115,14 @@ Necessary complexity: preserve or add complexity required by current behavior, i
 
 
 ## Cross-Platform
-- CI: Ubuntu for core checks; optional macOS iOS check (`IOS_CHECK=true`). Release: macOS arm64 + macOS x86_64 + Windows → CI does not prove desktop OS compatibility
+- CI: Ubuntu for core checks; optional macOS iOS check (`IOS_CHECK=true`). Release: macOS Apple Silicon + Windows → CI does not prove desktop OS compatibility
 - paths: pathlib.Path (py) / Tauri app.path() (rust) | NO hardcode `/`, `~/Library/...`, string-concat
 - env: NO assume HOME exists (unset on Windows) → Path.home() / platform-safe API
 - shortcuts: Tauri `mod+` notation only | NO hardcode Cmd+/Ctrl+
 - UI: NO custom titlebar/tray/window chrome → native OS UI only
 - sidecar/native deps: Windows sidecar IS built at release (release.yml matrix) but never runtime-tested → serial/socket/driver code NOT Unix-path-assuming
 
+- Intel Mac support ended at v1.3.26. Preserve its versioned R2 files and the legacy `releases/latest/First-Crack-x64.dmg` alias; new publication and manual rollback exclude `darwin-x86_64`. See `docs/agent/desktop-support.md`.
 - before tag: PR touched sidecar or path logic → manual full-matrix build first
 
 ## Wiki

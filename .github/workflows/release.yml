@@ -117,8 +117,6 @@ jobs:
         include:
           - runner: macos-latest
             target: aarch64-apple-darwin
-          - runner: macos-15-intel
-            target: x86_64-apple-darwin
           - runner: windows-latest
             target: x86_64-pc-windows-msvc
 
@@ -346,7 +344,7 @@ jobs:
         run: |
           if [ -n "$SLACK_WEBHOOK" ]; then
             curl -s -X POST -H 'Content-type: application/json' "$SLACK_WEBHOOK" \
-              --data "{\"text\":\":white_check_mark: *Release build succeeded* — v${VERSION} (macOS arm64/x64 + Windows) | <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View run>\"}"
+              --data "{\"text\":\":white_check_mark: *Release build succeeded* — v${VERSION} (macOS Apple Silicon + Windows) | <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View run>\"}"
           else
             echo "VITE_SLACK_WEBHOOK_URL not set — skipping notification"
           fi

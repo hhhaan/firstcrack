@@ -61,4 +61,4 @@ If preflight fails, stop and quote its message. Do not retry with `--force`.
 
 ## Report
 
-Version, release commit, tag, and the `Release` workflow URL from `gh run list`. Do not wait for the three-platform build unless the user asks.
+Version, release commit, tag, and the `Release` workflow URL from `gh run list`. Do not wait for the Apple Silicon macOS + Windows build unless the user asks.

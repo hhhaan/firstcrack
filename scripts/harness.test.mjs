@@ -13,8 +13,8 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (file) => readFileSync(join(root, file), 'utf8');
 
 // Exercise the actual workflow shell blocks, with git/curl replaced in a temporary directory.
-function runBlock(name) {
-    const lines = read('.github/workflows/deploy-edge-functions.yml').split('\n');
+function runBlock(name, workflow = 'deploy-edge-functions.yml') {
+    const lines = read(`.github/workflows/${workflow}`).split('\n');
     const start = lines.findIndex((line) => line.includes(`- name: ${name}`));
     assert.ok(start >= 0, name);
     const run = lines.findIndex((line, index) => index > start && line.trim() === 'run: |');
@@ -248,7 +248,6 @@ test('release policy fails closed and is shared by CLI, local release and workfl
         'actionlint',
         'zizmor',
         'native-tests (macos-latest)',
-        'native-tests (macos-15-intel)',
         'native-tests (windows-latest)',
     ];
     const green = checks.map((name) => ({ name, status: 'completed', conclusion: 'success' }));
@@ -258,13 +257,12 @@ test('release policy fails closed and is shared by CLI, local release and workfl
         [green.slice(1), 'pending'],
         [green.filter((run) => run.name !== 'native-tests (windows-latest)'), 'pending'],
         [
-            green.map((run) =>
-                run.name === 'native-tests (macos-15-intel)' ? { ...run, conclusion: 'failure' } : run,
-            ),
+            green.map((run) => (run.name === 'native-tests (macos-latest)' ? { ...run, conclusion: 'failure' } : run)),
             'failed',
         ],
         [[...green, { name: 'ios-check', status: 'completed', conclusion: 'skipped' }], 'ok'],
         [[...green, { name: 'paths', status: 'completed', conclusion: 'skipped' }], 'ok'],
+        [[...green, { name: 'native-tests (macos-15-intel)', status: 'completed', conclusion: 'failure' }], 'ok'],
         [[...green, { name: 'clippy', status: 'completed', conclusion: 'failure' }], 'ok'],
         [[...green, { name: 'clippy', status: 'completed', conclusion: 'cancelled' }], 'ok'],
         [[...green, { name: 'clippy', status: 'completed', conclusion: 'timed_out' }], 'ok'],
@@ -318,4 +316,109 @@ test('release policy fails closed and is shared by CLI, local release and workfl
         });
         assert.equal(local.stdout.includes('BUMP_REACHED'), expected === 'ok', local.stderr);
     }
+});
+
+test('official release workflows publish and roll back supported platforms without touching Intel files', (t) => {
+    for (const workflow of ['release.yml', 'warm-release-cache.yml', 'ci.yml']) {
+        assert.doesNotMatch(read(`.github/workflows/${workflow}`), /macos-15-intel|x86_64-apple-darwin/);
+    }
+    const { cwd, env, mock } = workspace(t);
+    const log = join(cwd, 'aws.log');
+    mock(
+        'aws',
+        `printf '%s\\n' "$*" >> "$AWS_LOG"
+case "$*" in *x86_64.app.tar.gz*|*x86_64.dmg*|*First-Crack-x64.dmg*) exit 1;; esac
+for arg in "$@"; do
+  case "$arg" in sigs/*.sig) printf fixture-signature > "$arg";; esac
+done
+case "$*" in *app.tar.gz*) [ "$FAIL_UPLOAD" != true ] || exit 1;; esac`,
+    );
+    for (const [target, files] of [
+        ['macos-aarch64-apple-darwin', ['First Crack.app.tar.gz', 'First Crack.app.tar.gz.sig', 'First Crack.dmg']],
+        ['windows-x86_64-pc-windows-msvc', ['First Crack.msi', 'First Crack.msi.sig']],
+    ]) {
+        const directory = join(cwd, 'artifacts', target);
+        mkdirSync(directory, { recursive: true });
+        for (const file of files) writeFileSync(join(directory, file), 'fixture-signature');
+    }
+    const releaseEnv = {
+        ...env,
+        AWS_LOG: log,
+        R2_ENDPOINT: 'https://r2.invalid',
+        R2_BUCKET: 'fixture',
+        R2_PUBLIC_URL: 'https://download.invalid',
+        GITHUB_ENV: join(cwd, 'github-env'),
+        FAIL_UPLOAD: 'false',
+    };
+    const signatures = spawnSync(
+        'bash',
+        ['-e', '-c', runBlock('Validate artifact signatures', '_publish-r2-reusable.yml')],
+        { cwd, env: releaseEnv, encoding: 'utf8' },
+    );
+    assert.equal(signatures.status, 0, signatures.stdout + signatures.stderr);
+    for (const [workflow, step, version] of [
+        ['_publish-r2-reusable.yml', 'Upload binaries & latest.json to R2', '1.3.27'],
+        ['rollback.yml', 'Build latest.json + restore pointer and landing aliases', '1.3.26'],
+        ['rollback.yml', 'Build latest.json + restore pointer and landing aliases', '1.3.27'],
+    ]) {
+        writeFileSync(log, '');
+        const result = spawnSync('bash', ['-e', '-c', runBlock(step, workflow)], {
+            cwd,
+            env: { ...releaseEnv, VERSION: version },
+            encoding: 'utf8',
+        });
+        assert.equal(result.status, 0, `${workflow}: ${result.stdout}\n${result.stderr}`);
+        const manifest = JSON.parse(readFileSync(join(cwd, 'latest.json'), 'utf8'));
+        assert.equal(manifest.version, version);
+        assert.deepEqual(Object.keys(manifest.platforms).sort(), ['darwin-aarch64', 'windows-x86_64']);
+        for (const platform of Object.values(manifest.platforms)) {
+            assert.ok(platform.signature);
+            assert.ok(platform.url.startsWith(`https://download.invalid/releases/${version}/First-Crack-`));
+        }
+        const calls = readFileSync(log, 'utf8');
+        assert.doesNotMatch(calls, /x86_64\.app\.tar\.gz|x86_64\.dmg|First-Crack-x64\.dmg/);
+        assert.match(calls, /releases\/latest\.json/);
+        assert.match(calls, /releases\/latest\/First-Crack-arm64\.dmg/);
+        assert.match(calls, /releases\/latest\/First-Crack-Windows\.msi/);
+    }
+    writeFileSync(log, '');
+    const validation = spawnSync('bash', ['-e', '-c', runBlock('Validate target artifacts on R2', 'rollback.yml')], {
+        cwd,
+        env: { ...releaseEnv, VERSION: '1.3.27' },
+        encoding: 'utf8',
+    });
+    assert.equal(validation.status, 0, validation.stderr);
+    assert.doesNotMatch(readFileSync(log, 'utf8'), /x86_64\.app\.tar\.gz|x86_64\.dmg|First-Crack-x64\.dmg/);
+    writeFileSync(log, '');
+    const failed = spawnSync(
+        'bash',
+        ['-e', '-c', runBlock('Upload binaries & latest.json to R2', '_publish-r2-reusable.yml')],
+        { cwd, env: { ...releaseEnv, VERSION: '1.3.27', FAIL_UPLOAD: 'true' }, encoding: 'utf8' },
+    );
+    assert.equal(failed.status, 1, failed.stdout);
+    assert.doesNotMatch(readFileSync(log, 'utf8'), /releases\/latest\.json/);
+    mock('curl', `printf '%s\\n' "$*" >> "$AWS_LOG"\nif [ "$3" = -o ]; then cp "$MANIFEST" "$4"; fi`);
+    for (const [platforms, status] of [
+        [
+            {
+                'darwin-aarch64': { url: 'https://fixture.invalid/arm64', signature: 'arm' },
+                'windows-x86_64': { url: 'https://fixture.invalid/windows', signature: 'win' },
+            },
+            0,
+        ],
+        [{ 'darwin-aarch64': { url: 'https://fixture.invalid/arm64', signature: 'arm' } }, 1],
+    ]) {
+        writeFileSync(join(cwd, 'public.json'), JSON.stringify({ version: '1.3.27', platforms }));
+        const health = spawnSync(
+            'bash',
+            ['-e', '-c', runBlock('Fetch and validate latest.json', 'updater-healthcheck.yml')],
+            {
+                cwd,
+                env: { ...releaseEnv, MANIFEST: join(cwd, 'public.json') },
+                encoding: 'utf8',
+            },
+        );
+        assert.equal(health.status, status, health.stdout + health.stderr);
+    }
+    assert.doesNotMatch(readFileSync(log, 'utf8'), /First-Crack-x64\.dmg/);
 });

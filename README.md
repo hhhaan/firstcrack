@@ -2,6 +2,8 @@
 
 Roastery management desktop app (Cropster alternative): roast profile logging, roast history, green/roasted bean inventory, and order integrations.
 
+Official builds support **Apple Silicon Mac and Windows**. Intel Mac support ended at [v1.3.26](https://dl.firstcrackiscoming.com/releases/1.3.26/First-Crack-1.3.26-x86_64.dmg); existing installations and archived files remain available. See [desktop support](docs/agent/desktop-support.md).
+
 ## Stack
 
 - **Desktop**: Tauri v2 (Rust) + React + TypeScript + Vite
