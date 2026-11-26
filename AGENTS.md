@@ -122,7 +122,7 @@ Necessary complexity: preserve or add complexity required by current behavior, i
 - UI: NO custom titlebar/tray/window chrome → native OS UI only
 - sidecar/native deps: Windows sidecar IS built at release (release.yml matrix) but never runtime-tested → serial/socket/driver code NOT Unix-path-assuming
 
-- Intel Mac support ended at v1.3.26. Preserve its versioned R2 files and the legacy `releases/latest/First-Crack-x64.dmg` alias; new publication and manual rollback exclude `darwin-x86_64`. See `docs/agent/desktop-support.md`.
+- Keep Intel Mac builds and support disabled until an Intel Mac support request comes in. v1.3.26 is the last Intel release. Preserve its versioned R2 files and the legacy `releases/latest/First-Crack-x64.dmg` alias. New publication and manual rollback exclude `darwin-x86_64`. See `docs/agent/desktop-support.md`.
 - before tag: PR touched sidecar or path logic → manual full-matrix build first
 
 ## Wiki
