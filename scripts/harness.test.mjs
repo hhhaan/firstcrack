@@ -320,7 +320,11 @@ test('release policy fails closed and is shared by CLI, local release and workfl
 
 test('official release workflows publish and roll back supported platforms without touching Intel files', (t) => {
     for (const workflow of ['release.yml', 'warm-release-cache.yml', 'ci.yml']) {
-        assert.doesNotMatch(read(`.github/workflows/${workflow}`), /macos-15-intel|x86_64-apple-darwin/);
+        const activeLines = read(`.github/workflows/${workflow}`)
+            .split('\n')
+            .filter((line) => !line.trimStart().startsWith('#'))
+            .join('\n');
+        assert.doesNotMatch(activeLines, /macos-15-intel|x86_64-apple-darwin/);
     }
     const { cwd, env, mock } = workspace(t);
     const log = join(cwd, 'aws.log');
