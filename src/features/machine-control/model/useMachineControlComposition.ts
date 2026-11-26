@@ -53,13 +53,15 @@ export interface MachineControlCompositionInput {
     /** Door card automatic switches (persisted settings). Independent of Replay. */
     doorAuto?: { fill: boolean; discharge: boolean };
     onDoorAutoChange?: (door: DoorKind, enabled: boolean) => void;
-    /** Between-batch reheat: one fixed heat at a BT on the rise after Drop (persisted settings). */
+    /** Reheat: one fixed heat at a BT crossed upward in preheat, or on the rise after Drop (persisted settings). */
     reheat?: { enabled: boolean; heater: number | null; targetBt: number | null };
     onReheatChange?: (patch: { enabled?: boolean; heater?: number | null; targetBt?: number | null }) => void;
     /** Raw sensor BT. `observationQuality` must validate this stream, not the display EMA. */
     liveBt: number | null;
     elapsed: number;
     roasting: boolean;
+    /** Machine phase is preheating (before a Charge). Reheat may set its heat on the way up. */
+    preheating?: boolean;
     /** Settings: start Replay when Charge begins. Off still starts it when the Charge releases a wait PID. */
     replayOnCharge?: boolean;
     /** Assembled at this boundary from flat roast settings. Off runs neither lead nor close. */
@@ -117,6 +119,7 @@ export const useMachineControlComposition = ({
     liveBt,
     elapsed,
     roasting,
+    preheating = false,
     replayOnCharge,
     dischargeAssist,
     confirmedTurningPoint,
@@ -349,6 +352,7 @@ export const useMachineControlComposition = ({
             !pidActive &&
             !replay.active,
         roasting,
+        preheating,
         roastFinished,
         liveBt,
         btValid:

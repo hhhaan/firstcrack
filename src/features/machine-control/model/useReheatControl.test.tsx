@@ -19,6 +19,7 @@ const setup = async (over: Partial<Input> = {}) => {
         targetBt: null,
         writable: true,
         roasting: true,
+        preheating: false,
         roastFinished: false,
         liveBt: 205,
         btValid: true,
@@ -492,5 +493,78 @@ describe('between-batch reheat', () => {
             await h.read(sec, bt);
         expect(h.writeHeater).not.toHaveBeenCalled();
         h.unmount();
+    });
+
+    describe('preheat', () => {
+        const preheat = (over: Partial<Input> = {}) =>
+            setup({ roasting: false, preheating: true, targetBt: 200, liveBt: 150, ...over });
+
+        it('writes once when BT crosses the trigger upward', async () => {
+            const h = await preheat();
+            expect(h.get().status).toBe('preheat');
+            await h.read(1, 190);
+            await h.read(2, 199.5);
+            expect(h.writeHeater).not.toHaveBeenCalled();
+            await h.read(3, 200.2);
+            expect(h.writeHeater).toHaveBeenCalledTimes(1);
+            expect(h.writeHeater).toHaveBeenCalledWith(70);
+            await h.read(4, 195);
+            await h.read(5, 201);
+            expect(h.writeHeater).toHaveBeenCalledTimes(1);
+            // Hopper target is 190°C here, so the line moves on to "Charge BT reached".
+            expect(h.get().status).toBe('targetReached');
+            h.unmount();
+        });
+
+        it('does nothing without a trigger BT, or when BT is already above it', async () => {
+            const noBt = await preheat({ targetBt: null });
+            expect(noBt.get().status).toBe('preheatNoBt');
+            for (const [sec, bt] of [
+                [1, 150],
+                [2, 160],
+                [3, 170],
+            ])
+                await noBt.read(sec, bt);
+            expect(noBt.writeHeater).not.toHaveBeenCalled();
+            noBt.unmount();
+
+            const above = await preheat({ liveBt: 210 });
+            await above.read(1, 211);
+            await above.read(2, 212);
+            expect(above.writeHeater).not.toHaveBeenCalled();
+            above.unmount();
+        });
+
+        it('never writes while roasting, and Charge cancels the preheat wait', async () => {
+            const h = await preheat();
+            await h.read(1, 190);
+            await h.render({ roasting: true, preheating: false });
+            await h.read(2, 199);
+            await h.read(3, 205);
+            expect(h.writeHeater).not.toHaveBeenCalled();
+            h.unmount();
+        });
+
+        it('a manual heat change stops the preheat wait', async () => {
+            const h = await preheat();
+            await h.read(1, 190);
+            act(() => h.get().stop());
+            await h.read(2, 199);
+            await h.read(3, 205);
+            expect(h.writeHeater).not.toHaveBeenCalled();
+            expect(h.get().status).toBe('stopped');
+            h.unmount();
+        });
+
+        it('does not start a preheat wait over a between-batch wait', async () => {
+            const h = await setup({ targetBt: 200 });
+            await h.drop();
+            await h.render({ preheating: true });
+            await h.read(10, 190);
+            await h.read(11, 205);
+            expect(h.writeHeater).not.toHaveBeenCalled();
+            expect(h.get().status).toBe('trough');
+            h.unmount();
+        });
     });
 });

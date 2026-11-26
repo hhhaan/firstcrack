@@ -935,11 +935,13 @@
         },
         "deviceValue": "기기 {{value}}",
         "reheat": {
-            "title": "배치 사이 재가열",
+            "title": "예열·배치 사이 재가열",
             "targetBt": "재상승 시 화력 실행 BT (선택)",
             "heat": "한 번 적용할 화력",
             "noHeat": "화력을 입력하세요",
             "status": {
+                "preheat": "예열 · 실행 BT 도달 대기",
+                "preheatNoBt": "예열은 실행 BT 입력 시 동작",
                 "trough": "BT 재상승 대기",
                 "unconfirmed": "BT 상승 미확인 · 화력 유지",
                 "belowTarget": "실행 BT 미확인 · 화력 유지",

@@ -935,11 +935,13 @@
         },
         "deviceValue": "機器 {{value}}",
         "reheat": {
-            "title": "バッチ間の再加熱",
+            "title": "予熱・バッチ間再加熱",
             "targetBt": "再上昇時の火力適用BT（任意）",
             "heat": "一度適用する火力",
             "noHeat": "火力を入力してください",
             "status": {
+                "preheat": "予熱 · 実行BT到達待ち",
+                "preheatNoBt": "予熱は実行BT入力時のみ動作",
                 "trough": "BTの再上昇待ち",
                 "unconfirmed": "BTの上昇未確認 · 火力は維持",
                 "belowTarget": "実行BT未確認 · 火力は維持",

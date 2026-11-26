@@ -2,6 +2,8 @@ import { newTurnaround, noteTurnaround, turnaroundFloorPassed } from '@shared/li
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type ReheatStatus =
+    | 'preheat'
+    | 'preheatNoBt'
     | 'trough'
     | 'unconfirmed'
     | 'belowTarget'
@@ -10,7 +12,7 @@ export type ReheatStatus =
     | 'stopped'
     | 'failed';
 
-type Phase = 'idle' | 'trough' | 'sending' | 'applied' | 'stopped' | 'failed';
+type Phase = 'idle' | 'preheat' | 'trough' | 'sending' | 'applied' | 'stopped' | 'failed';
 
 /** After this long without a write the panel says so. Nothing is written on a timer. */
 export const REHEAT_UNCONFIRMED_AFTER_MS = 180_000;
@@ -18,6 +20,9 @@ export const REHEAT_UNCONFIRMED_AFTER_MS = 180_000;
 const noEvidence = () => ({ seen: newTurnaround(), at: Number.NEGATIVE_INFINITY });
 
 /**
+ * Preheat (before the first Charge): set the fixed heat once when BT crosses the reheat BT upward.
+ * Without a reheat BT it does nothing in preheat — a cold machine only rises, so there is no bottom.
+ *
  * Between batches: after Drop, wait for BT to bottom out and rise to the reheat BT, then set one
  * fixed heat. Without a reheat BT the confirmed rise itself is the moment.
  * The hopper opens at its own target; this only reheats. One write per wait, never retried,
@@ -30,6 +35,7 @@ export const useReheatControl = ({
     targetBt,
     writable,
     roasting,
+    preheating,
     roastFinished,
     liveBt,
     btValid,
@@ -50,6 +56,8 @@ export const useReheatControl = ({
     /** Heater writable now: connected, not reconnecting, no PID, no Replay, entitled. */
     writable: boolean;
     roasting: boolean;
+    /** Machine is preheating before any Charge of this session. Starts a preheat wait when nothing else is waiting. */
+    preheating: boolean;
     /** Drop recorded. Its rising edge starts the wait. */
     roastFinished: boolean;
     liveBt: number | null;
@@ -99,6 +107,12 @@ export const useReheatControl = ({
             setSinceDevice(null);
         } else if (roasting) setPhase('idle');
     }
+    // Preheat starts its own wait only when no other wait (or its result) holds the heater.
+    if (phase === 'idle' && preheating && !roasting && !roastFinished) {
+        setPhase('preheat');
+        setSinceMs(nowMs ?? null);
+        setSinceDevice(null);
+    } else if (phase === 'preheat' && !preheating) setPhase('idle');
     // Charge ends the wait.
     const [prevRoasting, setPrevRoasting] = useState(roasting);
     if (roasting !== prevRoasting) {
@@ -131,7 +145,19 @@ export const useReheatControl = ({
         wasSending.current = phase === 'sending';
     }, [phase, cancelWrite]);
 
-    const due =
+    const duePreheat =
+        enabled &&
+        heater != null &&
+        writable &&
+        phase === 'preheat' &&
+        targetBt != null &&
+        btValid &&
+        liveBt != null &&
+        Number.isFinite(liveBt) &&
+        sinceMs != null &&
+        btReceivedAtMs != null &&
+        btReceivedAtMs >= sinceMs;
+    const dueBetweenBatches =
         enabled &&
         heater != null &&
         writable &&
@@ -143,6 +169,7 @@ export const useReheatControl = ({
         btReceivedAtMs != null &&
         // Only readings received after the first minute count: a probe blip at Drop is not a bottom.
         turnaroundFloorPassed(sinceMs, btReceivedAtMs, sinceDevice, btDeviceTimestamp);
+    const due = duePreheat || dueBetweenBatches;
     useEffect(() => {
         if (!due || liveBt == null || btReceivedAtMs == null) return;
         const wait = evidence.current;
@@ -150,15 +177,17 @@ export const useReheatControl = ({
         const previousBt = wait.seen.last;
         wait.seen = noteTurnaround(wait.seen, liveBt);
         wait.at = btReceivedAtMs;
-        // A crossing before the safe rebound never fires late; empty BT keeps the confirmed-rise rule.
-        const triggered =
-            targetBt == null
-                ? wait.seen.rises >= 2
-                : wait.seen.rises > 0 &&
-                  wait.seen.min < targetBt &&
-                  previousBt != null &&
-                  previousBt < targetBt &&
-                  liveBt >= targetBt;
+        // Preheat: the first upward crossing seen in this wait. Between batches: a crossing before the
+        // safe rebound never fires late; empty BT keeps the confirmed-rise rule.
+        const triggered = duePreheat
+            ? targetBt != null && previousBt != null && previousBt < targetBt && liveBt >= targetBt
+            : targetBt == null
+              ? wait.seen.rises >= 2
+              : wait.seen.rises > 0 &&
+                wait.seen.min < targetBt &&
+                previousBt != null &&
+                previousBt < targetBt &&
+                liveBt >= targetBt;
         if (!triggered) return;
         const gen = ++generation.current;
         setPhase('sending');
@@ -171,28 +200,34 @@ export const useReheatControl = ({
                 if (gen === generation.current) setPhase('failed');
             },
         );
-    }, [due, liveBt, btReceivedAtMs, heater, targetBt, writeHeater, beforeWrite]);
+    }, [due, duePreheat, liveBt, btReceivedAtMs, heater, targetBt, writeHeater, beforeWrite]);
 
     /** A manual heat change owns the heater for the rest of this wait. */
     const stop = useCallback(() => {
-        setPhase((current) => (current === 'trough' || current === 'sending' ? 'stopped' : current));
+        setPhase((current) =>
+            current === 'preheat' || current === 'trough' || current === 'sending' ? 'stopped' : current,
+        );
     }, []);
 
     const status: ReheatStatus | null = !enabled
         ? null
-        : phase === 'trough' || phase === 'sending'
-          ? sinceMs != null && nowMs != null && nowMs - sinceMs >= REHEAT_UNCONFIRMED_AFTER_MS
-              ? targetBt == null
-                  ? 'unconfirmed'
-                  : 'belowTarget'
-              : 'trough'
-          : phase === 'applied'
-            ? !roasting && fillTargetBt != null && liveBt != null && liveBt >= fillTargetBt
-                ? 'targetReached'
-                : 'applied'
-            : phase === 'stopped' || phase === 'failed'
-              ? phase
-              : null;
+        : phase === 'preheat'
+          ? targetBt == null
+              ? 'preheatNoBt'
+              : 'preheat'
+          : phase === 'trough' || phase === 'sending'
+            ? sinceMs != null && nowMs != null && nowMs - sinceMs >= REHEAT_UNCONFIRMED_AFTER_MS
+                ? targetBt == null
+                    ? 'unconfirmed'
+                    : 'belowTarget'
+                : 'trough'
+            : phase === 'applied'
+              ? !roasting && fillTargetBt != null && liveBt != null && liveBt >= fillTargetBt
+                  ? 'targetReached'
+                  : 'applied'
+              : phase === 'stopped' || phase === 'failed'
+                ? phase
+                : null;
 
     return { status, stop };
 };

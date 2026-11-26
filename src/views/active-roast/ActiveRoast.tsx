@@ -994,6 +994,7 @@ export const ActiveRoast = ({
         liveBt: replayBt,
         elapsed,
         roasting: phase === 'roasting',
+        preheating: phase === 'preheating',
         replayOnCharge: roastSettings.replayOnCharge,
         dischargeAssist: {
             enabled: roastSettings.dischargeAssistEnabled,

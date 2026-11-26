@@ -935,11 +935,13 @@
         },
         "deviceValue": "Device {{value}}",
         "reheat": {
-            "title": "Reheat between batches",
+            "title": "Preheat and between-batch reheat",
             "targetBt": "BT trigger on the rise (optional)",
             "heat": "Gas to apply once",
             "noHeat": "Enter a heat value",
             "status": {
+                "preheat": "Preheat · waiting for trigger BT",
+                "preheatNoBt": "Preheat needs a trigger BT",
                 "trough": "Awaiting BT rebound",
                 "unconfirmed": "BT rise unconfirmed · gas unchanged",
                 "belowTarget": "BT trigger unconfirmed · gas unchanged",

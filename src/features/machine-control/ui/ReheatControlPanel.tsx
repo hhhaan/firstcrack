@@ -4,6 +4,7 @@ import { BT_DECIMALS, fromDisplayBt, isOneDecimalDraft, toDisplayBt } from '../l
 import type { MachineControlComposition } from '../model/useMachineControlComposition';
 
 const STATUS_CLASS: Record<string, string> = {
+    preheat: 'text-amber-500',
     trough: 'text-amber-500',
     unconfirmed: 'text-amber-500',
     belowTarget: 'text-amber-500',
