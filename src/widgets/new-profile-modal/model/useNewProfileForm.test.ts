@@ -11,6 +11,8 @@ const editing = {
     source_session_id: 's1',
     default_bean_id: 'bean-1',
     default_blend_id: null,
+    batch_size_kg: 20,
+    loss_pct: 17.5,
 } as RoastProfileWithSource;
 
 describe('resolveNewProfileFormState (#471)', () => {
@@ -35,10 +37,23 @@ describe('resolveNewProfileFormState (#471)', () => {
                 name: 'QA Smoke 0917',
                 description: 'leftover',
                 target_level: 'Medium-Light',
+                batch_size_kg: '20',
+                loss_pct: '17.5',
             },
             selectedSessionId: 's1',
             sources: [{ bean_id: 'bean-1', blend_id: null }],
         });
+    });
+
+    it('fills blank batch weight and loss with the reference batch values', () => {
+        const form = resolveNewProfileFormState({
+            ...editing,
+            batch_size_kg: null,
+            loss_pct: null,
+            source_session: { tsv_path: null, events: null, weight_grams: 50000, output_weight_grams: 20000 },
+        }).form;
+        expect(form.batch_size_kg).toBe('50');
+        expect(form.loss_pct).toBe('60');
     });
 
     it('preserves a legacy default when an older client has no registered source rows', () => {

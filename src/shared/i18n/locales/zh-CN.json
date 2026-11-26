@@ -1946,6 +1946,8 @@
         "description": "描述",
         "descriptionPlaceholder": "简短描述…",
         "targetLevel": "目标烘焙度",
+        "batchSize": "批次大小",
+        "lossPct": "失重率",
         "chargeTemp": "投豆温度",
         "dropTemp": "下豆温度",
         "devTime": "DT",

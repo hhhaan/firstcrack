@@ -225,6 +225,8 @@ const profileRow = (): RoastProfileWithSource => ({
     charge_temp_celsius: null,
     created_at: '',
     dev_pct: null,
+    batch_size_kg: null,
+    loss_pct: null,
     dev_time_sec: null,
     drop_temp_celsius: null,
     duration_sec: null,

@@ -100,3 +100,28 @@ describe('summary form policy', () => {
         ).toBe(false);
     });
 });
+
+describe('profile batch defaults', () => {
+    const profile = { batchSizeKg: 20, lossPct: 18 };
+
+    it('fills green weight from the profile below schedule, above last ad-hoc', () => {
+        expect(summaryFormInitialValues(null, lastAdhoc, null, null, undefined, profile).weightGrams).toBe(20);
+        expect(summaryFormInitialValues(handoff, lastAdhoc, null, null, undefined, profile).weightGrams).toBe(5);
+    });
+
+    it('estimates roasted output from the profile loss rate on the chosen weight', () => {
+        expect(summaryFormInitialValues(null, lastAdhoc, null, null, undefined, profile).outputWeightKg).toBe(16.4);
+        expect(summaryFormInitialValues(handoff, null, null, null, undefined, profile).outputWeightKg).toBe(4.1);
+    });
+
+    it('leaves output blank without a loss rate or weight', () => {
+        expect(
+            summaryFormInitialValues(null, null, null, null, undefined, { batchSizeKg: 20, lossPct: null })
+                .outputWeightKg,
+        ).toBeUndefined();
+        expect(
+            summaryFormInitialValues(null, null, null, null, undefined, { batchSizeKg: null, lossPct: 18 })
+                .outputWeightKg,
+        ).toBeUndefined();
+    });
+});

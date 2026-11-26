@@ -1,8 +1,13 @@
 import { useBeans } from '@entities/bean/queries';
 import { useActiveWorkspace } from '@entities/organization';
 import { useDayBatches } from '@entities/plan';
+import { referenceBatchDefaults, resolveSourceSession, useRoastProfiles } from '@entities/roast-profile';
 import { buildRoastSummarySchema, type RoastSummaryForm } from '@features/active-roast/lib/roastSummarySchema';
-import { scheduleLinkFieldPatch, summaryFormInitialValues } from '@features/active-roast/lib/summaryPrefill';
+import {
+    estimatedOutputKg,
+    scheduleLinkFieldPatch,
+    summaryFormInitialValues,
+} from '@features/active-roast/lib/summaryPrefill';
 import { toPlanBatchHandoff } from '@features/active-roast/lib/toPlanBatchHandoff';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -39,6 +44,11 @@ export const useRoastSummaryForm = ({
     const { data: beans = [] } = useBeans(userId);
     const today = format(new Date(), 'yyyy-MM-dd');
     const { data: dayBatches = [] } = useDayBatches(isWorkspaceReady ? userId : '', today);
+    const { data: profiles = [] } = useRoastProfiles(isWorkspaceReady ? userId : '');
+    const profilesRef = useRef(profiles);
+    useEffect(() => {
+        profilesRef.current = profiles;
+    }, [profiles]);
 
     const hasHandoff = Boolean(planBatchHandoff);
     const incompleteBatches = useMemo(
@@ -66,6 +76,9 @@ export const useRoastSummaryForm = ({
 
     const linkMode = watch('linkMode');
     const formPlanBatchId = watch('planBatchId');
+    const weightKg = watch('weightGrams');
+    /** Loss rate of the profile this roast ran on, captured at open. null = no estimate. */
+    const openedLossRef = useRef<number | null>(null);
 
     /** Bumped when a prefill replaces the bean field so the combobox remounts. */
     const [beanFieldEpoch, setBeanFieldEpoch] = useState(0);
@@ -104,23 +117,43 @@ export const useRoastSummaryForm = ({
                 return;
             }
             openedSessionRef.current = key;
+            const selection = useRoastingStore.getState().completed?.snapshot.selection;
+            const profile = selection?.profileId
+                ? profilesRef.current.find((p) => p.id === selection.profileId)
+                : undefined;
+            // Profile's own values win; blank ones follow its reference batch.
+            const reference = referenceBatchDefaults(resolveSourceSession(profile?.source_session));
+            const batchDefaults = profile
+                ? {
+                      batchSizeKg: profile.batch_size_kg ?? reference.batchSizeKg,
+                      lossPct: profile.loss_pct ?? reference.lossPct,
+                  }
+                : null;
             const initial = summaryFormInitialValues(
                 handoffRef.current,
                 lastAdhocRef.current,
                 selectedBeanIdRef.current,
                 selectedBlendIdRef.current,
-                useRoastingStore.getState().completed?.snapshot.selection.draft,
+                selection?.draft,
+                batchDefaults,
             );
             openedBaseRef.current = {
                 weightGrams: initial.weightGrams,
                 beanId: initial.beanId,
                 blendId: initial.blendId ?? null,
             };
+            openedLossRef.current = batchDefaults?.lossPct ?? null;
             prevLinkRef.current = { mode: initial.linkMode, batchId: initial.planBatchId };
             reset({ ...initial, batchName: summaryData.batchName ?? '', blendId: initial.blendId ?? null });
             setBeanFieldEpoch((k) => k + 1);
         } else if (!open) openedSessionRef.current = undefined;
     }, [open, summaryData, reset, getFieldState, setValue]);
+
+    // Green weight edits (typed or schedule link) re-estimate output until the operator types one.
+    useEffect(() => {
+        if (!open || openedLossRef.current == null || getFieldState('outputWeightKg').isDirty) return;
+        setValue('outputWeightKg', estimatedOutputKg(weightKg, openedLossRef.current), { shouldValidate: true });
+    }, [open, weightKg, getFieldState, setValue]);
 
     const linkedBatch = useMemo(() => {
         if (hasHandoff || linkMode !== 'schedule' || !formPlanBatchId) return null;

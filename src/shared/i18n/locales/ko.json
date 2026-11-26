@@ -1934,6 +1934,8 @@
         "description": "설명",
         "descriptionPlaceholder": "간단한 설명…",
         "targetLevel": "목표 로스팅 레벨",
+        "batchSize": "배치 중량",
+        "lossPct": "로스율",
         "chargeTemp": "투입 온도",
         "dropTemp": "배출 온도",
         "devTime": "DT",

@@ -1812,6 +1812,7 @@ export type Database = {
             };
             roast_profiles: {
                 Row: {
+                    batch_size_kg: number | null;
                     charge_temp_celsius: number | null;
                     created_at: string;
                     default_bean_id: string | null;
@@ -1833,8 +1834,10 @@ export type Database = {
                     target_level: string;
                     updated_at: string;
                     user_id: string;
+                    loss_pct: number | null;
                 };
                 Insert: {
+                    batch_size_kg?: number | null;
                     charge_temp_celsius?: number | null;
                     created_at?: string;
                     default_bean_id?: string | null;
@@ -1856,8 +1859,10 @@ export type Database = {
                     target_level: string;
                     updated_at?: string;
                     user_id: string;
+                    loss_pct?: number | null;
                 };
                 Update: {
+                    batch_size_kg?: number | null;
                     charge_temp_celsius?: number | null;
                     created_at?: string;
                     default_bean_id?: string | null;
@@ -1879,6 +1884,7 @@ export type Database = {
                     target_level?: string;
                     updated_at?: string;
                     user_id?: string;
+                    loss_pct?: number | null;
                 };
                 Relationships: [
                     {
@@ -2635,6 +2641,7 @@ export type Database = {
             save_roast_profile_sources: {
                 Args: { p_id?: string; p_profile: Json; p_sources: Json };
                 Returns: {
+                    batch_size_kg: number | null;
                     charge_temp_celsius: number | null;
                     created_at: string;
                     default_bean_id: string | null;
@@ -2656,6 +2663,7 @@ export type Database = {
                     target_level: string;
                     updated_at: string;
                     user_id: string;
+                    loss_pct: number | null;
                 };
                 SetofOptions: {
                     from: '*';

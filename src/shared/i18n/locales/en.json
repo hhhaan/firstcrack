@@ -1934,6 +1934,8 @@
         "description": "Description",
         "descriptionPlaceholder": "Short description…",
         "targetLevel": "Target roast level",
+        "batchSize": "Batch size",
+        "lossPct": "Roast loss",
         "chargeTemp": "Charge Temp",
         "dropTemp": "Drop Temp",
         "devTime": "DT",

@@ -2,22 +2,33 @@ import type { PlanBatchHandoff } from '@shared/types/database.types';
 import type { LastAdhocSave, RoastSaveDraft } from '../model/batch';
 import type { RoastSummaryForm } from './roastSummarySchema';
 
-/** 저장 폼 프리필. 우선순위: 로스팅 중 입력(draft) > 스케줄 핸드오프 > (bean은 헤더 선택 >) 직전 애드혹 배치 > 빈값. */
+/** Batch defaults stored on the roast's profile. lossPct is percent lost (18 = 18%). */
+export type ProfileBatchDefaults = { batchSizeKg: number | null; lossPct: number | null };
+
+/** 저장 폼 프리필. 우선순위: 로스팅 중 입력(draft) > 스케줄 핸드오프 > 프로파일 > (bean은 헤더 선택 >) 직전 애드혹 배치 > 빈값. */
 export const summaryPrefill = (
     handoff: PlanBatchHandoff | null,
     lastAdhoc: LastAdhocSave | null,
     selectedBeanId: string | null,
     selectedBlendId: string | null = null,
     draft?: RoastSaveDraft,
+    profile?: ProfileBatchDefaults | null,
 ): { weightGrams: number; roastLevel: string | null; beanId: string | null; blendId?: string | null } => {
     const last = handoff ? null : lastAdhoc;
     return {
-        weightGrams: draft?.weightKg ?? handoff?.batchSizeKg ?? last?.weightKg ?? 0,
+        weightGrams: draft?.weightKg ?? handoff?.batchSizeKg ?? profile?.batchSizeKg ?? last?.weightKg ?? 0,
         roastLevel: draft?.roastLevel !== undefined ? draft.roastLevel : (last?.roastLevel ?? null),
         beanId: handoff ? handoff.beanId : selectedBlendId ? null : (selectedBeanId ?? last?.beanId ?? null),
         ...(!handoff && selectedBlendId && { blendId: selectedBlendId }),
     };
 };
+
+/**
+ * Roasted output estimated from the profile loss rate — operators can't weigh at drop, so it is saved
+ * as entered and corrected later in History.
+ */
+export const estimatedOutputKg = (greenKg: number, lossPct: number | null | undefined): number | undefined =>
+    greenKg > 0 && lossPct != null ? Math.round(greenKg * (100 - lossPct) * 10) / 1000 : undefined;
 
 /** Open / reopen initials. Later live header or B handoff must not rebuild this. */
 export const summaryFormInitialValues = (
@@ -26,13 +37,14 @@ export const summaryFormInitialValues = (
     selectedBeanId: string | null,
     selectedBlendId: string | null = null,
     draft?: RoastSaveDraft,
+    profile?: ProfileBatchDefaults | null,
 ): RoastSummaryForm => {
-    const prefill = summaryPrefill(handoff, lastAdhoc, selectedBeanId, selectedBlendId, draft);
+    const prefill = summaryPrefill(handoff, lastAdhoc, selectedBeanId, selectedBlendId, draft, profile);
     return {
         notes: draft?.notes ?? '',
         batchName: '',
         weightGrams: prefill.weightGrams,
-        outputWeightKg: undefined,
+        outputWeightKg: estimatedOutputKg(prefill.weightGrams, profile?.lossPct),
         colorWhole: '',
         colorGround: '',
         roastLevel: prefill.roastLevel,

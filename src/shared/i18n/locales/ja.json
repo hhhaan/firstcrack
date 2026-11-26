@@ -1934,6 +1934,8 @@
         "description": "説明",
         "descriptionPlaceholder": "簡単な説明...",
         "targetLevel": "目標ローストレベル",
+        "batchSize": "バッチサイズ",
+        "lossPct": "ロス率",
         "chargeTemp": "チャージ温度",
         "dropTemp": "ドロップ温度",
         "devTime": "DT",

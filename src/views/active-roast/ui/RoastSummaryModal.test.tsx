@@ -9,8 +9,12 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { RoastSummaryModal, type RoastSummaryModalHandle } from './RoastSummaryModal';
 
 vi.mock('@entities/blend', () => ({ useBlends: () => ({ data: [{ id: 'blend-1', name: 'Modern' }] }) }));
-vi.mock('@entities/roast-profile', () => ({
-    useRoastProfiles: () => ({ batchCounters: { total: 12 } }),
+const profileMock = vi.hoisted(() => ({ profiles: [] as Array<Record<string, unknown>> }));
+vi.mock('@entities/roast-profile', async () => ({
+    ...(await vi.importActual<typeof import('@entities/roast-profile/lib/resolve-source-session')>(
+        '@entities/roast-profile/lib/resolve-source-session',
+    )),
+    useRoastProfiles: () => ({ data: profileMock.profiles, batchCounters: { total: 12 } }),
 }));
 
 vi.mock('@entities/bean/queries', () => ({
@@ -69,6 +73,7 @@ const baseProps = {
 afterEach(() => {
     vi.unstubAllGlobals();
     planMock.batches = [];
+    profileMock.profiles = [];
     useRoastingStore.getState().reset();
     useBbpStore.setState({ active: false, recording: false, startMs: 0, points: [] });
 });
@@ -443,5 +448,45 @@ it('discards immediately when the confirmation is turned off', () => {
     expect(onDiscard).toHaveBeenCalledTimes(1);
     expect(document.querySelector('[data-testid="roast-summary-discard-modal"]')).toBeNull();
     updateRoastSettings({ confirmDiscard: true });
+    unmount();
+});
+
+it('estimates output from the profile loss rate and follows green weight until output is typed', () => {
+    profileMock.profiles = [{ id: 'profile-1', batch_size_kg: 20, loss_pct: 18 }];
+    useRoastingStore.setState({
+        completed: { snapshot: { selection: { profileId: 'profile-1' } } },
+    } as unknown as Partial<ReturnType<typeof useRoastingStore.getState>>);
+    const { host, unmount } = renderModal();
+    const weight = host.ownerDocument.querySelector('[data-testid="roast-summary-weight"]') as HTMLInputElement;
+    const output = host.ownerDocument.querySelector('input[name="outputWeightKg"]') as HTMLInputElement;
+    expect(weight.value).toBe('20');
+    expect(output.value).toBe('16.4');
+
+    act(() => setInputValue(weight, '10'));
+    expect(output.value).toBe('8.2');
+
+    act(() => setInputValue(output, '9'));
+    act(() => setInputValue(weight, '12'));
+    expect(output.value).toBe('9');
+    unmount();
+});
+
+it('follows the reference batch when the profile has no batch weight or loss of its own', () => {
+    profileMock.profiles = [
+        {
+            id: 'profile-1',
+            batch_size_kg: null,
+            loss_pct: null,
+            source_session: { tsv_path: null, weight_grams: 15000, output_weight_grams: 12750 },
+        },
+    ];
+    useRoastingStore.setState({
+        completed: { snapshot: { selection: { profileId: 'profile-1' } } },
+    } as unknown as Partial<ReturnType<typeof useRoastingStore.getState>>);
+    const { unmount } = renderModal();
+    const weight = document.querySelector('[data-testid="roast-summary-weight"]') as HTMLInputElement;
+    const output = document.querySelector('input[name="outputWeightKg"]') as HTMLInputElement;
+    expect(weight.value).toBe('15');
+    expect(output.value).toBe('12.75');
     unmount();
 });

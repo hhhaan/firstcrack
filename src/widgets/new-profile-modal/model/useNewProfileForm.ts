@@ -7,6 +7,7 @@ import {
     type ProfileSource,
     type RoastProfileUpdate,
     type RoastProfileWithSource,
+    referenceBatchDefaults,
     registeredProfileSources,
     resolveSourceSession,
     type SessionSummary,
@@ -17,7 +18,13 @@ import { useFormEscape } from '@shared/lib/useFormEscape';
 import type { RoastProfile } from '@shared/types/database.types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmtDate } from '../lib/format';
-import { INITIAL_PROFILE_FORM, type ProfileFormMode, type ProfileFormState } from '../lib/types';
+import {
+    INITIAL_PROFILE_FORM,
+    type ProfileFormMode,
+    type ProfileFormState,
+    parseBatchSizeKg,
+    parseLossPct,
+} from '../lib/types';
 
 interface UseNewProfileFormArgs {
     onClose: () => void;
@@ -35,6 +42,23 @@ export type NewProfileFormFields = {
     sources: ProfileSource[];
 };
 
+const PROFILE_FIELDS = ['name', 'description', 'target_level', 'batch_size_kg', 'loss_pct'] as const;
+
+/** Form text → the column values it would save, so edits and conflicts compare like with like. */
+const profileColumns = (form: ProfileFormState) => ({
+    name: form.name.trim(),
+    description: form.description.trim() || null,
+    target_level: form.target_level,
+    batch_size_kg: parseBatchSizeKg(form.batch_size_kg),
+    loss_pct: parseLossPct(form.loss_pct),
+});
+
+const numberText = (n: number | null) => (n == null ? '' : String(n));
+const batchFields = (d: { batchSizeKg: number | null; lossPct: number | null }) => ({
+    batch_size_kg: numberText(d.batchSizeKg),
+    loss_pct: numberText(d.lossPct),
+});
+
 /** The keyed modal owns reset: each open starts a fresh draft. */
 export const resolveNewProfileFormState = (editingProfile?: RoastProfileWithSource | null): NewProfileFormFields => {
     if (!editingProfile) {
@@ -45,12 +69,18 @@ export const resolveNewProfileFormState = (editingProfile?: RoastProfileWithSour
             sources: [],
         };
     }
+    // Fields show the value roasts will use: the profile's own, else its reference batch's.
+    const reference = referenceBatchDefaults(resolveSourceSession(editingProfile.source_session));
     return {
         mode: 'from-session',
         form: {
             name: editingProfile.name ?? '',
             description: editingProfile.description ?? '',
             target_level: editingProfile.target_level ?? 'Medium',
+            ...batchFields({
+                batchSizeKg: editingProfile.batch_size_kg ?? reference.batchSizeKg,
+                lossPct: editingProfile.loss_pct ?? reference.lossPct,
+            }),
         },
         selectedSessionId: editingProfile.source_session_id,
         sources: registeredProfileSources(editingProfile),
@@ -102,6 +132,7 @@ export const useNewProfileForm = ({
             name: beanName ? `${beanName} ${date}` : date,
             description: '',
             target_level: session.roast_level ?? 'Medium',
+            ...batchFields(referenceBatchDefaults(session)),
         });
         setMode('from-session');
     };
@@ -138,14 +169,14 @@ export const useNewProfileForm = ({
         if (!isValid || !workspaceOwnerId) return;
 
         if (editingProfile) {
-            const name = form.name.trim();
-            const description = form.description.trim() || null;
+            const current = profileColumns(form);
+            const previousValues = profileColumns(initial.form);
+            const latestValues = profileColumns(resolveNewProfileFormState(editingProfile).form);
+            const changed = PROFILE_FIELDS.filter((field) => current[field] !== previousValues[field]);
             const sourcesChanged = JSON.stringify(sources) !== JSON.stringify(initial.sources);
             const patch: RoastProfileUpdate = {
                 id: editingProfile.id,
-                ...(name !== initial.form.name.trim() ? { name } : {}),
-                ...(description !== (initial.form.description.trim() || null) ? { description } : {}),
-                ...(form.target_level !== initial.form.target_level ? { target_level: form.target_level } : {}),
+                ...Object.fromEntries(changed.map((field) => [field, current[field]])),
                 ...(sourcesChanged
                     ? {
                           sources,
@@ -155,22 +186,9 @@ export const useNewProfileForm = ({
                     : {}),
             };
             const latest = resolveNewProfileFormState(editingProfile);
-            const previousValues = {
-                ...initial.form,
-                name: initial.form.name.trim(),
-                description: initial.form.description.trim() || null,
-            };
-            const latestValues = {
-                ...latest.form,
-                name: latest.form.name.trim(),
-                description: latest.form.description.trim() || null,
-            };
             const conflict =
-                (['name', 'description', 'target_level'] as const).some(
-                    (field) =>
-                        patch[field] !== undefined &&
-                        latestValues[field] !== previousValues[field] &&
-                        latestValues[field] !== patch[field],
+                changed.some(
+                    (field) => latestValues[field] !== previousValues[field] && latestValues[field] !== current[field],
                 ) ||
                 (sourcesChanged &&
                     JSON.stringify(latest.sources) !== JSON.stringify(initial.sources) &&
@@ -189,6 +207,8 @@ export const useNewProfileForm = ({
                 name: form.name.trim(),
                 description: form.description.trim() || null,
                 target_level: form.target_level,
+                batch_size_kg: parseBatchSizeKg(form.batch_size_kg),
+                loss_pct: parseLossPct(form.loss_pct),
                 ...columns,
                 source_session_id: selectedSession.id,
                 heater_events: null,

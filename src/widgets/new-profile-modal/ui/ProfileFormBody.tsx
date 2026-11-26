@@ -103,7 +103,7 @@ export const ProfileFormBody = ({
                 ) : null}
             </div>
 
-            <div className="grid flex-1 grid-cols-2 gap-x-12 overflow-y-auto px-7 pt-2 pb-6">
+            <div className="grid flex-1 grid-cols-2 gap-x-14 overflow-y-auto px-7 pt-2 pb-6">
                 <div className="flex min-w-0 flex-col gap-4">
                     <div>
                         <label className={`${sectionLabelCls} block`}>
@@ -158,13 +158,59 @@ export const ProfileFormBody = ({
                     ) : null}
                 </div>
 
-                <div className="min-w-0">
+                <div className="flex min-w-0 flex-col gap-4">
                     <ProfileDefaultSourceFields
                         beans={beans}
                         blends={blends}
                         sources={sources}
                         setSources={setSources}
                     />
+
+                    <div className="grid grid-cols-2 gap-3">
+                        <div className="min-w-0">
+                            <label htmlFor="profile-batch-size" className={`${sectionLabelCls} block`}>
+                                {t('newProfileModal.batchSize')}
+                            </label>
+                            <div className="relative">
+                                <input
+                                    id="profile-batch-size"
+                                    type="number"
+                                    inputMode="decimal"
+                                    min={0}
+                                    step="any"
+                                    value={form.batch_size_kg}
+                                    onChange={setField('batch_size_kg')}
+                                    placeholder="0.0"
+                                    className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary dark:border-border bg-surface dark:bg-[#262B31] text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                />
+                                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted font-semibold tracking-[0.3px]">
+                                    kg
+                                </span>
+                            </div>
+                        </div>
+                        <div className="min-w-0">
+                            <label htmlFor="profile-loss-pct" className={`${sectionLabelCls} block`}>
+                                {t('newProfileModal.lossPct')}
+                            </label>
+                            <div className="relative">
+                                <input
+                                    id="profile-loss-pct"
+                                    type="number"
+                                    inputMode="decimal"
+                                    min={0}
+                                    max={100}
+                                    step="any"
+                                    value={form.loss_pct}
+                                    onChange={setField('loss_pct')}
+                                    placeholder="0.0"
+                                    className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary dark:border-border bg-surface dark:bg-[#262B31] text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                />
+                                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted font-semibold tracking-[0.3px]">
+                                    %
+                                </span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
