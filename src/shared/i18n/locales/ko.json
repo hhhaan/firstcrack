@@ -1401,8 +1401,8 @@
         },
         "saveAsProfile": "프로파일로 저장",
         "setReference": "기준",
-        "exportCsv": "Export CSV",
-        "exportConfirm": "저장 위치: {{path}}\n{{count}}개 세션을 CSV로 내보내시겠습니까?",
+        "exportXlsx": "Export XLSX",
+        "exportConfirm": "저장 위치: {{path}}\n{{count}}개 세션의 배치 요약·곡선·이벤트를 XLSX로 내보내시겠습니까?",
         "exportNoSessions": "내보낼 세션이 없습니다.",
         "exportTitle": "First Crack",
         "exportOkLabel": "내보내기",
@@ -1413,8 +1413,11 @@
         "exportPdfUnavailable": "내보낼 차트가 없습니다.",
         "exportPdfFailed": "로스팅 그래프 PDF를 저장하지 못했습니다.",
         "exportCsvFailed": "CSV 파일을 저장하지 못했습니다.",
+        "exportXlsxFailed": "XLSX 파일을 저장하지 못했습니다.",
+        "exportCurveFailed": "배치 {{batch}}의 곡선을 불러오지 못해 내보내기를 중단했습니다.",
+        "exportXlsxTooLarge": "Excel 시트의 행 수 한도를 초과했습니다. 내보낼 기간을 줄이세요.",
         "exportModal": {
-            "title": "Export CSV",
+            "title": "Export XLSX",
             "description": "내보낼 기간을 선택하세요. 위 목록 필터와는 별개로 적용됩니다.",
             "all": "전체",
             "count": "{{count}}개 세션이 내보내집니다"

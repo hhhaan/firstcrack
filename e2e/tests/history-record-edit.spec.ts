@@ -198,7 +198,7 @@ test.describe('history record edit (#623)', () => {
         }
     });
 
-    test('compare, CSV export and save-as-profile entries still work', async ({ authedPage: page, db }) => {
+    test('compare, XLSX export and save-as-profile entries still work', async ({ authedPage: page, db }) => {
         seed(db);
         db.seedCompletedSession({
             beans: { name: 'E2E Second Bean', origin: 'Peru', region: null, variety: null, process: null, farm: null },
@@ -215,8 +215,8 @@ test.describe('history record edit (#623)', () => {
         await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).first().click();
         await page.getByRole('button', { name: 'Exit compare' }).click();
 
-        await page.getByRole('button', { name: 'Export CSV' }).click();
-        const exportModal = page.getByTestId('export-csv-modal');
+        await page.getByRole('button', { name: 'Export XLSX' }).click();
+        const exportModal = page.getByTestId('export-xlsx-modal');
         await expect(exportModal).toBeVisible();
         await exportModal.getByRole('button', { name: 'Cancel' }).last().click();
         await expect(exportModal).toBeHidden();

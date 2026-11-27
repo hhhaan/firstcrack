@@ -65,7 +65,7 @@ vi.mock('@entities/roast-profile', () => ({
     useSetProfileReference: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
-vi.mock('@features/export-csv', () => ({ useExportCsv: () => vi.fn() }));
+vi.mock('@features/export-xlsx', () => ({ useExportXlsx: () => ({ exportSessions: vi.fn(), exporting: false }) }));
 vi.mock('@widgets/new-profile-modal', () => ({ NewProfileModal: () => null }));
 vi.mock('./ui/HistorySessionDetail', () => ({ HistorySessionDetail: () => null }));
 vi.mock('@widgets/session-compare/ui/SessionCompareModal', () => ({ SessionCompareModal: () => null }));

@@ -1811,8 +1811,8 @@
         },
         "saveAsProfile": "Save as profile",
         "setReference": "Set as reference",
-        "exportCsv": "Export CSV",
-        "exportConfirm": "Save to: {{path}}\nExport {{count}} session(s) as CSV?",
+        "exportXlsx": "Export XLSX",
+        "exportConfirm": "Save to: {{path}}\nExport batch summaries, curves and events for {{count}} session(s) as XLSX?",
         "exportNoSessions": "No sessions to export.",
         "exportTitle": "First Crack",
         "exportOkLabel": "Export",
@@ -1823,8 +1823,11 @@
         "exportPdfUnavailable": "Chart is not ready to export.",
         "exportPdfFailed": "Couldn't export the roast graph PDF.",
         "exportCsvFailed": "Couldn't save the CSV file.",
+        "exportXlsxFailed": "Couldn't save the XLSX file.",
+        "exportCurveFailed": "Export stopped: couldn't load the curve for batch {{batch}}.",
+        "exportXlsxTooLarge": "Excel sheet row limit exceeded. Choose a shorter date range.",
         "exportModal": {
-            "title": "Export CSV",
+            "title": "Export XLSX",
             "description": "Choose a date range for this export. This is separate from the list filters above.",
             "all": "All time",
             "count": "{{count}} sessions will be exported"

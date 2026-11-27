@@ -1783,8 +1783,8 @@
         },
         "saveAsProfile": "プロファイルとして保存",
         "setReference": "基準にする",
-        "exportCsv": "CSV書き出し",
-        "exportConfirm": "保存先: {{path}}\n{{count}}件のセッションをCSVにエクスポートしますか？",
+        "exportXlsx": "XLSX書き出し",
+        "exportConfirm": "保存先: {{path}}\n{{count}}件のバッチ概要・曲線・イベントをXLSXに書き出しますか？",
         "exportNoSessions": "エクスポートするセッションがありません。",
         "exportTitle": "First Crack",
         "exportOkLabel": "エクスポート",
@@ -1795,8 +1795,11 @@
         "exportPdfUnavailable": "書き出せるチャートがありません。",
         "exportPdfFailed": "焙煎グラフPDFを書き出せませんでした。",
         "exportCsvFailed": "CSVファイルを保存できませんでした。",
+        "exportXlsxFailed": "XLSXファイルを保存できませんでした。",
+        "exportCurveFailed": "バッチ {{batch}} の曲線を読み込めないため、書き出しを中止しました。",
+        "exportXlsxTooLarge": "Excelシートの行数上限を超えています。期間を短くしてください。",
         "exportModal": {
-            "title": "CSV書き出し",
+            "title": "XLSX書き出し",
             "description": "書き出す期間を選択してください。一覧のフィルターとは別に適用されます。",
             "all": "すべて",
             "count": "{{count}}件のセッションが書き出されます"

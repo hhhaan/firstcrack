@@ -62,7 +62,7 @@ export const filterSessions = (
     });
 };
 
-/** Date-only slice for CSV export (list filters intentionally ignored). */
+/** Date-only slice for XLSX export (list filters intentionally ignored). */
 export const filterSessionsByDateRange = (
     sessions: RoastSessionWithRelations[],
     fromYM: string,

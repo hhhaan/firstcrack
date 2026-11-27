@@ -177,7 +177,7 @@ src/views/history/
 | Item | Home | Why |
 |------|------|-----|
 | roast sessions / delete / update weight | `@entities/roast` | server state |
-| `useExportCsv` | features | action |
+| `useExportXlsx` | features | action |
 | `DateRangeFilter` | widgets | reusable filter (history-only consumer today, but generic UI) |
 | `sessionFilter` pure helpers | shared (CQ-R5: could be entities/roast/lib later) | pure, non-UI |
 | `NewProfileModal` | today `@views/profiles` | **shared with Profiles** → should not be view→view |

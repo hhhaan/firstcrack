@@ -8,7 +8,7 @@ import {
     useRoastSessionsPaginated,
 } from '@entities/roast';
 import { useCreateRoastProfile, useRoastProfiles, useSetProfileReference } from '@entities/roast-profile';
-import { useExportCsv } from '@features/export-csv';
+import { useExportXlsx } from '@features/export-xlsx';
 import { COMPARE_COLORS } from '@shared/lib/compare-style';
 import { formatDateTimeShort } from '@shared/lib/format';
 import { filterSessions, filterSessionsByDateRange, paginateSessions, sortSessions } from '@shared/lib/sessionFilter';
@@ -29,7 +29,7 @@ import { Download, GitCompare, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHistoryFilters } from './hooks/useHistoryFilters';
-import { ExportCsvModal, type ExportDateRange } from './ui/ExportCsvModal';
+import { type ExportDateRange, ExportXlsxModal } from './ui/ExportXlsxModal';
 import { HistorySessionDetail } from './ui/HistorySessionDetail';
 import { HistorySkeleton } from './ui/HistorySkeleton';
 import { HistoryTable } from './ui/HistoryTable';
@@ -193,7 +193,7 @@ export const History = ({
         [selectedId, compareMode, displaySessions, rawSessions],
     );
 
-    const exportCsv = useExportCsv();
+    const { exportSessions, exporting } = useExportXlsx();
     const refreshSessions = useRefreshRoastSessions(workspaceOwnerId);
     const [refreshing, setRefreshing] = useState(false);
     // Leading-edge throttle: one server round per REFRESH_THROTTLE_MS however fast the button is clicked.
@@ -273,9 +273,9 @@ export const History = ({
         (range: ExportDateRange) => {
             // Option B: export range is independent of list search/level/origin/date filters.
             const filtered = filterSessionsByDateRange(rawSessions, range.fromYM, range.toYM);
-            void exportCsv(filtered);
+            void exportSessions(filtered);
         },
-        [rawSessions, exportCsv],
+        [rawSessions, exportSessions],
     );
 
     const handleExportConfirm = useCallback(
@@ -454,9 +454,9 @@ export const History = ({
                                             {t('history.compare.open', { count: compareSessions.length })}
                                         </PillButton>
                                     )}
-                                    <PillButton onClick={() => setExportOpen(true)}>
+                                    <PillButton onClick={() => setExportOpen(true)} disabled={exporting}>
                                         <Download size={14} strokeWidth={2} />
-                                        {t('history.exportCsv')}
+                                        {t('history.exportXlsx')}
                                     </PillButton>
                                 </div>
                             }
@@ -551,7 +551,7 @@ export const History = ({
                     onClose={handleCloseDelete}
                     onConfirm={() => void handleConfirmDelete()}
                 />
-                <ExportCsvModal
+                <ExportXlsxModal
                     open={exportOpen}
                     onClose={() => setExportOpen(false)}
                     monthOptions={monthOptions}

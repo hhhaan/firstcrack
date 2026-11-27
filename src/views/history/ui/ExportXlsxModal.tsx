@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 
 export type ExportDateRange = { fromYM: string; toYM: string };
 
-interface ExportCsvModalProps {
+interface ExportXlsxModalProps {
     open: boolean;
     onClose: () => void;
     monthOptions: string[];
@@ -26,7 +26,7 @@ const resolveRange = (preset: DatePreset, fromYM: string, toYM: string): ExportD
     return { fromYM: range?.fromYM ?? '', toYM: range?.toYM ?? '' };
 };
 
-export const ExportCsvModal = ({ open, onClose, monthOptions, sessionsMeta, onConfirm }: ExportCsvModalProps) => {
+export const ExportXlsxModal = ({ open, onClose, monthOptions, sessionsMeta, onConfirm }: ExportXlsxModalProps) => {
     const { t } = useTranslation();
 
     const [preset, setPreset] = useState<DatePreset>('all');
@@ -71,16 +71,16 @@ export const ExportCsvModal = ({ open, onClose, monthOptions, sessionsMeta, onCo
     return (
         <ModalShell
             onClose={onClose}
-            labelledBy="export-csv-modal-title"
+            labelledBy="export-xlsx-modal-title"
             overlayClassName="z-[10000]"
             contentClassName={modalPanel.formSm}
-            data-testid="export-csv-modal"
+            data-testid="export-xlsx-modal"
         >
             <div className="flex flex-1 flex-col overflow-hidden">
                 <div className="px-7 pt-6 pb-2">
                     <ModalHeader
                         title={t('history.exportModal.title')}
-                        titleId="export-csv-modal-title"
+                        titleId="export-xlsx-modal-title"
                         onClose={onClose}
                         closeLabel={t('history.exportCancelLabel')}
                         titleClassName="font-(--font-display) text-xl text-primary tracking-[-0.02em] m-0"

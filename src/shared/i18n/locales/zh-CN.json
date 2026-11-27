@@ -1783,8 +1783,8 @@
         },
         "saveAsProfile": "保存为曲线",
         "setReference": "设为基准",
-        "exportCsv": "导出 CSV",
-        "exportConfirm": "保存到：{{path}}\n导出{{count}}条记录为CSV？",
+        "exportXlsx": "导出 XLSX",
+        "exportConfirm": "保存到：{{path}}\n将{{count}}条记录的批次摘要、曲线和事件导出为XLSX？",
         "exportNoSessions": "没有可导出的会话。",
         "exportTitle": "First Crack",
         "exportOkLabel": "导出",
@@ -1795,8 +1795,11 @@
         "exportPdfUnavailable": "没有可导出的图表。",
         "exportPdfFailed": "无法导出烘焙曲线 PDF。",
         "exportCsvFailed": "无法保存 CSV 文件。",
+        "exportXlsxFailed": "无法保存 XLSX 文件。",
+        "exportCurveFailed": "无法加载批次 {{batch}} 的曲线，已停止导出。",
+        "exportXlsxTooLarge": "超出Excel工作表行数限制。请选择更短的日期范围。",
         "exportModal": {
-            "title": "导出 CSV",
+            "title": "导出 XLSX",
             "description": "选择导出时间范围。与上方列表筛选互不影响。",
             "all": "全部",
             "count": "将导出 {{count}} 条记录"
