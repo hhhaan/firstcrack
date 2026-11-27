@@ -1100,9 +1100,12 @@
             "delete": "删除",
             "deleteConfirm": {
                 "title": "删除此拼配？",
-                "description": "“{{name}}”将被永久删除。此操作无法撤销。",
+                "description": "“{{name}}” 如有历史记录将被归档，否则将被删除。归档的拼配只会从列表和选项中消失，过去的记录仍保留其名称。",
                 "cancel": "取消",
-                "confirm": "删除"
+                "confirm": "删除",
+                "stockWarning": "该拼配的熟豆库存为 {{kg}}kg。",
+                "archived": "已归档拼配。",
+                "deleted": "已删除拼配。"
             },
             "modal": {
                 "titleCreate": "添加拼配",
@@ -1122,7 +1125,8 @@
                     "nameRequired": "请输入拼配名称",
                     "beanRequired": "请选择生豆",
                     "componentsMin": "至少需要一种生豆",
-                    "ratioSum": "成分比例合计必须为100%"
+                    "ratioSum": "成分比例合计必须为100%",
+                    "duplicateBean": "同一生豆只能添加一次"
                 }
             },
             "componentCount_one": "{{count}}支生豆",
@@ -1872,10 +1876,18 @@
     },
     "deleteBeanModal": {
         "title": "删除生豆？",
-        "description": "“{{name}}” 将被永久删除，无法恢复。",
-        "blendWarning": "使用此生豆的 {{count}} 个拼配也将被删除：{{names}}",
+        "description": "“{{name}}” 如有历史记录将被归档，否则将被删除。归档的生豆只会从列表和选项中消失，过去的记录仍保留其名称。",
+        "blockedTitle": "该生豆正用于拼配",
+        "blockedDescription": "“{{name}}” 用于拼配 {{names}}，无法删除。请先从这些拼配中移除该生豆，或删除这些拼配。",
+        "checking": "检查中…",
+        "checkFailedTitle": "无法确认是否可以删除",
+        "checkFailedDescription": "未能加载该生豆的拼配使用情况，因此未执行删除。请稍后重试。",
+        "close": "关闭",
         "cancel": "取消",
-        "confirm": "删除"
+        "confirm": "删除",
+        "stockWarning": "当前库存为 {{kg}}kg。",
+        "archived": "已归档生豆。",
+        "deleted": "已删除生豆。"
     },
     "profiles": {
         "title": "曲线配置",
@@ -2370,6 +2382,7 @@
             "cancelConfirm": "取消此订单？已履约库存将恢复。",
             "unmapped": "{{n}} 项未映射",
             "unmappedHelp": "这些订单行没有匹配的商品，履约时不会扣减库存，也不会计入烘焙需求。请将商品 SKU 设置为店铺的 SKU 或商品/变体 ID，然后重新同步。",
+            "fulfillBlockedUnmapped": "将所有订单行关联到商品后才能履约。",
             "searchPlaceholder": "搜索买家或订单号",
             "allStatuses": "全部状态",
             "allPlatforms": "全部渠道",
@@ -2400,7 +2413,7 @@
             "remove": "取消关联",
             "linkTitle": "将订单行关联到商品",
             "product": "商品",
-            "noKey": "该订单行没有渠道 ID，无法关联。",
+            "noKey": "该订单行没有渠道 ID，仅关联到此订单，之后的订单不会自动关联。",
             "linkHelp": "渠道 ID 会保存为映射，之后的订单将自动匹配。",
             "linkSave": "关联",
             "notRelinkable": "已履约或已取消订单的行无法重新关联。",
@@ -2431,7 +2444,12 @@
             "empty": "暂无商品。请将可售 SKU 关联到咖啡豆或拼配。",
             "inbound": "入库",
             "inboundPrompt": "要为“{{name}}”入库多少件？",
-            "deleteConfirm": "删除此商品？",
+            "deleteConfirm": "删除此商品？\n有历史记录则归档，否则删除。",
+            "deleteStockWarning": "当前库存为 {{n}} 件。",
+            "archived": "已归档该商品。",
+            "deleted": "已删除该商品。",
+            "showArchived": "显示已归档（{{n}}）",
+            "restore": "取消归档",
             "col": {
                 "name": "名称",
                 "sku": "SKU",
@@ -2524,7 +2542,13 @@
             "productsTitle": "成品库存从 Pro+ 起可用",
             "productsDescription": "按 SKU 管理袋装库存与包装出入库。"
         },
+        "stockLoad": {
+            "error": "无法加载库存。加载完成前不显示数量。",
+            "retry": "重试",
+            "historyError": "无法加载记录。"
+        },
         "roasted": {
+            "recordStock": "录入库存…",
             "blendAction": "拼配",
             "empty": "尚无熟豆库存。保存烘焙后会自动入库。",
             "estimateBadge": "含估算",
@@ -2614,7 +2638,10 @@
         "mutationFailed": "操作失败，请稍后重试。",
         "mutationFailedDetail": "操作失败：{{message}}",
         "insufficientProductStock": "成品库存不足。请在库存管理的“成品”标签页调整库存后重试。",
-        "insufficientRoastedStock": "熟豆库存不足。请在库存管理的“熟豆（散装）”标签页调整库存后重试。"
+        "insufficientRoastedStock": "熟豆库存不足。请在库存管理的“熟豆（散装）”标签页调整库存后重试。",
+        "orderHasUnmappedLines": "部分订单行未关联商品，无法履约。请关联所有订单行后重试。",
+        "orderAlreadySaved": "首次提交的订单已保存，本次内容未保存。请在订单列表中查看；如内容不同，请取消该订单后重新添加。",
+        "beanInActiveBlend": "该生豆用于未归档的拼配，无法移除。请先从该拼配中移除此生豆，或删除该拼配。"
     },
     "planGate": {
         "charge_preparing": "正在确认批次额度，请稍后投豆。",
@@ -2628,7 +2655,10 @@
     "catalog": {
         "showHidden": "显示隐藏项目",
         "hide": "隐藏{{name}}",
-        "restore": "恢复{{name}}"
+        "restore": "恢复{{name}}",
+        "showArchived": "显示已归档（{{n}}）",
+        "archived": "已归档",
+        "unarchive": "取消归档"
     },
     "themeSelect": {
         "title": "选择主题",

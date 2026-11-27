@@ -8,8 +8,11 @@ export type BlendWithComponents = Blend & {
     blend_components: (BlendComponent & { beans: { name: string } })[];
 };
 
-type BlendInsert = Database['public']['Tables']['blends']['Insert'];
-type BlendComponentInsert = Database['public']['Tables']['blend_components']['Insert'];
+export type BlendFields = { name: string; description: string | null };
+export type BlendComponentInput = { bean_id: string; ratio_pct: number };
+
+/** `remove_blend` archives a blend anything refers to and deletes only an unreferenced one. */
+export type BlendRemoval = 'archived' | 'deleted';
 
 const SELECT_WITH_COMPONENTS = '*, blend_components(*, beans(name))';
 
@@ -30,47 +33,56 @@ export const blendApi = {
         return data;
     },
 
-    create: async (
-        blend: BlendInsert,
-        components: Omit<BlendComponentInsert, 'blend_id'>[],
-    ): Promise<BlendWithComponents> => {
-        const { data: newBlend, error: blendErr } = await supabase.from('blends').insert(blend).select().single();
-        if (blendErr) throw blendErr;
-
-        const { error: compErr } = await supabase
+    /** Active blends only, matching `remove_bean`: an archived blend does not hold its beans. */
+    listNamesUsingBean: async (beanId: string): Promise<string[]> => {
+        const { data, error } = await supabase
             .from('blend_components')
-            .insert(components.map((c) => ({ ...c, blend_id: newBlend.id })));
-        if (compErr) throw compErr;
-
-        return blendApi.get(newBlend.id);
+            .select('blends!inner(name)')
+            .eq('bean_id', beanId)
+            .is('blends.archived_at', null);
+        if (error) throw error;
+        return (data ?? []).map((row) => row.blends.name).sort((a, b) => a.localeCompare(b));
     },
 
-    update: async (
+    create: (userId: string, fields: BlendFields, components: BlendComponentInput[]): Promise<BlendWithComponents> =>
+        saveBlend(null, userId, fields, components),
+
+    update: (
         id: string,
-        patch: Partial<BlendInsert>,
-        components: Omit<BlendComponentInsert, 'blend_id'>[],
-    ): Promise<BlendWithComponents> => {
-        const { error: blendErr } = await supabase
-            .from('blends')
-            .update({ ...patch, updated_at: new Date().toISOString() })
-            .eq('id', id);
-        if (blendErr) throw blendErr;
+        userId: string,
+        fields: BlendFields,
+        components: BlendComponentInput[],
+    ): Promise<BlendWithComponents> => saveBlend(id, userId, fields, components),
 
-        // Single TX replace — deferred ratio trigger sees final sum only (C4)
-        const { error: compErr } = await supabase.rpc('replace_blend_components', {
-            p_blend_id: id,
-            p_components: components.map((c) => ({
-                bean_id: c.bean_id,
-                ratio_pct: c.ratio_pct,
-            })),
-        });
-        if (compErr) throw compErr;
-
-        return blendApi.get(id);
+    delete: async (id: string): Promise<BlendRemoval> => {
+        const { data, error } = await supabase.rpc('remove_blend', { p_blend_id: id });
+        if (error) throw error;
+        if (data !== 'archived' && data !== 'deleted') throw new Error(`remove_blend returned ${data}`);
+        return data;
     },
 
-    delete: async (id: string): Promise<void> => {
-        const { error } = await supabase.from('blends').delete().eq('id', id);
+    /** Also restores the blend's archived component beans: an active blend never draws on a hidden bean. */
+    restore: async (id: string): Promise<void> => {
+        const { error } = await supabase.rpc('restore_blend', { p_blend_id: id });
         if (error) throw error;
     },
 };
+
+// One transaction for the blend row and its components, so a failed component write leaves no empty blend.
+async function saveBlend(
+    blendId: string | null,
+    userId: string,
+    fields: BlendFields,
+    components: BlendComponentInput[],
+): Promise<BlendWithComponents> {
+    const { data: id, error } = await supabase.rpc('save_blend', {
+        // Generated arg types drop SQL NULL; NULL id inserts, NULL description clears.
+        p_blend_id: blendId as string,
+        p_user_id: userId,
+        p_name: fields.name,
+        p_description: fields.description as string,
+        p_components: components.map((c) => ({ bean_id: c.bean_id, ratio_pct: c.ratio_pct })),
+    });
+    if (error) throw error;
+    return blendApi.get(id);
+}

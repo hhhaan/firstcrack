@@ -2,7 +2,7 @@ import { useActiveWorkspace } from '@entities/organization';
 import { type Product, productApi, productKeys } from '@entities/product';
 import { productStockEventApi, productStockKeys } from '@entities/product-stock-event';
 import { ensureRoastedStock, type RoastedStockSummary, roastedStockKeys } from '@entities/roasted-stock-event';
-import { createActionOpIdSession } from '@shared/lib/action-op-id';
+import { createPayloadOpIdSlot } from '@shared/lib/payload-op-id';
 import { orderKeys } from '@shared/lib/query-keys';
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
@@ -35,19 +35,20 @@ async function resolveProduct(qc: QueryClient, userId: string, productId: string
     };
 }
 
-/** 포장 입고: 완제품 +units, 벌크 원두 −units×net_weight. 부족해도 막지 않고 shortage만 보고. */
+/** 포장 입고: 완제품 +units, 벌크 원두 −units×net_weight. 서버는 부족 재고를 막지 않고(음수 허용), 클라이언트가 shortage만 경고. */
 export const usePackageProduct = () => {
     const qc = useQueryClient();
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
-    // H5: retry after timeout must reuse opId (partial unique), not mint a new one per attempt
-    const opSession = useRef(createActionOpIdSession());
+    // H5: a retry of the same packaging reuses its opId so the partial unique no-ops it; packaging a
+    // different product or count gets a new id, or the server would drop it as a duplicate.
+    const opIds = useRef(createPayloadOpIdSlot());
 
     const mutation = useMutation({
         mutationFn: async ({ productId, units, note }: PackageProductParams) => {
             if (!isWorkspaceReady || !workspaceOwnerId) throw new Error('Workspace is still loading');
 
             const product = await resolveProduct(qc, workspaceOwnerId, productId);
-            const opId = opSession.current.getOrCreate();
+            const opId = opIds.current.idFor(JSON.stringify([workspaceOwnerId, productId, units, note ?? '']));
             const { productEvents, roastedEvents } = buildPackagingEvents({
                 userId: workspaceOwnerId,
                 productId,
@@ -70,7 +71,7 @@ export const usePackageProduct = () => {
             }
 
             await productStockEventApi.insertPackagingOp(productEvents, roastedEvents);
-            opSession.current.markSucceeded();
+            opIds.current.clear();
 
             return { ownerId: workspaceOwnerId, product, units, shortageGrams };
         },

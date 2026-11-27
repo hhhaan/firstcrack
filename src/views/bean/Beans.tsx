@@ -1,6 +1,7 @@
-import { useBeans, useDeleteBean } from '@entities/bean/queries';
+import { activeBeans } from '@entities/bean/lib';
+import { useBeans, useDeleteBean, useUpdateBean } from '@entities/bean/queries';
+import { recomputeInventoryAlerts } from '@entities/bean-stock-event';
 import type { BlendWithComponents } from '@entities/blend';
-import { useBlends } from '@entities/blend';
 import { useActiveWorkspace } from '@entities/organization';
 import type { Product } from '@entities/product';
 import { prefetchProductStock } from '@entities/product-stock-event';
@@ -10,9 +11,11 @@ import { BlendRoastedModal } from '@features/blend-roasted';
 import { FEATURE, useFeature } from '@shared/lib/features';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
+import { useToastStore } from '@shared/store/toast';
 import type { Bean } from '@shared/types/database.types';
 import type { View } from '@shared/types/view';
 import { CatalogVisibilityFilter } from '@shared/ui/CatalogVisibilityControls';
+import { chipCls } from '@shared/ui/form-styles';
 import { MasterDetailLayout } from '@shared/ui/MasterDetailLayout';
 import { PageHeader } from '@shared/ui/PageHeader';
 import { PageLayout } from '@shared/ui/PageLayout';
@@ -26,8 +29,8 @@ import { BeanList } from '@widgets/bean-list/ui/BeanList';
 import { BlendList } from '@widgets/blend-list/ui/BlendList';
 import { currencySymbol, formatAmount } from '@widgets/cost-calculator/lib/format';
 import { ProductsTable } from '@widgets/products-table';
-import { Plus } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Archive, Plus } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGreenInventoryAssets } from './model/useGreenInventoryAssets';
 import { InventoryLocked } from './ui/InventoryLocked';
@@ -47,15 +50,22 @@ export const Beans = ({ onNavigate, onUpgrade }: BeansProps) => {
     const authUserId = useAuthStore((state) => state.user?.id ?? '');
     const { hidden, setHidden } = useCatalogVisibility(authUserId, userId, 'beans');
     const [showHidden, setShowHidden] = useState(false);
-    const visibleBeans = beans.filter((bean) => showHidden || !hidden.has(bean.id));
+    const [showArchived, setShowArchived] = useState(false);
+    const unarchivedBeans = activeBeans(beans);
+    const archivedCount = beans.length - unarchivedBeans.length;
+    // Restoring the last archived bean drops back to the active list instead of an empty view.
+    const viewingArchived = showArchived && archivedCount > 0;
+    const visibleBeans = viewingArchived
+        ? beans.filter((bean) => bean.archived_at != null)
+        : unarchivedBeans.filter((bean) => showHidden || !hidden.has(bean.id));
     const {
         summary: assetSummary,
         stockSummaries,
         isLoading: assetsLoading,
         isError: assetsError,
     } = useGreenInventoryAssets(userId, beans);
-    const { data: blends = [] } = useBlends(userId);
     const { mutate: deleteBean } = useDeleteBean(userId);
+    const { mutate: updateBean } = useUpdateBean(userId);
     const canRoasted = useFeature(FEATURE.roastedInventory);
     const canProducts = useFeature(FEATURE.productStock);
 
@@ -94,7 +104,7 @@ export const Beans = ({ onNavigate, onUpgrade }: BeansProps) => {
     };
 
     const openBlendAdd = () => {
-        if (beans.length === 0) {
+        if (unarchivedBeans.length === 0) {
             openBeanFirst();
             return;
         }
@@ -106,16 +116,6 @@ export const Beans = ({ onNavigate, onUpgrade }: BeansProps) => {
     };
 
     const selected = visibleBeans.find((b) => b.id === selectedId) ?? visibleBeans[0] ?? null;
-
-    const affectedBlendNames = useMemo(
-        () =>
-            selected
-                ? blends
-                      .filter((blend) => blend.blend_components.some((c) => c.bean_id === selected.id))
-                      .map((b) => b.name)
-                : [],
-        [selected, blends],
-    );
 
     const emptyState = (
         <div className="bg-main-bg rounded-2xl border border-border px-4 py-20 flex flex-col items-center justify-center gap-5 select-none">
@@ -137,7 +137,22 @@ export const Beans = ({ onNavigate, onUpgrade }: BeansProps) => {
     const leftPanel = (
         <div className="flex flex-col gap-2">
             <BeanList
-                filter={<CatalogVisibilityFilter checked={showHidden} onChange={setShowHidden} />}
+                filter={
+                    <div className="flex items-start gap-2">
+                        {!viewingArchived && <CatalogVisibilityFilter checked={showHidden} onChange={setShowHidden} />}
+                        {archivedCount > 0 && (
+                            <button
+                                type="button"
+                                aria-pressed={viewingArchived}
+                                onClick={() => setShowArchived((v) => !v)}
+                                className={`${chipCls(viewingArchived)} ms-auto mb-3 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap`}
+                            >
+                                <Archive size={13} strokeWidth={1.75} />
+                                {t('catalog.showArchived', { n: archivedCount })}
+                            </button>
+                        )}
+                    </div>
+                }
                 beans={visibleBeans}
                 hidden={hidden}
                 onToggleHidden={(id) => setHidden(id, !hidden.has(id))}
@@ -158,7 +173,6 @@ export const Beans = ({ onNavigate, onUpgrade }: BeansProps) => {
             bean={selected}
             hasAny={beans.length > 0}
             isLoading={isLoading}
-            affectedBlendNames={affectedBlendNames}
             assetLine={selected ? (assetSummary.byBeanId[selected.id] ?? null) : null}
             onEdit={(bean) => openModal('edit', bean.id, bean)}
             onRestock={(id) => openModal('restock', id)}
@@ -170,7 +184,23 @@ export const Beans = ({ onNavigate, onUpgrade }: BeansProps) => {
                 onNavigate?.('roast');
             }}
             onDelete={(id) => {
-                deleteBean(id, { onSuccess: () => setSelectedId(null) });
+                deleteBean(id, {
+                    onSuccess: (outcome) => {
+                        setSelectedId(null);
+                        recomputeInventoryAlerts(qc, userId);
+                        useToastStore
+                            .getState()
+                            .show(
+                                t(outcome === 'archived' ? 'deleteBeanModal.archived' : 'deleteBeanModal.deleted'),
+                                'success',
+                            );
+                    },
+                });
+            }}
+            onRestore={(id) => {
+                // Leaving the archive with its last bean, so the next removal does not reopen it.
+                if (archivedCount === 1) setShowArchived(false);
+                updateBean({ id, archived_at: null }, { onSuccess: () => recomputeInventoryAlerts(qc, userId) });
             }}
         />
     );
@@ -224,7 +254,7 @@ export const Beans = ({ onNavigate, onUpgrade }: BeansProps) => {
             {tab === 'blend' && (
                 <>
                     <BlendList
-                        hasBeans={beans.length > 0}
+                        hasBeans={unarchivedBeans.length > 0}
                         onAddOpen={openBlendAdd}
                         onNeedBeans={openBeanFirst}
                         onEditOpen={setBlendForm}

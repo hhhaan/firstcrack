@@ -11,6 +11,9 @@ export const inventoryAlertKeys = {
 export const inventoryAlertsQuery = (userId: string) => ({
     queryKey: inventoryAlertKeys.list(userId),
     queryFn: () => inventoryAlertApi.listActive(userId),
+    // Another PC or teammate can change stock (and so alerts); after a minute, re-read on remount or when the window becomes visible again.
+    staleTime: 60_000,
+    refetchOnWindowFocus: true,
 });
 
 export const useInventoryAlerts = (userId: string) => useQuery({ ...inventoryAlertsQuery(userId), enabled: !!userId });

@@ -46,11 +46,12 @@ export const useCreateBean = (userId: string) => {
             await qc.cancelQueries({ queryKey: beanKeys.all(userId) });
             const prev = qc.getQueryData<Bean[]>(beanKeys.all(userId));
             const tempId = `opt_${crypto.randomUUID()}`;
+            // tempId goes last: a client-chosen `newBean.id` is not saved yet and must stay optimistic.
             const optimistic = {
-                id: tempId,
                 created_at: new Date().toISOString(),
                 updated_at: new Date().toISOString(),
                 ...newBean,
+                id: tempId,
             } as Bean;
             qc.setQueryData<Bean[]>(beanKeys.all(userId), (old = []) => [optimistic, ...old]);
             return { prev, tempId };
@@ -92,16 +93,23 @@ export const useDeleteBean = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: beanApi.delete,
+        // The outcome is unknown until the server answers, so hide the bean as archived first.
+        // An archived row stays cached: past roasts and ledgers still look its name up.
         onMutate: async (id) => {
             await qc.cancelQueries({ queryKey: beanKeys.all(userId) });
             const prev = qc.getQueryData<Bean[]>(beanKeys.all(userId));
-            qc.setQueryData<Bean[]>(beanKeys.all(userId), (old = []) => old.filter((b) => b.id !== id));
+            const archivedAt = new Date().toISOString();
+            qc.setQueryData<Bean[]>(beanKeys.all(userId), (old = []) =>
+                old.map((b) => (b.id === id ? { ...b, archived_at: archivedAt } : b)),
+            );
             return { prev };
         },
         onError: (_err, _id, ctx) => {
             if (ctx?.prev) qc.setQueryData(beanKeys.all(userId), ctx.prev);
         },
-        onSuccess: (_data, id) => {
+        onSuccess: (outcome, id) => {
+            if (outcome === 'archived') return;
+            qc.setQueryData<Bean[]>(beanKeys.all(userId), (old = []) => old.filter((b) => b.id !== id));
             qc.removeQueries({ queryKey: [...inventoryQueryRoots.beanStockEvents, id] });
             qc.removeQueries({ queryKey: [...inventoryQueryRoots.beanStockSummary, id] });
         },

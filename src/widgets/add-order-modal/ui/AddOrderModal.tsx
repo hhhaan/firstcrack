@@ -2,6 +2,8 @@ import { useCreateOrder } from '@entities/order';
 import { useActiveWorkspace } from '@entities/organization';
 import { useProducts } from '@entities/product';
 import { cn } from '@shared/lib/cn';
+import { resolveMutationErrorText } from '@shared/lib/mutationErrorMessage';
+import { orderKeys } from '@shared/lib/query-keys';
 import { useFormEscape } from '@shared/lib/useFormEscape';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { formErrorCls, inputCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
@@ -10,6 +12,7 @@ import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
+import { useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,14 +24,20 @@ type LineDraft = OrderLineDraft & { key: string };
 
 const emptyLine = (): LineDraft => ({ key: crypto.randomUUID(), productId: '', quantity: '1' });
 
+// One id per open: a retry after a lost response hits unique(user_id, platform, platform_order_id)
+// instead of creating a second order.
+const newPlatformOrderId = () => `manual-${crypto.randomUUID()}`;
+
 export const AddOrderModal = ({ open, onClose }: Props) => {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
     const { data: products = [] } = useProducts(userId);
     const createOrder = useCreateOrder(userId);
+    const qc = useQueryClient();
 
     const [buyer, setBuyer] = useState('');
     const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine()]);
+    const [platformOrderId, setPlatformOrderId] = useState(newPlatformOrderId);
 
     useFormEscape(open, onClose);
 
@@ -36,6 +45,7 @@ export const AddOrderModal = ({ open, onClose }: Props) => {
         if (!open) return;
         setBuyer('');
         setLines([emptyLine()]);
+        setPlatformOrderId(newPlatformOrderId());
     }, [open]);
 
     if (!open) return null;
@@ -43,7 +53,7 @@ export const AddOrderModal = ({ open, onClose }: Props) => {
     const valid = canSubmitOrderLines(lines);
 
     const onSubmit = async () => {
-        if (!valid) return;
+        if (!valid || createOrder.isPending) return;
         const now = new Date().toISOString();
         const parsedLines = lines.flatMap((l, i) => {
             const quantity = parseOrderLineQuantity(l.quantity);
@@ -58,17 +68,24 @@ export const AddOrderModal = ({ open, onClose }: Props) => {
                 },
             ];
         });
-        await createOrder.mutateAsync({
-            order: {
-                user_id: userId,
-                platform: 'manual',
-                platform_order_id: `manual-${Date.now()}`,
-                status: 'paid',
-                ordered_at: now,
-                buyer_name: buyer.trim() || null,
-            },
-            lines: parsedLines,
-        });
+        try {
+            await createOrder.mutateAsync({
+                order: {
+                    user_id: userId,
+                    platform: 'manual',
+                    platform_order_id: platformOrderId,
+                    status: 'paid',
+                    ordered_at: now,
+                    buyer_name: buyer.trim() || null,
+                },
+                lines: parsedLines,
+            });
+        } catch (error) {
+            // The first attempt committed but its response was lost: the order exists, so show it and close.
+            if (resolveMutationErrorText(error).key !== 'errors.orderAlreadySaved') throw error;
+            void qc.invalidateQueries({ queryKey: orderKeys.all(userId) });
+            void qc.invalidateQueries({ queryKey: orderKeys.requirements(userId) });
+        }
         onClose();
     };
 
@@ -108,11 +125,13 @@ export const AddOrderModal = ({ open, onClose }: Props) => {
                                             wrapperClassName="min-w-0 flex-1 basis-0"
                                         >
                                             <option value="">{t('orders.order.selectProduct')}</option>
-                                            {products.map((p) => (
-                                                <option key={p.id} value={p.id}>
-                                                    {p.name}
-                                                </option>
-                                            ))}
+                                            {products
+                                                .filter((p) => p.is_active)
+                                                .map((p) => (
+                                                    <option key={p.id} value={p.id}>
+                                                        {p.name}
+                                                    </option>
+                                                ))}
                                         </FormSelect>
                                         <input
                                             type="number"
@@ -169,7 +188,7 @@ export const AddOrderModal = ({ open, onClose }: Props) => {
                 onCancel={onClose}
                 cancelLabel={t('common.cancel')}
                 onPrimary={onSubmit}
-                primaryDisabled={!valid}
+                primaryDisabled={!valid || createOrder.isPending}
                 primaryLabel={t('common.add')}
             />
         </ModalShell>

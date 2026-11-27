@@ -126,6 +126,8 @@ QueryClientProvider
 
 Override per query only when server drift is user-visible before the next mutation (e.g. weather, coffee futures). Prefer documented TTLs next to the query.
 
+Inventory stock reads (bean summaries, inventory alerts, roasted stock, product stock and their histories) use `staleTime: 60_000` + `refetchOnWindowFocus: true`: another PC or teammate changes stock without a local mutation. `createAppQueryClient` makes the focus manager listen to window `focus` as well as `visibilitychange`, because a desktop window stays visible while another app has focus.
+
 ---
 
 ## Agent invariants

@@ -1,5 +1,7 @@
+import { activeBeans } from '@entities/bean/lib';
 import { useBeans } from '@entities/bean/queries';
 import { useBlends } from '@entities/blend';
+import { activeBlends } from '@entities/blend/lib';
 import { useActiveWorkspace } from '@entities/organization';
 import { useProfile } from '@entities/profile';
 import type { RoastSourceCandidate } from '@entities/roast-profile';
@@ -114,7 +116,10 @@ export const RoastHeader = ({
     const { data: beans = [] } = useBeans(workspaceOwnerId);
     const beanVisibility = useCatalogVisibility(user?.id ?? '', workspaceOwnerId, 'beans');
     const profileVisibility = useCatalogVisibility(user?.id ?? '', workspaceOwnerId, 'profiles');
-    const visibleBeans = beans.filter((bean) => bean.id === selectedBeanId || !beanVisibility.hidden.has(bean.id));
+    const visibleBeans = activeBeans(beans, [selectedBeanId]).filter(
+        (bean) => bean.id === selectedBeanId || !beanVisibility.hidden.has(bean.id),
+    );
+    const pickerBlends = activeBlends(blends, [selectedBlendId]);
     const { data: userProfile } = useProfile(user?.id ?? '');
 
     const handleProfileChange = (id: string | null) => {
@@ -205,10 +210,10 @@ export const RoastHeader = ({
             label: t('newProfileModal.singleOrigin'),
             items: visibleBeans.map((bean) => ({ value: bean.id, label: beanOptionDisplay(bean) })),
         });
-    if (blends.length)
+    if (pickerBlends.length)
         sourceGroups.push({
             label: t('newProfileModal.blend'),
-            items: blends.map((blend) => ({ value: `blend:${blend.id}`, label: blend.name })),
+            items: pickerBlends.map((blend) => ({ value: `blend:${blend.id}`, label: blend.name })),
         });
     const defaultProfileId = userProfile?.default_roast_profile_id;
     const sortedProfiles = dbProfiles

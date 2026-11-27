@@ -1,4 +1,4 @@
-import { beanStockEventApi, stockEventKeys } from '@entities/bean-stock-event';
+import { beanStockEventApi, recomputeInventoryAlerts, stockEventKeys } from '@entities/bean-stock-event';
 import { blendApi } from '@entities/blend';
 import { useActiveWorkspace } from '@entities/organization';
 import { roastedStockKeys } from '@entities/roasted-stock-event';
@@ -23,11 +23,18 @@ export type DeductRoastStockDeps = {
     qc: QueryClient;
     insertMany?: typeof beanStockEventApi.insertMany;
     getBlend?: typeof blendApi.get;
+    recomputeAlerts?: typeof recomputeInventoryAlerts;
 };
 
 /** Core deduct path — testable without React. Green − and optional roasted + in one TX. */
 export async function deductRoastStock(
-    { userId, qc, insertMany = beanStockEventApi.insertMany, getBlend = blendApi.get }: DeductRoastStockDeps,
+    {
+        userId,
+        qc,
+        insertMany = beanStockEventApi.insertMany,
+        getBlend = blendApi.get,
+        recomputeAlerts = recomputeInventoryAlerts,
+    }: DeductRoastStockDeps,
     { deductionGrams, singleBeanId, blendId, referenceId, roastLevel }: DeductRoastStockParams,
 ): Promise<void> {
     if (deductionGrams <= 0) return;
@@ -63,6 +70,7 @@ export async function deductRoastStock(
         void qc.invalidateQueries({ queryKey: stockEventKeys.summary(e.bean_id) });
         void qc.invalidateQueries({ queryKey: stockEventKeys.byBean(e.bean_id) });
     }
+    recomputeAlerts(qc, userId);
 }
 
 export const useDeductRoastStock = () => {

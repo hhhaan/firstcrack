@@ -12,6 +12,13 @@ export const buildBlendFormSchema = (t: (key: string) => string) =>
                 }),
             )
             .min(1, t('beans.blend.modal.form.componentsMin'))
+            .refine(
+                (comps) => {
+                    const chosen = comps.map((c) => c.bean_id).filter(Boolean);
+                    return new Set(chosen).size === chosen.length;
+                },
+                { message: t('beans.blend.modal.form.duplicateBean') },
+            )
             .refine((comps) => comps.reduce((sum, c) => sum + c.ratio_pct, 0) === 100, {
                 message: t('beans.blend.modal.form.ratioSum'),
             }),

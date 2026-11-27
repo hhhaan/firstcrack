@@ -12,11 +12,21 @@ type BlendComponentRowProps = {
     register: UseFormRegister<BlendForm>;
     control: Control<BlendForm>;
     beans: Bean[];
+    /** Beans chosen in the other rows; a bean may appear once per blend. */
+    takenBeanIds: ReadonlySet<string>;
     canRemove: boolean;
     onRemove: () => void;
 };
 
-export const BlendComponentRow = ({ index, register, control, beans, canRemove, onRemove }: BlendComponentRowProps) => {
+export const BlendComponentRow = ({
+    index,
+    register,
+    control,
+    beans,
+    takenBeanIds,
+    canRemove,
+    onRemove,
+}: BlendComponentRowProps) => {
     const { t } = useTranslation();
 
     return (
@@ -32,11 +42,13 @@ export const BlendComponentRow = ({ index, register, control, beans, canRemove, 
                         wrapperClassName="min-w-0 flex-1"
                     >
                         <option value="">{t('beans.blend.modal.selectBean')}</option>
-                        {beans.map((b) => (
-                            <option key={b.id} value={b.id}>
-                                {b.name}
-                            </option>
-                        ))}
+                        {beans
+                            .filter((b) => b.id === field.value || !takenBeanIds.has(b.id))
+                            .map((b) => (
+                                <option key={b.id} value={b.id}>
+                                    {b.name}
+                                </option>
+                            ))}
                     </FormSelect>
                 )}
             />

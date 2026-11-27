@@ -131,8 +131,8 @@ export const AdjustStockFields = ({
                             placeholder="0"
                             value={amount}
                             onChange={(e) => {
-                                const re = amountMode === 'integer' ? /[^0-9]/g : /[^0-9.]/g;
-                                onAmountChange(e.target.value.replace(re, ''));
+                                // Keep '.' in integer mode so "1.5" stays visible and is rejected, not read as 15.
+                                onAmountChange(e.target.value.replace(/[^0-9.]/g, ''));
                             }}
                         />
                         <div className="flex shrink-0 items-center text-lg font-medium text-muted">{unitLabel}</div>

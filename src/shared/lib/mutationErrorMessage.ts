@@ -4,20 +4,26 @@ import { errorMessage, isOpaqueNetworkError } from './errorMessage';
 const MAX_DETAIL_LENGTH = 160;
 
 /**
- * Negative-stock hard blocks raised by the RPC guards (`fulfill_order`,
- * `insert_packaging_op`, `insert_product_stock_events_batch`). The migrations pin these
- * snake_case strings as a client contract, so matching on them is safe.
+ * Server guard codes raised by RPCs and constraints. The migrations pin these snake_case strings
+ * as a client contract, so matching on them is safe:
+ *   * `insufficient_*`: negative-stock blocks from servers older than the 2026-11-27 policy.
+ *   * `order_has_unmapped_lines`: `fulfill_order` refuses an order whose active line has no product.
+ *   * `unique_platform_order`: a manual-order retry whose first attempt already committed.
+ *   * `bean_in_active_blend`: `remove_bean` refuses a bean that a non-archived blend still uses.
  */
-const STOCK_GUARD_KEYS = [
+const SERVER_GUARD_KEYS = [
     ['insufficient_product_stock', 'errors.insufficientProductStock'],
     ['insufficient_roasted_stock', 'errors.insufficientRoastedStock'],
+    ['order_has_unmapped_lines', 'errors.orderHasUnmappedLines'],
+    ['unique_platform_order', 'errors.orderAlreadySaved'],
+    ['bean_in_active_blend', 'errors.beanInActiveBlend'],
 ] as const;
 
-type StockGuardMessageKey = (typeof STOCK_GUARD_KEYS)[number][1];
+type ServerGuardMessageKey = (typeof SERVER_GUARD_KEYS)[number][1];
 
 export type MutationErrorText =
     | { key: 'errors.mutationFailed' }
-    | { key: StockGuardMessageKey }
+    | { key: ServerGuardMessageKey }
     | { key: 'errors.mutationFailedDetail'; detail: string };
 
 /**
@@ -25,13 +31,13 @@ export type MutationErrorText =
  * (verified against @supabase/postgrest-js: only `throwOnError` wraps it in `PostgrestError`).
  * The RAISE message and its `USING DETAIL` land in `message` / `details`; both are scanned
  * rather than compared exactly, the same hedge `mapServerBatchGateError` uses, so a wrapped
- * or prefixed server string still maps. The two codes cannot collide.
+ * or prefixed server string still maps. No code is a substring of another.
  */
-const guardMessageKeyOf = (error: unknown): StockGuardMessageKey | null => {
+const guardMessageKeyOf = (error: unknown): ServerGuardMessageKey | null => {
     if (!error || typeof error !== 'object') return null;
     const { message, details } = error as { message?: unknown; details?: unknown };
     const text = `${typeof message === 'string' ? message : ''} ${typeof details === 'string' ? details : ''}`;
-    return STOCK_GUARD_KEYS.find(([code]) => text.includes(code))?.[1] ?? null;
+    return SERVER_GUARD_KEYS.find(([code]) => text.includes(code))?.[1] ?? null;
 };
 
 /**

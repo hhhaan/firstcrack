@@ -617,6 +617,16 @@ describe('dispatch', () => {
         expect(mocks.capture).toHaveBeenCalledOnce();
     });
 
+    it('records an unmapped-line fulfil refusal without reporting it', async () => {
+        const refusal = { message: 'order_has_unmapped_lines' };
+        mocks.query.mockImplementation((q) => (q.table === 'fulfill_order' ? { error: refusal } : defaultResult(q)));
+        const response = await request('order-dispatch', dispatchBody);
+        expect(response.status).toBe(200);
+        expect(await response.json()).toMatchObject({ fulfilled: false, fulfillError: refusal.message });
+        expect(mocks.query.mock.calls.some(([q]) => String(q.values.last_error).startsWith('fulfill:'))).toBe(true);
+        expect(mocks.capture).not.toHaveBeenCalled();
+    });
+
     it('refuses dispatch when workspace access is denied', async () => {
         mocks.access.mockResolvedValue(null);
         expect((await request('order-dispatch', dispatchBody)).status).toBe(403);

@@ -33,6 +33,7 @@ const bean = (): Bean =>
         tasting_notes: null,
         variety: null,
         vendor: null,
+        archived_at: null,
     }) satisfies Bean;
 
 describe('BeanDetail optimistic bean', () => {
@@ -58,11 +59,11 @@ describe('BeanDetail optimistic bean', () => {
                         bean: bean(),
                         hasAny: true,
                         isLoading: false,
-                        affectedBlendNames: [],
                         onEdit: vi.fn(),
                         onRestock: vi.fn(),
                         onStartRoast: vi.fn(),
                         onDelete: vi.fn(),
+                        onRestore: vi.fn(),
                     }),
                 ),
             );

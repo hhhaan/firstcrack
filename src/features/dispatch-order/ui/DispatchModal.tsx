@@ -54,7 +54,10 @@ export const DispatchModal = ({ open, orderId, onClose }: Props) => {
             }
             // Platform ship ok but auto-fulfill failed — keep modal open so user can act
             if (res.fulfillError) {
-                setError(t('orders.dispatch.fulfillFailed', { detail: res.fulfillError }));
+                const detail = res.fulfillError.includes('order_has_unmapped_lines')
+                    ? t('errors.orderHasUnmappedLines')
+                    : res.fulfillError;
+                setError(t('orders.dispatch.fulfillFailed', { detail }));
                 return;
             }
             onClose();

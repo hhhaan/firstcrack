@@ -57,8 +57,18 @@ export const beanStockEventApi = {
     insert: async (event: BeanStockEventInsert): Promise<BeanStockEvent> => {
         refuseOptimisticBeanId(event.bean_id, 'Refusing stock write for an unsaved bean id');
         const { data, error } = await supabase.from('bean_stock_events').insert(event).select().single();
-        if (error) throw error;
-        return data;
+        if (!error) return data;
+        // A retried action reuses its reference_id; the partial unique index (reference_id, bean_id)
+        // rejects the repeat. PostgREST cannot upsert on a partial index, so converge on the committed row.
+        if (error.code !== '23505' || !event.reference_id) throw error;
+        const existing = await supabase
+            .from('bean_stock_events')
+            .select('*')
+            .eq('reference_id', event.reference_id)
+            .eq('bean_id', event.bean_id)
+            .single();
+        if (existing.error) throw existing.error;
+        return existing.data;
     },
 
     /**

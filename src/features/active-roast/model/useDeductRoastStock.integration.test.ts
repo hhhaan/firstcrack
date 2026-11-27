@@ -1,3 +1,4 @@
+import { beanStockEventApi } from '@entities/bean-stock-event';
 import { roastedStockKeys } from '@entities/roasted-stock-event';
 import { QueryClient } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,7 +13,22 @@ describe('deductRoastStock integration', () => {
         insertMany.mockReset();
         getBlend.mockReset();
         insertMany.mockResolvedValue(undefined);
+        vi.spyOn(beanStockEventApi, 'computeInventoryAlerts').mockResolvedValue(undefined);
         qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    });
+
+    it('recomputes owner alerts after the deduction commits, and not when it fails', async () => {
+        const recomputeAlerts = vi.fn();
+        const params = { deductionGrams: 5000, singleBeanId: 'bean-1', blendId: null, referenceId: 'sess-1' };
+        await deductRoastStock({ userId: 'owner-1', qc, insertMany, getBlend, recomputeAlerts }, params);
+        expect(recomputeAlerts).toHaveBeenCalledExactlyOnceWith(qc, 'owner-1');
+
+        recomputeAlerts.mockClear();
+        insertMany.mockRejectedValueOnce(new Error('rpc down'));
+        await expect(
+            deductRoastStock({ userId: 'owner-1', qc, insertMany, getBlend, recomputeAlerts }, params),
+        ).rejects.toThrow('rpc down');
+        expect(recomputeAlerts).not.toHaveBeenCalled();
     });
 
     it('single-bean roast: insertMany receives green + roasted estimate inbound', async () => {

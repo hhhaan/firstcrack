@@ -1,5 +1,7 @@
+import { activeBeans } from '@entities/bean/lib';
 import { useBeans } from '@entities/bean/queries';
 import type { BlendWithComponents } from '@entities/blend/api';
+import { activeBlends } from '@entities/blend/lib';
 import { useBlends } from '@entities/blend/queries';
 import { useActiveWorkspace } from '@entities/organization';
 import {
@@ -239,8 +241,8 @@ export const usePricingCalculator = () => {
         mode === 'single' && !!selectedBeanId && selectedBean?.cost_per_kg == null && greenCostPerKg <= 0;
 
     return {
-        beans,
-        blends,
+        beans: activeBeans(beans, [selectedBeanId]),
+        blends: activeBlends(blends, [selectedBlendId]),
         mode,
         selectedBeanId,
         blendSource,

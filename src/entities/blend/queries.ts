@@ -1,13 +1,10 @@
-import { blendQueryRoots } from '@shared/lib/query-keys';
-import type { Database } from '@shared/types/database.types';
+import { beanQueryRoots, blendQueryRoots } from '@shared/lib/query-keys';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { blendApi } from './api';
-
-type BlendInsert = Database['public']['Tables']['blends']['Insert'];
-type BlendComponentInsert = Database['public']['Tables']['blend_components']['Insert'];
+import { type BlendComponentInput, type BlendFields, blendApi } from './api';
 
 export const blendKeys = {
     all: (userId: string) => [...blendQueryRoots.all, userId] as const,
+    usingBean: (beanId: string) => [...blendQueryRoots.all, 'using-bean', beanId] as const,
 };
 
 export const useBlends = (userId: string, options?: { enabled?: boolean }) =>
@@ -17,16 +14,21 @@ export const useBlends = (userId: string, options?: { enabled?: boolean }) =>
         enabled: !!userId && (options?.enabled ?? true),
     });
 
+/** Read fresh from the server each time it is enabled: it gates a destructive bean delete. */
+export const useBlendNamesUsingBean = (beanId: string, options: { enabled: boolean }) =>
+    useQuery({
+        queryKey: blendKeys.usingBean(beanId),
+        queryFn: () => blendApi.listNamesUsingBean(beanId),
+        enabled: !!beanId && options.enabled,
+        staleTime: 0,
+        gcTime: 0,
+    });
+
 export const useCreateBlend = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: ({
-            blend,
-            components,
-        }: {
-            blend: BlendInsert;
-            components: Omit<BlendComponentInsert, 'blend_id'>[];
-        }) => blendApi.create(blend, components),
+        mutationFn: ({ fields, components }: { fields: BlendFields; components: BlendComponentInput[] }) =>
+            blendApi.create(userId, fields, components),
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: blendKeys.all(userId) });
         },
@@ -38,13 +40,13 @@ export const useUpdateBlend = (userId: string) => {
     return useMutation({
         mutationFn: ({
             id,
-            patch,
+            fields,
             components,
         }: {
             id: string;
-            patch: Parameters<typeof blendApi.update>[1];
-            components: Parameters<typeof blendApi.update>[2];
-        }) => blendApi.update(id, patch, components),
+            fields: BlendFields;
+            components: BlendComponentInput[];
+        }) => blendApi.update(id, userId, fields, components),
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: blendKeys.all(userId) });
         },
@@ -55,9 +57,20 @@ export const useDeleteBlend = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: blendApi.delete,
-        // biome-ignore lint/suspicious/noConfusingVoidType: matches mutation return type
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: blendKeys.all(userId) });
+        },
+    });
+};
+
+export const useRestoreBlend = (userId: string) => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: blendApi.restore,
+        onSuccess: () => {
+            void qc.invalidateQueries({ queryKey: blendKeys.all(userId) });
+            // restore_blend may have restored component beans too.
+            void qc.invalidateQueries({ queryKey: [...beanQueryRoots.all, userId] });
         },
     });
 };

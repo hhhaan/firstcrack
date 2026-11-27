@@ -128,4 +128,20 @@ describe('buildBlendFormSchema', () => {
             );
         }
     });
+
+    it('rejects the same bean in two rows (unique_bean_per_blend)', () => {
+        const result = buildBlendFormSchema((key) => key).safeParse({
+            ...valid,
+            components: [
+                { bean_id: 'b1', ratio_pct: 60 },
+                { bean_id: 'b1', ratio_pct: 40 },
+            ],
+        });
+        expect(result.success).toBe(false);
+        if (!result.success) {
+            expect(result.error.issues).toContainEqual(
+                expect.objectContaining({ message: 'beans.blend.modal.form.duplicateBean', path: ['components'] }),
+            );
+        }
+    });
 });

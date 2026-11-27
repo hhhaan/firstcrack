@@ -1,4 +1,5 @@
 import { type BlendWithComponents, useBlends } from '@entities/blend';
+import { activeBlends } from '@entities/blend/lib';
 import { useActiveWorkspace } from '@entities/organization';
 import { useRoastedStock } from '@entities/roasted-stock-event';
 import { useFormEscape } from '@shared/lib/useFormEscape';
@@ -101,7 +102,7 @@ export const BlendRoastedModal = ({ open, onClose }: Props) => {
                         }}
                     >
                         <option value="">{t('inventory.blending.selectBlend')}</option>
-                        {blends.map((b) => (
+                        {activeBlends(blends, [blendId]).map((b) => (
                             <option key={b.id} value={b.id}>
                                 {b.name}
                             </option>

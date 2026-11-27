@@ -204,18 +204,22 @@ export const AddProductModal = ({ open, onClose, editing }: Props) => {
                     >
                         <option value="">{t('orders.product.sourceNone')}</option>
                         <optgroup label={t('orders.product.beanGroup')}>
-                            {beans.map((b) => (
-                                <option key={b.id} value={`bean:${b.id}`}>
-                                    {b.name}
-                                </option>
-                            ))}
+                            {beans
+                                .filter((b) => !b.archived_at || b.id === editing?.bean_id)
+                                .map((b) => (
+                                    <option key={b.id} value={`bean:${b.id}`}>
+                                        {b.name}
+                                    </option>
+                                ))}
                         </optgroup>
                         <optgroup label={t('orders.product.blendGroup')}>
-                            {blends.map((b) => (
-                                <option key={b.id} value={`blend:${b.id}`}>
-                                    {b.name}
-                                </option>
-                            ))}
+                            {blends
+                                .filter((b) => !b.archived_at || b.id === editing?.blend_id)
+                                .map((b) => (
+                                    <option key={b.id} value={`blend:${b.id}`}>
+                                        {b.name}
+                                    </option>
+                                ))}
                         </optgroup>
                     </FormSelect>
                 </div>

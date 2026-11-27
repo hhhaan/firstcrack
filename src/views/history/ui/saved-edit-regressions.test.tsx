@@ -469,6 +469,7 @@ it('loads refreshed stock into a clean stock field without resetting the bean na
         low_stock_threshold_grams: 1000,
         purchase_date: null,
         vendor: null,
+        archived_at: null,
     };
     await act(async () => root.render(createElement(BeanProbe, { summaries: {}, data })));
     const name = input('[data-testid="bean-name"]');

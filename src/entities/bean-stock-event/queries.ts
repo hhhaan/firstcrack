@@ -1,6 +1,7 @@
+import { logger } from '@shared/lib/logger';
 import { isOptimisticId } from '@shared/lib/optimistic-id';
-import { dashboardKeys, inventoryQueryRoots } from '@shared/lib/query-keys';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { dashboardKeys, inventoryQueryRoots, orderKeys } from '@shared/lib/query-keys';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BeanStockEventInsert, StockSummary } from './api';
 import { beanStockEventApi } from './api';
 
@@ -14,6 +15,25 @@ export const applyStockEventDelta = (summary: StockSummary, event: BeanStockEven
         reservedGrams: summary.reservedGrams,
         effectiveGrams: nextAvailable - summary.reservedGrams,
     };
+};
+
+// Another PC or teammate can change stock without a local mutation; after a minute, re-read on remount or when the window becomes visible again.
+const SHARED_STOCK_FRESHNESS = { staleTime: 60_000, refetchOnWindowFocus: true } as const;
+
+/**
+ * Recompute alerts after a stock change without blocking it: the stock write already committed,
+ * so an alert RPC failure is reported here (outside the React Query caches) and never surfaces as a failed write.
+ */
+export const recomputeInventoryAlerts = (qc: QueryClient, workspaceOwnerId: string): void => {
+    void beanStockEventApi
+        .computeInventoryAlerts(workspaceOwnerId)
+        .catch((error: unknown) => {
+            logger.capture(error, { feature: 'inventory', rpc: 'compute_inventory_alerts' });
+        })
+        .finally(() => {
+            void qc.invalidateQueries({ queryKey: inventoryQueryRoots.inventoryAlerts });
+            void qc.invalidateQueries({ queryKey: orderKeys.requirements(workspaceOwnerId) });
+        });
 };
 
 export const stockEventKeys = {
@@ -38,6 +58,7 @@ export const useBeanStockSummary = (beanId: string) =>
         queryKey: stockEventKeys.summary(beanId),
         queryFn: () => beanStockEventApi.getStockSummary(beanId),
         enabled: !!beanId && !isOptimisticId(beanId),
+        ...SHARED_STOCK_FRESHNESS,
         meta: { feature: 'inventory', rpc: 'get_bean_stock_summary' },
     });
 
@@ -45,6 +66,7 @@ export const useBeanStockSummary = (beanId: string) =>
 export const beanStockSummariesQuery = (userId: string) => ({
     queryKey: stockEventKeys.summariesByUser(userId),
     queryFn: () => beanStockEventApi.getStockSummariesByUser(userId),
+    ...SHARED_STOCK_FRESHNESS,
     meta: { feature: 'inventory', rpc: 'get_user_stock_summaries' },
 });
 
@@ -93,16 +115,15 @@ export const useInsertStockEvent = () => {
                 for (const [queryKey, data] of ctx.prevSummaries) qc.setQueryData(queryKey, data);
             }
         },
-        onSettled: async (_data, _err, newEvent: BeanStockEventInsert) => {
+        onSettled: (_data, _err, newEvent: BeanStockEventInsert) => {
             const beanId = newEvent.bean_id;
             void qc.invalidateQueries({ queryKey: stockEventKeys.byBean(beanId) });
             void qc.invalidateQueries({ queryKey: stockEventKeys.summary(beanId) });
             void qc.invalidateQueries({ queryKey: stockEventKeys.summariesRoot });
             void qc.invalidateQueries({ queryKey: stockEventKeys.purchaseCostsRoot });
             if (newEvent.user_id) {
-                await beanStockEventApi.computeInventoryAlerts(newEvent.user_id);
-                void qc.invalidateQueries({ queryKey: inventoryQueryRoots.inventoryAlerts });
                 void qc.invalidateQueries({ queryKey: dashboardKeys.all(newEvent.user_id) });
+                recomputeInventoryAlerts(qc, newEvent.user_id);
             }
         },
     });

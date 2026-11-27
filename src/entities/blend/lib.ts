@@ -1,3 +1,11 @@
+import type { Blend } from './api';
+
+/** Archived blends leave lists and pickers. `keep` holds ids a form already saved, so that value still shows. */
+export const activeBlends = <T extends Pick<Blend, 'id' | 'archived_at'>>(
+    blends: T[],
+    keep: readonly (string | null | undefined)[] = [],
+): T[] => blends.filter((blend) => blend.archived_at == null || keep.includes(blend.id));
+
 export type BlendRatioComponent = { ratio_pct: number };
 
 export type BlendNamedComponent = BlendRatioComponent & {

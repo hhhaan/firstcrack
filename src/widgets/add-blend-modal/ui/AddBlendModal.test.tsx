@@ -16,7 +16,12 @@ vi.mock('react-i18next', () => ({
 }));
 
 vi.mock('@entities/bean', () => ({
-    useBeans: () => ({ data: [{ id: 'bean-1', name: 'Yirg' }] }),
+    useBeans: () => ({
+        data: [
+            { id: 'bean-1', name: 'Yirg' },
+            { id: 'bean-2', name: 'Santos' },
+        ],
+    }),
 }));
 
 vi.mock('@entities/organization', () => ({
@@ -146,7 +151,7 @@ describe('AddBlendModal submit lock', () => {
 
         expect(blendMutations.create).toHaveBeenCalledTimes(1);
         expect(blendMutations.create).toHaveBeenCalledWith({
-            blend: { name: 'House', description: undefined, user_id: 'user-1' },
+            fields: { name: 'House', description: null },
             components: [{ bean_id: 'bean-1', ratio_pct: 100 }],
         });
         expect(addButton()?.disabled).toBe(true);
@@ -186,5 +191,26 @@ describe('AddBlendModal submit lock', () => {
             second.resolve({ id: 'blend-1' });
         });
         expect(onClose).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('AddBlendModal bean choices', () => {
+    it('hides a bean already chosen in another row', async () => {
+        mount(vi.fn());
+        await fillValid();
+        const addRow = [...document.querySelectorAll('button')].find(
+            (b) => b.textContent === 'beans.blend.modal.addComponent',
+        );
+        await act(async () => {
+            addRow?.click();
+        });
+        Element.prototype.scrollIntoView = () => {};
+        const triggers = document.querySelectorAll('[role="combobox"]');
+        await act(async () => {
+            triggers[1]?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        });
+        const values = [...document.querySelectorAll('[role="option"]')].map((o) => o.getAttribute('data-value'));
+        expect(values).toContain('bean-2');
+        expect(values).not.toContain('bean-1');
     });
 });

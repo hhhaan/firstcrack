@@ -8,7 +8,7 @@ CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
 $$;
 
 CREATE TABLE public.blends(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid REFERENCES auth.users, name text);
-CREATE TABLE public.blend_components(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), blend_id uuid REFERENCES blends, bean_id uuid REFERENCES beans, ratio_pct numeric);
+CREATE TABLE public.blend_components(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), blend_id uuid REFERENCES blends ON DELETE CASCADE, bean_id uuid REFERENCES beans, ratio_pct numeric);
 CREATE TABLE public.recurrence_rules(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid REFERENCES auth.users, status text, dtstart date, until date);
 ALTER TABLE blends ENABLE ROW LEVEL SECURITY;
 ALTER TABLE blend_components ENABLE ROW LEVEL SECURITY;

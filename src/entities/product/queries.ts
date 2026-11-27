@@ -39,8 +39,10 @@ export const useDeleteProduct = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: productApi.delete,
-        onSuccess: (_void, id) => {
+        onSuccess: (result, id) => {
             void qc.invalidateQueries({ queryKey: productKeys.all(userId) });
+            // An archived product keeps its balance and shows in the archived view.
+            if (result === 'archived') return;
             const stockKey = productStockKeys.byUser(userId);
             qc.setQueryData<Record<string, number>>(stockKey, (prev) => {
                 if (!prev || !(id in prev)) return prev;

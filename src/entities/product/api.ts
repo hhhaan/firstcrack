@@ -44,9 +44,12 @@ export const productApi = {
         return data;
     },
 
-    delete: async (id: string): Promise<void> => {
-        const { error } = await supabase.from('products').delete().eq('id', id);
+    /** The server archives a product that anything refers to and deletes it otherwise. */
+    delete: async (id: string): Promise<'archived' | 'deleted'> => {
+        const { data, error } = await supabase.rpc('remove_product', { p_product_id: id });
         if (error) throw error;
+        if (data !== 'archived' && data !== 'deleted') throw new Error(`unexpected remove_product result: ${data}`);
+        return data;
     },
 };
 

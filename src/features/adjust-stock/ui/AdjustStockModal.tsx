@@ -8,6 +8,7 @@ import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { parseAdjustUnits } from '../lib/parseAdjustUnits';
 import { useAdjustStock } from '../model/useAdjustStock';
 
 type BaseProps = {
@@ -58,7 +59,7 @@ export const AdjustStockModal = (props: AdjustStockModalProps) => {
 
     const isProduct = kind === 'product';
     const parsed = parseFloat(amount);
-    const units = isProduct ? Math.round(parsed) || 0 : 0;
+    const units = isProduct ? (parseAdjustUnits(amount) ?? 0) : 0;
     const grams = !isProduct && Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed * 1000) : 0;
     const amountValue = isProduct ? units : Number.isFinite(parsed) ? parsed : 0;
     const canSubmit = isProduct ? units > 0 : grams > 0;
@@ -78,7 +79,7 @@ export const AdjustStockModal = (props: AdjustStockModalProps) => {
           : undefined;
 
     const submit = async () => {
-        if (!canSubmit) return;
+        if (!canSubmit || isPending) return;
         if (isProduct) {
             await mutateAsync({
                 kind: 'product',

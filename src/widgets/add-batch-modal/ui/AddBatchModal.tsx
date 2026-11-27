@@ -1,6 +1,8 @@
+import { activeBeans } from '@entities/bean/lib';
 import { useBeans } from '@entities/bean/queries';
 import { useBeanStockSummaries } from '@entities/bean-stock-event';
 import { useBlends } from '@entities/blend';
+import { activeBlends } from '@entities/blend/lib';
 import { useVisibleMachines } from '@entities/machine';
 import { useActiveWorkspace } from '@entities/organization';
 import { useProfile } from '@entities/profile';
@@ -138,12 +140,19 @@ export const AddBatchModal = ({
         setProfileId(id);
         if (!id) return;
         const selected = profiles.find((p) => p.id === id);
-        if (selected?.default_bean_id && !isOptimisticId(selected.default_bean_id)) {
+        // An archived default is not filled in: the picker would keep showing it as the saved value.
+        const defaultBeanId = selected?.default_bean_id;
+        const defaultBlendId = selected?.default_blend_id;
+        if (
+            defaultBeanId &&
+            !isOptimisticId(defaultBeanId) &&
+            !beans.find((b) => b.id === defaultBeanId)?.archived_at
+        ) {
             setBatchType('Single Origin');
-            setBeanId(selected.default_bean_id);
-        } else if (selected?.default_blend_id) {
+            setBeanId(defaultBeanId);
+        } else if (defaultBlendId && !blends.find((b) => b.id === defaultBlendId)?.archived_at) {
             setBatchType('Pre-roast Blend');
-            setBlendId(selected.default_blend_id);
+            setBlendId(defaultBlendId);
         }
     };
 
@@ -200,7 +209,7 @@ export const AddBatchModal = ({
 
     const beanItems = useMemo(
         () =>
-            beans
+            activeBeans(beans, [beanId])
                 .filter((b) => !isOptimisticId(b.id) && (b.id === beanId || !hiddenBeans.has(b.id)))
                 .map((b) => ({ ...b })),
         [beans, beanId, hiddenBeans],
@@ -275,7 +284,7 @@ export const AddBatchModal = ({
                             blendId={blendId}
                             profileItems={profileItems}
                             beanItems={beanItems}
-                            blends={blends}
+                            blends={activeBlends(blends, [blendId])}
                             stockSummaries={stockSummaries}
                             plannedGrams={plannedGrams}
                             stockSummaryEffectiveGrams={stockSummary?.effectiveGrams}

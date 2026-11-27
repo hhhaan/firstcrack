@@ -1,3 +1,4 @@
+import { activeBeans } from '@entities/bean/lib';
 import { useBeanStockSummaries } from '@entities/bean-stock-event';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { cn } from '@shared/lib/cn';
@@ -116,16 +117,14 @@ export const AddBeanModal = ({
 
     const restockGrams = Math.round((parseFloat(restockAmount) || 0) * 1000);
     const adjustGrams = Math.round((parseFloat(adjustAmount) || 0) * 1000);
-    const adjustCurrentGrams = selectedBeanId ? (stockSummaries[selectedBeanId]?.effectiveGrams ?? 0) : 0;
-    const isAdjustDeduction = adjustType === 'write_off' || (adjustType === 'adjustment' && adjustSign === '-');
-    const adjustExceedsStock = isAdjustDeduction && adjustGrams > 0 && adjustGrams > adjustCurrentGrams;
 
     const isSubmitDisabled =
         isSubmitting ||
         (tab === 'restock' && (!selectedBeanId || restockGrams <= 0)) ||
-        (tab === 'adjust' && (!selectedBeanId || adjustGrams <= 0 || adjustExceedsStock));
+        (tab === 'adjust' && (!selectedBeanId || adjustGrams <= 0));
 
-    const savedBeans = existingBeans.filter((bean) => !isOptimisticId(bean.id));
+    // The bean this modal opened on stays pickable even when archived: stock moves do not unarchive it.
+    const savedBeans = activeBeans(existingBeans, [initialBeanId]).filter((bean) => !isOptimisticId(bean.id));
     const visibleBeans = showAllBeans ? savedBeans : savedBeans.slice(0, BEAN_LIST_LIMIT);
     const hiddenBeanCount = savedBeans.length - BEAN_LIST_LIMIT;
     const pickerProps = {

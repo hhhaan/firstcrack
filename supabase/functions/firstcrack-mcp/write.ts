@@ -75,17 +75,19 @@ const catalog = {
     },
     adjust_green_stock: {
         description:
-            '생두 재고를 delta_g만큼 증감합니다. 목표 잔량이 아닌 증감량(g)을 입력합니다. 음수 재고는 거절됩니다.',
+            '생두 재고를 delta_g만큼 증감합니다. 목표 잔량이 아닌 증감량(g)을 입력합니다. 재고가 부족해도 기록되며 잔량은 음수가 될 수 있습니다.',
         properties: { bean_id: uuidProperty, delta_g: deltaProperty },
         required: ['bean_id', 'delta_g'],
     },
     adjust_roasted_stock: {
-        description: '단일 생두의 벌크 원두 재고를 delta_g만큼 증감합니다. 증감량 단위는 g이며 음수 재고는 거절됩니다.',
+        description:
+            '단일 생두의 벌크 원두 재고를 delta_g만큼 증감합니다. 증감량 단위는 g이며 재고가 부족해도 기록되며 잔량은 음수가 될 수 있습니다.',
         properties: { bean_id: uuidProperty, delta_g: deltaProperty },
         required: ['bean_id', 'delta_g'],
     },
     adjust_product_stock: {
-        description: '완제품 재고를 delta개만큼 증감합니다. 정수 증감량을 입력하며 음수 재고는 거절됩니다.',
+        description:
+            '완제품 재고를 delta개만큼 증감합니다. 정수 증감량을 입력하며 재고가 부족해도 기록되며 잔량은 음수가 될 수 있습니다.',
         properties: { product_id: uuidProperty, delta: { ...deltaProperty, type: 'integer' } },
         required: ['product_id', 'delta'],
     },

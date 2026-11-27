@@ -1,4 +1,5 @@
 import { useBeans } from '@entities/bean';
+import { activeBeans } from '@entities/bean/lib';
 import type { BlendWithComponents } from '@entities/blend';
 import { useCreateBlend, useUpdateBlend } from '@entities/blend';
 import { blendTotalRatio } from '@entities/blend/lib';
@@ -29,6 +30,10 @@ export const AddBlendModal = ({ open, onClose, editing }: Props) => {
     const blendFormSchema = useMemo(() => buildBlendFormSchema(t), [t]);
     const { workspaceOwnerId: userId } = useActiveWorkspace();
     const { data: beans = [] } = useBeans(userId);
+    const pickerBeans = activeBeans(
+        beans,
+        editing?.blend_components.map((c) => c.bean_id),
+    );
     const createBlend = useCreateBlend(userId);
     const updateBlend = useUpdateBlend(userId);
     const submitting = useRef(false);
@@ -86,21 +91,11 @@ export const AddBlendModal = ({ open, onClose, editing }: Props) => {
         submitting.current = true;
         setSubmitError(null);
         try {
+            const blend = { name: data.name.trim(), description: data.description.trim() || null };
             if (editing) {
-                await updateBlend.mutateAsync({
-                    id: editing.id,
-                    patch: { name: data.name.trim(), description: data.description.trim() || undefined },
-                    components: data.components,
-                });
+                await updateBlend.mutateAsync({ id: editing.id, fields: blend, components: data.components });
             } else {
-                await createBlend.mutateAsync({
-                    blend: {
-                        name: data.name.trim(),
-                        description: data.description.trim() || undefined,
-                        user_id: userId,
-                    },
-                    components: data.components,
-                });
+                await createBlend.mutateAsync({ fields: blend, components: data.components });
             }
             onClose();
         } catch (error) {
@@ -163,7 +158,14 @@ export const AddBlendModal = ({ open, onClose, editing }: Props) => {
                                     index={idx}
                                     register={register}
                                     control={control}
-                                    beans={beans}
+                                    beans={pickerBeans}
+                                    takenBeanIds={
+                                        new Set(
+                                            (components ?? [])
+                                                .filter((_, other) => other !== idx)
+                                                .map((c) => c.bean_id),
+                                        )
+                                    }
                                     canRemove={fields.length > 1}
                                     onRemove={() => remove(idx)}
                                 />

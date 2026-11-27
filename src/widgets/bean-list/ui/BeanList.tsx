@@ -15,7 +15,8 @@ interface BeanListProps {
     onSelect: (id: string) => void;
     search: string;
     onSearchChange: (value: string) => void;
-    stockSummaries: Record<string, StockSummary>;
+    /** Missing bean = stock unknown (summaries loading or failed). */
+    stockSummaries: Partial<Record<string, StockSummary>>;
     assetByBeanId?: Record<string, BeanAssetLine>;
     assetsReady?: boolean;
     hidden?: ReadonlySet<string>;
@@ -79,11 +80,11 @@ export const BeanList = ({
             ) : (
                 <div className="flex flex-col gap-2">
                     {filtered.map((bean) => {
-                        const summary = stockSummaries[bean.id];
-                        const currentGrams = summary?.currentGrams ?? 0;
-                        const status = getStatus(currentGrams, bean.low_stock_threshold_grams);
-                        const cfg = statusConfig[status];
-                        const pct = stockLevelPct(currentGrams, bean.capacity_grams);
+                        const currentGrams = stockSummaries[bean.id]?.currentGrams ?? null;
+                        const status =
+                            currentGrams == null ? null : getStatus(currentGrams, bean.low_stock_threshold_grams);
+                        const cfg = status ? statusConfig[status] : null;
+                        const pct = currentGrams == null ? 0 : stockLevelPct(currentGrams, bean.capacity_grams);
                         const asset = assetsReady ? assetByBeanId[bean.id] : undefined;
                         const showAssetMeta = asset && asset.valuedGrams > 0;
 
@@ -91,7 +92,7 @@ export const BeanList = ({
                             <div
                                 key={bean.id}
                                 data-testid={`bean-list-item-${bean.id}`}
-                                data-stock-kg={(currentGrams / 1000).toFixed(2)}
+                                data-stock-kg={currentGrams == null ? undefined : (currentGrams / 1000).toFixed(2)}
                                 data-selected={selectedId === bean.id}
                                 onClick={() => onSelect(bean.id)}
                                 className="cursor-pointer rounded-2xl border border-border bg-main-bg px-4 py-4 transition-colors duration-150 hover:border-strong-border data-[selected=true]:border-strong-border data-[selected=true]:shadow-xs"
@@ -106,13 +107,14 @@ export const BeanList = ({
                                         </div>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-1">
-                                        {status === 'Good' ? (
-                                            <Badge tone="good">{cfg.label}</Badge>
-                                        ) : (
-                                            <Badge color={cfg.color} bg={cfg.bg} className="px-[7px]">
-                                                {cfg.label}
-                                            </Badge>
-                                        )}
+                                        {cfg &&
+                                            (status === 'Good' ? (
+                                                <Badge tone="good">{cfg.label}</Badge>
+                                            ) : (
+                                                <Badge color={cfg.color} bg={cfg.bg} className="px-[7px]">
+                                                    {cfg.label}
+                                                </Badge>
+                                            ))}
                                         {onToggleHidden && (
                                             <CatalogVisibilityButton
                                                 hidden={hidden?.has(bean.id) ?? false}
@@ -125,7 +127,7 @@ export const BeanList = ({
 
                                 <div className="mt-3.5 mb-1.5 h-1 overflow-hidden rounded-full bg-surface">
                                     <div
-                                        className={`h-full rounded-full ${stockBarClass[status]}`}
+                                        className={`h-full rounded-full ${status ? stockBarClass[status] : ''}`}
                                         style={{
                                             width: `${pct}%`,
                                             transition: 'width 0.5s',
@@ -134,8 +136,8 @@ export const BeanList = ({
                                 </div>
                                 <div className="flex items-baseline justify-between gap-2 font-mono text-[11px] tabular-nums">
                                     <span className="text-muted">
-                                        {(currentGrams / 1000).toFixed(2)}kg / {(bean.capacity_grams / 1000).toFixed(2)}
-                                        kg
+                                        {currentGrams == null ? '—' : `${(currentGrams / 1000).toFixed(2)}kg`} /{' '}
+                                        {(bean.capacity_grams / 1000).toFixed(2)}kg
                                     </span>
                                     {showAssetMeta &&
                                         (asset.assetValue != null ? (

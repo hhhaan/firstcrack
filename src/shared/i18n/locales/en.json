@@ -1094,9 +1094,12 @@
             "delete": "Delete",
             "deleteConfirm": {
                 "title": "Delete this blend?",
-                "description": "\"{{name}}\" will be permanently deleted. This cannot be undone.",
+                "description": "If {{name}} has any history, it is archived; otherwise it is deleted. Archived blends leave lists and pickers only, and past records keep their name.",
                 "cancel": "Cancel",
-                "confirm": "Delete"
+                "confirm": "Delete",
+                "stockWarning": "Roasted stock for this blend is {{kg}}kg.",
+                "archived": "Blend archived.",
+                "deleted": "Blend deleted."
             },
             "summary_one": "{{count}} bean · {{total}}% total",
             "summary_other": "{{count}} beans · {{total}}% total",
@@ -1122,7 +1125,8 @@
                     "nameRequired": "Enter a blend name",
                     "beanRequired": "Select a green bean",
                     "componentsMin": "At least one green bean is required",
-                    "ratioSum": "Component ratios must sum to 100%"
+                    "ratioSum": "Component ratios must sum to 100%",
+                    "duplicateBean": "Each bean can be added only once"
                 }
             },
             "componentCount_one": "{{count}} bean",
@@ -2026,10 +2030,18 @@
     },
     "deleteBeanModal": {
         "title": "Delete bean?",
-        "description": "{{name}} will be permanently deleted. This can't be undone.",
-        "blendWarning": "{{count}} blend(s) using this bean will also be deleted: {{names}}",
+        "description": "If {{name}} has any history, it is archived; otherwise it is deleted. Archived beans leave lists and pickers only, and past records keep their name.",
+        "blockedTitle": "This bean is in a blend",
+        "blockedDescription": "{{name}} is used in these blends: {{names}}. Remove it from those blends, or delete those blends, before deleting the bean.",
+        "checking": "Checking…",
+        "checkFailedTitle": "Couldn't check this bean",
+        "checkFailedDescription": "We couldn't load which blends use this bean, so nothing was deleted. Try again in a moment.",
+        "close": "Close",
         "cancel": "Cancel",
-        "confirm": "Delete"
+        "confirm": "Delete",
+        "stockWarning": "Current stock is {{kg}}kg.",
+        "archived": "Bean archived.",
+        "deleted": "Bean deleted."
     },
     "addBeanModal": {
         "newTitle": "New Bean Lot",
@@ -2370,6 +2382,7 @@
             "cancelConfirm": "Cancel this order? Fulfilled stock will be restored.",
             "unmapped": "{{n}} unmapped",
             "unmappedHelp": "No product matches these lines, so fulfilling the order deducts no stock and they are excluded from roasting needs. Set the product SKU to the store's SKU or product/variant ID, then sync again.",
+            "fulfillBlockedUnmapped": "Link every line to a product to fulfill.",
             "searchPlaceholder": "Search buyer or order no.",
             "allStatuses": "All statuses",
             "allPlatforms": "All channels",
@@ -2400,7 +2413,7 @@
             "remove": "Remove link",
             "linkTitle": "Link line to product",
             "product": "Product",
-            "noKey": "This line carries no channel ID, so it cannot be linked.",
+            "noKey": "This line carries no channel ID, so the link applies to this order only. Future orders will not be linked automatically.",
             "linkHelp": "The channel ID is saved as a mapping, so future orders resolve automatically.",
             "linkSave": "Link",
             "notRelinkable": "This order is already fulfilled or cancelled; its lines cannot be relinked.",
@@ -2431,7 +2444,12 @@
             "empty": "No products yet. Map a sellable SKU to a bean or blend.",
             "inbound": "Stock in",
             "inboundPrompt": "How many units of “{{name}}” to add?",
-            "deleteConfirm": "Delete this product?",
+            "deleteConfirm": "Delete this product?\nIf it has history it is archived; otherwise it is deleted.",
+            "deleteStockWarning": "Current stock is {{n}} units.",
+            "archived": "Product archived.",
+            "deleted": "Product deleted.",
+            "showArchived": "Show archived ({{n}})",
+            "restore": "Unarchive",
             "col": {
                 "name": "Name",
                 "sku": "SKU",
@@ -2524,7 +2542,13 @@
             "productsTitle": "Finished goods inventory is available on Pro+",
             "productsDescription": "Track bag stock per SKU and packaging in/out."
         },
+        "stockLoad": {
+            "error": "Couldn't load stock. Quantities stay hidden until it loads.",
+            "retry": "Try again",
+            "historyError": "Couldn't load history."
+        },
         "roasted": {
+            "recordStock": "Record stock…",
             "blendAction": "Blend",
             "empty": "No roasted stock yet. Saving a roast books it automatically.",
             "estimateBadge": "includes estimate",
@@ -2614,7 +2638,10 @@
         "mutationFailed": "Something went wrong. Please try again.",
         "mutationFailedDetail": "Something went wrong: {{message}}",
         "insufficientProductStock": "Not enough product stock. Adjust stock on the Products tab in Inventory, then try again.",
-        "insufficientRoastedStock": "Not enough roasted stock. Adjust stock on the Roasted (bulk) tab in Inventory, then try again."
+        "insufficientRoastedStock": "Not enough roasted stock. Adjust stock on the Roasted (bulk) tab in Inventory, then try again.",
+        "orderHasUnmappedLines": "Some lines aren't linked to a product, so this order can't be fulfilled. Link every line, then try again.",
+        "orderAlreadySaved": "Your first submission was already saved, so this one was not. Check it in the order list; if it differs, cancel that order and add it again.",
+        "beanInActiveBlend": "This bean is in a blend that isn't archived, so it can't be removed. Take it out of that blend, or delete the blend, first."
     },
     "planGate": {
         "charge_preparing": "Checking batch access. Please wait before charging.",
@@ -2628,7 +2655,10 @@
     "catalog": {
         "showHidden": "Show hidden items",
         "hide": "Hide {{name}}",
-        "restore": "Restore {{name}}"
+        "restore": "Restore {{name}}",
+        "showArchived": "Show archived ({{n}})",
+        "archived": "Archived",
+        "unarchive": "Unarchive"
     },
     "themeSelect": {
         "title": "Choose your theme",

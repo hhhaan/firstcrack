@@ -1,11 +1,14 @@
+import { activeBeans } from '@entities/bean/lib';
 import { useBeans } from '@entities/bean/queries';
 import { useBlends } from '@entities/blend';
+import { activeBlends } from '@entities/blend/lib';
 import { useActiveWorkspace } from '@entities/organization';
-import { useRoastedStock, useRoastedStockEvents } from '@entities/roasted-stock-event';
+import { type RoastedStockSummary, useRoastedStock, useRoastedStockEvents } from '@entities/roasted-stock-event';
 import { AdjustStockModal } from '@features/adjust-stock';
 import { Badge } from '@shared/ui/Badge';
+import { FormSelect } from '@shared/ui/FormSelect';
 import { TableSkeleton } from '@shared/ui/TableSkeleton';
-import { Coffee, Search, SlidersHorizontal } from 'lucide-react';
+import { AlertTriangle, Coffee, RotateCw, Search, SlidersHorizontal } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -19,25 +22,49 @@ const skeletonCols = [
     { width: '16%', bar: 48 },
 ];
 
+const NO_STOCK: Record<string, RoastedStockSummary> = {};
+
 const ghostBtn =
     'inline-flex items-center justify-center gap-1 rounded-full border border-border-subtle bg-transparent px-2.5 py-1 text-[12px] font-medium tracking-[0.14px] text-secondary transition-colors hover:bg-surface hover:text-primary dark:border-border dark:hover:bg-surface-elevated cursor-pointer';
 
 export const RoastedInventoryTab = () => {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { data: stock = {}, isLoading } = useRoastedStock(userId);
-    const { data: events = [] } = useRoastedStockEvents(userId);
+    const stockQuery = useRoastedStock(userId);
+    const eventsQuery = useRoastedStockEvents(userId);
+    const stock = stockQuery.data ?? NO_STOCK;
+    const events = eventsQuery.data ?? [];
+    const isLoading = stockQuery.isLoading;
+    // A failed read must not look like "no stock": hide numbers until the balance loads.
+    const stockFailed = stockQuery.isError && !stockQuery.data;
+    const historyFailed = eventsQuery.isError && !eventsQuery.data;
     const { data: beans = [] } = useBeans(userId);
     const { data: blends = [] } = useBlends(userId);
+    const pickerBeans = activeBeans(beans);
+    const pickerBlends = activeBlends(blends);
     const [search, setSearch] = useState('');
     const [expandedKey, setExpandedKey] = useState<string | null>(null);
     const [adjustTarget, setAdjustTarget] = useState<{
         name: string;
         beanId: string | null;
         blendId: string | null;
-        grams: number;
+        grams: number | undefined;
         kind: 'bean' | 'blend';
     } | null>(null);
+
+    // Opening stock entry: any bean or blend, including ones with no ledger events yet.
+    const recordStockFor = (value: string) => {
+        const [kind, id] = value.split(':');
+        const name = kind === 'blend' ? blends.find((b) => b.id === id)?.name : beans.find((b) => b.id === id)?.name;
+        if (!id || name == null) return;
+        setAdjustTarget({
+            name,
+            beanId: kind === 'bean' ? id : null,
+            blendId: kind === 'blend' ? id : null,
+            grams: stockFailed ? undefined : (stock[value]?.grams ?? 0),
+            kind: kind === 'blend' ? 'blend' : 'bean',
+        });
+    };
 
     const rows = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -76,15 +103,66 @@ export const RoastedInventoryTab = () => {
                         className="w-full border-none bg-transparent font-body text-sm tracking-[0.14px] text-primary outline-none"
                     />
                 </div>
-                {!isLoading && hasAnyStock && (
-                    <span className="font-mono text-[12px] text-muted">
-                        {t('inventory.roasted.total', { kg: (totalGrams / 1000).toFixed(2) })}
-                    </span>
-                )}
+                <div className="flex items-center gap-3">
+                    {!isLoading && hasAnyStock && (
+                        <span className="font-mono text-[12px] text-muted">
+                            {t('inventory.roasted.total', { kg: (totalGrams / 1000).toFixed(2) })}
+                        </span>
+                    )}
+                    {pickerBeans.length + pickerBlends.length > 0 && (
+                        <FormSelect
+                            value=""
+                            onChange={(e) => recordStockFor(e.target.value)}
+                            aria-label={t('inventory.roasted.recordStock')}
+                            wrapperClassName="w-48"
+                        >
+                            <option value="" disabled>
+                                {t('inventory.roasted.recordStock')}
+                            </option>
+                            {pickerBeans.length > 0 && (
+                                <optgroup label={t('inventory.roasted.singleBadge')}>
+                                    {pickerBeans.map((b) => (
+                                        <option key={b.id} value={`bean:${b.id}`}>
+                                            {b.name}
+                                        </option>
+                                    ))}
+                                </optgroup>
+                            )}
+                            {pickerBlends.length > 0 && (
+                                <optgroup label={t('inventory.roasted.blendBadge')}>
+                                    {pickerBlends.map((b) => (
+                                        <option key={b.id} value={`blend:${b.id}`}>
+                                            {b.name}
+                                        </option>
+                                    ))}
+                                </optgroup>
+                            )}
+                        </FormSelect>
+                    )}
+                </div>
             </div>
 
             {isLoading ? (
                 <TableSkeleton cols={skeletonCols} rows={5} minWidth="560px" />
+            ) : stockFailed ? (
+                <div
+                    role="alert"
+                    className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-main-bg px-6 py-16 text-center dark:border-border"
+                >
+                    <AlertTriangle size={20} strokeWidth={1.5} className="text-amber-600 dark:text-amber-400" />
+                    <p className="max-w-sm text-sm leading-relaxed tracking-[0.14px] text-muted">
+                        {t('inventory.stockLoad.error')}
+                    </p>
+                    <button
+                        type="button"
+                        className={ghostBtn}
+                        disabled={stockQuery.isFetching}
+                        onClick={() => void stockQuery.refetch()}
+                    >
+                        <RotateCw size={13} strokeWidth={1.75} />
+                        {t('inventory.stockLoad.retry')}
+                    </button>
+                </div>
             ) : !hasAnyStock ? (
                 <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-border bg-main-bg px-6 py-16 text-center dark:border-border">
                     <div className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-muted dark:bg-surface-elevated">
@@ -177,7 +255,11 @@ export const RoastedInventoryTab = () => {
                                                     <p className="mb-2 text-sm font-medium leading-5 text-muted">
                                                         {t('inventory.event.history')}
                                                     </p>
-                                                    {history.length === 0 ? (
+                                                    {historyFailed ? (
+                                                        <p className="text-[12px] text-amber-600 dark:text-amber-400">
+                                                            {t('inventory.stockLoad.historyError')}
+                                                        </p>
+                                                    ) : history.length === 0 ? (
                                                         <p className="text-[12px] text-muted">—</p>
                                                     ) : (
                                                         <ul className="max-h-28 space-y-1.5 overflow-y-auto">

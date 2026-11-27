@@ -71,18 +71,15 @@ automatically. The caller must reuse the real app production ID and avoid regist
 an already-recorded physical batch under a different ID. Preexisting records deleted
 before this migration cannot be reconstructed from the remaining database.
 
-All three ledgers share a workspace advisory transaction lock, acquired with
-`pg_try_advisory_xact_lock`. Busy operations fail with retryable `inventory_busy`;
-they never wait on this lock while holding existing order, catalog, session or counter
-row locks. This avoids introducing advisory/row-lock inversions into app RPCs.
+Negative inventory policy (`20261127000000_allow_negative_inventory.sql`): one rule for app and
+MCP — no write fails on a short balance, and ledgers may go negative. The balance triggers
+were dropped; the ledger trigger (`guard_inventory_owner`) only checks reference ownership and
+takes no lock. `private.mcp_write` still takes the workspace advisory lock with
+`pg_try_advisory_xact_lock` so concurrent MCP requests fail fast with retryable
+`inventory_busy` (same request ID retries stay idempotent); app writes never take it.
+This avoids introducing advisory/row-lock inversions into app RPCs.
 Different workspaces proceed independently (a hash collision can cause contention only).
-The guard requires READ COMMITTED so checks use fresh committed balances.
-
-BEFORE ROW guards validate reference ownership and acquire the lock. AFTER STATEMENT
-transition tables check actual negative net deltas, covering inserts, updates, deletions
-and source moves while preserving conflict no-ops and positive repairs of old negative
-balances. An insufficient balance rolls back the entire production transaction and its
-receipts. Corrections or deletions that would create a negative balance now fail too.
+`private.mcp_write` requires READ COMMITTED.
 
 ## Verification and activation
 

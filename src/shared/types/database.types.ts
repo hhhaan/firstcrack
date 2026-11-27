@@ -118,6 +118,7 @@ export type Database = {
             beans: {
                 Row: {
                     altitude_masl: number | null;
+                    archived_at: string | null;
                     capacity_grams: number;
                     cost_per_kg: number | null;
                     created_at: string;
@@ -137,6 +138,7 @@ export type Database = {
                 };
                 Insert: {
                     altitude_masl?: number | null;
+                    archived_at?: string | null;
                     capacity_grams?: number;
                     cost_per_kg?: number | null;
                     created_at?: string;
@@ -156,6 +158,7 @@ export type Database = {
                 };
                 Update: {
                     altitude_masl?: number | null;
+                    archived_at?: string | null;
                     capacity_grams?: number;
                     cost_per_kg?: number | null;
                     created_at?: string;
@@ -247,6 +250,7 @@ export type Database = {
             };
             blends: {
                 Row: {
+                    archived_at: string | null;
                     created_at: string;
                     description: string | null;
                     id: string;
@@ -255,6 +259,7 @@ export type Database = {
                     user_id: string;
                 };
                 Insert: {
+                    archived_at?: string | null;
                     created_at?: string;
                     description?: string | null;
                     id?: string;
@@ -263,6 +268,7 @@ export type Database = {
                     user_id: string;
                 };
                 Update: {
+                    archived_at?: string | null;
                     created_at?: string;
                     description?: string | null;
                     id?: string;
@@ -2582,6 +2588,32 @@ export type Database = {
                 Returns: boolean;
             };
             run_daily_inventory_maintenance: { Args: never; Returns: undefined };
+            remove_bean: {
+                Args: { p_bean_id: string };
+                Returns: string;
+            };
+            remove_blend: {
+                Args: { p_blend_id: string };
+                Returns: string;
+            };
+            remove_product: {
+                Args: { p_product_id: string };
+                Returns: string;
+            };
+            restore_blend: {
+                Args: { p_blend_id: string };
+                Returns: undefined;
+            };
+            save_blend: {
+                Args: {
+                    p_blend_id: string;
+                    p_components: Json;
+                    p_description: string;
+                    p_name: string;
+                    p_user_id: string;
+                };
+                Returns: string;
+            };
             save_roast_op: {
                 Args: {
                     p_deduct: boolean;

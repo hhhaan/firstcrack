@@ -1,8 +1,11 @@
 import { useActiveWorkspace } from '@entities/organization';
 import { productStockEventApi, productStockKeys } from '@entities/product-stock-event';
 import { roastedStockEventApi, roastedStockKeys } from '@entities/roasted-stock-event';
+import { createPayloadOpIdSlot } from '@shared/lib/payload-op-id';
+import { orderKeys } from '@shared/lib/query-keys';
 import type { AdjustStockSign, AdjustStockType } from '@shared/ui/AdjustStockFields';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { buildProductAdjustEvent } from '../lib/buildProductAdjustEvent';
 import { buildRoastedAdjustEvent } from '../lib/buildRoastedAdjustEvent';
 
@@ -30,11 +33,12 @@ export type AdjustStockInput = AdjustProductInput | AdjustRoastedInput;
 export const useAdjustStock = () => {
     const qc = useQueryClient();
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
+    const opIds = useRef(createPayloadOpIdSlot());
 
     return useMutation({
         mutationFn: async (p: AdjustStockInput) => {
             if (!isWorkspaceReady || !workspaceOwnerId) throw new Error('Workspace is still loading');
-            const referenceId = crypto.randomUUID();
+            const referenceId = opIds.current.idFor(JSON.stringify([workspaceOwnerId, p]));
 
             if (p.kind === 'product') {
                 const event = buildProductAdjustEvent({
@@ -48,6 +52,7 @@ export const useAdjustStock = () => {
                 });
                 if (!event) throw new Error('Invalid adjust amount');
                 await productStockEventApi.insertMany([event]);
+                opIds.current.clear();
                 return { ownerId: workspaceOwnerId, kind: 'product' as const, productId: p.productId };
             }
 
@@ -63,9 +68,11 @@ export const useAdjustStock = () => {
             });
             if (!event) throw new Error('Invalid adjust amount');
             await roastedStockEventApi.insertBatch([event]);
+            opIds.current.clear();
             return { ownerId: workspaceOwnerId, kind: 'roasted' as const };
         },
         onSuccess: (result) => {
+            void qc.invalidateQueries({ queryKey: orderKeys.requirements(result.ownerId) });
             if (result.kind === 'product') {
                 void qc.invalidateQueries({ queryKey: productStockKeys.byUser(result.ownerId) });
                 void qc.invalidateQueries({ queryKey: productStockKeys.events(result.ownerId, result.productId) });

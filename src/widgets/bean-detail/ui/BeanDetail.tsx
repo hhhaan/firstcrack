@@ -1,13 +1,15 @@
 import { getStatus, processColor, stockBarClass, stockLevelPct } from '@entities/bean/lib';
 import { type BeanAssetLine, useBeanStockEvents, useBeanStockSummary } from '@entities/bean-stock-event';
+import { useBlendNamesUsingBean } from '@entities/blend';
 import { isOptimisticId } from '@shared/lib/optimistic-id';
 import type { Bean } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
 import { currencySymbol, formatAmount } from '@widgets/cost-calculator/lib/format';
-import { AlertTriangle, Edit3, Trash2 } from 'lucide-react';
+import { ArchiveRestore, Edit3, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BeanDeleteBlockedModal } from './BeanDeleteBlockedModal';
 
 const EVENT_TYPE_LABEL_KEY: Record<string, string> = {
     purchase: 'beanDetail.stockHistory.purchase',
@@ -19,12 +21,12 @@ interface BeanDetailProps {
     bean: Bean | null;
     hasAny: boolean;
     isLoading: boolean;
-    affectedBlendNames: string[];
     assetLine?: BeanAssetLine | null;
     onEdit: (bean: Bean) => void;
     onRestock: (id: string) => void;
     onStartRoast: () => void;
     onDelete: (id: string) => void;
+    onRestore: (id: string) => void;
 }
 
 const Skeleton = () => (
@@ -65,22 +67,32 @@ export const BeanDetail = ({
     bean,
     hasAny,
     isLoading,
-    affectedBlendNames,
     assetLine = null,
     onEdit,
     onRestock,
     onStartRoast,
     onDelete,
+    onRestore,
 }: BeanDetailProps) => {
     const { t, i18n } = useTranslation();
     const [confirming, setConfirming] = useState(false);
     const { data: summary } = useBeanStockSummary(bean?.id ?? '');
     const { data: events = [] } = useBeanStockEvents(bean?.id ?? '');
+    // remove_bean refuses a bean that an active blend still uses; ask first so the user sees which blends.
+    const usage = useBlendNamesUsingBean(bean?.id ?? '', { enabled: confirming });
+    const deleteGate = usage.isError
+        ? 'failed'
+        : usage.data === undefined || usage.isFetching
+          ? 'checking'
+          : usage.data.length > 0
+            ? 'blocked'
+            : 'allowed';
 
     if (isLoading) return <Skeleton />;
     if (!bean) return <Empty hasAny={hasAny} />;
 
     const actionsLocked = isOptimisticId(bean.id);
+    const archived = bean.archived_at != null;
 
     const currentGrams = summary?.currentGrams ?? 0;
     const effectiveGrams = summary?.effectiveGrams ?? 0;
@@ -100,26 +112,41 @@ export const BeanDetail = ({
 
     return (
         <>
+            {confirming && deleteGate === 'failed' && (
+                <BeanDeleteBlockedModal
+                    title={t('deleteBeanModal.checkFailedTitle')}
+                    description={t('deleteBeanModal.checkFailedDescription')}
+                    closeLabel={t('deleteBeanModal.close')}
+                    onClose={() => setConfirming(false)}
+                />
+            )}
+            {confirming && deleteGate === 'blocked' && (
+                <BeanDeleteBlockedModal
+                    title={t('deleteBeanModal.blockedTitle')}
+                    description={t('deleteBeanModal.blockedDescription', {
+                        name: bean.name,
+                        names: usage.data?.join(', '),
+                    })}
+                    closeLabel={t('deleteBeanModal.close')}
+                    onClose={() => setConfirming(false)}
+                />
+            )}
             <DangerDeleteConfirmModal
-                open={confirming}
+                open={confirming && (deleteGate === 'checking' || deleteGate === 'allowed')}
                 titleId="delete-bean-modal-title"
                 title={t('deleteBeanModal.title')}
                 description={t('deleteBeanModal.description', { name: bean.name })}
-                cancelLabel={t('deleteBeanModal.cancel')}
-                confirmLabel={t('deleteBeanModal.confirm')}
                 warning={
-                    affectedBlendNames.length > 0 ? (
-                        <div className="mb-5.5 flex items-start gap-2.5 rounded-xl border border-(--color-phase-danger)/15 bg-(--color-phase-danger-bg) px-4 py-3">
-                            <AlertTriangle size={16} className="mt-0.5 shrink-0 text-(--color-phase-danger)" />
-                            <p className="text-xs leading-[1.6] text-(--color-phase-danger)">
-                                {t('deleteBeanModal.blendWarning', {
-                                    count: affectedBlendNames.length,
-                                    names: affectedBlendNames.join(', '),
-                                })}
-                            </p>
-                        </div>
+                    summary && currentGrams !== 0 ? (
+                        <p className="mb-5.5 text-sm leading-[1.6] text-(--color-phase-danger)">
+                            {t('deleteBeanModal.stockWarning', { kg: currentStockKg })}
+                        </p>
                     ) : null
                 }
+                cancelLabel={t('deleteBeanModal.cancel')}
+                confirmLabel={t('deleteBeanModal.confirm')}
+                pendingLabel={t('deleteBeanModal.checking')}
+                isLoading={deleteGate === 'checking'}
                 onClose={() => setConfirming(false)}
                 onConfirm={() => {
                     onDelete(bean.id);
@@ -136,14 +163,26 @@ export const BeanDetail = ({
                     >
                         <Edit3 size={16} />
                     </button>
-                    <button
-                        type="button"
-                        disabled={actionsLocked}
-                        onClick={() => setConfirming(true)}
-                        className="w-9 h-9 rounded-[10px] border border-black/6 dark:border-border bg-white dark:bg-surface-elevated flex items-center justify-center cursor-pointer transition-[color,background-color,box-shadow,opacity] duration-200 text-red-600 dark:text-red-400 disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                        <Trash2 size={16} />
-                    </button>
+                    {archived ? (
+                        <button
+                            type="button"
+                            onClick={() => onRestore(bean.id)}
+                            aria-label={t('catalog.unarchive')}
+                            title={t('catalog.unarchive')}
+                            className="w-9 h-9 rounded-[10px] border border-black/6 dark:border-border bg-white dark:bg-surface-elevated text-muted dark:text-primary flex items-center justify-center cursor-pointer transition-[color,background-color,box-shadow,opacity] duration-200"
+                        >
+                            <ArchiveRestore size={16} />
+                        </button>
+                    ) : (
+                        <button
+                            type="button"
+                            disabled={actionsLocked}
+                            onClick={() => setConfirming(true)}
+                            className="w-9 h-9 rounded-[10px] border border-black/6 dark:border-border bg-white dark:bg-surface-elevated flex items-center justify-center cursor-pointer transition-[color,background-color,box-shadow,opacity] duration-200 text-red-600 dark:text-red-400 disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                            <Trash2 size={16} />
+                        </button>
+                    )}
                 </div>
 
                 <div className="mb-6 pr-10">
@@ -151,6 +190,11 @@ export const BeanDetail = ({
                         {bean.name}
                     </h2>
                     <div className="flex gap-1.5">
+                        {archived && (
+                            <Badge tone="neutral" className="text-xs px-2.25">
+                                {t('catalog.archived')}
+                            </Badge>
+                        )}
                         {bean.process && (
                             <Badge
                                 className="text-xs px-2.25"

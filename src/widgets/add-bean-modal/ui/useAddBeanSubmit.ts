@@ -1,7 +1,8 @@
 import { useCreateBean, useUpdateBean } from '@entities/bean/queries';
-import { useInsertStockEvent } from '@entities/bean-stock-event';
-import { logger } from '@shared/lib/logger';
+import { stockEventKeys, useInsertStockEvent } from '@entities/bean-stock-event';
 import type { Bean } from '@shared/types/database.types';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 import type { BeanForm } from '../lib/schema';
 import type { BeanModalTab } from '../lib/types';
 
@@ -39,6 +40,19 @@ export const useAddBeanSubmit = ({
     const createBean = useCreateBean(userId);
     const updateBean = useUpdateBean(userId);
     const insertStockEvent = useInsertStockEvent();
+    const qc = useQueryClient();
+    // A failed submit can still have committed. Retrying the same action reuses its reference_id
+    // (the DB dedupes (reference_id, bean_id)) and the bean it already created. The modal unmounts on close.
+    const pendingAction = useRef<{ signature: string; referenceId: string } | null>(null);
+    const createdBean = useRef<Bean | null>(null);
+    // Client-chosen id for the bean this attempt creates, so a create whose response was lost converges on retry.
+    const newBeanId = useRef<string | null>(null);
+    const referenceIdFor = (signature: string) => {
+        if (pendingAction.current?.signature !== signature) {
+            pendingAction.current = { signature, referenceId: crypto.randomUUID() };
+        }
+        return pendingAction.current.referenceId;
+    };
 
     const isSubmitting = createBean.isPending || updateBean.isPending || insertStockEvent.isPending;
 
@@ -47,8 +61,7 @@ export const useAddBeanSubmit = ({
         try {
             if (tab === 'new') {
                 const stockGrams = Math.round(parseFloat(formData.stock) * 1000) || 0;
-                const newBean = await createBean.mutateAsync({
-                    user_id: userId,
+                const beanFields = {
                     name: formData.name,
                     origin: formData.origin || null,
                     region: formData.region || null,
@@ -59,17 +72,29 @@ export const useAddBeanSubmit = ({
                     capacity_grams: Math.round(parseFloat(formData.capacity) * 1000) || 5000,
                     cost_per_kg: formData.costPerKg ? parseFloat(formData.costPerKg) : null,
                     tasting_notes: formData.tastingNotes || null,
-                    purchase_date: new Date().toISOString().split('T')[0],
-                });
+                };
+                newBeanId.current ??= crypto.randomUUID();
+                const newBean = createdBean.current
+                    ? await updateBean.mutateAsync({ id: createdBean.current.id, ...beanFields })
+                    : await createBean.mutateAsync({
+                          id: newBeanId.current,
+                          user_id: userId,
+                          ...beanFields,
+                          purchase_date: new Date().toISOString().split('T')[0],
+                      });
+                createdBean.current = newBean;
                 if (stockGrams > 0) {
                     await insertStockEvent.mutateAsync({
                         user_id: userId,
                         bean_id: newBean.id,
                         delta_grams: stockGrams,
                         event_type: 'purchase',
-                        reference_id: crypto.randomUUID(),
+                        reference_id: referenceIdFor(`new|${newBean.id}|${stockGrams}`),
                         cost_per_kg: newBean.cost_per_kg,
                     });
+                } else {
+                    // The bean list shows stock as unknown until the summaries include this bean.
+                    void qc.invalidateQueries({ queryKey: stockEventKeys.summariesRoot });
                 }
                 onSuccess?.(newBean);
             } else if (tab === 'edit' && initialData) {
@@ -97,7 +122,7 @@ export const useAddBeanSubmit = ({
                     bean_id: selectedBeanId,
                     delta_grams: amount,
                     event_type: 'purchase',
-                    reference_id: crypto.randomUUID(),
+                    reference_id: referenceIdFor(`restock|${selectedBeanId}|${amount}|${restockCost}`),
                     cost_per_kg: Number.isFinite(restockCostValue) ? restockCostValue : null,
                 });
                 if (currentBean) {
@@ -123,13 +148,16 @@ export const useAddBeanSubmit = ({
                     delta_grams: delta,
                     event_type: adjustType,
                     note: adjustNote || null,
-                    reference_id: crypto.randomUUID(),
+                    reference_id: referenceIdFor(`adjust|${selectedBeanId}|${adjustType}|${delta}|${adjustNote}`),
                 });
                 onSuccess?.(currentBean ?? null);
             }
+            pendingAction.current = null;
+            createdBean.current = null;
+            newBeanId.current = null;
             onClose();
-        } catch (err) {
-            logger.capture(err, { context: 'add bean modal' });
+        } catch {
+            // MutationCache already reported and toasted the failed mutation; the refs keep the retry idempotent.
         }
     };
 

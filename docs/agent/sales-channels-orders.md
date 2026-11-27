@@ -151,7 +151,7 @@ Inbound persistence is service-role-only RPC `sync_channel_orders_batch`. It ver
 
 `order_dispatches` lifecycle: pending → sent → confirmed (via poll/webhook).
 
-Optional: inbound shipped + `auto_fulfill_on_shipped` can auto-run fulfill (default treat as opt-in; do not assume on).
+Optional: inbound shipped + `auto_fulfill_on_shipped` can auto-run fulfill (default treat as opt-in; do not assume on). An order with an active unmapped line is never fulfilled, by the button (`fulfill_order` raises `order_has_unmapped_lines`) or by auto-fulfil (`insert_product_stock_events_batch` reports it in `skipped` and deducts nothing). It stays shipped and unfulfilled until the line is linked and fulfilled by hand; auto-fulfil does not retry it.
 
 ---
 

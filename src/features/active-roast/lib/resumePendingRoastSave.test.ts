@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { beanStockEventApi } from '@entities/bean-stock-event';
 import { roastSessionKeys } from '@entities/roast';
 import { logger } from '@shared/lib/logger';
 import { dashboardKeys, inventoryQueryRoots, roastedStockKeys } from '@shared/lib/query-keys';
@@ -77,6 +78,7 @@ function deferred() {
 beforeEach(() => {
     localStorage.clear();
     vi.restoreAllMocks();
+    vi.spyOn(beanStockEventApi, 'computeInventoryAlerts').mockResolvedValue(undefined);
 });
 describe('shared durable save coordinator', () => {
     it.each([false, true])('uploads captured preheat with its roast (live persistence: %s)', async (recording) => {

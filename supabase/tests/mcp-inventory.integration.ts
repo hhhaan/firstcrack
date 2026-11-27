@@ -109,6 +109,9 @@ try {
             new URL('../migrations/20261101051354_mcp_inventory_production_write.sql', import.meta.url),
         ),
     );
+    await admin.unsafe(
+        await Deno.readTextFile(new URL('../migrations/20261127000000_allow_negative_inventory.sql', import.meta.url)),
+    );
 
     const rw = await connect();
     const ro = await connect(false);
@@ -339,41 +342,42 @@ try {
         'packaging retry no second inbound',
     );
 
-    const failedProduction = crypto.randomUUID();
-    equal(
+    // Negative inventory policy (20261127000000): MCP follows the same rule as the app.
+    // Each short write succeeds; its legs are removed afterwards so later fixtures keep their balances.
+    const shortProduction = crypto.randomUUID();
+    check(
         (
             await write(rw.hash, 'record_roast_production', {
                 ...roastArgs,
                 request_id: crypto.randomUUID(),
-                production_id: failedProduction,
+                production_id: shortProduction,
                 input_weight_g: 100000,
             })
-        ).error,
-        'insufficient_stock',
-        'insufficient green rejects production',
+        ).result,
+        'MCP roast production saves when recorded green is short',
     );
-    const [{ n: failedSessions }] =
-        await admin`select count(*)::integer as n from roast_sessions where id=${failedProduction}`;
-    equal(failedSessions, 0, 'insufficient green rolls back session');
-    const [{ n: failedEvents }] =
-        await admin`select count(*)::integer as n from roasted_stock_events where reference_id=${failedProduction}`;
-    equal(failedEvents, 0, 'insufficient green rolls back roasted inbound');
-    const failedPackage = crypto.randomUUID();
-    equal(
+    const [{ n: shortSessions }] =
+        await admin`select count(*)::integer as n from roast_sessions where id=${shortProduction}`;
+    equal(shortSessions, 1, 'short green MCP production keeps session');
+    await admin`delete from bean_stock_events where reference_id=${shortProduction}`;
+    await admin`delete from roasted_stock_events where reference_id=${shortProduction}`;
+    const shortPackage = crypto.randomUUID();
+    check(
         (
             await write(rw.hash, 'record_packaging_production', {
                 ...packageArgs,
                 request_id: crypto.randomUUID(),
-                production_id: failedPackage,
+                production_id: shortPackage,
                 quantity: 1000,
             })
-        ).error,
-        'insufficient_stock',
-        'insufficient roasted rejects packaging',
+        ).result,
+        'MCP packaging saves when recorded bulk is short',
     );
-    const [{ n: failedUnits }] =
-        await admin`select count(*)::integer as n from product_stock_events where reference_id=${failedPackage}`;
-    equal(failedUnits, 0, 'packaging rolls back product inbound');
+    const [{ n: shortUnits }] =
+        await admin`select count(*)::integer as n from product_stock_events where reference_id=${shortPackage}`;
+    equal(shortUnits, 1, 'short bulk MCP packaging records product inbound');
+    await admin`delete from product_stock_events where reference_id=${shortPackage}`;
+    await admin`delete from roasted_stock_events where reference_id=${shortPackage}`;
     const foreignProductionId = crypto.randomUUID();
     await admin`insert into roasted_stock_events(user_id,bean_id,delta_grams,event_type)
       values('33333333-3333-4333-8333-333333333333',${foreignBean},100,'adjustment')`;
@@ -574,17 +578,31 @@ try {
         }
         check(found, message);
     }
+    // Negative inventory policy (20261127000000): app writes may drive a ledger negative.
+    // Each allowed edit is rolled back so later fixtures keep their balances.
+    async function allowedThenRolledBack(run: (sql: postgres.TransactionSql) => Promise<unknown>, message: string) {
+        const rollback = new Error('intentional rollback');
+        try {
+            await native(async (sql) => {
+                await run(sql);
+                throw rollback;
+            });
+        } catch (error) {
+            if (error !== rollback) throw error;
+        }
+        check(true, message);
+    }
     const beforeLedgerEdit = await balance('bean_stock_events', bean, 'delta_grams');
-    await denied(async (sql) => {
+    await allowedThenRolledBack(async (sql) => {
         await sql`update bean_stock_events set delta_grams=-10000,event_type='adjustment' where reference_id=${receiptArgs.request_id}`;
-    }, 'app UPDATE cannot make ledger negative');
-    await denied(async (sql) => {
+    }, 'app UPDATE may make ledger negative');
+    await allowedThenRolledBack(async (sql) => {
         await sql`delete from bean_stock_events where id=${bean}`;
-    }, 'app DELETE cannot remove consumed inbound');
+    }, 'app DELETE may remove consumed inbound');
     await denied(async (sql) => {
         await sql`update bean_stock_events set bean_id=${foreignBean} where reference_id=${receiptArgs.request_id}`;
     }, 'app UPDATE cannot move a ledger leg to foreign source');
-    equal(await balance('bean_stock_events', bean, 'delta_grams'), beforeLedgerEdit, 'all failed edits roll back');
+    equal(await balance('bean_stock_events', bean, 'delta_grams'), beforeLedgerEdit, 'rolled-back edits leave balance');
     await native(async (sql) => {
         await sql`insert into bean_stock_events(user_id,bean_id,delta_grams,event_type) values(${owner},${legacyBean},3,'adjustment')`;
     });
@@ -593,9 +611,9 @@ try {
         -2,
         'corrective positive inbound remains allowed for legacy negative stock',
     );
-    await denied(async (sql) => {
+    await allowedThenRolledBack(async (sql) => {
         await sql`insert into bean_stock_events(user_id,bean_id,delta_grams,event_type) values(${owner},${legacyBean},-1,'adjustment')`;
-    }, 'further legacy negative debit refused');
+    }, 'app may debit further below zero');
     await native(async (sql) => {
         await sql`insert into bean_stock_events(user_id,bean_id,delta_grams,event_type) values(${owner},${legacyBean},-100,'adjustment'),(${owner},${legacyBean},105,'adjustment')`;
     });
@@ -604,27 +622,6 @@ try {
         3,
         'multirow statement guards net effect, preserving corrective batches',
     );
-
-    const expectedBean = crypto.randomUUID();
-    await admin`insert into beans(id,user_id,name) values(${expectedBean},${owner},'expected inbound fixture')`;
-    await admin`insert into bean_stock_events(user_id,bean_id,delta_grams,event_type) values(${owner},${expectedBean},10000,'expected_inbound')`;
-    equal(
-        (await write(rw.hash, 'adjust_green_stock', args({ bean_id: expectedBean, delta_g: -1 }))).error,
-        'insufficient_stock',
-        'expected inbound is not spendable green inventory',
-    );
-    const expectedPurchaseId = crypto.randomUUID();
-    await admin`insert into bean_stock_events(id,user_id,bean_id,delta_grams,event_type) values(${expectedPurchaseId},${owner},${expectedBean},100,'purchase')`;
-    check(
-        (await write(rw.hash, 'adjust_green_stock', args({ bean_id: expectedBean, delta_g: -90 }))).result,
-        'received inventory can be consumed beside expected inbound',
-    );
-    await denied(async (sql) => {
-        await sql`update bean_stock_events set event_type='expected_inbound' where id=${expectedPurchaseId}`;
-    }, 'reclassifying consumed receiving as planned inbound is a debit');
-    const [{ event_type: preservedType }] =
-        await admin`select event_type from bean_stock_events where id=${expectedPurchaseId}`;
-    equal(preservedType, 'purchase', 'failed reclassification preserves actual receiving');
 
     const raceBean = crypto.randomUUID();
     await admin`insert into beans(id,user_id,name) values(${raceBean},${owner},'race fixture')`;
@@ -650,28 +647,22 @@ try {
                 throw new Error('App transaction unexpectedly ended');
             }),
         ]);
-        equal(
-            (await write(rw.hash, 'record_roast_production', raceArgs)).error,
-            'inventory_busy',
-            'MCP cannot race uncommitted app debit',
+        check(
+            (await write(rw.hash, 'record_roast_production', raceArgs)).result,
+            'MCP production does not wait on or fail against an uncommitted app debit',
         );
     } finally {
         releaseApp.resolve();
         await appTransaction;
     }
     equal(
-        (await write(rw.hash, 'record_roast_production', raceArgs)).error,
-        'insufficient_stock',
-        'MCP retry after app commit sees insufficient stock',
-    );
-    equal(
         await balance('bean_stock_events', raceBean, 'delta_grams'),
-        300,
-        '1000 minus app700 and MCP700 cannot become -400',
+        -400,
+        '1000 minus app700 and MCP700 records -400 under the negative inventory policy',
     );
     const [{ n: raceSession }] =
         await admin`select count(*)::integer as n from roast_sessions where id=${raceArgs.production_id}`;
-    equal(raceSession, 0, 'racing failed production has no session');
+    equal(raceSession, 1, 'racing MCP production keeps its session');
 
     // An app save with no inventory events does not take the inventory lock.
     const sameProduction = crypto.randomUUID();
@@ -752,33 +743,26 @@ try {
             'inventory_busy',
             'concurrent MCP production fails fast',
         );
-        await denied(
-            async (sql) => {
-                await sql`select fulfill_order(${bean})`;
-            },
-            'native order row lock does not wait on MCP inventory lock',
-            '40001',
-        );
+        await native(async (sql) => {
+            await sql`select fulfill_order(${bean})`;
+        });
         equal(
             await balance('product_stock_events', bean, 'delta_units'),
-            beforeOrderUnits,
-            'busy order rolls back stock debit',
+            beforeOrderUnits - 2,
+            'native order proceeds without waiting while MCP holds the inventory lock',
         );
-        const [{ fulfilled_at: busyFulfilled }] = await admin`select fulfilled_at from orders where id=${bean}`;
-        equal(busyFulfilled, null, 'busy order does not mark fulfillment');
     } finally {
         releaseFirstMcp.resolve();
         await firstMcpTransaction;
     }
-    equal(
-        (await write(rw.hash, 'record_roast_production', secondMcpArgs)).error,
-        'insufficient_stock',
-        'second concurrent MCP retry sees committed shortage',
+    check(
+        (await write(rw.hash, 'record_roast_production', secondMcpArgs)).result,
+        'second MCP production retry succeeds after the request lock is released',
     );
     equal(
         await balance('bean_stock_events', mcpRaceBean, 'delta_grams'),
-        300,
-        'concurrent MCP productions cannot overspend',
+        -400,
+        'concurrent MCP productions both record under the negative inventory policy',
     );
     await native(async (sql) => {
         await sql`select fulfill_order(${bean})`;
@@ -786,10 +770,172 @@ try {
     equal(
         await balance('product_stock_events', bean, 'delta_units'),
         beforeOrderUnits - 2,
-        'native order succeeds after inventory lock release',
+        'native order retry after lock release stays idempotent',
     );
     const [{ fulfilled_at: committedFulfilled }] = await admin`select fulfilled_at from orders where id=${bean}`;
     check(committedFulfilled instanceof Date, 'native order fulfillment commits with debit');
+
+    const shortBean = crypto.randomUUID();
+    const shortSession = crypto.randomUUID();
+    await admin`insert into beans(id,user_id,name) values(${shortBean},${owner},'short green fixture')`;
+    await admin`insert into bean_stock_events(user_id,bean_id,delta_grams,event_type) values(${owner},${shortBean},300,'purchase')`;
+    await native(async (sql) => {
+        await sql`select save_roast_op(${sql.json({ id: shortSession, user_id: owner, bean_id: shortBean, weight_grams: 700, output_weight_grams: 595, status: 'completed' })}::jsonb,true,700,595,false)`;
+    });
+    const [{ n: shortSaved }] = await admin`select count(*)::integer as n from roast_sessions where id=${shortSession}`;
+    equal(shortSaved, 1, 'app roast save succeeds when recorded green stock is short');
+    equal(
+        await balance('bean_stock_events', shortBean, 'delta_grams'),
+        -400,
+        'short green save leaves negative balance',
+    );
+
+    const unmappedOrder = crypto.randomUUID();
+    await admin`insert into orders(id,user_id,platform,platform_order_id,status) values(${unmappedOrder},${owner},'manual',${unmappedOrder},'paid')`;
+    await admin`insert into order_lines(id,user_id,order_id,product_id,title,quantity,status) values(${crypto.randomUUID()},${owner},${unmappedOrder},null,'unmapped',1,'active')`;
+    await denied(async (sql) => {
+        await sql`select fulfill_order(${unmappedOrder})`;
+    }, 'fulfill refuses an order with an active unmapped line');
+    const [{ fulfilled_at: unmappedFulfilled }] =
+        await admin`select fulfilled_at from orders where id=${unmappedOrder}`;
+    equal(unmappedFulfilled, null, 'refused fulfill leaves order unfulfilled');
+    await admin`update orders set fulfilled_at=now() where id=${unmappedOrder}`;
+    await native(async (sql) => {
+        await sql`select fulfill_order(${unmappedOrder})`;
+    });
+    check(true, 'repeat fulfill on an already fulfilled order stays a no-op');
+
+    await admin`alter table blends add column if not exists description text, add column if not exists updated_at timestamptz`;
+    await admin`grant select, insert, update, delete on blends, blend_components to authenticated`;
+    const savedBlend = await native(async (sql) => {
+        const [{ id }] = await sql`select save_blend(null,${owner},'house','',${sql.json([
+            { bean_id: bean, ratio_pct: 60 },
+            { bean_id: shortBean, ratio_pct: 40 },
+        ])}::jsonb) as id`;
+        return id as string;
+    });
+    const [{ n: blendParts }] =
+        await admin`select count(*)::integer as n from blend_components where blend_id=${savedBlend}`;
+    equal(blendParts, 2, 'save_blend creates blend with components');
+    await native(async (sql) => {
+        await sql`select save_blend(${savedBlend},${owner},'house v2','',${sql.json([{ bean_id: bean, ratio_pct: 100 }])}::jsonb)`;
+    });
+    const [{ n: replacedParts }] =
+        await admin`select count(*)::integer as n from blend_components where blend_id=${savedBlend}`;
+    equal(replacedParts, 1, 'save_blend update replaces components');
+    const blendsBefore = (await admin`select count(*)::integer as n from blends`)[0].n;
+    await denied(
+        async (sql) => {
+            await sql`select save_blend(null,${owner},'broken','',${sql.json([{ bean_id: crypto.randomUUID(), ratio_pct: 100 }])}::jsonb)`;
+        },
+        'save_blend rejects an unknown component bean',
+        '23503',
+    );
+    equal(
+        (await admin`select count(*)::integer as n from blends`)[0].n,
+        blendsBefore,
+        'failed save_blend leaves no blend',
+    );
+
+    // Archive policy (20261127000100): referenced rows are archived, unreferenced rows are deleted.
+    await admin.unsafe(`
+        CREATE TABLE public.roast_profiles(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), default_bean_id uuid, default_blend_id uuid);
+        CREATE TABLE public.roast_profile_sources(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bean_id uuid, blend_id uuid);
+        CREATE TABLE public.product_channel_skus(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), product_id uuid);
+        ALTER TABLE public.recurrence_rules ADD COLUMN bean_id uuid, ADD COLUMN blend_id uuid;
+        GRANT SELECT ON public.roast_profiles, public.roast_profile_sources, public.product_channel_skus TO authenticated;
+    `);
+    await admin.unsafe(
+        await Deno.readTextFile(new URL('../migrations/20261127000100_archive_inventory_items.sql', import.meta.url)),
+    );
+    // No alert tables in this fixture: this only proves the function definition is accepted.
+    await admin.unsafe(
+        await Deno.readTextFile(new URL('../migrations/20261127000200_inventory_alert_noise.sql', import.meta.url)),
+    );
+    const remove = (kind: 'bean' | 'blend' | 'product', id: string) =>
+        native(async (sql) => {
+            const [row] = await sql.unsafe(`select remove_${kind}($1) as result`, [id]);
+            return row.result as string;
+        });
+    const unusedBean = crypto.randomUUID();
+    await admin`insert into beans(id,user_id,name) values(${unusedBean},${owner},'never used')`;
+    equal(await remove('bean', unusedBean), 'deleted', 'unreferenced bean is deleted');
+    equal((await admin`select 1 from beans where id=${unusedBean}`).length, 0, 'deleted bean row is gone');
+    await denied(async (sql) => {
+        await sql`select remove_bean(${bean})`;
+    }, 'bean in an active blend is refused');
+    equal(await remove('bean', shortBean), 'archived', 'bean with ledger history is archived');
+    const [{ archived_at: shortArchived }] = await admin`select archived_at from beans where id=${shortBean}`;
+    check(shortArchived instanceof Date, 'archived bean keeps its row');
+    equal(await balance('bean_stock_events', shortBean, 'delta_grams'), -400, 'archived bean keeps its ledger');
+    await native(async (sql) => {
+        await sql`update beans set archived_at=null where id=${shortBean}`;
+    });
+    equal(
+        (await admin`select archived_at from beans where id=${shortBean}`)[0].archived_at,
+        null,
+        'archived bean can be restored',
+    );
+
+    await admin`insert into roasted_stock_events(user_id,blend_id,delta_grams,event_type) values(${owner},${savedBlend},500,'blend_produce')`;
+    equal(await remove('blend', savedBlend), 'archived', 'blend with roasted stock is archived');
+    equal(await remove('bean', bean), 'archived', 'bean only in archived blends is archived, not refused');
+    await native(async (sql) => {
+        await sql`select restore_blend(${savedBlend})`;
+    });
+    equal(
+        (
+            await admin`select (select archived_at from blends where id=${savedBlend}) as blend, (select archived_at from beans where id=${bean}) as bean`
+        )[0],
+        { blend: null, bean: null },
+        'restoring a blend restores its archived component beans',
+    );
+    await admin`update blends set archived_at=now() where id=${savedBlend}`;
+    const emptyBlend = await native(async (sql) => {
+        const [{ id }] =
+            await sql`select save_blend(null,${owner},'unused','',${sql.json([{ bean_id: bean, ratio_pct: 100 }])}::jsonb) as id`;
+        return id as string;
+    });
+    equal(await remove('blend', emptyBlend), 'deleted', 'unreferenced blend is deleted with its components');
+    equal(
+        (await admin`select 1 from blend_components where blend_id=${emptyBlend}`).length,
+        0,
+        'deleted blend leaves no components',
+    );
+
+    const unusedProduct = crypto.randomUUID();
+    await admin`insert into products(id,user_id,name,net_weight_grams,is_active) values(${unusedProduct},${owner},'never sold',200,true)`;
+    equal(await remove('product', unusedProduct), 'deleted', 'unreferenced product is deleted');
+    equal(await remove('product', bean), 'archived', 'product with stock history is archived');
+    equal(
+        (await admin`select is_active from products where id=${bean}`)[0].is_active,
+        false,
+        'archived product is inactive',
+    );
+    await admin`update products set is_active=true where id=${bean}`;
+
+    // Channel auto-fulfil follows fulfill_order: an order with an unmapped line is skipped whole.
+    const partialOrder = crypto.randomUUID();
+    const mappedLine = crypto.randomUUID();
+    await admin`insert into orders(id,user_id,platform,platform_order_id,status) values(${partialOrder},${owner},'naver',${partialOrder},'shipped')`;
+    await admin`insert into order_lines(id,user_id,order_id,product_id,title,quantity,status) values(${mappedLine},${owner},${partialOrder},${bean},'mapped',1,'active')`;
+    await admin`insert into order_lines(id,user_id,order_id,product_id,title,quantity,status) values(${crypto.randomUUID()},${owner},${partialOrder},null,'unmapped',1,'active')`;
+    const unitsBeforeSkip = await balance('product_stock_events', bean, 'delta_units');
+    const skipResult = await native(async (sql) => {
+        const [row] =
+            await sql`select insert_product_stock_events_batch(${sql.json([{ user_id: owner, product_id: bean, delta_units: -1, event_type: 'order_fulfillment', reference_id: mappedLine }])}::jsonb) as result`;
+        return row.result as { skipped: Array<{ reason: string; reference_id: string }> };
+    });
+    equal(
+        skipResult.skipped.map((s) => [s.reference_id, s.reason]),
+        [[mappedLine, 'order_has_unmapped_lines']],
+        'auto-fulfil skips an order with an unmapped line',
+    );
+    equal(
+        await balance('product_stock_events', bean, 'delta_units'),
+        unitsBeforeSkip,
+        'skipped auto-fulfil deducts nothing',
+    );
 
     await service.revoke(new URLSearchParams({ client_id: 'fixture-client', token: rw.token.access_token }));
     equal(

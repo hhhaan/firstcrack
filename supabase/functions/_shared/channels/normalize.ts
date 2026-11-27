@@ -208,19 +208,21 @@ export async function upsertCanonicalOrders(
         result.autoFulfillments += batchResult.autoFulfillments;
         stockEventSkips.push(...batchResult.stockEventSkips);
 
-        if (batchResult.stockEventSkips.length) {
+        // An unmapped line is an expected refusal (the user links it and fulfils by hand), not a defect.
+        const unexpectedSkips = batchResult.stockEventSkips.filter((s) => s.reason !== 'order_has_unmapped_lines');
+        if (unexpectedSkips.length) {
             console.error(
                 `[order-sync] stock events skipped for connection ${ctx.connectionId}:`,
-                JSON.stringify(batchResult.stockEventSkips),
+                JSON.stringify(unexpectedSkips),
             );
-            await captureEdgeException(new Error(`stock events skipped: ${batchResult.stockEventSkips.length}`), {
+            await captureEdgeException(new Error(`stock events skipped: ${unexpectedSkips.length}`), {
                 function: 'order-sync',
                 status: 500,
                 level: 'warning',
                 tags: { platform: ctx.platform, step: 'stock-event-skip' },
                 extra: {
                     connectionId: ctx.connectionId,
-                    skips: batchResult.stockEventSkips.map((skip) => ({
+                    skips: unexpectedSkips.map((skip) => ({
                         referenceId: skip.referenceId,
                         reason: skip.reason,
                         orderStatus: skip.orderStatus,

@@ -1,10 +1,25 @@
 import { reportReactQueryError, retryUnlessClientRefusal } from '@shared/lib/sentry';
-import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
+import { focusManager, MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { showMutationErrorToast } from './mutationErrorToast';
 
+// A desktop window stays visible while another app has focus, so `visibilitychange` alone never
+// fires when the user comes back. Only queries that opt in (inventory stock reads) refetch.
+const listenForWindowFocus = () =>
+    focusManager.setEventListener((handleFocus) => {
+        if (typeof window === 'undefined') return;
+        const onFocus = () => handleFocus();
+        window.addEventListener('visibilitychange', onFocus, false);
+        window.addEventListener('focus', onFocus, false);
+        return () => {
+            window.removeEventListener('visibilitychange', onFocus);
+            window.removeEventListener('focus', onFocus);
+        };
+    });
+
 /** React Query client used by main.tsx — cache onError wiring is the production Sentry path. */
-export const createAppQueryClient = () =>
-    new QueryClient({
+export const createAppQueryClient = () => {
+    listenForWindowFocus();
+    return new QueryClient({
         queryCache: new QueryCache({
             onError: (error, query) =>
                 reportReactQueryError(error, query.meta as Record<string, unknown>, query.queryKey),
@@ -28,3 +43,4 @@ export const createAppQueryClient = () =>
             },
         },
     });
+};

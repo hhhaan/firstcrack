@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blendSegmentsFromComponents, blendTotalRatio } from './lib';
+import { activeBlends, blendSegmentsFromComponents, blendTotalRatio } from './lib';
 
 describe('blendTotalRatio', () => {
     it('sums ratio_pct', () => {
@@ -20,5 +20,16 @@ describe('blendSegmentsFromComponents', () => {
             { ratioPct: 70, label: 'Brazil', id: 'c1' },
             { ratioPct: 30, label: 'Ethiopia', id: undefined },
         ]);
+    });
+});
+
+describe('activeBlends', () => {
+    it('hides archived blends unless a form already saved them', () => {
+        const blends = [
+            { id: 'a', archived_at: null },
+            { id: 'b', archived_at: '2026-11-27T00:00:00Z' },
+        ];
+        expect(activeBlends(blends).map((b) => b.id)).toEqual(['a']);
+        expect(activeBlends(blends, ['b']).map((b) => b.id)).toEqual(['a', 'b']);
     });
 });

@@ -1,4 +1,5 @@
 import { useBeans } from '@entities/bean';
+import { activeBeans } from '@entities/bean/lib';
 import { useActiveWorkspace } from '@entities/organization';
 import { useDayBatches } from '@entities/plan';
 import { isPendingRoastSaveActive } from '@features/active-roast/lib/resumePendingRoastSave';
@@ -550,7 +551,7 @@ const RecoveryItem = ({
                                 onChange={(e) => updateForm({ beanId: e.target.value || null })}
                             >
                                 <option value="">{t('activeRoast.recovery.noBean')}</option>
-                                {beans
+                                {activeBeans(beans, [form.beanId])
                                     .filter((bean) => bean.id === form.beanId || !hidden.has(bean.id))
                                     .map((bean) => (
                                         <option key={bean.id} value={bean.id}>

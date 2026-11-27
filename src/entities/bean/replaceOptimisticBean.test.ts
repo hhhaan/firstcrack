@@ -25,6 +25,7 @@ const bean = (id: string, name = 'Yirg'): Bean =>
         tasting_notes: null,
         variety: null,
         vendor: null,
+        archived_at: null,
     }) satisfies Bean;
 
 describe('replaceOptimisticBean', () => {

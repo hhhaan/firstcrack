@@ -5,7 +5,7 @@ import type { BlendRoastableResult } from '@shared/lib/blend-stock';
 import { Badge } from '@shared/ui/Badge';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
 import { BlendCompositionBar, coloredSegmentsFromSources } from '@widgets/blend-list/ui/BlendCompositionBar';
-import { Edit3, Trash2 } from 'lucide-react';
+import { ArchiveRestore, Edit3, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -13,11 +13,22 @@ export type BlendDetailProps = {
     blend: BlendWithComponents | null;
     roastable: BlendRoastableResult;
     stockSummaries?: Record<string, StockSummary>;
+    /** Roasted stock booked to this blend; null = unknown, so no warning. */
+    roastedGrams?: number | null;
     onEdit: (blend: BlendWithComponents) => void;
     onDelete: (id: string) => void;
+    onRestore: (id: string) => void;
 };
 
-export const BlendDetail = ({ blend, roastable, stockSummaries = {}, onEdit, onDelete }: BlendDetailProps) => {
+export const BlendDetail = ({
+    blend,
+    roastable,
+    stockSummaries = {},
+    roastedGrams = null,
+    onEdit,
+    onDelete,
+    onRestore,
+}: BlendDetailProps) => {
     const { t } = useTranslation();
     const [confirmId, setConfirmId] = useState<string | null>(null);
 
@@ -27,6 +38,7 @@ export const BlendDetail = ({ blend, roastable, stockSummaries = {}, onEdit, onD
     const total = blendTotalRatio(components);
     const segments = coloredSegmentsFromSources(blendSegmentsFromComponents(components));
     const roastableKg = (roastable.maxGrams / 1000).toFixed(2);
+    const archived = blend.archived_at != null;
 
     const meta = [
         {
@@ -57,6 +69,13 @@ export const BlendDetail = ({ blend, roastable, stockSummaries = {}, onEdit, onD
                 titleId="delete-blend-modal-title"
                 title={t('beans.blend.deleteConfirm.title')}
                 description={t('beans.blend.deleteConfirm.description', { name: blend.name })}
+                warning={
+                    roastedGrams != null && roastedGrams !== 0 ? (
+                        <p className="mb-5.5 text-sm leading-[1.6] text-(--color-phase-danger)">
+                            {t('beans.blend.deleteConfirm.stockWarning', { kg: (roastedGrams / 1000).toFixed(2) })}
+                        </p>
+                    ) : null
+                }
                 cancelLabel={t('beans.blend.deleteConfirm.cancel')}
                 confirmLabel={t('beans.blend.deleteConfirm.confirm')}
                 onClose={() => setConfirmId(null)}
@@ -75,14 +94,26 @@ export const BlendDetail = ({ blend, roastable, stockSummaries = {}, onEdit, onD
                 >
                     <Edit3 size={16} />
                 </button>
-                <button
-                    type="button"
-                    onClick={() => setConfirmId(blend.id)}
-                    className="w-9 h-9 rounded-[10px] border border-black/6 dark:border-border bg-white dark:bg-surface-elevated flex items-center justify-center cursor-pointer transition-[color,background-color,box-shadow,opacity] duration-200 text-muted hover:text-red-600 dark:hover:text-red-400"
-                    title={t('beans.blend.delete')}
-                >
-                    <Trash2 size={16} />
-                </button>
+                {archived ? (
+                    <button
+                        type="button"
+                        onClick={() => onRestore(blend.id)}
+                        className="w-9 h-9 rounded-[10px] border border-black/6 dark:border-border bg-white dark:bg-surface-elevated text-muted dark:text-primary flex items-center justify-center cursor-pointer transition-[color,background-color,box-shadow,opacity] duration-200"
+                        aria-label={t('catalog.unarchive')}
+                        title={t('catalog.unarchive')}
+                    >
+                        <ArchiveRestore size={16} />
+                    </button>
+                ) : (
+                    <button
+                        type="button"
+                        onClick={() => setConfirmId(blend.id)}
+                        className="w-9 h-9 rounded-[10px] border border-black/6 dark:border-border bg-white dark:bg-surface-elevated flex items-center justify-center cursor-pointer transition-[color,background-color,box-shadow,opacity] duration-200 text-muted hover:text-red-600 dark:hover:text-red-400"
+                        title={t('beans.blend.delete')}
+                    >
+                        <Trash2 size={16} />
+                    </button>
+                )}
             </div>
 
             <div className="mb-6 pr-10">
@@ -90,6 +121,11 @@ export const BlendDetail = ({ blend, roastable, stockSummaries = {}, onEdit, onD
                     {blend.name}
                 </h2>
                 <div className="flex gap-1.5 flex-wrap">
+                    {archived && (
+                        <Badge tone="neutral" className="text-xs px-2.25">
+                            {t('catalog.archived')}
+                        </Badge>
+                    )}
                     <Badge tone="neutral" className="text-xs px-2.25">
                         {t('beans.blend.componentCount', { count: components.length })}
                     </Badge>

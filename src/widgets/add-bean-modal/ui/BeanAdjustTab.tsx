@@ -34,7 +34,8 @@ export const BeanAdjustTab = ({
 }: Props) => {
     const { t } = useTranslation();
     const isDeduction = adjustType === 'write_off' || (adjustType === 'adjustment' && adjustSign === '-');
-    const currentGrams = selectedBeanId ? (stockSummaries[selectedBeanId]?.effectiveGrams ?? 0) : 0;
+    // Negative inventory is allowed: warn when the deduction goes below recorded stock, never block.
+    const currentGrams = selectedBeanId ? (stockSummaries[selectedBeanId]?.currentGrams ?? 0) : 0;
     const exceedsStock = isDeduction && adjustGrams > 0 && adjustGrams > currentGrams;
 
     return (

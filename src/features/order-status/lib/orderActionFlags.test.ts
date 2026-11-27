@@ -6,6 +6,7 @@ const base = {
     fulfilled_at: null as string | null,
     platform: 'naver',
     connection_id: 'c1',
+    order_lines: [{ status: 'active', product_id: 'p1' }] as { status: string; product_id: string | null }[],
 };
 
 describe('orderActionFlags', () => {
@@ -41,5 +42,40 @@ describe('orderActionFlags', () => {
             expect(flags.canFulfill).toBe(false);
             expect(flags.canDispatch).toBe(false);
         }
+    });
+
+    it('blocks fulfill with a reason while an active line has no product', () => {
+        const flags = orderActionFlags({
+            ...base,
+            order_lines: [
+                { status: 'active', product_id: 'p1' },
+                { status: 'active', product_id: null },
+            ],
+        });
+        expect(flags.canFulfill).toBe(false);
+        expect(flags.fulfillBlockedByUnmapped).toBe(true);
+    });
+
+    it('ignores an unmapped line that is no longer active', () => {
+        const flags = orderActionFlags({
+            ...base,
+            order_lines: [
+                { status: 'active', product_id: 'p1' },
+                { status: 'cancelled', product_id: null },
+            ],
+        });
+        expect(flags.canFulfill).toBe(true);
+        expect(flags.fulfillBlockedByUnmapped).toBe(false);
+    });
+
+    it('does not report an unmapped block on an order that is already fulfilled or cancelled', () => {
+        const unmapped = [{ status: 'active', product_id: null }];
+        expect(
+            orderActionFlags({ ...base, fulfilled_at: '2026-08-01T00:00:00Z', order_lines: unmapped })
+                .fulfillBlockedByUnmapped,
+        ).toBe(false);
+        expect(orderActionFlags({ ...base, status: 'cancelled', order_lines: unmapped }).fulfillBlockedByUnmapped).toBe(
+            false,
+        );
     });
 });

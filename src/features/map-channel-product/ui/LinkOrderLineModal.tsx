@@ -51,10 +51,11 @@ export const LinkOrderLineModal = ({ line, platform, onClose }: Props) => {
     const pending = upsert.isPending || setLineProduct.isPending;
 
     const submit = async () => {
-        if (!productId || !key) return;
+        if (!productId) return;
         setError(null);
         try {
-            await upsert.mutateAsync({ user_id: userId, product_id: productId, platform, external_key: key });
+            // A keyless line (e.g. a placeholder line) gets no mapping, but binding it still unblocks fulfil.
+            if (key) await upsert.mutateAsync({ user_id: userId, product_id: productId, platform, external_key: key });
             await setLineProduct.mutateAsync({ lineId: line.id, productId });
             onClose();
         } catch (e) {
@@ -113,7 +114,7 @@ export const LinkOrderLineModal = ({ line, platform, onClose }: Props) => {
                 onCancel={onClose}
                 cancelLabel={t('common.cancel')}
                 onPrimary={() => void submit()}
-                primaryDisabled={pending || !productId || !key}
+                primaryDisabled={pending || !productId}
                 primaryLabel={pending ? t('orders.mapping.saving') : t('orders.mapping.linkSave')}
             />
         </ModalShell>

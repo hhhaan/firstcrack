@@ -1,5 +1,5 @@
 import { beanKeys } from '@entities/bean/queries';
-import { stockEventKeys } from '@entities/bean-stock-event';
+import { recomputeInventoryAlerts, stockEventKeys } from '@entities/bean-stock-event';
 import type { BlendWithComponents } from '@entities/blend';
 import { blendKeys } from '@entities/blend/queries';
 import { copyMachineSnapshot, EMPTY_MACHINE_SNAPSHOT } from '@entities/machine';
@@ -229,6 +229,7 @@ export async function refreshCachesAfterRoastSave(qc: QueryClient, saved: RoastS
     ]) {
         void qc.invalidateQueries({ queryKey, refetchType: 'all' });
     }
+    recomputeInventoryAlerts(qc, saved.user_id);
     // QueryCache reports refetch errors; the coordinator retains pending without another capture.
     await invalidateRoastSessionQueries(qc, saved.user_id, { throwOnError: true });
 }

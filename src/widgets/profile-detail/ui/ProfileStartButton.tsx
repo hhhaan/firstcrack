@@ -1,5 +1,7 @@
+import { activeBeans } from '@entities/bean/lib';
 import { useBeans } from '@entities/bean/queries';
 import { useBlends } from '@entities/blend';
+import { activeBlends } from '@entities/blend/lib';
 import { useActiveWorkspace } from '@entities/organization';
 import {
     profileSourceCandidates,
@@ -25,7 +27,7 @@ export const ProfileStartButton = ({
     const { data: beans = [], isSuccess: beansReady } = useBeans(workspaceOwnerId);
     const { data: blends = [], isSuccess: blendsReady } = useBlends(workspaceOwnerId);
     const { data: history = [], isSuccess: historyReady } = useProfileSourceHistory(workspaceOwnerId, profile.id);
-    const sources = profileSourceCandidates(profile, history, beans, blends);
+    const sources = profileSourceCandidates(profile, history, activeBeans(beans), activeBlends(blends));
     const [open, setOpen] = useState(false);
     const start = (source?: RoastSourceCandidate) => {
         useRoastingStore.getState().setPendingProfile(profile.id, source);

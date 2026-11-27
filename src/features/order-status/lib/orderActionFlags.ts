@@ -6,6 +6,7 @@ export type OrderActionOrder = {
     fulfilled_at: string | null;
     platform: string;
     connection_id: string | null;
+    order_lines: { status: string; product_id: string | null }[];
 };
 
 export type OrderActionDispatch = { status: string } | null | undefined;
@@ -13,11 +14,16 @@ export type OrderActionDispatch = { status: string } | null | undefined;
 export const orderActionFlags = (order: OrderActionOrder, dispatch?: OrderActionDispatch) => {
     const cancelled = order.status === 'cancelled' || order.status === 'refunded';
     const fulfilled = !!order.fulfilled_at && !cancelled;
-    const canFulfill = !fulfilled && !cancelled && FULFILLABLE_STATUSES.has(order.status);
+    const fulfillable = !fulfilled && !cancelled && FULFILLABLE_STATUSES.has(order.status);
+    // fulfill_order deducts nothing for a line without a product and refuses the order
+    // (order_has_unmapped_lines), so the action stays visible but disabled until every line is linked.
+    const fulfillBlockedByUnmapped =
+        fulfillable && order.order_lines.some((l) => l.status === 'active' && !l.product_id);
+    const canFulfill = fulfillable && !fulfillBlockedByUnmapped;
     const canDispatch =
         order.platform !== 'manual' &&
         fulfilled &&
         !!order.connection_id &&
         (!dispatch || dispatch.status === 'failed');
-    return { cancelled, fulfilled, canFulfill, canDispatch };
+    return { cancelled, fulfilled, canFulfill, fulfillBlockedByUnmapped, canDispatch };
 };

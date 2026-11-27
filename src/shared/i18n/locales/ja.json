@@ -1100,9 +1100,12 @@
             "delete": "削除",
             "deleteConfirm": {
                 "title": "このブレンドを削除しますか？",
-                "description": "「{{name}}」は完全に削除されます。元に戻せません。",
+                "description": "「{{name}}」に履歴がある場合はアーカイブされ、ない場合は削除されます。アーカイブしたブレンドは一覧と選択肢からのみ消え、過去の記録には名前が残ります。",
                 "cancel": "キャンセル",
-                "confirm": "削除"
+                "confirm": "削除",
+                "stockWarning": "このブレンドの焙煎豆在庫は{{kg}}kgです。",
+                "archived": "ブレンドをアーカイブしました。",
+                "deleted": "ブレンドを削除しました。"
             },
             "modal": {
                 "titleCreate": "ブレンドを追加",
@@ -1122,7 +1125,8 @@
                     "nameRequired": "ブレンド名を入力してください",
                     "beanRequired": "生豆を選択してください",
                     "componentsMin": "生豆を1つ以上追加してください",
-                    "ratioSum": "構成比率の合計は100%である必要があります"
+                    "ratioSum": "構成比率の合計は100%である必要があります",
+                    "duplicateBean": "同じ豆は一度しか追加できません"
                 }
             },
             "componentCount_one": "生豆 {{count}}種",
@@ -2026,10 +2030,18 @@
     },
     "deleteBeanModal": {
         "title": "豆を削除しますか？",
-        "description": "「{{name}}」は完全に削除されます。元に戻せません。",
-        "blendWarning": "この豆を使用するブレンド {{count}} も同時に削除されます: {{names}}",
+        "description": "「{{name}}」に履歴がある場合はアーカイブされ、ない場合は削除されます。アーカイブした豆は一覧と選択肢からのみ消え、過去の記録には名前が残ります。",
+        "blockedTitle": "ブレンドで使用中の豆です",
+        "blockedDescription": "「{{name}}」はブレンド {{names}} に含まれているため削除できません。先にそのブレンドからこの豆を外すか、ブレンドを削除してください。",
+        "checking": "確認中…",
+        "checkFailedTitle": "削除できるか確認できませんでした",
+        "checkFailedDescription": "ブレンドでの使用状況を読み込めなかったため、削除していません。しばらくしてからもう一度お試しください。",
+        "close": "閉じる",
         "cancel": "キャンセル",
-        "confirm": "削除"
+        "confirm": "削除",
+        "stockWarning": "現在の在庫は{{kg}}kgです。",
+        "archived": "豆をアーカイブしました。",
+        "deleted": "豆を削除しました。"
     },
     "addBeanModal": {
         "newTitle": "新規生豆ロット",
@@ -2370,6 +2382,7 @@
             "cancelConfirm": "この注文をキャンセルしますか？出荷済み在庫は復元されます。",
             "unmapped": "未マッピング {{n}}件",
             "unmappedHelp": "一致する商品がない明細です。注文を処理しても在庫は差し引かれず、焙煎必要量にも計上されません。商品SKUをストアのSKUまたは商品／バリアントIDと一致させてから、再度同期してください。",
+            "fulfillBlockedUnmapped": "すべての明細を商品に紐付けると処理できます。",
             "searchPlaceholder": "購入者または注文番号で検索",
             "allStatuses": "すべてのステータス",
             "allPlatforms": "すべてのチャネル",
@@ -2400,7 +2413,7 @@
             "remove": "紐付け解除",
             "linkTitle": "明細を商品に紐付け",
             "product": "商品",
-            "noKey": "この明細にはチャネルIDがないため紐付けできません。",
+            "noKey": "この明細にはチャネルIDがないため、この注文にのみ紐付けられます。今後の注文は自動で紐付けされません。",
             "linkHelp": "チャネルIDがマッピングとして保存され、以降の注文は自動で解決されます。",
             "linkSave": "紐付け",
             "notRelinkable": "処理済みまたはキャンセル済みの注文の明細は再紐付けできません。",
@@ -2431,7 +2444,12 @@
             "empty": "商品はまだありません。販売SKUを豆またはブレンドに紐付けてください。",
             "inbound": "入庫",
             "inboundPrompt": "「{{name}}」を何個追加しますか？",
-            "deleteConfirm": "この商品を削除しますか？",
+            "deleteConfirm": "この商品を削除しますか？\n履歴がある場合はアーカイブされ、ない場合は削除されます。",
+            "deleteStockWarning": "現在の在庫は{{n}}個です。",
+            "archived": "商品をアーカイブしました。",
+            "deleted": "商品を削除しました。",
+            "showArchived": "アーカイブを表示（{{n}}）",
+            "restore": "アーカイブ解除",
             "col": {
                 "name": "名前",
                 "sku": "SKU",
@@ -2524,7 +2542,13 @@
             "productsTitle": "完成品在庫は Pro+ から",
             "productsDescription": "SKU ごとの袋在庫と包装入出庫を管理します。"
         },
+        "stockLoad": {
+            "error": "在庫を読み込めませんでした。読み込むまで数量は表示しません。",
+            "retry": "再試行",
+            "historyError": "履歴を読み込めませんでした。"
+        },
         "roasted": {
+            "recordStock": "在庫を記録…",
             "blendAction": "ブレンド",
             "empty": "焙煎豆在庫はまだありません。焙煎を保存すると自動で積み上がります。",
             "estimateBadge": "推定を含む",
@@ -2614,7 +2638,10 @@
         "mutationFailed": "処理に失敗しました。しばらくしてからもう一度お試しください。",
         "mutationFailedDetail": "処理に失敗しました: {{message}}",
         "insufficientProductStock": "完成品の在庫が不足しています。在庫管理の「完成品」タブで在庫を調整してから、もう一度お試しください。",
-        "insufficientRoastedStock": "焙煎豆の在庫が不足しています。在庫管理の「焙煎豆（バルク）」タブで在庫を調整してから、もう一度お試しください。"
+        "insufficientRoastedStock": "焙煎豆の在庫が不足しています。在庫管理の「焙煎豆（バルク）」タブで在庫を調整してから、もう一度お試しください。",
+        "orderHasUnmappedLines": "商品に紐付いていない明細があるため、この注文は処理できません。すべての明細を商品に紐付けてから、もう一度お試しください。",
+        "orderAlreadySaved": "最初に送信した注文がすでに保存されているため、今回の内容は保存されていません。注文一覧で確認し、内容が異なる場合はその注文をキャンセルしてから追加し直してください。",
+        "beanInActiveBlend": "アーカイブされていないブレンドに含まれる豆のため削除できません。先にそのブレンドからこの豆を外すか、ブレンドを削除してください。"
     },
     "planGate": {
         "charge_preparing": "バッチの利用権を確認しています。投入まで少々お待ちください。",
@@ -2628,7 +2655,10 @@
     "catalog": {
         "showHidden": "非表示の項目を表示",
         "hide": "{{name}}を非表示",
-        "restore": "{{name}}を再表示"
+        "restore": "{{name}}を再表示",
+        "showArchived": "アーカイブを表示（{{n}}）",
+        "archived": "アーカイブ済み",
+        "unarchive": "アーカイブ解除"
     },
     "themeSelect": {
         "title": "テーマを選択してください",

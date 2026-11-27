@@ -63,6 +63,28 @@ describe('resolveMutationErrorText', () => {
         ).toEqual({ key: 'errors.insufficientRoastedStock' });
     });
 
+    it('translates the unmapped-line fulfill refusal', () => {
+        expect(resolveMutationErrorText(postgrestError('order_has_unmapped_lines', 'order_id=o1'))).toEqual({
+            key: 'errors.orderHasUnmappedLines',
+        });
+    });
+
+    it('reports a manual-order retry that hit the platform order unique constraint as already saved', () => {
+        const error = {
+            code: '23505',
+            details: 'Key (user_id, platform, platform_order_id)=(u1, manual, manual-x) already exists.',
+            hint: null,
+            message: 'duplicate key value violates unique constraint "unique_platform_order"',
+        };
+        expect(resolveMutationErrorText(error)).toEqual({ key: 'errors.orderAlreadySaved' });
+    });
+
+    it('translates the bean-in-active-blend removal refusal', () => {
+        expect(resolveMutationErrorText(postgrestError('bean_in_active_blend'))).toEqual({
+            key: 'errors.beanInActiveBlend',
+        });
+    });
+
     it('still maps the guard code when the server string arrives wrapped', () => {
         expect(resolveMutationErrorText(new Error('insufficient_product_stock'))).toEqual({
             key: 'errors.insufficientProductStock',

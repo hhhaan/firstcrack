@@ -264,7 +264,10 @@ function OrderRow({
     const itemCount = activeLines.reduce((n, l) => n + l.quantity, 0);
     // No product_id ⇒ fulfill_order deducts nothing for that line and it never reaches roasting needs.
     const unmappedCount = activeLines.filter((l) => !l.product_id).length;
-    const { cancelled, fulfilled, canFulfill, canDispatch } = orderActionFlags(order, dispatch);
+    const { cancelled, fulfilled, canFulfill, fulfillBlockedByUnmapped, canDispatch } = orderActionFlags(
+        order,
+        dispatch,
+    );
     // Local cancel restores product stock; channel-platform cancellations are synced FROM the platform
     // (webhook and/or poll — Naver has no webhook, cancels arrive via poll claim statuses), so manual-only
     // local cancel avoids double-restoring.
@@ -351,6 +354,11 @@ function OrderRow({
                                 {t('orders.order.fulfill')}
                             </GhostButton>
                         ) : null}
+                        {fulfillBlockedByUnmapped ? (
+                            <GhostButton disabled aria-describedby={`fulfill-blocked-${order.id}`}>
+                                {t('orders.order.fulfill')}
+                            </GhostButton>
+                        ) : null}
                         {canCancel ? <GhostButton onClick={onCancel}>{t('orders.order.cancel')}</GhostButton> : null}
                         {canDispatch ? (
                             <GhostButton onClick={onDispatch}>
@@ -359,6 +367,14 @@ function OrderRow({
                             </GhostButton>
                         ) : null}
                     </div>
+                    {fulfillBlockedByUnmapped ? (
+                        <p
+                            id={`fulfill-blocked-${order.id}`}
+                            className="mt-1 max-w-[220px] text-[11px] text-amber-600 dark:text-amber-400"
+                        >
+                            {t('orders.order.fulfillBlockedUnmapped')}
+                        </p>
+                    ) : null}
                 </td>
             </tr>
             {expanded ? (

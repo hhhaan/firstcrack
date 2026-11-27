@@ -323,21 +323,19 @@ BEGIN
   ASSERT (SELECT fulfilled_at IS NULL FROM orders WHERE platform_order_id='unmapped-shipped'),
     'fulfilled_at requires an inserted fulfillment';
 
-  -- Negative inventory aborts the whole order batch.
-  BEGIN
-    PERFORM sync_channel_orders_batch(owner_id, connection_id, jsonb_build_array(jsonb_build_object(
-      'platformOrderId', 'negative-1', 'status', 'shipped', 'orderedAt', '2026-10-10T00:00:00Z',
-      'buyerName', null, 'currency', 'KRW', 'totalAmount', 999999, 'raw', '{}'::jsonb,
-      'lines', jsonb_build_array(jsonb_build_object(
-        'platformLineId', 'negative-line', 'platformProductId', null, 'platformVariantId', null,
-        'productId', product_id, 'title', 'Too many', 'quantity', 999999, 'unitPrice', 1, 'status', 'active'
-      ))
-    )));
-    RAISE EXCEPTION 'negative stock accepted';
-  EXCEPTION WHEN check_violation THEN
-    ASSERT SQLERRM = 'insufficient_product_stock', 'unexpected negative stock error';
-  END;
-  ASSERT NOT EXISTS (SELECT 1 FROM orders WHERE platform_order_id='negative-1'), 'negative stock batch rolled back';
+  -- Negative inventory policy (20261127000000): a short product never aborts the order batch.
+  PERFORM sync_channel_orders_batch(owner_id, connection_id, jsonb_build_array(jsonb_build_object(
+    'platformOrderId', 'negative-1', 'status', 'shipped', 'orderedAt', '2026-10-10T00:00:00Z',
+    'buyerName', null, 'currency', 'KRW', 'totalAmount', 999999, 'raw', '{}'::jsonb,
+    'lines', jsonb_build_array(jsonb_build_object(
+      'platformLineId', 'negative-line', 'platformProductId', null, 'platformVariantId', null,
+      'productId', product_id, 'title', 'Too many', 'quantity', 999999, 'unitPrice', 1, 'status', 'active'
+    ))
+  )));
+  ASSERT (SELECT fulfilled_at IS NOT NULL FROM orders WHERE platform_order_id='negative-1'),
+    'short product stock still auto-fulfills';
+  ASSERT (SELECT SUM(pse.delta_units) < 0 FROM product_stock_events pse JOIN order_lines ol ON ol.product_id=pse.product_id
+    WHERE ol.platform_line_id='negative-line'), 'short product stock goes negative';
 
   -- One RPC can persist more rows than PostgREST's default response cap.
   PERFORM sync_channel_orders_batch(owner_id, connection_id, jsonb_build_array(jsonb_build_object(

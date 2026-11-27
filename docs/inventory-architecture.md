@@ -21,6 +21,10 @@ All stock is the **SUM of append-only events**. There are no denormalized quanti
 - Happy path: green `purchase` → roast green `roast` − + bulk `roast_inbound` + → packaging bulk − + product `roast_inbound` + → order `order_fulfillment` −.
 - Green pipeline `expected_inbound` was removed (`20260731000000`); physical inbound is `purchase` only (create + restock). `current` and `available` are the same event sum; `effective = available − reserved`.
 
+**Negative inventory is allowed** (2026-11-27, `20261127000000_allow_negative_inventory.sql`): app writes never fail on a short balance — roast save, packaging, fulfill, channel sync, adjustments, corrections and deletes all record what happened, and the ledger stays negative until a purchase/adjustment repairs it. UI may warn, never block. MCP writes follow the same rule.
+
+**Archive, not delete** (2026-11-27, `20261127000100_archive_inventory_items.sql`): `remove_bean` / `remove_blend` / `remove_product` archive a row that anything refers to (every FK a delete would cascade or null out) and delete only an unreferenced one; they return `'archived' | 'deleted'`. Beans and blends use `archived_at`; products use `is_active = false`. Archiving hides the item from lists and pickers and nothing else: past records still resolve its name, its ledger stays writable (a channel order with a live SKU mapping still deducts from an inactive product), and restore is a plain column update. A bean in a non-archived blend is refused (`bean_in_active_blend`). Filter archived rows at the consumer, never in the entity `list` API. Direct `DELETE` is still granted, so old app builds hard-delete.
+
 **Name collision:** `roast_inbound` means bulk roast output on `roasted_stock_events`, and packaging inbound on `product_stock_events`. Same name, different meaning.
 
 ---

@@ -17,6 +17,7 @@ export {
 } from './lib/asset-value';
 export {
     beanStockSummariesQuery,
+    recomputeInventoryAlerts,
     stockEventKeys,
     useBeanPurchaseCosts,
     useBeanStockEvents,

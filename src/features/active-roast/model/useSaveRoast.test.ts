@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+import { beanStockEventApi } from '@entities/bean-stock-event';
 import { planBatchApi } from '@entities/plan';
 import { invalidateRoastSessionQueries } from '@entities/roast';
 import { resolveEffectivePlan, useEffectivePlan } from '@shared/lib/features';
 import { logger } from '@shared/lib/logger';
+import { inventoryQueryRoots, orderKeys } from '@shared/lib/query-keys';
 import { useAuthStore } from '@shared/store/auth';
 import type { PlanBatchHandoff, RoastSession } from '@shared/types/database.types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -549,7 +551,22 @@ describe('saveRoastCore', () => {
 });
 
 describe('refreshCachesAfterRoastSave', () => {
-    beforeEach(() => vi.clearAllMocks());
+    const computeAlerts = vi.spyOn(beanStockEventApi, 'computeInventoryAlerts');
+    beforeEach(() => {
+        vi.clearAllMocks();
+        computeAlerts.mockResolvedValue(undefined);
+    });
+
+    it('recomputes owner alerts without awaiting them, then marks alerts and requirements stale', async () => {
+        const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        const invalidate = vi.spyOn(qc, 'invalidateQueries');
+        await refreshCachesAfterRoastSave(qc, { id: 'sess', user_id: 'owner', plan_batch_id: null } as RoastSession);
+        expect(computeAlerts).toHaveBeenCalledExactlyOnceWith('owner');
+        await vi.waitFor(() => {
+            expect(invalidate).toHaveBeenCalledWith({ queryKey: inventoryQueryRoots.inventoryAlerts });
+            expect(invalidate).toHaveBeenCalledWith({ queryKey: orderKeys.requirements('owner') });
+        });
+    });
 
     it('awaits history/dashboard refetch once without repeating schedule progress', async () => {
         const sync = vi.spyOn(planBatchApi, 'syncRoastProgress').mockResolvedValue({} as never);

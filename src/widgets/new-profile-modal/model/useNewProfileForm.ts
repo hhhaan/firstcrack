@@ -1,5 +1,7 @@
+import { activeBeans } from '@entities/bean/lib';
 import { useBeans } from '@entities/bean/queries';
 import { useBlends } from '@entities/blend';
+import { activeBlends } from '@entities/blend/lib';
 import { copyMachineSnapshot } from '@entities/machine';
 import { useActiveWorkspace } from '@entities/organization';
 import { useRoastSessions } from '@entities/roast';
@@ -231,8 +233,15 @@ export const useNewProfileForm = ({
         setField,
         nameRef,
         sessions,
-        beans,
-        blends,
+        // Registered sources stay listed even when archived, so they can still be unchecked.
+        beans: activeBeans(
+            beans,
+            sources.map((s) => s.bean_id),
+        ),
+        blends: activeBlends(
+            blends,
+            sources.map((s) => s.blend_id),
+        ),
         selectedSession,
         summary,
         handleSessionSelect,

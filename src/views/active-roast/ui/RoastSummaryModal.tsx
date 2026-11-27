@@ -1,4 +1,6 @@
+import { activeBeans } from '@entities/bean/lib';
 import { useBlends } from '@entities/blend';
+import { activeBlends } from '@entities/blend/lib';
 import { useActiveWorkspace } from '@entities/organization';
 import { useRoastProfiles } from '@entities/roast-profile';
 import { eventMarkerCssColor, isChartEventMarker } from '@features/active-roast/lib/chart-config';
@@ -184,12 +186,16 @@ export const RoastSummaryModal = ({
     const { hidden: hiddenBeans } = useCatalogVisibility(authUserId, workspaceOwnerId, 'beans');
     const beanComboboxItems = useMemo(
         () => [
-            ...beans
+            ...activeBeans(beans, [formBeanId, selectedBeanId])
                 .filter((b) => b.id === formBeanId || b.id === selectedBeanId || !hiddenBeans.has(b.id))
                 .map((b) => ({ id: b.id, name: b.name, group: t('newProfileModal.singleOrigin') })),
-            ...blends.map((b) => ({ id: `blend:${b.id}`, name: b.name, group: t('newProfileModal.blend') })),
+            ...activeBlends(blends, [formBlendId, selectedBlendId]).map((b) => ({
+                id: `blend:${b.id}`,
+                name: b.name,
+                group: t('newProfileModal.blend'),
+            })),
         ],
-        [beans, blends, formBeanId, selectedBeanId, hiddenBeans, t],
+        [beans, blends, formBeanId, formBlendId, selectedBeanId, selectedBlendId, hiddenBeans, t],
     );
 
     const submit = handleSubmit((data: RoastSummaryForm) => onSave(data));

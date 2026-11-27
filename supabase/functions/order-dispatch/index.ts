@@ -259,13 +259,16 @@ serveWithSentry('order-dispatch', async (req) => {
                 const { error: fulfillErr } = await admin.rpc('fulfill_order', { p_order_id: order.id });
                 if (fulfillErr) {
                     fulfillError = fulfillErr.message;
-                    console.error('[order-dispatch] fulfill_order', fulfillErr);
-                    await captureEdgeException(fulfillErr, {
-                        function: 'order-dispatch',
-                        status: 500,
-                        tags: { step: 'fulfill_order' },
-                        extra: { orderId: order.id },
-                    });
+                    // An unmapped line is an expected refusal: the user links it and fulfils by hand.
+                    if (!fulfillErr.message.includes('order_has_unmapped_lines')) {
+                        console.error('[order-dispatch] fulfill_order', fulfillErr);
+                        await captureEdgeException(fulfillErr, {
+                            function: 'order-dispatch',
+                            status: 500,
+                            tags: { step: 'fulfill_order' },
+                            extra: { orderId: order.id },
+                        });
+                    }
                     await admin
                         .from('order_dispatches')
                         .update({

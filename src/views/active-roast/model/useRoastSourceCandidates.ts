@@ -1,5 +1,7 @@
+import { activeBeans } from '@entities/bean/lib';
 import { useBeans } from '@entities/bean/queries';
 import { useBlends } from '@entities/blend';
+import { activeBlends } from '@entities/blend/lib';
 import {
     profileSourceCandidates,
     registeredProfileSourceCandidates,
@@ -13,24 +15,27 @@ export const useRoastSourceCandidates = (ownerId: string, profileId: string | nu
     const blends = useBlends(ownerId);
     const profiles = useRoastProfiles(ownerId);
     const history = useProfileSourceHistory(ownerId, profileId);
+    // An archived source drops out of the picker and the automatic default, like a deleted one.
+    const pickBeans = useMemo(() => activeBeans(beans.data ?? []), [beans.data]);
+    const pickBlends = useMemo(() => activeBlends(blends.data ?? []), [blends.data]);
     const candidates = useMemo(
         () =>
             profileSourceCandidates(
                 profiles.data?.find((p) => p.id === profileId) ?? null,
                 history.data ?? [],
-                beans.data ?? [],
-                blends.data ?? [],
+                pickBeans,
+                pickBlends,
             ),
-        [profiles.data, profileId, history.data, beans.data, blends.data],
+        [profiles.data, profileId, history.data, pickBeans, pickBlends],
     );
     const registeredCandidates = useMemo(
         () =>
             registeredProfileSourceCandidates(
                 profiles.data?.find((p) => p.id === profileId) ?? null,
-                beans.data ?? [],
-                blends.data ?? [],
+                pickBeans,
+                pickBlends,
             ),
-        [profiles.data, profileId, beans.data, blends.data],
+        [profiles.data, profileId, pickBeans, pickBlends],
     );
     return {
         candidates,
