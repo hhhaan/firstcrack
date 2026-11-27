@@ -73,6 +73,8 @@ describe('saved snapshot event changes', () => {
         state.abortRoast(200, 'C');
         state.saveSucceeded(workspace.owner, id);
         records.set(id, {
+            import_source: null,
+            import_external_id: null,
             ambient_humidity_pct: null,
             ambient_temp_celsius: null,
             batch_name: null,

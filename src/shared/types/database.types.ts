@@ -1944,6 +1944,8 @@ export type Database = {
                     events: Json;
                     heater_events: Json | null;
                     id: string;
+                    import_external_id: string | null;
+                    import_source: string | null;
                     machine_brand: string | null;
                     machine_id: string | null;
                     machine_name: string | null;
@@ -1985,6 +1987,8 @@ export type Database = {
                     events?: Json;
                     heater_events?: Json | null;
                     id?: string;
+                    import_external_id?: string | null;
+                    import_source?: string | null;
                     machine_brand?: string | null;
                     machine_id?: string | null;
                     machine_name?: string | null;
@@ -2026,6 +2030,8 @@ export type Database = {
                     events?: Json;
                     heater_events?: Json | null;
                     id?: string;
+                    import_external_id?: string | null;
+                    import_source?: string | null;
                     machine_brand?: string | null;
                     machine_id?: string | null;
                     machine_name?: string | null;
@@ -2530,6 +2536,20 @@ export type Database = {
                 Returns: Json;
             };
             has_workspace_access: { Args: { target_owner: string }; Returns: boolean };
+            import_cropster_roast: {
+                Args: {
+                    p_bbp_sha256?: string;
+                    p_bbp_tsv_path?: string;
+                    p_external_id: string;
+                    p_file_name: string;
+                    p_owner_id: string;
+                    p_session: Json;
+                    p_source_summary?: Json;
+                    p_tsv_path?: string;
+                    p_tsv_sha256?: string;
+                };
+                Returns: Json;
+            };
             insert_packaging_op: {
                 Args: { p_product_events: Json; p_roasted_events: Json };
                 Returns: undefined;
@@ -2642,6 +2662,8 @@ export type Database = {
                     events: Json;
                     heater_events: Json | null;
                     id: string;
+                    import_external_id: string | null;
+                    import_source: string | null;
                     machine_brand: string | null;
                     machine_id: string | null;
                     machine_name: string | null;
@@ -2791,6 +2813,8 @@ export type Database = {
                     events: Json;
                     heater_events: Json | null;
                     id: string;
+                    import_external_id: string | null;
+                    import_source: string | null;
                     machine_brand: string | null;
                     machine_id: string | null;
                     machine_name: string | null;

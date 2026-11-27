@@ -51,6 +51,8 @@ const session = (): RoastSessionWithRelations => ({
     duration_seconds: 600,
     drop_temp_celsius: 210,
     charge_temp_celsius: 200,
+    import_source: null,
+    import_external_id: null,
     ambient_humidity_pct: null,
     ambient_temp_celsius: 20,
     batch_name: null,

@@ -1,6 +1,8 @@
 export { sessionBeanName } from '@shared/lib/sessionBeanName';
 export type { RoastSessionFilterMeta, RoastSessionInsert } from './api';
 export { roastSessionApi } from './api';
+export type { CropsterImportResult } from './api/cropster-import';
+export { CropsterImportError, fetchCropsterImportMatches, importCropsterRoast } from './api/cropster-import';
 export { useBbpCurve, useHistoryChart, useHistoryCharts } from './chart-queries';
 export {
     beginOptimisticSessionBeanOrigin,
