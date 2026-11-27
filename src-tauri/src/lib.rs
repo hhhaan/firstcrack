@@ -15,6 +15,7 @@ mod window_chrome;
 // Local import locations are supported on macOS; keep parsers compiled for portable tests.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod roasting_import;
+mod cropster_workbook;
 
 use tauri::RunEvent;
 #[cfg(desktop)]
@@ -585,6 +586,7 @@ pub fn run() {
             roasting_import::read_firescope_settings,
             roasting_import::read_artisan_settings,
             roasting_import::read_cropster_settings,
+            cropster_workbook::decode_cropster_workbook,
         ]);
 
     let mut builder = builder

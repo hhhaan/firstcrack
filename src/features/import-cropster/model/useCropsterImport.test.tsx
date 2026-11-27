@@ -30,7 +30,7 @@ const batch = (sourceId: string): CropsterImportedBatch => ({
     bbpTsv: 'real bbp',
     bbpSeconds: 60,
     warnings: [],
-    provenance: { sheet: 'Roasts', row: 2, sourceId },
+    provenance: { sheet: 'Roasts', row: 2, sourceId, summary: {} },
     session: {
         roasted_at: '2026-01-01T10:00:00+09:00',
         batch_name: sourceId,
@@ -179,6 +179,20 @@ it('preserves a source zero weight without inventing historical measurements', a
     const app = await render();
     await act(async () => app.state.readFiles([new File(['xls'], 'cropster.xls')]));
     expect(app.state.rows[0].state.status).toBe('ready');
+    await act(async () => app.state.importRows());
+    expect(mocks.save).toHaveBeenCalledWith('workspace-a', original);
+});
+
+it('permits an omitted source weight and retains the missing-weight warning', async () => {
+    const original = batch('PR-3');
+    original.weightGrams = null;
+    original.session.weight_grams = null;
+    original.warnings = ['missing-start-weight'];
+    mocks.read.mockResolvedValue([original]);
+    const app = await render();
+    await act(async () => app.state.readFiles([new File(['xls'], 'cropster.xls')]));
+    expect(app.state.rows[0].state.status).toBe('ready');
+    expect(app.state.rows[0].batch.warnings).toContain('missing-start-weight');
     await act(async () => app.state.importRows());
     expect(mocks.save).toHaveBeenCalledWith('workspace-a', original);
 });

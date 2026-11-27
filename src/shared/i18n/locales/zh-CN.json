@@ -1900,7 +1900,7 @@
             },
             "errors": {
                 "failed": "导入失败。请检查文件和连接后重试。已保存的摘要将保留。",
-                "invalid_summary": "源日期或生豆重量缺失或无效，请检查Cropster导出文件。",
+                "invalid_summary": "原始烘焙日期缺失，或日期、生豆重量无效，请检查Cropster导出文件。",
                 "read_only_plan": "订阅未激活。请在设置中检查套餐后导入。",
                 "desktop-required": "请在桌面应用中导入Cropster文件。",
                 "file-too-large": "文件超过20 MB，请在Cropster中分时间段导出。",
@@ -1917,8 +1917,9 @@
             },
             "matchFailed": "无法检查现有记录。导入时仍会安全检查重复批次。",
             "warnings": {
+                "export-timezone-assumed-local": "导出时间不含时区，使用此计算机的本地时区",
                 "missing-roast-date": "缺少源日期",
-                "missing-start-weight": "缺少生豆重量",
+                "missing-start-weight": "缺少生豆重量（保存为0 g）",
                 "summary-only": "此文件无烘焙曲线"
             },
             "previous": "上一页",

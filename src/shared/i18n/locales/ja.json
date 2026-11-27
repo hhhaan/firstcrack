@@ -1900,7 +1900,7 @@
             },
             "errors": {
                 "failed": "取り込めませんでした。ファイルと接続を確認し、再試行してください。保存済みの要約は保持します。",
-                "invalid_summary": "元の日付または生豆重量がないか無効です。Cropsterの書き出しファイルを確認してください。",
+                "invalid_summary": "元の焙煎日がないか、日付・生豆重量が無効です。Cropsterの書き出しファイルを確認してください。",
                 "read_only_plan": "サブスクリプションが無効です。設定でプランを確認してください。",
                 "desktop-required": "デスクトップアプリでCropsterファイルを取り込んでください。",
                 "file-too-large": "20 MBを超えています。Cropsterから期間を分けて書き出してください。",
@@ -1917,8 +1917,9 @@
             },
             "matchFailed": "既存の記録を確認できませんでした。取り込み時にも重複を確認します。",
             "warnings": {
+                "export-timezone-assumed-local": "書き出し時刻にタイムゾーンがないため、このコンピューターの現地時間を使用します",
                 "missing-roast-date": "元の日付なし",
-                "missing-start-weight": "生豆重量なし",
+                "missing-start-weight": "生豆重量なし（0 gとして保存）",
                 "summary-only": "このファイルにロースト曲線なし"
             },
             "previous": "前へ",

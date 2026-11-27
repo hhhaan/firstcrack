@@ -1900,7 +1900,7 @@
             },
             "errors": {
                 "failed": "Import failed. Check the file and connection, then retry. Any saved summary is retained.",
-                "invalid_summary": "The source date or green weight is missing or invalid. Check the Cropster export.",
+                "invalid_summary": "The original roast date is missing or invalid, or the green weight is invalid. Check the Cropster export.",
                 "read_only_plan": "The subscription is inactive. Manage your plan in Settings to import records.",
                 "desktop-required": "Open the desktop app to import Cropster files.",
                 "file-too-large": "File exceeds 20 MB. Export a smaller date range from Cropster.",
@@ -1917,8 +1917,9 @@
             },
             "matchFailed": "Existing records could not be checked. Import will still detect duplicates safely.",
             "warnings": {
+                "export-timezone-assumed-local": "Export times have no timezone; this computer’s local timezone is used",
                 "missing-roast-date": "Source date missing",
-                "missing-start-weight": "Green weight missing",
+                "missing-start-weight": "Green weight missing (saved as 0 g)",
                 "summary-only": "No roast curve in this file"
             },
             "previous": "Previous",

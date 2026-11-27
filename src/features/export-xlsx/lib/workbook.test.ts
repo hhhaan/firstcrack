@@ -64,10 +64,10 @@ describe('roast XLSX workbook', () => {
         expect(summary[2].slice(6, 10)).toEqual([10, 8.4, 16, 'measured']);
         expect(summary[1].slice(12, 19)).toEqual([600, '=SUM(A1:A2)', 'Morning', 9, 13, 120, 20]);
         expect(curves[1].slice(0, 11)).toEqual(['batch-1', 'roast', 700, 700, 190.12, null, 2.5, 39, 0, null, 40]);
-        expect(curves[1].at(-1)).toBe(210.5);
+        expect(curves[1][curves[1].length - 1]).toBe(210.5);
         expect(curves[2][0]).toBe('batch-2');
         expect(events).toHaveLength(6);
-        expect(events[4].at(-1)).toContain('"applied_control":{"heater":40}');
+        expect(events[4][events[4].length - 1]).toContain('"applied_control":{"heater":40}');
         expect(events[5].slice(0, 6)).toEqual(['batch-1', 'heater_events', null, 'Heater', 80, 160]);
         expect(sheets[0].data[1][13]).toEqual({ type: String, value: '=SUM(A1:A2)' });
         expect(sheets[0].data[1][12]).toEqual({ type: Number, value: 600 });
@@ -91,7 +91,7 @@ describe('roast XLSX workbook', () => {
         const [summary, curves, events] = sheets.map((s) => values(s.data));
         expect(summary[1].slice(-4)).toEqual([0, 1, 'not recorded', 'recorded']);
         expect(curves[1].slice(0, 6)).toEqual(['batch-1', 'bbp', -25, 5, 190.12, null]);
-        expect(curves[1].at(-1)).toBeNull();
+        expect(curves[1][curves[1].length - 1]).toBeNull();
         expect(events).toHaveLength(1);
     });
 

@@ -34,7 +34,7 @@ const row = (id: number): CropsterImportRow => ({
         durationSeconds: 600,
         bbpSeconds: 30,
         warnings: [],
-        provenance: { sheet: 'Roasts', row: id + 1, sourceId: `PR-${id}` },
+        provenance: { sheet: 'Roasts', row: id + 1, sourceId: `PR-${id}`, summary: {} },
     },
 });
 let cleanup = () => {};

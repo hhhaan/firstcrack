@@ -79,7 +79,7 @@ export const useCropsterImport = (ownerId: string, canWrite: boolean) => {
                             hasCurve: !!tsv,
                             hasBbp: !!bbpTsv,
                             state:
-                                !batch.roastedAt || batch.weightGrams == null || batch.weightGrams < 0
+                                !batch.roastedAt || (batch.weightGrams != null && batch.weightGrams < 0)
                                     ? { status: 'invalid' as const, error: { code: 'invalid_summary' } }
                                     : { status: 'ready' as const },
                         };
@@ -125,8 +125,8 @@ export const useCropsterImport = (ownerId: string, canWrite: boolean) => {
                             const batch = batches.find((candidate) => candidate.sourceId === row.batch.sourceId);
                             if (!batch)
                                 throw Object.assign(new Error('Batch missing from file'), { code: 'invalid-data' });
-                            if (!batch.roastedAt || batch.weightGrams == null || batch.weightGrams < 0)
-                                throw Object.assign(new Error('Missing historical date or weight'), {
+                            if (!batch.roastedAt || (batch.weightGrams != null && batch.weightGrams < 0))
+                                throw Object.assign(new Error('Missing historical date or invalid weight'), {
                                     code: 'invalid_summary',
                                 });
                             const result = await importCropsterRoast(ownerId, batch);
