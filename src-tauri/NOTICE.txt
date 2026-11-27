@@ -1,0 +1,9 @@
+First Crack
+
+Do not reverse engineer, decompile, or disassemble First Crack, whether manually
+or with AI tools, unless authorized by First Crack's rights holder or permitted
+by applicable law.
+
+First Crack의 권리자가 허가하거나 관련 법률에서 허용하는 경우를 제외하고,
+수작업 또는 AI 도구를 이용한 First Crack의 리버스 엔지니어링, 디컴파일 및
+디스어셈블을 금지합니다.
