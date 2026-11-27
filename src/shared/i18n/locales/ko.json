@@ -1457,7 +1457,7 @@
         "cropster": {
             "title": "Cropster 가져오기",
             "description": "Cropster .xls 파일을 선택하고 배치별 내용을 확인하세요. 요약만 있는 파일은 곡선 없이 기록합니다.",
-            "noStock": "과거 기록만 추가합니다. 재고, 생산 계획, 프로파일, 배치 카운터는 바뀌지 않습니다.",
+            "noStock": "현재 재고는 바뀌지 않으며 새로 가져오는 배치는 플랜 사용량에 포함됩니다. 중복·재시도는 추가 집계하지 않습니다.",
             "chooseFiles": ".xls 파일 선택",
             "close": "닫기",
             "reading": "파일 읽는 중…",
@@ -1487,14 +1487,19 @@
             "errors": {
                 "failed": "가져오지 못했습니다. 파일과 연결을 확인한 뒤 다시 시도하세요. 이미 저장된 요약은 유지됩니다.",
                 "invalid_summary": "원본 날짜나 생두 중량이 없거나 올바르지 않습니다. Cropster 내보내기 파일을 확인하세요.",
-                "read_only_plan": "현재 이 워크스페이스에 기록을 가져올 수 없습니다.",
+                "read_only_plan": "구독이 활성 상태가 아닙니다. 설정에서 플랜을 확인한 뒤 가져오세요.",
                 "desktop-required": "데스크탑 앱에서 Cropster 파일을 가져오세요.",
                 "file-too-large": "20 MB를 초과한 파일입니다. Cropster에서 기간을 나눠 내보내세요.",
                 "invalid-xls": "읽을 수 있는 Cropster .xls 파일이 아닙니다. 원본 XLS를 다시 내보내세요.",
                 "unsupported-layout": "지원하지 않는 통합 문서 형식 또는 곡선 채널입니다. Cropster 원본 XLS를 내보내세요.",
                 "invalid-data": "배치 또는 곡선 데이터가 올바르지 않거나 서로 충돌합니다. 원본 파일을 확인하세요.",
                 "missing-bean-temperature": "곡선에서 빈 온도 채널을 찾지 못했습니다. BT를 포함해 다시 내보내세요.",
-                "missing-roast-curve": "BBP만 있는 파일입니다. 해당 로스팅 곡선을 포함해 가져오세요."
+                "missing-roast-curve": "BBP만 있는 파일입니다. 해당 로스팅 곡선을 포함해 가져오세요.",
+                "monthly_batch_cap": "이번 결제 기간의 배치 한도에 도달했습니다. 설정에서 플랜을 변경하거나 다음 결제 기간에 가져오세요.",
+                "trial_batch_cap": "체험 배치 한도에 도달했습니다. 설정에서 유료 플랜을 선택한 뒤 가져오세요.",
+                "trial_expired": "체험 기간이 끝났습니다. 설정에서 유료 플랜을 선택한 뒤 가져오세요.",
+                "trial_event_batch_cap": "체험 배치 한도에 도달했습니다. 설정에서 유료 플랜을 선택한 뒤 가져오세요.",
+                "trial_event_expired": "체험 기간이 끝났습니다. 설정에서 유료 플랜을 선택한 뒤 가져오세요."
             },
             "matchFailed": "기존 기록을 확인하지 못했습니다. 가져올 때 중복을 다시 확인합니다.",
             "warnings": {

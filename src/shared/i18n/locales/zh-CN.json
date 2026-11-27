@@ -1871,7 +1871,7 @@
         "cropster": {
             "title": "从Cropster导入",
             "description": "选择Cropster .xls文件，并逐批确认内容。只有摘要的文件将不含曲线保存。",
-            "noStock": "仅添加历史记录，不更改库存、生产计划、配置、批次计数。",
+            "noStock": "当前库存保持不变，新导入的批次计入套餐用量，重复批次和重试不会重复计数。",
             "chooseFiles": "选择.xls文件",
             "close": "关闭",
             "reading": "正在读取文件…",
@@ -1901,14 +1901,19 @@
             "errors": {
                 "failed": "导入失败。请检查文件和连接后重试。已保存的摘要将保留。",
                 "invalid_summary": "源日期或生豆重量缺失或无效，请检查Cropster导出文件。",
-                "read_only_plan": "当前无法向此工作区导入记录。",
+                "read_only_plan": "订阅未激活。请在设置中检查套餐后导入。",
                 "desktop-required": "请在桌面应用中导入Cropster文件。",
                 "file-too-large": "文件超过20 MB，请在Cropster中分时间段导出。",
                 "invalid-xls": "此文件不是可读取的Cropster .xls，请重新导出原始XLS。",
                 "unsupported-layout": "不支持此工作簿格式或曲线通道，请导出Cropster原始XLS。",
                 "invalid-data": "批次或曲线数据无效或冲突，请检查源文件。",
                 "missing-bean-temperature": "曲线缺少可识别的豆温通道，请包含BT后重新导出。",
-                "missing-roast-curve": "文件仅包含BBP，请一并包含对应烘焙曲线。"
+                "missing-roast-curve": "文件仅包含BBP，请一并包含对应烘焙曲线。",
+                "monthly_batch_cap": "已达到本计费周期的批次上限。请在设置中更改套餐，或在下一计费周期导入。",
+                "trial_batch_cap": "已达到试用批次上限。请在设置中选择付费套餐后导入。",
+                "trial_expired": "试用期已结束。请在设置中选择付费套餐后导入。",
+                "trial_event_batch_cap": "已达到试用批次上限。请在设置中选择付费套餐后导入。",
+                "trial_event_expired": "试用期已结束。请在设置中选择付费套餐后导入。"
             },
             "matchFailed": "无法检查现有记录。导入时仍会安全检查重复批次。",
             "warnings": {

@@ -1871,7 +1871,7 @@
         "cropster": {
             "title": "Import from Cropster",
             "description": "Select Cropster .xls exports. Check each batch before importing. Files with summaries only are saved without curves.",
-            "noStock": "Historical records only: importing does not change inventory, production plans, profiles, or batch counters.",
+            "noStock": "Current inventory stays unchanged. Newly imported batches count toward plan usage; duplicates and retries count once.",
             "chooseFiles": "Choose .xls files",
             "close": "Close",
             "reading": "Reading files…",
@@ -1901,14 +1901,19 @@
             "errors": {
                 "failed": "Import failed. Check the file and connection, then retry. Any saved summary is retained.",
                 "invalid_summary": "The source date or green weight is missing or invalid. Check the Cropster export.",
-                "read_only_plan": "This workspace cannot currently import records.",
+                "read_only_plan": "The subscription is inactive. Manage your plan in Settings to import records.",
                 "desktop-required": "Open the desktop app to import Cropster files.",
                 "file-too-large": "File exceeds 20 MB. Export a smaller date range from Cropster.",
                 "invalid-xls": "This is not a readable Cropster .xls file. Export the original XLS again.",
                 "unsupported-layout": "This workbook layout or curve channel is unsupported. Export the original Cropster XLS.",
                 "invalid-data": "The workbook contains invalid or conflicting batch or curve data. Check the source export.",
                 "missing-bean-temperature": "The curve has no recognized bean temperature channel. Re-export including BT.",
-                "missing-roast-curve": "This file contains BBP only. Include its roast curve before importing."
+                "missing-roast-curve": "This file contains BBP only. Include its roast curve before importing.",
+                "monthly_batch_cap": "This plan’s monthly batch limit has been reached. Change your plan in Settings or import in the next billing period.",
+                "trial_batch_cap": "The trial batch limit has been reached. Choose a paid plan in Settings to continue.",
+                "trial_expired": "The trial has ended. Choose a paid plan in Settings to import records.",
+                "trial_event_batch_cap": "The trial batch limit has been reached. Choose a paid plan in Settings to continue.",
+                "trial_event_expired": "The trial has ended. Choose a paid plan in Settings to import records."
             },
             "matchFailed": "Existing records could not be checked. Import will still detect duplicates safely.",
             "warnings": {

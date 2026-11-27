@@ -1,5 +1,5 @@
 import { useActiveWorkspace } from '@entities/organization';
-import { useWriteAccess } from '@shared/lib/features';
+import { mapServerBatchGateError, useWriteAccess } from '@shared/lib/features';
 import { formatDateTimeShort, formatDuration } from '@shared/lib/format';
 import { modalFooterChrome } from '@shared/ui/form-styles';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
@@ -36,7 +36,8 @@ export const CropsterImportModal = ({ onClose }: { onClose: () => void }) => {
         if (!busy) onClose();
     };
     const errorText = (error: unknown) => {
-        const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+        const gate = mapServerBatchGateError(error);
+        const code = gate?.code ?? (error && typeof error === 'object' && 'code' in error ? String(error.code) : '');
         return t(`history.cropster.errors.${code}`, { defaultValue: t('history.cropster.errors.failed') });
     };
 

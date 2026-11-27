@@ -11,7 +11,10 @@ vi.mock('../model/useCropsterImport', () => ({ useCropsterImport: mocks.hook }))
 vi.mock('@entities/organization', () => ({
     useActiveWorkspace: () => ({ workspaceOwnerId: 'owner', isWorkspaceReady: true }),
 }));
-vi.mock('@shared/lib/features', () => ({ useWriteAccess: () => mocks.canWrite }));
+vi.mock('@shared/lib/features', async (original) => ({
+    ...(await original<typeof import('@shared/lib/features')>()),
+    useWriteAccess: () => mocks.canWrite,
+}));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 const row = (id: number): CropsterImportRow => ({
     id,
@@ -138,4 +141,22 @@ it('pages a large preview without hiding access to later batches', async () => {
     );
     expect(dialog.querySelectorAll('tbody tr')).toHaveLength(1);
     expect(dialog.textContent).toContain('PR-51');
+});
+
+it('shows the authoritative plan-limit cause returned by the server', async () => {
+    const failed = row(1);
+    failed.state = {
+        status: 'failed',
+        error: { code: 'P0001', message: 'monthly_batch_cap', details: 'used=500 cap=500' },
+    };
+    mocks.hook.mockReturnValue({
+        rows: [failed],
+        fileFailures: [],
+        busy: null,
+        readFiles: mocks.read,
+        importRows: mocks.run,
+        matches: { data: [], isError: false, isFetching: false },
+    });
+    const { dialog } = await render();
+    expect(dialog.textContent).toContain('history.cropster.errors.monthly_batch_cap');
 });
