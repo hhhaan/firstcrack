@@ -100,6 +100,15 @@ describe('roast XLSX workbook', () => {
         expect(() => buildRoastWorkbook([batch({ curve })])).toThrow(WorkbookRowLimitError);
     });
 
+    it('exports Cropster provenance separately from First Crack batch numbers', () => {
+        const [summary] = buildRoastWorkbook([
+            batch({ session: session({ import_source: 'cropster', import_external_id: 'PR-123' }) }),
+        ]).map((sheet) => values(sheet.data));
+        expect(summary[0].slice(21, 23)).toEqual(['Import Source', 'Source Batch ID']);
+        expect(summary[1].slice(21, 23)).toEqual(['cropster', 'PR-123']);
+        expect(summary[1].slice(15, 17)).toEqual([9, 13]);
+    });
+
     it('generates an actual ZIP-based XLSX file', async () => {
         const blob = await composeRoastWorkbook([batch()]);
         expect(blob.type).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');

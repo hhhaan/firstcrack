@@ -1867,7 +1867,58 @@
             "failed": "Could not save. Your changes are kept; please retry.",
             "inputName": "Free-text name"
         },
-        "refresh": "Refresh"
+        "refresh": "Refresh",
+        "cropster": {
+            "title": "Import from Cropster",
+            "description": "Select Cropster .xls exports. Check each batch before importing. Files with summaries only are saved without curves.",
+            "noStock": "Historical records only: importing does not change inventory, production plans, profiles, or batch counters.",
+            "chooseFiles": "Choose .xls files",
+            "close": "Close",
+            "reading": "Reading files…",
+            "progress": "{{completed}} of {{total}} batches processed",
+            "batch": "Source batch / file",
+            "summary": "Summary",
+            "curve": "Roast curve",
+            "status": "Status",
+            "present": "Included",
+            "absent": "Not included",
+            "retry": "Retry",
+            "confirm": "Import {{count}} batches",
+            "importing": "Importing…",
+            "source": "Cropster · {{id}}",
+            "states": {
+                "curve-ready": "Ready with curve",
+                "summary-only": "Summary only",
+                "importing": "Importing…",
+                "imported": "Imported",
+                "enriched": "Existing record updated",
+                "duplicate": "Already imported",
+                "failed": "Failed",
+                "duplicate-ready": "Already imported · will skip",
+                "enrich-ready": "Will add missing curves",
+                "invalid": "Cannot import"
+            },
+            "errors": {
+                "failed": "Import failed. Check the file and connection, then retry. Any saved summary is retained.",
+                "invalid_summary": "The source date or green weight is missing or invalid. Check the Cropster export.",
+                "read_only_plan": "This workspace cannot currently import records.",
+                "desktop-required": "Open the desktop app to import Cropster files.",
+                "file-too-large": "File exceeds 20 MB. Export a smaller date range from Cropster.",
+                "invalid-xls": "This is not a readable Cropster .xls file. Export the original XLS again.",
+                "unsupported-layout": "This workbook layout or curve channel is unsupported. Export the original Cropster XLS.",
+                "invalid-data": "The workbook contains invalid or conflicting batch or curve data. Check the source export.",
+                "missing-bean-temperature": "The curve has no recognized bean temperature channel. Re-export including BT.",
+                "missing-roast-curve": "This file contains BBP only. Include its roast curve before importing."
+            },
+            "matchFailed": "Existing records could not be checked. Import will still detect duplicates safely.",
+            "warnings": {
+                "missing-roast-date": "Source date missing",
+                "missing-start-weight": "Green weight missing",
+                "summary-only": "No roast curve in this file"
+            },
+            "previous": "Previous",
+            "next": "Next"
+        }
     },
     "profiles": {
         "title": "Roast Profiles",

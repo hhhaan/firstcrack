@@ -66,6 +66,11 @@ export const HistorySessionDetail = ({
                     <RecordTitleEditor key={session.id} session={session} />
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
                         <span>{formatDateTimeShort(session.roasted_at)}</span>
+                        {session.import_source === 'cropster' && (
+                            <Badge tone="neutral" data-testid="history-import-source">
+                                {t('history.cropster.source', { id: session.import_external_id })}
+                            </Badge>
+                        )}
                         {session.beans?.origin && (
                             <span className="text-[12px] text-secondary">{session.beans.origin}</span>
                         )}

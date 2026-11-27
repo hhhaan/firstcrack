@@ -9,6 +9,7 @@ import {
 } from '@entities/roast';
 import { useCreateRoastProfile, useRoastProfiles, useSetProfileReference } from '@entities/roast-profile';
 import { useExportXlsx } from '@features/export-xlsx';
+import { CropsterImportModal } from '@features/import-cropster';
 import { COMPARE_COLORS } from '@shared/lib/compare-style';
 import { formatDateTimeShort } from '@shared/lib/format';
 import { filterSessions, filterSessionsByDateRange, paginateSessions, sortSessions } from '@shared/lib/sessionFilter';
@@ -25,7 +26,7 @@ import { DateRangeFilter } from '@widgets/date-range-filter';
 import { NewProfileModal } from '@widgets/new-profile-modal';
 import { SessionCompareModal } from '@widgets/session-compare/ui/SessionCompareModal';
 import { throttle } from 'es-toolkit';
-import { Download, GitCompare, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { Download, FileUp, GitCompare, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHistoryFilters } from './hooks/useHistoryFilters';
@@ -66,6 +67,7 @@ export const History = ({
     const [compareIds, setCompareIds] = useState<string[]>([]);
     const [showCompare, setShowCompare] = useState(false);
     const [promoteSessionId, setPromoteSessionId] = useState<string | null>(null);
+    const [importOpen, setImportOpen] = useState(false);
 
     const {
         search,
@@ -458,6 +460,14 @@ export const History = ({
                                         <Download size={14} strokeWidth={2} />
                                         {t('history.exportXlsx')}
                                     </PillButton>
+                                    <SurfaceButton
+                                        size="md"
+                                        onClick={() => setImportOpen(true)}
+                                        disabled={!workspaceOwnerId}
+                                    >
+                                        <FileUp size={14} strokeWidth={2} />
+                                        {t('history.cropster.title')}
+                                    </SurfaceButton>
                                 </div>
                             }
                         />
@@ -558,6 +568,7 @@ export const History = ({
                     sessionsMeta={filterMeta}
                     onConfirm={handleExportConfirm}
                 />
+                {importOpen && <CropsterImportModal key={workspaceOwnerId} onClose={() => setImportOpen(false)} />}
             </div>
         </PageLayout>
     );

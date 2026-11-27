@@ -1867,7 +1867,58 @@
             "failed": "保存できませんでした。入力は保持されています。再試行してください。",
             "inputName": "自由入力名"
         },
-        "refresh": "更新"
+        "refresh": "更新",
+        "cropster": {
+            "title": "Cropsterから取り込む",
+            "description": "Cropsterの.xlsファイルを選び、各バッチを確認してください。要約のみのファイルは曲線なしで保存します。",
+            "noStock": "過去の記録のみ追加します。在庫、生産計画、プロファイル、バッチカウンターは変更しません。",
+            "chooseFiles": ".xlsファイルを選択",
+            "close": "閉じる",
+            "reading": "ファイルを読み込み中…",
+            "progress": "{{total}}バッチ中{{completed}}バッチを処理済み",
+            "batch": "元のバッチ / ファイル",
+            "summary": "要約",
+            "curve": "ロースト曲線",
+            "status": "状態",
+            "present": "あり",
+            "absent": "なし",
+            "retry": "再試行",
+            "confirm": "{{count}}バッチを取り込む",
+            "importing": "取り込み中…",
+            "source": "Cropster · {{id}}",
+            "states": {
+                "curve-ready": "曲線あり・準備完了",
+                "summary-only": "要約のみ",
+                "importing": "取り込み中…",
+                "imported": "取り込み済み",
+                "enriched": "既存の記録を補完",
+                "duplicate": "取り込み済みのバッチ",
+                "failed": "失敗",
+                "duplicate-ready": "取り込み済み・スキップ予定",
+                "enrich-ready": "不足する曲線を追加予定",
+                "invalid": "取り込み不可"
+            },
+            "errors": {
+                "failed": "取り込めませんでした。ファイルと接続を確認し、再試行してください。保存済みの要約は保持します。",
+                "invalid_summary": "元の日付または生豆重量がないか無効です。Cropsterの書き出しファイルを確認してください。",
+                "read_only_plan": "現在このワークスペースに記録を取り込めません。",
+                "desktop-required": "デスクトップアプリでCropsterファイルを取り込んでください。",
+                "file-too-large": "20 MBを超えています。Cropsterから期間を分けて書き出してください。",
+                "invalid-xls": "読み取り可能なCropster .xlsではありません。元のXLSを再度書き出してください。",
+                "unsupported-layout": "未対応のブック形式または曲線チャンネルです。Cropsterの元のXLSを書き出してください。",
+                "invalid-data": "バッチまたは曲線データが無効か競合しています。元のファイルを確認してください。",
+                "missing-bean-temperature": "認識可能なBTチャンネルがありません。BTを含めて再度書き出してください。",
+                "missing-roast-curve": "BBPのみのファイルです。対応するロースト曲線を含めてください。"
+            },
+            "matchFailed": "既存の記録を確認できませんでした。取り込み時にも重複を確認します。",
+            "warnings": {
+                "missing-roast-date": "元の日付なし",
+                "missing-start-weight": "生豆重量なし",
+                "summary-only": "このファイルにロースト曲線なし"
+            },
+            "previous": "前へ",
+            "next": "次へ"
+        }
     },
     "profiles": {
         "title": "プロファイル",
