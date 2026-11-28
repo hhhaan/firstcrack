@@ -160,3 +160,77 @@ it('shows the authoritative plan-limit cause returned by the server', async () =
     const { dialog } = await render();
     expect(dialog.textContent).toContain('history.cropster.errors.monthly_batch_cap');
 });
+
+it('shows shared timezone guidance once and keeps original source details available per batch', async () => {
+    const batches = [row(1), row(2)];
+    for (const batch of batches) {
+        batch.batch.beanLabel = batch.batch.name;
+        batch.batch.fileName = 'A very long original Cropster export filename.xls';
+        batch.batch.warnings = ['export-timezone-assumed-local', 'missing-start-weight'];
+        batch.batch.provenance.summary = { 'Green lots': 'Original coffee label', 'Start weight': null };
+    }
+    mocks.hook.mockReturnValue({ ...mocks.hook(), rows: batches });
+    const { dialog } = await render();
+    const timezoneText = 'history.cropster.warnings.export-timezone-assumed-local';
+    expect(dialog.textContent?.split(timezoneText)).toHaveLength(2);
+    expect(dialog.querySelector('tbody')?.textContent).not.toContain(timezoneText);
+    for (const batchRow of dialog.querySelectorAll('tbody tr')) {
+        expect(batchRow.textContent).toContain('history.cropster.warnings.missing-start-weight');
+        expect(batchRow.textContent).toContain('850 g');
+        const details = batchRow.querySelector('details');
+        expect(details?.open).toBe(false);
+        expect(details?.querySelector('summary')?.textContent).toContain('history.cropster.sourceDetails');
+        expect(details?.textContent).toContain('A very long original Cropster export filename.xls');
+        expect(details?.textContent).toContain('Green lots');
+        expect(details?.textContent).toContain('Original coffee label');
+    }
+});
+
+it('keeps absent tracks and unknown summary values explicit', async () => {
+    const summary = row(1);
+    summary.hasCurve = false;
+    summary.hasBbp = false;
+    summary.batch.status = 'summary-only';
+    summary.batch.weightGrams = null;
+    summary.batch.outputWeightGrams = null;
+    summary.batch.durationSeconds = null;
+    summary.batch.warnings = ['summary-only', 'missing-start-weight'];
+    mocks.hook.mockReturnValue({ ...mocks.hook(), rows: [summary], matches: { data: [] } });
+    const { dialog } = await render();
+    expect(dialog.textContent).toContain('history.cropster.states.summary-only');
+    expect(dialog.textContent).toContain('history.cropster.warnings.missing-start-weight');
+    expect(dialog.querySelector('[title="history.cropster.weights"]')?.textContent).toBe('— → —');
+    expect(dialog.querySelector('[title="history.cropster.duration"]')?.textContent).toBe('—');
+    expect(dialog.querySelectorAll('[title="history.cropster.absent"]')).toHaveLength(2);
+});
+
+it('retries the affected batch and the original failed file independently', async () => {
+    const failed = row(1);
+    failed.state = { status: 'failed', error: { code: 'invalid-data' } };
+    const file = new File(['xls'], 'Failed.xls');
+    mocks.hook.mockReturnValue({
+        ...mocks.hook(),
+        rows: [failed],
+        fileFailures: [{ file, error: { code: 'invalid-xls' } }],
+    });
+    const { dialog } = await render();
+    expect(dialog.textContent).toContain('history.cropster.errors.invalid-xls');
+    expect(dialog.textContent).toContain('history.cropster.errors.invalid-data');
+    const retries = Array.from(dialog.querySelectorAll('button')).filter(
+        (button) => button.textContent === 'history.cropster.retry',
+    );
+    act(() => retries[0].click());
+    expect(mocks.read).toHaveBeenCalledWith([file], true);
+    act(() => retries[1].click());
+    expect(mocks.run).toHaveBeenCalledWith(1);
+});
+
+it('rounds converted weights for scanning while retaining precision in source details', async () => {
+    const batch = row(1);
+    batch.batch.weightGrams = 2267.96185;
+    batch.batch.outputWeightGrams = 283.49523125;
+    mocks.hook.mockReturnValue({ ...mocks.hook(), rows: [batch] });
+    const { dialog } = await render();
+    expect(dialog.querySelector('[title="history.cropster.weights"]')?.textContent).toBe('2268 g → 283.5 g');
+    expect(dialog.querySelector('details')?.textContent).toContain('2267.96185 g → 283.49523125 g');
+});

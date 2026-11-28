@@ -7,10 +7,127 @@ import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { PillButton } from '@shared/ui/PillButton';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
-import { FileUp } from 'lucide-react';
+import { Check, FileUp, Minus } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useCropsterImport } from '../model/useCropsterImport';
+import { type CropsterImportRow, useCropsterImport } from '../model/useCropsterImport';
+
+const CropsterBatchRow = ({
+    row,
+    previewStatus,
+    error,
+    disabled,
+    onRetry,
+}: {
+    row: CropsterImportRow;
+    previewStatus: string;
+    error?: string;
+    disabled: boolean;
+    onRetry: () => void;
+}) => {
+    const { t } = useTranslation();
+    const { batch, state, hasCurve, hasBbp } = row;
+    return (
+        <tr className="border-t border-border align-top">
+            <td className="px-3 py-3">
+                <p className="m-0 break-words text-sm font-medium leading-5 text-primary">{batch.name}</p>
+                <details className="mt-1 text-muted">
+                    <summary
+                        title={t('history.cropster.sourceDetails')}
+                        className="cursor-pointer rounded-sm underline decoration-border underline-offset-4 focus-visible:outline-2 focus-visible:outline-strong-border"
+                    >
+                        <span className="font-mono">{batch.sourceId}</span>
+                        <span className="sr-only"> · {t('history.cropster.sourceDetails')}</span>
+                    </summary>
+                    <p className="mt-2 mb-0 break-all leading-5">{batch.fileName}</p>
+                    {batch.beanLabel && batch.beanLabel !== batch.name && (
+                        <p className="mt-2 mb-0 break-words leading-5 text-secondary">{batch.beanLabel}</p>
+                    )}
+                    <dl className="mt-2 mb-0 space-y-1 leading-5">
+                        <div>
+                            <dt className="text-secondary">{t('history.cropster.weights')}</dt>
+                            <dd className="m-0 break-words">
+                                {batch.weightGrams == null ? '—' : `${batch.weightGrams} g`}
+                                {' → '}
+                                {batch.outputWeightGrams == null ? '—' : `${batch.outputWeightGrams} g`}
+                            </dd>
+                        </div>
+                        {Object.entries(batch.provenance.summary).map(([label, value]) => (
+                            <div key={label} className="break-words">
+                                <dt className="text-secondary">{label}</dt>
+                                <dd className="m-0">{value == null ? '—' : String(value)}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </details>
+            </td>
+            <td className="px-3 py-3 text-secondary">
+                <p className="m-0 leading-5" title={t('history.cropster.roastDate')}>
+                    {batch.roastedAt ? formatDateTimeShort(batch.roastedAt) : '—'}
+                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono leading-5">
+                    <span title={t('history.cropster.weights')}>
+                        {batch.weightGrams == null ? '—' : `${Number(batch.weightGrams.toFixed(1))} g`}
+                        {' → '}
+                        {batch.outputWeightGrams == null ? '—' : `${Number(batch.outputWeightGrams.toFixed(1))} g`}
+                    </span>
+                    <span className="text-muted" aria-hidden="true">
+                        ·
+                    </span>
+                    <span title={t('history.cropster.duration')}>{formatDuration(batch.durationSeconds)}</span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-muted">
+                    <span
+                        className="inline-flex items-center gap-1"
+                        title={t(hasCurve ? 'history.cropster.present' : 'history.cropster.absent')}
+                    >
+                        {hasCurve ? <Check size={13} aria-hidden="true" /> : <Minus size={13} aria-hidden="true" />}
+                        {t('history.cropster.curve')}
+                        <span className="sr-only">
+                            : {t(hasCurve ? 'history.cropster.present' : 'history.cropster.absent')}
+                        </span>
+                    </span>
+                    <span
+                        className="inline-flex items-center gap-1"
+                        title={t(hasBbp ? 'history.cropster.present' : 'history.cropster.absent')}
+                    >
+                        {hasBbp ? <Check size={13} aria-hidden="true" /> : <Minus size={13} aria-hidden="true" />}
+                        BBP
+                        <span className="sr-only">
+                            : {t(hasBbp ? 'history.cropster.present' : 'history.cropster.absent')}
+                        </span>
+                    </span>
+                </div>
+            </td>
+            <td className="px-3 py-3 text-secondary">
+                <p className="m-0 font-medium leading-5 text-primary">
+                    {t(`history.cropster.states.${state.status === 'ready' ? previewStatus : state.status}`)}
+                </p>
+                {batch.warnings.map((warning) =>
+                    warning === 'export-timezone-assumed-local' ? null : (
+                        <p key={warning} className="mt-1 mb-0 leading-5 text-muted">
+                            {t(`history.cropster.warnings.${warning}`, {
+                                defaultValue: warning,
+                            })}
+                        </p>
+                    ),
+                )}
+                {(state.status === 'failed' || state.status === 'invalid') && (
+                    <>
+                        <p role="alert" className="mt-1 mb-2 text-(--color-phase-danger)">
+                            {error}
+                        </p>
+                        {state.status === 'failed' && (
+                            <SurfaceButton disabled={disabled} onClick={onRetry}>
+                                {t('history.cropster.retry')}
+                            </SurfaceButton>
+                        )}
+                    </>
+                )}
+            </td>
+        </tr>
+    );
+};
 
 export const CropsterImportModal = ({ onClose, onBack }: { onClose: () => void; onBack?: () => void }) => {
     const { t } = useTranslation();
@@ -32,6 +149,7 @@ export const CropsterImportModal = ({ onClose, onBack }: { onClose: () => void; 
     const completed = rows.filter((row) =>
         ['imported', 'enriched', 'duplicate', 'failed'].includes(row.state.status),
     ).length;
+    const usesLocalTimezone = rows.some(({ batch }) => batch.warnings.includes('export-timezone-assumed-local'));
     const close = () => {
         if (!busy) onClose();
     };
@@ -49,15 +167,14 @@ export const CropsterImportModal = ({ onClose, onBack }: { onClose: () => void; 
             dismissable={!busy}
             data-testid="cropster-import-modal"
         >
-            <div className="overflow-y-auto px-7 pt-6 pb-5">
+            <div className="min-h-0 overflow-y-auto px-7 pt-6 pb-5">
                 <ModalHeader
                     title={t('history.cropster.title')}
                     titleId="cropster-import-title"
                     onClose={close}
                     closeLabel={t('history.cropster.close')}
                 />
-                <p className="mb-2 text-sm leading-6 text-secondary">{t('history.cropster.description')}</p>
-                <p className="mb-5 text-xs leading-5 text-muted">{t('history.cropster.noStock')}</p>
+                <p className="mb-5 text-sm leading-5 text-secondary">{t('history.cropster.description')}</p>
                 <input
                     ref={input}
                     type="file"
@@ -74,15 +191,22 @@ export const CropsterImportModal = ({ onClose, onBack }: { onClose: () => void; 
                         }
                     }}
                 />
-                <SurfaceButton size="md" disabled={!!busy} onClick={() => input.current?.click()}>
-                    <FileUp size={15} aria-hidden="true" />
-                    {t('history.cropster.chooseFiles')}
-                </SurfaceButton>
-                <div aria-live="polite" role="status" className="mt-3 text-xs text-muted">
-                    {busy === 'reading'
-                        ? t('history.cropster.reading')
-                        : t('history.cropster.progress', { completed, total: rows.length })}
+                <div className="flex items-center justify-between gap-4">
+                    <SurfaceButton size="md" disabled={!!busy} onClick={() => input.current?.click()}>
+                        <FileUp size={15} aria-hidden="true" />
+                        {t('history.cropster.chooseFiles')}
+                    </SurfaceButton>
+                    <div aria-live="polite" role="status" className="text-xs text-muted">
+                        {busy === 'reading'
+                            ? t('history.cropster.reading')
+                            : t('history.cropster.progress', { completed, total: rows.length })}
+                    </div>
                 </div>
+                {usesLocalTimezone && (
+                    <p className="mt-3 mb-0 text-xs leading-5 text-muted">
+                        {t('history.cropster.warnings.export-timezone-assumed-local')}
+                    </p>
+                )}
                 {matches.isError && (
                     <p role="alert" className="text-xs text-muted">
                         {t('history.cropster.matchFailed')}
@@ -99,18 +223,22 @@ export const CropsterImportModal = ({ onClose, onBack }: { onClose: () => void; 
                 ))}
                 {rows.length > 0 && (
                     <div className="mt-4 overflow-x-auto rounded-xl border border-border">
-                        <table className="w-full border-collapse text-left text-xs">
+                        <table className="w-full table-fixed border-collapse text-left text-xs">
+                            <colgroup>
+                                <col className="w-[37%]" />
+                                <col className="w-[35%]" />
+                                <col className="w-[28%]" />
+                            </colgroup>
                             <thead className="bg-surface text-muted">
                                 <tr>
                                     <th className="px-3 py-2 font-medium">{t('history.cropster.batch')}</th>
                                     <th className="px-3 py-2 font-medium">{t('history.cropster.summary')}</th>
-                                    <th className="px-3 py-2 font-medium">{t('history.cropster.curve')}</th>
-                                    <th className="px-3 py-2 font-medium">BBP</th>
                                     <th className="px-3 py-2 font-medium">{t('history.cropster.status')}</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {visibleRows.map(({ id, batch, state, hasCurve, hasBbp }) => {
+                                {visibleRows.map((row) => {
+                                    const { id, batch, state, hasCurve, hasBbp } = row;
                                     const existing = existingById.get(batch.sourceId);
                                     const previewStatus = existing
                                         ? (!hasCurve || existing.tsv_path) && (!hasBbp || existing.bbp_tsv_path)
@@ -118,62 +246,18 @@ export const CropsterImportModal = ({ onClose, onBack }: { onClose: () => void; 
                                             : 'enrich-ready'
                                         : batch.status;
                                     return (
-                                        <tr key={id} className="border-t border-border align-top">
-                                            <td className="max-w-52 px-3 py-3">
-                                                <p className="m-0 break-words font-medium text-primary">{batch.name}</p>
-                                                <p className="mt-1 mb-0 break-words text-muted">{batch.fileName}</p>
-                                                <p className="mt-1 mb-0 font-mono text-muted">{batch.sourceId}</p>
-                                            </td>
-                                            <td className="px-3 py-3 text-secondary">
-                                                <p className="m-0">{batch.beanLabel || '—'}</p>
-                                                <p className="mt-1 mb-0 whitespace-nowrap">
-                                                    {batch.roastedAt ? formatDateTimeShort(batch.roastedAt) : '—'}
-                                                </p>
-                                                <p className="mt-1 mb-0 font-mono">
-                                                    {batch.weightGrams == null ? '—' : `${batch.weightGrams} g`}
-                                                    {' / '}
-                                                    {formatDuration(batch.durationSeconds)}
-                                                </p>
-                                            </td>
-                                            <td className="px-3 py-3 text-secondary">
-                                                {t(hasCurve ? 'history.cropster.present' : 'history.cropster.absent')}
-                                            </td>
-                                            <td className="px-3 py-3 text-secondary">
-                                                {t(hasBbp ? 'history.cropster.present' : 'history.cropster.absent')}
-                                            </td>
-                                            <td className="max-w-56 px-3 py-3 text-secondary">
-                                                <p className="m-0">
-                                                    {t(
-                                                        `history.cropster.states.${state.status === 'ready' ? previewStatus : state.status}`,
-                                                    )}
-                                                </p>
-                                                {batch.warnings.map((warning) => (
-                                                    <p key={warning} className="mt-1 mb-0 text-muted">
-                                                        {t(`history.cropster.warnings.${warning}`, {
-                                                            defaultValue: warning,
-                                                        })}
-                                                    </p>
-                                                ))}
-                                                {(state.status === 'failed' || state.status === 'invalid') && (
-                                                    <>
-                                                        <p
-                                                            role="alert"
-                                                            className="mt-1 mb-2 text-(--color-phase-danger)"
-                                                        >
-                                                            {errorText(state.error)}
-                                                        </p>
-                                                        {state.status === 'failed' && (
-                                                            <SurfaceButton
-                                                                disabled={!!busy || !canWrite}
-                                                                onClick={() => void importRows(id)}
-                                                            >
-                                                                {t('history.cropster.retry')}
-                                                            </SurfaceButton>
-                                                        )}
-                                                    </>
-                                                )}
-                                            </td>
-                                        </tr>
+                                        <CropsterBatchRow
+                                            key={id}
+                                            row={row}
+                                            previewStatus={previewStatus}
+                                            error={
+                                                state.status === 'failed' || state.status === 'invalid'
+                                                    ? errorText(state.error)
+                                                    : undefined
+                                            }
+                                            disabled={!!busy || !canWrite}
+                                            onRetry={() => void importRows(id)}
+                                        />
                                     );
                                 })}
                             </tbody>
@@ -199,6 +283,7 @@ export const CropsterImportModal = ({ onClose, onBack }: { onClose: () => void; 
                         </div>
                     </div>
                 )}
+                <p className="mt-4 mb-0 text-xs leading-5 text-muted">{t('history.cropster.noStock')}</p>
                 {!canWrite && <p className="mt-4 text-sm text-muted">{t('history.edit.readOnly')}</p>}
             </div>
             <div className={`${modalFooterChrome} flex items-center justify-end gap-2 px-7`}>
