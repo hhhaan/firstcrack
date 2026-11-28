@@ -8,6 +8,7 @@ export interface CropsterWorkbook {
 
 export type CropsterImportErrorCode =
     | 'desktop-required'
+    | 'decoder-unavailable'
     | 'file-too-large'
     | 'invalid-xls'
     | 'unsupported-layout'

@@ -1494,6 +1494,7 @@
                 "failed": "가져오지 못했습니다. 파일과 연결을 확인한 뒤 다시 시도하세요. 이미 저장된 요약은 유지됩니다.",
                 "invalid_summary": "원본 로스팅 날짜가 없거나 날짜·생두 중량이 올바르지 않습니다. Cropster 내보내기 파일을 확인하세요.",
                 "read_only_plan": "구독이 활성 상태가 아닙니다. 설정에서 플랜을 확인한 뒤 가져오세요.",
+                "decoder-unavailable": "앱의 Excel 읽기 기능을 사용할 수 없습니다. 앱을 업데이트하고 다시 시작한 뒤 가져오세요.",
                 "desktop-required": "데스크탑 앱에서 Cropster 파일을 가져오세요.",
                 "file-too-large": "20 MB를 초과한 파일입니다. Cropster에서 기간을 나눠 내보내세요.",
                 "invalid-xls": "읽을 수 있는 Cropster .xls 파일이 아닙니다. 원본 XLS를 다시 내보내세요.",

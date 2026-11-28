@@ -1908,6 +1908,7 @@
                 "failed": "Import failed. Check the file and connection, then retry. Any saved summary is retained.",
                 "invalid_summary": "The original roast date is missing or invalid, or the green weight is invalid. Check the Cropster export.",
                 "read_only_plan": "The subscription is inactive. Manage your plan in Settings to import records.",
+                "decoder-unavailable": "The app’s Excel reader is unavailable. Update and restart the app, then import again.",
                 "desktop-required": "Open the desktop app to import Cropster files.",
                 "file-too-large": "File exceeds 20 MB. Export a smaller date range from Cropster.",
                 "invalid-xls": "This is not a readable Cropster .xls file. Export the original XLS again.",

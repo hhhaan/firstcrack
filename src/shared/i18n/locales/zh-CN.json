@@ -1908,6 +1908,7 @@
                 "failed": "导入失败。请检查文件和连接后重试。已保存的摘要将保留。",
                 "invalid_summary": "原始烘焙日期缺失，或日期、生豆重量无效，请检查Cropster导出文件。",
                 "read_only_plan": "订阅未激活。请在设置中检查套餐后导入。",
+                "decoder-unavailable": "应用的Excel读取功能不可用。请更新并重启应用后重新导入。",
                 "desktop-required": "请在桌面应用中导入Cropster文件。",
                 "file-too-large": "文件超过20 MB，请在Cropster中分时间段导出。",
                 "invalid-xls": "此文件不是可读取的Cropster .xls，请重新导出原始XLS。",

@@ -10,4 +10,5 @@ commands.allow = [
     "read_firescope_settings",
     "read_artisan_settings",
     "read_cropster_settings",
+    "decode_cropster_workbook",
 ]

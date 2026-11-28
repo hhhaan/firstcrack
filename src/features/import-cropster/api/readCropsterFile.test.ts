@@ -40,7 +40,21 @@ it('rejects oversized and web-only imports with explicit codes', async () => {
     expect(native.invoke).not.toHaveBeenCalled();
 });
 
-it('returns a bounded parser error for corrupt native input', async () => {
-    native.invoke.mockRejectedValue('invalid-data');
-    await expect(readCropsterFile(new File([magic], 'history.xls'))).rejects.toMatchObject({ code: 'invalid-data' });
+it.each(['invalid-xls', 'file-too-large', 'unsupported-layout', 'invalid-data'])(
+    'preserves native decoder error %s',
+    async (code) => {
+        native.invoke.mockRejectedValue(code);
+        await expect(readCropsterFile(new File([magic], 'history.xls'))).rejects.toMatchObject({ code });
+    },
+);
+
+it.each([
+    'decode_cropster_workbook not allowed',
+    'Command decode_cropster_workbook not found',
+    new Error('IPC failed'),
+])('reports an unavailable app decoder without blaming the file (%s)', async (error) => {
+    native.invoke.mockRejectedValue(error);
+    await expect(readCropsterFile(new File([magic], 'history.xls'))).rejects.toMatchObject({
+        code: 'decoder-unavailable',
+    });
 });

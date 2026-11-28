@@ -14,9 +14,14 @@ export const readCropsterFile = async (file: File) => {
         workbook = await invoke<CropsterWorkbook>('decode_cropster_workbook', { bytes: Array.from(bytes) });
     } catch (error) {
         const code = String(error);
-        if (code === 'file-too-large' || code === 'unsupported-layout' || code === 'invalid-data')
+        if (
+            code === 'invalid-xls' ||
+            code === 'file-too-large' ||
+            code === 'unsupported-layout' ||
+            code === 'invalid-data'
+        )
             throw new CropsterImportError(code);
-        throw new CropsterImportError('invalid-xls');
+        throw new CropsterImportError('decoder-unavailable');
     }
     return parseCropsterWorkbook(workbook, file.name);
 };
