@@ -17,7 +17,6 @@ import {
 } from '@features/machine-connection/lib/machineLinkNotice';
 import { FEATURE, useFeature } from '@shared/lib/features';
 import { sidecar } from '@shared/lib/sidecar';
-import { useFormEscape } from '@shared/lib/useFormEscape';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { AddMachineFormArgs, ConnectionTest, MachineModalTab } from './types';
 import { useAddMachineFormSync } from './useAddMachineFormSync';
@@ -135,10 +134,6 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
         }
         onClose();
     }, [onClose]);
-
-    useFormEscape(open, () => {
-        void handleClose();
-    });
 
     const canCommit = isCustom
         ? Boolean((isEdit || customName.trim()) && (editingIsCustom || customProtocol) && connectKey && selectedDef)

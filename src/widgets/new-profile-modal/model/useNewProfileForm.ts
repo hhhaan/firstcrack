@@ -16,7 +16,6 @@ import {
     summarizeSessionEvents,
 } from '@entities/roast-profile';
 import { parseStoredRoastEvents } from '@features/active-roast/lib/serialize-roast-events';
-import { useFormEscape } from '@shared/lib/useFormEscape';
 import type { RoastProfile } from '@shared/types/database.types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmtDate } from '../lib/format';
@@ -108,8 +107,6 @@ export const useNewProfileForm = ({
     const { data: sessions = [] } = useRoastSessions(workspaceOwnerId, 'completed');
     const { data: beans = [] } = useBeans(workspaceOwnerId);
     const { data: blends = [] } = useBlends(workspaceOwnerId);
-
-    useFormEscape(true, onClose);
 
     useEffect(() => {
         if (mode === 'from-session') {

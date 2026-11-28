@@ -3,7 +3,6 @@ import { useBeanStockSummaries } from '@entities/bean-stock-event';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { cn } from '@shared/lib/cn';
 import { isOptimisticId } from '@shared/lib/optimistic-id';
-import { useFormEscape } from '@shared/lib/useFormEscape';
 import type { Bean } from '@shared/types/database.types';
 import {
     modalCancelBtnCls,
@@ -91,8 +90,6 @@ export const AddBeanModal = ({
         onSuccess,
         onClose,
     });
-
-    useFormEscape(open, onClose);
 
     useAddBeanFormReset({
         open,

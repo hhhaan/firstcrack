@@ -1,7 +1,6 @@
 import { useDispatchOrder } from '@entities/order-dispatch';
 import { useActiveWorkspace } from '@entities/organization';
 import { CARRIER_OPTIONS, type ClientCarrierId } from '@shared/lib/carriers';
-import { useFormEscape } from '@shared/lib/useFormEscape';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { inputCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
@@ -25,8 +24,6 @@ export const DispatchModal = ({ open, orderId, onClose }: Props) => {
     const [carrier, setCarrier] = useState<ClientCarrierId>('cj');
     const [tracking, setTracking] = useState('');
     const [error, setError] = useState<string | null>(null);
-
-    useFormEscape(open, onClose);
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: reset when orderId changes while open
     useEffect(() => {

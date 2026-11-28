@@ -2,7 +2,6 @@ import { type BlendWithComponents, useBlends } from '@entities/blend';
 import { activeBlends } from '@entities/blend/lib';
 import { useActiveWorkspace } from '@entities/organization';
 import { useRoastedStock } from '@entities/roasted-stock-event';
-import { useFormEscape } from '@shared/lib/useFormEscape';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { inputCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
@@ -32,8 +31,6 @@ export const BlendRoastedModal = ({ open, onClose }: Props) => {
     const [outputGrams, setOutputGrams] = useState(5000);
     const [note, setNote] = useState('');
     const [outputTouched, setOutputTouched] = useState(false);
-
-    useFormEscape(open, onClose);
 
     const selected: BlendWithComponents | undefined = blends.find((b) => b.id === blendId);
 

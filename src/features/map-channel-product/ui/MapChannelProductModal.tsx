@@ -6,7 +6,6 @@ import {
     useUpsertProductChannelSku,
 } from '@entities/product';
 import { useChannelListings, useSalesChannels } from '@entities/sales-channel';
-import { useFormEscape } from '@shared/lib/useFormEscape';
 import { Badge } from '@shared/ui/Badge';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { inputCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
@@ -48,8 +47,6 @@ function MapChannelProductBody({ product, onClose }: { product: Product; onClose
     const [manualKey, setManualKey] = useState('');
     const [pickedKey, setPickedKey] = useState('');
     const [error, setError] = useState<string | null>(null);
-
-    useFormEscape(true, onClose);
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: default to the first connection once they load
     useEffect(() => {

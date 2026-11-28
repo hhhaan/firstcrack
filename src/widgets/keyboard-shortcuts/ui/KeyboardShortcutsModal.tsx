@@ -24,7 +24,6 @@ export function KeyboardShortcutsModal() {
     const [editingId, setEditingId] = useState<ShortcutId | null>(null);
     const [error, setError] = useState<string | null>(null);
     const searchRef = useRef<HTMLInputElement>(null);
-    const contentRef = useRef<HTMLDivElement>(null);
     const recordingButtonRef = useRef<HTMLButtonElement | null>(null);
     const changed =
         disabled.length > 0 ||
@@ -80,32 +79,6 @@ export function KeyboardShortcutsModal() {
         },
     });
 
-    useEffect(() => {
-        const onKey = (event: KeyboardEvent) => {
-            if (editingId) return;
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                setDialogOpen(false);
-            } else if (event.key === 'Tab') {
-                const focusable = contentRef.current?.querySelectorAll<HTMLElement>(
-                    'button:not(:disabled), input:not(:disabled)',
-                );
-                const first = focusable?.[0];
-                const last = focusable?.[focusable.length - 1];
-                if (event.shiftKey && document.activeElement === first) {
-                    event.preventDefault();
-                    last?.focus();
-                } else if (!event.shiftKey && document.activeElement === last) {
-                    event.preventDefault();
-                    first?.focus();
-                }
-            }
-        };
-        document.addEventListener('keydown', onKey, true);
-        return () => document.removeEventListener('keydown', onKey, true);
-    }, [editingId, setDialogOpen]);
-
     return (
         <ModalShell
             onClose={() => setDialogOpen(false)}
@@ -113,7 +86,7 @@ export function KeyboardShortcutsModal() {
             contentClassName={modalPanel.formLg}
             data-testid="keyboard-shortcuts-modal"
         >
-            <div ref={contentRef} className="flex min-h-0 flex-col">
+            <div className="flex min-h-0 flex-col">
                 <ModalHeader
                     title={t('shortcuts.title')}
                     titleId="keyboard-shortcuts-title"

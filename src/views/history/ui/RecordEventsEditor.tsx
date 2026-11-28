@@ -9,7 +9,7 @@ import { filledInputCls, formErrorCls, sectionLabelCls } from '@shared/ui/form-s
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { Plus, Trash2, X } from 'lucide-react';
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     ADDABLE_KEY_EVENTS,
@@ -73,7 +73,6 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
     const close = () => {
         if (!inFlight.current) onClose();
     };
-    const onEscape = useEffectEvent(close);
     const formRef = useRef<HTMLFormElement>(null);
     const bindForm = useCallback(
         (node: HTMLFormElement | null) => {
@@ -84,13 +83,6 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
     );
     useEffect(() => {
         formRef.current?.querySelector<HTMLInputElement>('input:not([readonly])')?.focus();
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key !== 'Escape') return;
-            e.stopImmediatePropagation();
-            onEscape();
-        };
-        window.addEventListener('keydown', onKey, true);
-        return () => window.removeEventListener('keydown', onKey, true);
     }, []);
 
     const update = (index: number, patch: Partial<EventDraft>) => {

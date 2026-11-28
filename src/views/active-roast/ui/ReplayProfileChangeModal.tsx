@@ -1,6 +1,5 @@
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
-import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface Props {
@@ -15,30 +14,6 @@ interface Props {
  */
 export const ReplayProfileChangeModal = ({ open, onCancel, onConfirm }: Props) => {
     const { t } = useTranslation();
-    const confirmRef = useRef<HTMLButtonElement>(null);
-    const cancelRef = useRef<HTMLButtonElement>(null);
-    const previousFocusRef = useRef<HTMLElement | null>(null);
-
-    useEffect(() => {
-        if (!open) return;
-        previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        confirmRef.current?.focus();
-        const onKey = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                onCancel();
-            } else if (event.key === 'Tab') {
-                event.preventDefault();
-                (document.activeElement === confirmRef.current ? cancelRef : confirmRef).current?.focus();
-            }
-        };
-        document.addEventListener('keydown', onKey);
-        return () => {
-            document.removeEventListener('keydown', onKey);
-            previousFocusRef.current?.focus?.();
-        };
-    }, [open, onCancel]);
-
     if (!open) return null;
 
     return (
@@ -60,7 +35,6 @@ export const ReplayProfileChangeModal = ({ open, onCancel, onConfirm }: Props) =
             </p>
             <div className="grid grid-cols-2 gap-2">
                 <button
-                    ref={cancelRef}
                     type="button"
                     onClick={onCancel}
                     className="w-full py-3 rounded-lg bg-surface text-secondary text-sm cursor-pointer tracking-[0.14px] dark:border dark:border-border"
@@ -68,7 +42,7 @@ export const ReplayProfileChangeModal = ({ open, onCancel, onConfirm }: Props) =
                     {t('activeRoast.replay.profileChange.cancel')}
                 </button>
                 <button
-                    ref={confirmRef}
+                    data-autofocus
                     type="button"
                     data-testid="replay-profile-change-confirm"
                     onClick={onConfirm}

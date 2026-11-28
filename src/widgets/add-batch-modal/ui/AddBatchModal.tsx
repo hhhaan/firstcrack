@@ -10,7 +10,6 @@ import { useRoastProfiles } from '@entities/roast-profile/queries';
 import { getDateFnsLocale } from '@shared/i18n';
 import { isOptimisticId } from '@shared/lib/optimistic-id';
 import type { RecurrenceInterval } from '@shared/lib/rrule';
-import { useFormEscape } from '@shared/lib/useFormEscape';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
@@ -87,8 +86,6 @@ export const AddBatchModal = ({
     const [batchSize, setBatchSize] = useState('');
     const [yieldPct, setYieldPct] = useState('');
     const [notes, setNotes] = useState('');
-
-    useFormEscape(open, onClose);
 
     useBatchFormReset({
         open,

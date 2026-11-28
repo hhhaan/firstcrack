@@ -6,7 +6,6 @@ import { blendTotalRatio } from '@entities/blend/lib';
 import { useActiveWorkspace } from '@entities/organization';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { formatMutationError, resolveMutationErrorText } from '@shared/lib/mutationErrorMessage';
-import { useFormEscape } from '@shared/lib/useFormEscape';
 import { formErrorCls, inputCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
@@ -58,8 +57,6 @@ export const AddBlendModal = ({ open, onClose, editing }: Props) => {
     });
 
     const { fields, append, remove } = useFieldArray({ control, name: 'components' });
-
-    useFormEscape(open, onClose);
 
     const components = watch('components');
     const totalRatio = blendTotalRatio(components ?? []);

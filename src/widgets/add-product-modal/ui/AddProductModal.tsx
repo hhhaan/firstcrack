@@ -4,7 +4,6 @@ import { useActiveWorkspace } from '@entities/organization';
 import type { Product } from '@entities/product';
 import { useCreateProduct, useUpdateProduct } from '@entities/product';
 import { useRoastProfiles } from '@entities/roast-profile';
-import { useFormEscape } from '@shared/lib/useFormEscape';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { filledInputCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
@@ -39,8 +38,6 @@ export const AddProductModal = ({ open, onClose, editing }: Props) => {
     const [netWeight, setNetWeight] = useState('200');
     const [yieldPct, setYieldPct] = useState('85');
     const [submitting, setSubmitting] = useState(false);
-
-    useFormEscape(open, onClose);
 
     useEffect(() => {
         if (!open) return;

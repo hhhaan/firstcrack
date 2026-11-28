@@ -91,12 +91,21 @@ describe('ReplayProfileChangeModal', () => {
         const { unmount } = await mount();
         const [cancel, confirm] = dialog().querySelectorAll('button');
         expect(document.activeElement).toBe(confirm);
-        for (const shiftKey of [false, false, true, true]) {
-            const previous = document.activeElement;
-            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true }));
-            expect(document.activeElement).toBe(previous === confirm ? cancel : confirm);
+        // jsdom has no native Tab movement; only the wrap at either edge is the dialog's job.
+        for (const [shiftKey, next] of [
+            [false, cancel],
+            [true, confirm],
+        ] as const) {
+            act(() => {
+                document.activeElement?.dispatchEvent(
+                    new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }),
+                );
+            });
+            expect(document.activeElement).toBe(next);
         }
         unmount();
+        // Radix returns focus on the next task after unmount.
+        await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
         expect(document.activeElement).toBe(opener);
         opener.remove();
     });

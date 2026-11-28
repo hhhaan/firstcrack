@@ -246,7 +246,7 @@ describe('profile title selection edit', () => {
 
         onClose.mockClear();
         await act(async () => {
-            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+            document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         });
         expect(onClose).toHaveBeenCalledTimes(1);
         expect(dialog()).not.toBeNull();

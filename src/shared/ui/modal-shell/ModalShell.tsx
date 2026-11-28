@@ -1,6 +1,6 @@
+import * as Dialog from '@radix-ui/react-dialog';
 import { useModalStackStore } from '@shared/store/modalStack';
-import { type MouseEvent, type PointerEvent, type ReactNode, type Ref, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import { type MouseEvent, type PointerEvent, type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
 
 interface ModalShellProps {
     ref?: Ref<HTMLDivElement>;
@@ -14,9 +14,15 @@ interface ModalShellProps {
      * Default true — existing modals keep dismiss-on-overlay behavior.
      */
     dismissable?: boolean;
+    /** When false, Escape does not close the dialog. Only the roast summary uses this. */
+    closeOnEscape?: boolean;
     /** Stable selector for e2e (dialog root). */
     'data-testid'?: string;
 }
+
+/** An open combobox list inside the dialog takes Escape first; the dialog stays open. */
+const isOpenCombobox = (target: EventTarget | null) =>
+    target instanceof Element && target.closest('[role="combobox"][aria-expanded="true"]') !== null;
 
 export const ModalShell = ({
     ref,
@@ -26,12 +32,15 @@ export const ModalShell = ({
     overlayClassName,
     contentClassName,
     dismissable = true,
+    closeOnEscape = true,
     'data-testid': testId,
 }: ModalShellProps) => {
     // Chromium clicks the common ancestor when a press and a release land on different nodes.
     // A title selection that starts in the dialog and ends here would otherwise dismiss.
     const pointerDownOnBackdrop = useRef(false);
     const pointerUpOnBackdrop = useRef(false);
+    // Read during the first render, before the dialog moves focus inside itself.
+    const [returnFocus] = useState(() => (typeof document === 'undefined' ? null : document.activeElement));
 
     useEffect(() => {
         useModalStackStore.getState().register();
@@ -56,30 +65,54 @@ export const ModalShell = ({
         if (event.detail === 0 || pressedOnBackdrop) onClose();
     };
 
-    const overlay = (
-        <div
-            onPointerDownCapture={dismissable ? trackPointerDown : undefined}
-            onPointerUpCapture={dismissable ? trackPointerUp : undefined}
-            onClick={dismissable ? dismissFromBackdrop : undefined}
-            role="presentation"
-            className={`fixed inset-0 bg-[rgba(23,23,23,0.32)] backdrop-blur-sm flex items-center justify-center p-6 z-1000 ${overlayClassName ?? ''}`}
-        >
-            <div
-                ref={ref}
-                onClick={(event) => event.stopPropagation()}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby={labelledBy}
-                data-testid={testId}
-                className={contentClassName}
-            >
-                {children}
-            </div>
-        </div>
+    // Callers mount this only while open, so the Radix root is always open.
+    // Radix owns Escape, focus trapping, scroll lock and hiding the background from assistive tech.
+    // Backdrop dismissal stays on the overlay click above so text selection never closes a dialog.
+    return (
+        <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
+            <Dialog.Portal>
+                <Dialog.Overlay
+                    onPointerDownCapture={dismissable ? trackPointerDown : undefined}
+                    onPointerUpCapture={dismissable ? trackPointerUp : undefined}
+                    onClick={dismissable ? dismissFromBackdrop : undefined}
+                    role="presentation"
+                    className={`fixed inset-0 bg-[rgba(23,23,23,0.32)] backdrop-blur-sm flex items-center justify-center p-6 z-1000 ${overlayClassName ?? ''}`}
+                >
+                    <Dialog.Content
+                        ref={ref}
+                        aria-modal="true"
+                        aria-labelledby={labelledBy}
+                        aria-describedby={undefined}
+                        data-testid={testId}
+                        className={contentClassName}
+                        onPointerDownOutside={(event) => event.preventDefault()}
+                        onEscapeKeyDown={(event) => {
+                            if (!closeOnEscape || isOpenCombobox(event.target)) {
+                                event.preventDefault();
+                                return;
+                            }
+                            // Radix closes on capture and React unmounts the dialog before bubble listeners run.
+                            // Without this, the settings screen's Escape shortcut sees no dialog and closes too.
+                            event.stopPropagation();
+                        }}
+                        onOpenAutoFocus={(event) => {
+                            // Radix would focus the first button. In the roast summary that is Cancel Drop,
+                            // so a stray Enter could undo a drop. Focus the dialog itself unless a child asks.
+                            event.preventDefault();
+                            const dialog = event.currentTarget;
+                            if (!(dialog instanceof HTMLElement)) return;
+                            (dialog.querySelector<HTMLElement>('[data-autofocus]') ?? dialog).focus();
+                        }}
+                        onCloseAutoFocus={(event) => {
+                            if (!(returnFocus instanceof HTMLElement) || !returnFocus.isConnected) return;
+                            event.preventDefault();
+                            returnFocus.focus();
+                        }}
+                    >
+                        {children}
+                    </Dialog.Content>
+                </Dialog.Overlay>
+            </Dialog.Portal>
+        </Dialog.Root>
     );
-    // container-type / transform / filter ancestors become the containing block for
-    // `fixed` and clip the dialog. Body keeps it viewport-relative. No SSR in this app;
-    // the inline fallback is only for a document-less render.
-    if (typeof document === 'undefined') return overlay;
-    return createPortal(overlay, document.body);
 };

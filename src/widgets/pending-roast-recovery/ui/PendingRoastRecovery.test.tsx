@@ -390,7 +390,11 @@ describe('Unified roast recovery', () => {
         expect(document.querySelector('details')?.open).toBe(false);
         expect(document.body.textContent).toContain('activeRoast.recovery.savePending');
         expect(document.body.textContent).not.toContain('activeRoast.recovery.failed');
-        await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+        await act(async () =>
+            (document.activeElement ?? document).dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+            ),
+        );
         expect(document.querySelector('[role="dialog"]')).toBeNull();
         expect(readPendingRoastSave('owner', ID)).not.toBeNull();
     });
@@ -438,6 +442,10 @@ describe('Unified roast recovery', () => {
 });
 
 describe('Recovery modal keyboard and intent', () => {
+    // Radix hides the rest of the page with aria-hidden while a dialog is open.
+    const backgroundHidden = () => host.getAttribute('aria-hidden') === 'true';
+    // Radix returns focus on the task after the dialog unmounts.
+    const nextTask = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
     const press = (element: Element | Window, key: string, shiftKey = false) =>
         element.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true }));
     const listClose = () => document.querySelector<HTMLButtonElement>('[data-testid="pending-roast-close"]');
@@ -445,7 +453,7 @@ describe('Recovery modal keyboard and intent', () => {
     it('focuses the list, wraps Tab in both directions and restores its trigger on close', async () => {
         await mount(pending({ submitted: false }));
         expect(document.activeElement).toBe(listClose());
-        expect(host.inert).toBe(true);
+        expect(backgroundHidden()).toBe(true);
         const footerClose = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
             (el) => el.textContent === 'common.close',
         );
@@ -460,8 +468,9 @@ describe('Recovery modal keyboard and intent', () => {
             if (close) press(close, 'Tab', true);
         });
         expect(document.activeElement).toBe(footerClose);
-        await act(async () => press(window, 'Escape'));
-        expect(host.inert).toBe(false);
+        await act(async () => press(document.activeElement ?? document, 'Escape'));
+        await nextTask();
+        expect(backgroundHidden()).toBe(false);
         expect(document.activeElement).toBe(button('pending'));
         expect(readPendingRoastSave('owner', ID)).not.toBeNull();
     });
@@ -484,9 +493,10 @@ describe('Recovery modal keyboard and intent', () => {
         });
         expect(document.activeElement).toBe(cancel);
         await act(async () => press(cancel, 'Escape'));
+        await nextTask();
         expect(discardModal()).toBeNull();
         expect(document.activeElement).toBe(discard);
-        expect(host.inert).toBe(true);
+        expect(backgroundHidden()).toBe(true);
         expect(readPendingRoastSave('owner', ID)).not.toBeNull();
     });
 
@@ -495,28 +505,28 @@ describe('Recovery modal keyboard and intent', () => {
         await act(async () => button('discard').click());
         await act(async () => confirmDiscard().click());
         expect(document.querySelector('[role="dialog"]')).toBeNull();
-        expect(host.inert).toBe(false);
+        expect(backgroundHidden()).toBe(false);
     });
 
     it.each(['unmount', 'workspace'])('releases both focus scopes when %s removes nested dialogs', async (reason) => {
         await mount(pending({ submitted: false }));
         await act(async () => button('discard').click());
-        expect(host.inert).toBe(true);
+        expect(backgroundHidden()).toBe(true);
         if (reason === 'workspace') mocks.workspaceReady = false;
         await act(async () =>
             root.render(reason === 'unmount' ? null : <PendingRoastRecovery onReview={mocks.review} />),
         );
         expect(document.querySelector('[role="dialog"]')).toBeNull();
-        expect(host.inert).toBe(false);
+        expect(backgroundHidden()).toBe(false);
         expect(readPendingRoastSave('owner', ID)).not.toBeNull();
         if (reason === 'workspace') {
             mocks.workspaceReady = true;
             await act(async () => root.render(<PendingRoastRecovery onReview={mocks.review} />));
             expect(document.querySelector('[role="dialog"]')).toBeNull();
-            expect(host.inert).toBe(false);
+            expect(backgroundHidden()).toBe(false);
             await act(async () => button('pending').click());
             expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
-            expect(listClose()?.closest('[inert]')).toBeNull();
+            expect(listClose()?.closest('[aria-hidden="true"]')).toBeNull();
         }
     });
 
@@ -532,7 +542,7 @@ describe('Recovery modal keyboard and intent', () => {
         await act(async () => press(listbox, 'Escape'));
         expect(document.querySelector('[role="listbox"]')).toBeNull();
         expect(document.querySelector('[aria-labelledby="pending-roasts-title"]')).not.toBeNull();
-        expect(host.inert).toBe(true);
+        expect(backgroundHidden()).toBe(true);
     });
 
     it('uses different save and sync actions, with recovery guidance beside errors', async () => {
@@ -553,11 +563,11 @@ describe('Recovery modal keyboard and intent', () => {
     it('restores background interaction when the final open item finishes automatic recovery', async () => {
         const item = pending({ submitted: false });
         await mount(item);
-        expect(host.inert).toBe(true);
+        expect(backgroundHidden()).toBe(true);
         mocks.find.mockResolvedValue({ id: ID, user_id: 'owner', status: 'completed', plan_batch_id: null });
         await act(async () => writePendingRoastSave({ ...item, submitted: true }));
         expect(document.querySelector('[role="dialog"]')).toBeNull();
-        expect(host.inert).toBe(false);
+        expect(backgroundHidden()).toBe(false);
         expect(readPendingRoastSave('owner', ID)).toBeNull();
     });
 });

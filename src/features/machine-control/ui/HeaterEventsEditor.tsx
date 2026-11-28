@@ -2,7 +2,7 @@ import { filledInputCls, formErrorCls, sectionLabelCls } from '@shared/ui/form-s
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { X } from 'lucide-react';
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     BT_DECIMALS,
@@ -99,19 +99,6 @@ export const HeaterEventsEditor = ({
     const [selected, setSelected] = useState(0);
     const [busy, setBusy] = useState(false);
     const inFlight = useRef(false);
-
-    const onEscape = useEffectEvent(() => {
-        if (!busy) onClose();
-    });
-    useEffect(() => {
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key !== 'Escape') return;
-            e.stopImmediatePropagation();
-            onEscape();
-        };
-        window.addEventListener('keydown', onKey, true);
-        return () => window.removeEventListener('keydown', onKey, true);
-    }, []);
 
     const parsed = useMemo(() => {
         const draft = validateHeaterDraft(draftInputs(rows), unit, heaterBounds);

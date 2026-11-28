@@ -227,6 +227,7 @@ export const RoastSummaryModal = ({
             <ModalShell
                 onClose={onClose}
                 dismissable={false}
+                closeOnEscape={false}
                 labelledBy="roast-summary-modal-title"
                 overlayClassName="z-[10000] bg-[rgba(23,23,23,0.12)]"
                 contentClassName={`${modalPanel.formXl} relative`}

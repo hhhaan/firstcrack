@@ -1,4 +1,3 @@
-import { useFormEscape } from '@shared/lib/useFormEscape';
 import { AdjustStockFields, type AdjustStockSign, type AdjustStockType } from '@shared/ui/AdjustStockFields';
 import { modalHeaderChrome } from '@shared/ui/form-styles';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
@@ -43,8 +42,6 @@ export const AdjustStockModal = (props: AdjustStockModalProps) => {
     const [sign, setSign] = useState<AdjustStockSign>('+');
     const [amount, setAmount] = useState('');
     const [note, setNote] = useState('');
-
-    useFormEscape(open, onClose);
 
     useEffect(() => {
         if (!open) {

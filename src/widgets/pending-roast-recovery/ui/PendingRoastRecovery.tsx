@@ -39,7 +39,6 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRecoveryModalFocus } from './useRecoveryModalFocus';
 
 const load = () => {
     try {
@@ -61,8 +60,6 @@ export const PendingRoastRecovery = ({ onReview }: { onReview: (ownerId: string,
     const [open, setOpen] = useState(false);
     const [discardTarget, setDiscardTarget] = useState<PendingRoastSave | null>(null);
     const [discardError, setDiscardError] = useState('');
-    const listDialog = useRef<HTMLDivElement>(null);
-    const discardDialog = useRef<HTMLDivElement>(null);
     const modalWorkspace = useRef(workspaceOwnerId);
     useEffect(() => {
         if (isWorkspaceReady && modalWorkspace.current === workspaceOwnerId) return;
@@ -71,15 +68,6 @@ export const PendingRoastRecovery = ({ onReview }: { onReview: (ownerId: string,
         setDiscardTarget(null);
         setDiscardError('');
     }, [workspaceOwnerId, isWorkspaceReady]);
-    useEffect(() => {
-        if (!open || discardTarget) return;
-        const onKey = (event: KeyboardEvent) => {
-            if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('[role="listbox"]'))
-                setOpen(false);
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [open, discardTarget]);
     const { mutateAsync: syncRoastCurve } = useUploadRoastProfile();
     const { resumeSave } = useSaveRoast(null, syncRoastCurve);
     const recover = useCallback(
@@ -104,19 +92,6 @@ export const PendingRoastRecovery = ({ onReview }: { onReview: (ownerId: string,
         setDiscardTarget(null);
         setDiscardError('');
     };
-    useEffect(() => {
-        if (!discardTarget) return;
-        const onKey = (event: KeyboardEvent) => {
-            if (event.key !== 'Escape') return;
-            // Capture + stop so a parent list listener cannot close underneath this confirm.
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            setDiscardTarget(null);
-            setDiscardError('');
-        };
-        document.addEventListener('keydown', onKey, true);
-        return () => document.removeEventListener('keydown', onKey, true);
-    }, [discardTarget]);
     const confirmDiscard = () => {
         if (!discardTarget) return;
         if (isPendingRoastSaveActive(discardTarget.params.userId, discardTarget.params.sessionId)) {
@@ -170,8 +145,6 @@ export const PendingRoastRecovery = ({ onReview }: { onReview: (ownerId: string,
         reviewCurrent && isPendingRoastSaveActive(workspaceOwnerId, reviewCurrent.snapshot.sessionId),
     );
     const visible = isWorkspaceReady && Boolean(state.error || count);
-    useRecoveryModalFocus(open && visible, listDialog, Boolean(discardTarget));
-    useRecoveryModalFocus(Boolean(discardTarget) && visible, discardDialog);
     if (!visible) return null;
     return (
         <>
@@ -187,7 +160,6 @@ export const PendingRoastRecovery = ({ onReview }: { onReview: (ownerId: string,
             </button>
             {open && (
                 <ModalShell
-                    ref={listDialog}
                     onClose={() => setOpen(false)}
                     labelledBy="pending-roasts-title"
                     overlayClassName="z-[10000] p-3 sm:p-6"
@@ -291,7 +263,6 @@ export const PendingRoastRecovery = ({ onReview }: { onReview: (ownerId: string,
             )}
             {discardTarget && (
                 <ModalShell
-                    ref={discardDialog}
                     onClose={closeDiscard}
                     labelledBy="pending-roast-discard-title"
                     overlayClassName="z-[10001] p-3 sm:p-6"

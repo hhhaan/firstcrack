@@ -1,7 +1,6 @@
 import { type OrderLine, useSetOrderLineProduct } from '@entities/order';
 import { useActiveWorkspace } from '@entities/organization';
 import { useProducts, useUpsertProductChannelSku } from '@entities/product';
-import { useFormEscape } from '@shared/lib/useFormEscape';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
@@ -35,7 +34,6 @@ export const LinkOrderLineModal = ({ line, platform, onClose }: Props) => {
     const [error, setError] = useState<string | null>(null);
 
     const open = line != null;
-    useFormEscape(open, onClose);
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: reset per line
     useEffect(() => {

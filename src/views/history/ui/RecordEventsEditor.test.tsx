@@ -141,7 +141,9 @@ describe('RecordEventsEditor', () => {
         await type('FC Start history.edit.temp', '215');
         const form = document.querySelector('form') as HTMLFormElement;
         const pressEscape = () =>
-            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+            (document.activeElement ?? document).dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+            );
         await act(async () => {
             form.requestSubmit();
         });

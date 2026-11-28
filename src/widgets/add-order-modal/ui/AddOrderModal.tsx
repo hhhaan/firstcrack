@@ -4,7 +4,6 @@ import { useProducts } from '@entities/product';
 import { cn } from '@shared/lib/cn';
 import { resolveMutationErrorText } from '@shared/lib/mutationErrorMessage';
 import { orderKeys } from '@shared/lib/query-keys';
-import { useFormEscape } from '@shared/lib/useFormEscape';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { formErrorCls, inputCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
@@ -38,8 +37,6 @@ export const AddOrderModal = ({ open, onClose }: Props) => {
     const [buyer, setBuyer] = useState('');
     const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine()]);
     const [platformOrderId, setPlatformOrderId] = useState(newPlatformOrderId);
-
-    useFormEscape(open, onClose);
 
     useEffect(() => {
         if (!open) return;

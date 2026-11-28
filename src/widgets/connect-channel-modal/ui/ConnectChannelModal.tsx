@@ -5,7 +5,6 @@ import {
     useSalesChannels,
     useStartCafe24OAuth,
 } from '@entities/sales-channel';
-import { useFormEscape } from '@shared/lib/useFormEscape';
 import { Badge } from '@shared/ui/Badge';
 import { inputCls, labelCls } from '@shared/ui/form-styles';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
@@ -54,8 +53,6 @@ export const ConnectChannelModal = ({ open, platform, onClose }: Props) => {
     });
     const cafe24Waiting = oauthWait.waiting;
     const { stop: stopOauthWait } = oauthWait;
-
-    useFormEscape(open, onClose);
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: reset when platform changes while open
     useEffect(() => {

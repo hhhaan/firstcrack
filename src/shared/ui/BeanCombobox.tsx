@@ -47,6 +47,7 @@ export const BeanCombobox = ({
 }: BeanComboboxProps) => {
     const listId = useId();
     const rootRef = useRef<HTMLDivElement>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
     const selected = items.find((i) => i.id === selectedId);
     const [query, setQuery] = useState(selected?.name ?? initialQuery);
     const [open, setOpen] = useState(false);
@@ -128,6 +129,7 @@ export const BeanCombobox = ({
         <div ref={rootRef} className={`relative min-w-0 ${className}`} data-bean-combobox="" data-testid={testId}>
             <div className="relative">
                 <input
+                    ref={inputRef}
                     id={id}
                     type="text"
                     role="combobox"
@@ -186,7 +188,10 @@ export const BeanCombobox = ({
                     className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 border-none bg-transparent text-muted cursor-pointer disabled:cursor-not-allowed"
                     onMouseDown={(e) => {
                         e.preventDefault();
-                        if (!disabled) setOpen((o) => !o);
+                        if (disabled) return;
+                        // Keep focus in the input so Escape and arrow keys reach the open list.
+                        inputRef.current?.focus();
+                        setOpen(!open);
                     }}
                 >
                     <ChevronDown
