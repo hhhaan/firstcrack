@@ -1868,6 +1868,12 @@
             "inputName": "自由输入名称"
         },
         "refresh": "刷新",
+        "import": {
+            "title": "导入",
+            "description": "请选择数据的导入来源。",
+            "cropster": "从Cropster导出的Excel文件（.xls）",
+            "back": "返回"
+        },
         "cropster": {
             "title": "从Cropster导入",
             "description": "选择Cropster .xls文件，并逐批确认内容。只有摘要的文件将不含曲线保存。",

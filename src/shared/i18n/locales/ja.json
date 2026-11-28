@@ -1868,6 +1868,12 @@
             "inputName": "自由入力名"
         },
         "refresh": "更新",
+        "import": {
+            "title": "インポート",
+            "description": "データのインポート元を選択してください。",
+            "cropster": "CropsterからエクスポートしたExcelファイル（.xls）",
+            "back": "戻る"
+        },
         "cropster": {
             "title": "Cropsterから取り込む",
             "description": "Cropsterの.xlsファイルを選び、各バッチを確認してください。要約のみのファイルは曲線なしで保存します。",

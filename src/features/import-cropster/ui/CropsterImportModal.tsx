@@ -12,7 +12,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCropsterImport } from '../model/useCropsterImport';
 
-export const CropsterImportModal = ({ onClose }: { onClose: () => void }) => {
+export const CropsterImportModal = ({ onClose, onBack }: { onClose: () => void; onBack?: () => void }) => {
     const { t } = useTranslation();
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
     const writeAccess = useWriteAccess();
@@ -202,6 +202,11 @@ export const CropsterImportModal = ({ onClose }: { onClose: () => void }) => {
                 {!canWrite && <p className="mt-4 text-sm text-muted">{t('history.edit.readOnly')}</p>}
             </div>
             <div className={`${modalFooterChrome} flex items-center justify-end gap-2 px-7`}>
+                {onBack && (
+                    <SurfaceButton size="md" onClick={onBack} disabled={!!busy} className="mr-auto">
+                        {t('history.import.back')}
+                    </SurfaceButton>
+                )}
                 <SurfaceButton size="md" onClick={close} disabled={!!busy}>
                     {t('history.cropster.close')}
                 </SurfaceButton>

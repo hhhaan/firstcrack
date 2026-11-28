@@ -1454,6 +1454,12 @@
             "inputName": "직접 입력명"
         },
         "refresh": "새로고침",
+        "import": {
+            "title": "가져오기",
+            "description": "가져올 데이터의 출처를 선택하세요.",
+            "cropster": "Cropster에서 내보낸 Excel 파일 (.xls)",
+            "back": "뒤로"
+        },
         "cropster": {
             "title": "Cropster 가져오기",
             "description": "Cropster .xls 파일을 선택하고 배치별 내용을 확인하세요. 요약만 있는 파일은 곡선 없이 기록합니다.",

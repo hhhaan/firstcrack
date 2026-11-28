@@ -1868,6 +1868,12 @@
             "inputName": "Free-text name"
         },
         "refresh": "Refresh",
+        "import": {
+            "title": "Import",
+            "description": "Choose where to import your data from.",
+            "cropster": "Excel files exported from Cropster (.xls)",
+            "back": "Back"
+        },
         "cropster": {
             "title": "Import from Cropster",
             "description": "Select Cropster .xls exports. Check each batch before importing. Files with summaries only are saved without curves.",
