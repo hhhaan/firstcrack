@@ -1521,6 +1521,14 @@
             },
             "previous": "이전",
             "next": "다음"
+        },
+        "columns": {
+            "button": "칼럼 설정",
+            "title": "드래그로 순서 변경",
+            "reset": "기본값으로",
+            "locked": "생두 칼럼은 숨길 수 없습니다",
+            "show": "{{name}} 표시",
+            "hide": "{{name}} 숨기기"
         }
     },
     "beans": {

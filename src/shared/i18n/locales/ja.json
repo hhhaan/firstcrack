@@ -1935,6 +1935,14 @@
             },
             "previous": "前へ",
             "next": "次へ"
+        },
+        "columns": {
+            "button": "列の設定",
+            "title": "ドラッグで並べ替え",
+            "reset": "初期設定に戻す",
+            "locked": "生豆の列は非表示にできません",
+            "show": "{{name}}を表示",
+            "hide": "{{name}}を隠す"
         }
     },
     "profiles": {

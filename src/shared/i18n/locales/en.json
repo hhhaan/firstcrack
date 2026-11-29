@@ -1935,6 +1935,14 @@
             },
             "previous": "Previous",
             "next": "Next"
+        },
+        "columns": {
+            "button": "Column settings",
+            "title": "Drag to reorder",
+            "reset": "Reset to default",
+            "locked": "The bean column cannot be hidden",
+            "show": "Show {{name}}",
+            "hide": "Hide {{name}}"
         }
     },
     "profiles": {

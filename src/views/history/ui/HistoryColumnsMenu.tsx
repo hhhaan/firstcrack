@@ -1,7 +1,7 @@
+import { Button } from '@shared/ui/Button';
 import { IconButton } from '@shared/ui/IconButton';
 import { MenuItem } from '@shared/ui/popover/MenuItem';
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
-import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { Eye, EyeOff, GripVertical, RotateCcw, Settings } from 'lucide-react';
 import { type PointerEvent, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -49,14 +49,15 @@ export const HistoryColumnsMenu = (): ReactNode => {
     return (
         <Popover>
             <PopoverTrigger asChild>
-                <SurfaceButton
-                    size="md"
-                    className="w-10 px-0"
+                {/* Same look as the refresh button beside the filters. */}
+                <Button
+                    variant="outline"
+                    className="w-10 rounded-xl border-border bg-input-bg px-0 text-muted shadow-xs enabled:hover:bg-input-bg enabled:hover:text-primary"
                     aria-label={t('history.columns.button')}
                     title={t('history.columns.button')}
                 >
-                    <Settings size={16} strokeWidth={2} />
-                </SurfaceButton>
+                    <Settings size={14} strokeWidth={2} />
+                </Button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-66 p-2">
                 <p className="m-0 px-2.5 pt-1 pb-1.5 text-xs font-medium text-muted">{t('history.columns.title')}</p>

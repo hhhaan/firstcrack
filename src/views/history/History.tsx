@@ -30,6 +30,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHistoryFilters } from './hooks/useHistoryFilters';
 import { type ExportDateRange, ExportXlsxModal } from './ui/ExportXlsxModal';
+import { HistoryColumnsMenu } from './ui/HistoryColumnsMenu';
 import { HistoryImportModal } from './ui/HistoryImportModal';
 import { HistorySessionDetail } from './ui/HistorySessionDetail';
 import { HistorySkeleton } from './ui/HistorySkeleton';
@@ -529,6 +530,9 @@ export const History = ({
                                         className={refreshing ? 'animate-spin' : undefined}
                                     />
                                 </button>
+                            </div>
+                            <div className="lg:ml-auto">
+                                <HistoryColumnsMenu />
                             </div>
                         </div>
 
