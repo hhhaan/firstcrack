@@ -6,7 +6,7 @@ Roastery management desktop app (like Cropster): roast profile logging, roast hi
 - package manager: **pnpm only** (`packageManager` field). Do not use npm/yarn; `package-lock.json` is gitignored.
 - dev: `pnpm tauri dev` (desktop; vite:1420 + sidecar) | web-only `pnpm dev` (needs sidecar `.venv` — run `pnpm setup` if missing)
 - release build: `pnpm build:sidecar && pnpm tauri build` | local debug (macOS) `pnpm build:debug`
-- lint: `pnpm check` (biome; CI gate) | `pnpm lint` (eslint, react-refresh) | sidecar `pnpm verify:sidecar`
+- lint: `pnpm check` (biome; CI gate) | `pnpm check:design` (design ratchet) | `pnpm lint` (eslint, react-refresh) | sidecar `pnpm verify:sidecar`
 - verify: `pnpm verify:all` runs the full local gate in parallel, stopping on failure. The push hook uses `verify:push` to select related tests and sidecar/workflow checks from outgoing refs; only `README.md`, `AGENTS.md`, `CONTEXT.md`, and `docs/**/*.md` changes skip checks. Uncertain ranges, dirty trees, and shared config changes run the full gate.
 - fix: `pnpm check:fix` | `types:gen` after DB schema migration
 
@@ -29,7 +29,7 @@ CI "Sync version across manifests" overwrites from tag — tag is final authorit
 | `git commit` (3) | staged release manifests or version guard changes → check version sync in index | no |
 | `git push` | `pnpm verify:push`: related tests for scoped frontend changes; sidecar/actionlint by changed area; full gate on uncertain scope | no |
 | main push `supabase/functions/**` | EF deploy → POST probe each deployed fn (transport errors/5xx/BOOT_ERROR = fail) | no |
-| CI (PR and main — main direct push is still possible) | Always: `check` (biome+i18n+registry+plan-caps+harness+knip+typecheck+eslint+secretlint+dependency-cruiser+bundle, one install), test, semgrep (ERROR only), gitleaks (this change), actionlint, zizmor. PR only: clippy, sidecar, edge-check run when that area changes (`scripts/ci-changed-areas.mjs`); a shared CI config change or an untrusted diff runs all three. main push always runs those three. ios-check off until iPad (`IOS_CHECK=true` and `src-tauri/**`). React Doctor skips the same docs-only paths as CI. | no |
+| CI (PR and main — main direct push is still possible) | Always: `check` (biome+i18n+registry+plan-caps+design+harness+knip+typecheck+eslint+secretlint+dependency-cruiser+bundle, one install), test, semgrep (ERROR only), gitleaks (this change), actionlint, zizmor. PR only: clippy, sidecar, edge-check run when that area changes (`scripts/ci-changed-areas.mjs`); a shared CI config change or an untrusted diff runs all three. main push always runs those three. ios-check off until iPad (`IOS_CHECK=true` and `src-tauri/**`). React Doctor skips the same docs-only paths as CI. | no |
 | schedule (Mon 09:00 KST) | gitleaks (HEAD tree + last 7d history) | no |
 | `pnpm release` / `v*` tag | Apple Silicon macOS + Windows build (+ sidecar `/status` smoke) → `supabase db push` → R2 publish | no |
 
@@ -83,6 +83,9 @@ Read before changing write paths:
 - values/vars: `DESIGN.md` (SSoT)
 - Frame: desktop main window is landscape. One layout for that frame; sizes in `DESIGN.md`
 - NO emoji → Lucide | tw utility > style prop
+- UI primitives: Radix, wrapped once in `src/shared/ui`; screens import the wrapper (gate: Biome `noRestrictedImports`, off only under `src/shared/ui`). Dialog, popover, menu, tooltip, switch, toggle group start from a Radix primitive. Combobox = Radix Popover + our own list. Chart overlays and machine-control sliders stay custom.
+- Design ratchet: `pnpm check:design` counts off-system styling per file (arbitrary radius / font size / shadow, hardcoded color, raw `<button>` outside `src/shared/ui`) against `scripts/design-baseline.json`. A count may only go down. When it fails on your change, fix the lines you added. When a count drops, run `pnpm check:design --update` and commit the baseline. The baseline is never edited by hand or raised.
+- After adding or upgrading any `@radix-ui/*`, `pnpm why @radix-ui/react-focus-scope` must show one version. Two copies split Radix's focus and layer stacks: focus loops, and Escape stops working in a Select inside a dialog.
 
 ## State
 server data→ReactQuery | settings→TauriStore(LazyStore) | CRUD lists→Zustand+persist | session→Zustand

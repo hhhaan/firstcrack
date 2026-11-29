@@ -31,7 +31,18 @@
                 "useConst": "error",
                 "useTemplate": "warn",
                 "useImportType": "error",
-                "noNonNullAssertion": "warn"
+                "noNonNullAssertion": "warn",
+                "noRestrictedImports": {
+                    "level": "error",
+                    "options": {
+                        "patterns": [
+                            {
+                                "group": ["@radix-ui/*"],
+                                "message": "Import the wrapper in src/shared/ui. Radix is wrapped once there (AGENTS.md Design)."
+                            }
+                        ]
+                    }
+                }
             },
             "nursery": {
                 "noFloatingPromises": "error",
@@ -81,6 +92,10 @@
         {
             "includes": ["**/*.config.{js,ts,mjs}"],
             "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
+        },
+        {
+            "includes": ["src/shared/ui/**"],
+            "linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
         },
         {
             "includes": ["scripts/**"],

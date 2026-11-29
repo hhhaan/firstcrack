@@ -117,6 +117,9 @@ jobs:
       - name: Plan caps
         run: pnpm check:plan-caps
 
+      - name: Design ratchet
+        run: pnpm check:design
+
       - name: Harness regression checks
         run: pnpm check:harness
 
