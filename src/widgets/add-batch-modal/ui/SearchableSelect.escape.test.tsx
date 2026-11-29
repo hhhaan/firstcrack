@@ -55,7 +55,10 @@ describe('SearchableSelect inside a dialog', () => {
                 </Harness>,
             ),
         );
-        act(() => document.querySelector<HTMLButtonElement>('[data-searchable-select] button')?.click());
+        const trigger = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(
+            (button) => button.textContent === 'Pick',
+        );
+        act(() => trigger?.click());
         const search = document.querySelector<HTMLInputElement>('[data-searchable-select] input');
         expect(search).not.toBeNull();
         act(() => search?.focus());

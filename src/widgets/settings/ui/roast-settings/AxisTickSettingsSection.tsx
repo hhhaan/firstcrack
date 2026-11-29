@@ -11,7 +11,8 @@ import {
 } from '@features/active-roast';
 import { parseRorTicks, parseTemperatureTicks } from '@features/active-roast/lib/temperature';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/ui/select/Select';
-import { useState } from 'react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/ui/Tabs';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SettingsOptionRow, settingsOptionLabelCls } from '../SettingsOptionRow';
 import { SettingsSection } from '../SettingsSection';
@@ -22,58 +23,43 @@ const isPresetValue = (presets: readonly number[], value: string) => presets.inc
 
 type TickMode = 'interval' | 'list';
 
-const nextTickTab = (key: string, index: number): number | null => {
-    if (key === 'Home') return 0;
-    if (key === 'End') return 1;
-    if (key === 'ArrowLeft' || key === 'ArrowRight') return 1 - index;
-    return null;
-};
+const isTickMode = (value: string): value is TickMode => value === 'interval' || value === 'list';
 
+/** Mode tabs and the panel they switch. The panel shows the current mode's fields. */
 const TickModeTabs = ({
-    idPrefix,
     mode,
     label,
     intervalLabel,
     listLabel,
     onChange,
+    className,
+    children,
 }: {
-    idPrefix: string;
     mode: TickMode;
     label: string;
     intervalLabel: string;
     listLabel: string;
     onChange: (mode: TickMode) => void;
+    className?: string;
+    children: ReactNode;
 }) => (
-    <div className="flex flex-col gap-3 @[480px]:flex-row @[480px]:items-center @[480px]:justify-between">
-        <span className={settingsOptionLabelCls}>{label}</span>
-        <div role="tablist" aria-label={label} className="flex rounded-lg bg-primary/5 p-1">
-            {(['interval', 'list'] as const).map((item, index) => (
-                <button
-                    key={item}
-                    type="button"
-                    role="tab"
-                    id={`${idPrefix}-${item}`}
-                    aria-selected={mode === item}
-                    aria-controls={`${idPrefix}-panel`}
-                    tabIndex={mode === item ? 0 : -1}
-                    className={`rounded-md px-3 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-primary ${mode === item ? 'bg-main-bg text-primary shadow-sm' : 'text-muted'}`}
-                    onClick={() => onChange(item)}
-                    onKeyDown={(event) => {
-                        const nextIndex = nextTickTab(event.key, index);
-                        if (nextIndex == null) return;
-                        event.preventDefault();
-                        const tabs = event.currentTarget.parentElement;
-                        if (!tabs) return;
-                        const next = tabs.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex];
-                        next?.focus();
-                        next?.click();
-                    }}
-                >
-                    {item === 'interval' ? intervalLabel : listLabel}
-                </button>
-            ))}
+    <Tabs value={mode} onValueChange={(next) => isTickMode(next) && onChange(next)} className={className}>
+        <div className="flex flex-col gap-3 @[480px]:flex-row @[480px]:items-center @[480px]:justify-between">
+            <span className={settingsOptionLabelCls}>{label}</span>
+            <TabsList aria-label={label} className="flex rounded-lg bg-primary/5 p-1">
+                {(['interval', 'list'] as const).map((item) => (
+                    <TabsTrigger
+                        key={item}
+                        value={item}
+                        className="rounded-md px-3 py-1.5 text-xs font-medium text-muted focus-visible:outline-2 focus-visible:outline-primary data-[state=active]:bg-main-bg data-[state=active]:text-primary data-[state=active]:shadow-sm"
+                    >
+                        {item === 'interval' ? intervalLabel : listLabel}
+                    </TabsTrigger>
+                ))}
+            </TabsList>
         </div>
-    </div>
+        <TabsContent value={mode}>{children}</TabsContent>
+    </Tabs>
 );
 
 const RorTickListField = ({ unit, suffix }: { unit: TemperatureUnit; suffix: string }) => {
@@ -215,27 +201,20 @@ const RorTickSection = () => {
     const roastSettings = useRoastSettings();
     const unit = roastSettings.temperatureUnit;
     return (
-        <div className="grid gap-3">
-            <TickModeTabs
-                idPrefix="roast-ror-mode"
-                mode={roastSettings.rorTickMode}
-                label={tk('rorNumberMode')}
-                intervalLabel={tk('tempTickInterval')}
-                listLabel={tk('rorTickList')}
-                onChange={(mode) => updateRoastSettings({ rorTickMode: mode })}
-            />
-            <div
-                role="tabpanel"
-                id="roast-ror-mode-panel"
-                aria-labelledby={`roast-ror-mode-${roastSettings.rorTickMode}`}
-            >
-                {roastSettings.rorTickMode === 'list' ? (
-                    <RorTickListField unit={unit} suffix={rorUnitLabel(unit)} />
-                ) : (
-                    <RorLabelIntervalRow />
-                )}
-            </div>
-        </div>
+        <TickModeTabs
+            className="grid gap-3"
+            mode={roastSettings.rorTickMode}
+            label={tk('rorNumberMode')}
+            intervalLabel={tk('tempTickInterval')}
+            listLabel={tk('rorTickList')}
+            onChange={(mode) => updateRoastSettings({ rorTickMode: mode })}
+        >
+            {roastSettings.rorTickMode === 'list' ? (
+                <RorTickListField unit={unit} suffix={rorUnitLabel(unit)} />
+            ) : (
+                <RorLabelIntervalRow />
+            )}
+        </TickModeTabs>
     );
 };
 export const AxisTickSettingsSection = () => {
@@ -252,84 +231,77 @@ export const AxisTickSettingsSection = () => {
             <SettingsSection.Header title={tk('axisTicks')} description={tk('axisTicksDescription')} />
             <SettingsSection.Body className="grid gap-1.5">
                 <HorizontalGridIntervalRow />
-                <div className="grid gap-3 border-b border-border-subtle pb-3">
-                    <TickModeTabs
-                        idPrefix="roast-temp-mode"
-                        mode={roastSettings.tempTickMode}
-                        label={tk('tempNumberMode')}
-                        intervalLabel={tk('tempTickInterval')}
-                        listLabel={tk('tempTickList')}
-                        onChange={(mode) => {
-                            updateRoastSettings({ tempTickMode: mode });
-                            setTicksDraft(null);
-                            setTicksError(false);
-                        }}
-                    />
-                    <div
-                        role="tabpanel"
-                        id="roast-temp-mode-panel"
-                        aria-labelledby={`roast-temp-mode-${roastSettings.tempTickMode}`}
-                    >
-                        {roastSettings.tempTickMode === 'interval' ? (
-                            <SettingsOptionRow justify="between">
-                                <label className={settingsOptionLabelCls} htmlFor="roast-temp-label-interval">
-                                    {tk('tempLabelInterval')}
-                                </label>
-                                <NumberInput
-                                    id="roast-temp-label-interval"
-                                    value={roastSettings.tempLabelInterval}
-                                    onChange={(value) => updateRoastSettings({ tempLabelInterval: value })}
-                                    min={1}
-                                    max={250000}
-                                    suffix={tempSuffix}
-                                />
-                            </SettingsOptionRow>
-                        ) : (
-                            <div className="grid gap-2">
-                                <label className={settingsOptionLabelCls} htmlFor="roast-temp-ticks">
-                                    {tk('customTempTicks')} (°{unit})
-                                </label>
-                                <input
-                                    id="roast-temp-ticks"
-                                    type="text"
-                                    maxLength={2000}
-                                    value={
-                                        ticksDraft?.unit === unit
-                                            ? ticksDraft.value
-                                            : roastSettings.tempTicksC
-                                                  .map((value) => Number(toDisplayTemp(value, unit).toFixed(6)))
-                                                  .join(', ')
+                <TickModeTabs
+                    className="grid gap-3 border-b border-border-subtle pb-3"
+                    mode={roastSettings.tempTickMode}
+                    label={tk('tempNumberMode')}
+                    intervalLabel={tk('tempTickInterval')}
+                    listLabel={tk('tempTickList')}
+                    onChange={(mode) => {
+                        updateRoastSettings({ tempTickMode: mode });
+                        setTicksDraft(null);
+                        setTicksError(false);
+                    }}
+                >
+                    {roastSettings.tempTickMode === 'interval' ? (
+                        <SettingsOptionRow justify="between">
+                            <label className={settingsOptionLabelCls} htmlFor="roast-temp-label-interval">
+                                {tk('tempLabelInterval')}
+                            </label>
+                            <NumberInput
+                                id="roast-temp-label-interval"
+                                value={roastSettings.tempLabelInterval}
+                                onChange={(value) => updateRoastSettings({ tempLabelInterval: value })}
+                                min={1}
+                                max={250000}
+                                suffix={tempSuffix}
+                            />
+                        </SettingsOptionRow>
+                    ) : (
+                        <div className="grid gap-2">
+                            <label className={settingsOptionLabelCls} htmlFor="roast-temp-ticks">
+                                {tk('customTempTicks')} (°{unit})
+                            </label>
+                            <input
+                                id="roast-temp-ticks"
+                                type="text"
+                                maxLength={2000}
+                                value={
+                                    ticksDraft?.unit === unit
+                                        ? ticksDraft.value
+                                        : roastSettings.tempTicksC
+                                              .map((value) => Number(toDisplayTemp(value, unit).toFixed(6)))
+                                              .join(', ')
+                                }
+                                placeholder="100, 150, 180, 200, 250"
+                                aria-invalid={ticksInvalid}
+                                aria-describedby="roast-temp-ticks-hint"
+                                className="w-full rounded-md border border-border bg-transparent px-3 py-2 text-xs text-primary outline-none focus-visible:border-secondary"
+                                onChange={(event) => setTicksDraft({ value: event.currentTarget.value, unit })}
+                                onKeyDown={(event) => {
+                                    if (event.key === 'Enter' && !event.nativeEvent.isComposing)
+                                        event.currentTarget.blur();
+                                }}
+                                onBlur={(event) => {
+                                    if (ticksDraft?.unit !== unit) return;
+                                    const ticks = parseTemperatureTicks(event.currentTarget.value, unit);
+                                    setTicksError(ticks === null);
+                                    if (ticks !== null) {
+                                        updateRoastSettings({ tempTicksC: ticks });
+                                        setTicksDraft(null);
                                     }
-                                    placeholder="100, 150, 180, 200, 250"
-                                    aria-invalid={ticksInvalid}
-                                    aria-describedby="roast-temp-ticks-hint"
-                                    className="w-full rounded-md border border-border bg-transparent px-3 py-2 text-xs text-primary outline-none focus-visible:border-secondary"
-                                    onChange={(event) => setTicksDraft({ value: event.currentTarget.value, unit })}
-                                    onKeyDown={(event) => {
-                                        if (event.key === 'Enter' && !event.nativeEvent.isComposing)
-                                            event.currentTarget.blur();
-                                    }}
-                                    onBlur={(event) => {
-                                        if (ticksDraft?.unit !== unit) return;
-                                        const ticks = parseTemperatureTicks(event.currentTarget.value, unit);
-                                        setTicksError(ticks === null);
-                                        if (ticks !== null) {
-                                            updateRoastSettings({ tempTicksC: ticks });
-                                            setTicksDraft(null);
-                                        }
-                                    }}
-                                />
-                                <p
-                                    id="roast-temp-ticks-hint"
-                                    role={ticksInvalid ? 'alert' : undefined}
-                                    className={`text-xs ${ticksInvalid ? 'text-red-600 dark:text-red-400' : 'text-muted'}`}
-                                >
-                                    {tk(ticksInvalid ? 'customTempTicksError' : 'customTempTicksDescription')}
-                                </p>
-                            </div>
-                        )}
-                    </div>
-                </div>
+                                }}
+                            />
+                            <p
+                                id="roast-temp-ticks-hint"
+                                role={ticksInvalid ? 'alert' : undefined}
+                                className={`text-xs ${ticksInvalid ? 'text-red-600 dark:text-red-400' : 'text-muted'}`}
+                            >
+                                {tk(ticksInvalid ? 'customTempTicksError' : 'customTempTicksDescription')}
+                            </p>
+                        </div>
+                    )}
+                </TickModeTabs>
                 <SettingsOptionRow justify="between" align="start">
                     <label
                         className={settingsOptionLabelCls}

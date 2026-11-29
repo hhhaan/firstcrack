@@ -166,7 +166,7 @@ describe('SummaryMetaEditor', () => {
         await act(async () => {
             beanInput().focus();
         });
-        const option = [...host.querySelectorAll('[role="option"]')].find((el) => el.textContent === name);
+        const option = [...document.querySelectorAll('[role="option"]')].find((el) => el.textContent === name);
         expect(option).not.toBeUndefined();
         await act(async () => {
             option?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));

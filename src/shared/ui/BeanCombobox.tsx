@@ -1,5 +1,6 @@
 import { Check, ChevronDown } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ComboboxPopover } from './ComboboxPopover';
 import { inputCls } from './form-styles';
 
 export type BeanComboboxOption = { id: string; name: string; group?: string };
@@ -73,15 +74,6 @@ export const BeanCombobox = ({
         setQuery((current) => (previousName && current.trim().toLowerCase() !== previousName ? current : initialQuery));
     }, [selectedId, selected?.name, initialQuery]);
 
-    useEffect(() => {
-        if (!open) return;
-        const onDoc = (e: MouseEvent) => {
-            if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-        };
-        document.addEventListener('mousedown', onDoc);
-        return () => document.removeEventListener('mousedown', onDoc);
-    }, [open]);
-
     const selectedName = selected?.name.trim().toLowerCase() ?? '';
     const matches = useMemo(() => {
         const q = query.trim().toLowerCase();
@@ -127,87 +119,83 @@ export const BeanCombobox = ({
 
     return (
         <div ref={rootRef} className={`relative min-w-0 ${className}`} data-bean-combobox="" data-testid={testId}>
-            <div className="relative">
-                <input
-                    ref={inputRef}
-                    id={id}
-                    type="text"
-                    role="combobox"
-                    aria-expanded={open}
-                    aria-controls={listId}
-                    aria-autocomplete="list"
-                    disabled={disabled}
-                    className={inputClass}
-                    placeholder={placeholder}
-                    value={query}
-                    maxLength={120}
-                    autoComplete="off"
-                    onFocus={() => !disabled && setOpen(true)}
-                    onChange={(e) => {
-                        const next = e.target.value;
-                        setQuery(next);
-                        setOpen(true);
-                        if (selected && next.toLowerCase() !== selected.name.toLowerCase()) onSelect('');
-                        if (!items.some((i) => i.name.toLowerCase() === next.toLowerCase())) onFreeText?.(next);
-                    }}
-                    onKeyDown={(e) => {
-                        if (e.key === 'Escape') {
-                            // An open list takes this Escape. The dialog around it must not close on it too.
-                            if (open && !disabled) e.preventDefault();
-                            setOpen(false);
-                            return;
-                        }
-                        if (e.key === 'Enter') {
-                            // 한글 조합 확정 Enter는 선택/커밋으로 소비하지 않는다 (#317)
-                            if (e.nativeEvent.isComposing) return;
-                            e.preventDefault();
-                            if (matches.length === 1) {
-                                onSelect(matches[0].id);
-                                setQuery(matches[0].name);
-                                setOpen(false);
-                            } else {
-                                commitFreeOrMatch(query);
-                                setOpen(false);
-                            }
-                        }
-                    }}
-                    onBlur={() => {
-                        window.setTimeout(() => {
-                            if (!rootRef.current?.contains(document.activeElement)) {
-                                commitFreeOrMatch(query);
-                                setOpen(false);
-                            }
-                        }, 120);
-                    }}
-                />
-                <button
-                    type="button"
-                    tabIndex={-1}
-                    disabled={disabled}
-                    aria-label={listToggleLabel}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 border-none bg-transparent text-muted cursor-pointer disabled:cursor-not-allowed"
-                    onMouseDown={(e) => {
-                        e.preventDefault();
-                        if (disabled) return;
-                        // Keep focus in the input so Escape and arrow keys reach the open list.
-                        inputRef.current?.focus();
-                        setOpen(!open);
-                    }}
-                >
-                    <ChevronDown
-                        size={compact ? 14 : 16}
-                        strokeWidth={2}
-                        className={`transition-transform ${open ? 'rotate-180' : ''}`}
-                    />
-                </button>
-            </div>
-
-            {open && !disabled && (
-                <div
-                    id={listId}
-                    role="listbox"
-                    className="absolute top-full left-0 right-0 mt-1.5 bg-white dark:bg-surface-elevated rounded-2xl border border-black/8 dark:border-border shadow-[0_8px_24px_rgba(0,0,0,0.12)] z-50 overflow-hidden"
-                >
+            <ComboboxPopover
+                open={open && !disabled}
+                onOpenChange={setOpen}
+                anchorClassName="relative"
+                anchor={
+                    <>
+                        <input
+                            ref={inputRef}
+                            id={id}
+                            type="text"
+                            role="combobox"
+                            aria-expanded={open}
+                            aria-controls={listId}
+                            aria-autocomplete="list"
+                            disabled={disabled}
+                            className={inputClass}
+                            placeholder={placeholder}
+                            value={query}
+                            maxLength={120}
+                            autoComplete="off"
+                            onFocus={() => !disabled && setOpen(true)}
+                            onChange={(e) => {
+                                const next = e.target.value;
+                                setQuery(next);
+                                setOpen(true);
+                                if (selected && next.toLowerCase() !== selected.name.toLowerCase()) onSelect('');
+                                if (!items.some((i) => i.name.toLowerCase() === next.toLowerCase())) onFreeText?.(next);
+                            }}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                    // 한글 조합 확정 Enter는 선택/커밋으로 소비하지 않는다 (#317)
+                                    if (e.nativeEvent.isComposing) return;
+                                    e.preventDefault();
+                                    if (matches.length === 1) {
+                                        onSelect(matches[0].id);
+                                        setQuery(matches[0].name);
+                                        setOpen(false);
+                                    } else {
+                                        commitFreeOrMatch(query);
+                                        setOpen(false);
+                                    }
+                                }
+                            }}
+                            onBlur={() => {
+                                // Options keep focus in the input (mousedown preventDefault), so leaving the field commits.
+                                window.setTimeout(() => {
+                                    if (!rootRef.current?.contains(document.activeElement)) {
+                                        commitFreeOrMatch(query);
+                                        setOpen(false);
+                                    }
+                                }, 120);
+                            }}
+                        />
+                        <button
+                            type="button"
+                            tabIndex={-1}
+                            disabled={disabled}
+                            aria-label={listToggleLabel}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 border-none bg-transparent text-muted cursor-pointer disabled:cursor-not-allowed"
+                            onMouseDown={(e) => {
+                                e.preventDefault();
+                                if (disabled) return;
+                                // Keep focus in the input so Escape and arrow keys reach the open list.
+                                inputRef.current?.focus();
+                                setOpen(!open);
+                            }}
+                        >
+                            <ChevronDown
+                                size={compact ? 14 : 16}
+                                strokeWidth={2}
+                                className={`transition-transform ${open ? 'rotate-180' : ''}`}
+                            />
+                        </button>
+                    </>
+                }
+            >
+                <div id={listId} role="listbox">
                     <div className="max-h-[200px] overflow-y-auto py-1">
                         {filtered.length === 0 ? (
                             <div className="px-4 py-3 text-[13px] text-muted text-center">
@@ -248,7 +236,7 @@ export const BeanCombobox = ({
                         )}
                     </div>
                 </div>
-            )}
+            </ComboboxPopover>
         </div>
     );
 };

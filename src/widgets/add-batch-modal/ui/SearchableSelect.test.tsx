@@ -31,11 +31,12 @@ it('shows locale keys for empty search, not hardcoded Korean', () => {
         button?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    const input = host.querySelector('input');
+    // The list renders in a portal on document.body.
+    const input = document.querySelector('[data-searchable-select] input');
     expect(input?.getAttribute('placeholder')).toBe('addBatchModal.searchPlaceholder');
-    expect(host.textContent).toContain('addBatchModal.noResults');
-    expect(host.textContent).not.toContain('검색...');
-    expect(host.textContent).not.toContain('결과 없음');
+    expect(document.body.textContent).toContain('addBatchModal.noResults');
+    expect(document.body.textContent).not.toContain('검색...');
+    expect(document.body.textContent).not.toContain('결과 없음');
 
     act(() => root.unmount());
     host.remove();
@@ -83,11 +84,11 @@ it('closes the open menu when another one opens', () => {
     const trigger = (placeholder: string) =>
         [...host.querySelectorAll('button')].find((button) => button.textContent === placeholder);
     act(() => trigger('date')?.click());
-    expect(host.textContent).toContain('Date option');
+    expect(document.body.textContent).toContain('Date option');
 
     act(() => trigger('machine')?.click());
-    expect(host.textContent).toContain('Machine option');
-    expect(host.textContent).not.toContain('Date option');
+    expect(document.body.textContent).toContain('Machine option');
+    expect(document.body.textContent).not.toContain('Date option');
 
     act(() => root.unmount());
     host.remove();

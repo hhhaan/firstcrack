@@ -2,6 +2,7 @@ import { canConnectRoaster, groupRoastersByBrand, listProtocols, ROASTER_REGISTR
 import { cn } from '@shared/lib/cn';
 import { useAccountPlan } from '@shared/lib/features/useAccountPlan';
 import { Badge } from '@shared/ui/Badge';
+import { ComboboxPopover } from '@shared/ui/ComboboxPopover';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { inputCls, labelCls, selectCls } from '@shared/ui/form-styles';
 import { ChevronDown, Lock } from 'lucide-react';
@@ -54,7 +55,6 @@ function RoasterModelSelect({
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
     const [lockHint, setLockHint] = useState(false);
-    const rootRef = useRef<HTMLDivElement>(null);
     const searchRef = useRef<HTMLInputElement>(null);
     const groups = useMemo(() => {
         const needle = query.trim().toLowerCase();
@@ -72,138 +72,131 @@ function RoasterModelSelect({
         ROASTER_GROUPS.flatMap((group) => group.items).find((item) => item.key === selectedKey)?.def.display_name ?? '';
 
     useEffect(() => {
-        if (!open) return;
-        searchRef.current?.focus();
-        const onPointer = (event: PointerEvent) => {
-            if (!rootRef.current?.contains(event.target as Node)) {
-                setOpen(false);
-                setQuery('');
-            }
-        };
-        document.addEventListener('pointerdown', onPointer);
-        return () => document.removeEventListener('pointerdown', onPointer);
+        if (open) searchRef.current?.focus();
     }, [open]);
 
+    const changeOpen = (next: boolean) => {
+        setOpen(next);
+        if (!next) setQuery('');
+    };
+
     return (
-        <div ref={rootRef} className="relative">
-            <div className="relative">
-                {open ? (
-                    <input
-                        id={id}
-                        ref={searchRef}
-                        value={query}
-                        onChange={(event) => setQuery(event.target.value)}
-                        placeholder={t('addMachine.searchRoaster')}
-                        aria-label={t('addMachine.searchRoaster')}
-                        role="combobox"
-                        aria-expanded={open}
-                        aria-controls="roaster-model-list"
-                        aria-autocomplete="list"
-                        className={cn(selectCls, 'pr-10 placeholder:text-muted')}
-                    />
-                ) : (
+        <ComboboxPopover
+            open={open}
+            onOpenChange={changeOpen}
+            anchorClassName="relative"
+            className="max-h-64 overflow-y-auto"
+            anchor={
+                <>
+                    {open ? (
+                        <input
+                            id={id}
+                            ref={searchRef}
+                            value={query}
+                            onChange={(event) => setQuery(event.target.value)}
+                            placeholder={t('addMachine.searchRoaster')}
+                            aria-label={t('addMachine.searchRoaster')}
+                            role="combobox"
+                            aria-expanded={open}
+                            aria-controls="roaster-model-list"
+                            aria-autocomplete="list"
+                            className={cn(selectCls, 'pr-10 placeholder:text-muted')}
+                        />
+                    ) : (
+                        <button
+                            id={id}
+                            type="button"
+                            className={cn(
+                                selectCls,
+                                'text-left',
+                                !selectedName && 'text-muted',
+                                isEdit && 'cursor-default opacity-70',
+                            )}
+                            disabled={isEdit}
+                            aria-haspopup="listbox"
+                            aria-expanded={false}
+                            onClick={() => setOpen(true)}
+                        >
+                            {selectedName || t('addMachine.selectRoaster')}
+                        </button>
+                    )}
                     <button
-                        id={id}
                         type="button"
-                        className={cn(
-                            selectCls,
-                            'text-left',
-                            !selectedName && 'text-muted',
-                            isEdit && 'cursor-default opacity-70',
-                        )}
+                        aria-label={open ? t('common.close') : t('addMachine.selectRoaster')}
                         disabled={isEdit}
-                        aria-haspopup="listbox"
-                        aria-expanded={false}
-                        onClick={() => setOpen(true)}
+                        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center border-none bg-transparent text-muted dark:text-[#8a8580]"
+                        onClick={() => changeOpen(!open)}
                     >
-                        {selectedName || t('addMachine.selectRoaster')}
+                        <ChevronDown size={16} strokeWidth={2} />
                     </button>
+                </>
+            }
+        >
+            <div id="roaster-model-list" role="listbox">
+                {groups.length === 0 && (
+                    <p className="px-3 py-3 text-sm text-muted">{t('addMachine.noRoasterResults')}</p>
                 )}
-                <button
-                    type="button"
-                    aria-label={open ? t('common.close') : t('addMachine.selectRoaster')}
-                    disabled={isEdit}
-                    className="absolute inset-y-0 right-0 flex w-10 items-center justify-center border-none bg-transparent text-muted dark:text-[#8a8580]"
-                    onClick={() => {
-                        setQuery('');
-                        setOpen((value) => !value);
-                    }}
-                >
-                    <ChevronDown size={16} strokeWidth={2} />
-                </button>
+                {groups.map(({ brand, items }) => (
+                    <div key={brand}>
+                        <div className="bg-surface px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted dark:bg-[#1e2328]">
+                            {brand}
+                        </div>
+                        {items.map(({ key, def }) => {
+                            const locked = !canConnectRoaster(key, accountPlan);
+                            const selected = key === selectedKey;
+                            return (
+                                <button
+                                    key={key}
+                                    type="button"
+                                    role="option"
+                                    aria-selected={selected}
+                                    aria-disabled={locked}
+                                    className={cn(
+                                        'flex w-full items-center gap-2 py-1 pr-3 pl-5 text-left text-sm',
+                                        locked
+                                            ? 'cursor-not-allowed text-muted'
+                                            : 'cursor-pointer text-secondary hover:bg-surface',
+                                        selected && !locked && 'font-medium text-primary',
+                                    )}
+                                    onClick={() => {
+                                        if (locked) {
+                                            setLockHint(true);
+                                            return;
+                                        }
+                                        selectRoaster(key);
+                                        setLockHint(false);
+                                        changeOpen(false);
+                                    }}
+                                >
+                                    <span className="min-w-0 flex-1 truncate">{def.display_name}</span>
+                                    {locked && (
+                                        <>
+                                            <Lock
+                                                size={12}
+                                                className="shrink-0 text-[#9CA3AF] dark:text-[#666]"
+                                                aria-hidden
+                                            />
+                                            <Badge
+                                                size="sm"
+                                                className="bg-palette-teal/15 text-[9px] font-bold text-palette-teal"
+                                            >
+                                                Enterprise
+                                            </Badge>
+                                        </>
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
+                ))}
+                {lockHint && (
+                    <div className="flex items-center gap-1.5 border-t border-black/6 px-3 py-2 text-[12px] text-palette-teal dark:border-border">
+                        <Lock size={12} className="shrink-0" aria-hidden />
+                        {t('machines.enterpriseOnly')}
+                    </div>
+                )}
             </div>
-            {open && (
-                <div
-                    id="roaster-model-list"
-                    role="listbox"
-                    className="mt-1 max-h-64 overflow-y-auto rounded-xl border border-black/8 bg-white shadow-lg dark:border-border dark:bg-surface-elevated"
-                >
-                    {groups.length === 0 && (
-                        <p className="px-3 py-3 text-sm text-muted">{t('addMachine.noRoasterResults')}</p>
-                    )}
-                    {groups.map(({ brand, items }) => (
-                        <div key={brand}>
-                            <div className="bg-surface px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted dark:bg-[#1e2328]">
-                                {brand}
-                            </div>
-                            {items.map(({ key, def }) => {
-                                const locked = !canConnectRoaster(key, accountPlan);
-                                const selected = key === selectedKey;
-                                return (
-                                    <button
-                                        key={key}
-                                        type="button"
-                                        role="option"
-                                        aria-selected={selected}
-                                        aria-disabled={locked}
-                                        className={cn(
-                                            'flex w-full items-center gap-2 py-1 pr-3 pl-5 text-left text-sm',
-                                            locked
-                                                ? 'cursor-not-allowed text-muted'
-                                                : 'cursor-pointer text-secondary hover:bg-surface',
-                                            selected && !locked && 'font-medium text-primary',
-                                        )}
-                                        onClick={() => {
-                                            if (locked) {
-                                                setLockHint(true);
-                                                return;
-                                            }
-                                            selectRoaster(key);
-                                            setLockHint(false);
-                                            setQuery('');
-                                            setOpen(false);
-                                        }}
-                                    >
-                                        <span className="min-w-0 flex-1 truncate">{def.display_name}</span>
-                                        {locked && (
-                                            <>
-                                                <Lock
-                                                    size={12}
-                                                    className="shrink-0 text-[#9CA3AF] dark:text-[#666]"
-                                                    aria-hidden
-                                                />
-                                                <Badge
-                                                    size="sm"
-                                                    className="bg-palette-teal/15 text-[9px] font-bold text-palette-teal"
-                                                >
-                                                    Enterprise
-                                                </Badge>
-                                            </>
-                                        )}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    ))}
-                    {lockHint && (
-                        <div className="flex items-center gap-1.5 border-t border-black/6 px-3 py-2 text-[12px] text-palette-teal dark:border-border">
-                            <Lock size={12} className="shrink-0" aria-hidden />
-                            {t('machines.enterpriseOnly')}
-                        </div>
-                    )}
-                </div>
-            )}
-        </div>
+        </ComboboxPopover>
     );
 }
 

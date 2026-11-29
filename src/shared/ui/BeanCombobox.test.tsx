@@ -49,7 +49,7 @@ describe('BeanCombobox', () => {
             act(() => {
                 input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
             });
-        const options = () => [...host.querySelectorAll('[role="option"]')].map((el) => el.textContent);
+        const options = () => [...document.querySelectorAll('[role="option"]')].map((el) => el.textContent);
         const clearSelection = () => act(() => resetSelection());
         const updateItems = (next: typeof items) => act(() => root.render(createElement(Harness, { items: next })));
         const blur = () =>
@@ -72,7 +72,7 @@ describe('BeanCombobox', () => {
             { id: 'blend-1', name: 'House blend', group: 'Blend' },
         ]);
         act(() => picker.input.focus());
-        const groups = () => [...host.querySelectorAll('[role="group"]')];
+        const groups = () => [...document.querySelectorAll('[role="listbox"] [role="group"]')];
         expect(groups().map((group) => group.getAttribute('aria-label'))).toEqual(['Single', 'Blend']);
         expect(groups().map((group) => group.querySelector('[role="option"]')?.textContent)).toEqual([
             'Aricha',
