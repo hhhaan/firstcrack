@@ -460,6 +460,7 @@ export const useSidecarPolling = ({
                 // BBP: 이전 드롭 이후 pre-charge 구간(ended/preheating/standby) 기록.
                 // 비활성 시 no-op — 간격 제한·만료는 스토어 append가 처리.
                 if (currentPhase !== 'roasting' && !data.stale) {
+                    const pointsBefore = useBbpStore.getState().points;
                     useBbpStore.getState().append(
                         {
                             bt,
@@ -478,7 +479,13 @@ export const useSidecarPolling = ({
                         receivedAtMs,
                     );
                     const liveBbp = useBbpStore.getState();
-                    if (liveBbp.active && liveBbp.recording && liveBbp.points.length > 0) {
+                    // append keeps 1 s spacing, so a faster poll often adds nothing. Rewrite the file only when it changed.
+                    if (
+                        liveBbp.points !== pointsBefore &&
+                        liveBbp.active &&
+                        liveBbp.recording &&
+                        liveBbp.points.length > 0
+                    ) {
                         void writeBbpTsv(BBP_INPROGRESS_ID, bbpPointsToTsv(liveBbp.points)).catch(() => {});
                     }
                 }
