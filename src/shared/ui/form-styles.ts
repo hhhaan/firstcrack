@@ -47,7 +47,7 @@ export const capsLabelCls = 'text-[11px] font-semibold uppercase tracking-[0.4px
 export const sectionLabelCls = `mb-1.5 ${capsLabelCls}`;
 
 /** Title of a form modal that has no ModalHeader chrome. */
-export const modalTitleCls = 'm-0 text-[22px] font-normal leading-[1.1] tracking-[-0.4px] text-primary';
+export const modalTitleCls = 'm-0 text-xl font-normal leading-[1.1] tracking-[-0.4px] text-primary';
 
 /** Inline validation under form fields. */
 export const formErrorCls = 'text-[11px] text-danger mt-1';

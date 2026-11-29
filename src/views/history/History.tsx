@@ -439,40 +439,50 @@ export const History = ({
                                             {t('history.delete.selected', { count: checkedIds.length })}
                                         </SurfaceButton>
                                     )}
-                                    {totalSessions > 1 && (
-                                        <SurfaceButton
-                                            size="md"
-                                            onClick={handleToggleCompareMode}
-                                            className={
-                                                compareMode
-                                                    ? 'border-transparent bg-action text-on-action hover:bg-action hover:opacity-85'
-                                                    : undefined
-                                            }
-                                        >
-                                            <GitCompare size={14} strokeWidth={2} />
-                                            {compareMode ? t('history.compare.cancel') : t('history.compare.button')}
-                                        </SurfaceButton>
+                                    {compareMode ? (
+                                        <>
+                                            <span className="px-1 text-sm font-[450] leading-5 text-muted">
+                                                {t('history.compare.sidebarTitle', { count: compareSessions.length })}
+                                            </span>
+                                            <SurfaceButton size="md" onClick={handleToggleCompareMode}>
+                                                {t('common.cancel')}
+                                            </SurfaceButton>
+                                            <PillButton
+                                                onClick={() => setShowCompare(true)}
+                                                disabled={compareSessions.length < 2}
+                                            >
+                                                <GitCompare size={14} strokeWidth={2} />
+                                                {compareSessions.length > 0
+                                                    ? t('history.compare.open', { count: compareSessions.length })
+                                                    : t('history.compare.button')}
+                                            </PillButton>
+                                        </>
+                                    ) : (
+                                        <>
+                                            {totalSessions > 1 && (
+                                                <SurfaceButton size="md" onClick={handleToggleCompareMode}>
+                                                    <GitCompare size={14} strokeWidth={2} />
+                                                    {t('history.compare.button')}
+                                                </SurfaceButton>
+                                            )}
+                                            <SurfaceButton
+                                                size="md"
+                                                onClick={() => setExportOpen(true)}
+                                                disabled={exporting}
+                                            >
+                                                <Download size={14} strokeWidth={2} />
+                                                {t('history.exportXlsx')}
+                                            </SurfaceButton>
+                                            <SurfaceButton
+                                                size="md"
+                                                onClick={() => setImportOwnerId(workspaceOwnerId)}
+                                                disabled={!isWorkspaceReady || !workspaceOwnerId}
+                                            >
+                                                <FileUp size={14} strokeWidth={2} />
+                                                {t('history.import.title')}
+                                            </SurfaceButton>
+                                        </>
                                     )}
-                                    {compareMode && (
-                                        <PillButton
-                                            onClick={() => setShowCompare(true)}
-                                            disabled={compareSessions.length < 2}
-                                        >
-                                            {t('history.compare.open', { count: compareSessions.length })}
-                                        </PillButton>
-                                    )}
-                                    <PillButton onClick={() => setExportOpen(true)} disabled={exporting}>
-                                        <Download size={14} strokeWidth={2} />
-                                        {t('history.exportXlsx')}
-                                    </PillButton>
-                                    <SurfaceButton
-                                        size="md"
-                                        onClick={() => setImportOwnerId(workspaceOwnerId)}
-                                        disabled={!isWorkspaceReady || !workspaceOwnerId}
-                                    >
-                                        <FileUp size={14} strokeWidth={2} />
-                                        {t('history.import.title')}
-                                    </SurfaceButton>
                                 </div>
                             }
                         />

@@ -28,9 +28,7 @@ export const Orders = ({ onUpgrade }: OrdersProps) => {
                         <Lock size={22} strokeWidth={1.5} />
                     </div>
                     <div>
-                        <p className="text-[15px] font-medium text-primary tracking-[0.14px]">
-                            {t('orders.locked.title')}
-                        </p>
+                        <p className="text-sm font-medium text-primary tracking-[0.14px]">{t('orders.locked.title')}</p>
                         <p className="mt-2 max-w-md text-[13px] leading-relaxed text-muted tracking-[0.14px]">
                             {t('orders.locked.description')}
                         </p>

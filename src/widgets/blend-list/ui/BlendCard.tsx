@@ -23,7 +23,7 @@ export const BlendCard = ({ blend, roastableKg, onSelect }: BlendCardProps) => {
                     {blend.name}
                 </span>
                 {roastableKg > 0 ? (
-                    <span className="text-[12px] font-mono text-secondary shrink-0 tracking-[0.14px]">
+                    <span className="text-xs font-mono text-secondary shrink-0 tracking-[0.14px]">
                         {t('beans.blend.roastableKg', { kg: roastableKg.toFixed(2) })}
                     </span>
                 ) : (
@@ -33,7 +33,7 @@ export const BlendCard = ({ blend, roastableKg, onSelect }: BlendCardProps) => {
                 )}
             </div>
 
-            <p className="text-[12px] text-muted tracking-[0.14px] mb-2 line-clamp-1">
+            <p className="text-xs text-muted tracking-[0.14px] mb-2 line-clamp-1">
                 {t('beans.blend.summary', { count: components.length, total })}
                 {blend.description ? ` · ${blend.description}` : ''}
             </p>

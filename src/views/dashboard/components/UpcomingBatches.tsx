@@ -17,9 +17,7 @@ export const UpcomingBatches = ({ data, loading, onNavigate }: UpcomingBatchesPr
     return (
         <section className="min-w-0 border-b border-border p-6 lg:border-r lg:border-b-0 lg:p-8">
             <div className="flex items-center justify-between mb-3.5">
-                <h2 className="text-[15px] font-medium text-primary tracking-[0.15px]">
-                    {t('dashboard.upcomingBatches')}
-                </h2>
+                <h2 className="text-sm font-medium text-primary tracking-[0.15px]">{t('dashboard.upcomingBatches')}</h2>
                 <IconButton
                     onClick={() => onNavigate('schedule')}
                     aria-label={t('dashboard.upcomingBatches')}

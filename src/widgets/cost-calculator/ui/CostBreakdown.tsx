@@ -47,7 +47,7 @@ const MetricTile = ({
             </div>
         </div>
         {children ?? (
-            <div className="font-mono text-[17px] font-semibold text-primary tabular-nums tracking-[-0.3px]">
+            <div className="font-mono text-lg font-semibold text-primary tabular-nums tracking-[-0.3px]">
                 {value}
                 {unit ? <span className="text-sm text-muted font-normal ml-1">{unit}</span> : null}
             </div>
@@ -87,7 +87,7 @@ export const CostBreakdown = ({
                             id="yield-pct"
                             type="text"
                             inputMode="decimal"
-                            className={`${inputCls} max-w-[80px] text-right text-[17px] font-semibold font-mono py-2 tracking-[-0.3px]`}
+                            className={`${inputCls} max-w-[80px] text-right text-lg font-semibold font-mono py-2 tracking-[-0.3px]`}
                             value={formatPctValue(yieldPct, lang)}
                             onChange={(e) => onYieldChange(parsePctInput(e.target.value, lang))}
                         />
@@ -113,7 +113,7 @@ export const CostBreakdown = ({
                 <div className="flex items-baseline justify-between gap-3 mb-1.5">
                     <span className={`${labelCls} mb-0`}>{t('pricing.cost.fixedOverhead')}</span>
                 </div>
-                <p className="text-[12px] text-muted tracking-[0.14px] mb-3 leading-snug">
+                <p className="text-xs text-muted tracking-[0.14px] mb-3 leading-snug">
                     {t('pricing.cost.fixedOverheadHint')}
                 </p>
 

@@ -21,7 +21,7 @@ export const DayBatchPreview = ({
             {visible.map((b) => (
                 <div
                     key={b.id}
-                    className={`truncate ${compact ? 'text-[9px]' : 'text-[10px]'} px-0.5 leading-tight`}
+                    className={`truncate ${compact ? 'text-[11px]' : 'text-[11px]'} px-0.5 leading-tight`}
                     title={`${b.bean_name} · ${b.target_roasted_kg} kg`}
                 >
                     <span className="text-foreground/80">{b.bean_name}</span>
@@ -29,7 +29,7 @@ export const DayBatchPreview = ({
                 </div>
             ))}
             {overflow > 0 && (
-                <div className="text-[10px] text-muted px-0.5">
+                <div className="text-[11px] text-muted px-0.5">
                     {compact ? `+${overflow}` : t('schedule.overflowMore', { count: overflow })}
                 </div>
             )}

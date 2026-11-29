@@ -122,7 +122,7 @@ export const BlendRoastedModal = ({ open, onClose }: Props) => {
                                     value={targetGrams}
                                     onChange={(e) => setTargetGrams(Math.max(0, Number(e.target.value) || 0))}
                                 />
-                                <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] font-medium text-muted">
+                                <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-muted">
                                     g
                                 </span>
                             </div>
@@ -169,7 +169,7 @@ export const BlendRoastedModal = ({ open, onClose }: Props) => {
                                                         }))
                                                     }
                                                 />
-                                                <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] font-medium text-muted">
+                                                <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-muted">
                                                     g
                                                 </span>
                                             </div>
@@ -200,7 +200,7 @@ export const BlendRoastedModal = ({ open, onClose }: Props) => {
                                         setOutputGrams(Math.max(0, Number(e.target.value) || 0));
                                     }}
                                 />
-                                <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] font-medium text-muted">
+                                <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-muted">
                                     g
                                 </span>
                             </div>

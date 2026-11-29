@@ -15,6 +15,7 @@ import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { inputSmCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
+import { SearchField } from '@shared/ui/SearchField';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { TableSkeleton } from '@shared/ui/TableSkeleton';
 import { tableHeadCellCls, tableRowCls, tableWrapCls } from '@shared/ui/table-styles';
@@ -28,7 +29,6 @@ import {
     Pencil,
     Plus,
     RotateCw,
-    Search,
     SlidersHorizontal,
     Trash2,
 } from 'lucide-react';
@@ -165,15 +165,12 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
             )}
 
             <div className="flex items-center gap-2">
-                <div className="flex min-w-0 max-w-xs flex-1 items-center gap-2 h-10 rounded-xl border border-border bg-input-bg px-3 py-2 shadow-xs focus-within:border-secondary">
-                    <Search size={14} strokeWidth={2} className="shrink-0 text-muted" />
-                    <input
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder={t('inventory.products.searchPlaceholder')}
-                        className="w-full border-none bg-transparent font-body text-sm tracking-[0.14px] text-primary outline-none"
-                    />
-                </div>
+                <SearchField
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={t('inventory.products.searchPlaceholder')}
+                    className="max-w-xs flex-1"
+                />
                 {archivedCount > 0 ? (
                     <Chip onClick={() => setShowArchived((v) => !v)} selected={viewingArchived}>
                         <Archive size={13} strokeWidth={1.75} />

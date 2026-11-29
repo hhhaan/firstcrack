@@ -242,9 +242,7 @@ export const AddBatchModal = ({
                     <h2 id="add-batch-modal-title" className={modalTitleCls}>
                         {isEdit ? t('addBatchModal.editBatch') : t('addBatchModal.addBatch')}
                     </h2>
-                    {isEdit && editingBatch && (
-                        <p className="text-[12px] text-muted mt-1 m-0">{editingBatch.bean_name}</p>
-                    )}
+                    {isEdit && editingBatch && <p className="text-xs text-muted mt-1 m-0">{editingBatch.bean_name}</p>}
                 </div>
 
                 <ModalScrollBody
@@ -329,7 +327,7 @@ export const AddBatchModal = ({
 
                 <div className="shrink-0 px-7 py-4 border-t border-black/5 flex items-center gap-6 bg-main-bg">
                     {dateChanged && newDateKey && (
-                        <p className="text-[12px] text-warning font-medium">
+                        <p className="text-xs text-warning font-medium">
                             {t('addBatchModal.dateChanged', {
                                 date: format(new Date(`${newDateKey}T00:00:00`), t('addBatchModal.dateFormatShort'), {
                                     locale: getDateFnsLocale(),

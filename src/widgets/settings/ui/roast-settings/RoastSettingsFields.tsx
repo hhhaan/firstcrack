@@ -99,9 +99,9 @@ export const NumberInput = ({
                     setLocal(String(next));
                     if (next !== value) onChange(next);
                 }}
-                className="w-14 bg-transparent text-[13px] font-medium text-[#111827] text-right outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                className="w-14 bg-transparent text-[13px] font-medium text-primary text-right outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
             />
-            {suffix && <span className="text-[12px] text-[#6B7280]">{suffix}</span>}
+            {suffix && <span className="text-xs text-muted">{suffix}</span>}
         </div>
     );
 };

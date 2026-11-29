@@ -28,13 +28,14 @@ import { MasterDetailLayout } from '@shared/ui/MasterDetailLayout';
 import { PageHeader } from '@shared/ui/PageHeader';
 import { PageLayout } from '@shared/ui/PageLayout';
 import { PillButton } from '@shared/ui/PillButton';
+import { SearchField } from '@shared/ui/SearchField';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { Sparkline } from '@shared/ui/Sparkline';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { NewProfileModal } from '@widgets/new-profile-modal';
 import { ProfileDetail } from '@widgets/profile-detail/ui/ProfileDetail';
 import { SessionCompareModal } from '@widgets/session-compare/ui/SessionCompareModal';
-import { Check, GitCompare, Plus, Search, Star } from 'lucide-react';
+import { Check, GitCompare, Plus, Star } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -275,17 +276,14 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
 
     const profileList = (
         <div className="flex h-full min-h-0 flex-col">
-            <div className="mb-3 flex h-10 items-center gap-2 rounded-xl border border-border bg-input-bg px-3 py-2 shadow-xs focus-within:border-secondary">
-                <Search size={14} strokeWidth={2} className="shrink-0 text-muted" />
-                <input
-                    type="search"
-                    aria-label={t('profiles.searchPlaceholder')}
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder={t('profiles.searchPlaceholder')}
-                    className="border-none bg-transparent outline-none text-sm font-[450] leading-5 text-primary font-body w-full tracking-[0.24px]"
-                />
-            </div>
+            <SearchField
+                type="search"
+                aria-label={t('profiles.searchPlaceholder')}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t('profiles.searchPlaceholder')}
+                className="mb-3"
+            />
             <div className="mb-6">
                 <CatalogVisibilityFilter checked={showHidden} onChange={setShowHidden} />
             </div>
@@ -378,7 +376,7 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
                                                     size={11}
                                                     strokeWidth={2}
                                                     fill="currentColor"
-                                                    className="text-warning"
+                                                    className="text-warning-solid"
                                                     role="img"
                                                     aria-label={t('profiles.detail.default')}
                                                 />

@@ -72,7 +72,7 @@ export const Badge = ({
             {...rest}
             className={cn(
                 'inline-flex items-center gap-0.5 font-medium rounded-full whitespace-nowrap tracking-[0.14px] shrink-0',
-                size === 'sm' ? 'text-[10px] px-1.5 py-0.5' : 'text-[11px] px-2 py-0.5',
+                size === 'sm' ? 'text-[11px] px-1.5 py-0.5' : 'text-[11px] px-2 py-0.5',
                 uppercase && 'uppercase tracking-[0.4px] font-semibold',
                 !custom && toneClass[tone],
                 className,

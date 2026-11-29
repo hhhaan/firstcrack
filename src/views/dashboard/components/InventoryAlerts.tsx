@@ -13,7 +13,7 @@ export const InventoryAlerts = ({ data, loading }: InventoryAlertsProps) => {
 
     return (
         <section className="min-w-0 p-6 lg:p-8">
-            <h2 className="text-[15px] font-medium text-primary tracking-[0.15px] mb-3.5">
+            <h2 className="text-sm font-medium text-primary tracking-[0.15px] mb-3.5">
                 {t('dashboard.inventoryAlerts')}
             </h2>
             {loading ? (

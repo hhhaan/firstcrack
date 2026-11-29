@@ -258,7 +258,7 @@ export const GeneralSettingsTab = () => {
                             }}
                             className={`${inputCls} w-20 rounded-lg py-1.5 text-[13px]`}
                         />
-                        <span className="text-[12px] text-muted">{t('settings.tabs.general.days')}</span>
+                        <span className="text-xs text-muted">{t('settings.tabs.general.days')}</span>
                     </SettingsRow>
                     <SettingsRow
                         controlId="settings-shortcuts"

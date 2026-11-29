@@ -114,7 +114,7 @@ export const OutputWeightEditor = ({ session }: OutputWeightEditorProps) => {
                 </p>
             )}
             {hasCharge && (
-                <p className="mt-1 mb-0 font-mono text-[12px] text-secondary">
+                <p className="mt-1 mb-0 font-mono text-xs text-secondary">
                     −{lossRate.toFixed(1)}%{!measured && ` (${t('history.expanded.estimated')})`}
                 </p>
             )}

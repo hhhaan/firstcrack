@@ -211,7 +211,7 @@ export const CuppingEventList = ({
                         <h2 id="cupping-create-title" className="mb-4 text-base font-semibold text-primary">
                             {t('cupping.newEvent')}
                         </h2>
-                        <label className="mb-4 flex flex-col gap-1 text-[12px] text-muted">
+                        <label className="mb-4 flex flex-col gap-1 text-xs text-muted">
                             {t('cupping.eventTitle')}
                             <input
                                 value={title}
@@ -220,7 +220,7 @@ export const CuppingEventList = ({
                                 className={inputSmCls}
                             />
                         </label>
-                        <label className="mb-4 flex flex-col gap-1 text-[12px] text-muted">
+                        <label className="mb-4 flex flex-col gap-1 text-xs text-muted">
                             {t('cupping.eventForm')}
                             <FormSelect
                                 value={formValue}

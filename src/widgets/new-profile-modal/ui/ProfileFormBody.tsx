@@ -86,7 +86,7 @@ export const ProfileFormBody = ({
 
                 {selectedSession ? (
                     <div className="px-7 pb-3">
-                        <div className="flex items-center gap-2 rounded bg-surface px-3 py-2 text-[12px] text-secondary">
+                        <div className="flex items-center gap-2 rounded bg-surface px-3 py-2 text-xs text-secondary">
                             <History size={14} strokeWidth={2} className="text-muted flex-shrink-0" />
                             <span>
                                 {t('newProfileModal.basedOn')}{' '}
@@ -176,7 +176,7 @@ export const ProfileFormBody = ({
                                     value={form.batch_size_kg}
                                     onChange={setField('batch_size_kg')}
                                     placeholder="0.0"
-                                    className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                    className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-sm font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                 />
                                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted font-semibold tracking-[0.3px]">
                                     kg
@@ -198,7 +198,7 @@ export const ProfileFormBody = ({
                                     value={form.loss_pct}
                                     onChange={setField('loss_pct')}
                                     placeholder="0.0"
-                                    className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                    className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-sm font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                 />
                                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted font-semibold tracking-[0.3px]">
                                     %

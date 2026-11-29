@@ -169,10 +169,10 @@ function RoasterModelSelect({
                                     <span className="min-w-0 flex-1 truncate">{def.display_name}</span>
                                     {locked && (
                                         <>
-                                            <Lock size={12} className="shrink-0 text-[#9CA3AF]" aria-hidden />
+                                            <Lock size={12} className="shrink-0 text-muted" aria-hidden />
                                             <Badge
                                                 size="sm"
-                                                className="bg-palette-teal/15 text-[9px] font-bold text-palette-teal"
+                                                className="bg-palette-teal/15 text-[11px] font-bold text-palette-teal"
                                             >
                                                 Enterprise
                                             </Badge>
@@ -184,7 +184,7 @@ function RoasterModelSelect({
                     </div>
                 ))}
                 {lockHint && (
-                    <div className="flex items-center gap-1.5 border-t border-black/6 px-3 py-2 text-[12px] text-palette-teal">
+                    <div className="flex items-center gap-1.5 border-t border-black/6 px-3 py-2 text-xs text-palette-teal">
                         <Lock size={12} className="shrink-0" aria-hidden />
                         {t('machines.enterpriseOnly')}
                     </div>

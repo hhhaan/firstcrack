@@ -6,7 +6,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const titleCls =
-    'm-0 w-full min-w-0 break-words border-0 bg-transparent p-0 text-start font-(--font-display) text-[24px] leading-tight tracking-[-0.5px] text-primary outline-none placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--color-primary)';
+    'm-0 w-full min-w-0 break-words border-0 bg-transparent p-0 text-start font-(--font-display) text-2xl leading-tight tracking-[-0.5px] text-primary outline-none placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--color-primary)';
 
 /** Session display title (`batch_name`). Does not rename the inventory bean. */
 export const RecordTitleEditor = ({ session }: { session: RoastSessionWithRelations }) => {

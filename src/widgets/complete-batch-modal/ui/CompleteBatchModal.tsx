@@ -63,7 +63,7 @@ export const CompleteBatchModal = ({ open, batch, onClose, onConfirm, confirmDis
                 <div>
                     <h2
                         id="complete-batch-title"
-                        className="text-[18px] font-semibold text-primary tracking-[-0.3px] leading-tight"
+                        className="text-lg font-semibold text-primary tracking-[-0.3px] leading-tight"
                     >
                         {t('schedule.completeBatch.title')}
                     </h2>
@@ -76,11 +76,11 @@ export const CompleteBatchModal = ({ open, batch, onClose, onConfirm, confirmDis
             </p>
 
             <div className="rounded-lg bg-surface px-3.5 py-3 mb-4 space-y-1.5">
-                <div className="text-[12px] text-secondary">
+                <div className="text-xs text-secondary">
                     {t('schedule.completeBatch.remainingSessions', { count: remainingSessions })}
                 </div>
                 {canDeductStock && (
-                    <div className="text-[12px] text-secondary">
+                    <div className="text-xs text-secondary">
                         {t('schedule.completeBatch.deductionAmount', { kg: deductionKg })}
                     </div>
                 )}

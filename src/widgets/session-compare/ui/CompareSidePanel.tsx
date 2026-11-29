@@ -28,7 +28,7 @@ interface CompareSidePanelProps {
 }
 
 const CheckRow = ({ checked, onChange, children }: { checked: boolean; onChange: () => void; children: ReactNode }) => (
-    <label className="flex cursor-pointer items-center gap-1.5 py-0.5 text-[12px] text-primary">
+    <label className="flex cursor-pointer items-center gap-1.5 py-0.5 text-xs text-primary">
         <input type="checkbox" checked={checked} onChange={onChange} className={checkboxCls} />
         {children}
     </label>
@@ -58,7 +58,7 @@ export const CompareSidePanel = ({
     return (
         <aside className="flex flex-col gap-3 lg:sticky lg:top-0">
             <Card as="section" padding="none" className="overflow-hidden">
-                <h2 className="border-b border-border bg-surface/60 px-2.5 py-1.5 text-[12px] font-semibold text-primary">
+                <h2 className="border-b border-border bg-surface/60 px-2.5 py-1.5 text-xs font-semibold text-primary">
                     {t('history.compare.roasts', { count: items.length })}
                 </h2>
                 <ul>
@@ -101,11 +101,11 @@ export const CompareSidePanel = ({
                                     <span className="min-w-0 flex-1">
                                         <span className="flex min-w-0 items-baseline gap-1.5">
                                             {profileBatch && (
-                                                <span className="shrink-0 font-mono text-[12px] font-semibold tabular-nums text-primary">
+                                                <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-primary">
                                                     {profileBatch}
                                                 </span>
                                             )}
-                                            <span className="min-w-0 truncate text-[12px] font-semibold text-primary">
+                                            <span className="min-w-0 truncate text-xs font-semibold text-primary">
                                                 {profileName}
                                             </span>
                                         </span>
@@ -128,7 +128,7 @@ export const CompareSidePanel = ({
             </Card>
 
             <section className="rounded-xl border border-border bg-main-bg p-2.5">
-                <h2 className="mb-1 text-[12px] font-semibold text-primary">{t('history.compare.display')}</h2>
+                <h2 className="mb-1 text-xs font-semibold text-primary">{t('history.compare.display')}</h2>
                 {graphChannels.length > 0 && (
                     <fieldset className="mb-2 border-0 p-0">
                         <legend className="mb-1 text-[11px] font-medium tracking-[0.2px] text-muted">

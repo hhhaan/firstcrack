@@ -78,7 +78,8 @@
 | `--color-danger` | `#dc2626` | 오류·삭제·위험 글자와 테두리 |
 | `--color-danger-bg` | `rgba(220, 38, 38, 0.1)` | 위험 배경 (오류 상자, danger 버튼) |
 | `--color-warning` | `#b45309` | 경고·주의 글자와 점 |
-| `--color-warning-bg` | `rgba(245, 158, 11, 0.14)` | 경고 배경 |
+| `--color-warning-bg` | `#fffbeb` | 경고 배경 |
+| `--color-warning-solid` | `#fbbf24` | 경고 점·막대 (작은 채움) |
 | `--color-success` | `#16a34a` | 성공·정상 글자 |
 | `--color-success-bg` | `rgba(22, 163, 74, 0.12)` | 성공 배경 |
 
@@ -346,7 +347,7 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*`, `green-*` or `emerald-*`.
 
 - Danger (error, delete, over limit): `text-danger`, `border-danger`, `bg-danger-bg`.
-- Warning (needs attention, low stock, unmapped): `text-warning`, `border-warning/40`, `bg-warning-bg`. A solid dot is `bg-warning`.
+- Warning (needs attention, low stock, unmapped): `text-warning`, `border-warning/40`, `bg-warning-bg`. A solid dot or bar is `bg-warning-solid`.
 - Success (connected, saved, in range): `text-success`, `bg-success-bg`.
 - `--color-phase-danger` belongs to the roast screen. It lives in `:root`, so only the `bg-(--color-phase-danger)` form generates CSS.
 
@@ -366,6 +367,14 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 - `formErrorCls`: field-level error text, `text-[11px] text-danger mt-1`. Pass margins through `cn(formErrorCls, 'm-0')`.
 - `modalTitleCls`: the 22px title of a form modal without `ModalHeader` chrome.
 - Loading indicator: `Spinner`. A refresh icon that turns while refreshing keeps its own `animate-spin`.
+
+### SearchField
+
+`src/shared/ui/SearchField.tsx`: the one search box. 40px frame (`rounded-xl border border-border bg-input-bg`, `focus-within:border-secondary`), a 14px Lucide `Search` icon, and a borderless `text-sm` input. Props are the input's own (`value`, `onChange`, `placeholder`, `type`, `ref`, `aria-label`); `className` styles the frame, so pass width and margin only.
+
+- Pass `type="search"` where the field is a search landmark. The browser's clear button is hidden.
+- `disabled` dims the whole frame.
+- Do not hand-build an icon plus input in a bordered div.
 
 ### ModalShell
 
@@ -488,5 +497,6 @@ Removed on 2026-11-29: no `html.dark` token block and no `dark:` classes. Do not
 | Button (PillButton / SurfaceButton aliases) | `src/shared/ui/Button.tsx` |
 | ModalShell / modalPanel | `src/shared/ui/modal-shell/` |
 | Badge / form-styles | `src/shared/ui/Badge.tsx`, `form-styles.ts` |
+| SearchField | `src/shared/ui/SearchField.tsx` |
 | KPI card | `src/views/dashboard/components/KpiCard.tsx` |
 | Calendar / Select | `src/shared/ui/calendar/`, `src/shared/ui/select/` |

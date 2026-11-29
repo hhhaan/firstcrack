@@ -90,7 +90,7 @@ export const MachineConnectionDetails = ({ machine }: { machine: Machine }) => {
 
     return (
         <section aria-label={t('machines.connection')} className="bg-surface-warm-solid rounded-lg px-4.5 py-3 mb-6">
-            <h3 className="text-[12px] font-semibold text-secondary mb-2.5">{t('machines.connection')}</h3>
+            <h3 className="text-xs font-semibold text-secondary mb-2.5">{t('machines.connection')}</h3>
             <ConnectionFields params={summaryParams} fields={fields} />
             {(Object.keys(detailParams).length > 0 || sensors.length > 0) && (
                 <details key={machine.id} className="mt-3">
@@ -102,7 +102,7 @@ export const MachineConnectionDetails = ({ machine }: { machine: Machine }) => {
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-3 gap-y-2.5 mt-3">
                             {sensors.map(([role, params]) => (
                                 <div key={role} className="min-w-0">
-                                    <h4 className="text-[12px] font-semibold text-secondary mb-1.5">
+                                    <h4 className="text-xs font-semibold text-secondary mb-1.5">
                                         {feedbackLabel(role)}
                                     </h4>
                                     <ConnectionFields

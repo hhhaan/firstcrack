@@ -16,6 +16,7 @@ import { Button } from '@shared/ui/Button';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { FilterDropdown } from '@shared/ui/FilterDropdown';
+import { SearchField } from '@shared/ui/SearchField';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { TablePagination } from '@shared/ui/TablePagination';
 import { tableHeadCellCls, tableRowCls, tableWrapCls } from '@shared/ui/table-styles';
@@ -107,15 +108,12 @@ export function OrdersTab() {
             <RoastingRequirementsCard />
 
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-                <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border bg-input-bg px-3 py-2 shadow-xs focus-within:border-secondary sm:max-w-64">
-                    <Search size={14} strokeWidth={2} className="shrink-0 text-muted" />
-                    <input
-                        className="w-full border-none bg-transparent font-body text-sm tracking-[0.14px] text-primary outline-none placeholder:text-muted"
-                        value={f.search}
-                        onChange={(e) => f.setSearch(e.target.value)}
-                        placeholder={t('orders.order.searchPlaceholder')}
-                    />
-                </div>
+                <SearchField
+                    value={f.search}
+                    onChange={(e) => f.setSearch(e.target.value)}
+                    placeholder={t('orders.order.searchPlaceholder')}
+                    className="flex-1 sm:max-w-64"
+                />
                 <div className="flex flex-wrap items-center gap-2">
                     <FilterDropdown
                         label={t('orders.order.allStatuses')}

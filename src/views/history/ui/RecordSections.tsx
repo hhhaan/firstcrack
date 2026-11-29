@@ -82,7 +82,7 @@ export const RecordSections = ({ session }: { session: RoastSessionWithRelations
                         {marks.map((m) => (
                             <li key={m.index} className={rowCls}>
                                 <span className="text-[13px] font-medium text-primary">{roastEventLabel(m.type)}</span>
-                                <span className="font-mono text-[12px] text-secondary">
+                                <span className="font-mono text-xs text-secondary">
                                     {m.time}
                                     <span className="text-muted"> · </span>
                                     {m.temp ? `${m.temp}${tempUnitLabel(unit)}` : '—'}
@@ -131,7 +131,7 @@ export const RecordSections = ({ session }: { session: RoastSessionWithRelations
                     <ul className="m-0 max-h-56 list-none overflow-y-auto p-0">
                         {heat.events.map((e, i) => (
                             <li key={`${i}-${e.t}`} className={rowCls}>
-                                <span className="font-mono text-[12px] text-secondary">{formatEditTime(e.t)}</span>
+                                <span className="font-mono text-xs text-secondary">{formatEditTime(e.t)}</span>
                                 <span className="font-mono text-[13px] font-medium text-primary">
                                     {`${e.heater}${heaterUnit}`}
                                 </span>

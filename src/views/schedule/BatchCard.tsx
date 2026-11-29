@@ -62,7 +62,7 @@ export const BatchCard = ({
             <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2">
                     <Package size={14} strokeWidth={1.5} color="var(--color-muted)" className="shrink-0 mt-[1px]" />
-                    <span className="text-[14px] font-semibold text-primary">{batch.bean_name}</span>
+                    <span className="text-sm font-semibold text-primary">{batch.bean_name}</span>
                     {isOverdue && (
                         <Badge size="sm" tone="warn" icon={<Clock size={9} strokeWidth={2.5} />}>
                             {t('schedule.overdue.badge')}
@@ -102,7 +102,7 @@ export const BatchCard = ({
                 </div>
             </div>
             <div className="mt-2.5 pl-[22px] space-y-1">
-                <div className="text-[12px] text-secondary flex flex-wrap items-center gap-x-2.5">
+                <div className="text-xs text-secondary flex flex-wrap items-center gap-x-2.5">
                     <span className="font-medium text-primary">
                         {t('schedule.detail.target', { kg: batch.target_roasted_kg })}
                     </span>
@@ -122,11 +122,11 @@ export const BatchCard = ({
                     )}
                 </div>
                 {isOverdue && (
-                    <div className="text-[12px] text-warning font-medium">
+                    <div className="text-xs text-warning font-medium">
                         {t('schedule.overdue.originalDate', { date: batch.scheduled_date })}
                     </div>
                 )}
-                {batch.notes && <div className="text-[12px] text-muted">{batch.notes}</div>}
+                {batch.notes && <div className="text-xs text-muted">{batch.notes}</div>}
                 {isRecurring && stockShort && stockShortDetail && (
                     <div className="flex items-start gap-1.5 text-[11px] text-warning font-medium pt-1">
                         <AlertTriangle size={12} strokeWidth={2} className="shrink-0 mt-0.5" />

@@ -281,7 +281,7 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
                                         }}
                                         className={`w-full border-0 bg-transparent p-0 text-[13px] leading-6 text-secondary outline-none ${writeLine}`}
                                     />
-                                    {controls && <span className="block text-[12px] text-muted">{controls}</span>}
+                                    {controls && <span className="block text-xs text-muted">{controls}</span>}
                                     {timeError === id && (
                                         <span role="alert" className="block text-xs text-error">
                                             {t('history.edit.invalidTime')}

@@ -14,8 +14,9 @@ import { LinkButton } from '@shared/ui/LinkButton';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
+import { SearchField } from '@shared/ui/SearchField';
 import { Switch } from '@shared/ui/Switch';
-import { RotateCcw, Search } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -101,19 +102,15 @@ export function KeyboardShortcutsModal() {
                 />
                 <div className="px-6 pb-6 sm:px-8">
                     <p className="m-0 mb-5 text-[13px] leading-relaxed text-secondary">{t('shortcuts.editHint')}</p>
-                    <label className="flex items-center gap-2 rounded-lg border border-border-subtle bg-surface/50 px-3 py-2.5 text-muted focus-within:border-secondary">
-                        <Search size={17} strokeWidth={1.5} aria-hidden />
-                        <input
-                            ref={searchRef}
-                            type="search"
-                            aria-label={t('shortcuts.search')}
-                            placeholder={t('shortcuts.search')}
-                            value={query}
-                            onChange={(event) => setQuery(event.currentTarget.value)}
-                            disabled={editingId !== null}
-                            className="min-w-0 flex-1 bg-transparent text-[13px] text-primary outline-none placeholder:text-muted"
-                        />
-                    </label>
+                    <SearchField
+                        ref={searchRef}
+                        type="search"
+                        aria-label={t('shortcuts.search')}
+                        placeholder={t('shortcuts.search')}
+                        value={query}
+                        onChange={(event) => setQuery(event.currentTarget.value)}
+                        disabled={editingId !== null}
+                    />
                     {editingId && (
                         <p role="status" className="m-0 mt-3 text-xs text-secondary">
                             {t('shortcuts.recordingHint')}

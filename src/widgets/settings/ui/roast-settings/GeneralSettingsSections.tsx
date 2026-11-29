@@ -60,10 +60,10 @@ export const PollingSection = () => {
                             trailing={
                                 locked ? (
                                     <>
-                                        <Lock size={12} className="text-[#9CA3AF]" aria-hidden />
+                                        <Lock size={12} className="text-muted" aria-hidden />
                                         <Badge
                                             size="sm"
-                                            className="text-[9px] font-bold text-palette-teal bg-palette-teal/15"
+                                            className="text-[11px] font-bold text-palette-teal bg-palette-teal/15"
                                         >
                                             Pro
                                         </Badge>
@@ -81,7 +81,7 @@ export const PollingSection = () => {
                     );
                 })}
                 {showPollUpgradeHint && (
-                    <div className="flex basis-full items-center gap-2 px-1 pt-0.5 text-[12px] text-palette-teal">
+                    <div className="flex basis-full items-center gap-2 px-1 pt-0.5 text-xs text-palette-teal">
                         <Lock size={12} className="shrink-0" aria-hidden />
                         {tk('updateRateProHint')}
                     </div>

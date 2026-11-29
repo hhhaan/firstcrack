@@ -63,7 +63,7 @@ const RangeRow = ({
     maxAriaLabel?: string;
 }) => (
     <div className="flex min-w-0 flex-col gap-3 @[480px]:flex-row @[480px]:items-center @[480px]:justify-between">
-        <span className="text-[13px] text-[#374151] shrink-0">{label}</span>
+        <span className="text-[13px] text-secondary shrink-0">{label}</span>
         <div className="flex items-center gap-2">
             <NumberInput
                 id={minId}
@@ -74,7 +74,7 @@ const RangeRow = ({
                 max={maxVal - 1}
                 suffix={suffix}
             />
-            <span className="text-[12px] text-[#9CA3AF]">–</span>
+            <span className="text-xs text-muted">–</span>
             <NumberInput
                 id={maxId}
                 ariaLabel={maxAriaLabel}

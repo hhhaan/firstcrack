@@ -150,7 +150,7 @@ export const AddProductModal = ({ open, onClose, editing }: Props) => {
                                 onChange={(e) => setNetWeight(e.target.value)}
                                 className={`${filledInputCls} pr-10`}
                             />
-                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-muted">
+                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted">
                                 g
                             </span>
                         </div>
@@ -169,7 +169,7 @@ export const AddProductModal = ({ open, onClose, editing }: Props) => {
                                 onChange={(e) => setYieldPct(e.target.value)}
                                 className={`${filledInputCls} pr-10`}
                             />
-                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-muted">
+                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted">
                                 %
                             </span>
                         </div>

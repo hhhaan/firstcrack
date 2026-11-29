@@ -126,7 +126,7 @@ export const CuppingSampleSummary = ({
                                     onKeyDown={(e) => onRowKeyDown(e, s.id)}
                                     className="cursor-pointer border-b border-border-subtle transition-colors last:border-0 hover:bg-surface/50"
                                 >
-                                    <td className="px-4 py-3 font-mono text-[12px] text-muted">{i + 1}</td>
+                                    <td className="px-4 py-3 font-mono text-xs text-muted">{i + 1}</td>
                                     <td className="px-4 py-3 text-[13px] font-medium text-primary">{s.label}</td>
                                     <td className="px-4 py-3">
                                         {bean ? (
@@ -139,10 +139,10 @@ export const CuppingSampleSummary = ({
                                                 ) : null}
                                             </div>
                                         ) : (
-                                            <span className="text-[12px] text-muted">{t('cupping.noRoastLink')}</span>
+                                            <span className="text-xs text-muted">{t('cupping.noRoastLink')}</span>
                                         )}
                                     </td>
-                                    <td className="px-4 py-3 text-[12px] text-secondary">
+                                    <td className="px-4 py-3 text-xs text-secondary">
                                         {s.roast_sessions
                                             ? formatDateShort(s.roast_sessions.roasted_at)
                                             : t('cupping.noRoastLink')}

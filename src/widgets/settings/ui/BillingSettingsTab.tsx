@@ -107,7 +107,7 @@ export function BillingSettingsTab() {
                     <>
                         <Card className="flex flex-col gap-3">
                             <div className="text-[13px] text-muted">{t('settings.tabs.billing.planCardLabel')}</div>
-                            <div className="text-[18px] font-semibold text-primary">{planName}</div>
+                            <div className="text-lg font-semibold text-primary">{planName}</div>
                             <div className="text-[13px] text-secondary">{detail}</div>
                             <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
                                 <OutlineButton onClick={() => void openCompare()}>
@@ -120,12 +120,12 @@ export function BillingSettingsTab() {
                         </Card>
                         <Card className="flex flex-col gap-3">
                             <div className="text-[13px] text-muted">{t('settings.tabs.billing.credits')}</div>
-                            <div className="text-[22px] font-semibold tracking-tight text-primary">—</div>
+                            <div className="text-xl font-semibold tracking-tight text-primary">—</div>
                             <div className="flex items-center gap-2">
                                 <span className="text-[13px] text-secondary">
                                     {t('settings.tabs.billing.creditsPending')}
                                 </span>
-                                <span className="rounded-full bg-surface px-2.5 py-0.5 text-[12px] font-medium text-muted">
+                                <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-muted">
                                     {t('settings.tabs.billing.creditsSettings')}
                                 </span>
                             </div>

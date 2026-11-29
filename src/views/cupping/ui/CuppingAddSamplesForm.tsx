@@ -160,7 +160,7 @@ export const CuppingAddSamplesForm = ({ userId, eventId, onClose, sample }: Cupp
             <ModalScrollBody contentClassName="p-8">
                 {tab === 'roast' ? (
                     <>
-                        <p className="mb-3 text-[12px] text-muted">
+                        <p className="mb-3 text-xs text-muted">
                             {t(isEdit ? 'cupping.editSamplesHintRoast' : 'cupping.addSamplesHintRoast')}
                         </p>
                         <div className="max-h-72 space-y-1 overflow-y-auto rounded-xl border border-border-subtle p-2">
@@ -204,8 +204,8 @@ export const CuppingAddSamplesForm = ({ userId, eventId, onClose, sample }: Cupp
                     </>
                 ) : (
                     <>
-                        <p className="mb-3 text-[12px] text-muted">{t('cupping.addSamplesHintCustom')}</p>
-                        <label className="flex flex-col gap-1.5 text-[12px] text-muted">
+                        <p className="mb-3 text-xs text-muted">{t('cupping.addSamplesHintCustom')}</p>
+                        <label className="flex flex-col gap-1.5 text-xs text-muted">
                             {t('cupping.freeLabel')}
                             <input
                                 value={freeLabel}

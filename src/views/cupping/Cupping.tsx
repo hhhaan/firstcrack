@@ -36,7 +36,7 @@ export const Cupping = ({ onUpgrade }: CuppingProps) => {
                         <Lock size={22} className="text-muted" />
                     </div>
                     <div>
-                        <p className="text-[15px] font-medium text-primary">{t('cupping.locked.title')}</p>
+                        <p className="text-sm font-medium text-primary">{t('cupping.locked.title')}</p>
                         <p className="mt-2 max-w-md text-[13px] leading-relaxed text-muted">
                             {t('cupping.locked.description')}
                         </p>

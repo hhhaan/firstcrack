@@ -24,9 +24,7 @@ export const RecentSessionsTable = ({ data, loading, onNavigate }: RecentSession
     return (
         <Card as="section" padding="none" className="overflow-hidden">
             <div className="flex items-center justify-between border-b border-divider px-6 py-5 lg:px-8">
-                <h2 className="text-[15px] font-medium text-primary tracking-[0.15px]">
-                    {t('dashboard.recentSessions')}
-                </h2>
+                <h2 className="text-sm font-medium text-primary tracking-[0.15px]">{t('dashboard.recentSessions')}</h2>
                 <LinkButton onClick={() => onNavigate('history')}>
                     {t('dashboard.viewAll')} <ChevronRight size={13} strokeWidth={2} />
                 </LinkButton>

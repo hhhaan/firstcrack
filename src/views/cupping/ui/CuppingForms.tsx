@@ -148,7 +148,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                         </Button>
                     }
                 />
-                <label className="mb-5 flex max-w-md flex-col gap-1 text-[12px] text-muted">
+                <label className="mb-5 flex max-w-md flex-col gap-1 text-xs text-muted">
                     {t('cupping.formName')}
                     <input
                         value={editor.name}
@@ -324,9 +324,9 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                         </ul>
                     )}
                 </Card>
-                <p className="mt-2 text-[12px] text-muted">{t('cupping.fieldNonScoreHint')}</p>
+                <p className="mt-2 text-xs text-muted">{t('cupping.fieldNonScoreHint')}</p>
                 {editor.fields.length >= MAX_FORM_FIELDS ? (
-                    <p className="mt-2 text-[12px] text-muted">{t('cupping.maxFields')}</p>
+                    <p className="mt-2 text-xs text-muted">{t('cupping.maxFields')}</p>
                 ) : null}
                 {saveError ? <p className={cn(formErrorCls, 'mt-3')}>{saveError}</p> : null}
             </PageLayout>
@@ -350,7 +350,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                     </Button>
                 </div>
                 {isLoading ? (
-                    <p className="text-[12px] text-muted">{t('cupping.loading')}</p>
+                    <p className="text-xs text-muted">{t('cupping.loading')}</p>
                 ) : templates.length === 0 ? (
                     <p className="rounded-2xl border border-border px-4 py-8 text-center text-[13px] text-muted">
                         {t('cupping.formsEmpty')}
@@ -370,7 +370,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                         className="min-w-0 flex-1 cursor-pointer border-none bg-transparent p-0 text-left"
                                     >
                                         <p className="text-[13px] font-medium text-primary">{row.name}</p>
-                                        <p className="text-[12px] text-muted">{schema.fields.length}</p>
+                                        <p className="text-xs text-muted">{schema.fields.length}</p>
                                     </button>
                                     <IconButton
                                         aria-label={t('cupping.deleteForm')}
@@ -410,7 +410,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                 <p className="text-[13px] font-medium text-primary">
                                     {preset.key === 'sca_v1' ? t('cupping.presetSca') : t('cupping.presetSimple5')}
                                 </p>
-                                <p className="text-[12px] text-muted">
+                                <p className="text-xs text-muted">
                                     {preset.fields.length} · {preset.scoring.base}
                                 </p>
                             </div>

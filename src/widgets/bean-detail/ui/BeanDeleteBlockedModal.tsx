@@ -22,7 +22,7 @@ export const BeanDeleteBlockedModal = ({ title, description, closeLabel, onClose
         </div>
         <h2
             id="delete-bean-blocked-modal-title"
-            className="mb-2.5 font-(--font-mono) text-[28px] leading-[1.05] tracking-[-0.5px] text-primary"
+            className="mb-2.5 font-(--font-mono) text-3xl leading-[1.05] tracking-[-0.5px] text-primary"
         >
             {title}
         </h2>

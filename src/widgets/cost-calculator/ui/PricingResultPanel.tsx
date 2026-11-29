@@ -54,9 +54,7 @@ export const PricingResultPanel = ({
                         onChange={onMarginChange}
                     />
                 </div>
-                <p className="text-[12px] text-muted tracking-[0.14px] mb-5 leading-snug">
-                    {t('pricing.selling.hint')}
-                </p>
+                <p className="text-xs text-muted tracking-[0.14px] mb-5 leading-snug">{t('pricing.selling.hint')}</p>
 
                 <div className="mb-5">
                     <label className={labelCls} htmlFor="selling-price-edit">
@@ -78,14 +76,14 @@ export const PricingResultPanel = ({
                 <div className="flex flex-col gap-3 mb-5">
                     <div className="flex items-center justify-between rounded-xl bg-surface/60 px-4 py-3">
                         <span className={capsLabelCls}>{t('pricing.selling.costBasis')}</span>
-                        <span className="font-mono text-[15px] font-medium text-secondary tabular-nums">
+                        <span className="font-mono text-sm font-medium text-secondary tabular-nums">
                             {formatKrw(totalCostPerKg, lang)}
                             <span className="text-muted font-normal text-[13px] ml-1">{perKg}</span>
                         </span>
                     </div>
                     <div className="flex items-center justify-between rounded-xl bg-surface-warm-solid px-4 py-3">
                         <span className={capsLabelCls}>{t('pricing.selling.profit')}</span>
-                        <span className="font-mono text-[17px] font-semibold text-palette-green tabular-nums tracking-[-0.3px]">
+                        <span className="font-mono text-lg font-semibold text-palette-green tabular-nums tracking-[-0.3px]">
                             {formatKrw(profitPerKg, lang)}
                             <span className="text-muted font-normal text-[13px] ml-1">{perKg}</span>
                         </span>

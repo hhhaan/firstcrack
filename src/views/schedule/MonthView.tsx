@@ -83,7 +83,7 @@ export const MonthView = ({
                             <div className="flex justify-end">
                                 <span
                                     className={`
-                                    text-[12px] font-medium w-6 h-6 flex items-center justify-center rounded-full leading-none
+                                    text-xs font-medium w-6 h-6 flex items-center justify-center rounded-full leading-none
                                     ${today ? 'bg-action text-on-action' : isCurrentMonth ? 'text-primary' : 'text-muted/40'}
                                 `}
                                 >
@@ -93,7 +93,7 @@ export const MonthView = ({
 
                             {batches.length > 0 && isCurrentMonth && (
                                 <>
-                                    <div className="text-[10px] font-semibold text-secondary leading-tight px-0.5 -mt-0.5">
+                                    <div className="text-[11px] font-semibold text-secondary leading-tight px-0.5 -mt-0.5">
                                         {t('schedule.weekDay.batchCount', { count: batches.length })}
                                     </div>
                                     <DayBatchPreview batches={batches} maxLines={2} compact />

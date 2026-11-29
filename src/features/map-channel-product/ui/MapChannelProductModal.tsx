@@ -95,11 +95,11 @@ function MapChannelProductBody({ product, onClose }: { product: Product; onClose
                 <div>
                     <p className={labelCls}>{t('orders.mapping.existing')}</p>
                     {own.length === 0 ? (
-                        <p className="text-[12px] text-muted">{t('orders.mapping.none')}</p>
+                        <p className="text-xs text-muted">{t('orders.mapping.none')}</p>
                     ) : (
                         <ul className="space-y-1.5">
                             {own.map((m) => (
-                                <li key={m.id} className="flex items-center gap-2 font-mono text-[12px] text-secondary">
+                                <li key={m.id} className="flex items-center gap-2 font-mono text-xs text-secondary">
                                     <Badge tone="soft" size="sm">
                                         {t(`orders.channel.platform.${m.platform}`, { defaultValue: m.platform })}
                                     </Badge>
@@ -120,7 +120,7 @@ function MapChannelProductBody({ product, onClose }: { product: Product; onClose
                 </div>
 
                 {connections.length === 0 ? (
-                    <p className="text-[12px] text-muted">{t('orders.mapping.noConnections')}</p>
+                    <p className="text-xs text-muted">{t('orders.mapping.noConnections')}</p>
                 ) : (
                     <>
                         <div>
@@ -145,7 +145,7 @@ function MapChannelProductBody({ product, onClose }: { product: Product; onClose
                         </div>
 
                         {listings.isLoading ? (
-                            <p className="text-[12px] text-muted">{t('orders.mapping.listingLoading')}</p>
+                            <p className="text-xs text-muted">{t('orders.mapping.listingLoading')}</p>
                         ) : hasCatalog ? (
                             <div>
                                 <label className={labelCls} htmlFor="map-listing">

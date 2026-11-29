@@ -17,15 +17,15 @@ export const CuppingScoreList = ({ sampleId, formSnapshot }: CuppingScoreListPro
     );
 
     if (isLoading) {
-        return <p className="px-4 py-3 text-[12px] text-muted">{t('cupping.scoresLoading')}</p>;
+        return <p className="px-4 py-3 text-xs text-muted">{t('cupping.scoresLoading')}</p>;
     }
 
     if (isError) {
-        return <p className="px-4 py-3 text-[12px] text-muted">{t('cupping.scoresLoadError')}</p>;
+        return <p className="px-4 py-3 text-xs text-muted">{t('cupping.scoresLoadError')}</p>;
     }
 
     if (scores.length === 0) {
-        return <p className="px-4 py-3 text-[12px] text-muted">{t('cupping.scoresEmpty')}</p>;
+        return <p className="px-4 py-3 text-xs text-muted">{t('cupping.scoresEmpty')}</p>;
     }
 
     return (
@@ -58,7 +58,7 @@ export const CuppingScoreList = ({ sampleId, formSnapshot }: CuppingScoreListPro
                                         {formatDateShort(row.cupped_at)}
                                     </span>
                                 </div>
-                                <span className="font-mono text-[14px] font-semibold tabular-nums text-primary">
+                                <span className="font-mono text-sm font-semibold tabular-nums text-primary">
                                     {Number(row.total_score).toFixed(2)}
                                 </span>
                             </div>
@@ -87,7 +87,7 @@ export const CuppingScoreList = ({ sampleId, formSnapshot }: CuppingScoreListPro
                                 </div>
                             ) : null}
                             {row.notes?.trim() ? (
-                                <p className="mt-1.5 line-clamp-2 text-[12px] leading-snug text-muted">{row.notes}</p>
+                                <p className="mt-1.5 line-clamp-2 text-xs leading-snug text-muted">{row.notes}</p>
                             ) : null}
                         </li>
                     );

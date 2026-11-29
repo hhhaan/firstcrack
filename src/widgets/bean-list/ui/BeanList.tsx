@@ -4,8 +4,8 @@ import type { Bean } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
 import { Card } from '@shared/ui/Card';
 import { CatalogVisibilityButton } from '@shared/ui/CatalogVisibilityControls';
+import { SearchField } from '@shared/ui/SearchField';
 import { currencySymbol, formatAmount } from '@widgets/cost-calculator/lib/format';
-import { Search } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -65,15 +65,12 @@ export const BeanList = ({
 
     return (
         <div>
-            <div className="mb-2.5 flex items-center gap-2 h-10 rounded-xl border border-border bg-input-bg px-3 py-2 shadow-xs focus-within:border-secondary">
-                <Search size={14} strokeWidth={2} className="shrink-0 text-muted" />
-                <input
-                    value={search}
-                    onChange={(e) => onSearchChange(e.target.value)}
-                    placeholder={t('beanList.searchPlaceholder')}
-                    className="w-full border-none bg-transparent font-body text-sm font-[450] leading-5 tracking-[0.24px] text-primary outline-none"
-                />
-            </div>
+            <SearchField
+                value={search}
+                onChange={(e) => onSearchChange(e.target.value)}
+                placeholder={t('beanList.searchPlaceholder')}
+                className="mb-2.5"
+            />
             {filter}
 
             {isLoading ? (

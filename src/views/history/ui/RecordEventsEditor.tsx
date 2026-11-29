@@ -169,7 +169,7 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
                     <h2 id="record-events-editor-title" className={modalTitleCls}>
                         {t('history.edit.eventsTitle')}
                     </h2>
-                    <p className="mt-3 mb-0 text-[12px] leading-relaxed text-muted">{t('history.edit.eventsHint')}</p>
+                    <p className="mt-3 mb-0 text-xs leading-relaxed text-muted">{t('history.edit.eventsHint')}</p>
                 </div>
                 <fieldset disabled={busy} className="m-0 min-h-0 flex-1 overflow-y-auto border-0 px-7 pt-1 pb-6">
                     {drafts.length === 0 ? (

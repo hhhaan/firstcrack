@@ -153,7 +153,7 @@ export const Sidebar = ({
                                 setWsOpen(false);
                             }}
                         >
-                            <div className="w-6 h-6 rounded-[5px] bg-surface-warm-solid flex items-center justify-center text-[10px] font-semibold text-secondary shrink-0">
+                            <div className="w-6 h-6 rounded-[5px] bg-surface-warm-solid flex items-center justify-center text-[11px] font-semibold text-secondary shrink-0">
                                 {myName.charAt(0).toUpperCase()}
                             </div>
                             <span className="flex-1 text-[13px] text-primary truncate">{myName}</span>
@@ -172,7 +172,7 @@ export const Sidebar = ({
                                         setWsOpen(false);
                                     }}
                                 >
-                                    <div className="w-6 h-6 rounded-[5px] bg-surface-warm-solid flex items-center justify-center text-[10px] font-semibold text-secondary shrink-0">
+                                    <div className="w-6 h-6 rounded-[5px] bg-surface-warm-solid flex items-center justify-center text-[11px] font-semibold text-secondary shrink-0">
                                         {name.charAt(0).toUpperCase()}
                                     </div>
                                     <span className="flex-1 text-[13px] text-primary truncate">{name}</span>

@@ -107,7 +107,7 @@ export const SourcePanel = ({
                             emptyLabel={t('pricing.source.emptyBeans')}
                         />
                         {beans.length === 0 && (
-                            <p className="mt-2 text-[12px] text-muted tracking-[0.14px]">
+                            <p className="mt-2 text-xs text-muted tracking-[0.14px]">
                                 {t('pricing.source.emptyBeans')}
                             </p>
                         )}
@@ -167,7 +167,7 @@ export const SourcePanel = ({
                                 ))}
                             </FormSelect>
                             {blends.length === 0 && (
-                                <p className="mt-2 text-[12px] text-muted tracking-[0.14px]">
+                                <p className="mt-2 text-xs text-muted tracking-[0.14px]">
                                     {t('pricing.source.emptyBlends')}
                                 </p>
                             )}
@@ -254,7 +254,7 @@ export const SourcePanel = ({
                             </LinkButton>
                         )}
                         {ratioOff && (
-                            <div className="flex items-center gap-2 text-[12px] text-warning bg-warning-bg rounded-xl px-3 py-2 mt-1">
+                            <div className="flex items-center gap-2 text-xs text-warning bg-warning-bg rounded-xl px-3 py-2 mt-1">
                                 <AlertTriangle size={13} className="shrink-0" />
                                 <span>{t('pricing.source.ratioSum', { sum: ratioSumDisplay })}</span>
                             </div>

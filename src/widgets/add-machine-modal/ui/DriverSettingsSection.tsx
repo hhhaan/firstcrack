@@ -130,7 +130,7 @@ export const DriverSettingsSection = ({
             {selectedDef?.protocol === 'phidget' && (
                 <div className="flex items-start gap-2.5 bg-[rgba(59,130,246,0.07)] border border-[rgba(59,130,246,0.15)] rounded-xl px-3.5 py-[11px] md:col-span-full">
                     <Info size={14} className="text-blue-500 shrink-0 mt-px" />
-                    <span className="text-[12px] text-secondary leading-relaxed">
+                    <span className="text-xs text-secondary leading-relaxed">
                         {t('addMachine.phidgetDriverNotice')} {t('addMachine.phidgetControlPanelHint')}{' '}
                         {needsMacHidSetup ? t('addMachine.phidgetMacHidHint') : ''}{' '}
                         <LinkButton

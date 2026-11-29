@@ -1,7 +1,7 @@
 import { cn } from '@shared/lib/cn';
-import { inputCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
-import { ArrowLeft, ChevronDown, ChevronRight, Search } from 'lucide-react';
+import { SearchField } from '@shared/ui/SearchField';
+import { ArrowLeft, ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getSearchTabs, type RoastSettingsGroup, roastSettingsGroups, type SettingsTabId } from './tabConfig';
@@ -52,25 +52,14 @@ export function SettingsSidebar({
                 </IconButton>
                 <p className="m-0 text-base font-semibold tracking-tight text-primary">{t('settings.pageTitle')}</p>
             </div>
-            <div className="relative mb-5">
-                <Search
-                    size={15}
-                    strokeWidth={1.5}
-                    className="pointer-events-none absolute left-3 top-3 text-muted"
-                    aria-hidden
-                />
-                <input
-                    type="search"
-                    value={query}
-                    onChange={(event) => onQueryChange(event.target.value)}
-                    aria-label={t('settings.search')}
-                    placeholder={t('settings.search')}
-                    className={cn(
-                        inputCls,
-                        'h-10 appearance-none pl-10 pr-3 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none',
-                    )}
-                />
-            </div>
+            <SearchField
+                type="search"
+                value={query}
+                onChange={(event) => onQueryChange(event.target.value)}
+                aria-label={t('settings.search')}
+                placeholder={t('settings.search')}
+                className="mb-5"
+            />
             <nav aria-label={t('settings.pageTitle')} className="space-y-5">
                 {groups
                     .filter((group) => group.tabs.some((id) => tabs.some((tab) => tab.id === id)))

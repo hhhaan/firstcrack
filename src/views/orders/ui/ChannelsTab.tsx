@@ -139,7 +139,7 @@ function ChannelCard({
         <Card className="flex flex-wrap items-center justify-between gap-3 transition-colors hover:border-black/10">
             <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate text-[14px] font-medium text-primary tracking-[0.14px]">
+                    <p className="truncate text-sm font-medium text-primary tracking-[0.14px]">
                         {channel.display_name || channel.shop_identifier}
                     </p>
                     <Badge tone={channelStatusTone(channel.status)} size="sm">
@@ -149,13 +149,13 @@ function ChannelCard({
                         {t(`orders.channel.platform.${channel.platform}`, { defaultValue: channel.platform })}
                     </Badge>
                 </div>
-                <p className="mt-1 text-[12px] text-muted tracking-[0.14px]">
+                <p className="mt-1 text-xs text-muted tracking-[0.14px]">
                     {channel.shop_identifier}
                     {channel.last_polled_at
                         ? ` · ${t('orders.channel.lastSync', { at: formatDateShort(channel.last_polled_at) })}`
                         : ''}
                 </p>
-                <label className="mt-2 flex cursor-pointer items-center gap-2 text-[12px] text-secondary tracking-[0.14px]">
+                <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs text-secondary tracking-[0.14px]">
                     <input
                         type="checkbox"
                         className={checkboxCls}

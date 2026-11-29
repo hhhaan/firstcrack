@@ -111,7 +111,7 @@ export const Machines = ({
             />
 
             {!allowAddMachine && maxMachines != null ? (
-                <div className="mb-3 rounded-lg border border-border-subtle bg-surface/60 px-4 py-2.5 text-[12px] text-secondary">
+                <div className="mb-3 rounded-lg border border-border-subtle bg-surface/60 px-4 py-2.5 text-xs text-secondary">
                     {t('machines.limit.banner', { max: maxMachines, used: realMachineCount })}
                 </div>
             ) : null}
@@ -137,7 +137,7 @@ export const Machines = ({
             {machines.length === 0 ? (
                 <Card padding="xl" className="text-center">
                     <Cpu size={32} strokeWidth={1.2} color="var(--color-muted)" className="mb-4 mx-auto" />
-                    <p className="text-[15px] text-muted mb-5">{t('machines.empty')}</p>
+                    <p className="text-sm text-muted mb-5">{t('machines.empty')}</p>
                     <PillButton onClick={openAddModal} className="mx-auto">
                         {t('machines.addFirst')}
                     </PillButton>
@@ -160,7 +160,7 @@ export const Machines = ({
                                                 <div className="text-[13px] font-medium text-primary mb-0.5">
                                                     {machine.name}
                                                 </div>
-                                                <div className="text-[12px] text-muted">{machine.displayName}</div>
+                                                <div className="text-xs text-muted">{machine.displayName}</div>
                                             </div>
                                             <Badge
                                                 size="sm"
@@ -267,7 +267,7 @@ export const Machines = ({
                                         ].map((s) => (
                                             <div key={s.key} className="bg-surface px-4 py-3.5 rounded-lg">
                                                 <div className={cn(capsLabelCls, 'mb-1.5')}>{s.label}</div>
-                                                <div className="text-[22px] font-light text-primary tracking-[0.24px] whitespace-nowrap tabular-nums">
+                                                <div className="text-xl font-light text-primary tracking-[0.24px] whitespace-nowrap tabular-nums">
                                                     {s.value}
                                                 </div>
                                                 {s.sub ? (
@@ -278,7 +278,7 @@ export const Machines = ({
                                     </div>
                                     {isSelectedConnected &&
                                     temps?.extra_readings?.some((reading) => reading.id === 'auto_status') ? (
-                                        <p className="mt-3 mb-0 text-[12px] leading-5 text-muted">
+                                        <p className="mt-3 mb-0 text-xs leading-5 text-muted">
                                             {t('machines.loringAuto.hint')}
                                         </p>
                                     ) : null}

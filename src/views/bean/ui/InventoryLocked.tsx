@@ -20,7 +20,7 @@ export const InventoryLocked = ({ tab, onUpgrade }: Props) => {
                 <Lock size={22} strokeWidth={1.5} />
             </div>
             <div>
-                <p className="text-[15px] font-medium text-primary tracking-[0.14px]">{t(titleKey)}</p>
+                <p className="text-sm font-medium text-primary tracking-[0.14px]">{t(titleKey)}</p>
                 <p className="mt-2 max-w-md text-[13px] leading-relaxed text-muted tracking-[0.14px]">{t(descKey)}</p>
             </div>
             {onUpgrade ? <PillButton onClick={onUpgrade}>{t('inventory.locked.cta')}</PillButton> : null}

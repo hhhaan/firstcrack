@@ -79,10 +79,10 @@ const WeekDayColumn = ({
             </div>
             <div className="px-2 py-2 flex-1 flex flex-col gap-0.5 overflow-hidden">
                 {batches.length === 0 ? (
-                    <span className="text-[10px] text-muted/40 select-none px-1">—</span>
+                    <span className="text-[11px] text-muted/40 select-none px-1">—</span>
                 ) : (
                     <>
-                        <div className="text-[10px] font-semibold text-secondary leading-tight px-1">
+                        <div className="text-[11px] font-semibold text-secondary leading-tight px-1">
                             {t('schedule.weekDay.batchCount', { count: batches.length })}
                         </div>
                         <DayBatchPreview batches={batches} maxLines={3} compact />

@@ -172,7 +172,7 @@ export const SearchableSelect = ({
                             onSelect('');
                             setOpen(false);
                         }}
-                        className="w-full px-3 py-2 text-[12px] text-muted text-center rounded-xl border-none hover:bg-surface cursor-pointer transition-colors"
+                        className="w-full px-3 py-2 text-xs text-muted text-center rounded-xl border-none hover:bg-surface cursor-pointer transition-colors"
                     >
                         {t('addBatchModal.clearSelection')}
                     </button>

@@ -63,16 +63,16 @@ export const CuppingResultsShare = ({ eventId, userId, listEvent }: CuppingResul
                         <p className="mb-1 text-[13px] font-semibold tracking-[0.14px] text-primary">
                             {t('cupping.resultsShareTitle')}
                         </p>
-                        <p className="text-[12px] leading-relaxed tracking-[0.14px] text-muted">
+                        <p className="text-xs leading-relaxed tracking-[0.14px] text-muted">
                             {t('cupping.resultsShareBody')}
                         </p>
                         {error || isError ? (
-                            <p className="mt-2 text-[12px] text-muted">{error ?? t('cupping.resultsLinkError')}</p>
+                            <p className="mt-2 text-xs text-muted">{error ?? t('cupping.resultsLinkError')}</p>
                         ) : null}
                         {url ? (
                             <p className="mt-2 break-all font-mono text-[11px] text-secondary">{url}</p>
                         ) : (
-                            <p className="mt-2 text-[12px] text-muted">
+                            <p className="mt-2 text-xs text-muted">
                                 {ensuring ? t('cupping.resultsLinkPreparing') : t('cupping.sessionEndedHint')}
                             </p>
                         )}
@@ -91,7 +91,7 @@ export const CuppingResultsShare = ({ eventId, userId, listEvent }: CuppingResul
                                 href={url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-transparent px-3 py-2 text-[12px] font-medium text-primary no-underline transition-colors hover:bg-surface"
+                                className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-transparent px-3 py-2 text-xs font-medium text-primary no-underline transition-colors hover:bg-surface"
                             >
                                 <Link2 size={14} strokeWidth={1.75} />
                                 {t('cupping.openLink')}
@@ -107,7 +107,7 @@ export const CuppingResultsShare = ({ eventId, userId, listEvent }: CuppingResul
                         <h2 id="cupping-results-qr-title" className="mb-1 text-base font-semibold text-primary">
                             {t('cupping.resultsShareTitle')}
                         </h2>
-                        <p className="mb-4 text-[12px] text-muted">{t('cupping.resultsQrHint')}</p>
+                        <p className="mb-4 text-xs text-muted">{t('cupping.resultsQrHint')}</p>
                         {qrSrc ? (
                             <img
                                 src={qrSrc}

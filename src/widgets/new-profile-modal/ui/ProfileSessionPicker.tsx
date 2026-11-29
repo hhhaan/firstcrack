@@ -73,7 +73,7 @@ export const ProfileSessionPicker = ({ sessions, onSelect, onClose }: ProfileSes
                                             <span className="text-sm font-semibold text-primary">
                                                 {session.beans?.name ?? t('newProfileModal.unknownBean')}
                                             </span>
-                                            <span className="text-[12px] text-muted">
+                                            <span className="text-xs text-muted">
                                                 {fmtDate(session.roasted_at)}
                                                 {session.drop_temp_celsius != null &&
                                                     ` · ${t('newProfileModal.drop')} ${formatTemp(session.drop_temp_celsius, unit)}`}
@@ -83,11 +83,11 @@ export const ProfileSessionPicker = ({ sessions, onSelect, onClose }: ProfileSes
                                         </div>
                                         <div className="flex items-center gap-2 shrink-0">
                                             {marks ? (
-                                                <span className="text-[10px] font-semibold tracking-[0.04em] px-1.5 py-0.5 rounded bg-palette-blue text-white">
+                                                <span className="text-[11px] font-semibold tracking-[0.04em] px-1.5 py-0.5 rounded bg-palette-blue text-white">
                                                     {marks}
                                                 </span>
                                             ) : (
-                                                <span className="text-[10px] font-semibold tracking-[0.04em] px-1.5 py-0.5 rounded border border-border text-muted">
+                                                <span className="text-[11px] font-semibold tracking-[0.04em] px-1.5 py-0.5 rounded border border-border text-muted">
                                                     {t('newProfileModal.noMarks')}
                                                 </span>
                                             )}

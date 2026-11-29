@@ -101,7 +101,7 @@ export function TeamSettingsTab() {
     return (
         <div className="grid gap-8">
             {isForeignWorkspace && (
-                <div className="text-[13px] px-3 py-2 rounded-lg bg-[#F3F4F6] text-[#6B7280]">
+                <div className="text-[13px] px-3 py-2 rounded-lg bg-surface text-muted">
                     {t('settings.tabs.team.ownOrgNote')}
                 </div>
             )}
@@ -125,9 +125,9 @@ export function TeamSettingsTab() {
                     })}
                 />
                 <SettingsSection.Body className="flex flex-col gap-2">
-                    {isLoading && <p className="text-[13px] text-[#6B7280]">{t('common.loading')}</p>}
+                    {isLoading && <p className="text-[13px] text-muted">{t('common.loading')}</p>}
                     {!isLoading && members.length === 0 && (
-                        <p className="text-[13px] text-[#6B7280]">{t('settings.tabs.team.noMembers')}</p>
+                        <p className="text-[13px] text-muted">{t('settings.tabs.team.noMembers')}</p>
                     )}
                     {members.map((m) => {
                         const primary = m.display_name?.trim() || m.business_name?.trim() || m.email?.trim() || null;
@@ -156,9 +156,7 @@ export function TeamSettingsTab() {
                                                 {isSelf ? ` · ${t('settings.tabs.team.you')}` : ''}
                                             </span>
                                         </div>
-                                        {showEmailSub && (
-                                            <p className="text-[12px] text-[#6B7280] m-0 truncate">{m.email}</p>
-                                        )}
+                                        {showEmailSub && <p className="text-xs text-muted m-0 truncate">{m.email}</p>}
                                     </div>
                                     {canRemove && (
                                         <IconButton
@@ -186,13 +184,13 @@ export function TeamSettingsTab() {
                 />
                 <SettingsSection.Body className="flex flex-col gap-3">
                     {!canHostTeam ? (
-                        <div className="flex items-start gap-2.5 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-3">
-                            <Lock size={14} className="mt-0.5 shrink-0 text-[#9CA3AF]" aria-hidden />
+                        <div className="flex items-start gap-2.5 rounded-lg border border-border bg-surface-elevated px-3 py-3">
+                            <Lock size={14} className="mt-0.5 shrink-0 text-muted" aria-hidden />
                             <div>
-                                <p className="text-[13px] font-medium text-[#111827] m-0">
+                                <p className="text-[13px] font-medium text-primary m-0">
                                     {t('settings.tabs.team.locked.title')}
                                 </p>
-                                <p className="mt-1 text-[12px] leading-relaxed text-[#6B7280] m-0">
+                                <p className="mt-1 text-xs leading-relaxed text-muted m-0">
                                     {t('settings.tabs.team.locked.description')}
                                 </p>
                             </div>
@@ -208,14 +206,12 @@ export function TeamSettingsTab() {
                                 {creating ? t('common.loading') : t('settings.tabs.team.createInvite')}
                             </Button>
                             {seatsFull && (
-                                <p className="text-[12px] text-[#6B7280] m-0">
-                                    {t('settings.tabs.team.errors.seat_limit')}
-                                </p>
+                                <p className="text-xs text-muted m-0">{t('settings.tabs.team.errors.seat_limit')}</p>
                             )}
                             {lastToken && (
                                 <SettingsOptionRow tone="muted">
                                     <div className="flex items-center gap-2 w-full min-w-0">
-                                        <code className="text-[12px] font-mono truncate flex-1">{lastToken}</code>
+                                        <code className="text-xs font-mono truncate flex-1">{lastToken}</code>
                                         <Button
                                             onClick={() => void handleCopy(lastToken)}
                                             variant="outline"
@@ -229,7 +225,7 @@ export function TeamSettingsTab() {
                             )}
                             {activeInvites.length > 0 && (
                                 <div className="flex flex-col gap-2 mt-1">
-                                    <span className="text-[12px] font-medium text-[#6B7280]">
+                                    <span className="text-xs font-medium text-muted">
                                         {t('settings.tabs.team.activeInvites')}
                                     </span>
                                     {activeInvites.map((inv) => (

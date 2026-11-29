@@ -45,7 +45,7 @@ export const ScheduleDayView = ({
             <div className="flex-1 overflow-y-auto p-6">
                 {/* Overdue Section — inside the scroll area so it scrolls with the day's batches */}
                 {hooks.overdueBatches.length > 0 && (
-                    <div className="bg-warning-bg rounded-xl px-4 py-4 mb-4">
+                    <div className="bg-warning-bg/40 rounded-xl px-4 py-4 mb-4">
                         <div className="flex items-center gap-2 mb-3">
                             <Clock size={14} strokeWidth={1.5} className="text-warning" />
                             <span className="text-[13px] font-semibold text-warning">

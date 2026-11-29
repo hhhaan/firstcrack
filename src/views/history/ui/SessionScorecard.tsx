@@ -120,9 +120,9 @@ export const SessionScorecard = ({ session }: { session: RoastSessionWithRelatio
                     return (
                         <div key={row.key} className="min-w-0">
                             <div className="mb-2 text-[11px] font-medium text-muted">{t(row.labelKey)}</div>
-                            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-2 font-mono text-[16px] text-primary">
+                            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-2 font-mono text-base text-primary">
                                 {row.actual != null ? row.format(row.actual) : '—'}
-                                <span className="text-[12px] text-muted">
+                                <span className="text-xs text-muted">
                                     {' / '}
                                     {row.target != null ? row.format(row.target) : '—'}
                                 </span>

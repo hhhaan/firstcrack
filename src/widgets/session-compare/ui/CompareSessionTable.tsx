@@ -37,7 +37,7 @@ export const CompareSessionTable = ({ items }: { items: CompareSessionItem[] }) 
                 className="visible-scrollbar overflow-x-auto rounded-xl border border-border focus-visible:outline-2 focus-visible:outline-primary"
             >
                 <table className="w-full min-w-[760px] border-collapse text-left">
-                    <thead className="bg-surface/45 text-[12px] font-medium text-secondary">
+                    <thead className="bg-surface/45 text-xs font-medium text-secondary">
                         <tr className="border-b border-border">
                             <th scope="col" className="w-[24%] px-3 py-1.5 font-medium">
                                 {t('history.compare.batch')}

@@ -58,7 +58,7 @@ export const BatchQuantityFields = ({
                     ].map(({ label, value }) => (
                         <div key={label} className="bg-surface rounded px-2 py-2">
                             <div className={cn(capsLabelCls, 'mb-0.5')}>{label}</div>
-                            <div className="font-inconsolata text-[15px] text-primary tabular-nums">{value}</div>
+                            <div className="font-inconsolata text-sm text-primary tabular-nums">{value}</div>
                         </div>
                     ))}
                 </div>

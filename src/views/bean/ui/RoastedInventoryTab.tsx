@@ -10,9 +10,10 @@ import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { FormSelect } from '@shared/ui/FormSelect';
+import { SearchField } from '@shared/ui/SearchField';
 import { TableSkeleton } from '@shared/ui/TableSkeleton';
 import { tableHeadCellCls, tableRowCls, tableWrapCls } from '@shared/ui/table-styles';
-import { AlertTriangle, Coffee, RotateCw, Search, SlidersHorizontal } from 'lucide-react';
+import { AlertTriangle, Coffee, RotateCw, SlidersHorizontal } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -95,15 +96,12 @@ export const RoastedInventoryTab = () => {
     return (
         <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border bg-input-bg px-3 py-2 shadow-xs focus-within:border-secondary sm:max-w-xs">
-                    <Search size={14} strokeWidth={2} className="shrink-0 text-muted" />
-                    <input
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder={t('inventory.roasted.searchPlaceholder')}
-                        className="w-full border-none bg-transparent font-body text-sm tracking-[0.14px] text-primary outline-none"
-                    />
-                </div>
+                <SearchField
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={t('inventory.roasted.searchPlaceholder')}
+                    className="flex-1 sm:max-w-xs"
+                />
                 <div className="flex items-center gap-3">
                     {!isLoading && hasAnyStock && (
                         <span className="font-mono text-[12px] text-muted">

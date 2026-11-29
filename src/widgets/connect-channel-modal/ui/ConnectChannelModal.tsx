@@ -160,7 +160,7 @@ export const ConnectChannelModal = ({ open, platform, onClose }: Props) => {
             <ModalScrollBody contentClassName="p-8 space-y-4">
                 <div className="flex gap-2.5 rounded-xl bg-surface-warm-solid px-3.5 py-3">
                     <Info size={14} strokeWidth={2} className="mt-0.5 shrink-0 text-muted" />
-                    <p className="text-[12px] leading-relaxed text-muted tracking-[0.14px]">
+                    <p className="text-xs leading-relaxed text-muted tracking-[0.14px]">
                         {t(`orders.channel.help.${platform}`)}
                     </p>
                 </div>

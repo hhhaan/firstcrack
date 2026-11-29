@@ -39,7 +39,7 @@ export function FeedbackSettingsTab() {
                     >
                         <Mail size={14} strokeWidth={2} />
                         {t('settings.tabs.feedback.contactAction')}
-                        <ExternalLink size={13} strokeWidth={2} className="text-[#9CA3AF] ml-auto" />
+                        <ExternalLink size={13} strokeWidth={2} className="text-muted ml-auto" />
                     </Button>
                 </SettingsSection.Body>
             </SettingsSection>
@@ -57,7 +57,7 @@ export function FeedbackSettingsTab() {
                         shape="rect"
                     >
                         <span className="truncate">{WEBSITE_URL.replace(/^https?:\/\//, '')}</span>
-                        <ExternalLink size={13} strokeWidth={2} className="text-[#9CA3AF] ml-auto shrink-0" />
+                        <ExternalLink size={13} strokeWidth={2} className="text-muted ml-auto shrink-0" />
                     </Button>
                 </SettingsSection.Body>
             </SettingsSection>

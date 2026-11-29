@@ -77,11 +77,11 @@ export const LinkOrderLineModal = ({ line, platform, onClose }: Props) => {
 
             <ModalScrollBody contentClassName="p-8 space-y-5">
                 {key ? (
-                    <p className="font-mono text-[12px] text-muted">
+                    <p className="font-mono text-xs text-muted">
                         {t(`orders.channel.platform.${platform}`, { defaultValue: platform })} · {key}
                     </p>
                 ) : (
-                    <p className="text-[12px] text-muted">{t('orders.mapping.noKey')}</p>
+                    <p className="text-xs text-muted">{t('orders.mapping.noKey')}</p>
                 )}
 
                 <div>

@@ -79,11 +79,11 @@ export const CuppingSessionInvite = ({
                                 {activeInvite ? t('cupping.sessionLinkActive') : t('cupping.sessionLinkNone')}
                             </Badge>
                         </div>
-                        <p className="text-[12px] leading-relaxed text-muted tracking-[0.14px]">
+                        <p className="text-xs leading-relaxed text-muted tracking-[0.14px]">
                             {t('cupping.sessionPanelBody')}
                         </p>
                         {sampleCount === 0 ? (
-                            <p className="mt-2 text-[12px] text-secondary tracking-[0.14px]">
+                            <p className="mt-2 text-xs text-secondary tracking-[0.14px]">
                                 {t('cupping.sessionQrNeedSamples')}
                             </p>
                         ) : null}
@@ -106,7 +106,7 @@ export const CuppingSessionInvite = ({
                         <h2 id="cupping-qr-title" className="mb-1 text-base font-semibold text-primary">
                             {title}
                         </h2>
-                        <p className="mb-4 text-[12px] text-muted">{t('cupping.sessionQrHint')}</p>
+                        <p className="mb-4 text-xs text-muted">{t('cupping.sessionQrHint')}</p>
                         {qrSrc ? (
                             <img
                                 src={qrSrc}

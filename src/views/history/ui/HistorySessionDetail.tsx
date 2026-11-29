@@ -67,7 +67,7 @@ export const HistorySessionDetail = ({
             <header className="mb-4 flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
                 <div className="min-w-0 flex-[1_1_20rem]">
                     <RecordTitleEditor key={session.id} session={session} />
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                         <span>{formatDateTimeShort(session.roasted_at)}</span>
                         {session.import_source === 'cropster' && (
                             <Badge tone="neutral" data-testid="history-import-source">
@@ -75,7 +75,7 @@ export const HistorySessionDetail = ({
                             </Badge>
                         )}
                         {session.beans?.origin && (
-                            <span className="text-[12px] text-secondary">{session.beans.origin}</span>
+                            <span className="text-xs text-secondary">{session.beans.origin}</span>
                         )}
                         {session.roast_level && <Badge tone="neutral">{session.roast_level}</Badge>}
                         {batchNumbers && (
@@ -104,7 +104,7 @@ export const HistorySessionDetail = ({
                             tone="good"
                             data-testid="history-current-reference"
                             icon={<Check size={12} strokeWidth={1.5} aria-hidden="true" />}
-                            className="h-8 px-3 text-[12px] text-success"
+                            className="h-8 px-3 text-xs text-success"
                         >
                             {t('profiles.detail.currentReference')}
                         </Badge>
@@ -128,7 +128,7 @@ export const HistorySessionDetail = ({
                     {results.map(({ label, value }) => (
                         <div key={label} className="min-w-0">
                             <dt className={detailTitleCls}>{t(label)}</dt>
-                            <dd className="m-0 mt-1 font-mono text-[22px] leading-tight tracking-[-0.5px] text-primary">
+                            <dd className="m-0 mt-1 font-mono text-xl leading-tight tracking-[-0.5px] text-primary">
                                 {value}
                             </dd>
                         </div>
