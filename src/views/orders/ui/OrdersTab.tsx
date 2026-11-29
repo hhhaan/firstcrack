@@ -12,11 +12,11 @@ import { LinkOrderLineModal } from '@features/map-channel-product';
 import { orderActionFlags, useCancelOrder, useFulfillOrder } from '@features/order-status';
 import { formatDateShort } from '@shared/lib/format';
 import { Badge } from '@shared/ui/Badge';
+import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { FilterDropdown } from '@shared/ui/FilterDropdown';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { TablePagination } from '@shared/ui/TablePagination';
 import { useQueryClient } from '@tanstack/react-query';
-import { confirm } from '@tauri-apps/plugin-dialog';
 import { AddOrderModal } from '@widgets/add-order-modal';
 import { DateRangeFilter } from '@widgets/date-range-filter';
 import { RoastingRequirementsCard } from '@widgets/roasting-requirements-card';
@@ -202,7 +202,14 @@ export function OrdersTab() {
                                     fulfillPending={fulfill.isPending}
                                     onFulfill={() => fulfill.mutate(o.id)}
                                     onCancel={async () => {
-                                        if (await confirm(t('orders.order.cancelConfirm'))) {
+                                        if (
+                                            await confirmDialog({
+                                                message: t('orders.order.cancelConfirm'),
+                                                tone: 'danger',
+                                                // 취소 / 확인 would read as two ways to cancel.
+                                                cancelLabel: t('common.close'),
+                                            })
+                                        ) {
                                             cancel.mutate(o.id);
                                         }
                                     }}

@@ -3,7 +3,9 @@ import csvFileExport from './features/export-csv/useCsvFileExport.ts?raw';
 import roastSummaryModal from './views/active-roast/ui/RoastSummaryModal.tsx?raw';
 import cuppingEventDetail from './views/cupping/ui/CuppingEventDetail.tsx?raw';
 import cuppingEventList from './views/cupping/ui/CuppingEventList.tsx?raw';
+import cuppingForms from './views/cupping/ui/CuppingForms.tsx?raw';
 import cuppingSampleSummary from './views/cupping/ui/CuppingSampleSummary.tsx?raw';
+import roastDisconnectConfirm from './views/machines/lib/roastDisconnectConfirm.ts?raw';
 import channelsTab from './views/orders/ui/ChannelsTab.tsx?raw';
 import ordersTab from './views/orders/ui/OrdersTab.tsx?raw';
 import scheduleDayView from './views/schedule/hooks/useScheduleDayView.ts?raw';
@@ -25,6 +27,22 @@ describe('Tauri confirmation dialogs', () => {
         ];
 
         expect(sources.filter((source) => source.includes(forbidden))).toEqual([]);
+    });
+
+    it('in-app yes/no questions go through confirmDialog, not plugin-dialog', () => {
+        const sources = [
+            cuppingEventDetail,
+            cuppingForms,
+            cuppingSampleSummary,
+            channelsTab,
+            ordersTab,
+            scheduleDayView,
+            roastDisconnectConfirm,
+        ];
+        expect(
+            sources.filter((source) => /\b(confirm|ask)\b[^;]*from '@tauri-apps\/plugin-dialog'/.test(source)),
+        ).toEqual([]);
+        expect(sources.every((source) => source.includes('confirmDialog('))).toBe(true);
     });
 
     it('cupping session delete uses an in-app modal, not plugin-dialog confirm', () => {

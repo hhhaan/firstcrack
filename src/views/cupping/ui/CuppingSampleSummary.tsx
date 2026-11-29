@@ -5,8 +5,8 @@ import {
     useReorderCuppingSamples,
 } from '@entities/cupping';
 import { formatDateShort } from '@shared/lib/format';
+import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
-import { confirm } from '@tauri-apps/plugin-dialog';
 import { ChevronDown, ChevronUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Fragment, type KeyboardEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -202,7 +202,12 @@ export const CuppingSampleSummary = ({
                                                 <button
                                                     type="button"
                                                     onClick={async () => {
-                                                        if (await confirm(t('cupping.deleteSampleConfirm'))) {
+                                                        if (
+                                                            await confirmDialog({
+                                                                message: t('cupping.deleteSampleConfirm'),
+                                                                tone: 'danger',
+                                                            })
+                                                        ) {
                                                             void deleteSample.mutateAsync(s.id);
                                                         }
                                                     }}

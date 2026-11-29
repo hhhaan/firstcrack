@@ -16,6 +16,8 @@ interface ModalShellProps {
     dismissable?: boolean;
     /** When false, Escape does not close the dialog. Only the roast summary uses this. */
     closeOnEscape?: boolean;
+    /** `alertdialog` for a yes/no question that interrupts the user (confirm dialogs). */
+    role?: 'dialog' | 'alertdialog';
     /** Stable selector for e2e (dialog root). */
     'data-testid'?: string;
 }
@@ -33,6 +35,7 @@ export const ModalShell = ({
     contentClassName,
     dismissable = true,
     closeOnEscape = true,
+    role = 'dialog',
     'data-testid': testId,
 }: ModalShellProps) => {
     // Chromium clicks the common ancestor when a press and a release land on different nodes.
@@ -80,6 +83,7 @@ export const ModalShell = ({
                 >
                     <Dialog.Content
                         ref={ref}
+                        role={role}
                         aria-modal="true"
                         aria-labelledby={labelledBy}
                         aria-describedby={undefined}

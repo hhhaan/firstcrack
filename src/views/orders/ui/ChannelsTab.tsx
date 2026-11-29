@@ -10,8 +10,8 @@ import {
 import { formatDateShort } from '@shared/lib/format';
 import { useToastStore } from '@shared/store/toast';
 import { Badge } from '@shared/ui/Badge';
+import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
-import { confirm } from '@tauri-apps/plugin-dialog';
 import { ConnectChannelModal } from '@widgets/connect-channel-modal';
 import { Link2, RefreshCw, Store } from 'lucide-react';
 import { useState } from 'react';
@@ -93,7 +93,12 @@ export function ChannelsTab() {
                             onSync={() => void handleSync(c.id)}
                             onToggleAutoFulfill={(enabled) => setAutoFulfill.mutate({ connectionId: c.id, enabled })}
                             onDisconnect={async () => {
-                                if (await confirm(t('orders.channel.disconnectConfirm'))) {
+                                if (
+                                    await confirmDialog({
+                                        message: t('orders.channel.disconnectConfirm'),
+                                        tone: 'danger',
+                                    })
+                                ) {
                                     disconnect.mutate(c.id);
                                 }
                             }}

@@ -468,7 +468,7 @@ describe('Recovery modal keyboard and intent', () => {
             if (close) press(close, 'Tab', true);
         });
         expect(document.activeElement).toBe(footerClose);
-        await act(async () => press(document.activeElement ?? document, 'Escape'));
+        await act(async () => press(document.activeElement ?? document.body, 'Escape'));
         await nextTask();
         expect(backgroundHidden()).toBe(false);
         expect(document.activeElement).toBe(button('pending'));

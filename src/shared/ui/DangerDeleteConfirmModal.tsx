@@ -16,6 +16,8 @@ export type DangerDeleteConfirmModalProps = {
     error?: string | null;
     warning?: ReactNode;
     showIcon?: boolean;
+    /** `default` for a confirm that is not destructive: neutral confirm button. */
+    tone?: 'danger' | 'default';
     onClose: () => void;
     onConfirm: () => void;
     'data-testid'?: string;
@@ -34,6 +36,7 @@ export const DangerDeleteConfirmModal = ({
     error,
     warning,
     showIcon = true,
+    tone = 'danger',
     onClose,
     onConfirm,
     'data-testid': dataTestId,
@@ -47,6 +50,7 @@ export const DangerDeleteConfirmModal = ({
         <ModalShell
             onClose={onClose}
             labelledBy={titleId}
+            role="alertdialog"
             overlayClassName="z-[10000]"
             contentClassName={modalPanel.sm}
             data-testid={dataTestId}
@@ -62,7 +66,7 @@ export const DangerDeleteConfirmModal = ({
             >
                 {title}
             </h2>
-            <p className="mb-5.5 text-sm leading-[1.6] text-secondary">{description}</p>
+            {description ? <p className="mb-5.5 text-sm leading-[1.6] text-secondary">{description}</p> : null}
             {warning}
             {error ? (
                 <p role="alert" className="mb-4 text-[13px] leading-[1.5] text-(--color-phase-danger)">
@@ -73,6 +77,8 @@ export const DangerDeleteConfirmModal = ({
                 <button
                     type="button"
                     disabled={isLoading}
+                    // Enter on open answers no.
+                    data-autofocus
                     onClick={onClose}
                     className="w-full cursor-pointer rounded-lg border-none bg-surface py-3 font-(--font-mono) text-sm tracking-[0.14px] text-secondary shadow-(--shadow-inset) disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -83,7 +89,9 @@ export const DangerDeleteConfirmModal = ({
                     disabled={isLoading}
                     data-testid={confirmButtonTestId}
                     onClick={onConfirm}
-                    className="w-full cursor-pointer rounded-lg border-none bg-phase-danger-bg py-3 font-(--font-mono) text-sm tracking-[0.14px] text-phase-danger shadow-(--shadow-card) disabled:cursor-not-allowed disabled:opacity-50"
+                    className={`w-full cursor-pointer rounded-lg border-none py-3 font-(--font-mono) text-sm tracking-[0.14px] shadow-(--shadow-card) disabled:cursor-not-allowed disabled:opacity-50 ${
+                        tone === 'danger' ? 'bg-phase-danger-bg text-phase-danger' : 'bg-action text-on-action'
+                    }`}
                 >
                     {confirmText}
                 </button>

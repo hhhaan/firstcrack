@@ -20,10 +20,10 @@ import {
     useUpdateCuppingFormTemplate,
 } from '@entities/cupping';
 import type { CuppingFormTemplate } from '@shared/types/database.types';
+import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { PageHeader } from '@shared/ui/PageHeader';
 import { PageLayout } from '@shared/ui/PageLayout';
-import { confirm } from '@tauri-apps/plugin-dialog';
 import { ChevronLeft, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -386,7 +386,13 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                         type="button"
                                         aria-label={t('cupping.deleteForm')}
                                         onClick={async () => {
-                                            if (await confirm(t('cupping.deleteFormConfirm', { name: row.name }))) {
+                                            if (
+                                                await confirmDialog({
+                                                    message: t('cupping.deleteFormConfirm', { name: row.name }),
+                                                    tone: 'danger',
+                                                    confirmLabel: t('common.delete'),
+                                                })
+                                            ) {
                                                 deleteForm.reset();
                                                 void deleteForm.mutateAsync(row.id);
                                             }

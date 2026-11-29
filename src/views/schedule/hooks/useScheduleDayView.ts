@@ -7,10 +7,13 @@ import { getDateFnsLocale, i18n } from '@shared/i18n';
 import { batchGreenNeededGramsFromBatch, isBatchStockShort } from '@shared/lib/batch-stock';
 import { logger } from '@shared/lib/logger';
 import type { PlanBatchHandoff, PlanBatchWithProgress } from '@shared/types/database.types';
-import { confirm } from '@tauri-apps/plugin-dialog';
+import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { format } from 'date-fns';
 import { useCallback, useMemo, useState } from 'react';
 import { batchStatus, toDateKey, unknownErrorMessage } from '../lib';
+
+const confirmDelete = (message: string) =>
+    confirmDialog({ message, tone: 'danger', confirmLabel: i18n.t('common.delete') });
 
 /** Live/unsaved roast blocks schedule Start. Machine connected (preheating/standby) does not. */
 export function isRoastBlockingScheduleStart(phase: RoastPhase): boolean {
@@ -72,16 +75,16 @@ export const useScheduleDayView = ({
             if (!batch.recurrence_rule_id) return;
             const confirmed =
                 scope === 'single'
-                    ? await confirm(i18n.t('schedule.deleteConfirm.single'))
+                    ? await confirmDelete(i18n.t('schedule.deleteConfirm.single'))
                     : scope === 'from_this'
-                      ? await confirm(
+                      ? await confirmDelete(
                             i18n.t('schedule.deleteConfirm.fromThis', {
                                 date: format(selectedDate, i18n.t('schedule.dateFormat'), {
                                     locale: getDateFnsLocale(),
                                 }),
                             }),
                         )
-                      : await confirm(i18n.t('schedule.deleteConfirm.all'));
+                      : await confirmDelete(i18n.t('schedule.deleteConfirm.all'));
             if (confirmed) {
                 writes.deleteRecurring(batch, scope).catch((err) => logger.error('Failed to delete batch:', err));
             }
@@ -106,7 +109,7 @@ export const useScheduleDayView = ({
             if (batch.recurrence_rule_id) {
                 setScopeBatch(batch);
                 setIsDeleteScopeModalOpen(true);
-            } else if (await confirm(i18n.t('schedule.deleteConfirm.batch', { name: batch.bean_name }))) {
+            } else if (await confirmDelete(i18n.t('schedule.deleteConfirm.batch', { name: batch.bean_name }))) {
                 writes.deleteBatch(batch).catch((err) => logger.error('Failed to delete batch:', err));
             }
         },

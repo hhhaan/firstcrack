@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { ask } = vi.hoisted(() => ({ ask: vi.fn() }));
 
-vi.mock('@tauri-apps/plugin-dialog', () => ({ ask }));
+vi.mock('@shared/ui/confirm-dialog/confirmDialog', () => ({ confirmDialog: ask }));
 
 import {
     type DisconnectMachineRef,
@@ -23,18 +23,12 @@ const roastingSession = (): RoastDisconnectSession => ({
     machineSnapshot: { machine_id: roastingMachine.id, machine_roaster_key: roastingMachine.roasterKey },
 });
 
-const markTauri = () => {
-    Object.assign(window, { __TAURI_INTERNALS__: {} });
-};
-
 describe('disconnectMachineWithRoastGuard', () => {
     beforeEach(() => {
         ask.mockReset();
-        Reflect.deleteProperty(window, '__TAURI_INTERNALS__');
     });
 
     it('roasting + cancel keeps the connection', async () => {
-        markTauri();
         ask.mockResolvedValue(false);
         const disconnect = vi.fn();
 
@@ -47,16 +41,16 @@ describe('disconnectMachineWithRoastGuard', () => {
         ).resolves.toBe(false);
 
         expect(disconnect).not.toHaveBeenCalled();
-        expect(ask).toHaveBeenCalledWith(ROAST_DISCONNECT_MESSAGE, {
+        expect(ask).toHaveBeenCalledWith({
             title: ROAST_DISCONNECT_TITLE,
-            kind: 'warning',
-            okLabel: ROAST_DISCONNECT_OK,
+            message: ROAST_DISCONNECT_MESSAGE,
+            confirmLabel: ROAST_DISCONNECT_OK,
             cancelLabel: ROAST_DISCONNECT_CANCEL,
+            tone: 'danger',
         });
     });
 
     it('roasting + confirm disconnects', async () => {
-        markTauri();
         ask.mockResolvedValue(true);
         const disconnect = vi.fn().mockResolvedValue(undefined);
 
@@ -71,9 +65,8 @@ describe('disconnectMachineWithRoastGuard', () => {
         expect(disconnect).toHaveBeenCalledOnce();
     });
 
-    it('treats closing the dialog (non-true) as cancel', async () => {
-        markTauri();
-        ask.mockResolvedValue(null);
+    it('treats closing the dialog as cancel', async () => {
+        ask.mockResolvedValue(false);
         const disconnect = vi.fn();
 
         await expect(
@@ -88,29 +81,22 @@ describe('disconnectMachineWithRoastGuard', () => {
     });
 
     it('not roasting disconnects without a dialog', async () => {
-        markTauri();
-        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
         const disconnect = vi.fn().mockResolvedValue(undefined);
 
         for (const phase of ['idle', 'preheating', 'standby', 'ended'] as const) {
             disconnect.mockClear();
             ask.mockClear();
-            confirm.mockClear();
             await disconnectMachineWithRoastGuard({
                 session: { phase, machineSnapshot: roastingSession().machineSnapshot },
                 machine: roastingMachine,
                 disconnect,
             });
             expect(ask).not.toHaveBeenCalled();
-            expect(confirm).not.toHaveBeenCalled();
             expect(disconnect).toHaveBeenCalledOnce();
         }
-
-        confirm.mockRestore();
     });
 
     it('matches the roast machine by roaster key when the snapshot has no id', async () => {
-        markTauri();
         ask.mockResolvedValue(false);
         const disconnect = vi.fn();
         const session: RoastDisconnectSession = {
@@ -137,7 +123,6 @@ describe('disconnectMachineWithRoastGuard', () => {
     });
 
     it('confirms when a roast is in progress and no machine snapshot exists yet', async () => {
-        markTauri();
         ask.mockResolvedValue(false);
         const disconnect = vi.fn();
 
@@ -152,7 +137,6 @@ describe('disconnectMachineWithRoastGuard', () => {
     });
 
     it('disconnecting a different machine skips the dialog during a roast', async () => {
-        markTauri();
         const disconnect = vi.fn().mockResolvedValue(undefined);
 
         await disconnectMachineWithRoastGuard({
@@ -163,60 +147,5 @@ describe('disconnectMachineWithRoastGuard', () => {
 
         expect(ask).not.toHaveBeenCalled();
         expect(disconnect).toHaveBeenCalledOnce();
-    });
-
-    it('web fallback: cancel on window.confirm keeps the connection', async () => {
-        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-        const disconnect = vi.fn();
-
-        await expect(
-            disconnectMachineWithRoastGuard({
-                session: roastingSession(),
-                machine: roastingMachine,
-                disconnect,
-            }),
-        ).resolves.toBe(false);
-
-        expect(confirm).toHaveBeenCalledWith(ROAST_DISCONNECT_MESSAGE);
-        expect(ask).not.toHaveBeenCalled();
-        expect(disconnect).not.toHaveBeenCalled();
-        confirm.mockRestore();
-    });
-
-    it('web fallback: confirm on window.confirm disconnects', async () => {
-        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
-        const disconnect = vi.fn().mockResolvedValue(undefined);
-
-        await expect(
-            disconnectMachineWithRoastGuard({
-                session: roastingSession(),
-                machine: roastingMachine,
-                disconnect,
-            }),
-        ).resolves.toBe(true);
-
-        expect(confirm).toHaveBeenCalledWith(ROAST_DISCONNECT_MESSAGE);
-        expect(ask).not.toHaveBeenCalled();
-        expect(disconnect).toHaveBeenCalledOnce();
-        confirm.mockRestore();
-    });
-
-    it('falls back to window.confirm when the Tauri dialog throws', async () => {
-        markTauri();
-        ask.mockRejectedValue(new Error('dialog unavailable'));
-        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-        const disconnect = vi.fn();
-
-        await expect(
-            disconnectMachineWithRoastGuard({
-                session: roastingSession(),
-                machine: roastingMachine,
-                disconnect,
-            }),
-        ).resolves.toBe(false);
-
-        expect(confirm).toHaveBeenCalledWith(ROAST_DISCONNECT_MESSAGE);
-        expect(disconnect).not.toHaveBeenCalled();
-        confirm.mockRestore();
     });
 });

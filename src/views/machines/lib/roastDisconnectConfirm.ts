@@ -1,6 +1,6 @@
 import type { MachineSnapshot } from '@entities/machine';
 import type { RoastPhase } from '@features/active-roast/model/status';
-import { ask } from '@tauri-apps/plugin-dialog';
+import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 
 /** Copy is fixed Korean, same as the roast-in-progress window-close dialog. */
 export const ROAST_DISCONNECT_MESSAGE = '로스팅 중입니다. 정말로 연결을 해제하시겠습니까?';
@@ -37,28 +37,14 @@ const isDisconnectingRoastingMachine = (session: RoastDisconnectSession, machine
     return true;
 };
 
-/** Same probe as the quit and window-close prompts (`__TAURI_INTERNALS__`). */
-const isTauriRuntime = (): boolean => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
-
-const askNative = () =>
-    ask(ROAST_DISCONNECT_MESSAGE, {
+const confirmRoastDisconnect = (): Promise<boolean> =>
+    confirmDialog({
         title: ROAST_DISCONNECT_TITLE,
-        kind: 'warning',
-        okLabel: ROAST_DISCONNECT_OK,
+        message: ROAST_DISCONNECT_MESSAGE,
+        confirmLabel: ROAST_DISCONNECT_OK,
         cancelLabel: ROAST_DISCONNECT_CANCEL,
+        tone: 'danger',
     });
-
-/** Tauri `ask` on desktop. `window.confirm` when that runtime is absent (Vite web QA). */
-const confirmRoastDisconnect = async (): Promise<boolean> => {
-    if (isTauriRuntime()) {
-        try {
-            return (await askNative()) === true;
-        } catch {
-            // Plugin missing in a webview that still set the Tauri flag.
-        }
-    }
-    return window.confirm(ROAST_DISCONNECT_MESSAGE) === true;
-};
 
 /**
  * @returns whether the connection was released. Cancel / dialog close returns false

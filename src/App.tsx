@@ -22,6 +22,7 @@ import { useShortcutKeys, useShortcutStore } from './shared/store/keyboard-short
 import { setSidebarCollapsed, useSidebarPreferences } from './shared/store/sidebar-preferences';
 import { useThemeStore } from './shared/store/theme';
 import type { View } from './shared/types/view';
+import { ConfirmDialogHost } from './shared/ui/confirm-dialog/ConfirmDialogHost';
 import { ErrorBoundary, ViewErrorBoundary } from './shared/ui/ErrorBoundary';
 import { ActiveRoast } from './views/active-roast/ActiveRoast';
 import { ActiveRoastRuntime } from './views/active-roast/ActiveRoastRuntime';
@@ -302,6 +303,7 @@ const AppShell = () => {
                     }}
                 />
                 {shortcutsOpen && <KeyboardShortcutsModal />}
+                <ConfirmDialogHost />
                 <div className="flex min-h-0 flex-1 overflow-hidden">
                     {view !== 'settings' && (
                         <Sidebar
