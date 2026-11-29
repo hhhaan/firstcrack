@@ -66,7 +66,9 @@ export const DangerDeleteConfirmModal = ({
             >
                 {title}
             </h2>
-            {description ? <p className="mb-5.5 text-sm leading-[1.6] text-secondary">{description}</p> : null}
+            {description ? (
+                <p className="mb-5.5 whitespace-pre-line text-sm leading-[1.6] text-secondary">{description}</p>
+            ) : null}
             {warning}
             {error ? (
                 <p role="alert" className="mb-4 text-[13px] leading-[1.5] text-(--color-phase-danger)">

@@ -8,10 +8,10 @@ import { MapChannelProductModal } from '@features/map-channel-product';
 import { usePackageProduct } from '@features/package-product';
 import { useToastStore } from '@shared/store/toast';
 import { Badge } from '@shared/ui/Badge';
+import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { chipCls } from '@shared/ui/form-styles';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { TableSkeleton } from '@shared/ui/TableSkeleton';
-import { confirm } from '@tauri-apps/plugin-dialog';
 import { AddProductModal } from '@widgets/add-product-modal';
 import {
     AlertTriangle,
@@ -115,7 +115,8 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
         const units = stockOf(p.id);
         const lines = [t('orders.product.deleteConfirm')];
         if (units != null && units !== 0) lines.push(t('orders.product.deleteStockWarning', { n: units }));
-        if (!(await confirm(lines.join('\n\n')))) return;
+        if (!(await confirmDialog({ message: lines.join('\n\n'), tone: 'danger', confirmLabel: t('common.delete') })))
+            return;
         let result: 'archived' | 'deleted';
         try {
             result = await deleteProduct.mutateAsync(p.id);
