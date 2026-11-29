@@ -5,6 +5,7 @@ import { useAuthStore } from '@shared/store/auth';
 import { formatShortcut, useShortcutKeys } from '@shared/store/keyboard-shortcuts';
 import { useThemeStore } from '@shared/store/theme';
 import type { View } from '@shared/types/view';
+import { MenuItem } from '@shared/ui/popover/MenuItem';
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
 import { Check, Settings } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -146,13 +147,11 @@ export const Sidebar = ({
                         </button>
                     </PopoverTrigger>
                     <PopoverContent className="w-[220px] p-1.5" align="start" side="bottom">
-                        <button
-                            type="button"
+                        <MenuItem
                             onClick={() => {
                                 setActiveOwner(null);
                                 setWsOpen(false);
                             }}
-                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg border-none bg-transparent hover:bg-surface cursor-pointer text-left"
                         >
                             <div className="w-6 h-6 rounded-[5px] bg-surface-warm-solid flex items-center justify-center text-[10px] font-semibold text-secondary shrink-0">
                                 {myName.charAt(0).toUpperCase()}
@@ -161,39 +160,35 @@ export const Sidebar = ({
                             {workspaceOwnerId === authUserId && (
                                 <Check size={14} className="text-palette-teal shrink-0" />
                             )}
-                        </button>
+                        </MenuItem>
                         {memberships.map((m) => {
                             const name = m.owner_business_name || m.org_name;
                             const active = workspaceOwnerId === m.owner_id;
                             return (
-                                <button
+                                <MenuItem
                                     key={m.org_id}
-                                    type="button"
                                     onClick={() => {
                                         setActiveOwner(m.owner_id);
                                         setWsOpen(false);
                                     }}
-                                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg border-none bg-transparent hover:bg-surface cursor-pointer text-left"
                                 >
                                     <div className="w-6 h-6 rounded-[5px] bg-surface-warm-solid flex items-center justify-center text-[10px] font-semibold text-secondary shrink-0">
                                         {name.charAt(0).toUpperCase()}
                                     </div>
                                     <span className="flex-1 text-[13px] text-primary truncate">{name}</span>
                                     {active && <Check size={14} className="text-palette-teal shrink-0" />}
-                                </button>
+                                </MenuItem>
                             );
                         })}
                         <div className="h-px bg-border-subtle my-1" />
-                        <button
-                            type="button"
+                        <MenuItem
                             onClick={() => {
                                 setWsOpen(false);
                                 onOpenSettings('team');
                             }}
-                            className="w-full px-2.5 py-2 rounded-lg border-none bg-transparent hover:bg-surface cursor-pointer text-left text-[12px] text-muted"
                         >
                             {t('settings.tabs.team.label')}
-                        </button>
+                        </MenuItem>
                     </PopoverContent>
                 </Popover>
             </div>

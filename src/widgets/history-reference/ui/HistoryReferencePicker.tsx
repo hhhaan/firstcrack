@@ -1,5 +1,6 @@
 import { useRoastSessionsInfinite } from '@entities/roast';
 import { useRoastProfileCurve } from '@entities/roast-profile';
+import { Button } from '@shared/ui/Button';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -98,17 +99,16 @@ export const HistoryReferencePicker = ({
                 </p>
             )}
             <div className="mt-4 flex justify-end gap-4">
-                <button type="button" onClick={onClose} className="text-sm text-muted">
+                <Button onClick={onClose} variant="secondary" size="sm">
                     {t('common.cancel')}
-                </button>
-                <button
-                    type="button"
+                </Button>
+                <Button
                     disabled={!selected || curve.isLoading || curve.isError || !curve.data?.length}
                     onClick={apply}
-                    className="text-sm text-primary disabled:opacity-40"
+                    size="sm"
                 >
                     {t('activeRoast.reference.apply')}
-                </button>
+                </Button>
             </div>
         </ModalShell>
     );

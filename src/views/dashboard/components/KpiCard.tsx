@@ -1,4 +1,5 @@
 import { cn } from '@shared/lib/cn';
+import { IconButton } from '@shared/ui/IconButton';
 import { RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -35,15 +36,9 @@ export const KpiCard = ({
             <div className="mb-4 flex min-h-6 items-center justify-between gap-3">
                 <h2 className="text-base font-[450] leading-6 tracking-[0.24px] text-primary">{label}</h2>
                 {onRefresh && (
-                    <button
-                        type="button"
-                        onClick={onRefresh}
-                        disabled={refreshing}
-                        className="flex size-6 items-center justify-center rounded text-muted transition-colors hover:bg-surface hover:text-secondary disabled:cursor-not-allowed disabled:opacity-40"
-                        aria-label={t('dashboard.refresh')}
-                    >
+                    <IconButton onClick={onRefresh} disabled={refreshing} size="sm" aria-label={t('dashboard.refresh')}>
                         <RefreshCw size={13} strokeWidth={1.5} className={refreshing ? 'animate-spin' : ''} />
-                    </button>
+                    </IconButton>
                 )}
             </div>
             <div className="flex min-h-14 items-baseline gap-2">

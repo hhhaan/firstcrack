@@ -14,6 +14,8 @@ import {
     shortcutCaptureError,
     useShortcutStore,
 } from '@shared/store/keyboard-shortcuts';
+import { Button } from '@shared/ui/Button';
+import { IconButton } from '@shared/ui/IconButton';
 import { Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,8 +24,6 @@ import { SettingsSection } from './SettingsSection';
 
 const nameInputCls =
     'h-8 min-w-0 flex-1 rounded-md border border-border bg-transparent px-3 text-xs text-primary outline-none focus-visible:border-secondary';
-const addBtnCls =
-    'inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-transparent px-3 text-[13px] font-medium text-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40';
 const shortcutBtnCls =
     'inline-flex h-7 shrink-0 cursor-pointer items-center rounded-md bg-transparent px-2 text-xs text-secondary ring-primary/30 hover:bg-surface hover:text-primary focus-visible:outline-2 focus-visible:outline-primary aria-pressed:bg-surface aria-pressed:ring-2 disabled:cursor-default disabled:opacity-40';
 
@@ -165,9 +165,9 @@ export function EventButtonSection() {
                             }
                         }}
                     />
-                    <button type="button" className={addBtnCls} disabled={atLimit} onClick={add}>
+                    <Button variant="outline" size="sm" disabled={atLimit} onClick={add}>
                         {tk('eventButtonAdd')}
-                    </button>
+                    </Button>
                 </div>
                 {error ? (
                     <p id="event-button-name-error" role="alert" className="m-0 text-xs text-red-600 dark:text-red-400">
@@ -221,9 +221,9 @@ export function EventButtonSection() {
                                                 : tk('eventButtonShortcutUnset')}
                                     </kbd>
                                 </button>
-                                <button
-                                    type="button"
-                                    className="cursor-pointer rounded-md border-none bg-transparent p-1.5 text-[#9CA3AF] hover:text-red-600"
+                                <IconButton
+                                    size="sm"
+                                    tone="danger"
                                     aria-label={tk('eventButtonRemove')}
                                     onClick={() =>
                                         save({
@@ -233,7 +233,7 @@ export function EventButtonSection() {
                                     }
                                 >
                                     <Trash2 size={14} />
-                                </button>
+                                </IconButton>
                             </div>
                             {editingId === item.id && shortcutError ? (
                                 <p role="alert" className="m-0 pb-1 text-xs text-red-600 dark:text-red-400">

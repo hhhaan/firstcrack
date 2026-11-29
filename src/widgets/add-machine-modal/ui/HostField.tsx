@@ -1,5 +1,6 @@
 import type { NetworkHost } from '@entities/machine';
 import { inputCls } from '@shared/ui/form-styles';
+import { IconButton } from '@shared/ui/IconButton';
 import { Loader2, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -39,20 +40,20 @@ export const HostField = ({
                     autoComplete="off"
                 />
                 {onScan && (
-                    <button
-                        type="button"
+                    <IconButton
                         onClick={onScan}
                         disabled={scanning}
                         aria-label={scanning ? t('addMachine.scanning') : t('addMachine.scanNetwork')}
                         title={scanning ? t('addMachine.scanning') : t('addMachine.scanNetwork')}
-                        className="w-[34px] h-[34px] rounded-full border-none bg-surface dark:bg-surface-elevated text-muted dark:!text-[#8a8580] flex items-center justify-center cursor-pointer shrink-0 shadow-(--shadow-inset) transition-colors hover:text-primary dark:hover:!text-[#e5e5e5] disabled:opacity-50 disabled:cursor-not-allowed"
+                        variant="surface"
+                        size="lg"
                     >
                         {scanning ? (
                             <Loader2 size={14} strokeWidth={2} className="animate-spin" />
                         ) : (
                             <Search size={14} strokeWidth={2} />
                         )}
-                    </button>
+                    </IconButton>
                 )}
                 <datalist id={listId}>
                     {hosts.map((h) => (

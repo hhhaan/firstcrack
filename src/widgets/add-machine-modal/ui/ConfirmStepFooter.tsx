@@ -1,7 +1,8 @@
 import { cn } from '@shared/lib/cn';
+import { Button } from '@shared/ui/Button';
 import { Loader, Wifi, WifiOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { primaryConnectBtnCls, secondaryBtnCls } from '../lib/styles';
+import { primaryConnectBtnCls } from '../lib/styles';
 import type { CommitAction, ConnectionTest, SuccessActions } from '../model/types';
 
 type Props = {
@@ -54,36 +55,25 @@ export const ConfirmStepFooter = ({
 
             {/* Confirm step: actions */}
             <div className="flex flex-wrap justify-between items-center gap-2.5 px-6 py-4">
-                <button
-                    type="button"
-                    onClick={onTest}
-                    disabled={!canCommit || testState === 'testing'}
-                    className={cn(
-                        secondaryBtnCls,
-                        'flex items-center gap-1.5',
-                        (!canCommit || testState === 'testing') && 'text-muted cursor-default',
-                        testState === 'testing' && 'opacity-60',
-                    )}
-                >
+                <Button onClick={onTest} disabled={!canCommit || testState === 'testing'} variant="secondary">
                     <Wifi size={14} strokeWidth={2} />
                     {t('addMachine.testConnection')}
-                </button>
+                </Button>
 
                 <div className="flex flex-wrap gap-2.5 items-center">
-                    <button type="button" onClick={onClose} className={secondaryBtnCls}>
+                    <Button onClick={onClose} variant="secondary">
                         {t('common.cancel')}
-                    </button>
+                    </Button>
 
                     {testState === 'success' ? (
                         <>
-                            <button
-                                type="button"
+                            <Button
                                 onClick={() => onCommit(successActions.secondary.action)}
                                 disabled={saving}
-                                className={cn(secondaryBtnCls, saving && 'opacity-70 cursor-default')}
+                                variant="secondary"
                             >
                                 {successActions.secondary.label}
-                            </button>
+                            </Button>
                             <button
                                 type="button"
                                 onClick={() => onCommit(successActions.primary.action)}
@@ -98,18 +88,7 @@ export const ConfirmStepFooter = ({
                             </button>
                         </>
                     ) : (
-                        <button
-                            type="button"
-                            onClick={() => onCommit(isEdit ? 'save' : 'add')}
-                            disabled={!canCommit || saving}
-                            className={cn(
-                                'px-5 py-2.5 rounded-xl text-[13px] font-semibold transition-opacity',
-                                !canCommit
-                                    ? 'border-none bg-surface dark:bg-surface-elevated text-muted cursor-default shadow-(--shadow-inset)'
-                                    : 'border border-transparent bg-action text-on-action cursor-pointer shadow-(--shadow-card)',
-                                saving && 'opacity-70',
-                            )}
-                        >
+                        <Button onClick={() => onCommit(isEdit ? 'save' : 'add')} disabled={!canCommit || saving}>
                             {saving
                                 ? isEdit
                                     ? t('addMachine.saving')
@@ -117,7 +96,7 @@ export const ConfirmStepFooter = ({
                                 : isEdit
                                   ? t('addMachine.save')
                                   : t('machines.addMachine')}
-                        </button>
+                        </Button>
                     )}
                 </div>
             </div>

@@ -1,5 +1,5 @@
-import { cn } from '@shared/lib/cn';
 import { sectionLabelCls } from '@shared/ui/form-styles';
+import { SegmentedControl } from '@shared/ui/SegmentedControl';
 import { useTranslation } from 'react-i18next';
 import type { BatchType } from '../lib/types';
 
@@ -16,27 +16,20 @@ export const BatchTypeTabs = ({ batchType, onBatchTypeChange }: Props) => {
     return (
         <div>
             <div className={sectionLabelCls}>{t('addBatchModal.type')}</div>
-            <div className="flex gap-2">
-                {BATCH_TYPES.map((bt) => (
-                    <button
-                        key={bt}
-                        type="button"
-                        onClick={() => onBatchTypeChange(bt)}
-                        className={cn(
-                            'min-w-0 flex-1 truncate whitespace-nowrap px-2 py-1.5 rounded-md text-[12px] font-medium tracking-[0.2px] border-none cursor-pointer transition-colors',
-                            batchType === bt
-                                ? 'bg-action text-on-action'
-                                : 'bg-surface dark:bg-[#262B31] text-secondary hover:text-primary',
-                        )}
-                    >
-                        {bt === 'Single Origin'
+            <SegmentedControl
+                fill
+                value={batchType}
+                onValueChange={onBatchTypeChange}
+                options={BATCH_TYPES.map((bt) => ({
+                    value: bt,
+                    label:
+                        bt === 'Single Origin'
                             ? t('addBatchModal.batchType.singleOrigin')
                             : bt === 'Pre-roast Blend'
                               ? t('addBatchModal.batchType.preRoastBlend')
-                              : t('addBatchModal.batchType.postRoastBlend')}
-                    </button>
-                ))}
-            </div>
+                              : t('addBatchModal.batchType.postRoastBlend'),
+                }))}
+            />
         </div>
     );
 };

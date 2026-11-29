@@ -1,3 +1,4 @@
+import { Chip } from '@shared/ui/Chip';
 import { useTranslation } from 'react-i18next';
 import { formatPctValue } from '../lib/format';
 
@@ -77,18 +78,14 @@ export const MarginSlider = ({ id, label, value, min = 0, max = 80, step = 0.01,
 
             <div className="flex items-center gap-1.5 mt-3">
                 {presets.map((p) => (
-                    <button
+                    <Chip
                         key={p}
-                        type="button"
                         onClick={() => onChange(p)}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-medium tabular-nums cursor-pointer transition-colors border-none ${
-                            Math.abs(value - p) < 0.5
-                                ? 'bg-action text-on-action'
-                                : 'bg-surface dark:bg-surface-elevated text-muted hover:text-secondary'
-                        }`}
+                        selected={Math.abs(value - p) < 0.5}
+                        className="tabular-nums"
                     >
                         {p}%
-                    </button>
+                    </Chip>
                 ))}
             </div>
         </div>

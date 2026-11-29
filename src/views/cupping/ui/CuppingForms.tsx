@@ -20,8 +20,11 @@ import {
     useUpdateCuppingFormTemplate,
 } from '@entities/cupping';
 import type { CuppingFormTemplate } from '@shared/types/database.types';
+import { Button } from '@shared/ui/Button';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { FormSelect } from '@shared/ui/FormSelect';
+import { IconButton } from '@shared/ui/IconButton';
+import { LinkButton } from '@shared/ui/LinkButton';
 import { PageHeader } from '@shared/ui/PageHeader';
 import { PageLayout } from '@shared/ui/PageLayout';
 import { ChevronLeft, Plus, Trash2 } from 'lucide-react';
@@ -125,26 +128,21 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
         const pending = createForm.isPending || updateForm.isPending;
         return (
             <PageLayout>
-                <button
-                    type="button"
-                    onClick={() => setEditor(null)}
-                    className="mb-4 inline-flex items-center gap-1 border-none bg-transparent p-0 text-[13px] font-medium tracking-[0.14px] text-muted cursor-pointer transition-colors hover:text-primary"
-                >
+                <LinkButton onClick={() => setEditor(null)} className="mb-4">
                     <ChevronLeft size={14} strokeWidth={2} />
                     {t('cupping.forms')}
-                </button>
+                </LinkButton>
                 <PageHeader
                     title={editor.id ? editor.name : t('cupping.newForm')}
                     subtitle={t('cupping.formSnapshotHint')}
                     actions={
-                        <button
-                            type="button"
+                        <Button
                             disabled={pending || editor.fields.length < 1}
                             onClick={() => void handleSave()}
-                            className="inline-flex cursor-pointer items-center gap-1.5 self-start rounded-full border-none bg-action px-4 py-2.25 text-[13px] font-medium tracking-[0.14px] text-on-action transition hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40"
+                            className="self-start"
                         >
                             {pending ? t('cupping.savingForm') : t('cupping.saveForm')}
-                        </button>
+                        </Button>
                     }
                 />
                 <label className="mb-5 flex max-w-md flex-col gap-1 text-[12px] text-muted">
@@ -159,8 +157,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                 <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-main-bg dark:border-border">
                     <div className="flex shrink-0 items-center justify-between border-b border-border-subtle px-4 py-3 dark:border-border">
                         <p className="text-[13px] font-semibold text-primary">{t('cupping.formFields')}</p>
-                        <button
-                            type="button"
+                        <Button
                             disabled={editor.fields.length >= MAX_FORM_FIELDS}
                             onClick={() => {
                                 const label = t('cupping.fieldDefault', { n: editor.fields.length + 1 });
@@ -169,11 +166,11 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                     fields: [...editor.fields, blankField(usedKeys, label)],
                                 });
                             }}
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-transparent bg-main-bg px-4 py-2.25 text-[13px] font-medium tracking-[0.14px] text-secondary transition hover:bg-surface-hover hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 dark:bg-surface-elevated dark:text-primary"
+                            variant="outline"
                         >
                             <Plus size={14} strokeWidth={2} />
                             {t('cupping.addField')}
-                        </button>
+                        </Button>
                     </div>
                     {editor.fields.length === 0 ? (
                         <p className="px-4 py-10 text-center text-[13px] leading-relaxed text-muted">
@@ -213,8 +210,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                                     className="rounded-md border border-border-subtle bg-main-bg px-2 py-1.5 text-[13px] text-primary dark:border-border"
                                                 />
                                             </label>
-                                            <button
-                                                type="button"
+                                            <IconButton
                                                 aria-label={t('cupping.deleteForm')}
                                                 onClick={() =>
                                                     setEditor({
@@ -222,10 +218,11 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                                         fields: editor.fields.filter((_, j) => j !== i),
                                                     })
                                                 }
-                                                className="mb-0.5 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-red-50 hover:text-red-600"
+                                                tone="danger"
+                                                className="mb-0.5"
                                             >
                                                 <Trash2 size={14} />
-                                            </button>
+                                            </IconButton>
                                         </div>
                                         {isSliderField(field) ? (
                                             <div className="grid grid-cols-[10rem_4.5rem_4.5rem_4.5rem] items-end gap-2">
@@ -335,14 +332,10 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
 
     return (
         <PageLayout>
-            <button
-                type="button"
-                onClick={onBack}
-                className="mb-4 inline-flex items-center gap-1 border-none bg-transparent p-0 text-[13px] font-medium tracking-[0.14px] text-muted cursor-pointer transition-colors hover:text-primary"
-            >
+            <LinkButton onClick={onBack} className="mb-4">
                 <ChevronLeft size={14} strokeWidth={2} />
                 {t('cupping.formsBack')}
-            </button>
+            </LinkButton>
             <PageHeader title={t('cupping.forms')} subtitle={t('cupping.formsSubtitle', { count: templates.length })} />
 
             <section className="mb-6">
@@ -350,14 +343,10 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                     <p className="text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
                         {t('cupping.presetCustom')}
                     </p>
-                    <button
-                        type="button"
-                        onClick={openBlank}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border-none bg-action px-4 py-2.25 text-[13px] font-medium tracking-[0.14px] text-on-action transition hover:opacity-85"
-                    >
+                    <Button onClick={openBlank}>
                         <Plus size={14} strokeWidth={2} />
                         {t('cupping.newForm')}
-                    </button>
+                    </Button>
                 </div>
                 {isLoading ? (
                     <p className="text-[12px] text-muted">{t('cupping.loading')}</p>
@@ -382,8 +371,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                         <p className="text-[13px] font-medium text-primary">{row.name}</p>
                                         <p className="text-[12px] text-muted">{schema.fields.length}</p>
                                     </button>
-                                    <button
-                                        type="button"
+                                    <IconButton
                                         aria-label={t('cupping.deleteForm')}
                                         onClick={async () => {
                                             if (
@@ -397,10 +385,11 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                                 void deleteForm.mutateAsync(row.id);
                                             }
                                         }}
-                                        className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-red-50 hover:text-red-600"
+                                        size="sm"
+                                        tone="danger"
                                     >
                                         <Trash2 size={14} />
-                                    </button>
+                                    </IconButton>
                                 </div>
                             );
                         })}
@@ -426,13 +415,9 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                     {preset.fields.length} · {preset.scoring.base}
                                 </p>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => openClone(preset)}
-                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-transparent bg-main-bg px-4 py-2.25 text-[13px] font-medium tracking-[0.14px] text-secondary transition hover:bg-surface-hover hover:text-primary dark:bg-surface-elevated dark:text-primary"
-                            >
+                            <Button onClick={() => openClone(preset)} variant="outline">
                                 {t('cupping.cloneForm')}
-                            </button>
+                            </Button>
                         </div>
                     ))}
                 </div>

@@ -2,8 +2,12 @@ import type { Machine } from '@entities/machine';
 import { isSimulatorMachine, useMachines, useVisibleMachines } from '@entities/machine';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { useMachineSidecarConnection } from '@features/machine-connection';
+import { cn } from '@shared/lib/cn';
 import type { View } from '@shared/types/view';
 import { Badge } from '@shared/ui/Badge';
+import { Button } from '@shared/ui/Button';
+import { formErrorBoxCls } from '@shared/ui/form-styles';
+import { IconButton } from '@shared/ui/IconButton';
 import { MasterDetailLayout } from '@shared/ui/MasterDetailLayout';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { PageHeader } from '@shared/ui/PageHeader';
@@ -121,13 +125,9 @@ export const Machines = ({
                             {t('machines.limit.description', { max: maxMachines ?? 1 })}
                         </p>
                         <div className="flex justify-end gap-2">
-                            <button
-                                type="button"
-                                onClick={dismissLimitBlocked}
-                                className="rounded-full border border-border-subtle px-4 py-2 text-xs dark:border-border"
-                            >
+                            <Button onClick={dismissLimitBlocked} variant="outline" size="sm">
                                 {t('common.close', { defaultValue: 'Close' })}
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 </ModalShell>
@@ -204,22 +204,22 @@ export const Machines = ({
                                     <div className="flex gap-2">
                                         {!isSimulatorMachine(selected.id) && (
                                             <>
-                                                <button
-                                                    type="button"
+                                                <IconButton
                                                     onClick={() => openEditModal(selected)}
-                                                    className="w-9 h-9 rounded-[10px] border-none bg-surface dark:bg-surface-elevated text-muted flex items-center justify-center cursor-pointer"
+                                                    variant="surface"
+                                                    size="lg"
                                                     title={t('machines.editMachine')}
                                                 >
                                                     <Pencil size={15} strokeWidth={2} />
-                                                </button>
-                                                <button
-                                                    type="button"
+                                                </IconButton>
+                                                <IconButton
                                                     onClick={() => removeMachine(selected.id)}
-                                                    className="w-9 h-9 rounded-[10px] border-none bg-surface dark:bg-surface-elevated text-muted flex items-center justify-center cursor-pointer"
+                                                    variant="surface"
+                                                    size="lg"
                                                     title={t('machines.removeMachine')}
                                                 >
                                                     <Trash2 size={15} strokeWidth={2} />
-                                                </button>
+                                                </IconButton>
                                             </>
                                         )}
                                     </div>
@@ -295,7 +295,7 @@ export const Machines = ({
 
                                 {sidecarStatus?.error && sidecarStatus.roaster === selected.roasterKey && (
                                     // TODO: 에러 메시지 하단에 "문의하기" 링크 추가 (예: 이메일 or 카카오 채널)
-                                    <div className="flex items-center gap-2 bg-[rgba(192,57,43,0.07)] rounded-lg px-3.5 py-2.5 mb-4 text-[12px] text-[#c0392b]">
+                                    <div className={cn(formErrorBoxCls, 'mb-4 flex items-center gap-2 px-3.5 py-2.5')}>
                                         <AlertCircle size={14} />
                                         {sidecarStatus.error}
                                     </div>
@@ -304,8 +304,7 @@ export const Machines = ({
                                 {/* Connect / Disconnect */}
                                 <div className="flex gap-2.5">
                                     {isSelectedConnected ? (
-                                        <button
-                                            type="button"
+                                        <Button
                                             onClick={() => {
                                                 const { phase, machineSnapshot } = useRoastingStore.getState();
                                                 void disconnectMachineWithRoastGuard({
@@ -314,21 +313,18 @@ export const Machines = ({
                                                     disconnect: handleDisconnect,
                                                 });
                                             }}
-                                            className="py-3 px-5 rounded-lg border-none bg-surface dark:bg-surface-elevated text-secondary text-sm font-medium cursor-pointer flex items-center justify-center gap-2"
+                                            variant="secondary"
+                                            shape="rect"
                                         >
                                             <WifiOff size={15} strokeWidth={2} />
                                             {t('machines.disconnect')}
-                                        </button>
+                                        </Button>
                                     ) : (
-                                        <button
-                                            type="button"
+                                        <Button
                                             onClick={() => handleConnect(selected)}
                                             disabled={connecting || !sidecarReady}
-                                            className={`flex-1 py-3 rounded-lg border-none bg-action text-on-action text-sm font-medium flex items-center justify-center gap-2 ${
-                                                connecting || !sidecarReady
-                                                    ? 'opacity-70 cursor-default'
-                                                    : 'cursor-pointer'
-                                            }`}
+                                            shape="rect"
+                                            className="flex-1"
                                         >
                                             {!sidecarReady ? (
                                                 <>
@@ -343,17 +339,13 @@ export const Machines = ({
                                                     <Wifi size={15} strokeWidth={2} /> {t('machines.connect')}
                                                 </>
                                             )}
-                                        </button>
+                                        </Button>
                                     )}
                                     {isSelectedConnected && onNavigate && (
-                                        <button
-                                            type="button"
-                                            onClick={() => onNavigate('roast')}
-                                            className="flex-1 py-3 rounded-lg border-none bg-action text-on-action text-sm font-semibold cursor-pointer flex items-center justify-center gap-2"
-                                        >
+                                        <Button onClick={() => onNavigate('roast')} shape="rect" className="flex-1">
                                             <Flame size={15} strokeWidth={2} />
                                             {t('machines.startRoasting')}
-                                        </button>
+                                        </Button>
                                     )}
                                 </div>
                             </div>

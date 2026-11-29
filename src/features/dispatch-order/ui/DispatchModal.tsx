@@ -2,7 +2,7 @@ import { useDispatchOrder } from '@entities/order-dispatch';
 import { useActiveWorkspace } from '@entities/organization';
 import { CARRIER_OPTIONS, type ClientCarrierId } from '@shared/lib/carriers';
 import { FormSelect } from '@shared/ui/FormSelect';
-import { inputCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
+import { formErrorBoxCls, inputCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
@@ -109,11 +109,7 @@ export const DispatchModal = ({ open, orderId, onClose }: Props) => {
                     />
                 </div>
 
-                {error ? (
-                    <p className="rounded-lg bg-[rgba(192,57,43,0.07)] px-3 py-2 text-[12px] leading-relaxed tracking-[0.14px] text-[#c0392b]">
-                        {error}
-                    </p>
-                ) : null}
+                {error ? <p className={formErrorBoxCls}>{error}</p> : null}
             </ModalScrollBody>
 
             <ModalFooter

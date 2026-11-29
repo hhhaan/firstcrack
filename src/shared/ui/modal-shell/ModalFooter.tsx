@@ -1,5 +1,6 @@
 import { cn } from '@shared/lib/cn';
-import { modalCancelBtnCls, modalFooterChrome, modalPrimaryBtnCls } from '@shared/ui/form-styles';
+import { Button } from '@shared/ui/Button';
+import { modalFooterChrome } from '@shared/ui/form-styles';
 import type { ReactNode } from 'react';
 
 type ModalFooterProps = {
@@ -33,19 +34,19 @@ export function ModalFooter({
     return (
         <div className={cn(modalFooterChrome, className)}>
             <div className="flex gap-3">
-                <button type="button" onClick={onCancel} className={modalCancelBtnCls}>
+                <Button variant="secondary" onClick={onCancel} className="flex-1">
                     {cancelLabel}
-                </button>
-                <button
+                </Button>
+                <Button
                     type={primaryType}
                     form={primaryForm}
                     onClick={onPrimary}
                     disabled={primaryDisabled}
                     data-testid={primaryTestId}
-                    className={cn(modalPrimaryBtnCls, primaryClassName)}
+                    className={cn('flex-1', primaryClassName)}
                 >
                     {primaryLabel}
-                </button>
+                </Button>
             </div>
         </div>
     );

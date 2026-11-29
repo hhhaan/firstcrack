@@ -1,5 +1,6 @@
 import { cn } from '@shared/lib/cn';
 import { labelCls, loginInputCls } from '@shared/ui/form-styles';
+import { IconButton } from '@shared/ui/IconButton';
 import { Eye, EyeOff } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -72,21 +73,21 @@ export const PasswordField = ({
                     aria-describedby={described || undefined}
                     className={cn(loginInputCls, 'h-[42px] pr-11')}
                 />
-                <button
-                    type="button"
+                <IconButton
                     onClick={onToggleVisibility}
                     aria-label={visible ? hideLabel : showLabel}
                     aria-pressed={visible}
                     aria-controls={id}
                     disabled={disabled}
-                    className="absolute inset-y-0 right-1 my-auto flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-muted hover:bg-surface-elevated focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-secondary disabled:cursor-not-allowed disabled:opacity-50"
+                    size="lg"
+                    className="absolute inset-y-0 right-1 my-auto"
                 >
                     {visible ? (
                         <EyeOff size={16} strokeWidth={1.5} aria-hidden="true" />
                     ) : (
                         <Eye size={16} strokeWidth={1.5} aria-hidden="true" />
                     )}
-                </button>
+                </IconButton>
             </div>
             {hint ? (
                 <p id={hintId} className="mt-2 text-xs leading-relaxed text-secondary">

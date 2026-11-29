@@ -6,8 +6,11 @@ import { useActiveWorkspace } from '@entities/organization';
 import { type RoastedStockSummary, useRoastedStock, useRoastedStockEvents } from '@entities/roasted-stock-event';
 import { AdjustStockModal } from '@features/adjust-stock';
 import { Badge } from '@shared/ui/Badge';
+import { Button } from '@shared/ui/Button';
+import { EmptyState } from '@shared/ui/EmptyState';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { TableSkeleton } from '@shared/ui/TableSkeleton';
+import { tableHeadCellCls, tableRowCls, tableWrapCls } from '@shared/ui/table-styles';
 import { AlertTriangle, Coffee, RotateCw, Search, SlidersHorizontal } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,9 +26,6 @@ const skeletonCols = [
 ];
 
 const NO_STOCK: Record<string, RoastedStockSummary> = {};
-
-const ghostBtn =
-    'inline-flex items-center justify-center gap-1 rounded-full border border-border-subtle bg-transparent px-2.5 py-1 text-[12px] font-medium tracking-[0.14px] text-secondary transition-colors hover:bg-surface hover:text-primary dark:border-border dark:hover:bg-surface-elevated cursor-pointer';
 
 export const RoastedInventoryTab = () => {
     const { t } = useTranslation();
@@ -153,34 +153,27 @@ export const RoastedInventoryTab = () => {
                     <p className="max-w-sm text-sm leading-relaxed tracking-[0.14px] text-muted">
                         {t('inventory.stockLoad.error')}
                     </p>
-                    <button
-                        type="button"
-                        className={ghostBtn}
+                    <Button
+                        variant="outline"
+                        size="sm"
                         disabled={stockQuery.isFetching}
                         onClick={() => void stockQuery.refetch()}
                     >
                         <RotateCw size={13} strokeWidth={1.75} />
                         {t('inventory.stockLoad.retry')}
-                    </button>
+                    </Button>
                 </div>
             ) : !hasAnyStock ? (
-                <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-border bg-main-bg px-6 py-16 text-center dark:border-border">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-muted dark:bg-surface-elevated">
-                        <Coffee size={20} strokeWidth={1.5} />
-                    </div>
-                    <p className="max-w-sm text-sm leading-relaxed tracking-[0.14px] text-muted">
-                        {t('inventory.roasted.empty')}
-                    </p>
-                </div>
+                <EmptyState icon={<Coffee size={20} strokeWidth={1.5} />} message={t('inventory.roasted.empty')} />
             ) : rows.length === 0 ? (
                 <div className="py-16 text-center text-sm text-muted">{t('inventory.roasted.noMatch')}</div>
             ) : (
-                <div className="overflow-x-auto rounded-2xl border border-border bg-main-bg dark:border-border">
+                <div className={tableWrapCls}>
                     <table className="w-full min-w-[560px] border-collapse text-left">
                         <thead>
                             <tr className="border-b border-divider dark:border-border">
                                 {(['name', 'type', 'stock', 'status'] as const).map((c) => (
-                                    <th key={c} className="h-12 px-4 py-0 text-sm font-medium leading-5 text-muted">
+                                    <th key={c} className={tableHeadCellCls}>
                                         {t(`inventory.roasted.col.${c}`)}
                                     </th>
                                 ))}
@@ -194,7 +187,7 @@ export const RoastedInventoryTab = () => {
                                 );
                                 return (
                                     <Fragment key={r.key}>
-                                        <tr className="border-b border-divider last:border-0 transition-colors hover:bg-surface-elevated dark:border-border dark:hover:bg-surface-elevated/40">
+                                        <tr className={tableRowCls}>
                                             <td className="px-4 py-4 text-sm font-medium tracking-[0.14px] text-primary">
                                                 <button
                                                     type="button"
@@ -228,9 +221,9 @@ export const RoastedInventoryTab = () => {
                                                 )}
                                             </td>
                                             <td className="px-4 py-4 text-right">
-                                                <button
-                                                    type="button"
-                                                    className={ghostBtn}
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
                                                     onClick={() =>
                                                         setAdjustTarget({
                                                             name: r.name,
@@ -243,7 +236,7 @@ export const RoastedInventoryTab = () => {
                                                 >
                                                     <SlidersHorizontal size={13} strokeWidth={1.75} />
                                                     {t('inventory.roasted.adjust')}
-                                                </button>
+                                                </Button>
                                             </td>
                                         </tr>
                                         {expandedKey === r.key && (

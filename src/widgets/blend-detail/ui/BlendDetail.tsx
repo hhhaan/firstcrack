@@ -4,6 +4,7 @@ import { blendSegmentsFromComponents, blendTotalRatio } from '@entities/blend/li
 import type { BlendRoastableResult } from '@shared/lib/blend-stock';
 import { Badge } from '@shared/ui/Badge';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
+import { IconButton } from '@shared/ui/IconButton';
 import { BlendCompositionBar, coloredSegmentsFromSources } from '@widgets/blend-list/ui/BlendCompositionBar';
 import { ArchiveRestore, Edit3, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -86,33 +87,29 @@ export const BlendDetail = ({
                 }}
             />
             <div className="absolute top-6 right-6 flex gap-2 z-2">
-                <button
-                    type="button"
-                    onClick={() => onEdit(blend)}
-                    className="w-9 h-9 rounded-[10px] border border-black/6 dark:border-border bg-white dark:bg-surface-elevated text-muted dark:text-primary flex items-center justify-center cursor-pointer transition-[color,background-color,box-shadow,opacity] duration-200"
-                    title={t('beans.blend.edit')}
-                >
+                <IconButton onClick={() => onEdit(blend)} variant="surface" size="lg" title={t('beans.blend.edit')}>
                     <Edit3 size={16} />
-                </button>
+                </IconButton>
                 {archived ? (
-                    <button
-                        type="button"
+                    <IconButton
                         onClick={() => onRestore(blend.id)}
-                        className="w-9 h-9 rounded-[10px] border border-black/6 dark:border-border bg-white dark:bg-surface-elevated text-muted dark:text-primary flex items-center justify-center cursor-pointer transition-[color,background-color,box-shadow,opacity] duration-200"
+                        variant="surface"
+                        size="lg"
                         aria-label={t('catalog.unarchive')}
                         title={t('catalog.unarchive')}
                     >
                         <ArchiveRestore size={16} />
-                    </button>
+                    </IconButton>
                 ) : (
-                    <button
-                        type="button"
+                    <IconButton
                         onClick={() => setConfirmId(blend.id)}
-                        className="w-9 h-9 rounded-[10px] border border-black/6 dark:border-border bg-white dark:bg-surface-elevated flex items-center justify-center cursor-pointer transition-[color,background-color,box-shadow,opacity] duration-200 text-muted hover:text-red-600 dark:hover:text-red-400"
+                        variant="surface"
+                        size="lg"
+                        tone="danger"
                         title={t('beans.blend.delete')}
                     >
                         <Trash2 size={16} />
-                    </button>
+                    </IconButton>
                 )}
             </div>
 

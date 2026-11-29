@@ -13,12 +13,13 @@ import type { RecurrenceInterval } from '@shared/lib/rrule';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
+import { Button } from '@shared/ui/Button';
 import { filledInputCls, sectionLabelCls } from '@shared/ui/form-styles';
+import { ModalCloseButton } from '@shared/ui/modal-shell/ModalCloseButton';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { format } from 'date-fns';
-import { X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { deriveBatchQuantities } from '../lib/batch-quantities';
@@ -236,14 +237,7 @@ export const AddBatchModal = ({
         >
             <SelectMenuGroup>
                 {/* Same chrome as RoastSummaryModal: borderless header, floating ghost close. */}
-                <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label={t('common.close')}
-                    className="absolute top-3 end-3 z-10 w-9 h-9 rounded-xl border-none bg-transparent text-muted flex items-center justify-center cursor-pointer transition-colors hover:text-primary hover:bg-surface dark:hover:bg-surface-elevated"
-                >
-                    <X size={18} strokeWidth={2.3} />
-                </button>
+                <ModalCloseButton onClick={onClose} aria-label={t('common.close')} />
                 <div className="shrink-0 px-7 pt-6 pb-5 pe-14">
                     <h2
                         id="add-batch-modal-title"
@@ -347,25 +341,16 @@ export const AddBatchModal = ({
                         </p>
                     )}
                     <div className="ms-auto flex shrink-0 justify-end gap-2">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="px-4 py-2.5 rounded-lg bg-surface dark:bg-[#262B31] text-secondary text-sm font-medium cursor-pointer tracking-[0.14px] dark:border dark:border-border"
-                        >
+                        <Button onClick={onClose} variant="secondary" shape="rect">
                             {t('addBatchModal.cancel')}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleSubmit}
-                            disabled={!canSubmit}
-                            className="min-w-32 px-6 py-2.5 rounded-lg border-none bg-action text-on-action text-sm font-medium tracking-[0.14px] cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
+                        </Button>
+                        <Button onClick={handleSubmit} disabled={!canSubmit} shape="rect" className="min-w-32">
                             {saving
                                 ? t('addBatchModal.saving')
                                 : isEdit
                                   ? t('addBatchModal.save')
                                   : t('addBatchModal.addBatch')}
-                        </button>
+                        </Button>
                     </div>
                 </div>
             </SelectMenuGroup>

@@ -1,5 +1,6 @@
 import type { SerialPort } from '@entities/machine';
 import { inputCls } from '@shared/ui/form-styles';
+import { IconButton } from '@shared/ui/IconButton';
 import { RotateCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -36,15 +37,15 @@ export const ComportField = ({
                 autoComplete="off"
             />
             {onRefresh && (
-                <button
-                    type="button"
+                <IconButton
                     onClick={onRefresh}
                     aria-label={t('addMachine.refreshPorts')}
                     title={t('addMachine.refreshPorts')}
-                    className="w-[34px] h-[34px] rounded-full border-none bg-surface dark:bg-surface-elevated text-muted dark:!text-[#8a8580] flex items-center justify-center cursor-pointer shrink-0 shadow-(--shadow-inset) transition-colors hover:text-primary dark:hover:!text-[#e5e5e5]"
+                    variant="surface"
+                    size="lg"
                 >
                     <RotateCw size={14} strokeWidth={2} />
-                </button>
+                </IconButton>
             )}
             <datalist id={listId}>
                 {showRegistryDefault && <option value={registryDefault} />}

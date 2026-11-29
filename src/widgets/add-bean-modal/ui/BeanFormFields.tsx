@@ -5,7 +5,8 @@ import {
     REGIONS_BY_ORIGIN,
     VARIETIES_BY_ORIGIN,
 } from '@entities/bean/lib/coffee-origins';
-import { chipCls, formErrorCls, inputCls, labelCls } from '@shared/ui/form-styles';
+import { Chip } from '@shared/ui/Chip';
+import { formErrorCls, inputCls, labelCls } from '@shared/ui/form-styles';
 import { numericInputProps } from '@shared/ui/numeric-input';
 import { Info, MapPin, Scale, Tag } from 'lucide-react';
 import type { FieldErrors, UseFormGetValues, UseFormRegister, UseFormSetValue } from 'react-hook-form';
@@ -87,14 +88,9 @@ export const BeanFormFields = ({
                         <ChipGroup
                             items={[...COMMON_ORIGINS]}
                             renderItem={(country) => (
-                                <button
-                                    key={country}
-                                    type="button"
-                                    onClick={() => updateOrigin(country)}
-                                    className={chipCls(origin === country)}
-                                >
+                                <Chip key={country} onClick={() => updateOrigin(country)} selected={origin === country}>
                                     {country}
-                                </button>
+                                </Chip>
                             )}
                         />
                     </div>
@@ -112,14 +108,9 @@ export const BeanFormFields = ({
                     {REGIONS_BY_ORIGIN[origin] && (
                         <div className="flex flex-wrap gap-1.5 mt-2">
                             {REGIONS_BY_ORIGIN[origin].map((r: string) => (
-                                <button
-                                    key={r}
-                                    type="button"
-                                    onClick={() => updateRegion(r)}
-                                    className={chipCls(region === r)}
-                                >
+                                <Chip key={r} onClick={() => updateRegion(r)} selected={region === r}>
                                     {r}
-                                </button>
+                                </Chip>
                             ))}
                         </div>
                     )}
@@ -137,14 +128,9 @@ export const BeanFormFields = ({
                     {origin && region && FARMS_BY_REGION[region] && (
                         <div className="flex flex-wrap gap-1.5 mt-2">
                             {FARMS_BY_REGION[region].slice(0, 5).map((f: string) => (
-                                <button
-                                    key={f}
-                                    type="button"
-                                    onClick={() => updateFarm(f)}
-                                    className={chipCls(farm === f)}
-                                >
+                                <Chip key={f} onClick={() => updateFarm(f)} selected={farm === f}>
                                     {f}
-                                </button>
+                                </Chip>
                             ))}
                         </div>
                     )}
@@ -164,14 +150,13 @@ export const BeanFormFields = ({
                             <ChipGroup
                                 items={VARIETIES_BY_ORIGIN[origin]}
                                 renderItem={(varietyName) => (
-                                    <button
+                                    <Chip
                                         key={varietyName}
-                                        type="button"
                                         onClick={() => updateVariety(varietyName)}
-                                        className={chipCls(variety === varietyName)}
+                                        selected={variety === varietyName}
                                     >
                                         {varietyName}
-                                    </button>
+                                    </Chip>
                                 )}
                             />
                         </div>
@@ -186,14 +171,9 @@ export const BeanFormFields = ({
                         <ChipGroup
                             items={COMMON_PROCESSES}
                             renderItem={(p) => (
-                                <button
-                                    key={p}
-                                    type="button"
-                                    onClick={() => updateProcess(p)}
-                                    className={chipCls(beanProcess === p)}
-                                >
+                                <Chip key={p} onClick={() => updateProcess(p)} selected={beanProcess === p}>
                                     {p}
-                                </button>
+                                </Chip>
                             )}
                         />
                     </div>

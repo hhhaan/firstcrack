@@ -1,7 +1,8 @@
+import { Button } from '@shared/ui/Button';
 import { filledInputCls, formErrorCls, sectionLabelCls } from '@shared/ui/form-styles';
+import { ModalCloseButton } from '@shared/ui/modal-shell/ModalCloseButton';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
-import { X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -238,16 +239,12 @@ export const HeaterEventsEditor = ({
             data-testid="heater-events-editor"
         >
             <div className="flex min-h-0 flex-1 flex-col">
-                <button
-                    type="button"
+                <ModalCloseButton
                     onClick={() => {
                         if (!busy) onClose();
                     }}
                     aria-label={t('common.close')}
-                    className="absolute top-3 end-3 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-muted transition-colors hover:bg-surface hover:text-primary dark:hover:bg-surface-elevated"
-                >
-                    <X size={18} strokeWidth={2.3} />
-                </button>
+                />
                 <div className="shrink-0 px-7 pt-6 pb-4 pe-14">
                     <h2
                         id="heater-events-editor-title"
@@ -379,26 +376,16 @@ export const HeaterEventsEditor = ({
                     </p>
                 )}
                 <div className="flex shrink-0 justify-end gap-2 border-t border-black/5 bg-main-bg px-7 py-4 dark:border-border">
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        disabled={busy}
-                        className="min-w-24 cursor-pointer rounded-lg border-none bg-surface px-4 py-2.5 text-sm font-medium tracking-[0.14px] text-secondary disabled:opacity-50 dark:border dark:border-border dark:bg-[#262B31]"
-                    >
+                    <Button onClick={onClose} disabled={busy} variant="secondary" shape="rect" className="min-w-24">
                         {t('heaterEventsEditor.cancel')}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={submit}
-                        disabled={busy}
-                        className="min-w-32 cursor-pointer rounded-lg border-none bg-action px-6 py-2.5 text-sm font-medium tracking-[0.14px] text-on-action disabled:opacity-50 dark:[&&]:!text-on-action"
-                    >
+                    </Button>
+                    <Button onClick={submit} disabled={busy} shape="rect" className="min-w-32">
                         {busy
                             ? t('heaterEventsEditor.saving')
                             : mode === 'batch'
                               ? t('heaterEventsEditor.applyBatch')
                               : t('heaterEventsEditor.save')}
-                    </button>
+                    </Button>
                 </div>
             </div>
         </ModalShell>

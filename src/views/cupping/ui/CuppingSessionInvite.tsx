@@ -1,5 +1,6 @@
 import { useCreateEventInvite, useEventInvite, useRevokeCuppingInvite } from '@entities/cupping';
 import { Badge } from '@shared/ui/Badge';
+import { Button } from '@shared/ui/Button';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { Check, Copy, Link2, QrCode } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -86,15 +87,15 @@ export const CuppingSessionInvite = ({
                             </p>
                         ) : null}
                     </div>
-                    <button
-                        type="button"
+                    <Button
                         onClick={() => void handleQr()}
                         disabled={createInvite.isPending || sampleCount === 0}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-transparent px-4 py-2 text-[12px] font-medium text-primary transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40 dark:border-border dark:hover:bg-surface-elevated cursor-pointer"
+                        variant="outline"
+                        size="sm"
                     >
                         <QrCode size={14} strokeWidth={1.75} />
                         {t('cupping.sessionQr')}
-                    </button>
+                    </Button>
                 </div>
             </div>
 
@@ -116,17 +117,17 @@ export const CuppingSessionInvite = ({
                         ) : null}
                         <div className="mb-3 break-all font-mono text-[11px] text-secondary">{qrUrl}</div>
                         <div className="flex flex-wrap gap-2">
-                            <button
-                                type="button"
+                            <Button
                                 onClick={async () => {
                                     await navigator.clipboard.writeText(qrUrl);
                                     setCopied(true);
                                 }}
-                                className="inline-flex items-center gap-1 rounded-full border border-border-subtle px-3 py-1.5 text-xs dark:border-border"
+                                variant="outline"
+                                size="sm"
                             >
                                 {copied ? <Check size={14} /> : <Copy size={14} />}
                                 {copied ? t('cupping.copied') : t('cupping.copyLink')}
-                            </button>
+                            </Button>
                             <a
                                 href={qrUrl}
                                 target="_blank"
@@ -137,15 +138,15 @@ export const CuppingSessionInvite = ({
                                 {t('cupping.openLink')}
                             </a>
                             {qrInviteId ? (
-                                <button
-                                    type="button"
+                                <Button
                                     onClick={() => {
                                         void revokeInvite.mutateAsync(qrInviteId).then(closeQr);
                                     }}
-                                    className="rounded-full border border-border-subtle px-3 py-1.5 text-xs text-muted dark:border-border"
+                                    variant="outline"
+                                    size="sm"
                                 >
                                     {t('cupping.revoke')}
-                                </button>
+                                </Button>
                             ) : null}
                         </div>
                     </div>

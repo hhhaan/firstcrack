@@ -92,7 +92,9 @@ export const DangerDeleteConfirmModal = ({
                     data-testid={confirmButtonTestId}
                     onClick={onConfirm}
                     className={`w-full cursor-pointer rounded-lg border-none py-3 font-(--font-mono) text-sm tracking-[0.14px] shadow-(--shadow-card) disabled:cursor-not-allowed disabled:opacity-50 ${
-                        tone === 'danger' ? 'bg-phase-danger-bg text-phase-danger' : 'bg-action text-on-action'
+                        tone === 'danger'
+                            ? 'bg-(--color-phase-danger-bg) text-(--color-phase-danger)'
+                            : 'bg-action text-on-action'
                     }`}
                 >
                     {confirmText}

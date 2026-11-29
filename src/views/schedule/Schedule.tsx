@@ -1,7 +1,9 @@
 import { useActiveWorkspace } from '@entities/organization';
 import type { PlanBatchHandoff } from '@shared/types/database.types';
+import { Button } from '@shared/ui/Button';
+import { IconButton } from '@shared/ui/IconButton';
 import { PageHeader } from '@shared/ui/PageHeader';
-import { ToggleGroup, ToggleGroupItem } from '@shared/ui/ToggleGroup';
+import { SegmentedControl } from '@shared/ui/SegmentedControl';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useScheduleNav } from './hooks/useScheduleNav';
@@ -13,21 +15,14 @@ import { WeekView } from './WeekView';
 const ViewToggle = ({ view, onChange }: { view: ViewMode; onChange: (v: ViewMode) => void }) => {
     const { t } = useTranslation();
     return (
-        <ToggleGroup
+        <SegmentedControl
             value={view}
             onValueChange={onChange}
-            className="flex items-center gap-1 rounded-full bg-surface-elevated p-1"
-        >
-            {(['day', 'week', 'month'] as ViewMode[]).map((v) => (
-                <ToggleGroupItem
-                    key={v}
-                    value={v}
-                    className="cursor-pointer rounded-full border-none bg-transparent px-3 py-1.5 text-xs font-medium text-muted transition-colors duration-150 hover:text-secondary focus-visible:outline-2 focus-visible:outline-primary data-[state=on]:bg-main-bg data-[state=on]:text-action data-[state=on]:shadow-selected dark:data-[state=on]:bg-surface"
-                >
-                    {t(`schedule.viewToggle.${v}`)}
-                </ToggleGroupItem>
-            ))}
-        </ToggleGroup>
+            options={(['day', 'week', 'month'] as ViewMode[]).map((v) => ({
+                value: v,
+                label: t(`schedule.viewToggle.${v}`),
+            }))}
+        />
     );
 };
 
@@ -49,31 +44,19 @@ export const Schedule = ({ onStartBatch }: ScheduleProps) => {
             >
                 <div className="flex shrink-0 flex-wrap items-center gap-4 border-b border-divider px-6 py-4">
                     <div className="flex items-center gap-2">
-                        <button
-                            type="button"
-                            onClick={() => handleNav(-1)}
-                            className="w-7 h-7 rounded-lg flex items-center justify-center border-none bg-surface dark:bg-surface-elevated text-muted cursor-pointer hover:text-primary transition-colors"
-                        >
+                        <IconButton onClick={() => handleNav(-1)} variant="surface" size="sm">
                             <ChevronLeft size={14} strokeWidth={2} />
-                        </button>
+                        </IconButton>
                         <span className="text-[13px] font-semibold text-primary min-w-[160px] text-center">
                             {navLabel}
                         </span>
-                        <button
-                            type="button"
-                            onClick={() => handleNav(1)}
-                            className="w-7 h-7 rounded-lg flex items-center justify-center border-none bg-surface dark:bg-surface-elevated text-muted cursor-pointer hover:text-primary transition-colors"
-                        >
+                        <IconButton onClick={() => handleNav(1)} variant="surface" size="sm">
                             <ChevronRight size={14} strokeWidth={2} />
-                        </button>
+                        </IconButton>
                         {!isTodaySelected && (
-                            <button
-                                type="button"
-                                onClick={goToday}
-                                className="text-[11px] font-medium text-muted rounded-md px-2 py-0.5 bg-surface dark:bg-surface-elevated cursor-pointer hover:text-primary transition-colors"
-                            >
+                            <Button onClick={goToday} variant="secondary" size="sm">
                                 {t('schedule.today')}
-                            </button>
+                            </Button>
                         )}
                     </div>
                 </div>

@@ -11,6 +11,8 @@ import {
 } from '@entities/roast-profile';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import type { View } from '@shared/types/view';
+import { Button } from '@shared/ui/Button';
+import { MenuItem } from '@shared/ui/popover/MenuItem';
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -38,32 +40,30 @@ export const ProfileStartButton = ({
     return (
         <Popover open={open && sources.length > 1} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <button
-                    type="button"
+                <Button
                     disabled={!beansReady || !blendsReady || !historyReady}
                     onClick={() => {
                         if (sources.length <= 1) start(sources[0]);
                     }}
-                    className="flex-1 py-2.5 rounded-full border-none bg-action text-on-action text-sm font-medium cursor-pointer tracking-[0.14px] disabled:opacity-50 disabled:cursor-default"
+                    className="flex-1"
                 >
                     {t('profiles.detail.startWith')}
-                </button>
+                </Button>
             </PopoverTrigger>
             <PopoverContent aria-label={t('activeRoast.header.profileSources')} className="min-w-64 max-w-sm p-2">
                 <p className="px-2.5 py-2 text-xs text-muted">{t('activeRoast.header.profileSources')}</p>
                 <div className="max-h-64 overflow-y-auto">
                     {sources.map((source) => (
-                        <button
+                        <MenuItem
                             key={source.blendId ? `blend:${source.blendId}` : `bean:${source.beanId}`}
-                            type="button"
                             onClick={() => start(source)}
-                            className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-lg border-none bg-transparent px-2.5 py-2 text-left text-sm text-primary hover:bg-surface focus-visible:bg-surface"
+                            className="justify-between gap-4"
                         >
                             <span>{source.name}</span>
                             <span className="shrink-0 text-xs text-muted">
                                 {t(source.blendId ? 'newProfileModal.blend' : 'newProfileModal.singleOrigin')}
                             </span>
-                        </button>
+                        </MenuItem>
                     ))}
                 </div>
             </PopoverContent>

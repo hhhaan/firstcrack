@@ -20,14 +20,16 @@ import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import type { PlanBatchHandoff, PlanBatchWithProgress } from '@shared/types/database.types';
 import { BeanCombobox } from '@shared/ui/BeanCombobox';
+import { Button } from '@shared/ui/Button';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { formErrorCls } from '@shared/ui/form-styles';
+import { ModalCloseButton } from '@shared/ui/modal-shell/ModalCloseButton';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { Spinner } from '@shared/ui/Spinner';
-import { Check, Coffee, X } from 'lucide-react';
+import { Check, Coffee } from 'lucide-react';
 import { type Ref, useImperativeHandle, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RoastSummaryData } from '../model/useRoastCompletionFlow';
@@ -232,16 +234,12 @@ export const RoastSummaryModal = ({
                 overlayClassName="z-[10000] bg-[rgba(23,23,23,0.12)]"
                 contentClassName={`${modalPanel.formXl} relative`}
             >
-                <button
-                    type="button"
+                <ModalCloseButton
                     data-testid="roast-summary-close"
                     onClick={canCancelDrop ? onCancelDrop : onClose}
                     disabled={isSaving}
                     aria-label={t(canCancelDrop ? 'activeRoast.unsaved.cancelDrop' : 'common.close')}
-                    className="absolute top-3 end-3 z-10 w-9 h-9 rounded-xl border-none bg-transparent text-muted flex items-center justify-center cursor-pointer transition-colors hover:text-primary hover:bg-surface dark:hover:bg-surface-elevated disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                    <X size={18} strokeWidth={2.3} />
-                </button>
+                />
                 <div className="flex shrink-0 items-center gap-3 px-7 pt-6 pb-5 pe-14">
                     <div className="w-9 h-9 shrink-0 rounded-md bg-[rgba(220,252,231,0.9)] dark:bg-[rgba(22,163,74,0.15)] text-[#16a34a] dark:text-[#4be08c] flex items-center justify-center">
                         <Check size={16} strokeWidth={2.5} />
@@ -668,28 +666,28 @@ export const RoastSummaryModal = ({
                     {showBbpLive && <RoastSummaryLiveStatus />}
                     <div className="ms-auto flex shrink-0 justify-end gap-2">
                         {canCancelDrop && (
-                            <button
-                                type="button"
+                            <Button
                                 data-testid="roast-summary-cancel-drop"
                                 onClick={onCancelDrop}
                                 disabled={isSaving}
-                                className="px-4 py-2.5 rounded-lg bg-surface dark:bg-[#262B31] text-secondary text-sm font-medium cursor-pointer tracking-[0.14px] dark:border dark:border-border disabled:opacity-60 disabled:cursor-not-allowed"
+                                variant="secondary"
+                                shape="rect"
                             >
                                 {t('activeRoast.unsaved.cancelDrop')}
-                            </button>
+                            </Button>
                         )}
-                        <button
-                            type="button"
+                        <Button
                             data-testid="roast-summary-discard"
                             onClick={() => {
                                 // 확인 없는 즉시 폐기 방지 (#317) — 설정에서 끈 경우에만 바로 폐기
                                 if (confirmDiscard) setDiscardOpen(true);
                                 else onDiscard();
                             }}
-                            className="px-4 py-2.5 rounded-lg bg-surface dark:bg-[#262B31] text-secondary text-sm font-medium cursor-pointer tracking-[0.14px] dark:border dark:border-border"
+                            variant="secondary"
+                            shape="rect"
                         >
                             {t('activeRoast.summary.discard')}
-                        </button>
+                        </Button>
                         <button
                             type="button"
                             data-testid="roast-summary-save"

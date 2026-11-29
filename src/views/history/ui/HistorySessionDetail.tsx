@@ -4,6 +4,8 @@ import { sessionRoastMetrics } from '@shared/lib/roast-delta';
 import { sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
+import { Button } from '@shared/ui/Button';
+import { LinkButton } from '@shared/ui/LinkButton';
 import { Check, ChevronLeft, FileText, Package } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -51,16 +53,16 @@ export const HistorySessionDetail = ({
     ];
     return (
         <article data-testid="history-detail" className="@container min-w-0">
-            <button
-                type="button"
+            <LinkButton
                 data-testid="history-back"
                 onClick={onBack}
                 title={backLabel}
-                className="mb-3 inline-flex max-w-full cursor-pointer items-center gap-1 border-none bg-transparent p-0 text-[12px] text-muted transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--color-primary)"
+                size="sm"
+                className="mb-3 max-w-full"
             >
                 <ChevronLeft size={14} strokeWidth={2} className="shrink-0" />
                 <span className="truncate">{backLabel ?? t('history.title')}</span>
-            </button>
+            </LinkButton>
             <header className="mb-4 flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
                 <div className="min-w-0 flex-[1_1_20rem]">
                     <RecordTitleEditor key={session.id} session={session} />
@@ -88,13 +90,14 @@ export const HistorySessionDetail = ({
                 </div>
                 <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
                     <div ref={setExportContainer} className="flex min-w-0 max-w-full flex-wrap items-center gap-2" />
-                    <button
-                        type="button"
+                    <Button
                         onClick={() => onSaveAsProfile(session.id)}
-                        className="inline-flex h-8 max-w-full cursor-pointer items-center rounded-full border border-border-subtle bg-main-bg px-4 py-1.5 text-[12px] font-medium leading-4 text-secondary transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
+                        variant="outline"
+                        size="sm"
+                        className="max-w-full"
                     >
                         {t('history.saveAsProfile')}
-                    </button>
+                    </Button>
                     {isCurrentReference ? (
                         <Badge
                             tone="good"
@@ -106,14 +109,15 @@ export const HistorySessionDetail = ({
                         </Badge>
                     ) : (
                         onSetReference && (
-                            <button
-                                type="button"
+                            <Button
                                 data-testid="history-set-reference"
                                 onClick={onSetReference}
-                                className="inline-flex h-8 max-w-full cursor-pointer items-center rounded-full border border-border-subtle bg-main-bg px-4 py-1.5 text-[12px] font-medium leading-4 text-secondary transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
+                                variant="outline"
+                                size="sm"
+                                className="max-w-full"
                             >
                                 {t('profiles.detail.setReference')}
-                            </button>
+                            </Button>
                         )
                     )}
                 </div>

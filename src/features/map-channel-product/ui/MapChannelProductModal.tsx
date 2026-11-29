@@ -8,7 +8,8 @@ import {
 import { useChannelListings, useSalesChannels } from '@entities/sales-channel';
 import { Badge } from '@shared/ui/Badge';
 import { FormSelect } from '@shared/ui/FormSelect';
-import { inputCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
+import { formErrorBoxCls, inputCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
+import { IconButton } from '@shared/ui/IconButton';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
@@ -103,14 +104,15 @@ function MapChannelProductBody({ product, onClose }: { product: Product; onClose
                                         {t(`orders.channel.platform.${m.platform}`, { defaultValue: m.platform })}
                                     </Badge>
                                     <span className="truncate">{m.external_key}</span>
-                                    <button
-                                        type="button"
+                                    <IconButton
                                         onClick={() => remove.mutate(m.id)}
                                         aria-label={t('orders.mapping.remove')}
-                                        className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted hover:bg-red-500/10 hover:text-red-500"
+                                        size="sm"
+                                        tone="danger"
+                                        className="ml-auto"
                                     >
                                         <X size={12} strokeWidth={2} />
-                                    </button>
+                                    </IconButton>
                                 </li>
                             ))}
                         </ul>
@@ -189,11 +191,7 @@ function MapChannelProductBody({ product, onClose }: { product: Product; onClose
                     </>
                 )}
 
-                {error ? (
-                    <p className="rounded-lg bg-[rgba(192,57,43,0.07)] px-3 py-2 text-[12px] leading-relaxed tracking-[0.14px] text-[#c0392b]">
-                        {error}
-                    </p>
-                ) : null}
+                {error ? <p className={formErrorBoxCls}>{error}</p> : null}
             </ModalScrollBody>
 
             <ModalFooter

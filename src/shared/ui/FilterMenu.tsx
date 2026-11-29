@@ -1,14 +1,14 @@
-import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { Check, ChevronDown, X } from 'lucide-react';
 import type { ComponentProps, MouseEvent, ReactNode } from 'react';
+import { Popover, PopoverContent, PopoverTrigger } from './popover/Popover';
 
 export const filterMenuTriggerCls = (active: boolean) =>
     `inline-flex items-center gap-1.5 whitespace-nowrap h-10 rounded-xl border border-border bg-input-bg px-3 py-2 text-sm shadow-xs font-medium tracking-[0.14px] transition ${
         active ? 'border-strong-border text-primary' : 'text-secondary hover:border-strong-border hover:text-primary'
     }`;
 
-const filterMenuPanelCls =
-    'z-1100 flex rounded-lg border border-border-subtle bg-main-bg overflow-hidden shadow-xs outline-none dark:border-border';
+/** Flatter than the default popover panel: filter menus sit in toolbars. */
+const filterMenuPanelCls = 'flex rounded-lg border-border-subtle bg-main-bg dark:bg-main-bg overflow-hidden shadow-xs';
 
 export const filterMenuListCls = 'flex shrink-0 flex-col gap-0.5 py-2 px-2';
 
@@ -67,14 +67,12 @@ interface FilterMenuProps {
 
 /** Filter button with a dropdown panel. Radix owns outside click, Escape, positioning and the portal. */
 export const FilterMenu = ({ open, onOpenChange, active, label, onClear, children }: FilterMenuProps): ReactNode => (
-    <PopoverPrimitive.Root open={open} onOpenChange={onOpenChange}>
-        <PopoverPrimitive.Trigger asChild>
+    <Popover open={open} onOpenChange={onOpenChange}>
+        <PopoverTrigger asChild>
             <FilterMenuTrigger active={active} label={label} onClear={onClear} />
-        </PopoverPrimitive.Trigger>
-        <PopoverPrimitive.Portal>
-            <PopoverPrimitive.Content align="start" sideOffset={8} className={filterMenuPanelCls}>
-                {children}
-            </PopoverPrimitive.Content>
-        </PopoverPrimitive.Portal>
-    </PopoverPrimitive.Root>
+        </PopoverTrigger>
+        <PopoverContent sideOffset={8} className={filterMenuPanelCls}>
+            {children}
+        </PopoverContent>
+    </Popover>
 );

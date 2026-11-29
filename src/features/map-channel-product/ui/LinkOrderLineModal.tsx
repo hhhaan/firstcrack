@@ -2,7 +2,7 @@ import { type OrderLine, useSetOrderLineProduct } from '@entities/order';
 import { useActiveWorkspace } from '@entities/organization';
 import { useProducts, useUpsertProductChannelSku } from '@entities/product';
 import { FormSelect } from '@shared/ui/FormSelect';
-import { labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
+import { formErrorBoxCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
@@ -101,11 +101,7 @@ export const LinkOrderLineModal = ({ line, platform, onClose }: Props) => {
 
                 <p className="text-[11px] text-muted">{t('orders.mapping.linkHelp')}</p>
 
-                {error ? (
-                    <p className="rounded-lg bg-[rgba(192,57,43,0.07)] px-3 py-2 text-[12px] leading-relaxed tracking-[0.14px] text-[#c0392b]">
-                        {error}
-                    </p>
-                ) : null}
+                {error ? <p className={formErrorBoxCls}>{error}</p> : null}
             </ModalScrollBody>
 
             <ModalFooter

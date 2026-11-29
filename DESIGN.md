@@ -283,19 +283,58 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
   - subtitle: `text-sm font-[450] leading-5 text-muted`
   - actions: `flex flex-wrap items-center gap-2`
 
-### PillButton (primary CTA)
+### Button (the one text button)
 
-- Shape: `h-10 rounded-full px-5 py-3 text-sm font-[550] leading-5 tracking-[0.14px]`
-- Light: `bg-action text-on-action border-0` — 검정 배경·흰 글자
-- Dark: `action`/`on-action` 토큰으로 흰 배경·검정 글자 반전
-- Optional leading icon, `gap-2`
-- Hover: `hover:opacity-85`, 100ms opacity transition. 포커스 outline, disabled 50% opacity
+`src/shared/ui/Button.tsx`. Screens pass layout classes only (`flex-1`, `min-w-24`, `w-full`); every look is a prop.
 
-### SurfaceButton (secondary soft CTA)
+- `variant="primary"` (default): `bg-action text-on-action`, no border, `hover:opacity-85`. Dark mode inverts through the tokens.
+- `variant="secondary"`: `bg-surface text-action`, 4% border (dark 5%), `hover:bg-surface-hover`.
+- `variant="outline"`: `border-border bg-main-bg text-primary`, `hover:bg-surface`. Low-emphasis actions on the page background.
+- `variant="danger"`: `bg-(--color-phase-danger-bg) text-(--color-phase-danger)`. Destructive actions. `phase-danger` is not in `@theme`: the short `bg-phase-danger-bg` form generates no CSS.
+- `size="md"` (default) `h-10 px-5 text-sm` | `size="sm"` `h-8 px-3 text-xs`.
+- `shape="pill"` (default) `rounded-full` | `shape="rect"` `rounded-lg` — the form-modal footers that were square before.
+- `font-[550]`, optional leading `icon` with `gap-2`, focus outline 2px, disabled 50% opacity.
+- `PillButton` = `Button variant="primary"`. `SurfaceButton` = `Button variant="secondary"` with `size="sm"` default. New code uses `Button`.
+- `ModalFooter` renders its cancel/primary pair from `Button`.
 
-- `size="sm"`(기본) `h-8 px-3 py-1.5 text-xs leading-4` | `size="md"` `h-10 px-4 py-2 text-sm leading-5` — PillButton 옆 헤더 액션은 `md`
-- `rounded-full bg-surface font-[550] text-action`, 4% 검정 테두리(다크 5% 흰색), `hover:bg-surface-hover`
-- 스케줄 “배치 추가”, empty-state 등 — primary 검정 알약이 아닌 경우
+### IconButton (the one icon-only button)
+
+`src/shared/ui/IconButton.tsx`. Give it an `aria-label`.
+
+- `variant="ghost"` (default): transparent, `text-muted`, hover `bg-surface text-primary`. `variant="surface"`: `bg-surface`, hover `bg-surface-hover`.
+- `size="sm"` 28px | `md` 32px (default) | `lg` 36px. One radius: `rounded-lg`.
+- `tone="danger"`: red on hover — delete and remove actions.
+- Disabled 50% opacity. Machine-control, roast screen and chart overlay buttons stay custom.
+
+### LinkButton (the one text-only button)
+
+`src/shared/ui/LinkButton.tsx`. No background, no padding.
+
+- `variant="muted"` (default): `text-muted`, hover `text-primary`. Back links, "add item", "view all".
+- `variant="underline"`: `text-secondary underline`. An inline link inside text or a form.
+- `size="md"` 13px (default) | `sm` 12px. Leading icon goes in as a child.
+
+### Chip (the one selectable chip)
+
+`src/shared/ui/Chip.tsx`. A toggle, not an action: a filter ("show archived") or a suggested value in a form. Sets `aria-pressed`.
+
+- `selected`: `border-action bg-action text-on-action`. Off: `border-border bg-input-bg text-secondary`.
+- `rounded-full px-2.5 py-1 text-xs font-medium`. Leading icon goes in as a child.
+
+### SegmentedControl (the one "pick one of N")
+
+`src/shared/ui/SegmentedControl.tsx`, built on the Radix `ToggleGroup` wrapper. Takes `value`, `onValueChange`, `options`. Arrow keys move, Space/Enter selects.
+
+- `variant="pill"` (default): gray `bg-surface` track, selected item `bg-main-bg text-action shadow-selected`, `h-7 text-xs`. `fill` stretches it across the container (form-modal modes).
+- `variant="underline"`: page-level tabs on a bottom rule, selected `border-primary text-primary`, `text-[13px]`.
+- Roast-screen toggles keep their own `ToggleGroup` styling.
+
+### MenuItem (the one menu row)
+
+`src/shared/ui/popover/MenuItem.tsx`. A row inside `PopoverContent`: icon, label, optional trailing mark.
+
+- `rounded-lg px-2.5 py-2 text-[13px] text-primary`, hover `bg-surface`. `tone="danger"` for delete rows.
+- Menus are a `Popover` with `MenuItem` rows; there is no separate dropdown-menu package.
 
 ### ModalShell
 
@@ -355,7 +394,7 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 1. **PageLayout**으로 페이지 감싸기
 2. **PageHeader**로 제목 + 액션
 3. 페이지 패널·카드·로딩/빈 상태: `rounded-2xl border border-border bg-main-bg`. 검색 필드: `h-10 rounded-xl border border-border bg-input-bg shadow-xs`
-4. Primary CTA: **PillButton**; soft secondary: **SurfaceButton**; dashed “추가” 패턴은 로컬 dashed border
+4. Primary CTA: **Button**; soft secondary: **Button variant="secondary"**; dashed “추가” 패턴은 로컬 dashed border
 5. 아이콘: **Lucide** only, `strokeWidth={1.5}`
 6. 로딩: **Spinner** (`src/shared/ui/Spinner.tsx`)
 7. Body tracking 기본: `0.24px`. 버튼은 레퍼런스의 `0.14px`
@@ -419,7 +458,7 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 | UI primitives | `src/shared/ui/` |
 | Sensor/phase CSS var consumers | `src/features/active-roast/lib/colors.ts` |
 | PageLayout / PageHeader | `src/shared/ui/PageLayout.tsx`, `PageHeader.tsx` |
-| PillButton / SurfaceButton | `src/shared/ui/PillButton.tsx`, `SurfaceButton.tsx` |
+| Button (PillButton / SurfaceButton aliases) | `src/shared/ui/Button.tsx` |
 | ModalShell / modalPanel | `src/shared/ui/modal-shell/` |
 | Badge / form-styles | `src/shared/ui/Badge.tsx`, `form-styles.ts` |
 | KPI card | `src/views/dashboard/components/KpiCard.tsx` |

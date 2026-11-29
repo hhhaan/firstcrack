@@ -1,6 +1,7 @@
 import type { UpcomingBatch } from '@features/dashboard-summary';
 import { formatDateLocal } from '@shared/lib/rrule';
 import type { View } from '@shared/types/view';
+import { IconButton } from '@shared/ui/IconButton';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -19,14 +20,13 @@ export const UpcomingBatches = ({ data, loading, onNavigate }: UpcomingBatchesPr
                 <h2 className="text-[15px] font-medium text-primary tracking-[0.15px]">
                     {t('dashboard.upcomingBatches')}
                 </h2>
-                <button
-                    type="button"
+                <IconButton
                     onClick={() => onNavigate('schedule')}
                     aria-label={t('dashboard.upcomingBatches')}
-                    className="flex items-center justify-center border-none bg-transparent text-muted cursor-pointer hover:text-primary transition-colors p-0"
+                    size="sm"
                 >
                     <ChevronRight size={13} strokeWidth={2} />
-                </button>
+                </IconButton>
             </div>
             {loading ? (
                 <p className="text-[13px] text-muted py-2">{t('dashboard.loading')}</p>

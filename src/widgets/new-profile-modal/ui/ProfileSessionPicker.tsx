@@ -4,7 +4,8 @@ import { roastEventLabel } from '@shared/i18n/roast-event-label';
 import { formatDuration } from '@shared/lib/format';
 import { sessionRoastMetrics } from '@shared/lib/roast-delta';
 import type { Json } from '@shared/types/database.types';
-import { modalCancelBtnCls, modalFooterChrome, modalHeaderChrome } from '@shared/ui/form-styles';
+import { Button } from '@shared/ui/Button';
+import { modalFooterChrome, modalHeaderChrome } from '@shared/ui/form-styles';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -106,9 +107,9 @@ export const ProfileSessionPicker = ({ sessions, onSelect, onClose }: ProfileSes
 
             <div className={modalFooterChrome}>
                 <div className="flex gap-3">
-                    <button type="button" onClick={onClose} className={modalCancelBtnCls}>
+                    <Button variant="secondary" onClick={onClose} className="flex-1">
                         {t('newProfileModal.cancel')}
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>

@@ -1,5 +1,6 @@
 import type { RoastSessionFilterMeta } from '@entities/roast';
 import { normalizeYMRange, ymInRange } from '@shared/lib/sessionFilter';
+import { Button } from '@shared/ui/Button';
 import { modalFooterChrome } from '@shared/ui/form-styles';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
@@ -133,22 +134,13 @@ export const ExportXlsxModal = ({ open, onClose, monthOptions, sessionsMeta, onC
                 </div>
 
                 <div className={`${modalFooterChrome} flex gap-2.5 px-7`}>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="flex-1 cursor-pointer rounded-full border border-border bg-surface px-4 py-2.5 text-[13px] font-medium tracking-[0.14px] text-secondary transition-colors hover:bg-surface-elevated dark:bg-surface-elevated dark:text-primary"
-                    >
+                    <Button onClick={onClose} variant="secondary" className="flex-1">
                         {t('history.exportCancelLabel')}
-                    </button>
-                    <button
-                        type="button"
-                        disabled={!canExport}
-                        onClick={handleConfirm}
-                        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-transparent bg-action px-4 py-2.5 text-[13px] font-medium tracking-[0.14px] text-on-action transition hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:opacity-50"
-                    >
+                    </Button>
+                    <Button disabled={!canExport} onClick={handleConfirm} className="flex-1">
                         <Download size={14} strokeWidth={2} />
                         {t('history.exportOkLabel')}
-                    </button>
+                    </Button>
                 </div>
             </div>
         </ModalShell>

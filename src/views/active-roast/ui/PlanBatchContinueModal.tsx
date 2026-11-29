@@ -1,5 +1,6 @@
 import { formatRoastSaveError } from '@features/active-roast/lib/saveErrorClassification';
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
+import { Button } from '@shared/ui/Button';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { type FC, useEffect, useRef, useState } from 'react';
@@ -141,15 +142,15 @@ export const PlanBatchContinueModal: FC<PlanBatchContinueModalProps> = ({
                 >
                     {isSingleSameBatch ? t('activeRoast.planBatch.nextSession') : t('activeRoast.planBatch.nextBatch')}
                 </button>
-                <button
-                    type="button"
+                <Button
                     disabled={busy}
                     data-testid="plan-batch-done"
                     onClick={onDismiss}
-                    className="w-full py-2.5 rounded-full border-none bg-surface text-secondary text-[13px] font-medium cursor-pointer shadow-(--shadow-inset) hover:bg-surface-raised transition-colors"
+                    variant="secondary"
+                    className="w-full"
                 >
                     {t('activeRoast.planBatch.doneForToday')}
-                </button>
+                </Button>
                 {onGoToSchedule && (
                     <button
                         type="button"

@@ -1,5 +1,5 @@
-import { cn } from '@shared/lib/cn';
 import type { RecurrenceInterval } from '@shared/lib/rrule';
+import { Chip } from '@shared/ui/Chip';
 import { sectionLabelCls } from '@shared/ui/form-styles';
 import { AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -22,32 +22,17 @@ export const BatchRecurrenceFields = ({
         <div>
             <div className={sectionLabelCls}>{t('addBatchModal.recurrence')}</div>
             <div className="flex flex-wrap gap-1">
-                <button
-                    type="button"
-                    onClick={() => onRecurringIntervalChange(null)}
-                    className={cn(
-                        'px-2.5 py-1 rounded-md text-[11px] font-medium tracking-[0.2px] border-none cursor-pointer transition-colors',
-                        recurringInterval === null
-                            ? 'bg-action text-on-action'
-                            : 'bg-surface dark:bg-[#262B31] text-secondary hover:text-primary',
-                    )}
-                >
+                <Chip selected={recurringInterval === null} onClick={() => onRecurringIntervalChange(null)}>
                     {t('addBatchModal.none')}
-                </button>
+                </Chip>
                 {RECURRENCE_OPTIONS.map(({ value }) => (
-                    <button
+                    <Chip
                         key={value}
-                        type="button"
+                        selected={recurringInterval === value}
                         onClick={() => onRecurringIntervalChange(value)}
-                        className={cn(
-                            'px-2.5 py-1 rounded-md text-[11px] font-medium tracking-[0.2px] border-none cursor-pointer transition-colors',
-                            recurringInterval === value
-                                ? 'bg-action text-on-action'
-                                : 'bg-surface dark:bg-[#262B31] text-secondary hover:text-primary',
-                        )}
                     >
                         {t(`schedule.recurrence.${value}`)}
-                    </button>
+                    </Chip>
                 ))}
             </div>
             {recurringHorizonShort && (

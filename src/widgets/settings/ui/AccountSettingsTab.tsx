@@ -4,6 +4,7 @@ import { locationStore, parseLocationString } from '@shared/lib/locationStore';
 import { logger } from '@shared/lib/logger';
 import { weatherKeys } from '@shared/lib/query-keys';
 import { useAuthStore } from '@shared/store/auth';
+import { Button } from '@shared/ui/Button';
 import { formErrorCls, inputCls } from '@shared/ui/form-styles';
 import { PillButton } from '@shared/ui/PillButton';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
@@ -17,9 +18,6 @@ import { SettingsSection } from './SettingsSection';
 type AccountSettingsTabProps = {
     onClose: () => void;
 };
-
-const pillBtnCls =
-    'inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-transparent px-3 text-[13px] font-medium text-primary transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40';
 
 const valueCls = cn(inputCls, 'min-w-0 rounded-lg py-2 text-[13px] leading-5 placeholder:text-muted outline-none');
 
@@ -225,15 +223,15 @@ export function AccountSettingsTab({ onClose }: AccountSettingsTabProps) {
                         <div className="min-w-0">
                             <p className="m-0 truncate text-[13px] text-secondary">{user?.email || empty}</p>
                         </div>
-                        <button
-                            type="button"
+                        <Button
                             onClick={() => {
                                 void signOut().then(() => onClose());
                             }}
-                            className={`${pillBtnCls} text-red-600 dark:text-red-400`}
+                            variant="danger"
+                            size="sm"
                         >
                             {tk('signOut')}
-                        </button>
+                        </Button>
                     </div>
                 </SettingsSection.Body>
             </SettingsSection>

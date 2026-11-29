@@ -7,6 +7,7 @@ import { useActiveWorkspace } from '@entities/organization';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { formatMutationError, resolveMutationErrorText } from '@shared/lib/mutationErrorMessage';
 import { formErrorCls, inputCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
+import { LinkButton } from '@shared/ui/LinkButton';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
@@ -169,13 +170,13 @@ export const AddBlendModal = ({ open, onClose, editing }: Props) => {
                             ))}
                         </div>
 
-                        <button
-                            type="button"
-                            className="mt-3 cursor-pointer text-sm font-medium text-primary underline"
+                        <LinkButton
+                            variant="underline"
+                            className="mt-3"
                             onClick={() => append({ bean_id: '', ratio_pct: 0 })}
                         >
                             {t('beans.blend.modal.addComponent')}
-                        </button>
+                        </LinkButton>
                     </div>
                     {submitError && (
                         <p role="alert" className="text-sm text-red-500">

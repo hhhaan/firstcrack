@@ -1,6 +1,7 @@
-import { inputCls, labelCls, tabCls } from '@shared/ui/form-styles';
+import { inputCls, labelCls } from '@shared/ui/form-styles';
 import { Info, Scale } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { SegmentedControl } from './SegmentedControl';
 
 export type AdjustStockType = 'adjustment' | 'write_off';
 export type AdjustStockSign = '+' | '-';
@@ -78,25 +79,18 @@ export const AdjustStockFields = ({
                     boxShadow: 'var(--shadow-warm)',
                 }}
             >
-                <div className="flex rounded-xl bg-surface p-1 shadow-(--shadow-inset)">
-                    <button
-                        type="button"
-                        onClick={() => onTypeChange('adjustment')}
-                        className={tabCls(type === 'adjustment')}
-                    >
-                        {t('inventory.adjust.adjustment')}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => {
-                            onTypeChange('write_off');
-                            onSignChange('+');
-                        }}
-                        className={tabCls(type === 'write_off')}
-                    >
-                        {t('inventory.adjust.writeOff')}
-                    </button>
-                </div>
+                <SegmentedControl
+                    fill
+                    value={type}
+                    onValueChange={(next) => {
+                        onTypeChange(next);
+                        if (next === 'write_off') onSignChange('+');
+                    }}
+                    options={[
+                        { value: 'adjustment', label: t('inventory.adjust.adjustment') },
+                        { value: 'write_off', label: t('inventory.adjust.writeOff') },
+                    ]}
+                />
 
                 <div>
                     <label className={labelCls} htmlFor="adjust-stock-amount">

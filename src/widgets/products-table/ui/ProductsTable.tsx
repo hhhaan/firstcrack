@@ -8,10 +8,14 @@ import { MapChannelProductModal } from '@features/map-channel-product';
 import { usePackageProduct } from '@features/package-product';
 import { useToastStore } from '@shared/store/toast';
 import { Badge } from '@shared/ui/Badge';
+import { Button } from '@shared/ui/Button';
+import { Chip } from '@shared/ui/Chip';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
-import { chipCls } from '@shared/ui/form-styles';
+import { EmptyState } from '@shared/ui/EmptyState';
+import { IconButton } from '@shared/ui/IconButton';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { TableSkeleton } from '@shared/ui/TableSkeleton';
+import { tableHeadCellCls, tableRowCls, tableWrapCls } from '@shared/ui/table-styles';
 import { AddProductModal } from '@widgets/add-product-modal';
 import {
     AlertTriangle,
@@ -28,15 +32,6 @@ import {
 } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-const ghostBtn =
-    'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border-subtle bg-transparent px-3 py-1.5 text-[12px] font-medium tracking-[0.14px] text-secondary transition-colors hover:bg-surface hover:text-primary disabled:pointer-events-none disabled:opacity-40 dark:border-border dark:hover:bg-surface-elevated cursor-pointer';
-
-const iconBtn =
-    'inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-primary disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-surface-elevated cursor-pointer';
-
-const dangerIconBtn =
-    'inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-red-500/10 hover:text-red-500 disabled:pointer-events-none disabled:opacity-40 cursor-pointer';
 
 const skeletonCols = [
     { width: '24%', bar: '70%' },
@@ -151,15 +146,15 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
                 >
                     <AlertTriangle size={13} strokeWidth={1.75} className="shrink-0" />
                     <span className="flex-1">{t('inventory.stockLoad.error')}</span>
-                    <button
-                        type="button"
-                        className={ghostBtn}
+                    <Button
+                        variant="outline"
+                        size="sm"
                         disabled={stockQuery.isFetching}
                         onClick={() => void stockQuery.refetch()}
                     >
                         <RotateCw size={13} strokeWidth={1.75} />
                         {t('inventory.stockLoad.retry')}
-                    </button>
+                    </Button>
                 </div>
             )}
 
@@ -180,41 +175,38 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
                     />
                 </div>
                 {archivedCount > 0 ? (
-                    <button
-                        type="button"
-                        aria-pressed={viewingArchived}
-                        onClick={() => setShowArchived((v) => !v)}
-                        className={`${chipCls(viewingArchived)} inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap`}
-                    >
+                    <Chip onClick={() => setShowArchived((v) => !v)} selected={viewingArchived}>
                         <Archive size={13} strokeWidth={1.75} />
                         {t('orders.product.showArchived', { n: archivedCount })}
-                    </button>
+                    </Chip>
                 ) : null}
             </div>
 
             {isLoading ? (
                 <TableSkeleton cols={skeletonCols} rows={5} minWidth="640px" />
             ) : !hasActive && !viewingArchived ? (
-                <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-border bg-main-bg px-6 py-16 text-center dark:border-border">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-muted dark:bg-surface-elevated">
-                        <Package size={20} strokeWidth={1.5} />
-                    </div>
-                    <p className="max-w-sm text-sm leading-relaxed tracking-[0.14px] text-muted">
-                        {t('inventory.products.empty')}
-                    </p>
-                    <SurfaceButton onClick={openNew} icon={<Plus size={14} strokeWidth={2} />} className="px-4 py-2">
-                        {t('orders.product.newTitle')}
-                    </SurfaceButton>
-                </div>
+                <EmptyState
+                    icon={<Package size={20} strokeWidth={1.5} />}
+                    message={t('inventory.products.empty')}
+                    action={
+                        <SurfaceButton
+                            onClick={openNew}
+                            icon={<Plus size={14} strokeWidth={2} />}
+                            className="px-4 py-2"
+                        >
+                            {t('orders.product.newTitle')}
+                        </SurfaceButton>
+                    }
+                />
             ) : visibleProducts.length === 0 ? (
                 <div className="py-16 text-center text-sm text-muted">{t('inventory.products.noMatch')}</div>
             ) : (
-                <div className="overflow-x-auto rounded-2xl border border-border bg-main-bg dark:border-border">
+                <div className={tableWrapCls}>
                     <table className="w-full min-w-[640px] border-collapse text-left">
                         <thead>
                             <tr className="border-b border-divider dark:border-border">
                                 {(['name', 'sku', 'source', 'weight', 'stock'] as const).map((c) => (
-                                    <th key={c} className="h-12 px-4 py-0 text-sm font-medium leading-5 text-muted">
+                                    <th key={c} className={tableHeadCellCls}>
                                         {t(`inventory.products.col.${c}`)}
                                     </th>
                                 ))}
@@ -228,7 +220,7 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
                                 const expanded = expandedId === p.id;
                                 return (
                                     <Fragment key={p.id}>
-                                        <tr className="border-b border-divider last:border-0 transition-colors hover:bg-surface-elevated dark:border-border dark:hover:bg-surface-elevated/40">
+                                        <tr className={tableRowCls}>
                                             <td className="px-4 py-4 text-sm font-medium tracking-[0.14px] text-primary">
                                                 <button
                                                     type="button"
@@ -259,9 +251,9 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
                                             <td className="whitespace-nowrap px-4 py-4">
                                                 <div className="flex items-center justify-end gap-1.5">
                                                     {viewingArchived ? (
-                                                        <button
-                                                            type="button"
-                                                            className={ghostBtn}
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
                                                             disabled={updateProduct.isPending}
                                                             onClick={() => {
                                                                 if (archivedCount === 1) setShowArchived(false);
@@ -273,7 +265,7 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
                                                         >
                                                             <ArchiveRestore size={13} strokeWidth={1.75} />
                                                             {t('orders.product.restore')}
-                                                        </button>
+                                                        </Button>
                                                     ) : (
                                                         <>
                                                             <input
@@ -289,48 +281,45 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
                                                                 placeholder="+"
                                                                 className="w-14 rounded border border-border-subtle bg-transparent px-1.5 py-1 text-right font-mono text-[12px] text-primary outline-none focus-visible:border-secondary dark:border-border"
                                                             />
-                                                            <button
-                                                                type="button"
+                                                            <Button
                                                                 disabled={isPending}
                                                                 onClick={() => void inbound(p.id)}
-                                                                className={ghostBtn}
+                                                                variant="outline"
+                                                                size="sm"
                                                             >
                                                                 <Package size={13} strokeWidth={1.75} />
                                                                 {t('inventory.products.inbound')}
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                className={ghostBtn}
+                                                            </Button>
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
                                                                 onClick={() => setAdjustProduct(p)}
                                                             >
                                                                 <SlidersHorizontal size={13} strokeWidth={1.75} />
                                                                 {t('inventory.products.adjust')}
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                className={ghostBtn}
+                                                            </Button>
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
                                                                 onClick={() => setMapProduct(p)}
                                                             >
                                                                 <Link2 size={13} strokeWidth={1.75} />
                                                                 {t('orders.mapping.channelButton')}
-                                                            </button>
-                                                            <button
-                                                                type="button"
+                                                            </Button>
+                                                            <IconButton
                                                                 onClick={() => openEdit(p)}
-                                                                className={iconBtn}
                                                                 aria-label={t('common.edit')}
                                                             >
                                                                 <Pencil size={14} strokeWidth={1.75} />
-                                                            </button>
-                                                            <button
-                                                                type="button"
+                                                            </IconButton>
+                                                            <IconButton
                                                                 onClick={() => void remove(p)}
                                                                 disabled={deleteProduct.isPending}
-                                                                className={dangerIconBtn}
+                                                                tone="danger"
                                                                 aria-label={t('common.delete')}
                                                             >
                                                                 <Trash2 size={14} strokeWidth={1.75} />
-                                                            </button>
+                                                            </IconButton>
                                                         </>
                                                     )}
                                                 </div>

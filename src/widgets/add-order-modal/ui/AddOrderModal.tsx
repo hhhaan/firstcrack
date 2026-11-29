@@ -6,6 +6,8 @@ import { resolveMutationErrorText } from '@shared/lib/mutationErrorMessage';
 import { orderKeys } from '@shared/lib/query-keys';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { formErrorCls, inputCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
+import { IconButton } from '@shared/ui/IconButton';
+import { LinkButton } from '@shared/ui/LinkButton';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
@@ -150,16 +152,17 @@ export const AddOrderModal = ({ open, onClose }: Props) => {
                                             aria-label={t('orders.order.quantity')}
                                         />
                                         {lines.length > 1 && (
-                                            <button
-                                                type="button"
+                                            <IconButton
                                                 onClick={() =>
                                                     setLines((prev) => prev.filter((row) => row.key !== l.key))
                                                 }
-                                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-none bg-surface text-muted transition-colors hover:text-red-500 dark:bg-surface-elevated cursor-pointer"
+                                                variant="surface"
+                                                size="lg"
+                                                tone="danger"
                                                 aria-label={t('common.delete')}
                                             >
                                                 <Trash2 size={16} />
-                                            </button>
+                                            </IconButton>
                                         )}
                                     </div>
                                     {qtyInvalid && (
@@ -171,13 +174,13 @@ export const AddOrderModal = ({ open, onClose }: Props) => {
                             );
                         })}
                     </div>
-                    <button
-                        type="button"
+                    <LinkButton
                         onClick={() => setLines((prev) => [...prev, emptyLine()])}
-                        className="mt-3 cursor-pointer text-sm font-medium text-primary underline"
+                        variant="underline"
+                        className="mt-3"
                     >
                         {t('orders.order.addLine')}
-                    </button>
+                    </LinkButton>
                 </div>
             </ModalScrollBody>
 

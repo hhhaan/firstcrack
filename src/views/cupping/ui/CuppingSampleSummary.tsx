@@ -6,6 +6,7 @@ import {
 } from '@entities/cupping';
 import { formatDateShort } from '@shared/lib/format';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
+import { IconButton } from '@shared/ui/IconButton';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { ChevronDown, ChevronUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Fragment, type KeyboardEvent, useState } from 'react';
@@ -176,9 +177,8 @@ export const CuppingSampleSummary = ({
                                                         },
                                                     ] as const
                                                 ).map(({ dir, Icon, label }) => (
-                                                    <button
+                                                    <IconButton
                                                         key={dir}
-                                                        type="button"
                                                         onClick={() => handleMove(i, dir)}
                                                         disabled={
                                                             reorderSamples.isPending ||
@@ -186,21 +186,21 @@ export const CuppingSampleSummary = ({
                                                         }
                                                         title={label}
                                                         aria-label={label}
-                                                        className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border-none bg-surface text-muted transition-colors hover:text-primary disabled:cursor-not-allowed disabled:opacity-30 dark:bg-surface-elevated"
+                                                        variant="surface"
+                                                        size="sm"
                                                     >
                                                         <Icon size={13} strokeWidth={2} />
-                                                    </button>
+                                                    </IconButton>
                                                 ))}
-                                                <button
-                                                    type="button"
+                                                <IconButton
                                                     onClick={() => onEditClick(s)}
-                                                    className="ml-1 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-primary"
+                                                    size="sm"
+                                                    className="ml-1"
                                                     aria-label={t('common.edit')}
                                                 >
                                                     <Pencil size={13} strokeWidth={1.75} />
-                                                </button>
-                                                <button
-                                                    type="button"
+                                                </IconButton>
+                                                <IconButton
                                                     onClick={async () => {
                                                         if (
                                                             await confirmDialog({
@@ -211,11 +211,13 @@ export const CuppingSampleSummary = ({
                                                             void deleteSample.mutateAsync(s.id);
                                                         }
                                                     }}
-                                                    className="ml-1 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-red-500/10 hover:text-red-500"
+                                                    size="sm"
+                                                    tone="danger"
+                                                    className="ml-1"
                                                     aria-label={t('common.delete')}
                                                 >
                                                     <Trash2 size={13} strokeWidth={1.75} />
-                                                </button>
+                                                </IconButton>
                                             </div>
                                         </td>
                                     ) : null}

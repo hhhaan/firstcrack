@@ -1,4 +1,5 @@
 import type { PlanBatchHandoff } from '@shared/types/database.types';
+import { EmptyState } from '@shared/ui/EmptyState';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { AddBatchModal } from '@widgets/add-batch-modal';
 import { CompleteBatchModal } from '@widgets/complete-batch-modal';
@@ -78,21 +79,20 @@ export const ScheduleDayView = ({
                         <BatchCardSkeleton />
                     </div>
                 ) : hooks.batches.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center gap-4 px-6 py-16 text-center select-none">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-muted dark:bg-surface-elevated">
-                            <CalendarDays size={20} strokeWidth={1.5} />
-                        </div>
-                        <p className="max-w-sm text-[13px] leading-relaxed text-muted tracking-[0.14px]">
-                            {t('schedule.emptyState.title')}
-                        </p>
-                        <SurfaceButton
-                            onClick={() => hooks.setIsAddModalOpen(true)}
-                            icon={<Plus size={14} strokeWidth={2} />}
-                            className="px-4 py-2"
-                        >
-                            {t('schedule.addBatch')}
-                        </SurfaceButton>
-                    </div>
+                    <EmptyState
+                        framed={false}
+                        icon={<CalendarDays size={20} strokeWidth={1.5} />}
+                        message={t('schedule.emptyState.title')}
+                        action={
+                            <SurfaceButton
+                                onClick={() => hooks.setIsAddModalOpen(true)}
+                                icon={<Plus size={14} strokeWidth={2} />}
+                                className="px-4 py-2"
+                            >
+                                {t('schedule.addBatch')}
+                            </SurfaceButton>
+                        }
+                    />
                 ) : (
                     <div className="space-y-3">
                         {hooks.batches.map((batch, index) => (

@@ -1,4 +1,5 @@
 import { normalizeYMRange } from '@shared/lib/sessionFilter';
+import { Button } from '@shared/ui/Button';
 import { FilterMenu, FilterMenuItem, filterMenuListCls } from '@shared/ui/FilterMenu';
 import { type ReactNode, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -147,14 +148,9 @@ export const DateRangeFilter = ({
                         onToYM={setDraftTo}
                     />
                     <div className="flex justify-end">
-                        <button
-                            type="button"
-                            onClick={handleApply}
-                            disabled={!canApply}
-                            className="mt-1 ml-auto rounded-lg border border-action bg-action px-4 py-1.5 text-[13px] font-medium text-on-action cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
+                        <Button onClick={handleApply} disabled={!canApply} size="sm" className="mt-1 ml-auto">
                             {t('history.customRange.apply')}
-                        </button>
+                        </Button>
                     </div>
                 </div>
             )}

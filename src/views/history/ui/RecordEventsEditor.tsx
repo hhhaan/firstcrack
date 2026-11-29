@@ -4,11 +4,14 @@ import { isDecimalDraft, isPartialTime } from '@features/machine-control/lib/hea
 import { roastEventLabel } from '@shared/i18n/roast-event-label';
 import { useTimeEditRoot } from '@shared/lib/useTimeEditRoot';
 import type { Json } from '@shared/types/database.types';
+import { Button } from '@shared/ui/Button';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { filledInputCls, formErrorCls, sectionLabelCls } from '@shared/ui/form-styles';
+import { IconButton } from '@shared/ui/IconButton';
+import { ModalCloseButton } from '@shared/ui/modal-shell/ModalCloseButton';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
-import { Plus, Trash2, X } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -161,14 +164,7 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
             data-testid="record-events-editor"
         >
             <form ref={bindForm} onSubmit={(e) => void submit(e)} className="flex min-h-0 flex-col">
-                <button
-                    type="button"
-                    onClick={close}
-                    aria-label={t('common.close')}
-                    className="absolute top-3 end-3 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-muted transition-colors hover:bg-surface hover:text-primary dark:hover:bg-surface-elevated"
-                >
-                    <X size={18} strokeWidth={2.3} />
-                </button>
+                <ModalCloseButton onClick={close} aria-label={t('common.close')} />
                 <div className="shrink-0 px-7 pt-6 pb-4 pe-14">
                     <h2
                         id="record-events-editor-title"
@@ -288,14 +284,14 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
                                             </td>
                                             <td className="py-1 pl-1">
                                                 {!boundary && (
-                                                    <button
-                                                        type="button"
+                                                    <IconButton
                                                         aria-label={`${roastEventLabel(d.type)} ${t('common.delete')}`}
                                                         onClick={() => remove(d.index)}
-                                                        className="grid h-7 w-7 cursor-pointer place-items-center rounded-lg border-none bg-transparent text-muted hover:bg-surface hover:text-red-600"
+                                                        size="sm"
+                                                        tone="danger"
                                                     >
                                                         <Trash2 size={14} strokeWidth={2} />
-                                                    </button>
+                                                    </IconButton>
                                                 )}
                                             </td>
                                         </tr>
@@ -305,15 +301,17 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
                         </table>
                     )}
                     {canAdd && (
-                        <button
-                            type="button"
+                        <Button
                             data-testid="record-events-add"
                             onClick={addEvent}
-                            className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-none bg-surface px-3 py-2 text-[12px] font-medium text-secondary hover:text-primary dark:border dark:border-border dark:bg-[#262B31]"
+                            variant="secondary"
+                            size="sm"
+                            shape="rect"
+                            className="mt-3"
                         >
                             <Plus size={13} strokeWidth={2} />
                             {t('history.edit.addEvent')}
-                        </button>
+                        </Button>
                     )}
                 </fieldset>
                 {saveError && (
@@ -322,21 +320,12 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
                     </p>
                 )}
                 <div className="flex shrink-0 justify-end gap-2 border-t border-black/5 bg-main-bg px-7 py-4 dark:border-border">
-                    <button
-                        type="button"
-                        onClick={close}
-                        disabled={busy}
-                        className="min-w-24 cursor-pointer rounded-lg border-none bg-surface px-4 py-2.5 text-sm font-medium tracking-[0.14px] text-secondary disabled:opacity-50 dark:border dark:border-border dark:bg-[#262B31]"
-                    >
+                    <Button onClick={close} disabled={busy} variant="secondary" shape="rect" className="min-w-24">
                         {t('common.cancel')}
-                    </button>
-                    <button
-                        type="submit"
-                        disabled={busy || drafts.length === 0}
-                        className="min-w-24 cursor-pointer rounded-lg border-none bg-action px-6 py-2.5 text-sm font-medium tracking-[0.14px] text-on-action disabled:opacity-50"
-                    >
+                    </Button>
+                    <Button type="submit" disabled={busy || drafts.length === 0} shape="rect" className="min-w-24">
                         {busy ? t('history.edit.saving') : t('history.edit.save')}
-                    </button>
+                    </Button>
                 </div>
             </form>
         </ModalShell>

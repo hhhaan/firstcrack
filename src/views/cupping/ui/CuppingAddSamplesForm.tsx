@@ -7,12 +7,13 @@ import {
 import { useRoastSessionOptions } from '@entities/roast';
 import { formatDateShort } from '@shared/lib/format';
 import { sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
-import { modalHeaderChrome, tabCls } from '@shared/ui/form-styles';
+import { modalHeaderChrome } from '@shared/ui/form-styles';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
+import { SegmentedControl } from '@shared/ui/SegmentedControl';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -140,28 +141,18 @@ export const CuppingAddSamplesForm = ({ userId, eventId, onClose, sample }: Cupp
                     className="px-8 pt-6 pb-4"
                 />
                 <div className="px-8 pb-5">
-                    <div className="flex rounded-2xl bg-surface p-1 shadow-(--shadow-inset)">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setTab('roast');
-                                setAddError(null);
-                            }}
-                            className={tabCls(tab === 'roast')}
-                        >
-                            {t('cupping.addTabRoast')}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setTab('custom');
-                                setAddError(null);
-                            }}
-                            className={tabCls(tab === 'custom')}
-                        >
-                            {t('cupping.addTabCustom')}
-                        </button>
-                    </div>
+                    <SegmentedControl
+                        fill
+                        value={tab}
+                        onValueChange={(next) => {
+                            setTab(next);
+                            setAddError(null);
+                        }}
+                        options={[
+                            { value: 'roast', label: t('cupping.addTabRoast') },
+                            { value: 'custom', label: t('cupping.addTabCustom') },
+                        ]}
+                    />
                 </div>
             </div>
 

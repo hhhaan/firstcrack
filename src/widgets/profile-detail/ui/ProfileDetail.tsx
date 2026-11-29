@@ -18,6 +18,8 @@ import { curveThroughDrop } from '@shared/lib/roast-curve';
 import type { TsvPoint } from '@shared/lib/tsv';
 import type { View } from '@shared/types/view';
 import { Badge } from '@shared/ui/Badge';
+import { IconButton } from '@shared/ui/IconButton';
+import { MenuItem } from '@shared/ui/popover/MenuItem';
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
 import { Copy, Download, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -109,11 +111,6 @@ export const ProfileDetail = ({
         }
     }, [selected, selectedHasReal, selectedRealCurve, sourceEvents, t, exportFile]);
 
-    const iconBtnClass =
-        'flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-none bg-surface dark:bg-surface-elevated';
-    const menuItemClass =
-        'flex w-full cursor-pointer items-center gap-2 rounded-lg border-none bg-transparent px-2.5 py-2 text-left text-[13px] tracking-[0.14px]';
-
     return (
         <div className="flex h-full min-h-0 min-w-0 flex-col rounded-2xl border border-border bg-main-bg px-8 py-7">
             <div className="mb-5 flex shrink-0 items-start justify-between gap-3">
@@ -135,57 +132,48 @@ export const ProfileDetail = ({
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                     <ProfileDefaultBadge id={selected.id} defaultId={defaultId} onSetDefault={onSetDefault} />
-                    <button
-                        type="button"
+                    <IconButton
+                        variant="surface"
                         title={t('profiles.detail.edit')}
                         aria-label={t('profiles.detail.edit')}
                         onClick={onEdit}
-                        className={iconBtnClass}
                     >
                         <Pencil size={14} strokeWidth={1.5} color="var(--color-secondary)" />
-                    </button>
+                    </IconButton>
                     <Popover open={moreOpen} onOpenChange={setMoreOpen}>
                         <PopoverTrigger asChild>
-                            <button
-                                type="button"
+                            <IconButton
+                                variant="surface"
                                 title={t('profiles.detail.more')}
                                 aria-label={t('profiles.detail.more')}
-                                className={iconBtnClass}
                             >
                                 <MoreHorizontal size={14} strokeWidth={1.5} color="var(--color-secondary)" />
-                            </button>
+                            </IconButton>
                         </PopoverTrigger>
                         <PopoverContent className="w-44 p-1.5" align="end" side="bottom">
-                            <button
-                                type="button"
+                            <MenuItem
                                 onClick={() => {
                                     setMoreOpen(false);
                                     onDuplicate(selected);
                                 }}
-                                className={`${menuItemClass} text-primary hover:bg-surface`}
                             >
                                 <Copy size={14} strokeWidth={2} />
                                 {t('profiles.detail.duplicate')}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => void handleExport()}
-                                className={`${menuItemClass} text-primary hover:bg-surface`}
-                            >
+                            </MenuItem>
+                            <MenuItem onClick={() => void handleExport()}>
                                 <Download size={14} strokeWidth={2} />
                                 {t('profiles.detail.export')}
-                            </button>
-                            <button
-                                type="button"
+                            </MenuItem>
+                            <MenuItem
                                 onClick={() => {
                                     setMoreOpen(false);
                                     onDelete(selected.id);
                                 }}
-                                className={`${menuItemClass} text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/15`}
+                                tone="danger"
                             >
                                 <Trash2 size={14} strokeWidth={2} />
                                 {t('profiles.detail.delete')}
-                            </button>
+                            </MenuItem>
                         </PopoverContent>
                     </Popover>
                 </div>

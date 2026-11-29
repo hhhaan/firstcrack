@@ -8,8 +8,10 @@ import {
 } from '@entities/cupping';
 import { formatDateShort } from '@shared/lib/format';
 import { Badge } from '@shared/ui/Badge';
+import { Button } from '@shared/ui/Button';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
+import { LinkButton } from '@shared/ui/LinkButton';
 import { PageHeader } from '@shared/ui/PageHeader';
 import { PageLayout } from '@shared/ui/PageLayout';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
@@ -47,14 +49,10 @@ export const CuppingEventDetail = ({ eventId, event, userId, onBack, onDeleted }
 
     return (
         <PageLayout>
-            <button
-                type="button"
-                onClick={onBack}
-                className="mb-4 inline-flex items-center gap-1 border-none bg-transparent p-0 text-[13px] font-medium tracking-[0.14px] text-muted cursor-pointer transition-colors hover:text-primary"
-            >
+            <LinkButton onClick={onBack} className="mb-4">
                 <ChevronLeft size={14} strokeWidth={2} />
                 {t('cupping.back')}
-            </button>
+            </LinkButton>
 
             <PageHeader
                 title={
@@ -87,30 +85,30 @@ export const CuppingEventDetail = ({ eventId, event, userId, onBack, onDeleted }
                                 >
                                     {t('cupping.addSamples')}
                                 </SurfaceButton>
-                                <button
-                                    type="button"
+                                <Button
                                     disabled={endEvent.isPending}
                                     onClick={async () => {
                                         if (await confirmDialog({ message: t('cupping.endEventConfirm') })) {
                                             void endEvent.mutateAsync(eventId);
                                         }
                                     }}
-                                    className="rounded-full border border-border-subtle px-3 py-2 text-xs text-primary dark:border-border cursor-pointer disabled:opacity-50"
+                                    variant="outline"
+                                    size="sm"
                                 >
                                     {endEvent.isPending ? t('cupping.endingEvent') : t('cupping.endEvent')}
-                                </button>
+                                </Button>
                             </>
                         ) : null}
-                        <button
-                            type="button"
+                        <Button
                             onClick={() => {
                                 deleteEvent.reset();
                                 setDeletingTitle(event?.title ?? t('cupping.title'));
                             }}
-                            className="rounded-full border border-border-subtle px-3 py-2 text-xs text-muted dark:border-border cursor-pointer"
+                            variant="outline"
+                            size="sm"
                         >
                             {t('cupping.deleteEvent')}
-                        </button>
+                        </Button>
                     </div>
                 }
             />

@@ -2,6 +2,9 @@ import type { Bean } from '@shared/types/database.types';
 import { BeanCombobox } from '@shared/ui/BeanCombobox';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { inputCls, labelCls } from '@shared/ui/form-styles';
+import { IconButton } from '@shared/ui/IconButton';
+import { LinkButton } from '@shared/ui/LinkButton';
+import { SegmentedControl } from '@shared/ui/SegmentedControl';
 import { BlendCompositionBar, coloredSegmentsFromSources } from '@widgets/blend-list/ui/BlendCompositionBar';
 import { AlertTriangle, Plus, X } from 'lucide-react';
 import { useMemo } from 'react';
@@ -33,20 +36,6 @@ type SourcePanelProps = {
     onAddBlendRow: () => void;
     onRemoveBlendRow: (id: string) => void;
 };
-
-const segmentedBtn = (active: boolean) =>
-    `px-3 py-1.5 rounded-full text-xs leading-4 font-medium tracking-[0.14px] cursor-pointer transition-colors ${
-        active
-            ? 'bg-main-bg text-action shadow-selected dark:bg-surface'
-            : 'text-muted hover:text-secondary bg-transparent'
-    }`;
-
-const subSegmentedBtn = (active: boolean) =>
-    `px-3 py-1 rounded-full text-[12px] font-medium tracking-[0.14px] cursor-pointer transition-colors ${
-        active
-            ? 'bg-main-bg text-action shadow-selected dark:bg-surface'
-            : 'text-muted hover:text-secondary bg-transparent'
-    }`;
 
 export const SourcePanel = ({
     mode,
@@ -92,13 +81,15 @@ export const SourcePanel = ({
 
     return (
         <PricingSection step="01" title={t('pricing.source.title')}>
-            <div className="inline-flex p-1 rounded-full bg-surface-elevated mb-6">
-                {(['single', 'blend'] as const).map((m) => (
-                    <button key={m} type="button" onClick={() => onModeChange(m)} className={segmentedBtn(mode === m)}>
-                        {t(`pricing.source.mode.${m}`)}
-                    </button>
-                ))}
-            </div>
+            <SegmentedControl
+                className="mb-6"
+                value={mode}
+                onValueChange={onModeChange}
+                options={(['single', 'blend'] as const).map((m) => ({
+                    value: m,
+                    label: t(`pricing.source.mode.${m}`),
+                }))}
+            />
 
             {mode === 'single' ? (
                 <div className="grid grid-cols-1 gap-4 @md:grid-cols-2">
@@ -138,30 +129,23 @@ export const SourcePanel = ({
                         <div className="col-span-2 flex items-center gap-2 text-[13px] text-amber-800 dark:text-amber-300 bg-amber-50/80 dark:bg-amber-500/10 rounded-xl px-3 py-2.5">
                             <AlertTriangle size={14} className="shrink-0" />
                             <span>{t('pricing.source.missingCost')}</span>
-                            <button
-                                type="button"
-                                onClick={onGoToBeans}
-                                className="underline cursor-pointer bg-transparent border-none text-inherit p-0 font-medium"
-                            >
+                            <LinkButton onClick={onGoToBeans} variant="underline">
                                 {t('pricing.source.goToBeans')}
-                            </button>
+                            </LinkButton>
                         </div>
                     )}
                 </div>
             ) : (
                 <div className="flex flex-col gap-4">
-                    <div className="inline-flex p-1 rounded-full bg-surface-elevated self-start">
-                        {(['saved', 'custom'] as const).map((m) => (
-                            <button
-                                key={m}
-                                type="button"
-                                onClick={() => onBlendSourceChange(m)}
-                                className={subSegmentedBtn(blendSource === m)}
-                            >
-                                {t(`pricing.source.blendSource.${m}`)}
-                            </button>
-                        ))}
-                    </div>
+                    <SegmentedControl
+                        className="self-start"
+                        value={blendSource}
+                        onValueChange={onBlendSourceChange}
+                        options={(['saved', 'custom'] as const).map((m) => ({
+                            value: m,
+                            label: t(`pricing.source.blendSource.${m}`),
+                        }))}
+                    />
 
                     {blendSource === 'saved' ? (
                         <div>
@@ -250,27 +234,23 @@ export const SourcePanel = ({
                                     }
                                 />
                                 {blendSource === 'custom' && blendComponents.length > 1 ? (
-                                    <button
-                                        type="button"
-                                        className="w-8 h-8 rounded-xl border-none bg-surface dark:bg-surface-elevated text-muted flex items-center justify-center cursor-pointer hover:text-red-500"
+                                    <IconButton
+                                        variant="surface"
+                                        tone="danger"
                                         onClick={() => onRemoveBlendRow(row.id)}
                                     >
                                         <X size={14} strokeWidth={2.5} />
-                                    </button>
+                                    </IconButton>
                                 ) : (
                                     <span />
                                 )}
                             </div>
                         ))}
                         {blendSource === 'custom' && (
-                            <button
-                                type="button"
-                                onClick={onAddBlendRow}
-                                className="flex items-center gap-1.5 text-[13px] text-muted hover:text-secondary cursor-pointer bg-transparent border-none p-0 self-start mt-1"
-                            >
+                            <LinkButton onClick={onAddBlendRow} className="mt-1 self-start">
                                 <Plus size={14} />
                                 {t('pricing.source.addComponent')}
-                            </button>
+                            </LinkButton>
                         )}
                         {ratioOff && (
                             <div className="flex items-center gap-2 text-[12px] text-amber-800 dark:text-amber-300 bg-amber-50/80 dark:bg-amber-500/10 rounded-xl px-3 py-2 mt-1">

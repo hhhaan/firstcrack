@@ -32,7 +32,7 @@ const RULES = {
     'raw-button': {
         pattern: /<button\b/g,
         skip: /^src\/shared\/ui\//,
-        hint: 'Use a button from @shared/ui (PillButton, SurfaceButton). New look → add a variant there.',
+        hint: 'Use Button, IconButton or LinkButton from @shared/ui. New look → add a variant there.',
     },
 };
 

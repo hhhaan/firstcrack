@@ -6,7 +6,8 @@ import {
     useStartCafe24OAuth,
 } from '@entities/sales-channel';
 import { Badge } from '@shared/ui/Badge';
-import { inputCls, labelCls } from '@shared/ui/form-styles';
+import { Button } from '@shared/ui/Button';
+import { formErrorBoxCls, inputCls, labelCls } from '@shared/ui/form-styles';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
@@ -272,28 +273,15 @@ export const ConnectChannelModal = ({ open, platform, onClose }: Props) => {
                     </div>
                 )}
 
-                {errorText ? (
-                    <p className="rounded-lg bg-[rgba(192,57,43,0.07)] px-3 py-2 text-[12px] leading-relaxed text-[#c0392b] tracking-[0.14px]">
-                        {errorText}
-                    </p>
-                ) : null}
+                {errorText ? <p className={formErrorBoxCls}>{errorText}</p> : null}
 
                 <div className="!mt-8 flex gap-3">
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="flex-1 rounded-full border-none bg-surface py-3 text-[14px] font-medium tracking-[0.14px] text-secondary shadow-(--shadow-inset) transition-colors hover:bg-surface-elevated cursor-pointer dark:bg-surface-elevated dark:text-primary"
-                    >
+                    <Button onClick={onClose} variant="secondary" className="flex-1">
                         {t('common.cancel')}
-                    </button>
-                    <button
-                        type="button"
-                        disabled={pending}
-                        onClick={() => void submit()}
-                        className="flex-1 rounded-full border border-transparent bg-action py-3 text-[14px] font-medium tracking-[0.14px] text-on-action transition hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:opacity-50 cursor-pointer"
-                    >
+                    </Button>
+                    <Button disabled={pending} onClick={() => void submit()} className="flex-1">
                         {ctaLabel}
-                    </button>
+                    </Button>
                 </div>
             </ModalScrollBody>
         </ModalShell>

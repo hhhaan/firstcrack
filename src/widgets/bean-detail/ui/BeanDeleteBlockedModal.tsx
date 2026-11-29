@@ -1,3 +1,4 @@
+import { Button } from '@shared/ui/Button';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { AlertTriangle } from 'lucide-react';
@@ -28,12 +29,8 @@ export const BeanDeleteBlockedModal = ({ title, description, closeLabel, onClose
         <p role="alert" className="mb-5.5 text-sm leading-[1.6] text-secondary">
             {description}
         </p>
-        <button
-            type="button"
-            onClick={onClose}
-            className="w-full cursor-pointer rounded-lg border-none bg-surface py-3 font-(--font-mono) text-sm tracking-[0.14px] text-secondary shadow-(--shadow-inset)"
-        >
+        <Button onClick={onClose} variant="secondary" className="w-full">
             {closeLabel}
-        </button>
+        </Button>
     </ModalShell>
 );

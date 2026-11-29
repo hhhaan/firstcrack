@@ -3,6 +3,8 @@ import { useProfile } from '@entities/profile';
 import { TRIAL_BATCH_CAP, TRIAL_EVENT_BATCH_CAP, useRoastChargeUsage } from '@shared/lib/features';
 import { useExpiryClock } from '@shared/lib/features/useExpiryClock';
 import { logger } from '@shared/lib/logger';
+import { Button } from '@shared/ui/Button';
+import { LinkButton } from '@shared/ui/LinkButton';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { useTranslation } from 'react-i18next';
 import { SettingsSection } from './SettingsSection';
@@ -36,27 +38,9 @@ function OutlineButton({
     onClick?: () => void;
 }) {
     return (
-        <button
-            type="button"
-            disabled={disabled}
-            onClick={onClick}
-            className="inline-flex h-8 cursor-pointer items-center rounded-full border border-border bg-transparent px-3.5 text-[13px] font-medium text-primary transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40"
-        >
+        <Button disabled={disabled} onClick={onClick} variant="outline" size="sm">
             {children}
-        </button>
-    );
-}
-
-function TextButton({ children, disabled, onClick }: { children: string; disabled?: boolean; onClick?: () => void }) {
-    return (
-        <button
-            type="button"
-            disabled={disabled}
-            onClick={onClick}
-            className="inline-flex h-8 cursor-pointer items-center px-1 text-[13px] font-medium text-secondary transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40"
-        >
-            {children}
-        </button>
+        </Button>
     );
 }
 
@@ -128,9 +112,9 @@ export function BillingSettingsTab() {
                                 <OutlineButton onClick={() => void openCompare()}>
                                     {t('settings.tabs.billing.changePlan')}
                                 </OutlineButton>
-                                <TextButton onClick={() => void openContact()}>
+                                <LinkButton onClick={() => void openContact()}>
                                     {t('settings.tabs.billing.contact')}
-                                </TextButton>
+                                </LinkButton>
                             </div>
                         </div>
                         <div className="flex flex-col gap-3 rounded-xl border border-border bg-main-bg p-4">
@@ -146,7 +130,7 @@ export function BillingSettingsTab() {
                             </div>
                             <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
                                 <OutlineButton disabled>{t('settings.tabs.billing.creditsBuy')}</OutlineButton>
-                                <TextButton disabled>{t('settings.tabs.billing.creditsUsage')}</TextButton>
+                                <LinkButton disabled>{t('settings.tabs.billing.creditsUsage')}</LinkButton>
                             </div>
                         </div>
                     </>

@@ -1,3 +1,4 @@
+import { Chip } from '@shared/ui/Chip';
 import { useState } from 'react';
 
 export const ChipGroup = ({
@@ -15,15 +16,7 @@ export const ChipGroup = ({
     return (
         <>
             {visible.map(renderItem)}
-            {!expanded && hiddenCount > 0 && (
-                <button
-                    type="button"
-                    onClick={() => setExpanded(true)}
-                    className="px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer border border-black/10 dark:border-border bg-white/70 dark:bg-surface-elevated text-muted"
-                >
-                    +{hiddenCount}
-                </button>
-            )}
+            {!expanded && hiddenCount > 0 && <Chip onClick={() => setExpanded(true)}>+{hiddenCount}</Chip>}
         </>
     );
 };

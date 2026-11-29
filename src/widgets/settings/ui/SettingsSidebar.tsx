@@ -1,4 +1,5 @@
 import { cn } from '@shared/lib/cn';
+import { IconButton } from '@shared/ui/IconButton';
 import { ArrowLeft, ChevronDown, ChevronRight, Search } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -45,15 +46,9 @@ export function SettingsSidebar({
     return (
         <aside className="flex w-[170px] shrink-0 flex-col overflow-y-auto bg-transparent px-4 pt-3 pb-5 sm:w-[200px] lg:w-[224px]">
             <div className="mb-4 flex items-center gap-1.5 px-1">
-                <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label={t('settings.close')}
-                    title={t('settings.close')}
-                    className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-secondary transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
-                >
+                <IconButton onClick={onClose} aria-label={t('settings.close')} title={t('settings.close')}>
                     <ArrowLeft size={16} strokeWidth={1.5} />
-                </button>
+                </IconButton>
                 <p className="m-0 text-base font-semibold tracking-tight text-primary">{t('settings.pageTitle')}</p>
             </div>
             <div className="relative mb-5">

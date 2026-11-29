@@ -2,6 +2,7 @@ import type { NetworkHost, RoasterDef, RoasterFormField, SerialPort } from '@ent
 import { isRoasterFieldVisible, networkScanProtocol } from '@entities/machine';
 import { cn } from '@shared/lib/cn';
 import { Badge } from '@shared/ui/Badge';
+import { LinkButton } from '@shared/ui/LinkButton';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { platform } from '@tauri-apps/plugin-os';
 import { Info, Radio } from 'lucide-react';
@@ -132,15 +133,15 @@ export const DriverSettingsSection = ({
                     <span className="text-[12px] text-secondary leading-relaxed">
                         {t('addMachine.phidgetDriverNotice')} {t('addMachine.phidgetControlPanelHint')}{' '}
                         {needsMacHidSetup ? t('addMachine.phidgetMacHidHint') : ''}{' '}
-                        <button
-                            type="button"
+                        <LinkButton
                             onClick={() => {
                                 void openUrl(PHIDGET22_SETUP[os]);
                             }}
-                            className="text-blue-500 dark:!text-blue-400 underline cursor-pointer bg-transparent border-none p-0 text-[12px] font-body"
+                            variant="underline"
+                            size="sm"
                         >
                             {t('addMachine.phidgetDriverLink')}
-                        </button>
+                        </LinkButton>
                     </span>
                 </div>
             )}

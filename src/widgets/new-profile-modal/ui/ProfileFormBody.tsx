@@ -1,8 +1,10 @@
 import type { ProfileSource, SessionSummary } from '@entities/roast-profile';
 import { formatDuration } from '@shared/lib/format';
 import type { Bean } from '@shared/types/database.types';
+import { Button } from '@shared/ui/Button';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { filledInputCls, sectionLabelCls } from '@shared/ui/form-styles';
+import { IconButton } from '@shared/ui/IconButton';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ChevronRight, History } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -74,13 +76,9 @@ export const ProfileFormBody = ({
                     closeClassName="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-muted transition-colors hover:bg-surface hover:text-primary dark:hover:bg-surface-elevated"
                     leading={
                         onBack ? (
-                            <button
-                                type="button"
-                                onClick={onBack}
-                                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-none bg-surface text-muted transition-colors hover:text-primary dark:bg-[#262B31]"
-                            >
+                            <IconButton onClick={onBack} variant="surface">
                                 <ChevronRight size={14} strokeWidth={2.5} className="rotate-180" />
-                            </button>
+                            </IconButton>
                         ) : undefined
                     }
                 />
@@ -148,13 +146,9 @@ export const ProfileFormBody = ({
                     {summary ? <ProfileCurveSummary summary={summary} /> : null}
 
                     {isEditing && onEditHeat ? (
-                        <button
-                            type="button"
-                            onClick={onEditHeat}
-                            className="w-full cursor-pointer rounded-lg border-none bg-surface py-2.5 text-[13px] font-medium text-secondary hover:text-primary dark:border dark:border-border dark:bg-[#262B31]"
-                        >
+                        <Button onClick={onEditHeat} variant="secondary" shape="rect" className="w-full">
                             {t('heaterEventsEditor.editHeat')}
-                        </button>
+                        </Button>
                     ) : null}
                 </div>
 
@@ -221,20 +215,12 @@ export const ProfileFormBody = ({
                     </p>
                 )}
                 <div className="flex justify-end gap-2">
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="min-w-24 cursor-pointer rounded-lg border-none bg-surface px-4 py-2.5 text-sm font-medium tracking-[0.14px] text-secondary dark:border dark:border-border dark:bg-[#262B31]"
-                    >
+                    <Button onClick={onClose} variant="secondary" shape="rect" className="min-w-24">
                         {t('newProfileModal.cancel')}
-                    </button>
-                    <button
-                        type="submit"
-                        disabled={!isValid}
-                        className="min-w-32 cursor-pointer rounded-lg border-none bg-action px-6 py-2.5 text-sm font-medium tracking-[0.14px] text-on-action disabled:cursor-not-allowed disabled:opacity-50"
-                    >
+                    </Button>
+                    <Button type="submit" disabled={!isValid} shape="rect" className="min-w-32">
                         {isEditing ? t('newProfileModal.saveProfile') : t('newProfileModal.createProfile')}
-                    </button>
+                    </Button>
                 </div>
             </div>
         </form>

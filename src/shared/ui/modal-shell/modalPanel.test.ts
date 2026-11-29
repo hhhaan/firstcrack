@@ -30,7 +30,6 @@ describe('modalPanel + form-styles tokens', () => {
     it('ModalFooter is built from shared footer tokens', () => {
         const footer = src('./ModalFooter.tsx');
         expect(footer).toContain('modalFooterChrome');
-        expect(footer).toContain('modalCancelBtnCls');
-        expect(footer).toContain('modalPrimaryBtnCls');
+        expect(footer).toContain("from '@shared/ui/Button'");
     });
 });

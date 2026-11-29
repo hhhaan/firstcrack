@@ -1,5 +1,5 @@
 import type { BlendWithComponents } from '@entities/blend';
-import { chipCls } from '@shared/ui/form-styles';
+import { Chip } from '@shared/ui/Chip';
 import { MasterDetailLayout } from '@shared/ui/MasterDetailLayout';
 import { BlendDetail } from '@widgets/blend-detail/ui/BlendDetail';
 import { useBlendListState } from '@widgets/blend-list/model/useBlendListState';
@@ -37,15 +37,10 @@ export const BlendList = ({ hasBeans, onAddOpen, onNeedBeans, onEditOpen }: Blen
     const leftPanel = (
         <div className="flex flex-col gap-2">
             {archivedCount > 0 && (
-                <button
-                    type="button"
-                    aria-pressed={viewingArchived}
-                    onClick={toggleArchived}
-                    className={`${chipCls(viewingArchived)} inline-flex items-center gap-1.5 self-end whitespace-nowrap`}
-                >
+                <Chip onClick={toggleArchived} selected={viewingArchived} className="self-end">
                     <Archive size={13} strokeWidth={1.75} />
                     {t('catalog.showArchived', { n: archivedCount })}
-                </button>
+                </Chip>
             )}
             {isLoading ? (
                 <div className="flex items-center justify-center py-12 text-sm text-muted dark:text-primary">

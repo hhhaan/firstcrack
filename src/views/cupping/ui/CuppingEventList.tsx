@@ -7,13 +7,16 @@ import {
 } from '@entities/cupping';
 import { formatDateShort } from '@shared/lib/format';
 import { Badge } from '@shared/ui/Badge';
+import { Button } from '@shared/ui/Button';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
 import { FormSelect } from '@shared/ui/FormSelect';
+import { IconButton } from '@shared/ui/IconButton';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { PageHeader } from '@shared/ui/PageHeader';
 import { PageLayout } from '@shared/ui/PageLayout';
 import { PillButton } from '@shared/ui/PillButton';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
+import { tableHeadCellCls, tableWrapCls } from '@shared/ui/table-styles';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -96,13 +99,9 @@ export const CuppingEventList = ({
                 <div className="rounded-lg border border-border-subtle p-6 text-sm text-red-600 dark:border-border">
                     <div className="mb-2">{t('cupping.loadError')}</div>
                     <div className="mb-3 text-xs text-muted">{(error as Error)?.message}</div>
-                    <button
-                        type="button"
-                        onClick={onRetry}
-                        className="rounded-full border border-border-subtle px-3 py-1.5 text-xs dark:border-border"
-                    >
+                    <Button onClick={onRetry} variant="outline" size="sm">
                         {t('cupping.retry')}
-                    </button>
+                    </Button>
                 </div>
             ) : isLoading ? (
                 <CuppingEventListSkeleton />
@@ -122,31 +121,17 @@ export const CuppingEventList = ({
                     </SurfaceButton>
                 </div>
             ) : (
-                <div className="overflow-x-auto rounded-2xl border border-border bg-main-bg dark:border-border">
+                <div className={tableWrapCls}>
                     <table className="w-full min-w-[640px] border-collapse text-left">
                         <thead>
                             <tr className="border-b border-divider dark:border-border">
-                                <th className="h-12 px-4 py-0 text-sm font-medium leading-5 text-muted">
-                                    {t('cupping.colTitle')}
-                                </th>
-                                <th className="h-12 px-4 py-0 text-sm font-medium leading-5 text-muted">
-                                    {t('cupping.colDate')}
-                                </th>
-                                <th className="h-12 px-4 py-0 text-sm font-medium leading-5 text-muted">
-                                    {t('cupping.colForm')}
-                                </th>
-                                <th className="h-12 px-4 py-0 text-sm font-medium leading-5 text-muted">
-                                    {t('cupping.colSamples')}
-                                </th>
-                                <th className="h-12 px-4 py-0 text-sm font-medium leading-5 text-muted">
-                                    {t('cupping.colParticipants')}
-                                </th>
-                                <th className="h-12 px-4 py-0 text-sm font-medium leading-5 text-muted">
-                                    {t('cupping.colAvg')}
-                                </th>
-                                <th className="h-12 px-4 py-0 text-sm font-medium leading-5 text-muted">
-                                    {t('cupping.colLink')}
-                                </th>
+                                <th className={tableHeadCellCls}>{t('cupping.colTitle')}</th>
+                                <th className={tableHeadCellCls}>{t('cupping.colDate')}</th>
+                                <th className={tableHeadCellCls}>{t('cupping.colForm')}</th>
+                                <th className={tableHeadCellCls}>{t('cupping.colSamples')}</th>
+                                <th className={tableHeadCellCls}>{t('cupping.colParticipants')}</th>
+                                <th className={tableHeadCellCls}>{t('cupping.colAvg')}</th>
+                                <th className={tableHeadCellCls}>{t('cupping.colLink')}</th>
                                 <th className="w-12 px-4 py-3" />
                             </tr>
                         </thead>
@@ -196,9 +181,9 @@ export const CuppingEventList = ({
                                     </td>
                                     <td className="px-4 py-3">
                                         <div className="flex justify-end">
-                                            <button
-                                                type="button"
-                                                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-red-50 hover:text-red-600"
+                                            <IconButton
+                                                size="sm"
+                                                tone="danger"
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     deleteEvent.reset();
@@ -207,7 +192,7 @@ export const CuppingEventList = ({
                                                 aria-label={t('cupping.deleteEvent')}
                                             >
                                                 <Trash2 size={14} />
-                                            </button>
+                                            </IconButton>
                                         </div>
                                     </td>
                                 </tr>
@@ -250,21 +235,12 @@ export const CuppingEventList = ({
                         </label>
                         {createError ? <div className="mb-3 text-xs text-red-600">{createError}</div> : null}
                         <div className="flex justify-end gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setShowCreate(false)}
-                                className="rounded-full border border-border-subtle px-4 py-2 text-xs dark:border-border"
-                            >
+                            <Button onClick={() => setShowCreate(false)} variant="outline" size="sm">
                                 {t('cupping.cancel')}
-                            </button>
-                            <button
-                                type="button"
-                                disabled={createEvent.isPending}
-                                onClick={() => void handleCreate()}
-                                className="rounded-full bg-action px-4 py-2 text-xs font-medium text-on-action disabled:opacity-50"
-                            >
+                            </Button>
+                            <Button disabled={createEvent.isPending} onClick={() => void handleCreate()} size="sm">
                                 {createEvent.isPending ? t('cupping.creating') : t('cupping.create')}
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 </ModalShell>

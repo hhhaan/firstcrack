@@ -8,6 +8,7 @@ import {
     shortcutCaptureError,
     useShortcutStore,
 } from '@shared/store/keyboard-shortcuts';
+import { LinkButton } from '@shared/ui/LinkButton';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
@@ -197,18 +198,16 @@ export function KeyboardShortcutsModal() {
                     )}
                 </div>
                 <footer className="border-t border-border-subtle px-6 py-4 sm:px-8">
-                    <button
-                        type="button"
+                    <LinkButton
                         disabled={!changed || editingId !== null}
                         onClick={() => {
                             resetBindings();
                             setError(null);
                         }}
-                        className="flex items-center gap-2 bg-transparent text-[13px] text-secondary hover:text-primary disabled:cursor-default disabled:opacity-40 cursor-pointer"
                     >
                         <RotateCcw size={15} strokeWidth={1.5} />
                         {t('shortcuts.restore')}
-                    </button>
+                    </LinkButton>
                 </footer>
             </div>
         </ModalShell>

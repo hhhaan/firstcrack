@@ -2,6 +2,7 @@ import { cn } from '@shared/lib/cn';
 import type { Bean } from '@shared/types/database.types';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { inputCls } from '@shared/ui/form-styles';
+import { IconButton } from '@shared/ui/IconButton';
 import { X } from 'lucide-react';
 import { type Control, Controller, type UseFormRegister } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -62,13 +63,9 @@ export const BlendComponentRow = ({
             />
             <span className="text-sm text-muted">%</span>
             {canRemove && (
-                <button
-                    type="button"
-                    className="w-8 h-8 rounded-xl border-none bg-surface dark:bg-surface-elevated text-muted flex items-center justify-center cursor-pointer transition-all duration-200 hover:text-red-500"
-                    onClick={onRemove}
-                >
+                <IconButton variant="surface" tone="danger" onClick={onRemove}>
                     <X size={14} strokeWidth={2.5} />
-                </button>
+                </IconButton>
             )}
         </div>
     );

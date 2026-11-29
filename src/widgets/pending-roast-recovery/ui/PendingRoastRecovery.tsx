@@ -20,6 +20,7 @@ import { cn } from '@shared/lib/cn';
 import { formatElapsed } from '@shared/lib/format';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
+import { Button } from '@shared/ui/Button';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { inputCls, modalFooterChrome, modalHeaderChrome } from '@shared/ui/form-styles';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
@@ -148,16 +149,16 @@ export const PendingRoastRecovery = ({ onReview }: { onReview: (ownerId: string,
     if (!visible) return null;
     return (
         <>
-            <button
-                type="button"
+            <Button
                 onClick={() => setOpen(true)}
                 aria-haspopup="dialog"
                 data-testid="pending-roast-trigger"
-                className="fixed bottom-4 right-4 z-50 inline-flex items-center gap-2 rounded-full border border-border bg-main-bg px-4 py-3 text-sm font-medium text-primary shadow-lg transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
+                variant="outline"
+                className="fixed right-4 bottom-4 z-50 shadow-lg"
             >
                 <ArchiveRestore size={16} strokeWidth={1.5} aria-hidden="true" />
                 {t('activeRoast.recovery.pending', { count })}
-            </button>
+            </Button>
             {open && (
                 <ModalShell
                     onClose={() => setOpen(false)}

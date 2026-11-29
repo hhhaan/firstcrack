@@ -1,5 +1,7 @@
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
 import { Badge, type BadgeTone } from '@shared/ui/Badge';
+import { Button } from '@shared/ui/Button';
+import { IconButton } from '@shared/ui/IconButton';
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Clock, Package, Pencil, Play, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { batchStatus, getRecurrenceLabel } from './lib';
@@ -79,39 +81,23 @@ export const BatchCard = ({
                         {statusText}
                     </Badge>
                     {isActive && (
-                        <button
-                            type="button"
-                            onClick={onStart}
-                            className="flex items-center gap-1 text-[12px] font-medium text-on-action bg-action px-2.5 py-1 rounded-lg border-none cursor-pointer hover:opacity-90 transition-opacity"
-                        >
+                        <Button onClick={onStart} size="sm">
                             <Play size={11} strokeWidth={2.5} />
                             {t('schedule.start')}
-                        </button>
+                        </Button>
                     )}
                     {isActive && (
-                        <button
-                            type="button"
-                            onClick={onComplete}
-                            className="flex items-center gap-1 text-[12px] font-medium text-secondary bg-surface dark:bg-surface-elevated px-2.5 py-1 rounded-full border-0 dark:border dark:border-border-subtle cursor-pointer hover:text-primary transition-colors"
-                        >
+                        <Button onClick={onComplete} variant="secondary" size="sm">
                             <Check size={11} strokeWidth={2.5} />
                             {t('schedule.complete')}
-                        </button>
+                        </Button>
                     )}
-                    <button
-                        type="button"
-                        onClick={onEdit}
-                        className="w-6 h-6 rounded-md flex items-center justify-center border-none bg-transparent text-muted cursor-pointer hover:text-primary transition-colors"
-                    >
+                    <IconButton onClick={onEdit} size="sm">
                         <Pencil size={12} strokeWidth={1.5} />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={onDelete}
-                        className="w-6 h-6 rounded-md flex items-center justify-center border-none bg-transparent text-muted cursor-pointer hover:text-red-500 transition-colors"
-                    >
+                    </IconButton>
+                    <IconButton onClick={onDelete} size="sm" tone="danger">
                         <Trash2 size={13} strokeWidth={1.5} />
-                    </button>
+                    </IconButton>
                 </div>
             </div>
             <div className="mt-2.5 pl-[22px] space-y-1">
@@ -159,16 +145,16 @@ export const BatchCard = ({
                         { dir: 'down', Icon: ChevronDown },
                     ] as const
                 ).map(({ dir, Icon }) => (
-                    <button
+                    <IconButton
                         key={dir}
-                        type="button"
                         onClick={() => onMove(dir)}
                         disabled={!canReorder || (dir === 'up' ? index === 0 : index === total - 1)}
                         title={reorderTitle}
-                        className="w-6 h-6 rounded-md flex items-center justify-center border-none bg-surface dark:bg-surface-elevated text-muted cursor-pointer hover:text-primary transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        variant="surface"
+                        size="sm"
                     >
                         <Icon size={13} strokeWidth={2} />
-                    </button>
+                    </IconButton>
                 ))}
             </div>
         </div>

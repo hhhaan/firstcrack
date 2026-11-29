@@ -23,6 +23,7 @@ import { curveThroughDrop } from '@shared/lib/roast-curve';
 import { deriveRoastMetrics } from '@shared/lib/roast-delta';
 import { sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
+import { LinkButton } from '@shared/ui/LinkButton';
 import { ChartNoAxesCombined, ChevronLeft, LoaderCircle, RotateCcw } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -178,14 +179,10 @@ export const SessionCompareModal = ({ sessions, title, backLabel, onClose }: Ses
 
     return (
         <article aria-labelledby="session-compare-title" data-testid="compare-report" className="min-w-0">
-            <button
-                type="button"
-                onClick={onClose}
-                className="mb-3 inline-flex cursor-pointer items-center gap-1 border-none bg-transparent p-0 text-[12px] text-muted transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-            >
+            <LinkButton onClick={onClose} size="sm" className="mb-3">
                 <ChevronLeft size={14} strokeWidth={2} />
                 {backLabel}
-            </button>
+            </LinkButton>
             <h2 id="session-compare-title" className="mb-3 text-lg font-medium tracking-[-0.4px] text-primary">
                 {title}
             </h2>
@@ -206,14 +203,14 @@ export const SessionCompareModal = ({ sessions, title, backLabel, onClose }: Ses
                                     <>
                                         <div className="mb-1 flex justify-end">
                                             {zoom.effectiveZoomRange && (
-                                                <button
-                                                    type="button"
+                                                <LinkButton
                                                     onClick={() => zoom.setZoomRange(null)}
-                                                    className="flex items-center gap-1 text-xs text-secondary underline underline-offset-2 hover:text-primary"
+                                                    variant="underline"
+                                                    size="sm"
                                                 >
                                                     <RotateCcw size={11} />
                                                     {t('history.compare.resetZoom')}
-                                                </button>
+                                                </LinkButton>
                                             )}
                                         </div>
                                         <div

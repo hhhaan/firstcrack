@@ -1,5 +1,6 @@
-import { inputCls, labelCls, tabCls } from '@shared/ui/form-styles';
+import { inputCls, labelCls } from '@shared/ui/form-styles';
 import { NUMERIC_INPUT_PROPS } from '@shared/ui/numeric-input';
+import { SegmentedControl } from '@shared/ui/SegmentedControl';
 import { Info, Scale } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { BeanPickerProps } from '../lib/types';
@@ -48,25 +49,18 @@ export const BeanAdjustTab = ({
             />
 
             <WarmActionPanel enabled={!!selectedBeanId} className="flex flex-col gap-4">
-                <div className="flex bg-surface p-1 rounded-xl shadow-(--shadow-inset)">
-                    <button
-                        type="button"
-                        onClick={() => onAdjustTypeChange('adjustment')}
-                        className={tabCls(adjustType === 'adjustment')}
-                    >
-                        {t('addBeanModal.adjust.adjustment')}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => {
-                            onAdjustTypeChange('write_off');
-                            onAdjustSignChange('+');
-                        }}
-                        className={tabCls(adjustType === 'write_off')}
-                    >
-                        {t('addBeanModal.adjust.writeOff')}
-                    </button>
-                </div>
+                <SegmentedControl
+                    fill
+                    value={adjustType}
+                    onValueChange={(next) => {
+                        onAdjustTypeChange(next);
+                        if (next === 'write_off') onAdjustSignChange('+');
+                    }}
+                    options={[
+                        { value: 'adjustment', label: t('addBeanModal.adjust.adjustment') },
+                        { value: 'write_off', label: t('addBeanModal.adjust.writeOff') },
+                    ]}
+                />
 
                 <div>
                     <label className={labelCls}>

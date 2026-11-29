@@ -1,5 +1,6 @@
 import { type CuppingEventSummary, cuppingResultsUrl, useCuppingEvent, useEnsureResultsToken } from '@entities/cupping';
 import { logger } from '@shared/lib/logger';
+import { Button } from '@shared/ui/Button';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { Check, Copy, Link2, QrCode } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -76,24 +77,14 @@ export const CuppingResultsShare = ({ eventId, userId, listEvent }: CuppingResul
                         )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <button
-                            type="button"
-                            disabled={!url}
-                            onClick={() => void copy()}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-transparent px-3 py-2 text-[12px] font-medium text-primary transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40 dark:border-border dark:hover:bg-surface-elevated cursor-pointer"
-                        >
+                        <Button disabled={!url} onClick={() => void copy()} variant="outline" size="sm">
                             {copied ? <Check size={14} strokeWidth={1.75} /> : <Copy size={14} strokeWidth={1.75} />}
                             {copied ? t('cupping.copied') : t('cupping.copyLink')}
-                        </button>
-                        <button
-                            type="button"
-                            disabled={!url}
-                            onClick={() => setShowQr(true)}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-transparent px-3 py-2 text-[12px] font-medium text-primary transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40 dark:border-border dark:hover:bg-surface-elevated cursor-pointer"
-                        >
+                        </Button>
+                        <Button disabled={!url} onClick={() => setShowQr(true)} variant="outline" size="sm">
                             <QrCode size={14} strokeWidth={1.75} />
                             {t('cupping.resultsQr')}
-                        </button>
+                        </Button>
                         {url ? (
                             <a
                                 href={url}
@@ -127,14 +118,10 @@ export const CuppingResultsShare = ({ eventId, userId, listEvent }: CuppingResul
                         ) : null}
                         <div className="mb-3 break-all font-mono text-[11px] text-secondary">{url}</div>
                         <div className="flex flex-wrap gap-2">
-                            <button
-                                type="button"
-                                onClick={() => void copy()}
-                                className="inline-flex items-center gap-1 rounded-full border border-border-subtle px-3 py-1.5 text-xs dark:border-border cursor-pointer"
-                            >
+                            <Button onClick={() => void copy()} variant="outline" size="sm">
                                 {copied ? <Check size={14} /> : <Copy size={14} />}
                                 {copied ? t('cupping.copied') : t('cupping.copyLink')}
-                            </button>
+                            </Button>
                             <a
                                 href={url}
                                 target="_blank"

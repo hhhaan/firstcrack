@@ -4,17 +4,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { cn } from '@shared/lib/cn';
 import { isOptimisticId } from '@shared/lib/optimistic-id';
 import type { Bean } from '@shared/types/database.types';
-import {
-    modalCancelBtnCls,
-    modalFooterChrome,
-    modalHeaderChrome,
-    modalPrimaryBtnCls,
-    tabCls,
-} from '@shared/ui/form-styles';
+import { Button } from '@shared/ui/Button';
+import { modalFooterChrome, modalHeaderChrome } from '@shared/ui/form-styles';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
+import { SegmentedControl } from '@shared/ui/SegmentedControl';
 import { useMemo, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -163,18 +159,15 @@ export const AddBeanModal = ({
 
                 {tab !== 'edit' && (
                     <div className="px-8 pb-5">
-                        <div className="flex bg-surface p-1 rounded-2xl shadow-(--shadow-inset)">
-                            {(['new', 'restock', 'adjust'] as const).map((tabKey) => (
-                                <button
-                                    type="button"
-                                    key={tabKey}
-                                    onClick={() => setTab(tabKey)}
-                                    className={tabCls(tab === tabKey)}
-                                >
-                                    {t(`addBeanModal.${tabKey === 'new' ? 'newTab' : `${tabKey}Tab`}`)}
-                                </button>
-                            ))}
-                        </div>
+                        <SegmentedControl
+                            fill
+                            value={tab}
+                            onValueChange={setTab}
+                            options={(['new', 'restock', 'adjust'] as const).map((tabKey) => ({
+                                value: tabKey,
+                                label: t(`addBeanModal.${tabKey === 'new' ? 'newTab' : `${tabKey}Tab`}`),
+                            }))}
+                        />
                     </div>
                 )}
             </div>
@@ -221,33 +214,22 @@ export const AddBeanModal = ({
 
             <div className={cn(modalFooterChrome, isBeanForm && 'py-5')}>
                 <div className={cn('flex gap-3', isBeanForm && 'justify-end')}>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className={cn(modalCancelBtnCls, isBeanForm && 'flex-none')}
-                    >
+                    <Button variant="secondary" onClick={onClose} className={isBeanForm ? undefined : 'flex-1'}>
                         {t('addBeanModal.cancel')}
-                    </button>
+                    </Button>
                     {isBeanForm ? (
-                        <button
-                            type="submit"
-                            form="bean-form"
-                            data-testid="bean-form-submit"
-                            disabled={isSubmitting}
-                            className={cn(modalPrimaryBtnCls, 'flex-none')}
-                        >
+                        <Button type="submit" form="bean-form" data-testid="bean-form-submit" disabled={isSubmitting}>
                             {isSubmitting
                                 ? t('addBeanModal.saving')
                                 : tab === 'new'
                                   ? t('addBeanModal.create')
                                   : t('addBeanModal.update')}
-                        </button>
+                        </Button>
                     ) : (
-                        <button
-                            type="button"
+                        <Button
                             disabled={isSubmitDisabled}
                             onClick={() => submitBean(getValues())}
-                            className={`${modalPrimaryBtnCls} flex-[2]`}
+                            className="flex-[2]"
                         >
                             {isSubmitting
                                 ? t('addBeanModal.saving')
@@ -256,7 +238,7 @@ export const AddBeanModal = ({
                                   : adjustType === 'write_off'
                                     ? t('addBeanModal.confirmWriteOff')
                                     : t('addBeanModal.confirmAdjustment')}
-                        </button>
+                        </Button>
                     )}
                 </div>
             </div>

@@ -9,6 +9,7 @@ import {
 } from '@features/active-roast/lib/chart-option';
 import { useChartZoom } from '@features/active-roast/model/useChartZoom';
 import { ChartZoomSurface } from '@features/active-roast/ui/ChartZoomSurface';
+import { LinkButton } from '@shared/ui/LinkButton';
 import { RotateCcw } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -79,14 +80,10 @@ const ZoomCompareChart = ({
         <div>
             <div className="mb-2 flex justify-end">
                 {effectiveZoomRange && (
-                    <button
-                        type="button"
-                        onClick={() => setZoomRange(null)}
-                        className="flex items-center gap-1 text-xs text-secondary underline underline-offset-2 hover:text-primary"
-                    >
+                    <LinkButton onClick={() => setZoomRange(null)} variant="underline" size="sm">
                         <RotateCcw size={11} />
                         {t('history.compare.resetZoom')}
-                    </button>
+                    </LinkButton>
                 )}
             </div>
             {selected.length > 0 && hasPlotted ? (

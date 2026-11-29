@@ -1,6 +1,6 @@
 import { cn } from '@shared/lib/cn';
-import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { ModalCloseButton } from './ModalCloseButton';
 
 type ModalHeaderProps = {
     title: ReactNode;
@@ -52,9 +52,7 @@ export function ModalHeader({
             ) : (
                 titleBlock
             )}
-            <button type="button" onClick={onClose} aria-label={closeLabel} className={closeClassName}>
-                <X size={18} strokeWidth={2.3} />
-            </button>
+            <ModalCloseButton corner={false} onClick={onClose} aria-label={closeLabel} className={closeClassName} />
         </div>
     );
 }

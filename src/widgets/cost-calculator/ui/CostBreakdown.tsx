@@ -1,4 +1,6 @@
 import { inputCls, labelCls } from '@shared/ui/form-styles';
+import { IconButton } from '@shared/ui/IconButton';
+import { LinkButton } from '@shared/ui/LinkButton';
 import type { LucideIcon } from 'lucide-react';
 import { Flame, Leaf, Package, Plus, Receipt, X } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -151,26 +153,22 @@ export const CostBreakdown = ({
                                     })
                                 }
                             />
-                            <button
-                                type="button"
-                                className="w-8 h-8 rounded-xl border-none bg-surface dark:bg-surface-elevated text-muted flex items-center justify-center cursor-pointer hover:text-red-500"
+                            <IconButton
+                                variant="surface"
+                                tone="danger"
                                 onClick={() => onRemoveOverheadItem(row.id)}
                                 aria-label={t('pricing.cost.removeItem')}
                             >
                                 <X size={14} strokeWidth={2.5} />
-                            </button>
+                            </IconButton>
                         </div>
                     ))}
                 </div>
 
-                <button
-                    type="button"
-                    onClick={onAddOverheadItem}
-                    className="flex items-center gap-1.5 text-[13px] text-muted hover:text-secondary cursor-pointer bg-transparent border-none p-0 self-start mt-2"
-                >
+                <LinkButton onClick={onAddOverheadItem} className="mt-2 self-start">
                     <Plus size={14} />
                     {t('pricing.cost.addItem')}
-                </button>
+                </LinkButton>
             </div>
 
             <div className="pt-4 border-t border-black/6 dark:border-border">

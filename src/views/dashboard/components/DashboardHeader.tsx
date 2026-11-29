@@ -1,6 +1,7 @@
 import { useRoastingStore } from '@features/active-roast';
 import { useWeather } from '@shared/api/weather';
 import type { View } from '@shared/types/view';
+import { IconButton } from '@shared/ui/IconButton';
 import { PillButton } from '@shared/ui/PillButton';
 import { addMonths, isSameMonth, startOfMonth } from 'date-fns';
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Droplets, Thermometer } from 'lucide-react';
@@ -13,9 +14,6 @@ interface DashboardHeaderProps {
     onMonthChange: (month: Date) => void;
     onNavigate: (view: View) => void;
 }
-
-const monthButtonClass =
-    'grid size-8 place-items-center rounded-full text-secondary transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-strong-border disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent';
 
 export const DashboardHeader = ({ month, onMonthChange, onNavigate }: DashboardHeaderProps) => {
     const isRoasting = useRoastingStore((s) => s.phase === 'roasting');
@@ -62,28 +60,24 @@ export const DashboardHeader = ({ month, onMonthChange, onNavigate }: DashboardH
                     className="inline-flex h-10 items-center rounded-full bg-surface-elevated px-1 text-sm text-secondary"
                     data-testid="dashboard-month"
                 >
-                    <button
-                        type="button"
-                        className={monthButtonClass}
+                    <IconButton
                         aria-label={t('dashboard.previousMonth')}
                         disabled={!canGoToPreviousDashboardMonth(month, now)}
                         onClick={() => onMonthChange(addMonths(startOfMonth(month), -1))}
                     >
                         <ChevronLeft size={14} strokeWidth={1.75} />
-                    </button>
+                    </IconButton>
                     <span className="inline-flex items-center gap-1.5 px-1" data-testid="dashboard-month-label">
                         <CalendarDays size={13} strokeWidth={1.5} />
                         {label}
                     </span>
-                    <button
-                        type="button"
-                        className={monthButtonClass}
+                    <IconButton
                         aria-label={t('dashboard.nextMonth')}
                         disabled={!canGoToNextDashboardMonth(month, now)}
                         onClick={() => onMonthChange(addMonths(startOfMonth(month), 1))}
                     >
                         <ChevronRight size={14} strokeWidth={1.75} />
-                    </button>
+                    </IconButton>
                 </div>
                 <PillButton onClick={() => onNavigate('roast')}>
                     <span

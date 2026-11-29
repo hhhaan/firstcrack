@@ -1,5 +1,6 @@
 import { batchGreenNeededGramsFromBatch } from '@shared/lib/batch-stock';
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
+import { Button } from '@shared/ui/Button';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { Check } from 'lucide-react';
@@ -101,21 +102,12 @@ export const CompleteBatchModal = ({ open, batch, onClose, onConfirm, confirmDis
             </label>
 
             <div className="flex gap-2">
-                <button
-                    type="button"
-                    onClick={handleClose}
-                    className="flex-1 px-4 py-2.5 rounded-full border border-border bg-surface text-secondary text-[13px] font-medium cursor-pointer hover:bg-surface-raised transition-colors"
-                >
+                <Button onClick={handleClose} variant="secondary" className="flex-1">
                     {t('schedule.completeBatch.cancel')}
-                </button>
-                <button
-                    type="button"
-                    onClick={handleConfirm}
-                    disabled={confirmDisabled || busy}
-                    className="flex-1 px-4 py-2.5 rounded-full border-none bg-black text-white text-[13px] font-semibold cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
-                >
+                </Button>
+                <Button onClick={handleConfirm} disabled={confirmDisabled || busy} className="flex-1">
                     {t('schedule.completeBatch.confirm')}
-                </button>
+                </Button>
             </div>
         </ModalShell>
     );

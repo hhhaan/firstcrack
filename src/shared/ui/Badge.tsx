@@ -3,7 +3,7 @@ import type { HTMLAttributes, ReactNode } from 'react';
 
 /**
  * Read-only status / category pill.
- * Not for selectable chips or buttons — use chipCls / PillButton for those.
+ * Not for selectable chips or buttons — use Chip / Button for those.
  */
 export type BadgeTone =
     | 'neutral' // surface + secondary (tags)

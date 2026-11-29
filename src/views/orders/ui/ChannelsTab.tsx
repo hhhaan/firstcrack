@@ -10,7 +10,9 @@ import {
 import { formatDateShort } from '@shared/lib/format';
 import { useToastStore } from '@shared/store/toast';
 import { Badge } from '@shared/ui/Badge';
+import { Button } from '@shared/ui/Button';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
+import { EmptyState } from '@shared/ui/EmptyState';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { ConnectChannelModal } from '@widgets/connect-channel-modal';
 import { Link2, RefreshCw, Store } from 'lucide-react';
@@ -18,7 +20,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatChannelSyncError } from './formatChannelSyncError';
 import { ChannelsListSkeleton } from './OrdersSkeleton';
-import { channelStatusTone, EmptyState, GhostButton } from './orderUi';
+import { channelStatusTone } from './orderUi';
 
 const PLATFORMS: ChannelPlatform[] = ['naver', 'cafe24', 'shopify'];
 
@@ -55,10 +57,10 @@ export function ChannelsTab() {
 
             <div className="flex flex-wrap items-center gap-2">
                 {PLATFORMS.map((p) => (
-                    <GhostButton key={p} onClick={() => setConnectPlatform(p)} className="px-4 py-2 text-[13px]">
+                    <Button variant="outline" size="sm" key={p} onClick={() => setConnectPlatform(p)}>
                         <Link2 size={14} strokeWidth={1.75} />
                         {t(`orders.channel.connect.${p}`)}
-                    </GhostButton>
+                    </Button>
                 ))}
                 {channels.length > 0 ? (
                     <SurfaceButton
@@ -167,17 +169,19 @@ function ChannelCard({
                 ) : null}
             </div>
             <div className="flex shrink-0 gap-1.5">
-                <GhostButton disabled={busy} onClick={onSync}>
+                <Button variant="outline" size="sm" disabled={busy} onClick={onSync}>
                     <RefreshCw size={13} strokeWidth={1.75} />
                     {t('orders.channel.sync')}
-                </GhostButton>
-                <GhostButton
+                </Button>
+                <Button
+                    variant="outline"
+                    size="sm"
                     disabled={busy}
                     onClick={onDisconnect}
                     className="hover:text-red-500 hover:border-red-500/25"
                 >
                     {t('orders.channel.disconnect')}
-                </GhostButton>
+                </Button>
             </div>
         </div>
     );

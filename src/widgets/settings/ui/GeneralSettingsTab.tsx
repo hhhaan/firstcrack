@@ -13,6 +13,7 @@ import {
 // import { type Theme, useThemeStore } from '@shared/store/theme';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { inputCls } from '@shared/ui/form-styles';
+import { IconButton } from '@shared/ui/IconButton';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { ArrowDown, ArrowUp, Eye, EyeOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -97,9 +98,6 @@ const ThemePreview = ({ value }: { value: Theme }) => {
             </SectionCard>
 */
 
-const moveButtonCls =
-    'inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-secondary hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40';
-
 function SidebarOrderSection() {
     const { t } = useTranslation();
     const { order, hidden } = useSidebarPreferences();
@@ -132,8 +130,8 @@ function SidebarOrderSection() {
                                             {name}
                                         </span>
                                         <span className="flex shrink-0 items-center gap-1">
-                                            <button
-                                                type="button"
+                                            <IconButton
+                                                size="sm"
                                                 aria-pressed={isHidden}
                                                 aria-label={t(
                                                     isHidden
@@ -142,32 +140,29 @@ function SidebarOrderSection() {
                                                     { name },
                                                 )}
                                                 onClick={() => setSidebarItemHidden(id, !isHidden)}
-                                                className={moveButtonCls}
                                             >
                                                 {isHidden ? (
                                                     <EyeOff size={14} aria-hidden />
                                                 ) : (
                                                     <Eye size={14} aria-hidden />
                                                 )}
-                                            </button>
-                                            <button
-                                                type="button"
+                                            </IconButton>
+                                            <IconButton
+                                                size="sm"
                                                 aria-label={t('settings.tabs.general.sidebarMoveUp', { name })}
                                                 disabled={index === 0}
                                                 onClick={() => moveSidebarItem(id, -1)}
-                                                className={moveButtonCls}
                                             >
                                                 <ArrowUp size={14} aria-hidden />
-                                            </button>
-                                            <button
-                                                type="button"
+                                            </IconButton>
+                                            <IconButton
+                                                size="sm"
                                                 aria-label={t('settings.tabs.general.sidebarMoveDown', { name })}
                                                 disabled={index === ids.length - 1}
                                                 onClick={() => moveSidebarItem(id, 1)}
-                                                className={moveButtonCls}
                                             >
                                                 <ArrowDown size={14} aria-hidden />
-                                            </button>
+                                            </IconButton>
                                         </span>
                                     </SettingsOptionRow>
                                 );

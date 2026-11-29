@@ -12,10 +12,13 @@ import { LinkOrderLineModal } from '@features/map-channel-product';
 import { orderActionFlags, useCancelOrder, useFulfillOrder } from '@features/order-status';
 import { formatDateShort } from '@shared/lib/format';
 import { Badge } from '@shared/ui/Badge';
+import { Button } from '@shared/ui/Button';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
+import { EmptyState } from '@shared/ui/EmptyState';
 import { FilterDropdown } from '@shared/ui/FilterDropdown';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { TablePagination } from '@shared/ui/TablePagination';
+import { tableHeadCellCls, tableRowCls, tableWrapCls } from '@shared/ui/table-styles';
 import { useQueryClient } from '@tanstack/react-query';
 import { AddOrderModal } from '@widgets/add-order-modal';
 import { DateRangeFilter } from '@widgets/date-range-filter';
@@ -26,7 +29,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useOrderFilters } from '../hooks/useOrderFilters';
 import { OrdersTableSkeleton } from './OrdersSkeleton';
-import { dispatchTone, EmptyState, GhostButton, orderStatusTone } from './orderUi';
+import { dispatchTone, orderStatusTone } from './orderUi';
 
 const PAGE_SIZE = 20;
 const CUSTOM_RANGE_MONTHS = 24;
@@ -177,15 +180,19 @@ export function OrdersTab() {
                 <EmptyState
                     icon={<Search size={20} strokeWidth={1.5} />}
                     message={t('orders.order.noMatch')}
-                    action={<GhostButton onClick={f.reset}>{t('orders.order.clearFilters')}</GhostButton>}
+                    action={
+                        <Button variant="outline" size="sm" onClick={f.reset}>
+                            {t('orders.order.clearFilters')}
+                        </Button>
+                    }
                 />
             ) : (
-                <div className="overflow-x-auto rounded-2xl border border-border bg-main-bg dark:border-border">
+                <div className={tableWrapCls}>
                     <table className="w-full min-w-[560px] border-collapse text-left">
                         <thead>
                             <tr className="border-b border-divider dark:border-border">
                                 {['date', 'platform', 'buyer', 'items', 'status', 'action'].map((c) => (
-                                    <th key={c} className="h-12 px-4 py-0 text-sm font-medium leading-5 text-muted">
+                                    <th key={c} className={tableHeadCellCls}>
                                         {c === 'action' ? '' : t(`orders.order.col.${c}`)}
                                     </th>
                                 ))}
@@ -292,7 +299,7 @@ function OrderRow({
 
     return (
         <Fragment>
-            <tr className="border-b border-divider last:border-0 transition-colors hover:bg-surface-elevated dark:border-border dark:hover:bg-surface-elevated/40">
+            <tr className={tableRowCls}>
                 <td className="px-4 py-4 font-mono text-sm text-secondary">{formatDateShort(order.ordered_at)}</td>
                 <td className="px-4 py-4">
                     <Badge tone="soft" size="sm">
@@ -353,25 +360,36 @@ function OrderRow({
                 <td className="px-4 py-4">
                     <div className="flex flex-wrap gap-1.5">
                         {canFulfill ? (
-                            <GhostButton
+                            <Button
+                                variant="outline"
+                                size="sm"
                                 onClick={onFulfill}
                                 disabled={fulfillPending}
                                 className="text-primary border-primary/15 hover:bg-action hover:text-on-action"
                             >
                                 {t('orders.order.fulfill')}
-                            </GhostButton>
+                            </Button>
                         ) : null}
                         {fulfillBlockedByUnmapped ? (
-                            <GhostButton disabled aria-describedby={`fulfill-blocked-${order.id}`}>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                disabled
+                                aria-describedby={`fulfill-blocked-${order.id}`}
+                            >
                                 {t('orders.order.fulfill')}
-                            </GhostButton>
+                            </Button>
                         ) : null}
-                        {canCancel ? <GhostButton onClick={onCancel}>{t('orders.order.cancel')}</GhostButton> : null}
+                        {canCancel ? (
+                            <Button variant="outline" size="sm" onClick={onCancel}>
+                                {t('orders.order.cancel')}
+                            </Button>
+                        ) : null}
                         {canDispatch ? (
-                            <GhostButton onClick={onDispatch}>
+                            <Button variant="outline" size="sm" onClick={onDispatch}>
                                 <Truck size={13} strokeWidth={1.75} />
                                 {dispatch?.status === 'failed' ? t('orders.dispatch.retry') : t('orders.dispatch.cta')}
-                            </GhostButton>
+                            </Button>
                         ) : null}
                     </div>
                     {fulfillBlockedByUnmapped ? (

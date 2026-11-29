@@ -17,6 +17,8 @@ import { updateRoastSettings, useRoastSettings } from '@features/active-roast/mo
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { useSidecarStatus } from '@features/machine-control/api/useSidecarStatus';
 import { sanitizeDecimal } from '@shared/lib/format';
+import { Button } from '@shared/ui/Button';
+import { IconButton } from '@shared/ui/IconButton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/ui/select/Select';
 import { Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -29,9 +31,6 @@ const fieldCls =
 
 const builtinKey = (id: (typeof MANUAL_CONTROL_IDS)[number]) =>
     id === 'drum' ? 'activeRoast.controls.drum' : `activeRoast.noteEntry.${id}`;
-
-const addBtnCls =
-    'inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-transparent px-3 text-[13px] font-medium text-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40';
 
 const rangeDraft = (value: string) => {
     const negative = value.trim().startsWith('-');
@@ -269,14 +268,14 @@ export function ManualControlSection() {
                                 onChange={(event) => patch(row.id, { unit: event.target.value })}
                                 onBlur={(event) => patch(row.id, { unit: event.target.value.trim() })}
                             />
-                            <button
-                                type="button"
-                                className="cursor-pointer rounded-md border-none bg-transparent p-1.5 text-[#9CA3AF] hover:text-red-600"
+                            <IconButton
+                                size="sm"
+                                tone="danger"
                                 aria-label={tk('manualControlRemove')}
                                 onClick={() => save(controls.filter((item) => item.id !== row.id))}
                             >
                                 <Trash2 size={14} />
-                            </button>
+                            </IconButton>
                         </div>
                     );
                 })}
@@ -300,9 +299,9 @@ export function ManualControlSection() {
                             }
                         }}
                     />
-                    <button type="button" className={addBtnCls} disabled={atLimit} onClick={add}>
+                    <Button variant="outline" size="sm" disabled={atLimit} onClick={add}>
                         {tk('manualControlAdd')}
-                    </button>
+                    </Button>
                 </div>
                 {error ? (
                     <p

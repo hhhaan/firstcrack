@@ -15,11 +15,12 @@ import { useToastStore } from '@shared/store/toast';
 import type { Bean } from '@shared/types/database.types';
 import type { View } from '@shared/types/view';
 import { CatalogVisibilityFilter } from '@shared/ui/CatalogVisibilityControls';
-import { chipCls } from '@shared/ui/form-styles';
+import { Chip } from '@shared/ui/Chip';
 import { MasterDetailLayout } from '@shared/ui/MasterDetailLayout';
 import { PageHeader } from '@shared/ui/PageHeader';
 import { PageLayout } from '@shared/ui/PageLayout';
 import { PillButton } from '@shared/ui/PillButton';
+import { SegmentedControl } from '@shared/ui/SegmentedControl';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { useQueryClient } from '@tanstack/react-query';
 import { AddBeanModal } from '@widgets/add-bean-modal/ui/AddBeanModal';
@@ -141,15 +142,14 @@ export const Beans = ({ onNavigate, onUpgrade }: BeansProps) => {
                     <div className="flex items-start gap-2">
                         {!viewingArchived && <CatalogVisibilityFilter checked={showHidden} onChange={setShowHidden} />}
                         {archivedCount > 0 && (
-                            <button
-                                type="button"
-                                aria-pressed={viewingArchived}
+                            <Chip
                                 onClick={() => setShowArchived((v) => !v)}
-                                className={`${chipCls(viewingArchived)} ms-auto mb-3 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap`}
+                                selected={viewingArchived}
+                                className="ms-auto mb-3"
                             >
                                 <Archive size={13} strokeWidth={1.75} />
                                 {t('catalog.showArchived', { n: archivedCount })}
-                            </button>
+                            </Chip>
                         )}
                     </div>
                 }
@@ -208,22 +208,16 @@ export const Beans = ({ onNavigate, onUpgrade }: BeansProps) => {
     const greenBody = (
         <>
             <div className="mb-4 flex items-end justify-between gap-3 border-b border-(--color-border) dark:border-border">
-                <div className="flex min-w-0">
-                    <button
-                        type="button"
-                        className={`px-4 py-2 text-sm font-medium cursor-pointer ${tab === 'single' ? 'border-b-2 border-(--color-primary) text-(--color-primary)' : 'border-b-2 border-transparent text-(--color-muted)'}`}
-                        onClick={() => setTab('single')}
-                    >
-                        {t('beans.tab.single')}
-                    </button>
-                    <button
-                        type="button"
-                        className={`px-4 py-2 text-sm font-medium cursor-pointer ${tab === 'blend' ? 'border-b-2 border-(--color-primary) text-(--color-primary)' : 'border-b-2 border-transparent text-(--color-muted)'}`}
-                        onClick={() => setTab('blend')}
-                    >
-                        {t('beans.tab.blend')}
-                    </button>
-                </div>
+                <SegmentedControl
+                    variant="underline"
+                    className="min-w-0 border-b-0"
+                    value={tab}
+                    onValueChange={setTab}
+                    options={[
+                        { value: 'single', label: t('beans.tab.single') },
+                        { value: 'blend', label: t('beans.tab.blend') },
+                    ]}
+                />
                 {tab === 'single' && beans.length > 0 && (
                     <div className="shrink-0 pb-2 text-right">
                         <div className="font-mono text-[13px] font-medium tracking-[0.14px] text-primary">

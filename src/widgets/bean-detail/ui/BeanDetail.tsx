@@ -4,7 +4,9 @@ import { useBlendNamesUsingBean } from '@entities/blend';
 import { isOptimisticId } from '@shared/lib/optimistic-id';
 import type { Bean } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
+import { Button } from '@shared/ui/Button';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
+import { IconButton } from '@shared/ui/IconButton';
 import { currencySymbol, formatAmount } from '@widgets/cost-calculator/lib/format';
 import { ArchiveRestore, Edit3, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -155,33 +157,29 @@ export const BeanDetail = ({
             />
             <div className="bg-main-bg rounded-2xl border border-border px-8 py-7 h-fit relative">
                 <div className="absolute top-6 right-6 flex gap-2 z-2">
-                    <button
-                        type="button"
-                        disabled={actionsLocked}
-                        onClick={() => onEdit(bean)}
-                        className="w-9 h-9 rounded-[10px] border border-black/6 dark:border-border bg-white dark:bg-surface-elevated text-muted dark:text-primary flex items-center justify-center cursor-pointer transition-[color,background-color,box-shadow,opacity] duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
+                    <IconButton disabled={actionsLocked} onClick={() => onEdit(bean)} variant="surface" size="lg">
                         <Edit3 size={16} />
-                    </button>
+                    </IconButton>
                     {archived ? (
-                        <button
-                            type="button"
+                        <IconButton
                             onClick={() => onRestore(bean.id)}
                             aria-label={t('catalog.unarchive')}
                             title={t('catalog.unarchive')}
-                            className="w-9 h-9 rounded-[10px] border border-black/6 dark:border-border bg-white dark:bg-surface-elevated text-muted dark:text-primary flex items-center justify-center cursor-pointer transition-[color,background-color,box-shadow,opacity] duration-200"
+                            variant="surface"
+                            size="lg"
                         >
                             <ArchiveRestore size={16} />
-                        </button>
+                        </IconButton>
                     ) : (
-                        <button
-                            type="button"
+                        <IconButton
                             disabled={actionsLocked}
                             onClick={() => setConfirming(true)}
-                            className="w-9 h-9 rounded-[10px] border border-black/6 dark:border-border bg-white dark:bg-surface-elevated flex items-center justify-center cursor-pointer transition-[color,background-color,box-shadow,opacity] duration-200 text-red-600 dark:text-red-400 disabled:opacity-40 disabled:cursor-not-allowed"
+                            variant="surface"
+                            size="lg"
+                            tone="danger"
                         >
                             <Trash2 size={16} />
-                        </button>
+                        </IconButton>
                     )}
                 </div>
 
@@ -307,22 +305,17 @@ export const BeanDetail = ({
                 </div>
 
                 <div className="flex gap-2.5">
-                    <button
-                        type="button"
+                    <Button
                         disabled={actionsLocked}
                         onClick={() => onRestock(bean.id)}
-                        className="flex-1 py-2.5 rounded-full border-none bg-surface dark:bg-surface-elevated text-secondary dark:text-primary text-sm font-medium cursor-pointer tracking-[0.14px] disabled:opacity-40 disabled:cursor-not-allowed"
+                        variant="secondary"
+                        className="flex-1"
                     >
                         {t('beanDetail.restock')}
-                    </button>
-                    <button
-                        type="button"
-                        disabled={actionsLocked}
-                        onClick={onStartRoast}
-                        className="flex-1 py-2.5 rounded-full border border-border dark:border-0 bg-action text-on-action text-sm font-medium cursor-pointer tracking-[0.14px] disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
+                    </Button>
+                    <Button disabled={actionsLocked} onClick={onStartRoast} className="flex-1">
                         {t('beanDetail.startRoast')}
-                    </button>
+                    </Button>
                 </div>
 
                 <div className="mt-6 space-y-3">

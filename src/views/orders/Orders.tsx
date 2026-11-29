@@ -2,6 +2,7 @@ import { FEATURE, useFeature } from '@shared/lib/features';
 import { PageHeader } from '@shared/ui/PageHeader';
 import { PageLayout } from '@shared/ui/PageLayout';
 import { PillButton } from '@shared/ui/PillButton';
+import { SegmentedControl } from '@shared/ui/SegmentedControl';
 import { Lock } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -43,25 +44,16 @@ export const Orders = ({ onUpgrade }: OrdersProps) => {
         <PageLayout>
             <PageHeader title={t('orders.title')} />
 
-            <div className="mb-6 flex gap-1 border-b border-border-subtle dark:border-border">
-                {(['orders', 'products', 'channels'] as Tab[]).map((id) => {
-                    const active = tab === id;
-                    return (
-                        <button
-                            key={id}
-                            type="button"
-                            onClick={() => setTab(id)}
-                            className={`-mb-px border-b-2 px-4 py-2.5 text-[13px] font-medium tracking-[0.14px] transition-colors cursor-pointer ${
-                                active
-                                    ? 'border-primary text-primary'
-                                    : 'border-transparent text-muted hover:text-secondary'
-                            }`}
-                        >
-                            {t(`orders.tab.${id}`)}
-                        </button>
-                    );
-                })}
-            </div>
+            <SegmentedControl
+                variant="underline"
+                className="mb-6"
+                value={tab}
+                onValueChange={setTab}
+                options={(['orders', 'products', 'channels'] as Tab[]).map((id) => ({
+                    value: id,
+                    label: t(`orders.tab.${id}`),
+                }))}
+            />
 
             {tab === 'orders' ? <OrdersTab /> : tab === 'products' ? <ProductsTab /> : <ChannelsTab />}
         </PageLayout>

@@ -4,6 +4,7 @@ import { tempUnitLabel, useRoastSettings } from '@features/active-roast';
 import { formatEditTime, profileHeaterBounds } from '@features/machine-control/lib/heater-events';
 import { roastEventLabel } from '@shared/i18n/roast-event-label';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
+import { Button } from '@shared/ui/Button';
 import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRoastRecordSave } from '../hooks/useRoastRecordSave';
@@ -11,9 +12,6 @@ import { toEventDrafts } from '../lib/record-edit';
 import { sessionHeatPlan } from '../lib/record-heat';
 import { RecordEventsEditor } from './RecordEventsEditor';
 import { RecordHeaterEditor } from './RecordHeaterEditor';
-
-const editCls =
-    'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-main-bg px-3 py-1.5 text-[11px] font-medium text-secondary transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary) disabled:cursor-not-allowed disabled:opacity-40';
 
 const sectionTitleCls = 'm-0 text-[13px] font-semibold text-primary';
 
@@ -63,17 +61,17 @@ export const RecordSections = ({ session }: { session: RoastSessionWithRelations
                 testId="history-section-events"
                 title={t('history.expanded.keyEvents')}
                 action={
-                    <button
+                    <Button
                         ref={eventsBtn}
-                        type="button"
                         data-testid="history-edit-events"
-                        className={editCls}
+                        variant="outline"
+                        size="sm"
                         disabled={!record.canWrite || record.isPending || marks.length === 0 || curve.isLoading}
                         title={readOnlyTitle}
                         onClick={() => setOpen({ section: 'events', session })}
                     >
                         {t('history.edit.editEvents')}
-                    </button>
+                    </Button>
                 }
             >
                 {marks.length === 0 ? (
@@ -108,17 +106,17 @@ export const RecordSections = ({ session }: { session: RoastSessionWithRelations
                                 )}
                             </span>
                         )}
-                        <button
+                        <Button
                             ref={heatBtn}
-                            type="button"
                             data-testid="history-edit-heat"
-                            className={editCls}
+                            variant="outline"
+                            size="sm"
                             disabled={!record.canWrite || record.isPending || curve.isLoading}
                             title={readOnlyTitle}
                             onClick={() => setOpen({ section: 'heat', session })}
                         >
                             {t('history.edit.editHeat')}
-                        </button>
+                        </Button>
                     </div>
                 }
             >

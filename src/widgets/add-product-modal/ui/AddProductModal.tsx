@@ -4,12 +4,13 @@ import { useActiveWorkspace } from '@entities/organization';
 import type { Product } from '@entities/product';
 import { useCreateProduct, useUpdateProduct } from '@entities/product';
 import { useRoastProfiles } from '@entities/roast-profile';
+import { Button } from '@shared/ui/Button';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { filledInputCls, sectionLabelCls } from '@shared/ui/form-styles';
+import { ModalCloseButton } from '@shared/ui/modal-shell/ModalCloseButton';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
-import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -102,14 +103,7 @@ export const AddProductModal = ({ open, onClose, editing }: Props) => {
             labelledBy="add-product-modal-title"
             contentClassName={`${modalPanel.formSm} relative`}
         >
-            <button
-                type="button"
-                onClick={onClose}
-                aria-label={t('common.close')}
-                className="absolute top-3 end-3 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-muted transition-colors hover:bg-surface hover:text-primary dark:hover:bg-surface-elevated"
-            >
-                <X size={18} strokeWidth={2.3} />
-            </button>
+            <ModalCloseButton onClick={onClose} aria-label={t('common.close')} />
             <h2
                 id="add-product-modal-title"
                 className="m-0 shrink-0 px-7 pt-6 pb-5 pe-14 text-[22px] font-normal leading-[1.1] tracking-[-0.4px] text-primary"
@@ -242,21 +236,17 @@ export const AddProductModal = ({ open, onClose, editing }: Props) => {
             </ModalScrollBody>
 
             <div className="flex shrink-0 justify-end gap-2 border-t border-black/5 bg-main-bg px-7 py-4 dark:border-border">
-                <button
-                    type="button"
-                    onClick={onClose}
-                    className="min-w-24 cursor-pointer rounded-lg border-none bg-surface px-4 py-2.5 text-sm font-medium tracking-[0.14px] text-secondary dark:border dark:border-border dark:bg-[#262B31]"
-                >
+                <Button onClick={onClose} variant="secondary" shape="rect" className="min-w-24">
                     {t('common.cancel')}
-                </button>
-                <button
-                    type="button"
+                </Button>
+                <Button
                     onClick={() => void onSubmit()}
                     disabled={!valid || submitting}
-                    className="min-w-24 cursor-pointer rounded-lg border-none bg-action px-6 py-2.5 text-sm font-medium tracking-[0.14px] text-on-action disabled:cursor-not-allowed disabled:opacity-50"
+                    shape="rect"
+                    className="min-w-24"
                 >
                     {editing ? t('common.save') : t('common.add')}
-                </button>
+                </Button>
             </div>
         </ModalShell>
     );

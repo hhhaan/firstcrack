@@ -4,6 +4,7 @@ import { formatDuration } from '@shared/lib/format';
 import { sessionBeanName } from '@shared/lib/sessionBeanName';
 import type { View } from '@shared/types/view';
 import { Badge } from '@shared/ui/Badge';
+import { LinkButton } from '@shared/ui/LinkButton';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { levelBg, levelColor } from '../lib/constants';
@@ -25,13 +26,9 @@ export const RecentSessionsTable = ({ data, loading, onNavigate }: RecentSession
                 <h2 className="text-[15px] font-medium text-primary tracking-[0.15px]">
                     {t('dashboard.recentSessions')}
                 </h2>
-                <button
-                    type="button"
-                    onClick={() => onNavigate('history')}
-                    className="flex items-center gap-1 text-sm font-medium text-muted bg-transparent border-0 cursor-pointer tracking-[0.14px]"
-                >
+                <LinkButton onClick={() => onNavigate('history')}>
                     {t('dashboard.viewAll')} <ChevronRight size={13} strokeWidth={2} />
-                </button>
+                </LinkButton>
             </div>
             <div className="overflow-x-auto">
                 <table className="w-full border-collapse">

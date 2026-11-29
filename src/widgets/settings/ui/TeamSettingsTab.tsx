@@ -2,17 +2,13 @@ import { useActiveWorkspace, useMyOrganization, useRevokeOrgInvite } from '@enti
 import { useCreateInvite, useRedeemInvite, useRemoveMember } from '@features/team-invite';
 import { FEATURE, useFeature } from '@shared/lib/features';
 import { logger } from '@shared/lib/logger';
+import { Button } from '@shared/ui/Button';
+import { IconButton } from '@shared/ui/IconButton';
 import { Check, Copy, Lock, Trash2, UserMinus, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SettingsOptionRow, settingsOptionLabelCls } from './SettingsOptionRow';
 import { SettingsSection } from './SettingsSection';
-
-const actionBtnCls =
-    'flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#E5E7EB] dark:border-border bg-white dark:bg-[#262B31] text-[13px] font-medium text-[#111827] dark:text-primary hover:bg-[#F9FAFB] dark:hover:bg-[#181d21] active:opacity-90 transition-all cursor-pointer disabled:opacity-50';
-
-const primaryBtnCls =
-    'flex items-center gap-2 px-4 py-2.5 rounded-lg bg-palette-teal/15 text-palette-teal border border-palette-teal/30 text-[13px] font-semibold hover:bg-palette-teal/25 active:bg-palette-teal/30 disabled:opacity-50 transition-all cursor-pointer';
 
 export function TeamSettingsTab() {
     const { t } = useTranslation();
@@ -169,15 +165,15 @@ export function TeamSettingsTab() {
                                         )}
                                     </div>
                                     {canRemove && (
-                                        <button
-                                            type="button"
+                                        <IconButton
                                             disabled={removing}
                                             onClick={() => void handleRemove(m.user_id)}
-                                            className="p-1.5 rounded-md text-[#9CA3AF] hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 border-none bg-transparent cursor-pointer"
+                                            size="sm"
+                                            tone="danger"
                                             aria-label={t('settings.tabs.team.removeMember')}
                                         >
                                             <UserMinus size={14} />
-                                        </button>
+                                        </IconButton>
                                     )}
                                 </div>
                             </SettingsOptionRow>
@@ -207,15 +203,14 @@ export function TeamSettingsTab() {
                         </div>
                     ) : (
                         <>
-                            <button
-                                type="button"
+                            <Button
                                 disabled={creating || seatsFull}
                                 onClick={() => void handleCreate()}
-                                className={primaryBtnCls}
+                                shape="rect"
                                 title={seatsFull ? t('settings.tabs.team.errors.seat_limit') : undefined}
                             >
                                 {creating ? t('common.loading') : t('settings.tabs.team.createInvite')}
-                            </button>
+                            </Button>
                             {seatsFull && (
                                 <p className="text-[12px] text-[#6B7280] dark:text-muted m-0">
                                     {t('settings.tabs.team.errors.seat_limit')}
@@ -225,14 +220,14 @@ export function TeamSettingsTab() {
                                 <SettingsOptionRow tone="muted">
                                     <div className="flex items-center gap-2 w-full min-w-0">
                                         <code className="text-[12px] font-mono truncate flex-1">{lastToken}</code>
-                                        <button
-                                            type="button"
+                                        <Button
                                             onClick={() => void handleCopy(lastToken)}
-                                            className={actionBtnCls}
+                                            variant="outline"
+                                            shape="rect"
                                         >
                                             {copied ? <Check size={14} /> : <Copy size={14} />}
                                             {copied ? t('settings.tabs.team.copied') : t('settings.tabs.team.copy')}
-                                        </button>
+                                        </Button>
                                     </div>
                                 </SettingsOptionRow>
                             )}
@@ -247,22 +242,21 @@ export function TeamSettingsTab() {
                                                 <code className="text-[11px] font-mono truncate flex-1">
                                                     {inv.token}
                                                 </code>
-                                                <button
-                                                    type="button"
+                                                <IconButton
                                                     onClick={() => void handleCopy(inv.token)}
-                                                    className="p-1.5 rounded-md border-none bg-transparent text-[#9CA3AF] hover:text-[#111827] dark:hover:text-white cursor-pointer"
+                                                    size="sm"
                                                     aria-label={t('settings.tabs.team.copy')}
                                                 >
                                                     <Copy size={14} />
-                                                </button>
-                                                <button
-                                                    type="button"
+                                                </IconButton>
+                                                <IconButton
                                                     onClick={() => void handleRevoke(inv.id)}
-                                                    className="p-1.5 rounded-md border-none bg-transparent text-[#9CA3AF] hover:text-red-600 cursor-pointer"
+                                                    size="sm"
+                                                    tone="danger"
                                                     aria-label={t('settings.tabs.team.revoke')}
                                                 >
                                                     <Trash2 size={14} />
-                                                </button>
+                                                </IconButton>
                                             </div>
                                         </SettingsOptionRow>
                                     ))}
@@ -287,14 +281,9 @@ export function TeamSettingsTab() {
                         placeholder={t('settings.tabs.team.redeemPlaceholder')}
                         className="w-full px-3 py-2.5 rounded-lg border border-[#E5E7EB] dark:border-border bg-white dark:bg-main-bg text-[13px] text-[#111827] dark:text-primary outline-none focus-visible:border-secondary"
                     />
-                    <button
-                        type="button"
-                        disabled={redeeming || !redeemCode.trim()}
-                        onClick={() => void handleRedeem()}
-                        className={primaryBtnCls}
-                    >
+                    <Button disabled={redeeming || !redeemCode.trim()} onClick={() => void handleRedeem()} shape="rect">
                         {redeeming ? t('common.loading') : t('settings.tabs.team.redeem')}
-                    </button>
+                    </Button>
                 </SettingsSection.Body>
             </SettingsSection>
         </div>

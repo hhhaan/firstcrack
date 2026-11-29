@@ -1,5 +1,6 @@
 import type { EditScope } from '@features/schedule';
 import { cn } from '@shared/lib/cn';
+import { Button } from '@shared/ui/Button';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
@@ -14,7 +15,11 @@ import { useTranslation } from 'react-i18next';
  */
 export type { EditScope };
 
-interface RecurringEditScopeModalProps {
+const KEYS = { edit: 'schedule.recurringEditScope', delete: 'schedule.recurringDeleteScope' } as const;
+
+export interface RecurringScopeModalProps {
+    /** Which action the chosen scope applies to: copy, title id and the confirm button follow it. */
+    intent: 'edit' | 'delete';
     open: boolean;
     onClose: () => void;
     onConfirm: (scope: EditScope) => void;
@@ -24,18 +29,20 @@ interface RecurringEditScopeModalProps {
     recurrenceLabel: string;
 }
 
-export const RecurringEditScopeModal = (props: RecurringEditScopeModalProps) =>
-    props.open ? <RecurringEditScopeDialog {...props} /> : null;
+/** Pick which occurrences of a recurring batch an edit or delete applies to, then confirm. */
+export const RecurringScopeModal = (props: RecurringScopeModalProps) =>
+    props.open ? <RecurringScopeDialog {...props} /> : null;
 
-// Same layout as RecurringDeleteScopeModal: pick a scope, then confirm.
-const RecurringEditScopeDialog = ({
+const RecurringScopeDialog = ({
+    intent,
     onClose,
     onConfirm,
     batchLabel,
     recurrenceLabel,
-}: RecurringEditScopeModalProps) => {
+}: RecurringScopeModalProps) => {
     const { t } = useTranslation();
     const scopeGroup = useId();
+    const titleId = `recurring-${intent}-scope-title`;
     const [selectedScope, setSelectedScope] = useState<EditScope>('single');
 
     const SCOPE_OPTIONS: {
@@ -45,31 +52,31 @@ const RecurringEditScopeDialog = ({
     }[] = [
         {
             scope: 'single',
-            title: t('schedule.recurringEditScope.single.title'),
-            description: t('schedule.recurringEditScope.single.description'),
+            title: t(`${KEYS[intent]}.single.title`),
+            description: t(`${KEYS[intent]}.single.description`),
         },
         {
             scope: 'from_this',
-            title: t('schedule.recurringEditScope.fromThis.title'),
-            description: t('schedule.recurringEditScope.fromThis.description'),
+            title: t(`${KEYS[intent]}.fromThis.title`),
+            description: t(`${KEYS[intent]}.fromThis.description`),
         },
         {
             scope: 'all',
-            title: t('schedule.recurringEditScope.all.title'),
-            description: t('schedule.recurringEditScope.all.description'),
+            title: t(`${KEYS[intent]}.all.title`),
+            description: t(`${KEYS[intent]}.all.description`),
         },
     ];
 
     return (
         <ModalShell
             onClose={onClose}
-            labelledBy="recurring-edit-scope-title"
+            labelledBy={titleId}
             overlayClassName="z-[10000]"
             contentClassName={cn(modalPanel.sm, 'max-h-[calc(100dvh-48px)] overflow-y-auto p-5')}
         >
             <ModalHeader
-                title={t('schedule.recurringEditScope.title')}
-                titleId="recurring-edit-scope-title"
+                title={t(`${KEYS[intent]}.title`)}
+                titleId={titleId}
                 onClose={onClose}
                 closeLabel={t('common.close')}
                 className="items-start"
@@ -78,11 +85,11 @@ const RecurringEditScopeDialog = ({
                 closeClassName="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-none bg-transparent text-muted transition-colors hover:bg-surface hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             />
             <p className="mb-4 mt-3 text-xs leading-5 text-secondary">
-                {t('schedule.recurringEditScope.recurringBatch', { recurrence: recurrenceLabel })}
+                {t(`${KEYS[intent]}.recurringBatch`, { recurrence: recurrenceLabel })}
             </p>
 
             <fieldset className="m-0 min-w-0 border-none p-0">
-                <legend className="sr-only">{t('schedule.recurringEditScope.title')}</legend>
+                <legend className="sr-only">{t(`${KEYS[intent]}.title`)}</legend>
                 <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
                     {SCOPE_OPTIONS.map(({ scope, title, description }) => (
                         <label
@@ -110,21 +117,23 @@ const RecurringEditScopeDialog = ({
             </fieldset>
 
             <div className="mt-5 flex justify-end gap-3">
-                <button
-                    type="button"
-                    onClick={onClose}
-                    className="h-8 min-w-18 cursor-pointer rounded-lg border border-border bg-main-bg px-4 text-sm text-primary transition-colors duration-100 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                >
+                <Button onClick={onClose} variant="outline" size="sm" shape="rect" className="min-w-18">
                     {t('common.cancel')}
-                </button>
-                <button
-                    type="button"
+                </Button>
+                <Button
                     onClick={() => onConfirm(selectedScope)}
-                    className="h-8 min-w-18 cursor-pointer rounded-lg border-none bg-action px-4 text-sm text-on-action transition-opacity duration-100 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    variant={intent === 'delete' ? 'danger' : 'primary'}
+                    size="sm"
+                    shape="rect"
+                    className="min-w-18"
                 >
-                    {t('common.edit')}
-                </button>
+                    {t(intent === 'delete' ? 'common.delete' : 'common.edit')}
+                </Button>
             </div>
         </ModalShell>
     );
 };
+
+export const RecurringEditScopeModal = (props: Omit<RecurringScopeModalProps, 'intent'>) => (
+    <RecurringScopeModal intent="edit" {...props} />
+);

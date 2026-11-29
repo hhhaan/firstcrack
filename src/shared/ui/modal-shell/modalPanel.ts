@@ -4,11 +4,11 @@
  */
 
 const formChrome =
-    'w-full flex flex-col rounded-[16px] bg-[rgba(255,255,255,0.97)] dark:bg-main-bg dark:[&_*]:!text-white backdrop-[blur(20px)_saturate(180%)] shadow-[0_32px_80px_rgba(22,18,12,0.25)] border border-white dark:border-border overflow-hidden';
+    'w-full flex flex-col rounded-[16px] bg-[rgba(255,255,255,0.97)] dark:bg-main-bg backdrop-[blur(20px)_saturate(180%)] shadow-[0_32px_80px_rgba(22,18,12,0.25)] border border-white dark:border-border overflow-hidden';
 
 export const modalPanel = {
     /** Confirm / scope / stock dialogs (~420px) */
-    sm: 'max-w-[420px] w-full bg-main-bg dark:bg-main-bg dark:[&_*]:!text-white rounded-[16px] p-7 shadow-[rgba(0,0,0,0.22)_0px_24px_64px,rgba(0,0,0,0.06)_0px_0px_0px_1px] border border-transparent dark:border-border',
+    sm: 'max-w-[420px] w-full bg-main-bg dark:bg-main-bg rounded-[16px] p-7 shadow-[rgba(0,0,0,0.22)_0px_24px_64px,rgba(0,0,0,0.06)_0px_0px_0px_1px] border border-transparent dark:border-border',
     /** Compact forms (~520px): product, order, channel, dispatch */
     formSm: `max-w-[520px] max-h-[min(720px,calc(100vh-64px))] ${formChrome}`,
     /** Standard forms (~600px): batch, blend */
