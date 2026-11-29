@@ -324,6 +324,12 @@ export const sidecar = {
         }
     },
 
+    setTemperatureSetpoint: (sv: number, connectionEpoch: number) =>
+        request<{ ok: boolean; sv: number }>('/temperature-setpoint', {
+            method: 'POST',
+            body: JSON.stringify({ sv, connection_epoch: connectionEpoch }),
+        }),
+
     setControl: (cmd: Partial<Record<'heater' | 'fan' | 'drum', number>>, retry?: { connectionEpoch: number }) =>
         request<{ ok: boolean; applied: Partial<Record<'heater' | 'fan' | 'drum', number>> }>('/control', {
             method: 'POST',

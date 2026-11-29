@@ -281,3 +281,43 @@ def test_loring_registers_match_artisan_aset() -> None:
         "mode": "",
     }
     assert "auto_status" not in ROASTER_REGISTRY["loring_smart_roast"]["default_params"]["modbus_registers"]
+
+
+def test_ghibli_usb_channels_and_drum_heat_limit() -> None:
+    """Ghibli_USB.aset: input1=BT; input5=Drum, input6=Air; input3 (DT) disabled."""
+    entry = ROASTER_REGISTRY["coffeetech_ghibli_usb"]
+    params = entry["default_params"]
+    assert (params["mode"], params["comport"], params["baudrate"], params["bytesize"], params["parity"], params["stopbits"], params["interval"]) == ("rtu", "", 9600, 8, "N", 1, 2)
+    regs = params["modbus_registers"]
+    assert set(regs) == {"BT", "ET", "temperature_setpoint", "fan", "drum"}
+    for role, unit_id in (("BT", 11), ("ET", 12)):
+        assert regs[role] == {"register": 0, "func": 4, "unit_id": unit_id, "float": False, "div": 1, "mode": "C"}
+    for role, unit_id in (("fan", 2), ("drum", 1)):
+        assert (regs[role]["register"], regs[role]["func"], regs[role]["unit_id"], regs[role]["div"]) == (8451, 3, unit_id, 2)
+        assert regs[role]["unit"] == ""
+    assert (regs["temperature_setpoint"]["register"], regs["temperature_setpoint"]["unit_id"], regs["temperature_setpoint"]["div"]) == (4, 12, 1)
+    assert "write_map" not in params
+    assert entry["temperature_setpoint_control"] == {
+        "register": 5, "unit_id": 12, "single": True, "multiplier": 10, "min": 0, "max": 480, "unit": "C"
+    }
+    assert entry["pid"] is None
+
+
+def test_ghibli_touch_feedback_and_commands_are_distinct() -> None:
+    """Ghibli_Touch.aset: Air/Drum/Burner slots0/1/3; quantifier source2=heat input3."""
+    entry = ROASTER_REGISTRY["coffeetech_ghibli_touch"]
+    params = entry["default_params"]
+    assert (params["mode"], params["host"], params["port"], params["interval"], params["word_order"]) == ("tcp", "192.168.1.27", 502, 1, "big")
+    regs = params["modbus_registers"]
+    assert {role: spec["register"] for role, spec in regs.items()} == {
+        "BT": 3, "ET": 1, "heater": 15, "temperature_setpoint": 13, "fan": 11, "drum": 9,
+    }
+    for spec in regs.values():
+        assert (spec["func"], spec["unit_id"], spec["float"], spec["div"]) == (3, 1, True, 0)
+    writes = params["write_map"]
+    assert {role: (spec["register"], spec["min"], spec["max"]) for role, spec in writes.items()} == {
+        "heater": (7, 0, 100), "fan": (11, 30, 70), "drum": (9, 30, 70),
+    }
+    assert all(spec["float"] and spec["unit_id"] == 1 for spec in writes.values())
+    assert writes["fan"]["unit"] == writes["drum"]["unit"] == "Hz"
+    assert entry["pid"] is None

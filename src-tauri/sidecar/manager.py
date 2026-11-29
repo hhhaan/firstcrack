@@ -12,7 +12,7 @@ import sentry_sdk
 
 import config
 from adapters import WRITABLE_PROTOCOLS, make_adapter
-from adapters.modbus import is_modbus_write_spec
+from adapters.modbus import ModbusAdapter, is_modbus_write_spec
 from control_guard import COOLING_BIT_ROASTERS, DOOR_COMMAND_ROASTERS, ControlRangeError, ControlUnavailable, clamp_command, door_interlock
 from pid import PidGains
 from pid_runner import STOP_HOLD, STOP_ZERO, UNTIL_DROP, PidRunner, PvSample
@@ -1109,6 +1109,22 @@ class RoasterManager:
         self._last_applied.update(applied)
         return applied
 
+    async def set_temperature_setpoint(self, sv: float, expected_epoch: int, request_current: Callable[[], bool]) -> float:
+        """Explicit manual machine limit; never routed through heater/Replay/Drop."""
+        async with self._lock:
+            spec = ROASTER_REGISTRY.get(self._roaster_key, {}).get("temperature_setpoint_control")
+            if (
+                not self._connected or self._resetting or self._connection_epoch != expected_epoch
+                or not request_current() or not isinstance(self._adapter, ModbusAdapter)
+                or not spec
+            ):
+                raise ControlUnavailable("온도 제한을 설정할 연결이 변경되었거나 지원하지 않습니다.")
+            if not math.isfinite(sv) or not spec["min"] <= sv <= spec["max"]:
+                raise ControlRangeError(f"온도 제한은 {spec['min']}~{spec['max']}°C 범위여야 합니다.")
+            applied = round(sv, 1)
+            await self._adapter.set_temperature_setpoint(applied, spec)
+            return applied
+
     def _control_breadcrumb(self, applied: dict[str, float], *, ok: bool) -> None:
         """제어 쓰기 궤적 — 에러 이벤트에 첨부될 문맥. 값 시계열은 남기지 않는다."""
         sentry_sdk.add_breadcrumb(
@@ -1353,6 +1369,10 @@ class RoasterManager:
                 "writable": self._control_writable(),
                 "limits": self.write_limits(),
                 "pid": self.pid_capability(),
+                **({"temperature_setpoint": {
+                    key: reg["temperature_setpoint_control"][key]
+                    for key in ("min", "max", "unit")
+                }} if reg.get("temperature_setpoint_control") else {}),
             },
             "uptime": uptime,
             "error": self._error,

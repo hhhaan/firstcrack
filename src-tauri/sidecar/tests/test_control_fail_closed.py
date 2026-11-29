@@ -198,6 +198,22 @@ def test_imf_control_is_writable(manager):
     assert manager.status()["control"]["writable"] is True
 
 
+@pytest.mark.parametrize("variant,roles", [("usb", set()), ("touch", {"heater", "fan", "drum"})])
+def test_ghibli_exposes_only_preset_writes(manager, variant, roles):
+    key = f"coffeetech_ghibli_{variant}"
+    manager._connected = True
+    manager._protocol = "modbus"
+    manager._roaster_key = key
+    manager._merged_params = dict(ROASTER_REGISTRY[key]["default_params"])
+    control = manager.status()["control"]
+    assert control["writable"] is (variant == "touch")
+    assert set(control["limits"]) == roles
+    assert control["pid"]["supported"] is False
+    assert {"fan", "drum"} <= set(manager.read_units())
+    assert ("heater" in manager.read_units()) is (variant == "touch")
+    assert ("temperature_setpoint" in control) is (variant == "usb")
+
+
 @pytest.mark.parametrize(
     "role,offset,minimum,maximum,unit,feedback",
     [("heater", 80, 0, 100, "%", 82), ("fan", 64, 25, 100, "%", 66), ("drum", 72, 25, 60, "RPM", 72)],
