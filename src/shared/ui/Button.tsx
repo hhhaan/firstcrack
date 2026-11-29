@@ -18,7 +18,7 @@ const variantClass = {
         'border-0 bg-action tracking-[0.14px] text-on-action transition-opacity duration-100 enabled:hover:opacity-85',
     secondary: 'border border-action/4 bg-surface text-action transition-colors enabled:hover:bg-surface-hover',
     outline: 'border border-border bg-main-bg text-primary transition-colors enabled:hover:bg-surface',
-    danger: 'border-0 bg-(--color-phase-danger-bg) text-(--color-phase-danger) transition-colors enabled:hover:bg-(--color-phase-danger)/15',
+    danger: 'border-0 bg-danger-bg text-danger transition-colors enabled:hover:bg-danger/15',
 } as const;
 
 const sizeClass = {

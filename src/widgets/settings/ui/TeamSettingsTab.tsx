@@ -106,7 +106,7 @@ export function TeamSettingsTab() {
             {(errMsg || okMsg) && (
                 <div
                     className={`text-[13px] px-3 py-2 rounded-lg ${
-                        errMsg ? 'bg-red-50 text-red-700' : 'bg-palette-teal/10 text-palette-teal'
+                        errMsg ? 'bg-danger-bg text-danger' : 'bg-palette-teal/10 text-palette-teal'
                     }`}
                 >
                     {errMsg ?? okMsg}

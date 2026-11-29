@@ -30,7 +30,7 @@ const bootstrap = async () => {
         root.render(
             <React.StrictMode>
                 <div className="flex flex-col items-center justify-center h-screen gap-4 p-8 text-center bg-[var(--color-surface)]">
-                    <p className="text-sm text-red-400">{MISSING_SUPABASE_ENV}</p>
+                    <p className="text-sm text-danger">{MISSING_SUPABASE_ENV}</p>
                 </div>
             </React.StrictMode>,
         );

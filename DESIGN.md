@@ -75,6 +75,12 @@
 | `--color-input-bg` | `#ffffff` | 입력·선택 필드 |
 | `--color-surface-hover` | `#e5e7eb` | 보조 버튼 hover |
 | `--color-strong-border` | `#d1d5dc` | 포커스·선택 테두리 |
+| `--color-danger` | `#dc2626` | 오류·삭제·위험 글자와 테두리 |
+| `--color-danger-bg` | `rgba(220, 38, 38, 0.1)` | 위험 배경 (오류 상자, danger 버튼) |
+| `--color-warning` | `#b45309` | 경고·주의 글자와 점 |
+| `--color-warning-bg` | `rgba(245, 158, 11, 0.14)` | 경고 배경 |
+| `--color-success` | `#16a34a` | 성공·정상 글자 |
+| `--color-success-bg` | `rgba(22, 163, 74, 0.12)` | 성공 배경 |
 
 ### Palette (`--color-palette-*`)
 
@@ -289,7 +295,7 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 - `variant="primary"` (default): `bg-action text-on-action`, no border, `hover:opacity-85`.
 - `variant="secondary"`: `bg-surface text-action`, 4% border, `hover:bg-surface-hover`.
 - `variant="outline"`: `border-border bg-main-bg text-primary`, `hover:bg-surface`. Low-emphasis actions on the page background.
-- `variant="danger"`: `bg-(--color-phase-danger-bg) text-(--color-phase-danger)`. Destructive actions. `phase-danger` is not in `@theme`: the short `bg-phase-danger-bg` form generates no CSS.
+- `variant="danger"`: `bg-danger-bg text-danger`. Destructive actions.
 - `size="md"` (default) `h-10 px-5 text-sm` | `size="sm"` `h-8 px-3 text-xs`.
 - `shape="pill"` (default) `rounded-full` | `shape="rect"` `rounded-lg` — the form-modal footers that were square before.
 - `font-[550]`, optional leading `icon` with `gap-2`, focus outline 2px, disabled 50% opacity.
@@ -334,6 +340,15 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 
 - `rounded-lg px-2.5 py-2 text-[13px] text-primary`, hover `bg-surface`. `tone="danger"` for delete rows.
 - Menus are a `Popover` with `MenuItem` rows; there is no separate dropdown-menu package.
+
+### Status colors
+
+State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*`, `green-*` or `emerald-*`.
+
+- Danger (error, delete, over limit): `text-danger`, `border-danger`, `bg-danger-bg`.
+- Warning (needs attention, low stock, unmapped): `text-warning`, `border-warning/40`, `bg-warning-bg`. A solid dot is `bg-warning`.
+- Success (connected, saved, in range): `text-success`, `bg-success-bg`.
+- `--color-phase-danger` belongs to the roast screen. It lives in `:root`, so only the `bg-(--color-phase-danger)` form generates CSS.
 
 ### ModalShell
 

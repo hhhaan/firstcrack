@@ -93,7 +93,7 @@ export const BeanAdjustTab = ({
                         <div className="text-lg font-medium text-muted shrink-0">kg</div>
                     </div>
                     {exceedsStock && (
-                        <p className="text-xs text-amber-500 mt-2">
+                        <p className="text-xs text-warning mt-2">
                             {t('addBeanModal.adjust.exceedsStock', {
                                 amount: (currentGrams / 1000).toFixed(2),
                             })}

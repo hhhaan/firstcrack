@@ -51,7 +51,7 @@ export const ToastViewport = () => {
                     ) : toast.tone === 'info' ? (
                         <Info size={15} strokeWidth={2} className="mt-0.5 shrink-0 text-palette-blue" />
                     ) : (
-                        <AlertCircle size={15} strokeWidth={2} className="mt-0.5 shrink-0 text-red-600" />
+                        <AlertCircle size={15} strokeWidth={2} className="mt-0.5 shrink-0 text-danger" />
                     )}
                     <p className="min-w-0 flex-1 wrap-break-word text-[13px] leading-relaxed text-primary tracking-[0.14px]">
                         {toast.message}

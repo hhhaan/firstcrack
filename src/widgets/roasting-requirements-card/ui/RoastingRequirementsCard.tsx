@@ -77,7 +77,7 @@ export const RoastingRequirementsCard = () => {
                                         {(b.green_grams_needed / 1000).toFixed(2)} kg
                                     </td>
                                     <td
-                                        className={`py-2.5 text-right font-mono text-[13px] ${short ? 'text-red-500' : 'text-secondary'}`}
+                                        className={`py-2.5 text-right font-mono text-[13px] ${short ? 'text-danger' : 'text-secondary'}`}
                                     >
                                         {(b.green_available / 1000).toFixed(2)} kg
                                     </td>

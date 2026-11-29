@@ -100,7 +100,7 @@ const InlineTextCell = ({
                         setEditing(false);
                     }
                 }}
-                className={`-my-1 w-full min-w-0 rounded-md border bg-main-bg px-1.5 py-1 text-[13px] text-primary outline-none ${mono ? 'font-mono' : ''} ${error ? 'border-red-500' : 'border-strong-border'}`}
+                className={`-my-1 w-full min-w-0 rounded-md border bg-main-bg px-1.5 py-1 text-[13px] text-primary outline-none ${mono ? 'font-mono' : ''} ${error ? 'border-danger' : 'border-strong-border'}`}
             />
         );
     }

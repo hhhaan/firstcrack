@@ -76,6 +76,14 @@
     --color-surface-hover: #e5e7eb;
     --color-strong-border: #d1d5dc;
 
+    /* Status colors: the only reds, ambers and greens screens use for state. */
+    --color-danger: #dc2626;
+    --color-danger-bg: rgba(220, 38, 38, 0.1);
+    --color-warning: #b45309;
+    --color-warning-bg: rgba(245, 158, 11, 0.14);
+    --color-success: #16a34a;
+    --color-success-bg: rgba(22, 163, 74, 0.12);
+
     --color-palette-black: #0b0b0b;
     --color-palette-yellow: #ffff54;
     --color-palette-green: #81fba5;

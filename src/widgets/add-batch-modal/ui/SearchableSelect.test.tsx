@@ -54,9 +54,9 @@ it('uses the error border only when invalid', () => {
         renderLabel: () => '',
     };
     act(() => root.render(createElement(SearchableSelect, props)));
-    expect(host.querySelector('button')?.className).not.toContain('border-red-500');
+    expect(host.querySelector('button')?.className).not.toContain('border-danger');
     act(() => root.render(createElement(SearchableSelect, { ...props, invalid: true })));
-    expect(host.querySelector('button')?.className).toContain('border-red-500');
+    expect(host.querySelector('button')?.className).toContain('border-danger');
     expect(host.querySelector('button')?.getAttribute('aria-invalid')).toBe('true');
     act(() => root.unmount());
     host.remove();

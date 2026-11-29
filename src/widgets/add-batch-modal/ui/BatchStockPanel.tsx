@@ -18,7 +18,7 @@ export const BatchStockPanel = ({ selectedBean, effectiveStockKg, greenNeeded, s
     return (
         <div
             className={`rounded-lg border p-3 transition-colors ${
-                !stockSufficient ? 'border-amber-200 bg-amber-50' : 'border-border bg-surface/40'
+                !stockSufficient ? 'border-warning/40 bg-warning-bg' : 'border-border bg-surface/40'
             }`}
         >
             <div className="flex items-start justify-between gap-3">
@@ -35,7 +35,7 @@ export const BatchStockPanel = ({ selectedBean, effectiveStockKg, greenNeeded, s
                     </div>
                 </div>
                 {!stockSufficient && (
-                    <div className="flex items-center gap-1.5 text-amber-600 text-[12px] font-semibold shrink-0">
+                    <div className="flex items-center gap-1.5 text-warning text-[12px] font-semibold shrink-0">
                         <AlertTriangle size={13} strokeWidth={2} />
                         {t('addBatchModal.insufficientStock')}
                     </div>
@@ -45,7 +45,7 @@ export const BatchStockPanel = ({ selectedBean, effectiveStockKg, greenNeeded, s
                 <div className="mt-3 h-1.5 rounded-full bg-black/6 overflow-hidden">
                     <div
                         className={`h-full rounded-full transition-all duration-300 ${
-                            !stockSufficient ? 'bg-amber-400' : 'bg-surface-warm-solid'
+                            !stockSufficient ? 'bg-warning' : 'bg-surface-warm-solid'
                         }`}
                         style={{ width: `${stockPct}%` }}
                     />

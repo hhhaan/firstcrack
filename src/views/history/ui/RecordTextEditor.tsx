@@ -293,7 +293,7 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
                                         aria-label={t('common.delete')}
                                         disabled={record.isPending || !note.id}
                                         onClick={() => void removeLogged(id)}
-                                        className="shrink-0 cursor-pointer rounded-md border border-border-subtle bg-transparent px-2 py-0.5 text-[11px] text-muted hover:text-red-600 disabled:opacity-40"
+                                        className="shrink-0 cursor-pointer rounded-md border border-border-subtle bg-transparent px-2 py-0.5 text-[11px] text-muted hover:text-danger disabled:opacity-40"
                                     >
                                         {t('common.delete')}
                                     </button>

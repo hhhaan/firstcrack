@@ -170,7 +170,7 @@ export function EventButtonSection() {
                     </Button>
                 </div>
                 {error ? (
-                    <p id="event-button-name-error" role="alert" className="m-0 text-xs text-red-600">
+                    <p id="event-button-name-error" role="alert" className="m-0 text-xs text-danger">
                         {tk(error === 'limit' ? 'eventButtonLimit' : 'eventButtonNameInvalid')}
                     </p>
                 ) : null}
@@ -236,12 +236,12 @@ export function EventButtonSection() {
                                 </IconButton>
                             </div>
                             {editingId === item.id && shortcutError ? (
-                                <p role="alert" className="m-0 pb-1 text-xs text-red-600">
+                                <p role="alert" className="m-0 pb-1 text-xs text-danger">
                                     {t(`shortcuts.errors.${shortcutError}`)}
                                 </p>
                             ) : null}
                             {storedConflict ? (
-                                <p role="alert" className="m-0 pb-1 text-xs text-red-600">
+                                <p role="alert" className="m-0 pb-1 text-xs text-danger">
                                     {t('shortcuts.errors.conflict')}
                                 </p>
                             ) : null}

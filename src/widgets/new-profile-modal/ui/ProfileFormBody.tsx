@@ -105,7 +105,7 @@ export const ProfileFormBody = ({
                 <div className="flex min-w-0 flex-col gap-4">
                     <div>
                         <label className={`${sectionLabelCls} block`}>
-                            {t('newProfileModal.profileName')} <span className="text-red-400">*</span>
+                            {t('newProfileModal.profileName')} <span className="text-danger">*</span>
                         </label>
                         <input
                             ref={nameRef}
@@ -210,7 +210,7 @@ export const ProfileFormBody = ({
 
             <div className="shrink-0 border-t border-black/5 bg-main-bg px-7 py-4">
                 {saveConflict && (
-                    <p role="alert" className="mb-3 text-[12px] text-red-500">
+                    <p role="alert" className="mb-3 text-[12px] text-danger">
                         {t('history.edit.conflict')}
                     </p>
                 )}

@@ -266,7 +266,7 @@ export const ConnectionMethodSection = ({
                     <div className="min-w-0">
                         <label htmlFor="machine-custom-name" className={labelCls}>
                             {t('addMachine.customName')}
-                            {!isEdit && <span className="text-red-500"> *</span>}
+                            {!isEdit && <span className="text-danger"> *</span>}
                         </label>
                         <input
                             id="machine-custom-name"
@@ -295,7 +295,7 @@ export const ConnectionMethodSection = ({
                     <div className="min-w-0">
                         <label htmlFor="machine-custom-protocol" className={labelCls}>
                             {t('addMachine.protocol')}
-                            <span className="text-red-500"> *</span>
+                            <span className="text-danger"> *</span>
                         </label>
                         <FormSelect
                             id="machine-custom-protocol"

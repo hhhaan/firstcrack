@@ -352,7 +352,7 @@ function OrderRow({
                         ) : null}
                     </div>
                     {dispatch?.status === 'failed' && dispatch.last_error ? (
-                        <p className="mt-1 max-w-[220px] truncate text-[11px] text-red-600">{dispatch.last_error}</p>
+                        <p className="mt-1 max-w-[220px] truncate text-[11px] text-danger">{dispatch.last_error}</p>
                     ) : null}
                 </td>
                 <td className="px-4 py-4">
@@ -391,7 +391,7 @@ function OrderRow({
                         ) : null}
                     </div>
                     {fulfillBlockedByUnmapped ? (
-                        <p id={`fulfill-blocked-${order.id}`} className="mt-1 max-w-[220px] text-[11px] text-amber-600">
+                        <p id={`fulfill-blocked-${order.id}`} className="mt-1 max-w-[220px] text-[11px] text-warning">
                             {t('orders.order.fulfillBlockedUnmapped')}
                         </p>
                     ) : null}
@@ -415,7 +415,7 @@ function OrderRow({
                                             <AlertTriangle
                                                 size={11}
                                                 strokeWidth={1.75}
-                                                className="shrink-0 text-amber-600"
+                                                className="shrink-0 text-warning"
                                                 role="img"
                                                 aria-label={t('orders.order.unmappedHelp')}
                                             />
@@ -424,7 +424,7 @@ function OrderRow({
                                                 type="button"
                                                 onClick={() => onLinkLine(l)}
                                                 title={t('orders.order.unmappedHelp')}
-                                                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-amber-500/40 bg-transparent px-2 py-0.5 text-[11px] font-medium text-amber-600 hover:bg-amber-500/10"
+                                                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-warning/40 bg-transparent px-2 py-0.5 text-[11px] font-medium text-warning hover:bg-warning-bg"
                                             >
                                                 <AlertTriangle size={11} strokeWidth={1.75} />
                                                 {t('orders.mapping.linkButton')}

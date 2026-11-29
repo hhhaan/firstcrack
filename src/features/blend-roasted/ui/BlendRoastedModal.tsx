@@ -174,7 +174,7 @@ export const BlendRoastedModal = ({ open, onClose }: Props) => {
                                                 </span>
                                             </div>
                                             {over && (
-                                                <p className="mt-1.5 text-[11px] font-medium text-amber-700">
+                                                <p className="mt-1.5 text-[11px] font-medium text-warning">
                                                     {t('inventory.blending.insufficientHint')}
                                                 </p>
                                             )}

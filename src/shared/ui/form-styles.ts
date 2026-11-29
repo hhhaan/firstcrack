@@ -36,8 +36,8 @@ export const filledInputCls =
 export const sectionLabelCls = 'mb-1.5 text-[11px] font-semibold uppercase tracking-[0.4px] text-muted';
 
 /** Inline validation under form fields. */
-export const formErrorCls = 'text-[11px] text-red-500 mt-1';
+export const formErrorCls = 'text-[11px] text-danger mt-1';
 
 /** Form-level error banner (request failed, nothing saved). Field errors use formErrorCls. */
 export const formErrorBoxCls =
-    'rounded-lg bg-(--color-phase-danger-bg) px-3 py-2 text-xs leading-relaxed tracking-[0.14px] text-(--color-phase-danger)';
+    'rounded-lg bg-danger-bg px-3 py-2 text-xs leading-relaxed tracking-[0.14px] text-danger';

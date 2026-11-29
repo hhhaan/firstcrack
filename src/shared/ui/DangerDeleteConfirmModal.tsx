@@ -56,7 +56,7 @@ export const DangerDeleteConfirmModal = ({
             data-testid={dataTestId}
         >
             {showIcon && (
-                <div className="mb-4.5 flex h-11 w-11 items-center justify-center rounded-[14px] bg-(--color-phase-danger-bg) text-(--color-phase-danger)">
+                <div className="mb-4.5 flex h-11 w-11 items-center justify-center rounded-[14px] bg-danger-bg text-danger">
                     <Trash2 size={18} strokeWidth={2} />
                 </div>
             )}
@@ -71,7 +71,7 @@ export const DangerDeleteConfirmModal = ({
             ) : null}
             {warning}
             {error ? (
-                <p role="alert" className="mb-4 text-[13px] leading-[1.5] text-(--color-phase-danger)">
+                <p role="alert" className="mb-4 text-[13px] leading-[1.5] text-danger">
                     {error}
                 </p>
             ) : null}
@@ -92,9 +92,7 @@ export const DangerDeleteConfirmModal = ({
                     data-testid={confirmButtonTestId}
                     onClick={onConfirm}
                     className={`w-full cursor-pointer rounded-lg border-none py-3 font-(--font-mono) text-sm tracking-[0.14px] shadow-(--shadow-card) disabled:cursor-not-allowed disabled:opacity-50 ${
-                        tone === 'danger'
-                            ? 'bg-(--color-phase-danger-bg) text-(--color-phase-danger)'
-                            : 'bg-action text-on-action'
+                        tone === 'danger' ? 'bg-danger-bg text-danger' : 'bg-action text-on-action'
                     }`}
                 >
                     {confirmText}

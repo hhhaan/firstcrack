@@ -121,7 +121,7 @@ export const SidebarNav = ({ activeView, onNavigate, collapsed, rail, edgePad }:
                                                 className={isActive ? 'text-primary' : 'text-muted'}
                                             />
                                             {showBadge && collapsed && (
-                                                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-400" />
+                                                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-warning" />
                                             )}
                                             {locked && collapsed && (
                                                 <span className="absolute bottom-1 right-1 text-muted">

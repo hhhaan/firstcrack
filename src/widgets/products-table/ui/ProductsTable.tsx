@@ -142,7 +142,7 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
             {stockFailed && (
                 <div
                     role="alert"
-                    className="flex items-center gap-2 rounded-md bg-amber-100 px-3 py-2 text-[12px] font-medium text-amber-800"
+                    className="flex items-center gap-2 rounded-md bg-warning-bg px-3 py-2 text-[12px] font-medium text-warning"
                 >
                     <AlertTriangle size={13} strokeWidth={1.75} className="shrink-0" />
                     <span className="flex-1">{t('inventory.stockLoad.error')}</span>
@@ -159,9 +159,7 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
             )}
 
             {warning && (
-                <div className="rounded-md bg-amber-100 px-3 py-2 text-[12px] font-medium text-amber-800">
-                    {warning}
-                </div>
+                <div className="rounded-md bg-warning-bg px-3 py-2 text-[12px] font-medium text-warning">{warning}</div>
             )}
 
             <div className="flex items-center gap-2">
@@ -377,7 +375,7 @@ function ProductHistoryRow({ userId, productId }: { userId: string; productId: s
                 {isLoading ? (
                     <p className="text-[12px] text-muted">…</p>
                 ) : isError && !data ? (
-                    <p className="text-[12px] text-amber-600">{t('inventory.stockLoad.historyError')}</p>
+                    <p className="text-[12px] text-warning">{t('inventory.stockLoad.historyError')}</p>
                 ) : events.length === 0 ? (
                     <p className="text-[12px] text-muted">—</p>
                 ) : (

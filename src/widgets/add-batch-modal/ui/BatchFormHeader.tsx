@@ -67,7 +67,7 @@ export const BatchFormHeader = ({
                                     : t('addBatchModal.date')}
                             </span>
                             {dateChanged && (
-                                <span className="ml-auto text-[10px] text-amber-600 font-semibold shrink-0">
+                                <span className="ml-auto text-[10px] text-warning font-semibold shrink-0">
                                     {t('addBatchModal.moved')}
                                 </span>
                             )}

@@ -281,7 +281,7 @@ const AppShell = () => {
     // 캡처는 하지 않는다 — React 19 root onCaughtError가 유일한 Sentry 경로다 (중복 이슈 방지).
     const appShellFallback = ({ error, reset }: { error: Error; reset: () => void }) => (
         <div className="flex flex-col items-center justify-center h-screen gap-4 p-8 text-center bg-[var(--color-surface)]">
-            <p className="text-sm text-red-400">{error.message || i18n.t('app.unknownError')}</p>
+            <p className="text-sm text-danger">{error.message || i18n.t('app.unknownError')}</p>
             <button
                 type="button"
                 onClick={reset}

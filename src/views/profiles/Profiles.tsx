@@ -381,7 +381,7 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
                                                     size={11}
                                                     strokeWidth={2}
                                                     fill="currentColor"
-                                                    className="text-amber-400"
+                                                    className="text-warning"
                                                     role="img"
                                                     aria-label={t('profiles.detail.default')}
                                                 />

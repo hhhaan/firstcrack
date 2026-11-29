@@ -149,7 +149,7 @@ export const RoastedInventoryTab = () => {
                     role="alert"
                     className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-main-bg px-6 py-16 text-center"
                 >
-                    <AlertTriangle size={20} strokeWidth={1.5} className="text-amber-600" />
+                    <AlertTriangle size={20} strokeWidth={1.5} className="text-warning" />
                     <p className="max-w-sm text-sm leading-relaxed tracking-[0.14px] text-muted">
                         {t('inventory.stockLoad.error')}
                     </p>
@@ -206,7 +206,7 @@ export const RoastedInventoryTab = () => {
                                             </td>
                                             <td
                                                 className={`px-4 py-4 font-mono text-sm font-medium ${
-                                                    r.grams < 0 ? 'text-red-500' : 'text-primary'
+                                                    r.grams < 0 ? 'text-danger' : 'text-primary'
                                                 }`}
                                             >
                                                 {fmtKg(r.grams)}
@@ -246,7 +246,7 @@ export const RoastedInventoryTab = () => {
                                                         {t('inventory.event.history')}
                                                     </p>
                                                     {historyFailed ? (
-                                                        <p className="text-[12px] text-amber-600">
+                                                        <p className="text-[12px] text-warning">
                                                             {t('inventory.stockLoad.historyError')}
                                                         </p>
                                                     ) : history.length === 0 ? (

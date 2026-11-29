@@ -332,7 +332,7 @@ export const AddBatchModal = ({
 
                 <div className="shrink-0 px-7 py-4 border-t border-black/5 flex items-center gap-6 bg-main-bg">
                     {dateChanged && newDateKey && (
-                        <p className="text-[12px] text-amber-600 font-medium">
+                        <p className="text-[12px] text-warning font-medium">
                             {t('addBatchModal.dateChanged', {
                                 date: format(new Date(`${newDateKey}T00:00:00`), t('addBatchModal.dateFormatShort'), {
                                     locale: getDateFnsLocale(),

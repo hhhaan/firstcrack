@@ -9,7 +9,7 @@ export interface MenuItemProps extends ComponentProps<'button'> {
 
 const toneClass = {
     default: 'text-primary enabled:hover:bg-surface',
-    danger: 'text-(--color-phase-danger) enabled:hover:bg-(--color-phase-danger-bg)',
+    danger: 'text-danger enabled:hover:bg-danger-bg',
 } as const;
 
 /** The one row of a menu inside `PopoverContent`: icon, label, optional trailing mark. */

@@ -39,7 +39,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
 const DefaultErrorFallback = ({ error, reset }: { error: Error; reset: () => void }) => (
     <div className="flex flex-col items-center justify-center h-full gap-4 p-8 text-center">
-        <p className="text-sm text-red-400">{error.message || '알 수 없는 오류가 발생했습니다.'}</p>
+        <p className="text-sm text-danger">{error.message || '알 수 없는 오류가 발생했습니다.'}</p>
         <button
             type="button"
             onClick={reset}

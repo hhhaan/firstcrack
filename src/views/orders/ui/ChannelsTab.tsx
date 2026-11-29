@@ -163,7 +163,7 @@ function ChannelCard({
                     {t('orders.channel.autoFulfill')}
                 </label>
                 {channel.last_error ? (
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-red-600">{channel.last_error}</p>
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-danger">{channel.last_error}</p>
                 ) : null}
             </div>
             <div className="flex shrink-0 gap-1.5">
@@ -176,7 +176,7 @@ function ChannelCard({
                     size="sm"
                     disabled={busy}
                     onClick={onDisconnect}
-                    className="hover:text-red-500 hover:border-red-500/25"
+                    className="hover:text-danger hover:border-danger/25"
                 >
                     {t('orders.channel.disconnect')}
                 </Button>

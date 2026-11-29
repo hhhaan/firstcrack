@@ -97,7 +97,7 @@ export const SearchableSelect = ({
                     className={cn(
                         filledInputCls,
                         'text-left flex items-center justify-between gap-2',
-                        invalid && 'border-red-500',
+                        invalid && 'border-danger',
                     )}
                 >
                     <span className={selected ? 'text-primary' : 'text-muted'}>

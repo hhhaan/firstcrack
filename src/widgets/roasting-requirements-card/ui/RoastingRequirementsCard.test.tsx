@@ -54,7 +54,7 @@ it('sums the shortfall across profiles and compares it to the single stock', () 
         [...tr.querySelectorAll('td')].map((td) => td.textContent),
     );
     expect(cells).toEqual([['Ethiopia', '8.00 kg', '5.00 kg']]);
-    expect(host.querySelector('td:last-child')?.className).toContain('text-red-500');
+    expect(host.querySelector('td:last-child')?.className).toContain('text-danger');
 
     act(() => root.unmount());
 });
@@ -65,7 +65,7 @@ it('keeps the default color when the single need fits the stock', () => {
 
     const available = host.querySelector('td:last-child');
     expect(available?.textContent).toBe('5.00 kg');
-    expect(available?.className).not.toContain('text-red-500');
+    expect(available?.className).not.toContain('text-danger');
 
     act(() => root.unmount());
 });

@@ -253,7 +253,7 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
                                                         editField(d.index, 'time', e.target.value);
                                                     }}
                                                     maxLength={6}
-                                                    className={`${filledInputCls} px-2.5 py-1.5 font-inconsolata read-only:text-muted ${error === 'time' || error === 'order' ? 'border-red-500' : ''}`}
+                                                    className={`${filledInputCls} px-2.5 py-1.5 font-inconsolata read-only:text-muted ${error === 'time' || error === 'order' ? 'border-danger' : ''}`}
                                                     inputMode="numeric"
                                                     autoComplete="off"
                                                     aria-label={`${roastEventLabel(d.type)} ${t('history.edit.time')}`}
@@ -274,7 +274,7 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
                                                         editField(d.index, 'temp', e.target.value);
                                                     }}
                                                     maxLength={5}
-                                                    className={`${filledInputCls} px-2.5 py-1.5 font-inconsolata read-only:text-muted ${error === 'temp' ? 'border-red-500' : ''}`}
+                                                    className={`${filledInputCls} px-2.5 py-1.5 font-inconsolata read-only:text-muted ${error === 'temp' ? 'border-danger' : ''}`}
                                                     inputMode="decimal"
                                                     autoComplete="off"
                                                     aria-label={`${roastEventLabel(d.type)} ${t('history.edit.temp')}`}

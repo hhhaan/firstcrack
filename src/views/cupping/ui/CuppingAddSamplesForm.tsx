@@ -215,7 +215,7 @@ export const CuppingAddSamplesForm = ({ userId, eventId, onClose, sample }: Cupp
                         </label>
                     </>
                 )}
-                {addError ? <div className="mt-3 text-xs text-red-600">{addError}</div> : null}
+                {addError ? <div className="mt-3 text-xs text-danger">{addError}</div> : null}
             </ModalScrollBody>
 
             <ModalFooter

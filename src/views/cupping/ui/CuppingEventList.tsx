@@ -96,7 +96,7 @@ export const CuppingEventList = ({
             />
 
             {isError ? (
-                <div className="rounded-lg border border-border-subtle p-6 text-sm text-red-600">
+                <div className="rounded-lg border border-border-subtle p-6 text-sm text-danger">
                     <div className="mb-2">{t('cupping.loadError')}</div>
                     <div className="mb-3 text-xs text-muted">{(error as Error)?.message}</div>
                     <Button onClick={onRetry} variant="outline" size="sm">
@@ -233,7 +233,7 @@ export const CuppingEventList = ({
                                 ))}
                             </FormSelect>
                         </label>
-                        {createError ? <div className="mb-3 text-xs text-red-600">{createError}</div> : null}
+                        {createError ? <div className="mb-3 text-xs text-danger">{createError}</div> : null}
                         <div className="flex justify-end gap-2">
                             <Button onClick={() => setShowCreate(false)} variant="outline" size="sm">
                                 {t('cupping.cancel')}

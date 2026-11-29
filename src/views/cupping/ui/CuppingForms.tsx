@@ -325,7 +325,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                 {editor.fields.length >= MAX_FORM_FIELDS ? (
                     <p className="mt-2 text-[12px] text-muted">{t('cupping.maxFields')}</p>
                 ) : null}
-                {saveError ? <p className="mt-3 text-xs text-red-600">{saveError}</p> : null}
+                {saveError ? <p className="mt-3 text-xs text-danger">{saveError}</p> : null}
             </PageLayout>
         );
     }

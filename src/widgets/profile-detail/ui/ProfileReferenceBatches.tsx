@@ -128,7 +128,7 @@ export const ProfileReferenceBatches = ({
                                             <Badge
                                                 tone="good"
                                                 icon={<Check size={12} strokeWidth={1.5} aria-hidden="true" />}
-                                                className="h-7 w-full justify-center gap-1 border border-transparent px-2.5 text-[11px] text-emerald-800"
+                                                className="h-7 w-full justify-center gap-1 border border-transparent px-2.5 text-[11px] text-success"
                                             >
                                                 {t('profiles.detail.currentReference')}
                                             </Badge>

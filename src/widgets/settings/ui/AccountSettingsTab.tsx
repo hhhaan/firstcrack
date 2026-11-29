@@ -191,10 +191,10 @@ export function AccountSettingsTab({ onClose }: AccountSettingsTabProps) {
                     </FieldRow>
                     <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border-subtle pt-4">
                         {profileSaveStatus === 'saved' && (
-                            <span className="text-[13px] font-medium text-green-600">{tk('saved')}</span>
+                            <span className="text-[13px] font-medium text-success">{tk('saved')}</span>
                         )}
                         {profileSaveStatus === 'error' && (
-                            <span className="text-[13px] font-medium text-red-600">{tk('saveFailed')}</span>
+                            <span className="text-[13px] font-medium text-danger">{tk('saveFailed')}</span>
                         )}
                         <PillButton
                             type="button"

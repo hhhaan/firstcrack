@@ -20,11 +20,11 @@ const variantClass = {
 const hoverClass = {
     ghost: {
         default: 'enabled:hover:bg-surface enabled:hover:text-primary',
-        danger: 'enabled:hover:bg-(--color-phase-danger-bg) enabled:hover:text-(--color-phase-danger)',
+        danger: 'enabled:hover:bg-danger-bg enabled:hover:text-danger',
     },
     surface: {
         default: 'enabled:hover:bg-surface-hover enabled:hover:text-primary',
-        danger: 'enabled:hover:text-(--color-phase-danger)',
+        danger: 'enabled:hover:text-danger',
     },
 } as const;
 

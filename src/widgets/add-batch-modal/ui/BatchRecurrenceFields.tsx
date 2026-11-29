@@ -36,9 +36,9 @@ export const BatchRecurrenceFields = ({
                 ))}
             </div>
             {recurringHorizonShort && (
-                <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5">
-                    <AlertTriangle size={14} strokeWidth={2} className="text-amber-600 shrink-0 mt-0.5" />
-                    <p className="text-[12px] text-amber-700 font-medium leading-relaxed">
+                <div className="mt-3 flex items-start gap-2 rounded-xl border border-warning/40 bg-warning-bg px-3.5 py-2.5">
+                    <AlertTriangle size={14} strokeWidth={2} className="text-warning shrink-0 mt-0.5" />
+                    <p className="text-[12px] text-warning font-medium leading-relaxed">
                         {t('addBatchModal.recurringStockShort', {
                             needed: recurringHorizonShort.neededKg,
                             available: recurringHorizonShort.availableKg,

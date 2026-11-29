@@ -130,7 +130,7 @@ export const AdjustStockFields = ({
                         <div className="flex shrink-0 items-center text-lg font-medium text-muted">{unitLabel}</div>
                     </div>
                     {exceedsStock && currentStock != null ? (
-                        <p className="mt-2 text-xs text-amber-500">
+                        <p className="mt-2 text-xs text-warning">
                             {t('inventory.adjust.exceedsStock', {
                                 amount: amountMode === 'integer' ? String(currentStock) : currentStock.toFixed(2),
                             })}

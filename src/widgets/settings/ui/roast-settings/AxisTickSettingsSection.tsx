@@ -102,7 +102,7 @@ const RorTickListField = ({ unit, suffix }: { unit: TemperatureUnit; suffix: str
             <p
                 id="roast-ror-ticks-hint"
                 role={invalid ? 'alert' : undefined}
-                className={`text-xs ${invalid ? 'text-red-600' : 'text-muted'}`}
+                className={`text-xs ${invalid ? 'text-danger' : 'text-muted'}`}
             >
                 {tk(invalid ? 'customRorTicksError' : 'customRorTicksDescription')}
             </p>
@@ -295,7 +295,7 @@ export const AxisTickSettingsSection = () => {
                             <p
                                 id="roast-temp-ticks-hint"
                                 role={ticksInvalid ? 'alert' : undefined}
-                                className={`text-xs ${ticksInvalid ? 'text-red-600' : 'text-muted'}`}
+                                className={`text-xs ${ticksInvalid ? 'text-danger' : 'text-muted'}`}
                             >
                                 {tk(ticksInvalid ? 'customTempTicksError' : 'customTempTicksDescription')}
                             </p>

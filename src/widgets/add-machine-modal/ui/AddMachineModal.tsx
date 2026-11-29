@@ -91,7 +91,7 @@ export const AddMachineModal = ({ open, onClose, onAdd, editing, onEdit }: AddMa
                 />
 
                 {form.error && (
-                    <div className="text-[13px] text-red-600 px-3 py-2 rounded-lg bg-red-500/8">{form.error}</div>
+                    <div className="text-[13px] text-danger px-3 py-2 rounded-lg bg-danger-bg">{form.error}</div>
                 )}
             </ModalScrollBody>
 

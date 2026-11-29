@@ -37,8 +37,8 @@ export const ConfirmStepFooter = ({
                 <div
                     className={cn(
                         'px-7 py-2.5 flex items-center gap-2 text-[13px] border-b border-black/4',
-                        testState === 'success' && 'text-green-600 bg-green-50',
-                        testState === 'failed' && 'text-red-600 bg-red-50',
+                        testState === 'success' && 'text-success bg-success-bg',
+                        testState === 'failed' && 'text-danger bg-danger-bg',
                         testState === 'testing' && 'text-secondary',
                     )}
                 >
@@ -47,7 +47,7 @@ export const ConfirmStepFooter = ({
                     {testState === 'failed' && <WifiOff size={14} />}
                     <span>{testState === 'testing' ? t('addMachine.testingConnection') : testMessage}</span>
                     {testState === 'success' && (
-                        <span className="text-[11px] text-green-600 opacity-70 ml-1">(live)</span>
+                        <span className="text-[11px] text-success opacity-70 ml-1">(live)</span>
                     )}
                 </div>
             )}

@@ -121,13 +121,13 @@ export const BatchCard = ({
                     )}
                 </div>
                 {isOverdue && (
-                    <div className="text-[12px] text-amber-600 font-medium">
+                    <div className="text-[12px] text-warning font-medium">
                         {t('schedule.overdue.originalDate', { date: batch.scheduled_date })}
                     </div>
                 )}
                 {batch.notes && <div className="text-[12px] text-muted">{batch.notes}</div>}
                 {isRecurring && stockShort && stockShortDetail && (
-                    <div className="flex items-start gap-1.5 text-[11px] text-amber-600 font-medium pt-1">
+                    <div className="flex items-start gap-1.5 text-[11px] text-warning font-medium pt-1">
                         <AlertTriangle size={12} strokeWidth={2} className="shrink-0 mt-0.5" />
                         <span>
                             {t('schedule.stockShortRecurring', {

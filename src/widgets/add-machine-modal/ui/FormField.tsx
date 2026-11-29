@@ -33,7 +33,7 @@ export const FormField = ({
         <div className={field.key === 'mode' ? 'col-span-2 min-w-0' : 'min-w-0'}>
             <label htmlFor={inputId} className={labelCls}>
                 {field.label}
-                {field.required && <span className="text-red-500"> *</span>}
+                {field.required && <span className="text-danger"> *</span>}
             </label>
             {field.key === 'comport' ? (
                 <ComportField

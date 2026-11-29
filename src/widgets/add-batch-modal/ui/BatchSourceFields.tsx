@@ -104,7 +104,7 @@ export const BatchSourceFields = ({
                         />
                         {sourceError}
                         {isShortage && stockSummaryEffectiveGrams != null && (
-                            <p className="text-xs text-red-500 mt-1">
+                            <p className="text-xs text-danger mt-1">
                                 {t('addBatchModal.shortage', {
                                     effective: stockSummaryEffectiveGrams,
                                     needed: plannedGrams,
@@ -142,7 +142,7 @@ export const BatchSourceFields = ({
                                 {blendShortages
                                     .filter((s) => s.isShort)
                                     .map((s) => (
-                                        <p key={s.beanName} className="text-xs text-red-500 flex items-start gap-1">
+                                        <p key={s.beanName} className="text-xs text-danger flex items-start gap-1">
                                             <AlertTriangle size={11} strokeWidth={2} className="shrink-0 mt-0.5" />
                                             <span>
                                                 {t('addBatchModal.blendShortage', {
