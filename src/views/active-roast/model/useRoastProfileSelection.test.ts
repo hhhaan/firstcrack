@@ -20,7 +20,8 @@ function mountHook(props: Parameters<typeof useRoastProfileSelection>[0], strict
     void act(() => root.render(strict ? createElement(StrictMode, null, createElement(Probe)) : createElement(Probe)));
     return {
         get api() {
-            return api!;
+            if (!api) throw new Error('hook not mounted');
+            return api;
         },
         rerender(next: Parameters<typeof useRoastProfileSelection>[0]) {
             props = next;
@@ -109,7 +110,7 @@ describe('useRoastProfileSelection Replay profile confirm (#529 D)', () => {
         });
         expect(h.api.targetProfileId).toBe('prof-1');
         await act(async () => {
-            h.api.setUserSelectedTarget('prof-1');
+            await h.api.setUserSelectedTarget('prof-1');
         });
         expect(h.api.targetProfileId).toBe('prof-1');
         expect(confirm).not.toHaveBeenCalled();
@@ -127,7 +128,7 @@ describe('useRoastProfileSelection Replay profile confirm (#529 D)', () => {
             confirmTargetChange: confirm,
         });
         await act(async () => {
-            h.api.setUserSelectedTarget('prof-2');
+            await h.api.setUserSelectedTarget('prof-2');
         });
         expect(confirm).toHaveBeenCalledWith('prof-2');
         expect(h.api.targetProfileId).toBe('prof-1');
@@ -145,7 +146,7 @@ describe('useRoastProfileSelection Replay profile confirm (#529 D)', () => {
             confirmTargetChange: confirm,
         });
         await act(async () => {
-            h.api.setUserSelectedTarget(null);
+            await h.api.setUserSelectedTarget(null);
         });
         expect(confirm).toHaveBeenCalledWith(null);
         expect(h.api.targetProfileId).toBeNull();
@@ -172,7 +173,7 @@ describe('useRoastProfileSelection user default save (#554)', () => {
             saveDefaultProfile,
         });
         await act(async () => {
-            h.api.setUserSelectedTarget('prof-2');
+            await h.api.setUserSelectedTarget('prof-2');
         });
         await act(async () => {
             vi.advanceTimersByTime(300);
@@ -195,7 +196,7 @@ describe('useRoastProfileSelection user default save (#554)', () => {
             },
         });
         await act(async () => {
-            h.api.setUserSelectedTarget('prof-2');
+            await h.api.setUserSelectedTarget('prof-2');
         });
         expect(targetDuringCommit).toBe('prof-1');
         expect(h.api.targetProfileId).toBe('prof-2');
@@ -217,7 +218,7 @@ describe('useRoastProfileSelection user default save (#554)', () => {
         const h = mountHook({ ...baseSelection, saveDefaultProfile });
         h.rerender({ ...baseSelection, charged: true, saveDefaultProfile });
         await act(async () => {
-            h.api.setUserSelectedTarget('prof-2');
+            await h.api.setUserSelectedTarget('prof-2');
         });
         await act(async () => {
             vi.advanceTimersByTime(300);
@@ -232,7 +233,7 @@ describe('useRoastProfileSelection user default save (#554)', () => {
         const confirm = vi.fn(async () => true);
         const h = mountHook({ ...baseSelection, confirmTargetChange: confirm, saveDefaultProfile });
         await act(async () => {
-            h.api.setUserSelectedTarget(null);
+            await h.api.setUserSelectedTarget(null);
         });
         await act(async () => {
             vi.advanceTimersByTime(300);
@@ -247,8 +248,8 @@ describe('useRoastProfileSelection user default save (#554)', () => {
         const saveDefaultProfile = vi.fn();
         const h = mountHook({ ...baseSelection, saveDefaultProfile });
         await act(async () => {
-            h.api.setUserSelectedTarget('prof-2');
-            h.api.setUserSelectedTarget('prof-3');
+            await h.api.setUserSelectedTarget('prof-2');
+            await h.api.setUserSelectedTarget('prof-3');
         });
         await act(async () => {
             vi.advanceTimersByTime(300);
@@ -273,7 +274,7 @@ describe('useRoastProfileSelection user default save (#554)', () => {
             saveDefaultProfile,
         });
         act(() => {
-            h.api.setUserSelectedTarget('prof-2');
+            void h.api.setUserSelectedTarget('prof-2');
         });
         h.rerender({ ...baseSelection, selectionEpoch: 'ws-a:batch-b', saveDefaultProfile, commitApprovedTarget });
         await act(async () => {
@@ -292,7 +293,7 @@ describe('useRoastProfileSelection user default save (#554)', () => {
         const saveDefaultProfile = vi.fn();
         const h = mountHook({ ...baseSelection, saveDefaultProfile });
         await act(async () => {
-            h.api.setUserSelectedTarget('prof-2');
+            await h.api.setUserSelectedTarget('prof-2');
         });
         h.rerender({ ...baseSelection, selectionEpoch: 'ws-b:pre', saveDefaultProfile });
         await act(async () => {
@@ -315,10 +316,10 @@ describe('useRoastProfileSelection user default save (#554)', () => {
                 }),
         });
         act(() => {
-            h.api.setUserSelectedTarget('prof-2');
+            void h.api.setUserSelectedTarget('prof-2');
         });
         act(() => {
-            h.api.setUserSelectedTarget('prof-3');
+            void h.api.setUserSelectedTarget('prof-3');
         });
         await act(async () => {
             resolvers[0]?.(true);
@@ -341,7 +342,7 @@ describe('useRoastProfileSelection user default save (#554)', () => {
         const confirm = vi.fn(async () => true);
         const h = mountHook({ ...baseSelection, confirmTargetChange: confirm, saveDefaultProfile });
         await act(async () => {
-            h.api.setUserSelectedTarget('prof-1');
+            await h.api.setUserSelectedTarget('prof-1');
         });
         await act(async () => {
             vi.advanceTimersByTime(300);
@@ -463,7 +464,7 @@ describe('selection ownership across screen recovery', () => {
         const props = { ...baseSelection, workspaceOwnerId: 'ws-a', beans: [{ id: 'bean-a' }] };
         const first = mountHook(props);
         await act(async () => {
-            first.api.setUserSelectedTarget('running-profile');
+            await first.api.setUserSelectedTarget('running-profile');
         });
         act(() => {
             useRoastingStore.getState().startCharge(undefined, 'ws-a', { bt: 180, unit: 'C' });
