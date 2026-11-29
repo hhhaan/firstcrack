@@ -1,3 +1,4 @@
+import { Switch } from '@shared/ui/Switch';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BT_DECIMALS, fromDisplayBt, isOneDecimalDraft, toDisplayBt } from '../lib/heater-events';
@@ -92,15 +93,11 @@ export const ReheatControlPanel = ({
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">
                     {t('machines.reheat.label')}
                 </span>
-                <input
-                    type="checkbox"
-                    role="switch"
+                <Switch
                     aria-label={t('machines.reheat.title')}
                     checked={reheat.enabled}
-                    aria-checked={reheat.enabled}
                     disabled={disabled}
-                    onChange={(e) => reheat.setEnabled(e.target.checked)}
-                    className="relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-primary/15 transition-colors checked:bg-primary before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-main-bg before:transition-transform checked:before:translate-x-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40 forced-colors:appearance-auto"
+                    onCheckedChange={(checked) => reheat.setEnabled(checked)}
                 />
             </label>
             {reheat.enabled && (

@@ -11,6 +11,7 @@ import {
     useRoastSettings,
 } from '@features/active-roast';
 import { FEATURE, useFeature } from '@shared/lib/features';
+import { Switch } from '@shared/ui/Switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/ui/select/Select';
 import { useTranslation } from 'react-i18next';
 import {
@@ -18,7 +19,6 @@ import {
     SettingsOptionRow,
     settingsOptionDescCls,
     settingsOptionLabelCls,
-    settingsOptionSwitchCls,
 } from '../SettingsOptionRow';
 import { SettingsSection } from '../SettingsSection';
 import { NumberInput } from './RoastSettingsFields';
@@ -293,18 +293,14 @@ export const AutomationSettingsSections = () => {
                                 max={dispT(300)}
                                 suffix={tempSuffix}
                             />
-                            <input
+                            <Switch
                                 id="roast-auto-yellow"
-                                type="checkbox"
-                                role="switch"
-                                aria-checked={roastSettings.autoYellowEnabled}
                                 aria-label={tk('yellowPoint')}
                                 aria-describedby="roast-auto-yellow-description"
                                 checked={roastSettings.autoYellowEnabled}
-                                onChange={() =>
+                                onCheckedChange={() =>
                                     updateRoastSettings({ autoYellowEnabled: !roastSettings.autoYellowEnabled })
                                 }
-                                className={settingsOptionSwitchCls}
                             />
                         </div>
                     </SettingsOptionRow>

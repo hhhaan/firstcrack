@@ -88,7 +88,7 @@ describe('ReplayControlPanel 무효 관측 대기 (R05)', () => {
                 nextEventTrigger: 'bt',
             }),
         );
-        expect(container.querySelector('input[role="switch"]')).toHaveProperty('checked', true);
+        expect(container.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
         expect(container.textContent).toContain('BT 140');
         expect(container.textContent).not.toContain('Waiting for temperature data');
         unmount();
@@ -105,7 +105,7 @@ describe('ReplayControlPanel 무효 관측 대기 (R05)', () => {
             en.activeRoast.replay.missingHeatSet,
         );
         expect(container.querySelector('p')).toBeNull();
-        expect((container.querySelector('input[type="checkbox"]') as HTMLInputElement).disabled).toBe(true);
+        expect((container.querySelector('[role="switch"]') as HTMLButtonElement).disabled).toBe(true);
         unmount();
     });
 

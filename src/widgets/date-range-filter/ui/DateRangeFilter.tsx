@@ -1,6 +1,6 @@
 import { normalizeYMRange } from '@shared/lib/sessionFilter';
-import { FilterMenuItem, FilterMenuTrigger, filterMenuListCls, filterMenuPanelCls } from '@shared/ui/FilterMenu';
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { FilterMenu, FilterMenuItem, filterMenuListCls } from '@shared/ui/FilterMenu';
+import { type ReactNode, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { YearMonthRangeFields } from './YearMonthRangeFields';
 
@@ -60,7 +60,6 @@ export const DateRangeFilter = ({
     const { t } = useTranslation();
     const months = t('months', { returnObjects: true }) as string[];
     const [open, setOpen] = useState(false);
-    const ref = useRef<HTMLDivElement>(null);
     const isActive = preset !== 'all';
 
     const initFrom = fromYM || (monthOptions[0] ?? '');
@@ -77,18 +76,6 @@ export const DateRangeFilter = ({
         resetDraft();
         setOpen(false);
     }, [resetDraft]);
-
-    useEffect(() => {
-        if (!open) return;
-        const handler = (e: MouseEvent) => {
-            const target = e.target as Element;
-            const inPanel = ref.current?.contains(target);
-            const inPortal = !!target?.closest('[data-radix-popper-content-wrapper]');
-            if (!inPanel && !inPortal) closePanel();
-        };
-        document.addEventListener('mousedown', handler);
-        return () => document.removeEventListener('mousedown', handler);
-    }, [open, closePanel]);
 
     const fmtLabel = (ym: string) => {
         if (!ym) return '—';
@@ -127,55 +114,50 @@ export const DateRangeFilter = ({
     };
 
     return (
-        <div ref={ref} className="relative">
-            <FilterMenuTrigger
-                active={isActive}
-                label={triggerLabel}
-                onToggle={() => (open ? closePanel() : setOpen(true))}
-                onClear={() => {
-                    onPresetChange('all');
-                    closePanel();
-                }}
-            />
+        <FilterMenu
+            open={open}
+            onOpenChange={(next) => (next ? setOpen(true) : closePanel())}
+            active={isActive}
+            label={triggerLabel}
+            onClear={() => {
+                onPresetChange('all');
+                closePanel();
+            }}
+        >
+            <div className={`${filterMenuListCls} w-36`}>
+                {DATE_PRESETS.map((p) => (
+                    <FilterMenuItem
+                        key={p.value}
+                        selected={preset === p.value}
+                        onClick={() => handlePresetClick(p.value)}
+                    >
+                        {t(`history.datePresets.${p.value}`)}
+                    </FilterMenuItem>
+                ))}
+            </div>
 
-            {open && (
-                <div className={filterMenuPanelCls}>
-                    <div className={`${filterMenuListCls} w-36`}>
-                        {DATE_PRESETS.map((p) => (
-                            <FilterMenuItem
-                                key={p.value}
-                                selected={preset === p.value}
-                                onClick={() => handlePresetClick(p.value)}
-                            >
-                                {t(`history.datePresets.${p.value}`)}
-                            </FilterMenuItem>
-                        ))}
+            {/* 커스텀 범위 — draft 상태로 관리, Apply 버튼으로만 반영 */}
+            {preset === 'custom' && (
+                <div className="flex flex-col justify-center gap-3 border-l border-border-subtle dark:border-border px-5 py-4 self-stretch">
+                    <YearMonthRangeFields
+                        fromYM={draftFrom}
+                        toYM={draftTo}
+                        monthOptions={monthOptions}
+                        onFromYM={setDraftFrom}
+                        onToYM={setDraftTo}
+                    />
+                    <div className="flex justify-end">
+                        <button
+                            type="button"
+                            onClick={handleApply}
+                            disabled={!canApply}
+                            className="mt-1 ml-auto rounded-lg border border-action bg-action px-4 py-1.5 text-[13px] font-medium text-on-action cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                            {t('history.customRange.apply')}
+                        </button>
                     </div>
-
-                    {/* 커스텀 범위 — draft 상태로 관리, Apply 버튼으로만 반영 */}
-                    {preset === 'custom' && (
-                        <div className="flex flex-col justify-center gap-3 border-l border-border-subtle dark:border-border px-5 py-4 self-stretch">
-                            <YearMonthRangeFields
-                                fromYM={draftFrom}
-                                toYM={draftTo}
-                                monthOptions={monthOptions}
-                                onFromYM={setDraftFrom}
-                                onToYM={setDraftTo}
-                            />
-                            <div className="flex justify-end">
-                                <button
-                                    type="button"
-                                    onClick={handleApply}
-                                    disabled={!canApply}
-                                    className="mt-1 ml-auto rounded-lg border border-[#111] dark:border-border bg-[#111] px-4 py-1.5 text-[13px] font-medium text-white cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
-                                >
-                                    {t('history.customRange.apply')}
-                                </button>
-                            </div>
-                        </div>
-                    )}
                 </div>
             )}
-        </div>
+        </FilterMenu>
     );
 };

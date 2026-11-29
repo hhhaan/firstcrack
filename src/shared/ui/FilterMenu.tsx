@@ -1,13 +1,14 @@
+import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { Check, ChevronDown, X } from 'lucide-react';
-import type { MouseEvent, ReactNode } from 'react';
+import type { ComponentProps, MouseEvent, ReactNode } from 'react';
 
 export const filterMenuTriggerCls = (active: boolean) =>
     `inline-flex items-center gap-1.5 whitespace-nowrap h-10 rounded-xl border border-border bg-input-bg px-3 py-2 text-sm shadow-xs font-medium tracking-[0.14px] transition ${
         active ? 'border-strong-border text-primary' : 'text-secondary hover:border-strong-border hover:text-primary'
     }`;
 
-export const filterMenuPanelCls =
-    'absolute border border-border-subtle dark:border-border top-full left-0 z-50 mt-2 flex rounded-lg bg-main-bg overflow-hidden shadow-xs';
+const filterMenuPanelCls =
+    'z-1100 flex rounded-lg border border-border-subtle bg-main-bg overflow-hidden shadow-xs outline-none dark:border-border';
 
 export const filterMenuListCls = 'flex shrink-0 flex-col gap-0.5 py-2 px-2';
 
@@ -29,21 +30,22 @@ export const FilterMenuItem = ({ selected, onClick, children }: FilterMenuItemPr
     </button>
 );
 
-interface FilterMenuTriggerProps {
+type FilterMenuTriggerProps = Omit<ComponentProps<'button'>, 'onClick'> & {
     active: boolean;
     label: ReactNode;
-    onToggle: () => void;
     onClear: () => void;
-}
+};
 
-export const FilterMenuTrigger = ({ active, label, onToggle, onClear }: FilterMenuTriggerProps): ReactNode => {
+/** Radix sets onClick, ref and aria attributes through `asChild`; this spreads them onto the button. */
+const FilterMenuTrigger = ({ active, label, onClear, ...props }: FilterMenuTriggerProps): ReactNode => {
     const clear = (event: MouseEvent) => {
+        // Keeps the clear icon from also toggling the menu.
         event.stopPropagation();
         onClear();
     };
 
     return (
-        <button type="button" onClick={onToggle} className={filterMenuTriggerCls(active)}>
+        <button type="button" {...props} className={filterMenuTriggerCls(active)}>
             {label}
             {active ? (
                 <X size={11} strokeWidth={2.5} className="text-muted hover:text-primary" onClick={clear} />
@@ -53,3 +55,26 @@ export const FilterMenuTrigger = ({ active, label, onToggle, onClear }: FilterMe
         </button>
     );
 };
+
+interface FilterMenuProps {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    active: boolean;
+    label: ReactNode;
+    onClear: () => void;
+    children: ReactNode;
+}
+
+/** Filter button with a dropdown panel. Radix owns outside click, Escape, positioning and the portal. */
+export const FilterMenu = ({ open, onOpenChange, active, label, onClear, children }: FilterMenuProps): ReactNode => (
+    <PopoverPrimitive.Root open={open} onOpenChange={onOpenChange}>
+        <PopoverPrimitive.Trigger asChild>
+            <FilterMenuTrigger active={active} label={label} onClear={onClear} />
+        </PopoverPrimitive.Trigger>
+        <PopoverPrimitive.Portal>
+            <PopoverPrimitive.Content align="start" sideOffset={8} className={filterMenuPanelCls}>
+                {children}
+            </PopoverPrimitive.Content>
+        </PopoverPrimitive.Portal>
+    </PopoverPrimitive.Root>
+);

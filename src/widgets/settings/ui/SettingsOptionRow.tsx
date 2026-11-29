@@ -1,10 +1,9 @@
+import { Switch } from '@shared/ui/Switch';
 import type { InputHTMLAttributes, ReactNode } from 'react';
 
 const rowBase = 'flex min-w-0 gap-4 border-b border-border-subtle py-4 first:pt-0 last:border-b-0 last:pb-0';
 const checkboxCls =
     'h-4 w-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40';
-const switchCls =
-    'relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-primary/15 transition-colors checked:bg-primary before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-main-bg before:transition-transform checked:before:translate-x-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40 forced-colors:appearance-auto';
 const labelCls = 'text-sm text-primary';
 const descCls = 'mt-0.5 text-xs leading-relaxed text-muted';
 
@@ -75,19 +74,21 @@ export function SettingsCheckRow({
                 <span className={`${labelCls} min-w-0 flex-1`}>{label}</span>
             )}
             {trailing ? <span className="ml-auto flex items-center gap-1.5 shrink-0">{trailing}</span> : null}
-            <input
-                type={type === 'switch' ? 'checkbox' : type}
-                {...(type === 'switch' ? { role: 'switch', 'aria-checked': checked } : {})}
-                name={name}
-                checked={checked}
-                disabled={disabled}
-                onChange={onChange}
-                className={type === 'switch' ? switchCls : `${checkboxCls} order-first`}
-            />
+            {type === 'switch' ? (
+                <Switch checked={checked} disabled={disabled} name={name} onCheckedChange={() => onChange()} />
+            ) : (
+                <input
+                    type={type}
+                    name={name}
+                    checked={checked}
+                    disabled={disabled}
+                    onChange={onChange}
+                    className={`${checkboxCls} order-first`}
+                />
+            )}
         </SettingsOptionRow>
     );
 }
 
 export const settingsOptionLabelCls = labelCls;
 export const settingsOptionDescCls = descCls;
-export const settingsOptionSwitchCls = switchCls;

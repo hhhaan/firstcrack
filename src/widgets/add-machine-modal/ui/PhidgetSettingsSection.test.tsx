@@ -20,8 +20,8 @@ it('shows applicable TC/RTD/address fields and explicitly disables ET with its s
         expect(container.textContent).toContain('addMachine.phidgetThermocouple');
         expect(container.textContent).not.toContain('addMachine.phidgetRtd');
         expect(container.textContent).not.toContain('addMachine.phidgetHubPort');
-        const toggle = container.querySelector<HTMLInputElement>('input[role="switch"]');
-        expect(toggle?.checked).toBe(true);
+        const toggle = container.querySelector<HTMLButtonElement>('[role="switch"]');
+        expect(toggle?.getAttribute('aria-checked')).toBe('true');
         await act(async () => toggle?.click());
         expect(setParam).toHaveBeenCalledWith('channel_et', '');
 

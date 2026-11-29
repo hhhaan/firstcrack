@@ -91,21 +91,22 @@ it('turns the TP switch off with alarm sound and keeps the saved preference', as
         const label = [...host.querySelectorAll('label')].find((row) =>
             row.textContent?.startsWith(`settings.tabs.roast.${key}settings.tabs.roast.${key}Description`),
         );
-        const input = label?.querySelector<HTMLInputElement>('input[role="switch"]');
-        if (!input) throw new Error(`Missing ${key} switch`);
-        return input;
+        const control = label?.querySelector<HTMLButtonElement>('[role="switch"]');
+        if (!control) throw new Error(`Missing ${key} switch`);
+        return control;
     };
+    const isOn = (key: string) => toggle(key).getAttribute('aria-checked') === 'true';
     try {
         await act(async () => root.render(createElement(RoastSettingsTab)));
-        expect(toggle('alertTp').checked).toBe(false);
+        expect(isOn('alertTp')).toBe(false);
         act(() => toggle('alertTp').click());
         expect(getRoastSettings()).toMatchObject({ alertTpEnabled: true, alertSoundEnabled: true });
         act(() => toggle('alertSound').click());
         expect(getRoastSettings()).toMatchObject({ alertTpEnabled: true, alertSoundEnabled: false });
-        expect(toggle('alertTp').checked).toBe(false);
+        expect(isOn('alertTp')).toBe(false);
         expect(toggle('alertTp').disabled).toBe(true);
         act(() => toggle('alertSound').click());
-        expect(toggle('alertTp').checked).toBe(true);
+        expect(isOn('alertTp')).toBe(true);
         expect(toggle('alertTp').disabled).toBe(false);
         act(() => toggle('alertTp').click());
         expect(getRoastSettings()).toMatchObject({ alertTpEnabled: false, alertSoundEnabled: true });

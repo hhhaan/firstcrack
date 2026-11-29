@@ -1,4 +1,5 @@
 import { cn } from '@shared/lib/cn';
+import { Switch } from '@shared/ui/Switch';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BT_DECIMALS, fromDisplayBt, isDecimalDraft, isOneDecimalDraft, toDisplayBt } from '../lib/heater-events';
@@ -52,15 +53,11 @@ export const DoorAutoControl = ({
         <div className="mt-2">
             <label className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-medium text-secondary">{t('machines.doorProbe.auto.label')}</span>
-                <input
-                    type="checkbox"
-                    role="switch"
+                <Switch
                     aria-label={label}
                     checked={state.enabled}
-                    aria-checked={state.enabled}
                     disabled={disabled}
-                    onChange={() => onEnabledChange(!state.enabled)}
-                    className="relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-primary/15 transition-colors checked:bg-primary before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-main-bg before:transition-transform checked:before:translate-x-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40 forced-colors:appearance-auto"
+                    onCheckedChange={() => onEnabledChange(!state.enabled)}
                 />
             </label>
             <label

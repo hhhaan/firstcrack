@@ -1,6 +1,7 @@
 import { isPhidgetRtd, PHIDGET_MODELS, PHIDGET_RTDS, PHIDGET_THERMOCOUPLES } from '@entities/machine';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { inputCls, labelCls } from '@shared/ui/form-styles';
+import { Switch } from '@shared/ui/Switch';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -15,18 +16,11 @@ export const PhidgetSettingsSection = ({ params, setParam }: Props) => {
             <p className="m-0 text-xs leading-relaxed text-muted">{t('addMachine.phidgetAddressHint')}</p>
             <label className="flex cursor-pointer items-center justify-between gap-4 text-sm font-medium text-primary">
                 {t('addMachine.phidgetEnableEt')}
-                <input
-                    type="checkbox"
-                    role="switch"
+                <Switch
                     checked={etEnabled}
-                    aria-checked={etEnabled}
-                    onChange={(event) =>
-                        setParam(
-                            'channel_et',
-                            event.target.checked ? (isPhidgetRtd(params.et_device_type) ? '0' : '1') : '',
-                        )
+                    onCheckedChange={(checked) =>
+                        setParam('channel_et', checked ? (isPhidgetRtd(params.et_device_type) ? '0' : '1') : '')
                     }
-                    className="h-4 w-4 accent-action"
                 />
             </label>
             <div className="grid grid-cols-2 gap-4">

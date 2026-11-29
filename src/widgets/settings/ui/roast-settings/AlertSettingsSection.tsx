@@ -8,6 +8,7 @@ import {
     useRoastSettings,
 } from '@features/active-roast';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
+import { Switch } from '@shared/ui/Switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/ui/select/Select';
 import { Play } from 'lucide-react';
 import { useId } from 'react';
@@ -17,7 +18,6 @@ import {
     SettingsOptionRow,
     settingsOptionDescCls,
     settingsOptionLabelCls,
-    settingsOptionSwitchCls,
 } from '../SettingsOptionRow';
 import { SettingsSection } from '../SettingsSection';
 import { NumberInput } from './RoastSettingsFields';
@@ -50,17 +50,13 @@ const TimeAlertRow = ({
             </label>
             <div className="flex shrink-0 items-center gap-4">
                 <NumberInput value={minutes} onChange={onMinutes} min={1} max={30} suffix="min" />
-                <input
+                <Switch
                     id={id}
-                    type="checkbox"
-                    role="switch"
-                    aria-checked={!disabled && enabled}
                     aria-label={label}
                     aria-describedby={`${id}-description`}
                     checked={!disabled && enabled}
                     disabled={disabled}
-                    onChange={onEnabled}
-                    className={settingsOptionSwitchCls}
+                    onCheckedChange={() => onEnabled()}
                 />
             </div>
         </SettingsOptionRow>

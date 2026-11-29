@@ -11,6 +11,7 @@ import {
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
+import { Switch } from '@shared/ui/Switch';
 import { RotateCcw, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -142,16 +143,12 @@ export function KeyboardShortcutsModal() {
                                         key={id}
                                         className="flex min-h-16 items-center gap-4 border-b border-border-subtle py-4 last:border-b-0"
                                     >
-                                        <input
+                                        <Switch
                                             id={`shortcut-enabled-${id}`}
-                                            type="checkbox"
-                                            role="switch"
                                             checked={!disabled.includes(id)}
-                                            aria-checked={!disabled.includes(id)}
-                                            onChange={(event) => setEnabled(id, event.currentTarget.checked)}
+                                            onCheckedChange={(checked) => setEnabled(id, checked)}
                                             disabled={editingId !== null}
                                             aria-label={t(`shortcuts.actions.${id}`)}
-                                            className="relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-primary/15 transition-colors checked:bg-primary before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-main-bg before:transition-transform checked:before:translate-x-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40 forced-colors:appearance-auto"
                                         />
                                         <div
                                             className={`min-w-0 flex-1 text-sm ${disabled.includes(id) ? 'text-muted' : 'text-primary'}`}

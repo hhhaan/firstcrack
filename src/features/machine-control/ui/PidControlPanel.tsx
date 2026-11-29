@@ -1,3 +1,4 @@
+import { Switch } from '@shared/ui/Switch';
 import type { usePidControl } from '../model/usePidControl';
 
 const STATE_LABEL: Record<string, string> = {
@@ -34,18 +35,14 @@ export const PidControlPanel = ({ pid, replayActive }: Props) => {
         <div className="flex shrink-0 flex-col gap-2">
             <label title="Preheat until Charge" className="flex cursor-pointer items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">Auto Heat</span>
-                <input
-                    type="checkbox"
-                    role="switch"
+                <Switch
                     aria-label="Preheat until Charge"
                     // 체크 = 반복. 취소할 때까지 배치마다 대기 중에 켜지고 Charge에서 놓인다.
                     // 앱 재시작 등으로 반복 없이 돌고 있는 PID도 체크로 보여야 풀어서 끌 수 있다.
                     checked={pid.loop || pid.engaged}
-                    aria-checked={pid.loop || pid.engaged}
                     // Replay가 히터를 잡고 있는 동안 새로 켜지 않는다. 끄기는 언제나 된다.
                     disabled={pid.busy || (!pid.loop && replayActive)}
-                    onChange={(e) => pid.toggleLoop(e.target.checked)}
-                    className="relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-primary/15 transition-colors checked:bg-primary before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-main-bg before:transition-transform checked:before:translate-x-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40 forced-colors:appearance-auto"
+                    onCheckedChange={(checked) => pid.toggleLoop(checked)}
                 />
             </label>
 

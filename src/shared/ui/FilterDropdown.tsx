@@ -1,5 +1,5 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { FilterMenuItem, FilterMenuTrigger, filterMenuListCls, filterMenuPanelCls } from './FilterMenu';
+import { type ReactNode, useState } from 'react';
+import { FilterMenu, FilterMenuItem, filterMenuListCls } from './FilterMenu';
 
 interface FilterDropdownProps {
     label: string;
@@ -18,17 +18,7 @@ export const FilterDropdown = ({
     optionLabel = (v) => v,
 }: FilterDropdownProps): ReactNode => {
     const [open, setOpen] = useState(false);
-    const ref = useRef<HTMLDivElement>(null);
     const isActive = value !== 'all';
-
-    useEffect(() => {
-        if (!open) return;
-        const handler = (e: MouseEvent) => {
-            if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-        };
-        document.addEventListener('mousedown', handler);
-        return () => document.removeEventListener('mousedown', handler);
-    }, [open]);
 
     const select = (next: string) => {
         onSelect(next);
@@ -36,28 +26,23 @@ export const FilterDropdown = ({
     };
 
     return (
-        <div ref={ref} className="relative">
-            <FilterMenuTrigger
-                active={isActive}
-                label={isActive ? optionLabel(value) : label}
-                onToggle={() => setOpen((o) => !o)}
-                onClear={() => select('all')}
-            />
-
-            {open && (
-                <div className={filterMenuPanelCls}>
-                    <div className={`${filterMenuListCls} w-max min-w-36 max-w-48`}>
-                        <FilterMenuItem selected={value === 'all'} onClick={() => select('all')}>
-                            {label}
-                        </FilterMenuItem>
-                        {options.map((opt) => (
-                            <FilterMenuItem key={opt} selected={value === opt} onClick={() => select(opt)}>
-                                {optionLabel(opt)}
-                            </FilterMenuItem>
-                        ))}
-                    </div>
-                </div>
-            )}
-        </div>
+        <FilterMenu
+            open={open}
+            onOpenChange={setOpen}
+            active={isActive}
+            label={isActive ? optionLabel(value) : label}
+            onClear={() => select('all')}
+        >
+            <div className={`${filterMenuListCls} w-max min-w-36 max-w-48`}>
+                <FilterMenuItem selected={value === 'all'} onClick={() => select('all')}>
+                    {label}
+                </FilterMenuItem>
+                {options.map((opt) => (
+                    <FilterMenuItem key={opt} selected={value === opt} onClick={() => select(opt)}>
+                        {optionLabel(opt)}
+                    </FilterMenuItem>
+                ))}
+            </div>
+        </FilterMenu>
     );
 };
