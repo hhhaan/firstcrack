@@ -1192,6 +1192,18 @@ export const ActiveRoast = ({
     );
 
     // ── 렌더 ──────────────────────────────────────────────────────
+    // Stable identities: the memoized header skips the per-poll render of this view.
+    const changeTargetProfile = useCallback(
+        (id: string | null) => {
+            void setUserSelectedTarget(id).then((applied) => {
+                if (applied) setHistoryReference(null);
+            });
+        },
+        [setUserSelectedTarget],
+    );
+    const openReferencePicker = useCallback(() => setReferencePickerOpen(true), []);
+    const clearHistoryReference = useCallback(() => setHistoryReference(null), []);
+
     return (
         <div
             className={`flex h-full min-h-0 flex-col gap-0 overflow-hidden pt-4.5 pb-3 ${
@@ -1205,16 +1217,12 @@ export const ActiveRoast = ({
                 onBlendChange={setSelectedBlendId}
                 sourceCandidates={sourceOptions.candidates}
                 fallbackBeanName={handoffBeanName}
-                onTargetProfileChange={(id) => {
-                    void setUserSelectedTarget(id).then((applied) => {
-                        if (applied) setHistoryReference(null);
-                    });
-                }}
+                onTargetProfileChange={changeTargetProfile}
                 onBeanChange={setSelectedBeanId}
                 historyReferenceName={reference?.name ?? null}
                 historyReferenceFailed={historyReferenceFailed}
-                onChooseHistoryReference={() => setReferencePickerOpen(true)}
-                onClearHistoryReference={() => setHistoryReference(null)}
+                onChooseHistoryReference={openReferencePicker}
+                onClearHistoryReference={clearHistoryReference}
             />
             {referencePickerOpen && (
                 <HistoryReferencePicker

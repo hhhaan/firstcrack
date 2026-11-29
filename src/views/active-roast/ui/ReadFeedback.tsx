@@ -10,6 +10,7 @@ const readingValue = 'm-0 mt-1 font-inconsolata text-[15px] font-medium tabular-
 
 /** Measured channels stay visible on read-only machines, without setpoint controls. */
 export function ReadFeedback() {
+    'use memo';
     const { t } = useTranslation();
     const live = useRoastingStore((state) => state.liveData);
     const connected = useRoastingStore((state) => state.sidecarConnected);

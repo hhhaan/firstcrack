@@ -150,6 +150,7 @@ export const RoastChartContainer = ({
     noteControlIds,
     machineId,
 }: RoastChartContainerProps) => {
+    'use memo';
     const chartRef = useRef<RoastTempChartHandle>(null);
     const markerPointerId = useRef<number | null>(null);
     const markerDragStart = useRef<{ x: number; y: number } | null>(null);

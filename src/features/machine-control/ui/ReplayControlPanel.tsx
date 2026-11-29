@@ -50,6 +50,7 @@ const replayDisabledHint = (
 };
 
 export const ReplayControlPanel = ({ replay, unit, heaterUnit, onEditHeat, commandsLocked = false }: Props) => {
+    'use memo';
     const { t } = useTranslation();
     const stopText =
         replay.stopReason && STOP_REASONS.has(replay.stopReason)

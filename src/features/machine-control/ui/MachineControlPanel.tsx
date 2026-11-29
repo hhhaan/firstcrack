@@ -2,7 +2,7 @@ import { FEATURE, useFeature } from '@shared/lib/features';
 import { useBoundShortcut } from '@shared/lib/useDoubleShortcut';
 import { formatShortcut, useShortcutKeys, useShortcutStore } from '@shared/store/keyboard-shortcuts';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { controlFeedback } from '../lib/controlFeedback';
 import { isMachineControlPanelShown, MACHINE_CONTROL_CHANNEL_ROLES } from '../lib/controlPanelShown';
 import { numericHeaterStep } from '../lib/heater-events';
@@ -50,6 +50,7 @@ export const MachineControlPanel = ({
     prepareFillCharge,
     fillClose,
 }: Props) => {
+    'use memo';
     const entitled = useFeature(FEATURE.machineControl);
     const replayEntitled = useFeature(FEATURE.machineReplay);
     const { machine, pid, replay, pidActive, changeManual, commitManual } = model;
@@ -60,6 +61,15 @@ export const MachineControlPanel = ({
     const shortcutsBlocked = useShortcutStore((state) => state.recording || state.dialogOpen);
 
     const hasChannel = MACHINE_CONTROL_CHANNEL_ROLES.some((role) => limits[role] != null);
+    // Feedback arrives as a new object on every poll. The channels keep the same one until a value changes.
+    const hasFeedback = liveData != null;
+    const { heater = null, fan = null, drum = null } = liveData ?? {};
+    const fanControlUnit = limits.fan?.unit;
+    const fanReadUnit = machine.connectionStatus?.read_units?.fan;
+    const channelFeedback = useMemo(
+        () => controlFeedback(hasFeedback ? { heater, fan, drum } : null, fanControlUnit, fanReadUnit),
+        [hasFeedback, heater, fan, drum, fanControlUnit, fanReadUnit],
+    );
     const panelVisible = isMachineControlPanelShown({ pidActive, entitled, writable, hasChannel });
     useBoundShortcut(
         toggleControlKeys,
@@ -120,7 +130,7 @@ export const MachineControlPanel = ({
                 <MachineControlChannels
                     limits={limits}
                     desired={desired}
-                    liveData={controlFeedback(liveData, limits.fan?.unit, machine.connectionStatus?.read_units?.fan)}
+                    liveData={channelFeedback}
                     writable={entitled && writable && !commandsLocked}
                     sending={sending}
                     pidHoldsHeater={pidHoldsHeater}

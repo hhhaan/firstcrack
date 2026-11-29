@@ -13,7 +13,7 @@ import { useRoastSettings } from '@features/active-roast/model/settings';
 import { isChargedPhase, useRoastingStore } from '@features/active-roast/model/status';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type BeanSourceGroup, BeanSourceMenu } from './BeanSourceMenu';
 import { RoastTitleEditor } from './RoastTitleEditor';
@@ -31,7 +31,7 @@ type BeanOptionDisplay = (bean: {
 
 const beanOptionDisplay: BeanOptionDisplay = (b) => joinDisplay([b.origin, b.region, b.farm, b.variety]) || b.name;
 
-export const RoastHeader = ({
+export const RoastHeader = memo(function RoastHeader({
     targetProfileId,
     selectedBeanId: currentBeanId,
     selectedBlendId: currentBlendId = null,
@@ -57,7 +57,7 @@ export const RoastHeader = ({
     historyReferenceFailed?: boolean;
     onChooseHistoryReference?: () => void;
     onClearHistoryReference?: () => void;
-}) => {
+}) {
     const { t } = useTranslation();
     const review = useRoastingStore(selectReviewSnapshot);
     const selectedBeanId = review ? review.selection.beanId : currentBeanId;
@@ -306,4 +306,4 @@ export const RoastHeader = ({
             </div>
         </div>
     );
-};
+});

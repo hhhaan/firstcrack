@@ -210,6 +210,7 @@ export const RoastSidePanel = ({
     bbpTimer,
     bbpChargeWait,
 }: RoastSidePanelProps) => {
+    'use memo';
     const { t } = useTranslation();
     const showRollingDtr = rollingDtrPct != null;
     const compactDevelopment = devTimeStr.length > 5 || rollingDevTimeStr.length > 5;

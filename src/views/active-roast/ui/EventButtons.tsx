@@ -34,6 +34,7 @@ export const EventButtons = ({
     /** Same gate as mark shortcuts: off during preheating/standby. */
     disabled?: boolean;
 }) => {
+    'use memo';
     const isSidebar = variant === 'sidebar';
     const isDark = useThemeStore((s) => s.resolvedTheme) === 'dark';
     const apple = isAppleOs();

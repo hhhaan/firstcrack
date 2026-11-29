@@ -29,6 +29,10 @@ const SAFE_OFF_RETRY_POLLS = 10;
 /** /status 실패 시 capability 재조회 간격 */
 const CAPABILITY_RETRY_MS = 3000;
 
+/** `uptime` changes on every poll. A status that differs in nothing else keeps the previous object, so nothing re-renders. */
+const sameStatusExceptUptime = (previous: SidecarStatus | null, next: SidecarStatus): boolean =>
+    previous != null && JSON.stringify({ ...previous, uptime: 0 }) === JSON.stringify({ ...next, uptime: 0 });
+
 /** null means the machine cannot report that feedback channel. */
 export type MachineFeedback = Record<ControlRole, number | null> | null;
 
@@ -137,7 +141,7 @@ export const useMachineControl = (
                 .getStatus()
                 .then((s) => {
                     if (!cancelled && request === requestSequence) {
-                        setConnectionStatus(s);
+                        setConnectionStatus((previous) => (sameStatusExceptUptime(previous, s) ? previous : s));
                         timer = setTimeout(fetchCapability, 1000);
                     }
                 })

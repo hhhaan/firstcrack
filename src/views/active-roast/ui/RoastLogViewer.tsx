@@ -22,6 +22,7 @@ export const RoastLogViewer = ({
     showReference: boolean;
     onSourceChange: (reference: boolean) => void;
 }) => {
+    'use memo';
     const { t } = useTranslation();
     const active = showReference && reference != null;
     return (

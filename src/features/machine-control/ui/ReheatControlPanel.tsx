@@ -79,6 +79,7 @@ export const ReheatControlPanel = ({
     unit: 'C' | 'F';
     disabled: boolean;
 }) => {
+    'use memo';
     const { t } = useTranslation();
     const { bounds } = reheat;
     const descriptionId = useId();

@@ -1,6 +1,7 @@
 import { CurveSwatch, useCurveStyles } from '@features/active-roast';
+import { memo } from 'react';
 
-export const ChartLegend = ({
+export const ChartLegend = memo(function ChartLegend({
     showTarget = false,
     showET = true,
     showRoR = true,
@@ -10,7 +11,7 @@ export const ChartLegend = ({
     showET?: boolean;
     showRoR?: boolean;
     showRoRET?: boolean;
-}) => {
+}) {
     const curves = useCurveStyles();
     const items = [
         { style: curves.bt.current, label: 'BT' },
@@ -30,4 +31,4 @@ export const ChartLegend = ({
             ))}
         </div>
     );
-};
+});

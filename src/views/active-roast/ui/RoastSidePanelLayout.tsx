@@ -32,6 +32,7 @@ export const RoastSidePanelLayout = ({
     referenceLog?: ReferenceRoastLog;
     machineId?: string | null;
 }) => {
+    'use memo';
     const { t } = useTranslation();
     const { logExpanded } = useRoastSettings();
     const [showReference, setShowReference] = useState(false);

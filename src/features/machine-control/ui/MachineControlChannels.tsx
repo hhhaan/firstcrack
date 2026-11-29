@@ -1,6 +1,6 @@
 import type { ControlCapability } from '@entities/machine';
 import { cn } from '@shared/lib/cn';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { MACHINE_CONTROL_CHANNEL_ROLES } from '../lib/controlPanelShown';
 import type { ControlCommand, ControlRole } from '../lib/controlSender';
 import { isPercentUnit } from '../lib/snapPercent';
@@ -21,7 +21,7 @@ function heaterHold(role: ControlRole, pidHoldsHeater: boolean, replayActive: bo
  * Choosing a chip swaps that channel into the scale and leaves heater in the chip slot it left.
  * 0–10 faders keep the three-column row, with unsupported channels disabled.
  */
-export const MachineControlChannels = ({
+export const MachineControlChannels = memo(function MachineControlChannels({
     limits,
     desired,
     liveData,
@@ -41,7 +41,7 @@ export const MachineControlChannels = ({
     replayActive: boolean;
     onChange: (role: ControlRole, value: number) => void;
     onCommit: () => void;
-}) => {
+}) {
     const lowerSlots = (['fan', 'drum'] as const).filter((role) => limits[role] != null);
     const [picked, setPicked] = useState<ControlRole>('heater');
     if (isPercentUnit(limits.heater?.unit)) {
@@ -110,4 +110,4 @@ export const MachineControlChannels = ({
             })}
         </div>
     );
-};
+});

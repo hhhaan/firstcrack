@@ -623,7 +623,8 @@ describe('ActiveRoast running clock (#627)', () => {
         'uses the selected record Heat set ($expectedHeat), not the profile plan',
         async ({ heaterEvents, expectedHeat, invalid }) => {
             const composition = vi.spyOn(machineControlFeature, 'useMachineControlComposition');
-            const header = vi.spyOn(roastHeader, 'RoastHeader');
+            // RoastHeader is memoized: the render function is the wrapper's `type`.
+            const header = vi.spyOn(roastHeader.RoastHeader, 'type');
             const picker = vi.spyOn(historyReferenceWidget, 'HistoryReferencePicker');
             const profileHeat = [{ t: 0, bt: 180, heater: 80 }];
             const sourceHeat = [{ t: 0, bt: 180, heater: 40 }];

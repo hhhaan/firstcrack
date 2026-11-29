@@ -44,7 +44,12 @@ export default defineConfig(async ({ command, mode }) => {
             sourcemap: sentryAuthToken ? 'hidden' : false,
         },
         plugins: [
-            react(),
+            react({
+                babel: {
+                    // React Compiler, opt-in: only functions carrying the "use memo" directive are compiled.
+                    plugins: [['babel-plugin-react-compiler', { compilationMode: 'annotation' }]],
+                },
+            }),
             tailwindcss(),
             // 토큰이 없는 로컬 빌드/개발에서는 플러그인 자체를 넣지 않는다 — 업로드 시도도, 실패도 없다.
             sentryAuthToken &&
