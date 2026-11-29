@@ -16,8 +16,10 @@ import {
 import { updateRoastSettings, useRoastSettings } from '@features/active-roast/model/settings';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { useSidecarStatus } from '@features/machine-control/api/useSidecarStatus';
+import { cn } from '@shared/lib/cn';
 import { sanitizeDecimal } from '@shared/lib/format';
 import { Button } from '@shared/ui/Button';
+import { formErrorCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/ui/select/Select';
 import { Trash2 } from 'lucide-react';
@@ -304,7 +306,7 @@ export function ManualControlSection() {
                     </Button>
                 </div>
                 {error ? (
-                    <p id="manual-control-name-error" role="alert" className="m-0 text-xs text-danger">
+                    <p id="manual-control-name-error" role="alert" className={cn(formErrorCls, 'm-0')}>
                         {tk(error === 'limit' ? 'manualControlLimit' : 'manualControlNameInvalid')}
                     </p>
                 ) : null}

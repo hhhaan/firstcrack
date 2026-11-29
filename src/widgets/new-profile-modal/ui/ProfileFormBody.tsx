@@ -1,9 +1,10 @@
 import type { ProfileSource, SessionSummary } from '@entities/roast-profile';
+import { cn } from '@shared/lib/cn';
 import { formatDuration } from '@shared/lib/format';
 import type { Bean } from '@shared/types/database.types';
 import { Button } from '@shared/ui/Button';
 import { FormSelect } from '@shared/ui/FormSelect';
-import { filledInputCls, sectionLabelCls } from '@shared/ui/form-styles';
+import { filledInputCls, formErrorCls, modalTitleCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ChevronRight, History } from 'lucide-react';
@@ -72,7 +73,7 @@ export const ProfileFormBody = ({
                     onClose={onClose}
                     closeLabel={t('common.close')}
                     className="px-7 pt-5 pb-4"
-                    titleClassName="m-0 text-[22px] font-normal leading-[1.1] tracking-[-0.4px] text-primary"
+                    titleClassName={modalTitleCls}
                     closeClassName="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-muted transition-colors hover:bg-surface hover:text-primary"
                     leading={
                         onBack ? (
@@ -210,7 +211,7 @@ export const ProfileFormBody = ({
 
             <div className="shrink-0 border-t border-black/5 bg-main-bg px-7 py-4">
                 {saveConflict && (
-                    <p role="alert" className="mb-3 text-[12px] text-danger">
+                    <p role="alert" className={cn(formErrorCls, 'mb-3')}>
                         {t('history.edit.conflict')}
                     </p>
                 )}

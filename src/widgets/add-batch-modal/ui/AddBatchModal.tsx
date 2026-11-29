@@ -14,7 +14,7 @@ import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
 import { Button } from '@shared/ui/Button';
-import { filledInputCls, sectionLabelCls } from '@shared/ui/form-styles';
+import { filledInputCls, modalTitleCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { ModalCloseButton } from '@shared/ui/modal-shell/ModalCloseButton';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
@@ -239,10 +239,7 @@ export const AddBatchModal = ({
                 {/* Same chrome as RoastSummaryModal: borderless header, floating ghost close. */}
                 <ModalCloseButton onClick={onClose} aria-label={t('common.close')} />
                 <div className="shrink-0 px-7 pt-6 pb-5 pe-14">
-                    <h2
-                        id="add-batch-modal-title"
-                        className="text-[22px] font-normal leading-[1.1] text-primary tracking-[-0.4px] m-0"
-                    >
+                    <h2 id="add-batch-modal-title" className={modalTitleCls}>
                         {isEdit ? t('addBatchModal.editBatch') : t('addBatchModal.addBatch')}
                     </h2>
                     {isEdit && editingBatch && (

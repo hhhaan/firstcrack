@@ -358,6 +358,13 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 - `padding="sm"` (default) `p-4` · `md` `p-5` · `lg` `px-8 py-7` (detail panels) · `xl` `px-6 py-20` (empty and locked states).
 - `SectionCard` is `Card as="section"` with a vertical stack.
 
+### Small text styles (`src/shared/ui/form-styles.ts`)
+
+- `capsLabelCls`: the one small caps label, `text-[11px] font-semibold uppercase tracking-[0.4px] text-muted`. Table heads, stat captions, group names. `sectionLabelCls` is the same with `mb-1.5`.
+- `formErrorCls`: field-level error text, `text-[11px] text-danger mt-1`. Pass margins through `cn(formErrorCls, 'm-0')`.
+- `modalTitleCls`: the 22px title of a form modal without `ModalHeader` chrome.
+- Loading indicator: `Spinner`. A refresh icon that turns while refreshing keeps its own `animate-spin`.
+
 ### ModalShell
 
 - Overlay: `fixed inset-0 bg-[rgba(23,23,23,0.32)] backdrop-blur-sm flex items-center justify-center p-6 z-1000`

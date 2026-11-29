@@ -1,5 +1,6 @@
 import { effectiveCustomShortcuts } from '@features/active-roast/lib/event-buttons';
 import { useRoastSettings } from '@features/active-roast/model/settings';
+import { cn } from '@shared/lib/cn';
 import { useShortcutCapture } from '@shared/lib/useShortcutCapture';
 import {
     formatShortcut,
@@ -8,6 +9,7 @@ import {
     shortcutCaptureError,
     useShortcutStore,
 } from '@shared/store/keyboard-shortcuts';
+import { formErrorCls } from '@shared/ui/form-styles';
 import { LinkButton } from '@shared/ui/LinkButton';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
@@ -118,7 +120,7 @@ export function KeyboardShortcutsModal() {
                         </p>
                     )}
                     {error && (
-                        <p role="alert" className="m-0 mt-2 text-xs text-danger">
+                        <p role="alert" className={cn(formErrorCls, 'm-0 mt-2')}>
                             {t(`shortcuts.errors.${error}`)}
                         </p>
                     )}

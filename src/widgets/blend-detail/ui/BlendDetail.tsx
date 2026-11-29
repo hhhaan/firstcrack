@@ -2,9 +2,11 @@ import type { StockSummary } from '@entities/bean-stock-event';
 import type { BlendWithComponents } from '@entities/blend';
 import { blendSegmentsFromComponents, blendTotalRatio } from '@entities/blend/lib';
 import type { BlendRoastableResult } from '@shared/lib/blend-stock';
+import { cn } from '@shared/lib/cn';
 import { Badge } from '@shared/ui/Badge';
 import { Card } from '@shared/ui/Card';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
+import { capsLabelCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { BlendCompositionBar, coloredSegmentsFromSources } from '@widgets/blend-list/ui/BlendCompositionBar';
 import { ArchiveRestore, Edit3, Trash2 } from 'lucide-react';
@@ -143,9 +145,7 @@ export const BlendDetail = ({
             <div className="grid grid-cols-2 gap-4 mb-6">
                 {meta.map(({ label, value }) => (
                     <div key={label}>
-                        <div className="text-[11px] font-medium text-muted tracking-[0.5px] uppercase mb-0.75">
-                            {label}
-                        </div>
+                        <div className={cn(capsLabelCls, 'mb-0.75')}>{label}</div>
                         <div className="text-sm font-medium text-primary tracking-[0.14px]">{value}</div>
                     </div>
                 ))}
@@ -153,9 +153,7 @@ export const BlendDetail = ({
 
             {blend.description && (
                 <div className="bg-surface-warm-solid rounded-lg px-4 py-3.5 mb-6">
-                    <div className="text-[11px] font-medium text-muted tracking-[0.5px] uppercase mb-2">
-                        {t('beans.blend.description')}
-                    </div>
+                    <div className={cn(capsLabelCls, 'mb-2')}>{t('beans.blend.description')}</div>
                     <p className="text-sm text-primary tracking-[0.14px] leading-relaxed">{blend.description}</p>
                 </div>
             )}

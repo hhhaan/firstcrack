@@ -4,7 +4,7 @@ import { useAccountPlan } from '@shared/lib/features/useAccountPlan';
 import { Badge } from '@shared/ui/Badge';
 import { ComboboxPopover } from '@shared/ui/ComboboxPopover';
 import { FormSelect } from '@shared/ui/FormSelect';
-import { inputCls, labelCls, selectCls } from '@shared/ui/form-styles';
+import { capsLabelCls, inputCls, labelCls, selectCls } from '@shared/ui/form-styles';
 import { ChevronDown, Lock } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -138,9 +138,7 @@ function RoasterModelSelect({
                 )}
                 {groups.map(({ brand, items }) => (
                     <div key={brand}>
-                        <div className="bg-surface px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
-                            {brand}
-                        </div>
+                        <div className={cn(capsLabelCls, 'bg-surface px-3 py-1')}>{brand}</div>
                         {items.map(({ key, def }) => {
                             const locked = !canConnectRoaster(key, accountPlan);
                             const selected = key === selectedKey;

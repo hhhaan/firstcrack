@@ -1,4 +1,6 @@
+import { cn } from '@shared/lib/cn';
 import { CounterInput } from '@shared/ui/CounterInput';
+import { capsLabelCls } from '@shared/ui/form-styles';
 import { useTranslation } from 'react-i18next';
 
 type Props = {
@@ -55,7 +57,7 @@ export const BatchQuantityFields = ({
                         { label: t('addBatchModal.yield'), value: `${yieldNum}%` },
                     ].map(({ label, value }) => (
                         <div key={label} className="bg-surface rounded px-2 py-2">
-                            <div className="text-[10px] text-muted font-semibold uppercase mb-0.5">{label}</div>
+                            <div className={cn(capsLabelCls, 'mb-0.5')}>{label}</div>
                             <div className="font-inconsolata text-[15px] text-primary tabular-nums">{value}</div>
                         </div>
                     ))}

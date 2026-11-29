@@ -1,7 +1,8 @@
+import { cn } from '@shared/lib/cn';
 import type { Bean } from '@shared/types/database.types';
 import { BeanCombobox } from '@shared/ui/BeanCombobox';
 import { FormSelect } from '@shared/ui/FormSelect';
-import { inputCls, labelCls } from '@shared/ui/form-styles';
+import { capsLabelCls, inputCls, labelCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { LinkButton } from '@shared/ui/LinkButton';
 import { SegmentedControl } from '@shared/ui/SegmentedControl';
@@ -180,7 +181,7 @@ export const SourcePanel = ({
 
                     <div className="flex flex-col gap-1.5">
                         <span className={labelCls}>{t('pricing.source.components')}</span>
-                        <div className="grid grid-cols-[1fr_4rem_6.5rem_2rem] gap-2 px-2 text-[10px] font-medium uppercase tracking-[0.5px] text-muted">
+                        <div className={cn(capsLabelCls, 'grid grid-cols-[1fr_4rem_6.5rem_2rem] gap-2 px-2')}>
                             <span>{t('pricing.source.bean')}</span>
                             <span className="text-right">{t('pricing.source.ratioHeader')}</span>
                             <span className="text-right">{t('pricing.source.costShort')}</span>

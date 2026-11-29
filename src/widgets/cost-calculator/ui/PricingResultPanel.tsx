@@ -1,4 +1,5 @@
-import { inputCls, labelCls } from '@shared/ui/form-styles';
+import { cn } from '@shared/lib/cn';
+import { capsLabelCls, inputCls, labelCls } from '@shared/ui/form-styles';
 import { useTranslation } from 'react-i18next';
 import { formatAmount, formatKrw, parseNumericInput } from '../lib/format';
 import { CostFlowStrip } from './CostFlowStrip';
@@ -38,9 +39,7 @@ export const PricingResultPanel = ({
         <PricingSection title={t('pricing.selling.title')}>
             <div className="flex-1 flex flex-col">
                 <div className="bg-surface rounded-xl px-6 py-6 text-center mb-6">
-                    <span className="text-[11px] font-medium uppercase tracking-[0.5px] text-muted mb-2 block">
-                        {t('pricing.selling.price')}
-                    </span>
+                    <span className={cn(capsLabelCls, 'mb-2 block')}>{t('pricing.selling.price')}</span>
                     <div className="text-3xl font-[450] leading-9 tracking-[0.24px] xl:text-5xl xl:font-[350] xl:leading-12 text-primary">
                         {formatKrw(sellingPricePerKg, lang)}
                     </div>
@@ -78,18 +77,14 @@ export const PricingResultPanel = ({
 
                 <div className="flex flex-col gap-3 mb-5">
                     <div className="flex items-center justify-between rounded-xl bg-surface/60 px-4 py-3">
-                        <span className="text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
-                            {t('pricing.selling.costBasis')}
-                        </span>
+                        <span className={capsLabelCls}>{t('pricing.selling.costBasis')}</span>
                         <span className="font-mono text-[15px] font-medium text-secondary tabular-nums">
                             {formatKrw(totalCostPerKg, lang)}
                             <span className="text-muted font-normal text-[13px] ml-1">{perKg}</span>
                         </span>
                     </div>
                     <div className="flex items-center justify-between rounded-xl bg-surface-warm-solid px-4 py-3">
-                        <span className="text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
-                            {t('pricing.selling.profit')}
-                        </span>
+                        <span className={capsLabelCls}>{t('pricing.selling.profit')}</span>
                         <span className="font-mono text-[17px] font-semibold text-palette-green tabular-nums tracking-[-0.3px]">
                             {formatKrw(profitPerKg, lang)}
                             <span className="text-muted font-normal text-[13px] ml-1">{perKg}</span>

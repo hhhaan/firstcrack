@@ -1,7 +1,8 @@
 import type { NetworkHost } from '@entities/machine';
 import { inputCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
-import { Loader2, Search } from 'lucide-react';
+import { Spinner } from '@shared/ui/Spinner';
+import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 export const HostField = ({
@@ -48,11 +49,7 @@ export const HostField = ({
                         variant="surface"
                         size="lg"
                     >
-                        {scanning ? (
-                            <Loader2 size={14} strokeWidth={2} className="animate-spin" />
-                        ) : (
-                            <Search size={14} strokeWidth={2} />
-                        )}
+                        {scanning ? <Spinner size={14} /> : <Search size={14} strokeWidth={2} />}
                     </IconButton>
                 )}
                 <datalist id={listId}>

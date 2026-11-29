@@ -19,11 +19,13 @@ import {
     useDeleteCuppingFormTemplate,
     useUpdateCuppingFormTemplate,
 } from '@entities/cupping';
+import { cn } from '@shared/lib/cn';
 import type { CuppingFormTemplate } from '@shared/types/database.types';
 import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { FormSelect } from '@shared/ui/FormSelect';
+import { capsLabelCls, formErrorCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { LinkButton } from '@shared/ui/LinkButton';
 import { PageHeader } from '@shared/ui/PageHeader';
@@ -326,7 +328,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                 {editor.fields.length >= MAX_FORM_FIELDS ? (
                     <p className="mt-2 text-[12px] text-muted">{t('cupping.maxFields')}</p>
                 ) : null}
-                {saveError ? <p className="mt-3 text-xs text-danger">{saveError}</p> : null}
+                {saveError ? <p className={cn(formErrorCls, 'mt-3')}>{saveError}</p> : null}
             </PageLayout>
         );
     }
@@ -341,9 +343,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
 
             <section className="mb-6">
                 <div className="mb-2 flex items-center justify-between">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
-                        {t('cupping.presetCustom')}
-                    </p>
+                    <p className={capsLabelCls}>{t('cupping.presetCustom')}</p>
                     <Button onClick={openBlank}>
                         <Plus size={14} strokeWidth={2} />
                         {t('cupping.newForm')}
@@ -399,9 +399,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
             </section>
 
             <section>
-                <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
-                    {t('cupping.systemPreset')}
-                </p>
+                <p className={cn(capsLabelCls, 'mb-2')}>{t('cupping.systemPreset')}</p>
                 <Card padding="none" className="overflow-hidden">
                     {[SCA_V1_FORM, SIMPLE_5_FORM].map((preset) => (
                         <div

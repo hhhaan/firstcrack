@@ -4,9 +4,11 @@ import {
     useDeleteCuppingSample,
     useReorderCuppingSamples,
 } from '@entities/cupping';
+import { cn } from '@shared/lib/cn';
 import { formatDateShort } from '@shared/lib/format';
 import { Card } from '@shared/ui/Card';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
+import { capsLabelCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { ChevronDown, ChevronUp, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -97,26 +99,14 @@ export const CuppingSampleSummary = ({
             <table className="w-full min-w-[640px] border-collapse text-left">
                 <thead>
                     <tr className="border-b border-border-subtle">
-                        <th className="px-4 py-3 text-[11px] font-medium uppercase tracking-[0.5px] text-muted">#</th>
-                        <th className="px-4 py-3 text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
-                            {t('cupping.colLabel')}
-                        </th>
-                        <th className="px-4 py-3 text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
-                            {t('cupping.colBean')}
-                        </th>
-                        <th className="px-4 py-3 text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
-                            {t('cupping.colRoast')}
-                        </th>
-                        <th className="px-4 py-3 text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
-                            {t('cupping.colScores')}
-                        </th>
-                        <th className="px-4 py-3 text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
-                            {t('cupping.colAvg')}
-                        </th>
+                        <th className={cn(capsLabelCls, 'px-4 py-3')}>#</th>
+                        <th className={cn(capsLabelCls, 'px-4 py-3')}>{t('cupping.colLabel')}</th>
+                        <th className={cn(capsLabelCls, 'px-4 py-3')}>{t('cupping.colBean')}</th>
+                        <th className={cn(capsLabelCls, 'px-4 py-3')}>{t('cupping.colRoast')}</th>
+                        <th className={cn(capsLabelCls, 'px-4 py-3')}>{t('cupping.colScores')}</th>
+                        <th className={cn(capsLabelCls, 'px-4 py-3')}>{t('cupping.colAvg')}</th>
                         {!readOnly ? (
-                            <th className="px-4 py-3 text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
-                                {t('cupping.colActions')}
-                            </th>
+                            <th className={cn(capsLabelCls, 'px-4 py-3')}>{t('cupping.colActions')}</th>
                         ) : null}
                     </tr>
                 </thead>
@@ -227,7 +217,7 @@ export const CuppingSampleSummary = ({
                                     <tr className="border-b border-border-subtle bg-surface/30">
                                         <td colSpan={colSpan} className="p-0">
                                             <div className="border-t border-border-subtle">
-                                                <div className="px-4 pt-3 text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
+                                                <div className={cn(capsLabelCls, 'px-4 pt-3')}>
                                                     {t('cupping.scoreDetail')}
                                                 </div>
                                                 <CuppingScoreList sampleId={s.id} formSnapshot={formSnapshot} />

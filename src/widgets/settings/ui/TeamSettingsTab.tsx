@@ -1,8 +1,10 @@
 import { useActiveWorkspace, useMyOrganization, useRevokeOrgInvite } from '@entities/organization';
 import { useCreateInvite, useRedeemInvite, useRemoveMember } from '@features/team-invite';
+import { cn } from '@shared/lib/cn';
 import { FEATURE, useFeature } from '@shared/lib/features';
 import { logger } from '@shared/lib/logger';
 import { Button } from '@shared/ui/Button';
+import { capsLabelCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { Check, Copy, Lock, Trash2, UserMinus, Users } from 'lucide-react';
 import { useState } from 'react';
@@ -149,7 +151,7 @@ export function TeamSettingsTab() {
                                             <span className={settingsOptionLabelCls}>
                                                 {primary ?? t('settings.tabs.team.unknownMember')}
                                             </span>
-                                            <span className="text-[11px] uppercase tracking-wide text-[#9CA3AF] shrink-0">
+                                            <span className={cn(capsLabelCls, 'shrink-0')}>
                                                 {roleLabel}
                                                 {isSelf ? ` · ${t('settings.tabs.team.you')}` : ''}
                                             </span>

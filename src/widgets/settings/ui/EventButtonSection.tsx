@@ -7,6 +7,7 @@ import {
 } from '@features/active-roast/lib/event-buttons';
 import { getRoastSettings, updateRoastSettings, useRoastSettings } from '@features/active-roast/model/settings';
 import { markDropLabel, roastEventLabel } from '@shared/i18n/roast-event-label';
+import { cn } from '@shared/lib/cn';
 import { useShortcutCapture } from '@shared/lib/useShortcutCapture';
 import {
     formatShortcut,
@@ -15,6 +16,7 @@ import {
     useShortcutStore,
 } from '@shared/store/keyboard-shortcuts';
 import { Button } from '@shared/ui/Button';
+import { formErrorCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -170,7 +172,7 @@ export function EventButtonSection() {
                     </Button>
                 </div>
                 {error ? (
-                    <p id="event-button-name-error" role="alert" className="m-0 text-xs text-danger">
+                    <p id="event-button-name-error" role="alert" className={cn(formErrorCls, 'm-0')}>
                         {tk(error === 'limit' ? 'eventButtonLimit' : 'eventButtonNameInvalid')}
                     </p>
                 ) : null}
@@ -236,12 +238,12 @@ export function EventButtonSection() {
                                 </IconButton>
                             </div>
                             {editingId === item.id && shortcutError ? (
-                                <p role="alert" className="m-0 pb-1 text-xs text-danger">
+                                <p role="alert" className={cn(formErrorCls, 'm-0 pb-1')}>
                                     {t(`shortcuts.errors.${shortcutError}`)}
                                 </p>
                             ) : null}
                             {storedConflict ? (
-                                <p role="alert" className="m-0 pb-1 text-xs text-danger">
+                                <p role="alert" className={cn(formErrorCls, 'm-0 pb-1')}>
                                     {t('shortcuts.errors.conflict')}
                                 </p>
                             ) : null}

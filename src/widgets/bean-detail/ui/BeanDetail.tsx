@@ -1,12 +1,14 @@
 import { getStatus, processColor, stockBarClass, stockLevelPct } from '@entities/bean/lib';
 import { type BeanAssetLine, useBeanStockEvents, useBeanStockSummary } from '@entities/bean-stock-event';
 import { useBlendNamesUsingBean } from '@entities/blend';
+import { cn } from '@shared/lib/cn';
 import { isOptimisticId } from '@shared/lib/optimistic-id';
 import type { Bean } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
+import { capsLabelCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { currencySymbol, formatAmount } from '@widgets/cost-calculator/lib/format';
 import { ArchiveRestore, Edit3, Trash2 } from 'lucide-react';
@@ -257,9 +259,7 @@ export const BeanDetail = ({
                             testId?: string;
                         }) => (
                             <div key={label} data-testid={testId}>
-                                <div className="text-[11px] font-medium text-muted tracking-[0.5px] uppercase mb-0.75">
-                                    {label}
-                                </div>
+                                <div className={cn(capsLabelCls, 'mb-0.75')}>{label}</div>
                                 <div className="text-sm font-medium text-primary tracking-[0.14px]">{value}</div>
                                 {hint && (
                                     <div className="text-[11px] text-muted tracking-[0.14px] mt-0.5 leading-snug">
@@ -273,9 +273,7 @@ export const BeanDetail = ({
 
                 {bean.tasting_notes && (
                     <div className="bg-surface-warm-solid rounded-lg px-4 py-3.5 mb-6">
-                        <div className="text-[11px] font-medium text-muted tracking-[0.5px] uppercase mb-2">
-                            {t('beanDetail.tastingNotes')}
-                        </div>
+                        <div className={cn(capsLabelCls, 'mb-2')}>{t('beanDetail.tastingNotes')}</div>
                         <div className="flex gap-1.5 flex-wrap">
                             {bean.tasting_notes.split(', ').map((note) => (
                                 <Badge key={note} tone="soft" className="text-xs px-2.5 py-1">

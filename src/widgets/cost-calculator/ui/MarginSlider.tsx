@@ -1,4 +1,5 @@
 import { Chip } from '@shared/ui/Chip';
+import { capsLabelCls } from '@shared/ui/form-styles';
 import { useTranslation } from 'react-i18next';
 import { formatPctValue } from '../lib/format';
 
@@ -41,7 +42,7 @@ export const MarginSlider = ({ id, label, value, min = 0, max = 80, step = 0.01,
     return (
         <div>
             <div className="flex items-center justify-between mb-2">
-                <label className="text-[11px] font-medium uppercase tracking-[0.5px] text-muted" htmlFor={id}>
+                <label className={capsLabelCls} htmlFor={id}>
                     {label}
                 </label>
                 <span className="text-base font-semibold text-primary tabular-nums">

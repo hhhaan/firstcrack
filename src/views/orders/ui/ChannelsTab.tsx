@@ -7,6 +7,7 @@ import {
     useSetAutoFulfill,
     useSyncOrders,
 } from '@entities/sales-channel';
+import { cn } from '@shared/lib/cn';
 import { formatDateShort } from '@shared/lib/format';
 import { useToastStore } from '@shared/store/toast';
 import { Badge } from '@shared/ui/Badge';
@@ -14,6 +15,7 @@ import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
+import { formErrorCls } from '@shared/ui/form-styles';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { ConnectChannelModal } from '@widgets/connect-channel-modal';
 import { Link2, RefreshCw, Store } from 'lucide-react';
@@ -164,7 +166,7 @@ function ChannelCard({
                     {t('orders.channel.autoFulfill')}
                 </label>
                 {channel.last_error ? (
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-danger">{channel.last_error}</p>
+                    <p className={cn(formErrorCls, 'mt-1.5 leading-relaxed')}>{channel.last_error}</p>
                 ) : null}
             </div>
             <div className="flex shrink-0 gap-1.5">

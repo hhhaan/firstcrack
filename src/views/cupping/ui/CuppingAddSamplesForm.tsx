@@ -5,9 +5,10 @@ import {
     useUpdateCuppingSample,
 } from '@entities/cupping';
 import { useRoastSessionOptions } from '@entities/roast';
+import { cn } from '@shared/lib/cn';
 import { formatDateShort } from '@shared/lib/format';
 import { sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
-import { modalHeaderChrome } from '@shared/ui/form-styles';
+import { formErrorCls, modalHeaderChrome } from '@shared/ui/form-styles';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
@@ -215,7 +216,7 @@ export const CuppingAddSamplesForm = ({ userId, eventId, onClose, sample }: Cupp
                         </label>
                     </>
                 )}
-                {addError ? <div className="mt-3 text-xs text-danger">{addError}</div> : null}
+                {addError ? <div className={cn(formErrorCls, 'mt-3')}>{addError}</div> : null}
             </ModalScrollBody>
 
             <ModalFooter

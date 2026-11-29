@@ -6,7 +6,7 @@ import { useTimeEditRoot } from '@shared/lib/useTimeEditRoot';
 import type { Json } from '@shared/types/database.types';
 import { Button } from '@shared/ui/Button';
 import { FormSelect } from '@shared/ui/FormSelect';
-import { filledInputCls, formErrorCls, sectionLabelCls } from '@shared/ui/form-styles';
+import { filledInputCls, formErrorCls, modalTitleCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { ModalCloseButton } from '@shared/ui/modal-shell/ModalCloseButton';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
@@ -166,10 +166,7 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
             <form ref={bindForm} onSubmit={(e) => void submit(e)} className="flex min-h-0 flex-col">
                 <ModalCloseButton onClick={close} aria-label={t('common.close')} />
                 <div className="shrink-0 px-7 pt-6 pb-4 pe-14">
-                    <h2
-                        id="record-events-editor-title"
-                        className="m-0 text-[22px] font-normal leading-[1.1] tracking-[-0.4px] text-primary"
-                    >
+                    <h2 id="record-events-editor-title" className={modalTitleCls}>
                         {t('history.edit.eventsTitle')}
                     </h2>
                     <p className="mt-3 mb-0 text-[12px] leading-relaxed text-muted">{t('history.edit.eventsHint')}</p>

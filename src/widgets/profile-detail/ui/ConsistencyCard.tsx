@@ -1,7 +1,9 @@
 import { useProfileConsistency } from '@entities/roast-profile';
 import { formatTemp, tempUnitLabel, toDisplayTempDelta, useRoastSettings } from '@features/active-roast';
+import { cn } from '@shared/lib/cn';
 import { formatDuration } from '@shared/lib/format';
 import { Badge } from '@shared/ui/Badge';
+import { capsLabelCls } from '@shared/ui/form-styles';
 import { Sparkline } from '@shared/ui/Sparkline';
 import { AlertCircle } from 'lucide-react';
 import { useMemo } from 'react';
@@ -64,9 +66,7 @@ export const ConsistencyCard = ({ profileId }: { profileId: string }) => {
                         <div className="grid grid-cols-3 gap-3">
                             {metrics.map((m) => (
                                 <div key={m.key}>
-                                    <div className="text-[11px] font-medium text-muted tracking-[0.5px] uppercase mb-1">
-                                        {t(labelKey[m.key])}
-                                    </div>
+                                    <div className={cn(capsLabelCls, 'mb-1')}>{t(labelKey[m.key])}</div>
                                     <div className="text-sm font-semibold text-primary font-mono tracking-[-0.2px]">
                                         {m.mean != null ? metricFormats[m.key].value(m.mean) : '—'}
                                     </div>

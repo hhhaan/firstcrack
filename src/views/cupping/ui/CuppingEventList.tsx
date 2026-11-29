@@ -5,12 +5,14 @@ import {
     useCuppingFormTemplates,
     useDeleteCuppingEvent,
 } from '@entities/cupping';
+import { cn } from '@shared/lib/cn';
 import { formatDateShort } from '@shared/lib/format';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
 import { FormSelect } from '@shared/ui/FormSelect';
+import { formErrorCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { PageHeader } from '@shared/ui/PageHeader';
@@ -234,7 +236,7 @@ export const CuppingEventList = ({
                                 ))}
                             </FormSelect>
                         </label>
-                        {createError ? <div className="mb-3 text-xs text-danger">{createError}</div> : null}
+                        {createError ? <div className={cn(formErrorCls, 'mb-3')}>{createError}</div> : null}
                         <div className="flex justify-end gap-2">
                             <Button onClick={() => setShowCreate(false)} variant="outline" size="sm">
                                 {t('cupping.cancel')}

@@ -24,7 +24,8 @@ import { deriveRoastMetrics } from '@shared/lib/roast-delta';
 import { sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { LinkButton } from '@shared/ui/LinkButton';
-import { ChartNoAxesCombined, ChevronLeft, LoaderCircle, RotateCcw } from 'lucide-react';
+import { Spinner } from '@shared/ui/Spinner';
+import { ChartNoAxesCombined, ChevronLeft, RotateCcw } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CompareMultiChart, type CompareSeries } from './CompareMultiChart';
@@ -194,7 +195,7 @@ export const SessionCompareModal = ({ sessions, title, backLabel, onClose }: Ses
                                 role="status"
                                 className="flex h-80 items-center justify-center gap-2 text-xs text-muted"
                             >
-                                <LoaderCircle size={16} className="motion-safe:animate-spin" />
+                                <Spinner size={16} />
                                 {t('history.expanded.chartLoading')}
                             </div>
                         ) : hasAnyCurve ? (

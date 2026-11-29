@@ -33,7 +33,14 @@ export const filledInputCls =
     'w-full min-h-9 rounded border border-transparent bg-surface px-3 py-2 text-[13px] text-primary outline-none box-border transition-colors placeholder:text-muted focus-visible:border-secondary disabled:cursor-not-allowed disabled:opacity-50';
 
 /** Small uppercase section label paired with filledInputCls. */
-export const sectionLabelCls = 'mb-1.5 text-[11px] font-semibold uppercase tracking-[0.4px] text-muted';
+/** The one small caps label: table heads, stat captions, group names. No margin. */
+export const capsLabelCls = 'text-[11px] font-semibold uppercase tracking-[0.4px] text-muted';
+
+/** A caps label above a form section. */
+export const sectionLabelCls = `mb-1.5 ${capsLabelCls}`;
+
+/** Title of a form modal that has no ModalHeader chrome. */
+export const modalTitleCls = 'm-0 text-[22px] font-normal leading-[1.1] tracking-[-0.4px] text-primary';
 
 /** Inline validation under form fields. */
 export const formErrorCls = 'text-[11px] text-danger mt-1';

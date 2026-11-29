@@ -1,4 +1,5 @@
-import { inputCls, labelCls } from '@shared/ui/form-styles';
+import { cn } from '@shared/lib/cn';
+import { capsLabelCls, inputCls, labelCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { LinkButton } from '@shared/ui/LinkButton';
 import type { LucideIcon } from 'lucide-react';
@@ -40,7 +41,7 @@ const MetricTile = ({
 }) => (
     <div className={`rounded-xl px-4 py-3.5 ${emphasized ? 'bg-surface-warm-solid' : 'bg-surface/50'}`}>
         <div className="flex items-start justify-between mb-2.5">
-            <span className="text-[11px] font-medium uppercase tracking-[0.5px] text-muted">{label}</span>
+            <span className={capsLabelCls}>{label}</span>
             <div className="w-8 h-8 rounded-lg bg-main-bg flex items-center justify-center shrink-0">
                 <Icon size={15} strokeWidth={1.5} className="text-secondary" />
             </div>
@@ -116,7 +117,7 @@ export const CostBreakdown = ({
                     {t('pricing.cost.fixedOverheadHint')}
                 </p>
 
-                <div className="grid grid-cols-[1fr_7rem_2rem] gap-2 px-2 mb-1 text-[10px] font-medium uppercase tracking-[0.5px] text-muted">
+                <div className={cn(capsLabelCls, 'grid grid-cols-[1fr_7rem_2rem] gap-2 px-2 mb-1')}>
                     <span>{t('pricing.cost.itemName')}</span>
                     <span className="text-right">{t('pricing.cost.itemAmount')}</span>
                     <span />
@@ -169,9 +170,7 @@ export const CostBreakdown = ({
 
             <div className="pt-4 border-t border-black/6">
                 <div className="flex items-center justify-between bg-surface-warm-solid rounded-xl px-4 py-3.5">
-                    <span className="text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
-                        {t('pricing.cost.totalCost')}
-                    </span>
+                    <span className={capsLabelCls}>{t('pricing.cost.totalCost')}</span>
                     <div className="font-mono text-xl font-semibold text-primary tabular-nums tracking-[-0.3px]">
                         {formatKrw(totalCostPerKg, lang)}
                         <span className="text-sm text-muted font-normal ml-1">{perKg}</span>

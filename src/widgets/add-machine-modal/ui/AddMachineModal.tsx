@@ -1,5 +1,5 @@
 import type { Machine, RoasterDef } from '@entities/machine';
-import { modalHeaderChrome } from '@shared/ui/form-styles';
+import { modalHeaderChrome, modalTitleCls } from '@shared/ui/form-styles';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
@@ -49,7 +49,7 @@ export const AddMachineModal = ({ open, onClose, onAdd, editing, onEdit }: AddMa
                     onClose={() => void form.handleClose()}
                     closeLabel={t('common.close')}
                     className="gap-4 px-6 py-4"
-                    titleClassName="font-(--font-display) text-[22px] font-normal tracking-[-0.04em] text-primary m-0"
+                    titleClassName={modalTitleCls}
                     leading={
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-action text-on-action">
                             <Cpu size={18} strokeWidth={1.8} />

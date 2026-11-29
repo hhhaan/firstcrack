@@ -1,5 +1,6 @@
 import type { StockSummary } from '@entities/bean-stock-event';
 import type { BlendWithComponents } from '@entities/blend';
+import { cn } from '@shared/lib/cn';
 import type { Bean, RoastProfile } from '@shared/types/database.types';
 import { formErrorCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { AlertTriangle } from 'lucide-react';
@@ -104,7 +105,7 @@ export const BatchSourceFields = ({
                         />
                         {sourceError}
                         {isShortage && stockSummaryEffectiveGrams != null && (
-                            <p className="text-xs text-danger mt-1">
+                            <p className={cn(formErrorCls, 'mt-1')}>
                                 {t('addBatchModal.shortage', {
                                     effective: stockSummaryEffectiveGrams,
                                     needed: plannedGrams,

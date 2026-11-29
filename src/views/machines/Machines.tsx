@@ -7,7 +7,7 @@ import type { View } from '@shared/types/view';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
-import { formErrorBoxCls } from '@shared/ui/form-styles';
+import { capsLabelCls, formErrorBoxCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { MasterDetailLayout } from '@shared/ui/MasterDetailLayout';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
@@ -266,9 +266,7 @@ export const Machines = ({
                                             ),
                                         ].map((s) => (
                                             <div key={s.key} className="bg-surface px-4 py-3.5 rounded-lg">
-                                                <div className="text-[10px] font-semibold text-muted uppercase tracking-[0.5px] mb-1.5">
-                                                    {s.label}
-                                                </div>
+                                                <div className={cn(capsLabelCls, 'mb-1.5')}>{s.label}</div>
                                                 <div className="text-[22px] font-light text-primary tracking-[0.24px] whitespace-nowrap tabular-nums">
                                                     {s.value}
                                                 </div>

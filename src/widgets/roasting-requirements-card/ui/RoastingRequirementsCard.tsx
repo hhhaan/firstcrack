@@ -1,7 +1,9 @@
 import { useBeans } from '@entities/bean';
 import { type RoastingRequirements, useRoastingRequirements } from '@entities/order';
 import { useActiveWorkspace } from '@entities/organization';
+import { cn } from '@shared/lib/cn';
 import { Card } from '@shared/ui/Card';
+import { capsLabelCls } from '@shared/ui/form-styles';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { Flame } from 'lucide-react';
 import { useMemo } from 'react';
@@ -55,13 +57,9 @@ export const RoastingRequirementsCard = () => {
                 <table className="w-full border-collapse text-left">
                     <thead>
                         <tr className="border-b border-border-subtle">
-                            <th className="pb-2 text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
-                                {t('orders.requirements.bean')}
-                            </th>
-                            <th className="pb-2 text-right text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
-                                {t('orders.requirements.green')}
-                            </th>
-                            <th className="pb-2 text-right text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
+                            <th className={cn(capsLabelCls, 'pb-2')}>{t('orders.requirements.bean')}</th>
+                            <th className={cn(capsLabelCls, 'pb-2 text-right')}>{t('orders.requirements.green')}</th>
+                            <th className={cn(capsLabelCls, 'pb-2 text-right')}>
                                 {t('orders.requirements.available')}
                             </th>
                         </tr>

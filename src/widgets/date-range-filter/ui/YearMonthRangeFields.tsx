@@ -1,3 +1,5 @@
+import { cn } from '@shared/lib/cn';
+import { capsLabelCls } from '@shared/ui/form-styles';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/ui/select/Select';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -36,9 +38,7 @@ export const YearMonthRangeFields = ({ fromYM, toYM, monthOptions, onFromYM, onT
                 const mo = val ? val.split('-')[1] : '';
                 return (
                     <div key={label} className="flex items-center gap-2">
-                        <span className="w-7 shrink-0 text-[11px] font-medium tracking-[0.5px] text-muted uppercase">
-                            {label}
-                        </span>
+                        <span className={cn(capsLabelCls, 'w-7 shrink-0')}>{label}</span>
                         <Select value={yr} onValueChange={(v) => set(mo ? `${v}-${mo}` : v)}>
                             <SelectTrigger className="w-24 border border-border-subtle">
                                 <SelectValue placeholder={t('history.customRange.year')} />

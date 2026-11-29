@@ -1,6 +1,7 @@
 import { cn } from '@shared/lib/cn';
 import { Button } from '@shared/ui/Button';
-import { Loader, Wifi, WifiOff } from 'lucide-react';
+import { Spinner } from '@shared/ui/Spinner';
+import { Wifi, WifiOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { primaryConnectBtnCls } from '../lib/styles';
 import type { CommitAction, ConnectionTest, SuccessActions } from '../model/types';
@@ -42,7 +43,7 @@ export const ConfirmStepFooter = ({
                         testState === 'testing' && 'text-secondary',
                     )}
                 >
-                    {testState === 'testing' && <Loader size={14} className="animate-spin" />}
+                    {testState === 'testing' && <Spinner size={14} />}
                     {testState === 'success' && <Wifi size={14} />}
                     {testState === 'failed' && <WifiOff size={14} />}
                     <span>{testState === 'testing' ? t('addMachine.testingConnection') : testMessage}</span>

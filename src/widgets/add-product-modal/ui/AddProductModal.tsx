@@ -4,9 +4,10 @@ import { useActiveWorkspace } from '@entities/organization';
 import type { Product } from '@entities/product';
 import { useCreateProduct, useUpdateProduct } from '@entities/product';
 import { useRoastProfiles } from '@entities/roast-profile';
+import { cn } from '@shared/lib/cn';
 import { Button } from '@shared/ui/Button';
 import { FormSelect } from '@shared/ui/FormSelect';
-import { filledInputCls, sectionLabelCls } from '@shared/ui/form-styles';
+import { filledInputCls, modalTitleCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { ModalCloseButton } from '@shared/ui/modal-shell/ModalCloseButton';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
@@ -104,10 +105,7 @@ export const AddProductModal = ({ open, onClose, editing }: Props) => {
             contentClassName={`${modalPanel.formSm} relative`}
         >
             <ModalCloseButton onClick={onClose} aria-label={t('common.close')} />
-            <h2
-                id="add-product-modal-title"
-                className="m-0 shrink-0 px-7 pt-6 pb-5 pe-14 text-[22px] font-normal leading-[1.1] tracking-[-0.4px] text-primary"
-            >
+            <h2 id="add-product-modal-title" className={cn(modalTitleCls, 'shrink-0 px-7 pt-6 pb-5 pe-14')}>
                 {editing ? t('orders.product.editTitle') : t('orders.product.newTitle')}
             </h2>
 
