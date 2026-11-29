@@ -23,13 +23,14 @@
             },
             "complexity": {
                 "noForEach": "warn",
+                "useOptionalChain": { "level": "warn", "fix": "safe" },
                 "useLiteralKeys": "error",
                 "noImportantStyles": "off"
             },
             "style": {
                 "noDefaultExport": "error",
                 "useConst": "error",
-                "useTemplate": "warn",
+                "useTemplate": { "level": "warn", "fix": "safe" },
                 "useImportType": "error",
                 "noNonNullAssertion": "warn"
             },

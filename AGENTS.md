@@ -67,6 +67,7 @@ Read before changing write paths:
 - Data fetching: `docs/agent/data-fetching.md`
 - Edge + migrations: `supabase/AGENTS.md` — migration edits: local `supabase db reset --local` (Docker) passes before commit
 - Gap inventory: `docs/agent/gap-inventory.md`
+- Tests: `docs/agent/testing.md` — read before adding, editing, or deleting a test file. It decides which changes get a test; UI, styling, wiring, and refactors get none.
 - Sentry capture: `docs/agent/sentry.md` — read before adding a failure report. One existing client per runtime, one report per failure path.
 
 ## Agent Rules

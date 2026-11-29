@@ -1,3 +1,4 @@
+import vitest from '@vitest/eslint-plugin';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
@@ -49,6 +50,36 @@ export default tseslint.config(
             '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: { attributes: false } }],
             '@typescript-eslint/await-thenable': 'error',
             '@typescript-eslint/return-await': ['error', 'in-try-catch'],
+        },
+    },
+    // Test files — docs/agent/testing.md. Not type-aware (tests sit outside the projectService tsconfig).
+    // Violations that predate these rules are baselined in eslint-suppressions.json; new ones fail.
+    {
+        files: ['src/**/*.{test,spec}.{ts,tsx}'],
+        plugins: { vitest },
+        rules: {
+            'vitest/expect-expect': 'error',
+            'vitest/valid-expect': ['error', { maxArgs: 2 }],
+            'vitest/no-conditional-expect': 'error',
+            'vitest/no-conditional-in-test': 'error',
+            'vitest/no-standalone-expect': 'error',
+            'vitest/no-identical-title': 'error',
+            'vitest/no-focused-tests': 'error',
+            'vitest/no-disabled-tests': 'error',
+            'vitest/no-commented-out-tests': 'error',
+            'vitest/no-large-snapshots': ['error', { maxSize: 20 }],
+            'no-restricted-imports': [
+                'error',
+                {
+                    paths: [
+                        {
+                            name: 'node:fs',
+                            message:
+                                'Tests assert behavior, not source text. Structural rules go to a static gate (docs/agent/testing.md).',
+                        },
+                    ],
+                },
+            ],
         },
     },
     // FSD layer direction (alias imports only; relative same-slice imports are fine)

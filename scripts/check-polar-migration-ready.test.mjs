@@ -10,7 +10,7 @@ test('all three RPCs checked with complete signatures and only anonymous credent
         ...options,
         request: async (url, request) => {
             const [name, payload] = readinessProbes[calls++];
-            assert.ok(url.endsWith('/rpc/' + name));
+            assert.ok(url.endsWith(`/rpc/${name}`));
             assert.deepEqual(JSON.parse(request.body), payload);
             assert.equal(request.headers.apikey, anon);
             assert.equal(request.headers.Authorization, `Bearer ${anon}`);

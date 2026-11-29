@@ -26,7 +26,7 @@ export const recordedNotes = (raw: unknown): RecordedNote[] => {
     const notes: RecordedNote[] = [];
     raw.forEach((item, index) => {
         const row = rowOf(item);
-        if (!row || row.type !== 'Note') return;
+        if (row?.type !== 'Note') return;
         const timeSec = typeof row.time_sec === 'number' && Number.isFinite(row.time_sec) ? row.time_sec : 0;
         const gas = text(row.gas);
         const airflow = text(row.airflow);
@@ -72,7 +72,7 @@ export const insertRecordedNote = (raw: unknown, timeSec: number, comment: strin
 export const removeRecordedNote = (raw: unknown, index: number): Json | null => {
     if (!Array.isArray(raw)) return null;
     const row = rowOf(raw[index]);
-    if (!row || row.type !== 'Note') return null;
+    if (row?.type !== 'Note') return null;
     return raw.filter((_, i) => i !== index) as Json;
 };
 
@@ -80,7 +80,7 @@ export const removeRecordedNote = (raw: unknown, index: number): Json | null => 
 export const updateRecordedNote = (raw: unknown, index: number, timeSec: number, comment: string): Json | null => {
     if (!Array.isArray(raw)) return null;
     const row = rowOf(raw[index]);
-    if (!row || row.type !== 'Note') return null;
+    if (row?.type !== 'Note') return null;
     return raw.map((item, i) =>
         i === index ? { ...row, time_sec: timeSec, note: comment.trim() || null } : item,
     ) as Json;
