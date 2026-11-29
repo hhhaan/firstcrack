@@ -1,0 +1,397 @@
+{
+    "src/App.design-tokens.test.ts": {
+        "no-restricted-imports": {
+            "count": 1
+        }
+    },
+    "src/App.font-stack.test.ts": {
+        "no-restricted-imports": {
+            "count": 1
+        }
+    },
+    "src/App.sidebar.test.tsx": {
+        "vitest/no-conditional-expect": {
+            "count": 5
+        },
+        "vitest/no-conditional-in-test": {
+            "count": 1
+        }
+    },
+    "src/entities/cupping/lib/form.test.ts": {
+        "vitest/no-conditional-in-test": {
+            "count": 1
+        }
+    },
+    "src/entities/machine/cropster.test.ts": {
+        "vitest/no-conditional-in-test": {
+            "count": 1
+        }
+    },
+    "src/entities/machine/firescope.test.ts": {
+        "vitest/no-conditional-expect": {
+            "count": 3
+        },
+        "vitest/no-conditional-in-test": {
+            "count": 2
+        }
+    },
+    "src/entities/machine/roaster-registry-sync.test.ts": {
+        "vitest/no-conditional-expect": {
+            "count": 1
+        }
+    },
+    "src/entities/plan/api/materialize.test.ts": {
+        "vitest/no-conditional-expect": {
+            "count": 4
+        },
+        "vitest/no-conditional-in-test": {
+            "count": 2
+        }
+    },
+    "src/entities/plan/api/plan-batch.update-single.test.ts": {
+        "vitest/no-conditional-expect": {
+            "count": 2
+        },
+        "vitest/no-conditional-in-test": {
+            "count": 1
+        }
+    },
+    "src/entities/roast/historyOptimistic.test.ts": {
+        "vitest/valid-expect": {
+            "count": 1
+        }
+    },
+    "src/entities/roast/queries.mutation-stats.test.tsx": {
+        "vitest/expect-expect": {
+            "count": 1
+        }
+    },
+    "src/features/active-roast/lib/chart-option/compare.test.ts": {
+        "vitest/no-conditional-expect": {
+            "count": 1
+        }
+    },
+    "src/features/active-roast/lib/chart-option/index.test.ts": {
+        "vitest/no-conditional-expect": {
+            "count": 6
+        },
+        "vitest/no-conditional-in-test": {
+            "count": 2
+        }
+    },
+    "src/features/active-roast/lib/chart-option/markers.test.ts": {
+        "vitest/no-conditional-expect": {
+            "count": 1
+        }
+    },
+    "src/features/active-roast/lib/chart-option/raw-polyline-regression.test.ts": {
+        "vitest/expect-expect": {
+            "count": 2
+        }
+    },
+    "src/features/active-roast/lib/resumePendingRoastSave.test.ts": {
+        "vitest/no-conditional-in-test": {
+            "count": 4
+        }
+    },
+    "src/features/active-roast/lib/review-record-events.test.ts": {
+        "vitest/no-conditional-in-test": {
+            "count": 11
+        }
+    },
+    "src/features/active-roast/model/useAutoDetection.test.ts": {
+        "vitest/no-conditional-in-test": {
+            "count": 1
+        }
+    },
+    "src/features/active-roast/model/useRoastAlerts.test.tsx": {
+        "vitest/no-conditional-in-test": {
+            "count": 5
+        }
+    },
+    "src/features/active-roast/model/useRoastLog.test.tsx": {
+        "vitest/expect-expect": {
+            "count": 2
+        }
+    },
+    "src/features/active-roast/model/useSaveRoast.test.ts": {
+        "vitest/no-conditional-in-test": {
+            "count": 1
+        }
+    },
+    "src/features/export-history-pdf/lib/compose.test.ts": {
+        "no-restricted-imports": {
+            "count": 1
+        }
+    },
+    "src/features/machine-control/lib/controlSender.manualRetry.test.ts": {
+        "vitest/no-conditional-in-test": {
+            "count": 9
+        }
+    },
+    "src/features/machine-control/lib/gasOffDiagnostics.test.ts": {
+        "vitest/no-conditional-in-test": {
+            "count": 1
+        }
+    },
+    "src/features/machine-control/lib/heater-events.test.ts": {
+        "vitest/no-conditional-in-test": {
+            "count": 4
+        }
+    },
+    "src/features/machine-control/lib/replay.test.ts": {
+        "no-restricted-imports": {
+            "count": 1
+        },
+        "vitest/no-conditional-in-test": {
+            "count": 2
+        }
+    },
+    "src/features/machine-control/model/useHopperControl.test.tsx": {
+        "vitest/no-conditional-in-test": {
+            "count": 4
+        }
+    },
+    "src/features/machine-control/model/useMachineControl.capability.test.ts": {
+        "vitest/no-conditional-in-test": {
+            "count": 1
+        }
+    },
+    "src/features/machine-control/model/useMachineControlComposition.test.tsx": {
+        "vitest/no-conditional-in-test": {
+            "count": 8
+        }
+    },
+    "src/features/machine-control/model/useReheatControl.test.tsx": {
+        "vitest/no-conditional-in-test": {
+            "count": 1
+        }
+    },
+    "src/features/machine-control/model/useReplayControl.strict.test.tsx": {
+        "vitest/expect-expect": {
+            "count": 1
+        }
+    },
+    "src/features/machine-control/model/useReplayControl.test.ts": {
+        "vitest/no-conditional-expect": {
+            "count": 16
+        },
+        "vitest/no-conditional-in-test": {
+            "count": 41
+        }
+    },
+    "src/features/machine-control/ui/ChannelChip.test.ts": {
+        "vitest/no-conditional-expect": {
+            "count": 4
+        },
+        "vitest/no-conditional-in-test": {
+            "count": 1
+        }
+    },
+    "src/features/machine-control/ui/HeaterEventsEditor.test.tsx": {
+        "vitest/no-conditional-in-test": {
+            "count": 1
+        }
+    },
+    "src/features/machine-control/ui/ProfileHeaterEventsEditor.test.tsx": {
+        "vitest/no-conditional-in-test": {
+            "count": 1
+        }
+    },
+    "src/features/machine-control/ui/ReplayControlPanel.test.tsx": {
+        "vitest/no-conditional-expect": {
+            "count": 4
+        },
+        "vitest/no-conditional-in-test": {
+            "count": 2
+        }
+    },
+    "src/features/sidecar/model/useSidecarDeadListener.test.ts": {
+        "no-restricted-imports": {
+            "count": 1
+        }
+    },
+    "src/features/updater/lib/UpdateCheckerProvider.test.tsx": {
+        "vitest/no-conditional-expect": {
+            "count": 2
+        },
+        "vitest/no-conditional-in-test": {
+            "count": 1
+        }
+    },
+    "src/features/upload-roast-profile/syncRoastProfile.test.ts": {
+        "vitest/no-conditional-expect": {
+            "count": 4
+        },
+        "vitest/no-conditional-in-test": {
+            "count": 7
+        }
+    },
+    "src/features/upload-roast-profile/useUploadRoastProfile.test.ts": {
+        "no-restricted-imports": {
+            "count": 1
+        }
+    },
+    "src/shared/lib/optimistic-id.test.ts": {
+        "vitest/no-conditional-expect": {
+            "count": 1
+        }
+    },
+    "src/shared/lib/sentry.test.ts": {
+        "vitest/no-conditional-in-test": {
+            "count": 2
+        }
+    },
+    "src/shared/lib/sidecar.test.ts": {
+        "vitest/no-conditional-expect": {
+            "count": 4
+        },
+        "vitest/no-conditional-in-test": {
+            "count": 1
+        },
+        "vitest/valid-expect": {
+            "count": 1
+        }
+    },
+    "src/shared/store/auth.test.ts": {
+        "vitest/no-conditional-in-test": {
+            "count": 2
+        }
+    },
+    "src/shared/store/toast.test.ts": {
+        "vitest/no-conditional-in-test": {
+            "count": 1
+        }
+    },
+    "src/shared/ui/modal-shell/modalPanel.test.ts": {
+        "no-restricted-imports": {
+            "count": 1
+        }
+    },
+    "src/views/active-roast/ActiveRoast.running.test.tsx": {
+        "vitest/no-conditional-in-test": {
+            "count": 1
+        }
+    },
+    "src/views/active-roast/lib/display-derivatives.test.ts": {
+        "vitest/no-commented-out-tests": {
+            "count": 7
+        }
+    },
+    "src/views/active-roast/model/useDisplayedRoastTimeline.test.tsx": {
+        "vitest/no-conditional-in-test": {
+            "count": 2
+        }
+    },
+    "src/views/active-roast/model/useReferenceRoast.test.tsx": {
+        "vitest/no-conditional-expect": {
+            "count": 1
+        },
+        "vitest/no-conditional-in-test": {
+            "count": 1
+        }
+    },
+    "src/views/active-roast/model/useReviewCurveEdit.test.tsx": {
+        "vitest/no-conditional-in-test": {
+            "count": 2
+        }
+    },
+    "src/views/active-roast/model/useRoastCurveEditing.test.tsx": {
+        "vitest/no-conditional-expect": {
+            "count": 12
+        },
+        "vitest/no-conditional-in-test": {
+            "count": 5
+        }
+    },
+    "src/views/active-roast/model/useRoastSaveFlow.test.ts": {
+        "vitest/no-conditional-in-test": {
+            "count": 6
+        }
+    },
+    "src/views/active-roast/model/useSidecarPolling.test.ts": {
+        "vitest/no-conditional-expect": {
+            "count": 2
+        }
+    },
+    "src/views/active-roast/ui/ReadFeedback.test.tsx": {
+        "vitest/no-conditional-in-test": {
+            "count": 6
+        }
+    },
+    "src/views/active-roast/ui/RoastHeader.test.tsx": {
+        "vitest/no-conditional-in-test": {
+            "count": 2
+        }
+    },
+    "src/views/history/lib/record-edit.test.ts": {
+        "vitest/no-conditional-expect": {
+            "count": 6
+        },
+        "vitest/no-conditional-in-test": {
+            "count": 26
+        },
+        "vitest/no-disabled-tests": {
+            "count": 1
+        }
+    },
+    "src/views/history/ui/HistorySessionChart.test.tsx": {
+        "vitest/no-conditional-in-test": {
+            "count": 1
+        }
+    },
+    "src/views/history/ui/saved-edit-regressions.test.tsx": {
+        "vitest/no-conditional-in-test": {
+            "count": 6
+        }
+    },
+    "src/widgets/add-bean-modal/lib/schema.test.ts": {
+        "vitest/no-conditional-in-test": {
+            "count": 3
+        }
+    },
+    "src/widgets/add-blend-modal/lib/schema.test.ts": {
+        "vitest/no-conditional-expect": {
+            "count": 9
+        },
+        "vitest/no-conditional-in-test": {
+            "count": 8
+        }
+    },
+    "src/widgets/add-machine-modal/model/assembleConnectionParams.test.ts": {
+        "vitest/no-conditional-expect": {
+            "count": 9
+        },
+        "vitest/no-conditional-in-test": {
+            "count": 10
+        }
+    },
+    "src/widgets/new-profile-modal/ui/NewProfileModal.title-selection.test.tsx": {
+        "vitest/no-conditional-in-test": {
+            "count": 2
+        }
+    },
+    "src/widgets/pending-roast-recovery/ui/PendingRoastRecovery.test.tsx": {
+        "vitest/no-conditional-expect": {
+            "count": 9
+        },
+        "vitest/no-conditional-in-test": {
+            "count": 8
+        }
+    },
+    "src/widgets/settings/ui/BillingSettingsTab.test.tsx": {
+        "vitest/no-conditional-in-test": {
+            "count": 4
+        }
+    },
+    "src/widgets/settings/ui/GeneralSettingsTab.test.tsx": {
+        "vitest/no-disabled-tests": {
+            "count": 1
+        }
+    },
+    "src/widgets/settings/ui/ManualControlSection.test.tsx": {
+        "vitest/no-conditional-in-test": {
+            "count": 2
+        }
+    }
+}
