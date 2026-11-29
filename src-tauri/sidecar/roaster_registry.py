@@ -14,6 +14,7 @@ roaster_registry.py
   probat_ws   → Probat WebSocket 모델 (G_UG_WS, P_Series_III, Sample_Roaster)
   modbus      → Probat Probatone, Diedrich CR/DR, Easyster, Proaster, Trinitas
   phidget     → Diedrich Data Logging (id=34), Phidget 장착 범용 로스터
+  center301   → Santoker R 시리즈 USB (Center 301 계측기 프로토콜, 읽기 전용)
   virtual     → 개발/테스트용 가상 머신
   mqtt        → ROEST (100/200/P3000). 미지원, 추후 MqttAdapter 추가 시 여기에 항목 추가.
   opcua       → 산업용 대형 로스터 일부. 미지원.
@@ -208,6 +209,7 @@ PROTOCOL_FORM_FIELDS: dict[str, list[dict[str, Any]]] = {
         {"key": "et_rtd_type", "label": "ET RTD Type", "type": "select", "required": False},
         {"key": "et_rtd_wire_setup", "label": "ET RTD Wires", "type": "number", "required": False},
     ],
+    "center301": _MODBUS_SERIAL_FORM_FIELDS,
     "virtual": [],
 }
 
@@ -1158,6 +1160,28 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         },
         "pid": {"Kp": 15, "Ki": 0.07, "Kd": 0.06},
         "capabilities": ["heater", "fan", "drum"],
+    },
+    # -----------------------------------------------------------------------
+    # Santoker R 시리즈 USB — center301.py (Artisan id=9 CENTER301)
+    # 출처: Santoker/R_Series_USB.aset (v4.2.0) — 9600 8N1, timeout 0.4, Delay 2000
+    # 읽기 전용(BT/ET). 화력·팬·드럼 피드백 없음. 실기 미확인 (WS-3/R3 포함).
+    # 같은 R 시리즈라도 Fuji PXR/PXF 장착 기기는 Custom Modbus로 연결한다.
+    # -----------------------------------------------------------------------
+    "santoker_r_usb": {
+        "display_name": "Santoker R Series USB",
+        "brand": "Santoker",
+        "models": ["R Series", "WS-3", "R3"],
+        "protocol": "center301",
+        "default_params": {
+            "comport": "",
+            "baudrate": 9600,
+            "bytesize": 8,
+            "parity": "N",
+            "stopbits": 1,
+            "interval": 1,
+        },
+        "pid": None,
+        "capabilities": [],
     },
     # -----------------------------------------------------------------------
     # Diedrich — MODBUS (CR/DR) + Phidget (Data Logging)

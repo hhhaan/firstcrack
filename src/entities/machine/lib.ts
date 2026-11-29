@@ -156,6 +156,8 @@ export const listProtocols = (registry: Record<string, RoasterDef>): string[] =>
     for (const [key, def] of Object.entries(registry)) {
         if (def.brand === 'Internal') continue;
         if (key.startsWith('custom_')) continue;
+        // A protocol without a custom connect key would submit an empty roaster key.
+        if (!(def.protocol in CUSTOM_CONNECT_KEYS)) continue;
         set.add(def.protocol);
     }
     return [...set].sort((a, b) => a.localeCompare(b));

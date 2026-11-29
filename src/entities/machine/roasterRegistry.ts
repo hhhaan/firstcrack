@@ -122,6 +122,13 @@ export const PROTOCOL_FORM_FIELDS: Record<string, RoasterDef['form_fields']> = {
         { key: 'et_rtd_type', label: 'ET RTD Type', type: 'select', required: false },
         { key: 'et_rtd_wire_setup', label: 'ET RTD Wires', type: 'number', required: false },
     ],
+    center301: [
+        { key: 'comport', label: 'Serial Port', type: 'text', required: true, placeholder: COMPORT_PLACEHOLDER },
+        { key: 'baudrate', label: 'Baud Rate', type: 'number', required: false, options: BAUD_RATE_OPTIONS },
+        { key: 'bytesize', label: 'Byte Size', type: 'number', required: false, options: BYTESIZE_OPTIONS },
+        { key: 'parity', label: 'Parity', type: 'select', required: false, options: PARITY_OPTIONS },
+        { key: 'stopbits', label: 'Stop Bits', type: 'number', required: false, options: STOPBITS_OPTIONS },
+    ],
     virtual: [],
 };
 
@@ -475,6 +482,24 @@ const REGISTRY: Record<string, RegistryEntry> = {
             port: 80,
             comport: '',
             baudrate: 57600,
+            bytesize: 8,
+            parity: 'N',
+            stopbits: 1,
+            interval: 1,
+        },
+    },
+    // ── Santoker ──────────────────────────────────────────────────────────────
+    // Center 301 serial, read-only BT/ET. Real-machine connection unverified.
+    santoker_r_usb: {
+        display_name: 'Santoker R Series USB',
+        brand: 'Santoker',
+        models: ['R Series', 'WS-3', 'R3'],
+        protocol: 'center301',
+        capabilities: [],
+        pid: null,
+        default_params: {
+            comport: '',
+            baudrate: 9600,
             bytesize: 8,
             parity: 'N',
             stopbits: 1,
