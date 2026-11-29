@@ -15,6 +15,7 @@ import { MachineControlChannels } from './MachineControlChannels';
 import { PidControlPanel } from './PidControlPanel';
 import { ReheatControlPanel } from './ReheatControlPanel';
 import { ReplayControlPanel } from './ReplayControlPanel';
+import { TemperatureSetpointControl } from './TemperatureSetpointControl';
 
 interface Props {
     /** Control lifetime lives in the parent. Hiding this panel must not unmount it. */
@@ -55,6 +56,10 @@ export const MachineControlPanel = ({
     const replayEntitled = useFeature(FEATURE.machineReplay);
     const { machine, pid, replay, pidActive, changeManual, commitManual } = model;
     const { writable, limits, desired, sending } = machine;
+    const temperatureSetpoint = machine.connectionStatus?.control?.temperature_setpoint;
+    const temperatureSetpointConnected = Boolean(
+        temperatureSetpoint && machine.connectionStatus?.connected && !machine.connectionStatus.reconnecting,
+    );
     const [collapsed, setCollapsed] = useState(false);
     const [heatEditorOpen, setHeatEditorOpen] = useState(false);
     const toggleControlKeys = useShortcutKeys('toggleControl');
@@ -70,7 +75,12 @@ export const MachineControlPanel = ({
         () => controlFeedback(hasFeedback ? { heater, fan, drum } : null, fanControlUnit, fanReadUnit),
         [hasFeedback, heater, fan, drum, fanControlUnit, fanReadUnit],
     );
-    const panelVisible = isMachineControlPanelShown({ pidActive, entitled, writable, hasChannel });
+    const panelVisible = isMachineControlPanelShown({
+        pidActive,
+        entitled,
+        writable: writable || temperatureSetpointConnected,
+        hasChannel: hasChannel || temperatureSetpoint != null,
+    });
     useBoundShortcut(
         toggleControlKeys,
         (e) => {
@@ -127,18 +137,28 @@ export const MachineControlPanel = ({
                     doors={model.doors}
                     unit={temperatureUnit}
                 />
-                <MachineControlChannels
-                    limits={limits}
-                    desired={desired}
-                    liveData={channelFeedback}
-                    writable={entitled && writable && !commandsLocked}
-                    sending={sending}
-                    pidHoldsHeater={pidHoldsHeater}
-                    replayActive={replay.active}
-                    onChange={changeManual}
-                    onCommit={commitManual}
-                />
-                {replayEntitled && (
+                {temperatureSetpoint && machine.connectionStatus?.connection_epoch != null && (
+                    <TemperatureSetpointControl
+                        key={machine.connectionStatus.connection_epoch}
+                        limit={temperatureSetpoint}
+                        connectionEpoch={machine.connectionStatus.connection_epoch}
+                        disabled={commandsLocked || !entitled || !temperatureSetpointConnected}
+                    />
+                )}
+                {hasChannel && (
+                    <MachineControlChannels
+                        limits={limits}
+                        desired={desired}
+                        liveData={channelFeedback}
+                        writable={entitled && writable && !commandsLocked}
+                        sending={sending}
+                        pidHoldsHeater={pidHoldsHeater}
+                        replayActive={replay.active}
+                        onChange={changeManual}
+                        onCommit={commitManual}
+                    />
+                )}
+                {replayEntitled && limits.heater != null && (
                     <ReplayControlPanel
                         replay={replay}
                         unit={temperatureUnit}

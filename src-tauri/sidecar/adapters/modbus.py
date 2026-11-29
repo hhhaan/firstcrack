@@ -491,7 +491,7 @@ class ModbusAdapter:
             raise IOError(f"MODBUS 쓰기 오류: role={role} register={register} → {result}")
         TRACE.record("rx", "modbus", f"write_registers register={register} role={role}")
 
-    async def _write_single(self, role: str, spec: dict[str, Any], value: float) -> None:
+    async def _write_single(self, role: str, spec: dict[str, Any], value: float, *, multiplier: float = 1) -> None:
         """Artisan writeSingle: function 6, one holding register, rounded INT16."""
         register = spec["register"]
         unit_id = spec.get("unit_id", 1)
@@ -501,7 +501,7 @@ class ModbusAdapter:
             value = max(float(lo), value)
         if hi is not None:
             value = min(float(hi), value)
-        payload = int(round(value))
+        payload = int(round(value * multiplier))
         if not 0 <= payload <= 65535:
             raise ValueError(f"INT16 쓰기 범위 밖: role={role} value={payload}")
         TRACE.record(
@@ -512,6 +512,16 @@ class ModbusAdapter:
         if result.isError():
             raise IOError(f"MODBUS 쓰기 오류: role={role} register={register} → {result}")
         TRACE.record("rx", "modbus", f"write_register register={register} role={role}")
+
+    async def set_temperature_setpoint(self, value: float, spec: dict[str, Any]) -> None:
+        """External machine SV, independent of heater duty and software PID."""
+        if not spec or not is_modbus_write_spec(spec) or not spec.get("single"):
+            raise ControlUnavailable("이 머신은 온도 제한 설정을 지원하지 않습니다.")
+        if self._client is None or not self._client.connected:
+            raise ConnectionError("MODBUS가 연결되지 않음")
+        if not math.isfinite(value) or not spec["min"] <= value <= spec["max"]:
+            raise ValueError("온도 제한 설정 범위 밖입니다.")
+        await self._write_single("temperature_setpoint", spec, value, multiplier=spec["multiplier"])
 
     async def control(
         self,

@@ -834,6 +834,12 @@
         "addFirst": "Add your first machine",
         "removeMachine": "Remove machine",
         "editMachine": "Edit connection settings",
+        "temperatureSetpoint": {
+            "label": "Drum heat limit (SV)",
+            "apply": "Apply",
+            "manual": "Only Apply changes this limit. Replay and Drop do not change it.",
+            "sent": "Sent to machine."
+        },
         "temperature": {
             "bean": "Bean Temp",
             "environment": "Env Temp",

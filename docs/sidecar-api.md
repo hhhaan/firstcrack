@@ -605,6 +605,37 @@ Notes:
 - Kaleido/Modbus/Phidget adapter는 제어 쓰기를 지원하지 않는다. Virtual은
   명령값을 저장해 이후 판독에 반영한다(실기 없이 제어 UI를 확인하는 용도).
 
+### Coffee-Tech Ghibli 15 · POST /temperature-setpoint
+
+`coffeetech_ghibli_usb`와 `coffeetech_ghibli_touch`를 구분한다. 아래 주소는 0부터 시작하는 Modbus 주소다.
+읽기 맵·연결값·제어 범위는 Artisan commit `4f08875d09dde81484f97156d2c57d6dd274047e`의
+[Ghibli_USB.aset](https://github.com/artisan-roaster-scope/artisan/blob/4f08875d09dde81484f97156d2c57d6dd274047e/src/includes/Machines/Coffee-Tech/Ghibli_USB.aset)와
+[Ghibli_Touch.aset](https://github.com/artisan-roaster-scope/artisan/blob/4f08875d09dde81484f97156d2c57d6dd274047e/src/includes/Machines/Coffee-Tech/Ghibli_Touch.aset) 기준이다.
+
+| 항목 | USB | Touch |
+| --- | --- | --- |
+| 연결 기본값 | RTU, 포트 직접 선택, 9600/8/N/1, 2초 | TCP, `192.168.1.27:502`, 1초 |
+| 읽기 형식 | 아래 FC/device 구분, INT16 | 모두 FC3/device 1, FLOAT32 상위 워드 먼저 |
+| BT / ET | FC4/device 11·12/register 0, 각각 ÷10 °C | register 3 / 1, °C |
+| 드럼 온도 제한 SV | FC3/device 12/register 4, ÷10 °C | register 13, °C |
+| 화력 피드백 | 없음 | register 15, % |
+| 에어 / 드럼 피드백 | FC3/register 8451, device 2 / 1, ÷100, 단위 미확인 | register 11 / 9, Hz |
+| 화력 / 에어 / 드럼 쓰기 | 없음 | FC16/device 1, FLOAT32 상위 워드 먼저: register 7 (0–100%) / 11 (30–70 Hz) / 9 (30–70 Hz) |
+| SV 쓰기 | FC6/device 12/register 5, °C ×10 | preset에 없음 |
+
+Touch의 Hz/% 단위는 제조사 [Ghibli R15 조작 설명서](https://www.coffee-tek.com/wp-content/uploads/2023/12/operation-software-v44.pdf)의 로스팅 화면과 대조했다.
+[Artisan Coffee-Tech 문서](https://artisan-scope.org/machines/coffeetech/)에 따라 Touch 제어에는 최신 기기 펌웨어와 같은 `192.168.1.x` 서브넷이 필요하다. USB에는 RS485 시리얼 드라이버가 필요하다.
+일부 Ghibli는 ET에 드럼 온도를 보고한다. USB의 별도 DT 입력은 device 0으로 비활성화되어 있어 추가하지 않는다.
+
+USB SV는 Gas가 아닌 **드럼 온도 제한**이다. 빈 입력란에 값을 입력하고 적용을 눌러야 전송한다. 연결·초기화·Replay·Drop·소프트웨어 PID는 이 값을 쓰지 않는다.
+0–480 °C는 Artisan의 SV 슬라이더 범위이며 제조사가 인증한 안전 한계가 아니다. preset의 저장값 390은 적용하지 않는다.
+
+- `/status.control.temperature_setpoint`: USB에만 `{min:0,max:480,unit:"C"}`를 제공한다. 일반 `limits.heater`는 없다.
+- `POST /temperature-setpoint`: `{ "sv": 210.5, "connection_epoch": 7 }` → `{ "ok": true, "sv": 210.5 }`. SV는 소수 첫째 자리로 반올림한다.
+- 형식·범위 오류 400, 미지원·미연결·연결 세대 불일치 409, 기기 전송 실패 502. 주소·배율·범위는 신뢰된 레지스트리에서만 가져오며 저장된 연결값으로 덮어쓸 수 없다. 앱 자동 재시도나 인터넷 오프라인 대기는 없다. 응답은 프로토콜 확인이며 물리 동작 확인은 아니다.
+
+Artisan 설정 가져오기의 추가 채널·FLOAT 제한은 유지한다. 이 연결은 기기 목록의 Ghibli preset으로 선택한다. 실기기·펌웨어 검증은 미실시다.
+
 ### POST /pid/on · /pid/off · /pid/sv
 
 소프트웨어 PID. BT를 목표 온도(SV)로 추종하도록 heater duty를 계산해 쓴다.

@@ -834,6 +834,12 @@
         "addFirst": "첫 머신 추가",
         "removeMachine": "머신 제거",
         "editMachine": "연결 설정 수정",
+        "temperatureSetpoint": {
+            "label": "드럼 온도 제한 (SV)",
+            "apply": "적용",
+            "manual": "적용을 눌러야 변경됩니다. 재현과 배출은 이 제한을 변경하지 않습니다.",
+            "sent": "기기에 전송했습니다."
+        },
         "temperature": {
             "bean": "생두 온도",
             "environment": "환경 온도",

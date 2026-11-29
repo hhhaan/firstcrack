@@ -834,6 +834,12 @@
         "addFirst": "添加第一台设备",
         "removeMachine": "移除设备",
         "editMachine": "编辑连接设置",
+        "temperatureSetpoint": {
+            "label": "滚筒温度上限 (SV)",
+            "apply": "应用",
+            "manual": "仅在点击应用时更改。复现和出豆不会更改此上限。",
+            "sent": "已发送到设备。"
+        },
         "temperature": {
             "bean": "豆温",
             "environment": "环境温度",

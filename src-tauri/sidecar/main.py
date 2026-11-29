@@ -278,6 +278,35 @@ async def handle_control(request: web.Request) -> web.Response:
     return web.json_response({"ok": True, "applied": applied})
 
 
+async def handle_temperature_setpoint(request: web.Request) -> web.Response:
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"error": "invalid JSON"}, status=400)
+    if (
+        not isinstance(body, dict) or set(body) != {"sv", "connection_epoch"}
+        or type(body["connection_epoch"]) is not int or body["connection_epoch"] < 0
+    ):
+        return web.json_response({"error": "sv and connection_epoch are required"}, status=400)
+    manager: RoasterManager = request.app["manager"]
+    try:
+        sv = _parse_sv(body)
+        transport = request.transport
+        sv = await manager.set_temperature_setpoint(
+            sv, body["connection_epoch"],
+            lambda: transport is not None and not transport.is_closing(),
+        )
+    except control_guard.ControlRangeError as exc:
+        return web.json_response({"error": str(exc)}, status=400)
+    except control_guard.ControlUnavailable as exc:
+        return web.json_response({"error": str(exc)}, status=409)
+    except Exception as exc:
+        manager._capture_hardware_error(exc, "temperature_setpoint_write_failed")
+        _log.warning("온도 제한 쓰기 실패 (%s)", type(exc).__name__, exc_info=True)
+        return web.json_response({"error": "온도 제한 전송에 실패했습니다."}, status=502)
+    return web.json_response({"ok": True, "sv": sv})
+
+
 async def handle_door_probe(request: web.Request) -> web.Response:
     try:
         body = await request.json()
@@ -603,6 +632,7 @@ def create_app() -> web.Application:
     app.router.add_post("/reset", handle_reset)
     app.router.add_post("/settings", handle_settings)
     app.router.add_post("/control", handle_control)
+    app.router.add_post("/temperature-setpoint", handle_temperature_setpoint)
     app.router.add_post("/door-probe", handle_door_probe)
     app.router.add_post("/pid/on", handle_pid_on)
     app.router.add_post("/pid/off", handle_pid_off)

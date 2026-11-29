@@ -640,6 +640,47 @@ class TestConnected:
 # ---------------------------------------------------------------------------
 
 class TestControl:
+    async def test_ghibli_touch_writes_float_controls_to_command_registers(self):
+        from roaster_registry import ROASTER_REGISTRY
+
+        adapter = ModbusAdapter(**ROASTER_REGISTRY["coffeetech_ghibli_touch"]["default_params"])
+        client = AsyncMock()
+        client.connected = True
+        client.write_registers.return_value = MockModbusResponse()
+        adapter._client = client
+
+        await adapter.control(heater=55, fan=45, drum=65)
+        await adapter.control(heater=-10, fan=0, drum=100)
+
+        assert [(call.args[0], list(call.args[1]), call.kwargs["device_id"]) for call in client.write_registers.await_args_list] == [
+            (register, list(struct.unpack(">HH", struct.pack(">f", value))), 1)
+            for register, value in ((7, 55), (11, 45), (9, 65), (7, 0), (11, 30), (9, 70))
+        ]
+        client.write_register.assert_not_awaited()
+
+    async def test_ghibli_usb_sv_writes_tenths_to_device_12_only(self):
+        from control_guard import ControlUnavailable
+        from roaster_registry import ROASTER_REGISTRY
+
+        adapter = ModbusAdapter(**ROASTER_REGISTRY["coffeetech_ghibli_usb"]["default_params"])
+        client = AsyncMock()
+        client.connected = True
+        client.write_register.return_value = MockModbusResponse()
+        adapter._client = client
+
+        spec = ROASTER_REGISTRY["coffeetech_ghibli_usb"]["temperature_setpoint_control"]
+        await adapter.set_temperature_setpoint(210.5, spec)
+        await adapter.set_temperature_setpoint(480, spec)
+        await adapter.set_temperature_setpoint(0, spec)
+        assert [(call.args, call.kwargs) for call in client.write_register.await_args_list] == [
+            ((5, value), {"device_id": 12}) for value in (2105, 4800, 0)
+        ]
+        with pytest.raises(ControlUnavailable):
+            await adapter.control(heater=50, fan=50, drum=50)
+        with pytest.raises(ValueError):
+            await adapter.set_temperature_setpoint(481, spec)
+        client.write_registers.assert_not_awaited()
+
     async def test_control_is_unavailable(self, adapter):
         from control_guard import ControlUnavailable
 

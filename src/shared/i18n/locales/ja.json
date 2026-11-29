@@ -834,6 +834,12 @@
         "addFirst": "最初のマシンを追加",
         "removeMachine": "マシンを削除",
         "editMachine": "接続設定を編集",
+        "temperatureSetpoint": {
+            "label": "ドラム温度上限 (SV)",
+            "apply": "適用",
+            "manual": "適用を押したときだけ変更されます。再現と排出では変更されません。",
+            "sent": "機器に送信しました。"
+        },
         "temperature": {
             "bean": "豆温度",
             "environment": "環境温度",
