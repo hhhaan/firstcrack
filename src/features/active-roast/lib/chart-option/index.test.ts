@@ -14,7 +14,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CURVE_STYLES } from '../curve-style';
 import { toDisplayRoR } from '../temperature';
 import { mockChartColors as mockColors } from './chart-colors.fixture';
-import { buildRoastChartOption } from './index';
+import { buildRoastChartOption, chartSeriesKeys, withoutReferenceSeries } from './index';
 import type { ChartOptionParams, ControlData } from './types';
 
 const baseParams = (): ChartOptionParams => ({
@@ -2172,4 +2172,86 @@ it('preserves PDF sensor and control channels regardless of screen visibility wi
         'Event curve labels',
     ]);
     expect(params).toEqual(snapshot);
+});
+
+describe('withoutReferenceSeries', () => {
+    const referenceParams = (bt: number[]): ChartOptionParams => ({
+        ...baseParams(),
+        charged: true,
+        xs: bt.map((_, i) => i),
+        btActual: bt,
+        etActual: bt.map((v) => v + 20),
+        rorActual: bt.map(() => 8),
+        rorEtActual: bt.map(() => 2),
+        targetXs: [0, 1, 2, 3],
+        targetBt: [100, 110, 120, 130],
+        targetEt: [200, 205, 210, 215],
+        controlData: {
+            xs: bt.map((_, i) => i),
+            drumTemp: bt.map(() => 50),
+            heatPower: bt.map(() => 60),
+            fanSpeed: bt.map(() => 30),
+            reference: { xs: [0, 1, 2, 3], drum: [40, 40, 40, 40], heater: [70, 70, 70, 70], fan: [20, 20, 20, 20] },
+        },
+    });
+    const seriesData = (chart: echarts.ECharts) =>
+        Object.fromEntries(
+            (chart.getOption().series as { id?: string; name?: string; data: unknown[] }[]).map((s) => [
+                s.id ?? s.name,
+                s.data,
+            ]),
+        );
+
+    it('drops only the stored reference curves', () => {
+        const option = buildRoastChartOption(referenceParams([100, 101]));
+        const ids = (option.series as { id?: string }[]).map((s) => s.id).filter((id) => id?.startsWith('ref-'));
+        expect(ids.length).toBeGreaterThan(0);
+        const live = withoutReferenceSeries(option).series as { id?: string }[];
+        expect(live.some((s) => s.id?.startsWith('ref-'))).toBe(false);
+        expect(live).toHaveLength((option.series as unknown[]).length - ids.length);
+    });
+
+    it('changes the series keys when a live series appears, so that update sends every series', () => {
+        const before = referenceParams([100, 101]);
+        const next = referenceParams([100, 101, 102]);
+        expect(chartSeriesKeys(buildRoastChartOption(next))).toBe(chartSeriesKeys(buildRoastChartOption(before)));
+        if (next.controlData) next.controlData.heatTarget = { xs: [0, 1, 2], values: [55, 55, 55] };
+        expect(chartSeriesKeys(buildRoastChartOption(next))).not.toBe(chartSeriesKeys(buildRoastChartOption(before)));
+    });
+
+    it('keeps reference curves when a full merge adds a live series', () => {
+        const chart = echarts.init(null, undefined, { renderer: 'svg', ssr: true, width: 800, height: 500 });
+        try {
+            chart.setOption(buildRoastChartOption(referenceParams([100, 101])), { notMerge: true });
+            const before = seriesData(chart);
+            const next = referenceParams([100, 101, 102]);
+            if (next.controlData) next.controlData.heatTarget = { xs: [0, 1, 2], values: [55, 55, 55] };
+            chart.setOption(buildRoastChartOption(next));
+            const after = seriesData(chart);
+            for (const key of Object.keys(before).filter((k) => k.startsWith('ref-'))) {
+                expect(after[key]).toEqual(before[key]);
+            }
+            expect(after['Heat target']).toHaveLength(3);
+        } finally {
+            chart.dispose();
+        }
+    });
+
+    it('keeps reference curves loaded while a merge updates the live curves', () => {
+        const chart = echarts.init(null, undefined, { renderer: 'svg', ssr: true, width: 800, height: 500 });
+        try {
+            chart.setOption(buildRoastChartOption(referenceParams([100, 101])), { notMerge: true });
+            const before = seriesData(chart);
+            chart.setOption(withoutReferenceSeries(buildRoastChartOption(referenceParams([100, 101, 102]))));
+            const after = seriesData(chart);
+            expect(Object.keys(after).sort()).toEqual(Object.keys(before).sort());
+            for (const key of Object.keys(before).filter((k) => k.startsWith('ref-'))) {
+                expect(after[key]).toEqual(before[key]);
+            }
+            expect(after['BT Actual']).toHaveLength((before['BT Actual'] as unknown[]).length + 1);
+            expect(after.Heat).toHaveLength((before.Heat as unknown[]).length + 1);
+        } finally {
+            chart.dispose();
+        }
+    });
 });

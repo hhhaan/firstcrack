@@ -9,7 +9,9 @@ import {
 import {
     buildRoastChartOption,
     type ControlData,
+    chartSeriesKeys,
     type RoastEventMarker,
+    withoutReferenceSeries,
 } from '@features/active-roast/lib/chart-option';
 import { computeTempYRange } from '@features/active-roast/lib/chart-option/axes';
 import { captureRoastPdfChart, type RoastPdfChart } from '@features/active-roast/lib/chart-option/capture-pdf';
@@ -641,14 +643,56 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
         fontScale,
     });
     const controlLegend = controlLegendItems(controlData, showControlDrum, showControlHeat, showControlFan, curves);
+    // Inputs of the stored reference curves. While none changes, live ticks leave those curves loaded.
+    const referenceInputs = useMemo(
+        () => [
+            targetXs,
+            targetBt,
+            targetEt,
+            targetRor,
+            targetEtRor,
+            controlData?.reference?.xs,
+            controlData?.reference?.drum,
+            controlData?.reference?.heater,
+            controlData?.reference?.fan,
+            curveStyles,
+            targetCurveTone,
+            resolvedTheme,
+        ],
+        [
+            targetXs,
+            targetBt,
+            targetEt,
+            targetRor,
+            targetEtRor,
+            controlData?.reference?.xs,
+            controlData?.reference?.drum,
+            controlData?.reference?.heater,
+            controlData?.reference?.fan,
+            curveStyles,
+            targetCurveTone,
+            resolvedTheme,
+        ],
+    );
     const prevStructureKey = useRef(structureKey);
+    const prevReferenceInputs = useRef<unknown[] | null>(null);
+    const prevSeriesKeys = useRef('');
     useEffect(() => {
         const chart = chartInstanceRef.current;
         if (!chart) return;
         const structureChanged = prevStructureKey.current !== structureKey;
         prevStructureKey.current = structureKey;
-        chart.setOption(option, { notMerge: structureChanged, lazyUpdate: !structureChanged });
-    }, [option, structureKey]);
+        const referenceChanged = prevReferenceInputs.current !== referenceInputs;
+        prevReferenceInputs.current = referenceInputs;
+        const seriesKeys = chartSeriesKeys(option);
+        const seriesChanged = prevSeriesKeys.current !== seriesKeys;
+        prevSeriesKeys.current = seriesKeys;
+        const full = structureChanged || referenceChanged || seriesChanged;
+        chart.setOption(full ? option : withoutReferenceSeries(option), {
+            notMerge: structureChanged,
+            lazyUpdate: !structureChanged,
+        });
+    }, [option, structureKey, referenceInputs]);
 
     const hideChartTip = useCallback(() => {
         // hideTip drops the cached pointer. A later setOption would otherwise

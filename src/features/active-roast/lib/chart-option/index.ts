@@ -42,6 +42,28 @@ export {
 export { compareChannels, isCompareControlChannel } from './compare-channels';
 export type { ChartOptionParams, ControlData, ResolvedChartColors, RoastEventMarker } from './types';
 
+/**
+ * The same option without the stored reference curves (`ref-*` series).
+ * In merge mode ECharts keeps series that the update omits, so a live tick whose reference
+ * inputs did not change can skip reloading those curves. Live series match by name.
+ */
+/**
+ * Series identity (id, else name) in order. Strip reference curves only while this is unchanged:
+ * a live series that appears in a stripped merge takes an omitted reference series' slot.
+ */
+export const chartSeriesKeys = (option: EChartsOption): string =>
+    Array.isArray(option.series)
+        ? option.series.map((series) => String(series.id ?? series.name ?? '')).join('\n')
+        : '';
+
+export const withoutReferenceSeries = (option: EChartsOption): EChartsOption => {
+    if (!Array.isArray(option.series)) return option;
+    return {
+        ...option,
+        series: option.series.filter((series) => !String(series.id ?? '').startsWith('ref-')),
+    };
+};
+
 export const buildRoastChartOption = (params: ChartOptionParams): EChartsOption => {
     const printEnd = params.eventMarkers.find((marker) => !marker.reference && marker.event === 'Drop')?.timeSec;
     const paper = params.print
