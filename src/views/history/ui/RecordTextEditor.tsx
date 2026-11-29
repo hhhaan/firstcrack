@@ -1,9 +1,11 @@
 import { useActiveWorkspace } from '@entities/organization';
 import { useUpdateRoastSession } from '@entities/roast';
 import { formatRoastNote } from '@features/active-roast/lib/roast-note';
+import { cn } from '@shared/lib/cn';
 import { commitEditTime, isPartialTime, parseEditTime } from '@shared/lib/time-edit';
 import { useTimeEditRoot } from '@shared/lib/useTimeEditRoot';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
+import { inputSmCls } from '@shared/ui/form-styles';
 import {
     type CompositionEvent,
     type FocusEvent,
@@ -406,7 +408,10 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
                             event.currentTarget.blur();
                         }
                     }}
-                    className="w-full resize-y rounded-md border border-border-subtle bg-main-bg px-3 py-2 text-[13px] leading-6 text-secondary outline-none placeholder:text-muted focus-visible:border-secondary read-only:cursor-default read-only:border-transparent read-only:focus-visible:border-transparent read-only:bg-transparent read-only:px-0"
+                    className={cn(
+                        inputSmCls,
+                        'w-full resize-y leading-6 text-secondary read-only:cursor-default read-only:border-transparent read-only:focus-visible:border-transparent read-only:bg-transparent read-only:px-0',
+                    )}
                 />
             )}
             {error && (

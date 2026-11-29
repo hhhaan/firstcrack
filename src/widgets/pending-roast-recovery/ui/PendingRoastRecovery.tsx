@@ -23,7 +23,7 @@ import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
 import { FormSelect } from '@shared/ui/FormSelect';
-import { inputCls, modalFooterChrome, modalHeaderChrome } from '@shared/ui/form-styles';
+import { checkboxCls, inputCls, modalFooterChrome, modalHeaderChrome } from '@shared/ui/form-styles';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { PillButton } from '@shared/ui/PillButton';
@@ -486,7 +486,7 @@ const RecoveryItem = ({
                 <label className="flex items-start gap-2 text-sm leading-[1.5] text-secondary">
                     <input
                         type="checkbox"
-                        className="mt-0.5 h-4 w-4 shrink-0 accent-action focus-visible:outline-2 focus-visible:outline-secondary"
+                        className={cn(checkboxCls, 'mt-0.5')}
                         disabled={busy}
                         checked={draft.legacyBbpUnknown === false}
                         onChange={(e) =>

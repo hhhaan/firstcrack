@@ -15,7 +15,7 @@ import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
-import { formErrorCls } from '@shared/ui/form-styles';
+import { checkboxCls, formErrorCls } from '@shared/ui/form-styles';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { ConnectChannelModal } from '@widgets/connect-channel-modal';
 import { Link2, RefreshCw, Store } from 'lucide-react';
@@ -158,7 +158,7 @@ function ChannelCard({
                 <label className="mt-2 flex cursor-pointer items-center gap-2 text-[12px] text-secondary tracking-[0.14px]">
                     <input
                         type="checkbox"
-                        className="rounded border-border-subtle"
+                        className={checkboxCls}
                         checked={channel.auto_fulfill_on_shipped}
                         disabled={busy}
                         onChange={(e) => onToggleAutoFulfill(e.target.checked)}

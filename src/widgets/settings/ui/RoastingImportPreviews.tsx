@@ -6,8 +6,10 @@ import {
     toDisplayTemp,
     type useRoastSettings,
 } from '@features/active-roast';
+import { cn } from '@shared/lib/cn';
 import { Badge } from '@shared/ui/Badge';
 import { FormSelect } from '@shared/ui/FormSelect';
+import { checkboxCls } from '@shared/ui/form-styles';
 
 type Translate = (key: string, options?: Record<string, string | number>) => string;
 
@@ -87,7 +89,7 @@ export function RoastingGraphPreview({
                 <label className="flex min-w-0 items-start gap-3">
                     <input
                         type="checkbox"
-                        className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+                        className={cn(checkboxCls, 'mt-0.5')}
                         checked={checked}
                         disabled={!hasGraph || disabled}
                         onChange={(event) => onCheckedChange(event.currentTarget.checked)}
@@ -307,7 +309,7 @@ export function RoastingMachinePreview({
             <label className="flex items-start gap-3 p-4">
                 <input
                     type="checkbox"
-                    className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+                    className={cn(checkboxCls, 'mt-0.5')}
                     disabled={previewDisabled(enabled, disabled)}
                     checked={previewChecked(enabled, selected)}
                     onChange={(event) => onSelectedChange(event.currentTarget.checked)}

@@ -8,7 +8,7 @@ import { useRoastSessionOptions } from '@entities/roast';
 import { cn } from '@shared/lib/cn';
 import { formatDateShort } from '@shared/lib/format';
 import { sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
-import { formErrorCls, modalHeaderChrome } from '@shared/ui/form-styles';
+import { formErrorCls, inputCls, modalHeaderChrome } from '@shared/ui/form-styles';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
@@ -211,7 +211,7 @@ export const CuppingAddSamplesForm = ({ userId, eventId, onClose, sample }: Cupp
                                 value={freeLabel}
                                 onChange={(e) => setFreeLabel(e.target.value)}
                                 placeholder={t('cupping.freeLabelPlaceholder')}
-                                className="w-full rounded-xl border border-black/8 bg-white/80 px-3.5 py-2.5 text-sm text-primary outline-none transition-[color,background-color,box-shadow,opacity] focus-visible:border-secondary shadow-(--shadow-inset)"
+                                className={cn(inputCls, 'shadow-(--shadow-inset)')}
                             />
                         </label>
                     </>

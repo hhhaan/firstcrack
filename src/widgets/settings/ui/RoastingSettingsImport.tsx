@@ -1,4 +1,6 @@
+import { cn } from '@shared/lib/cn';
 import { FormSelect } from '@shared/ui/FormSelect';
+import { checkboxCls } from '@shared/ui/form-styles';
 import { PillButton } from '@shared/ui/PillButton';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { useTranslation } from 'react-i18next';
@@ -56,7 +58,7 @@ function ArtisanVersionConfirm({ model, tk }: { model: ImportModel; tk: Translat
         <label className="flex items-start gap-3 text-xs text-secondary">
             <input
                 type="checkbox"
-                className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+                className={cn(checkboxCls, 'mt-0.5')}
                 checked={model.confirmedVersion !== null}
                 disabled={model.applying}
                 onChange={(event) => model.confirmVersion(event.currentTarget.checked)}

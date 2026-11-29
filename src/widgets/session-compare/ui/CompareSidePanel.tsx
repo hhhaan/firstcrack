@@ -7,6 +7,7 @@ import { useCurveStyles } from '@features/active-roast/model/useCurveStyles';
 import { formatDateShort } from '@shared/lib/format';
 import { sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
 import { Card } from '@shared/ui/Card';
+import { checkboxCls } from '@shared/ui/form-styles';
 import { AlertCircle, Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,7 +29,7 @@ interface CompareSidePanelProps {
 
 const CheckRow = ({ checked, onChange, children }: { checked: boolean; onChange: () => void; children: ReactNode }) => (
     <label className="flex cursor-pointer items-center gap-1.5 py-0.5 text-[12px] text-primary">
-        <input type="checkbox" checked={checked} onChange={onChange} className="accent-primary" />
+        <input type="checkbox" checked={checked} onChange={onChange} className={checkboxCls} />
         {children}
     </label>
 );

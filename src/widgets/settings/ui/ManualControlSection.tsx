@@ -19,7 +19,7 @@ import { useSidecarStatus } from '@features/machine-control/api/useSidecarStatus
 import { cn } from '@shared/lib/cn';
 import { sanitizeDecimal } from '@shared/lib/format';
 import { Button } from '@shared/ui/Button';
-import { formErrorCls } from '@shared/ui/form-styles';
+import { checkboxCls, formErrorCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/ui/select/Select';
 import { Trash2 } from 'lucide-react';
@@ -214,7 +214,7 @@ export function ManualControlSection() {
                                     checked={row.enabled}
                                     aria-label={builtin}
                                     onChange={() => patch(row.id, { enabled: !row.enabled })}
-                                    className="h-4 w-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                                    className={checkboxCls}
                                 />
                                 <span className="min-w-0 flex-1 text-[13px] font-medium text-primary">{builtin}</span>
                                 <span className="text-xs text-muted">{row.unit}</span>
@@ -232,7 +232,7 @@ export function ManualControlSection() {
                                 checked={row.enabled}
                                 aria-label={name}
                                 onChange={() => patch(row.id, { enabled: !row.enabled })}
-                                className="h-4 w-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                                className={checkboxCls}
                             />
                             <LabelInput
                                 value={row.label}

@@ -4,7 +4,7 @@ import { cn } from '@shared/lib/cn';
 import { FEATURE, useFeature } from '@shared/lib/features';
 import { logger } from '@shared/lib/logger';
 import { Button } from '@shared/ui/Button';
-import { capsLabelCls } from '@shared/ui/form-styles';
+import { capsLabelCls, inputCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { Check, Copy, Lock, Trash2, UserMinus, Users } from 'lucide-react';
 import { useState } from 'react';
@@ -275,7 +275,7 @@ export function TeamSettingsTab() {
                         value={redeemCode}
                         onChange={(e) => setRedeemCode(e.target.value)}
                         placeholder={t('settings.tabs.team.redeemPlaceholder')}
-                        className="w-full px-3 py-2.5 rounded-lg border border-[#E5E7EB] bg-white text-[13px] text-[#111827] outline-none focus-visible:border-secondary"
+                        className={inputCls}
                     />
                     <Button disabled={redeeming || !redeemCode.trim()} onClick={() => void handleRedeem()} shape="rect">
                         {redeeming ? t('common.loading') : t('settings.tabs.team.redeem')}

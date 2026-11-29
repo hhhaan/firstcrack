@@ -1,6 +1,8 @@
 import { batchGreenNeededGramsFromBatch } from '@shared/lib/batch-stock';
+import { cn } from '@shared/lib/cn';
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
 import { Button } from '@shared/ui/Button';
+import { checkboxCls } from '@shared/ui/form-styles';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { Check } from 'lucide-react';
@@ -92,7 +94,7 @@ export const CompleteBatchModal = ({ open, batch, onClose, onConfirm, confirmDis
                     checked={deductStock}
                     disabled={!canDeductStock}
                     onChange={(e) => setDeductStock(e.target.checked)}
-                    className="mt-0.5 shrink-0"
+                    className={cn(checkboxCls, 'mt-0.5')}
                 />
                 <span className="text-[13px] text-primary leading-snug">
                     {canDeductStock

@@ -16,7 +16,7 @@ import {
     useShortcutStore,
 } from '@shared/store/keyboard-shortcuts';
 import { Button } from '@shared/ui/Button';
-import { formErrorCls } from '@shared/ui/form-styles';
+import { checkboxCls, formErrorCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -186,7 +186,7 @@ export function EventButtonSection() {
                                     <input
                                         type="checkbox"
                                         checked={item.enabled}
-                                        className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+                                        className={cn(checkboxCls, 'mt-0.5')}
                                         onChange={() =>
                                             save({
                                                 ...buttons,

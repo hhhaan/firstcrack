@@ -1,6 +1,8 @@
 import { useRoastSessionsInfinite } from '@entities/roast';
 import { useRoastProfileCurve } from '@entities/roast-profile';
+import { cn } from '@shared/lib/cn';
 import { Button } from '@shared/ui/Button';
+import { inputCls } from '@shared/ui/form-styles';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -65,7 +67,7 @@ export const HistoryReferencePicker = ({
                 placeholder={t('history.searchPlaceholder')}
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                className="mb-3 rounded border border-border bg-surface p-2 text-sm text-primary outline-none focus-visible:border-secondary"
+                className={cn(inputCls, 'mb-3')}
             />
             {isLoading && <p role="status">{t('common.loading')}</p>}
             {isError && <p role="alert">{t('activeRoast.reference.failed')}</p>}

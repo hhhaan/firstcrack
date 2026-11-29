@@ -1,6 +1,6 @@
 import { cn } from '@shared/lib/cn';
 import { ComboboxPopover } from '@shared/ui/ComboboxPopover';
-import { filledInputCls } from '@shared/ui/form-styles';
+import { filledInputCls, inputCls } from '@shared/ui/form-styles';
 import { Check } from 'lucide-react';
 import {
     createContext,
@@ -132,7 +132,7 @@ export const SearchableSelect = ({
                         // Radix closes the list on Escape; focus goes back to the field.
                         if (e.key === 'Escape') triggerRef.current?.focus();
                     }}
-                    className="w-full rounded-xl border border-black/8 bg-surface px-3 py-2 text-sm text-primary outline-none focus-visible:border-secondary"
+                    className={inputCls}
                     placeholder={t('addBatchModal.searchPlaceholder')}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}

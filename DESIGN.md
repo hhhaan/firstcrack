@@ -360,6 +360,8 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 
 ### Small text styles (`src/shared/ui/form-styles.ts`)
 
+- `inputCls`: the standard field, 40px, `rounded-xl`, `text-sm`. `inputSmCls`: the compact field for dense rows and inline editors, `rounded-md`, `text-[13px]`, same border and focus.
+- `checkboxCls`: the one checkbox, 16px, `accent-action`.
 - `capsLabelCls`: the one small caps label, `text-[11px] font-semibold uppercase tracking-[0.4px] text-muted`. Table heads, stat captions, group names. `sectionLabelCls` is the same with `mb-1.5`.
 - `formErrorCls`: field-level error text, `text-[11px] text-danger mt-1`. Pass margins through `cn(formErrorCls, 'm-0')`.
 - `modalTitleCls`: the 22px title of a form modal without `ModalHeader` chrome.

@@ -10,6 +10,8 @@ import {
     useRoastSettings,
 } from '@features/active-roast';
 import { parseRorTicks, parseTemperatureTicks } from '@features/active-roast/lib/temperature';
+import { cn } from '@shared/lib/cn';
+import { inputSmCls } from '@shared/ui/form-styles';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/ui/select/Select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/ui/Tabs';
 import { type ReactNode, useState } from 'react';
@@ -85,7 +87,7 @@ const RorTickListField = ({ unit, suffix }: { unit: TemperatureUnit; suffix: str
                 placeholder="-5, 0, 5, 10, 15, 20"
                 aria-invalid={invalid}
                 aria-describedby="roast-ror-ticks-hint"
-                className="w-full rounded-md border border-border bg-transparent px-3 py-2 text-xs text-primary outline-none focus-visible:border-secondary"
+                className={cn(inputSmCls, 'w-full')}
                 onChange={(event) => setDraft({ value: event.currentTarget.value, unit })}
                 onKeyDown={(event) => {
                     if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur();
@@ -276,7 +278,7 @@ export const AxisTickSettingsSection = () => {
                                 placeholder="100, 150, 180, 200, 250"
                                 aria-invalid={ticksInvalid}
                                 aria-describedby="roast-temp-ticks-hint"
-                                className="w-full rounded-md border border-border bg-transparent px-3 py-2 text-xs text-primary outline-none focus-visible:border-secondary"
+                                className={cn(inputSmCls, 'w-full')}
                                 onChange={(event) => setTicksDraft({ value: event.currentTarget.value, unit })}
                                 onKeyDown={(event) => {
                                     if (event.key === 'Enter' && !event.nativeEvent.isComposing)

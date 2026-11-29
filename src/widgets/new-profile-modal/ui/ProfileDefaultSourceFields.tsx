@@ -1,5 +1,5 @@
 import type { ProfileSource } from '@entities/roast-profile';
-import { filledInputCls, sectionLabelCls } from '@shared/ui/form-styles';
+import { checkboxCls, filledInputCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -49,7 +49,7 @@ export const ProfileDefaultSourceFields = ({
                                         className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-[13px] text-primary hover:bg-surface"
                                     >
                                         <input
-                                            className="size-4 cursor-pointer accent-action"
+                                            className={checkboxCls}
                                             type="checkbox"
                                             checked={checked}
                                             onChange={() =>

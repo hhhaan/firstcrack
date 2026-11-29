@@ -25,7 +25,7 @@ import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { FormSelect } from '@shared/ui/FormSelect';
-import { capsLabelCls, formErrorCls } from '@shared/ui/form-styles';
+import { capsLabelCls, formErrorCls, inputSmCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { LinkButton } from '@shared/ui/LinkButton';
 import { PageHeader } from '@shared/ui/PageHeader';
@@ -154,7 +154,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                         value={editor.name}
                         onChange={(e) => setEditor({ ...editor, name: e.target.value })}
                         placeholder={t('cupping.formNamePlaceholder')}
-                        className="rounded-md border border-border-subtle bg-main-bg px-3 py-2 text-[13px] text-primary"
+                        className={inputSmCls}
                     />
                 </label>
                 <Card padding="none" className="flex min-h-0 flex-col overflow-hidden">
@@ -210,7 +210,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                                 <input
                                                     value={field.label}
                                                     onChange={(e) => patch({ ...field, label: e.target.value })}
-                                                    className="rounded-md border border-border-subtle bg-main-bg px-2 py-1.5 text-[13px] text-primary"
+                                                    className={inputSmCls}
                                                 />
                                             </label>
                                             <IconButton
@@ -261,7 +261,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                                                 min: Number(e.target.value),
                                                             })
                                                         }
-                                                        className="rounded-md border border-border-subtle bg-main-bg px-2 py-1.5 font-mono text-[13px] text-primary"
+                                                        className={cn(inputSmCls, 'font-mono')}
                                                     />
                                                 </label>
                                                 <label className="flex flex-col gap-1 text-[11px] text-muted">
@@ -276,7 +276,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                                                 max: Number(e.target.value),
                                                             })
                                                         }
-                                                        className="rounded-md border border-border-subtle bg-main-bg px-2 py-1.5 font-mono text-[13px] text-primary"
+                                                        className={cn(inputSmCls, 'font-mono')}
                                                     />
                                                 </label>
                                                 <label className="flex flex-col gap-1 text-[11px] text-muted">
@@ -292,7 +292,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                                                 step: Number(e.target.value),
                                                             })
                                                         }
-                                                        className="rounded-md border border-border-subtle bg-main-bg px-2 py-1.5 font-mono text-[13px] text-primary"
+                                                        className={cn(inputSmCls, 'font-mono')}
                                                     />
                                                 </label>
                                             </div>
@@ -314,7 +314,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                                         })
                                                     }
                                                     placeholder={t('cupping.fieldOptionsPlaceholder')}
-                                                    className="rounded-md border border-border-subtle bg-main-bg px-2 py-1.5 text-[13px] text-primary"
+                                                    className={inputSmCls}
                                                 />
                                             </label>
                                         ) : null}

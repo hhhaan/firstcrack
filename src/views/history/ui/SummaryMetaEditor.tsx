@@ -6,11 +6,13 @@ import { useActiveWorkspace } from '@entities/organization';
 import { ROAST_LEVELS } from '@entities/profile';
 import { useRoastStockRecorded, useSetRoastLevel, useUpdateRoastSession } from '@entities/roast';
 import { useUpdateRoastBeanOrigin } from '@features/update-roast-bean-origin';
+import { cn } from '@shared/lib/cn';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { BeanCombobox } from '@shared/ui/BeanCombobox';
 import { FormSelect } from '@shared/ui/FormSelect';
+import { inputSmCls } from '@shared/ui/form-styles';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -205,7 +207,7 @@ export const SummaryMetaEditor = ({ session }: { session: RoastSessionWithRelati
                         onKeyDown={(e) => {
                             if (e.key === 'Enter') e.currentTarget.blur();
                         }}
-                        className="h-8 w-full min-w-0 rounded-md border border-border-subtle bg-main-bg px-2 py-1 text-[13px] text-primary outline-none focus:border-strong-border focus-visible:ring-2 focus-visible:ring-strong-border/40"
+                        className={cn(inputSmCls, 'w-full h-8')}
                     />
                 ) : (
                     <p className="m-0 flex h-8 items-center text-[13px] text-secondary">—</p>

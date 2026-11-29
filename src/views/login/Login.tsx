@@ -1,5 +1,6 @@
 import { useLogin } from '@features/auth';
-import { labelCls, loginInputCls } from '@shared/ui/form-styles';
+import { cn } from '@shared/lib/cn';
+import { checkboxCls, labelCls, loginInputCls } from '@shared/ui/form-styles';
 import { PillButton } from '@shared/ui/PillButton';
 import { Spinner } from '@shared/ui/Spinner';
 import { openUrl } from '@tauri-apps/plugin-opener';
@@ -190,7 +191,7 @@ export const Login = ({ onLogin }: LoginProps) => {
                                                         checked={agreedToTerms}
                                                         onChange={(event) => setAgreedToTerms(event.target.checked)}
                                                         required
-                                                        className="mt-0.5 h-3.5 w-3.5 shrink-0 cursor-pointer accent-action focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-secondary"
+                                                        className={cn(checkboxCls, 'mt-0.5')}
                                                     />
                                                     <label htmlFor="auth-terms" className="cursor-pointer">
                                                         <Trans

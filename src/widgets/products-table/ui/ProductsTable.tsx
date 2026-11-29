@@ -6,12 +6,14 @@ import { useProductStock, useProductStockEvents } from '@entities/product-stock-
 import { AdjustStockModal } from '@features/adjust-stock';
 import { MapChannelProductModal } from '@features/map-channel-product';
 import { usePackageProduct } from '@features/package-product';
+import { cn } from '@shared/lib/cn';
 import { useToastStore } from '@shared/store/toast';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
 import { Chip } from '@shared/ui/Chip';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
+import { inputSmCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { TableSkeleton } from '@shared/ui/TableSkeleton';
@@ -277,7 +279,7 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
                                                                     }))
                                                                 }
                                                                 placeholder="+"
-                                                                className="w-14 rounded border border-border-subtle bg-transparent px-1.5 py-1 text-right font-mono text-[12px] text-primary outline-none focus-visible:border-secondary"
+                                                                className={cn(inputSmCls, 'w-14 text-right font-mono')}
                                                             />
                                                             <Button
                                                                 disabled={isPending}

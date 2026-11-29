@@ -12,7 +12,7 @@ import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
 import { FormSelect } from '@shared/ui/FormSelect';
-import { formErrorCls } from '@shared/ui/form-styles';
+import { formErrorCls, inputSmCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { PageHeader } from '@shared/ui/PageHeader';
@@ -217,7 +217,7 @@ export const CuppingEventList = ({
                                 value={title}
                                 onChange={(e) => setTitle(e.target.value)}
                                 placeholder={t('cupping.defaultTitle')}
-                                className="rounded-md border border-border-subtle bg-main-bg px-3 py-2 text-sm text-primary"
+                                className={inputSmCls}
                             />
                         </label>
                         <label className="mb-4 flex flex-col gap-1 text-[12px] text-muted">
