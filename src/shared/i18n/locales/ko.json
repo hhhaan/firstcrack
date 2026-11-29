@@ -1401,7 +1401,7 @@
         },
         "saveAsProfile": "프로파일로 저장",
         "setReference": "기준",
-        "exportXlsx": "Export",
+        "exportXlsx": "내보내기",
         "exportConfirm": "저장 위치: {{path}}\n{{count}}개 세션의 배치 요약·곡선·이벤트를 XLSX로 내보내시겠습니까?",
         "exportNoSessions": "내보낼 세션이 없습니다.",
         "exportTitle": "First Crack",
