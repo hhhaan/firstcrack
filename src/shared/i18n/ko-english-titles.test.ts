@@ -8,7 +8,7 @@ const KO_ENGLISH_KEYS: [string, string][] = [
     ...(
         ['curveOverlay', 'noCurveData', 'events', 'phases', 'phaseDrying', 'phaseMaillard', 'phaseDevelopment'] as const
     ).map((k) => ['history.compare', k] as [string, string]),
-    ...(['date', 'profile', 'duration', 'dtr', 'dtrRolling', 'level', 'weight'] as const).map(
+    ...(['date', 'profile', 'duration', 'dtr', 'level', 'weight'] as const).map(
         (k) => ['history.compare', k] as [string, string],
     ),
 ];

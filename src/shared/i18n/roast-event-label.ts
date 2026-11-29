@@ -5,7 +5,6 @@ const ROAST_EVENT_KEY: Record<string, string> = {
     Charge: 'roastEvent.charge',
     Yellow: 'roastEvent.yellow',
     'FC Start': 'roastEvent.fcStart',
-    'FC Rolling': 'roastEvent.fcRolling',
     'FC End': 'roastEvent.fcEnd',
     Drop: 'roastEvent.drop',
     End: 'roastEvent.end',

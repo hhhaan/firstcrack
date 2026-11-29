@@ -207,9 +207,9 @@ it.each([
 });
 
 it.each([true, false])('prints major roast events including TP (stored TP: %s)', (storedTp) => {
-    const times = [0, 70, 230, 480, 520, 560, 600, 640];
-    const temperatures = [200, 95, 153, 199, 204, 208, 211, 205];
-    const events = ['Charge', 'TP', 'Yellow', 'FC Start', 'FC Rolling', 'FC End', 'Drop', 'End'];
+    const times = [0, 70, 230, 480, 560, 600, 640];
+    const temperatures = [200, 95, 153, 199, 208, 211, 205];
+    const events = ['Charge', 'TP', 'Yellow', 'FC Start', 'FC End', 'Drop', 'End'];
     const option = buildRoastChartOption({
         ...baseParams(),
         print: true,

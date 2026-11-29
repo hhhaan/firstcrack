@@ -38,14 +38,9 @@ type LiveData = {
     extra_readings?: ExtraSensorReading[];
 };
 
-interface RoastLogState {
-    entries: LogEntry[];
-    unwind: boolean;
-}
-
 export interface RoastingState extends BatchState, BatchActions {
     setLivePoints: (action: LiveRoastPoint[] | ((prev: LiveRoastPoint[]) => LiveRoastPoint[])) => void;
-    setLogState: (action: RoastLogState | ((prev: RoastLogState) => RoastLogState)) => void;
+    setLogEntries: (action: LogEntry[] | ((prev: LogEntry[]) => LogEntry[])) => void;
     sidecarError: string | null;
     machineCapabilities: string[];
     liveData: LiveData | null;
@@ -79,7 +74,7 @@ export interface RoastingState extends BatchState, BatchActions {
 const initialState = {
     livePoints: [] as LiveRoastPoint[],
     bbpCapture: null,
-    logState: { entries: [] as LogEntry[], unwind: false },
+    logEntries: [] as LogEntry[],
     phase: 'idle' as RoastPhase,
     elapsed: 0,
     roastStartMs: 0,
@@ -134,10 +129,10 @@ export const useRoastingStore = create<RoastingState>((set, get) => ({
         const livePoints = typeof action === 'function' ? action(prev) : action;
         if (livePoints !== prev) set({ livePoints });
     },
-    setLogState: (action) => {
-        const prev = get().logState;
-        const logState = typeof action === 'function' ? action(prev) : action;
-        if (logState !== prev) set({ logState });
+    setLogEntries: (action) => {
+        const prev = get().logEntries;
+        const logEntries = typeof action === 'function' ? action(prev) : action;
+        if (logEntries !== prev) set({ logEntries });
     },
 
     enterPreheating: (capabilities?: string[]) => {

@@ -5,7 +5,7 @@ import { buildPrintEventLabels } from './print-event-labels';
 it.each([false, true])('mixes short PDF callouts above and below the curve (legacy below: %s)', (below) => {
     const items = [
         { timeSec: 240, y: 185, text: 'FC Start|04:00|185.0°C', below: false },
-        { timeSec: 560, y: 210, text: 'FC Rolling|09:20|210.0°C', below: false },
+        { timeSec: 560, y: 210, text: 'FC End|09:20|210.0°C', below: false },
         { timeSec: 580, y: 211, text: 'FC End|09:40|211.0°C', below: false },
         { timeSec: 600, y: 211.1, text: 'Drop|10:00|211.1°C', below: true },
     ].map((item) => ({ ...item, below, color: '#123456', showDot: false }));

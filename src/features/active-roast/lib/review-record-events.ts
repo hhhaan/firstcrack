@@ -6,7 +6,7 @@ import { hasNoteControl, noteControlFields, virtualFromUnknown } from './manual-
 import { logEntryTimeSec } from './serialize-roast-events';
 
 /** Key marks the record RPC will insert once, and only when that type is absent. */
-const ADDABLE_MARKS = new Set(['TP', 'Yellow', 'FC Start', 'FC Rolling', 'FC End']);
+const ADDABLE_MARKS = new Set(['TP', 'Yellow', 'FC Start', 'FC End']);
 
 /** Rows the record RPC refuses to delete. Phase marks, End, notes, and custom names may go. */
 const UNDELETABLE_MARKS = new Set(['Charge', 'Drop', 'Now', 'Control']);
@@ -16,10 +16,9 @@ const MARK_RANK: Record<string, number> = {
     TP: 1,
     Yellow: 2,
     'FC Start': 3,
-    'FC Rolling': 4,
-    'FC End': 5,
-    Drop: 6,
-    End: 7,
+    'FC End': 4,
+    Drop: 5,
+    End: 6,
 };
 
 const NOTE_CONTROLS = ['gas', 'airflow', 'drum'] as const;
@@ -73,9 +72,9 @@ export const isReviewDeletableEvent = (event: string): boolean =>
 
 /**
  * Side-panel add while a saved curve is on screen.
- * A second singleton is ignored. Dual FC adds Rolling only after Start. Drop and End are not marks here.
+ * A second singleton is ignored. Drop and End are not marks here.
  */
-export const reviewMarkToAdd = (entries: readonly LogEntry[], event: string, dualFc: boolean): string | null => {
+export const reviewMarkToAdd = (entries: readonly LogEntry[], event: string): string | null => {
     if (
         event === 'Charge' ||
         event === 'Drop' ||
@@ -85,11 +84,6 @@ export const reviewMarkToAdd = (entries: readonly LogEntry[], event: string, dua
         event === 'Control'
     )
         return null;
-    if (event === 'FC Start' && dualFc) {
-        if (!entries.some((entry) => entry.event === 'FC Start')) return 'FC Start';
-        if (!entries.some((entry) => entry.event === 'FC Rolling')) return 'FC Rolling';
-        return null;
-    }
     if (ADDABLE_MARKS.has(event) && entries.some((entry) => entry.event === event)) return null;
     return event;
 };

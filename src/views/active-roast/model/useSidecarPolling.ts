@@ -196,12 +196,9 @@ export const useSidecarPolling = ({
                 if (capture?.sessionId === bbpSessionId) {
                     useRoastingStore.setState({ bbpCapture: capture });
                     if (!store.bbpCapture && split?.roastEvents.length) {
-                        store.setLogState((prev) => ({
-                            ...prev,
-                            entries: [...prev.entries, ...split.roastEvents].sort(
-                                (a, b) => (a.timeSec ?? 0) - (b.timeSec ?? 0),
-                            ),
-                        }));
+                        store.setLogEntries((prev) =>
+                            [...prev, ...split.roastEvents].sort((a, b) => (a.timeSec ?? 0) - (b.timeSec ?? 0)),
+                        );
                     }
                 }
                 if (bbpResult && bbpSessionId) {

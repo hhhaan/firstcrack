@@ -270,7 +270,6 @@ describe('RecordEventsEditor', () => {
                 { id: 'tp', type: 'TP', time_sec: 60, temp_c: 150 },
                 { id: 'y', type: 'Yellow', time_sec: 180, temp_c: 160 },
                 { id: 'f', type: 'FC Start', time_sec: 480, temp_c: 196 },
-                { id: 'fr', type: 'FC Rolling', time_sec: 500, temp_c: 198 },
                 { id: 'fe', type: 'FC End', time_sec: 540, temp_c: 202 },
                 { id: 'd', type: 'Drop', time_sec: 600, temp_c: 210 },
             ],

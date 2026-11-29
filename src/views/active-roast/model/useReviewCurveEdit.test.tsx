@@ -437,7 +437,7 @@ describe('saved snapshot event changes', () => {
         await flush();
         expect(update).toHaveBeenCalledTimes(1);
         expect(useRoastingStore.getState().sessionId).toBe(next);
-        expect(useRoastingStore.getState().logState).toBe(live.logState);
+        expect(useRoastingStore.getState().logEntries).toBe(live.logEntries);
         expect(useRoastingStore.getState().livePoints).toBe(live.livePoints);
         expect(api?.reviewSaveError).toBeNull();
         expect(api?.reviewHeaterEvents).toBeNull();

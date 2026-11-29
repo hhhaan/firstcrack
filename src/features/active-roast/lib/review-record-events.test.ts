@@ -274,9 +274,9 @@ describe('reviewEventsFromLog', () => {
 describe('reviewMarkToAdd', () => {
     it('adds a missing yellow once and still adds a repeated custom name', () => {
         const yellow = entry({ id: 'y', event: 'Yellow', timeSec: 1 });
-        expect(reviewMarkToAdd([], 'Yellow', false)).toBe('Yellow');
-        expect(reviewMarkToAdd([yellow], 'Yellow', false)).toBeNull();
-        expect(reviewMarkToAdd([yellow], '시바', false)).toBe('시바');
-        expect(reviewMarkToAdd([], 'Drop', false)).toBeNull();
+        expect(reviewMarkToAdd([], 'Yellow')).toBe('Yellow');
+        expect(reviewMarkToAdd([yellow], 'Yellow')).toBeNull();
+        expect(reviewMarkToAdd([yellow], '시바')).toBe('시바');
+        expect(reviewMarkToAdd([], 'Drop')).toBeNull();
     });
 });

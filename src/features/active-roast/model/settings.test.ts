@@ -411,22 +411,12 @@ describe('normalize — phase temperatures', () => {
         expect(normalizeRoastSettings({ yellowTempC: 160 })).toMatchObject({ yellowTempC: 160 });
     });
 
-    it('defaults fcDualMarkEnabled to false', () => {
-        expect(normalizeRoastSettings({})).toMatchObject({ fcDualMarkEnabled: false });
-    });
-
-    it('normalizes fcDualMarkEnabled boolean', () => {
-        expect(normalizeRoastSettings({ fcDualMarkEnabled: true })).toMatchObject({ fcDualMarkEnabled: true });
-        expect(normalizeRoastSettings({ fcDualMarkEnabled: false })).toMatchObject({ fcDualMarkEnabled: false });
-    });
-
-    it('defaults dual mark when only legacy FC auto keys are present', () => {
+    it('ignores legacy FC auto keys', () => {
         const s = normalizeRoastSettings({
             // legacy store may still hold these; typed settings no longer include them
             autoFcStartEnabled: true,
             fcStartTempC: 195,
         } as Partial<import('./settings').RoastSettings>);
-        expect(s.fcDualMarkEnabled).toBe(false);
         expect(s.autoYellowEnabled).toBe(true);
     });
 });

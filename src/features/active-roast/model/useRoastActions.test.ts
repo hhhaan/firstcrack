@@ -72,9 +72,7 @@ describe('triggerCharge 이중 발화 가드 (#174 manual↔auto race)', () => {
         const after = useRoastingStore.getState();
         expect(after.sessionId).toBe(sessionId);
         expect(after.roastStartMs).toBe(roastStartMs);
-        expect(useRoastingStore.getState().logState.entries.filter((entry) => entry.event === 'Charge')).toHaveLength(
-            1,
-        );
+        expect(useRoastingStore.getState().logEntries.filter((entry) => entry.event === 'Charge')).toHaveLength(1);
         expect(useRoastingStore.getState().sessionOwnerId).toBe('owner-A');
     });
 

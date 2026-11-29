@@ -1,12 +1,16 @@
 import { makeBbpLogEntry } from '@features/active-roast/lib/bbp-events';
-import { isRemovableLogEvent, isToggleableLogEvent, TP_MARKER_ID } from '@features/active-roast/lib/constants';
+import {
+    isRemovableLogEvent,
+    isToggleableLogEvent,
+    TP_MARKER_ID,
+    withoutLogEvent,
+} from '@features/active-roast/lib/constants';
 import {
     type EventMarkerPatch,
     nearestLivePointAt,
     upsertReviewTurningPoint,
 } from '@features/active-roast/lib/event-marker-drag';
 import { dropControlRole, parseControlMarkerLogId } from '@features/active-roast/lib/fan-drum-markers';
-import { withoutLogEvent } from '@features/active-roast/lib/fc-dual-mark';
 import {
     isReviewDeletableEvent,
     isReviewEditableEvent,
@@ -129,7 +133,7 @@ export const useRoastCurveEditing = ({ unit, timeline, log, review, turningPoint
         (event: string, timeSec: number, enteredTempC?: number) => {
             const target = readTarget();
             if (target.kind === 'review') {
-                if (!reviewMarkToAdd(getReviewLog(), event, false)) return;
+                if (!reviewMarkToAdd(getReviewLog(), event)) return;
                 const location = target.noteAt(timeSec);
                 applyReviewLog(
                     appendReviewEntry(getReviewLog(), event, '', timeSec, enteredTempC ?? location.tempC, unit),
@@ -166,8 +170,7 @@ export const useRoastCurveEditing = ({ unit, timeline, log, review, turningPoint
                 return;
             }
             if (parseControlMarkerLogId(id)) {
-                const entries =
-                    target.kind === 'review' ? getReviewLog() : useRoastingStore.getState().logState.entries;
+                const entries = target.kind === 'review' ? getReviewLog() : useRoastingStore.getState().logEntries;
                 const next = dropControlRole(entries, id);
                 if (!next) return;
                 if (target.kind === 'review') applyReviewLog(next);

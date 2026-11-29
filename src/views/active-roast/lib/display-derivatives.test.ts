@@ -219,7 +219,6 @@ describe('calcDevTime', () => {
         expect(result.devTimeOnly).toBe('2:00');
         expect(result.dtrPct).toBe(20);
         expect(result.roastDurationSec).toBe(600);
-        expect(result.rollingDtrPct).toBeNull();
     });
 
     it('uses live elapsed when Drop is missing', () => {

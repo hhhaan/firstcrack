@@ -44,7 +44,7 @@ const selectRoast = (state: RoastingState): TimelineRoastState => ({
     bbpCapture: state.bbpCapture,
     snapshot: selectReviewSnapshot(state),
     restore: state.completed?.restore,
-    entries: state.logState.entries,
+    entries: state.logEntries,
     rawBT: state.liveData?.bt ?? null,
 });
 const selectBbp = (state: ReturnType<typeof useBbpStore.getState>) => ({

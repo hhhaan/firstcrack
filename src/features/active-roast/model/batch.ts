@@ -98,7 +98,7 @@ export interface BatchState {
     sessionOwnerId: string | null;
     elapsed: number;
     roastStartMs: number;
-    logState: { entries: LogEntry[]; unwind: boolean };
+    logEntries: LogEntry[];
     livePoints: LiveRoastPoint[];
     machineSnapshot: MachineSnapshot | null;
     sidecarConnected: boolean;
@@ -507,30 +507,24 @@ export const createBatchActions = (
             },
             livePoints: transferred?.roastPoints ?? [],
             ...(charge && {
-                logState: {
-                    entries: [
-                        {
-                            id: crypto.randomUUID(),
-                            time: '0:00',
-                            timeSec: 0,
-                            event: 'Charge',
-                            temp: formatTemp(charge.bt, charge.unit),
-                            tempC: charge.bt,
-                            note: 'Bean drop detected',
-                        },
-                        ...(transferred?.roastEvents ?? []),
-                    ],
-                    unwind: false,
-                },
+                logEntries: [
+                    {
+                        id: crypto.randomUUID(),
+                        time: '0:00',
+                        timeSec: 0,
+                        event: 'Charge',
+                        temp: formatTemp(charge.bt, charge.unit),
+                        tempC: charge.bt,
+                        note: 'Bean drop detected',
+                    },
+                    ...(transferred?.roastEvents ?? []),
+                ],
             }),
             ...(!charge && transferred?.roastEvents.length
                 ? {
-                      logState: {
-                          ...state.logState,
-                          entries: [...state.logState.entries, ...transferred.roastEvents].sort(
-                              (a, b) => (a.timeSec ?? 0) - (b.timeSec ?? 0),
-                          ),
-                      },
+                      logEntries: [...state.logEntries, ...transferred.roastEvents].sort(
+                          (a, b) => (a.timeSec ?? 0) - (b.timeSec ?? 0),
+                      ),
                   }
                 : {}),
             completed: state.completed ? { ...state.completed, restore: null } : null,
@@ -565,7 +559,7 @@ export const createBatchActions = (
             elapsed: state.elapsed,
             rawBT: input.rawBT,
             unit: input.unit,
-            logEntries: state.logState.entries,
+            logEntries: state.logEntries,
             livePoints: input.livePoints ?? state.livePoints,
             onset: input.onset,
             droppedSessionId: state.completed?.snapshot.sessionId ?? null,
@@ -596,7 +590,7 @@ export const createBatchActions = (
         const state = get();
         const sessionId = state.sessionId ?? crypto.randomUUID();
         const entries = [
-            ...state.logState.entries,
+            ...state.logEntries,
             {
                 id: crypto.randomUUID(),
                 time: formatElapsed(state.elapsed),
@@ -635,17 +629,14 @@ export const createBatchActions = (
         if (!restore || !selectDropCancelable(state)) return;
         const offset = (originMs - restore.roastStartMs) / 1000;
         set({
-            logState: {
-                ...state.logState,
-                entries: [
-                    ...state.logState.entries,
-                    ...events.flatMap((entry) => {
-                        if (entry.timeSec == null || !Number.isFinite(entry.timeSec)) return [];
-                        const timeSec = entry.timeSec + offset;
-                        return [{ ...entry, timeSec, time: formatElapsed(timeSec) }];
-                    }),
-                ],
-            },
+            logEntries: [
+                ...state.logEntries,
+                ...events.flatMap((entry) => {
+                    if (entry.timeSec == null || !Number.isFinite(entry.timeSec)) return [];
+                    const timeSec = entry.timeSec + offset;
+                    return [{ ...entry, timeSec, time: formatElapsed(timeSec) }];
+                }),
+            ],
         });
     },
     cancelDrop: (expectedSessionId?: string | null) => {
@@ -671,7 +662,7 @@ export const createBatchActions = (
         const events = new Map<string | LogEntry, LogEntry>();
         for (const entry of [
             ...restore.logEntries,
-            ...state.logState.entries,
+            ...state.logEntries,
             ...bbp.events.map((entry) => {
                 const timeSec = (entry.timeSec ?? 0) + offset;
                 return { ...entry, timeSec, time: formatElapsed(timeSec) };
@@ -687,10 +678,7 @@ export const createBatchActions = (
             elapsed,
             awaitingNextCharge: false,
             heatHoldAfterDrop: false,
-            logState: {
-                entries: [...events.values()].sort((a, b) => (a.timeSec ?? 0) - (b.timeSec ?? 0)),
-                unwind: false,
-            },
+            logEntries: [...events.values()].sort((a, b) => (a.timeSec ?? 0) - (b.timeSec ?? 0)),
             livePoints: [...points.values()].sort((a, b) => a.time - b.time),
             bbpCapture: restore.bbpCapture ?? null,
             activeSelection: copySelection(restore.selection),

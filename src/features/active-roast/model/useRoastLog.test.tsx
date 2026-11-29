@@ -2,7 +2,6 @@
 import { act, createElement, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fcDualButtonLabel, getFcDualStage } from '../lib/fc-dual-mark';
 import type { TemperatureUnit } from './settings';
 import { useRoastingStore } from './status';
 import { useRoastLog } from './useRoastLog';
@@ -24,25 +23,17 @@ const renderHook = async (unit: TemperatureUnit, rawBT: number | null, elapsed: 
     return { get: () => latest, render, unmount: () => act(() => root.unmount()) };
 };
 
-const fcButton = (hook: { get: () => ReturnType<typeof useRoastLog> }) =>
-    fcDualButtonLabel(getFcDualStage(hook.get().logEntries), hook.get().fcDualUnwind);
-
 afterEach(() => useRoastingStore.getState().reset());
 
-it('keeps roast events and the FC button stage across an error-boundary remount', async () => {
+it('keeps roast events across an error-boundary remount', async () => {
     const first = await renderHook('C', 196, 500);
     act(() => first.get().markEvent('Charge', 'Charged'));
-    act(() => first.get().cycleFc());
-    act(() => first.get().cycleFc());
-    act(() => first.get().cycleFc());
+    act(() => first.get().markEvent('FC Start', 'First crack started'));
     const recorded = first.get().logEntries;
-    expect(first.get().fcDualUnwind).toBe(true);
     first.unmount();
     const resumed = await renderHook('C', 201, 540);
     try {
         expect(resumed.get().logEntries).toEqual(recorded);
-        expect(resumed.get().fcDualUnwind).toBe(true);
-        expect(fcButton(resumed)).toBe('FC Start');
         act(() => resumed.get().markEvent('Note', 'Still recording'));
         expect(resumed.get().logEntries.slice(0, recorded.length)).toEqual(recorded);
     } finally {
@@ -76,7 +67,7 @@ describe('useRoastLog markEvent', () => {
 
     it('deletes crack marks using existing dependencies and preserves lifecycle marks', async () => {
         const hook = await renderHook('C', 180, 30);
-        const events = ['Charge', 'Yellow', 'FC Start', 'FC Rolling', 'FC End', 'Drop', 'End', 'Note'];
+        const events = ['Charge', 'Yellow', 'FC Start', 'FC End', 'Drop', 'End', 'Note'];
         act(() =>
             hook.get().setLogEntries(
                 events.map((event) => ({
@@ -95,7 +86,6 @@ describe('useRoastLog markEvent', () => {
             'Charge',
             'Yellow',
             'FC Start',
-            'FC Rolling',
             'Drop',
             'End',
             'Note',
@@ -227,67 +217,6 @@ describe('useRoastLog markEvent', () => {
 
         act(() => hook.get().markEvent('FC End', 'First crack ended', 'Mark FC End'));
         expect(hook.get().logEntries.map((e) => e.event)).toEqual(['FC End']);
-        hook.unmount();
-    });
-});
-
-describe('useRoastLog cycleFc', () => {
-    afterEach(() => vi.unstubAllGlobals());
-
-    const cycle = async (strict: boolean) => {
-        vi.stubGlobal('crypto', {
-            randomUUID: vi
-                .fn()
-                .mockReturnValueOnce('fc-start')
-                .mockReturnValueOnce('fc-rolling')
-                .mockReturnValueOnce('fc-start-2')
-                .mockReturnValueOnce('fc-rolling-2'),
-        });
-        const hook = await renderHook('C', 196, 500, strict);
-
-        act(() => hook.get().cycleFc());
-        expect(hook.get().logEntries.map((e) => e.event)).toEqual(['FC Start']);
-        expect(hook.get().fcDualUnwind).toBe(false);
-        expect(fcButton(hook)).toBe('FC Rolling');
-
-        await hook.render(540, 201);
-        act(() => hook.get().cycleFc());
-        expect(hook.get().logEntries.map((e) => e.event)).toEqual(['FC Start', 'FC Rolling']);
-        expect(hook.get().fcDualUnwind).toBe(false);
-        expect(fcButton(hook)).toBe('FC Rolling');
-
-        act(() => hook.get().cycleFc());
-        expect(hook.get().logEntries.map((e) => e.event)).toEqual(['FC Start']);
-        expect(hook.get().fcDualUnwind).toBe(true);
-        expect(fcButton(hook)).toBe('FC Start');
-
-        act(() => hook.get().cycleFc());
-        expect(hook.get().logEntries.map((e) => e.event)).toEqual([]);
-        expect(hook.get().fcDualUnwind).toBe(false);
-        expect(fcButton(hook)).toBe('FC Start');
-        hook.unmount();
-    };
-
-    it('keeps the log and button on one Start → Rolling → clear Rolling → clear Start transition', async () => {
-        await cycle(false);
-    });
-
-    it('keeps that transition under StrictMode double-invoked updates', async () => {
-        await cycle(true);
-    });
-
-    it('two rapid clicks advance two stages and leave the button matching the log', async () => {
-        vi.stubGlobal('crypto', {
-            randomUUID: vi.fn().mockReturnValueOnce('fc-start').mockReturnValueOnce('fc-rolling'),
-        });
-        const hook = await renderHook('C', 196, 500, true);
-        act(() => {
-            hook.get().cycleFc();
-            hook.get().cycleFc();
-        });
-        expect(hook.get().logEntries.map((e) => e.event)).toEqual(['FC Start', 'FC Rolling']);
-        expect(hook.get().fcDualUnwind).toBe(false);
-        expect(fcButton(hook)).toBe('FC Rolling');
         hook.unmount();
     });
 });

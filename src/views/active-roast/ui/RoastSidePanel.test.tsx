@@ -36,9 +36,6 @@ const baseProps = {
     activeAlerts: [] as RoastAlertKind[],
     dtrPct: null as number | null,
     devTimeStr: '—',
-    rollingDtrPct: null,
-    rollingDevTimeStr: '',
-    fcDualMarkEnabled: false,
     logEntries: [],
     pressedButtons: new Set<string>(),
     roastLogDisplayEntries: [] as LogEntry[],
@@ -46,7 +43,6 @@ const baseProps = {
     onNoteChange: noop,
     onNoteSubmit: noop,
     onMarkEvent: noop,
-    onCycleFc: noop,
     onHandleDrop: noop,
     onRemoveLogEntry: noop,
     onEnterStandby: noop,
@@ -105,13 +101,6 @@ describe('RoastSidePanel live readings (#358)', () => {
         expect(readings?.querySelector('[data-testid="dtr-row"]')).toBeNull();
         expect(container.querySelector('[data-testid="dtr-row"]')?.textContent).toContain('20.5%');
 
-        renderPanel({ rollingDtrPct: 12.5, rollingDevTimeStr: '0:45' });
-        const rolling = container.querySelector('[data-testid="roast-summary"]');
-        expect(rolling?.textContent).toContain('DTR · Rolling');
-        expect(rolling?.textContent).toContain('12.5%');
-        expect(rolling?.textContent).toContain('0:45');
-        expect(container.querySelector('[data-testid="dtr-row"]')).toBeNull();
-
         renderPanel({ phase: 'standby', charged: false, bbpChargeWait: true, bbpTimer: '1:05' });
         expect(container.querySelectorAll('[data-roast-metric]')).toHaveLength(3);
         expect(container.querySelector('[data-roast-metric="RoR"]')?.textContent).toContain('12.0');
@@ -141,22 +130,12 @@ describe('RoastSidePanel live readings (#358)', () => {
         expect(container.querySelector('[data-testid="dev-row"]')?.textContent).toContain('2:00');
     });
 
-    it('keeps complete Start and Rolling development pairs for long roasts', () => {
-        renderPanel({
-            dtrPct: 99.9,
-            devTimeStr: '442:58',
-            rollingDtrPct: 99.9,
-            rollingDevTimeStr: '123:45',
-        });
+    it('keeps the complete development pair for long roasts', () => {
+        renderPanel({ dtrPct: 99.9, devTimeStr: '442:58' });
 
         const cells = container.querySelector('[data-testid="roast-summary"]')?.children;
-        expect(cells).toHaveLength(4);
-        expect(Array.from(cells ?? [], (cell) => cell.textContent)).toEqual([
-            'DTR · Start99.9%',
-            'Dev · Start442:58',
-            'DTR · Rolling99.9%',
-            'Dev · Rolling123:45',
-        ]);
+        expect(cells).toHaveLength(2);
+        expect(Array.from(cells ?? [], (cell) => cell.textContent)).toEqual(['DTR99.9%', 'Dev442:58']);
     });
 
     it('hides BBP until a timer is active, then shows mm:ss', () => {
@@ -293,11 +272,10 @@ describe('RoastSidePanel live readings (#358)', () => {
         expect(onHandleDrop).not.toHaveBeenCalled();
     });
 
-    it.each(['FC Rolling', 'Aroma'])('adds %s to a snapshot without calling live marking', (event) => {
+    it.each(['Aroma'])('adds %s to a snapshot without calling live marking', (event) => {
         const previous = getRoastSettings().eventButtons;
         const onAddEvent = vi.fn();
         const onMarkEvent = vi.fn();
-        const onCycleFc = vi.fn();
         try {
             updateRoastSettings({
                 eventButtons: { ...previous, custom: [{ id: 'aroma', name: 'Aroma', enabled: true }] },
@@ -305,12 +283,9 @@ describe('RoastSidePanel live readings (#358)', () => {
             renderPanel({
                 reviewing: true,
                 phase: 'standby',
-                fcDualMarkEnabled: true,
-                fcDualUnwind: true,
                 logEntries: [{ id: 'fc', event: 'FC Start', time: '1:00', timeSec: 60, temp: '', note: '' }],
                 onAddEvent,
                 onMarkEvent,
-                onCycleFc,
                 logEditOptions: { unit: 'C', livePoints: [], maxTimeSec: 600, onEditEntry: vi.fn() },
             });
             const button = [...container.querySelectorAll('button')].find((item) => item.textContent?.includes(event));
@@ -324,7 +299,6 @@ describe('RoastSidePanel live readings (#358)', () => {
             act(() => time?.closest('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
             expect(onAddEvent).toHaveBeenCalledWith(event, 120, undefined);
             expect(onMarkEvent).not.toHaveBeenCalled();
-            expect(onCycleFc).not.toHaveBeenCalled();
         } finally {
             updateRoastSettings({ eventButtons: previous });
         }

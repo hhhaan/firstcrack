@@ -176,32 +176,28 @@ it('keeps the final event label inside the plot and away from the right axis', (
     expect(dot).toBeUndefined();
 });
 
-describe('FC band vs dual-mark Rolling', () => {
-    it('ends the band at FC End, not FC Rolling', () => {
+describe('FC band', () => {
+    it('ends the band at FC End', () => {
         const { fcMarkArea } = buildMarkers({
             ...baseParams,
             showFcBand: true,
             eventMarkerStyle: 'line',
             eventMarkers: [
                 { timeSec: 480, event: 'FC Start', color: '#1b', timeStr: '8:00', temp: '196°C' },
-                { timeSec: 520, event: 'FC Rolling', color: '#5a9', timeStr: '8:40', temp: '200°C' },
                 { timeSec: 560, event: 'FC End', color: '#c00', timeStr: '9:20', temp: '205°C' },
             ],
         });
         expect(fcMarkArea).toEqual(expect.objectContaining({ data: [[{ xAxis: 480 }, { xAxis: 560 }]] }));
     });
 
-    it('live-extends to now when FC End is missing, ignoring Rolling', () => {
+    it('live-extends to now when FC End is missing', () => {
         const { fcMarkArea } = buildMarkers({
             ...baseParams,
             showFcBand: true,
             charged: true,
             currentTimeSec: 600,
             eventMarkerStyle: 'line',
-            eventMarkers: [
-                { timeSec: 480, event: 'FC Start', color: '#1b', timeStr: '8:00', temp: '196°C' },
-                { timeSec: 520, event: 'FC Rolling', color: '#5a9', timeStr: '8:40', temp: '200°C' },
-            ],
+            eventMarkers: [{ timeSec: 480, event: 'FC Start', color: '#1b', timeStr: '8:00', temp: '196°C' }],
         });
         expect(fcMarkArea).toEqual(expect.objectContaining({ data: [[{ xAxis: 480 }, { xAxis: 600 }]] }));
     });
@@ -210,7 +206,7 @@ describe('FC band vs dual-mark Rolling', () => {
 describe('buildMarkers label position', () => {
     const milestones = [
         { timeSec: 480, event: 'FC Start', color: '#1b', timeStr: '8:00', temp: '196°C' },
-        { timeSec: 520, event: 'FC Rolling', color: '#5a9', timeStr: '8:40', temp: '200°C' },
+        { timeSec: 520, event: 'FC End', color: '#5a9', timeStr: '8:40', temp: '200°C' },
     ];
 
     it.each(['tempLine', 'line'] as const)('%s keeps milestone labels at the top of the plot', (eventMarkerStyle) => {
@@ -233,7 +229,7 @@ describe('buildMarkers label position', () => {
             expect.objectContaining({
                 timeSec: 520,
                 y: 200,
-                text: 'FC Rolling|08:40|200.0°C',
+                text: 'FC End|08:40|200.0°C',
                 below: true,
                 labelAtTop: true,
                 showLeader: false,
@@ -272,7 +268,7 @@ describe('buildMarkers label position', () => {
             showLeader: true,
             showDot: false,
         });
-        expect(byName['FC Rolling']).toMatchObject({
+        expect(byName['FC End']).toMatchObject({
             y: 200,
             below: false,
             labelAtTop: false,
@@ -305,7 +301,7 @@ describe('buildMarkers label position', () => {
             expect.objectContaining({
                 timeSec: 520,
                 y: 200,
-                text: 'FC Rolling|08:40|200.0°C',
+                text: 'FC End|08:40|200.0°C',
                 below: false,
                 labelAtTop: false,
                 showLeader: true,
@@ -519,7 +515,7 @@ describe('layoutCurveLabelBoxes', () => {
             [
                 { timeSec: 7, text: 'Yellow|00:07|191.6°C', below: false },
                 { timeSec: 8, text: 'FC Start|00:08|190.7°C', below: false },
-                { timeSec: 9, text: 'FC Rolling|00:09|192.0°C', below: true },
+                { timeSec: 9, text: 'FC End|00:09|192.0°C', below: true },
             ].map((item) => ({ ...item, xPx: 40, yPx, color: '#111', showDot: false })),
             400,
             1,
@@ -686,7 +682,7 @@ describe('layoutCurveLabelBoxes', () => {
         const boxes = layoutCurveLabelBoxes([
             item({ timeSec: 490, xPx: 800, yPx: 120, text: 'FC Start | 08:10 | 185.8°C' }),
             item({ timeSec: 490, xPx: 800, yPx: 120, text: '35%|08:10|185.8°C' }),
-            item({ timeSec: 520, xPx: 820, yPx: 110, text: 'FC Rolling | 08:40 | 191.5°C', below: true }),
+            item({ timeSec: 520, xPx: 820, yPx: 110, text: 'FC End | 08:40 | 191.5°C', below: true }),
             item({ timeSec: 630, xPx: 900, yPx: 90, text: 'Drop | 10:30 | 207.0°C' }),
         ]);
         const drop = boxes[3];

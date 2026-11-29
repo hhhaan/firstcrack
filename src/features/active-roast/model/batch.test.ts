@@ -170,7 +170,7 @@ describe('central batch ownership and transitions', () => {
         expect(next.sessionId).toBe(id);
         expect(next.roastStartMs).toBe(state.roastStartMs);
         expect(next.livePoints).toBe(state.livePoints);
-        expect(next.logState).toBe(state.logState);
+        expect(next.logEntries).toBe(state.logEntries);
         expect(next.prepared).toBe(state.prepared);
         drop();
         expect(useRoastingStore.getState().completed?.snapshot.selection).toMatchObject(source);
@@ -237,7 +237,7 @@ describe('central batch ownership and transitions', () => {
             observations.push({
                 id: next.sessionId,
                 bean: next.activeSelection?.beanId ?? null,
-                logs: next.logState.entries.length,
+                logs: next.logEntries.length,
             }),
         );
         const sessionId = state.startCharge(undefined, 'owner', { bt: 180, unit: 'C' });
@@ -382,7 +382,7 @@ describe('central batch ownership and transitions', () => {
             completed: null,
         });
         expect(state.activeSelection?.profileId).toBe('profile-a');
-        expect(state.logState.entries.some((entry) => entry.event === 'Drop')).toBe(false);
+        expect(state.logEntries.some((entry) => entry.event === 'Drop')).toBe(false);
         expect(state.livePoints.map((p) => p.time)).toEqual([0, 600, 610]);
         vi.advanceTimersByTime(3_000);
         state.tick();
@@ -416,7 +416,7 @@ describe('central batch ownership and transitions', () => {
             expect(restored.livePoints.map((sample) => sample.time)).toEqual([0, 30, 32, 33, 30 + wait]);
             expect(restored.livePoints[2]?.heaterSet).toBe(65);
             expect(restored.livePoints[3]).toMatchObject({ heaterSet: 70, btRaw: 199.5, ror: 1 });
-            expect(restored.logState.entries.find((entry) => entry.id === 'note')).toMatchObject({
+            expect(restored.logEntries.find((entry) => entry.id === 'note')).toMatchObject({
                 timeSec: 40,
                 time: '0:40',
             });
@@ -485,7 +485,7 @@ describe('saved roast review keeps collection independent', () => {
         expect(useRoastingStore.getState().completed?.snapshot.livePoints).toHaveLength(2);
         expect(useRoastingStore.getState().awaitingNextCharge).toBe(true);
         expect(selectDropCancelable(useRoastingStore.getState())).toBe(false);
-        expect(useRoastingStore.getState().logState.entries).toEqual([]);
+        expect(useRoastingStore.getState().logEntries).toEqual([]);
         state.dismissCompletedReview();
         expect(useRoastingStore.getState().reviewSessionId).toBeNull();
         expect(selectReviewSnapshot(useRoastingStore.getState())).toBeNull();

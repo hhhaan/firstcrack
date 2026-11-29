@@ -103,7 +103,6 @@ describe('DESIGN.md ↔ App.css design tokens', () => {
             '--color-event-charge',
             '--color-event-yellow',
             '--color-event-fc-start',
-            '--color-event-fc-rolling',
             '--color-event-fc-end',
             '--color-event-end',
             '--color-event-note',

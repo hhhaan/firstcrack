@@ -319,10 +319,9 @@ describe('ActiveRoast running clock (#627)', () => {
             expect(chart.setOption).toHaveBeenCalled();
             chart.setOption.mockClear();
             act(() =>
-                useRoastingStore.getState().setLogState({
-                    entries: [{ id: 'note', event: 'Note', time: '0:02', timeSec: 2, temp: '', note: 'marked' }],
-                    unwind: false,
-                }),
+                useRoastingStore
+                    .getState()
+                    .setLogEntries([{ id: 'note', event: 'Note', time: '0:02', timeSec: 2, temp: '', note: 'marked' }]),
             );
             expect(chart.setOption).toHaveBeenCalled();
         } finally {
@@ -443,23 +442,21 @@ describe('ActiveRoast running clock (#627)', () => {
             act(() => {
                 handlers.onAddNote?.('wait note', 10);
             });
-            const note = useRoastingStore.getState().logState.entries.find((entry) => entry.note === 'wait note');
+            const note = useRoastingStore.getState().logEntries.find((entry) => entry.note === 'wait note');
             if (!note?.id) throw new Error('Missing wait note');
             expect(note.timeSec).toBe(41);
             act(() => {
                 handlers.onEventMarkerDrag?.(note.id ?? '', 12);
             });
-            expect(useRoastingStore.getState().logState.entries.find((entry) => entry.id === note.id)?.timeSec).toBe(
-                43,
-            );
-            expect(useRoastingStore.getState().logState.entries.some((entry) => entry.id === 'early')).toBe(true);
+            expect(useRoastingStore.getState().logEntries.find((entry) => entry.id === note.id)?.timeSec).toBe(43);
+            expect(useRoastingStore.getState().logEntries.some((entry) => entry.id === 'early')).toBe(true);
             const inputs = composition.mock.calls[composition.mock.calls.length - 1]?.[0];
             if (!inputs) throw new Error('Missing machine control inputs');
             act(() => {
                 inputs.onHeaterCommitted?.(45, '%');
                 inputs.onApplied?.({ heater: 45, fan: 30 });
             });
-            const logs = useRoastingStore.getState().logState.entries;
+            const logs = useRoastingStore.getState().logEntries;
             expect(logs.filter((entry) => entry.event === 'Heater')).toHaveLength(1);
             expect(logs.find((entry) => entry.event === 'Control')?.appliedControl).toEqual({ heater: 45, fan: 30 });
             expect(logs.filter((entry) => entry.event !== 'Note').every((entry) => entry.timeSec === 50)).toBe(true);
@@ -467,12 +464,12 @@ describe('ActiveRoast running clock (#627)', () => {
                 inputs.onHeaterCommitted?.(45, '%');
                 inputs.onApplied?.({ heater: 45 });
             });
-            expect(useRoastingStore.getState().logState.entries).toHaveLength(logs.length);
+            expect(useRoastingStore.getState().logEntries).toHaveLength(logs.length);
             act(() => {
                 useRoastingStore.getState().cancelDrop();
             });
             expect(useRoastingStore.getState().elapsed).toBe(50);
-            expect(useRoastingStore.getState().logState.entries).toEqual(logs);
+            expect(useRoastingStore.getState().logEntries).toEqual(logs);
         } finally {
             unmount();
             composition.mockRestore();
@@ -853,9 +850,9 @@ describe('ActiveRoast running clock (#627)', () => {
             expect(latest().replay.plan?.events).toEqual(events);
             expect(latest().replay.active).toBe(true);
             expect(latest().replay.firedCount).toBe(1);
-            expect(
-                useRoastingStore.getState().logState.entries.filter((entry) => entry.event === 'Control'),
-            ).toMatchObject([{ appliedControl: { heater: 45 } }]);
+            expect(useRoastingStore.getState().logEntries.filter((entry) => entry.event === 'Control')).toMatchObject([
+                { appliedControl: { heater: 45 } },
+            ]);
 
             expect(write).toHaveBeenCalledOnce();
             expect(clockText(host)).toContain('0:07');
@@ -1068,13 +1065,10 @@ describe('ActiveRoast running clock (#627)', () => {
     it('adds a snapshot event through the saved-record RPC without changing live collection or the next batch', async () => {
         seed({
             elapsed: 600,
-            logState: {
-                unwind: false,
-                entries: [
-                    { id: 'charge', time: '0:00', timeSec: 0, event: 'Charge', temp: '180', tempC: 180, note: '' },
-                    { id: 'fc', time: '8:00', timeSec: 480, event: 'FC Start', temp: '190', tempC: 190, note: '' },
-                ],
-            },
+            logEntries: [
+                { id: 'charge', time: '0:00', timeSec: 0, event: 'Charge', temp: '180', tempC: 180, note: '' },
+                { id: 'fc', time: '8:00', timeSec: 480, event: 'FC Start', temp: '190', tempC: 190, note: '' },
+            ],
         });
         const state = useRoastingStore.getState();
         const dropped = state.drop({ rawBT: 200, unit: 'C', replayActive: false, onset: { timeSec: 600, bt: 200 } });
@@ -1148,7 +1142,7 @@ describe('ActiveRoast running clock (#627)', () => {
         expect(queryClient.getQueryData(roastSessionKeys.detail('owner', snapshot.sessionId))).toMatchObject({
             events: expect.arrayContaining([expect.objectContaining({ type: 'Yellow', time_sec: 240 })]),
         });
-        expect(after.logState).toBe(before.logState);
+        expect(after.logEntries).toBe(before.logEntries);
         expect(after.prepared).toBe(before.prepared);
         expect(vi.mocked(sidecar.setControl)).not.toHaveBeenCalled();
     });
@@ -1158,14 +1152,11 @@ describe('ActiveRoast running clock (#627)', () => {
             elapsed: 600,
             roastStartMs: Date.now() - 600_000,
             sessionOwnerId: 'owner',
-            logState: {
-                unwind: false,
-                entries: [
-                    { id: 'charge', time: '0:00', timeSec: 0, event: 'Charge', temp: '180', tempC: 180, note: '' },
-                    { id: 'yellow', time: '4:00', timeSec: 240, event: 'Yellow', temp: '150', tempC: 150, note: '' },
-                    { id: 'fc', time: '8:00', timeSec: 480, event: 'FC Start', temp: '190', tempC: 190, note: '' },
-                ],
-            },
+            logEntries: [
+                { id: 'charge', time: '0:00', timeSec: 0, event: 'Charge', temp: '180', tempC: 180, note: '' },
+                { id: 'yellow', time: '4:00', timeSec: 240, event: 'Yellow', temp: '150', tempC: 150, note: '' },
+                { id: 'fc', time: '8:00', timeSec: 480, event: 'FC Start', temp: '190', tempC: 190, note: '' },
+            ],
         });
         const dropped = useRoastingStore.getState().drop({
             rawBT: 200,
@@ -1176,7 +1167,7 @@ describe('ActiveRoast running clock (#627)', () => {
         expect(dropped).not.toBeNull();
         expect(useRoastingStore.getState().saveSucceeded('owner', dropped?.snapshot.sessionId ?? null)).toBe(true);
         expect(useRoastingStore.getState().elapsed).toBe(0);
-        expect(useRoastingStore.getState().logState.entries).toEqual([]);
+        expect(useRoastingStore.getState().logEntries).toEqual([]);
         useRoastingStore.setState({
             prepared: { ...useRoastingStore.getState().prepared, workspaceOwnerId: '' },
         });
@@ -1217,7 +1208,7 @@ describe('ActiveRoast running clock (#627)', () => {
                 });
                 await new Promise((resolve) => setTimeout(resolve, 0));
             });
-            expect(useRoastingStore.getState().logState.entries).toEqual([]);
+            expect(useRoastingStore.getState().logEntries).toEqual([]);
             expect(host.querySelector('[data-testid="dtr-row"]')?.textContent).toContain('10%');
             expect(phaseNames().slice(-1)[0]).toBe(60);
         } finally {
@@ -1233,21 +1224,18 @@ describe('ActiveRoast running clock (#627)', () => {
             roastStartMs: started,
             elapsed: 600,
             sessionOwnerId: 'owner',
-            logState: {
-                unwind: false,
-                entries: [
-                    { id: 'charge', time: '0:00', timeSec: 0, event: 'Charge', temp: '200.0°C', tempC: 200, note: '' },
-                    {
-                        id: 'fc',
-                        time: '8:00',
-                        timeSec: 480,
-                        event: 'FC Start',
-                        temp: '196.0°C',
-                        tempC: 196,
-                        note: '',
-                    },
-                ],
-            },
+            logEntries: [
+                { id: 'charge', time: '0:00', timeSec: 0, event: 'Charge', temp: '200.0°C', tempC: 200, note: '' },
+                {
+                    id: 'fc',
+                    time: '8:00',
+                    timeSec: 480,
+                    event: 'FC Start',
+                    temp: '196.0°C',
+                    tempC: 196,
+                    note: '',
+                },
+            ],
         });
         const composition = vi.spyOn(machineControlFeature, 'useMachineControlComposition');
         const unmount = mount();

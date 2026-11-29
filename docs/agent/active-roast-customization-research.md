@@ -14,7 +14,7 @@
 | 차트 | 온도·RoR·제어 Y축 범위, 시간 범위, 눈금·라벨 간격, 사용자 지정 온도 눈금, 제어 그래프 높이 |
 | 가독성 | 차트 내부 글자 배율, 이벤트 마커 방식, Phase bar·FC band 표시, 로그 별도 패널 펼치기 |
 | 센서 표시 | BT·ET·BT RoR·ET RoR 평활 강도, RoR 계산 구간 15/30/60초, 갱신 주기 500/1000ms(플랜 제한 존재) |
-| 이벤트 | 자동 Charge/Drop 활성화·감도, 자동 Drop 감지 시작 시간, 자동 Yellow·기준 온도, FC Start/Rolling 이중 마킹 |
+| 이벤트 | 자동 Charge/Drop 활성화·감도, 자동 Drop 감지 시작 시간, 자동 Yellow·기준 온도 |
 | 알림 | RoR 하한·BT 상한, Charge 이후·기준 FC/Drop 이전·실제 Drop 이후 시간 알림, 소리 활성화·종류 |
 | 배치 사이 | BBP 활성화 |
 

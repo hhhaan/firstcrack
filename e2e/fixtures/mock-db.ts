@@ -104,16 +104,15 @@ export type PlanBatch = {
 const uuid = () => crypto.randomUUID();
 const nowIso = () => new Date().toISOString();
 
-const ADDABLE_RECORD_EVENTS = new Set(['TP', 'Yellow', 'FC Start', 'FC Rolling', 'FC End']);
+const ADDABLE_RECORD_EVENTS = new Set(['TP', 'Yellow', 'FC Start', 'FC End']);
 const RECORD_EVENT_RANK: Record<string, number> = {
     Charge: 0,
     TP: 1,
     Yellow: 2,
     'FC Start': 3,
-    'FC Rolling': 4,
-    'FC End': 5,
-    Drop: 6,
-    End: 7,
+    'FC End': 4,
+    Drop: 5,
+    End: 6,
 };
 
 const asEventRecord = (e: unknown): Record<string, unknown> | null =>
@@ -458,7 +457,8 @@ export class MockDb {
         const totalNumber = nextNumber(null);
         const profileNumber = profileId ? nextNumber(profileId) : null;
         const mode = params.session.batch_title_numbering;
-        const rawPrefix = typeof params.session.batch_title_prefix === 'string' ? params.session.batch_title_prefix : '';
+        const rawPrefix =
+            typeof params.session.batch_title_prefix === 'string' ? params.session.batch_title_prefix : '';
         const totalPrefix = rawPrefix.replace(/[#·]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12) || 'PR';
         const suffix = [
             (mode === 'profile' || mode === 'both') && profileNumber != null ? `#${profileNumber}` : null,
@@ -467,7 +467,11 @@ export class MockDb {
             .filter(Boolean)
             .join(' · ');
         const baseTitle = typeof params.session.batch_name === 'string' ? params.session.batch_name.trim() : '';
-        const batchName = suffix ? (baseTitle ? `${baseTitle.slice(0, 120 - suffix.length - 1)} ${suffix}` : suffix) : baseTitle || null;
+        const batchName = suffix
+            ? baseTitle
+                ? `${baseTitle.slice(0, 120 - suffix.length - 1)} ${suffix}`
+                : suffix
+            : baseTitle || null;
         const row: RoastSession = {
             id: sessionId,
             user_id: userId,

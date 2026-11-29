@@ -28,7 +28,7 @@ Charge weight zero means the app's unset sentinel and displays as `미입력`;
 quality/ambient zeros stay visible. Missing measured
 output displays as `미측정`, without inventing an estimated weight or loss.
 Duration follows History's valid Drop → End → stored-duration priority.
-Development starts at `FC Start`, not `FC Rolling`, and is omitted when its
+Development starts at `FC Start` and is omitted when its
 marks are missing or invalid.
 
 Every user-provided value uses Slack `plain_text` with bounded lengths. The

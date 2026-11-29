@@ -1,6 +1,5 @@
 import { PHASE_COLORS, SENSOR_COLORS } from '@features/active-roast/lib/colors';
 import { effectiveCustomShortcuts } from '@features/active-roast/lib/event-buttons';
-import { fcDualButtonLabel, getFcDualStage } from '@features/active-roast/lib/fc-dual-mark';
 import {
     isReviewDeletableEvent,
     isReviewEditableEvent,
@@ -132,10 +131,6 @@ interface RoastSidePanelProps {
     activeAlerts: RoastAlertKind[];
     dtrPct: number | null;
     devTimeStr: string;
-    rollingDtrPct: number | null;
-    rollingDevTimeStr: string;
-    fcDualMarkEnabled: boolean;
-    fcDualUnwind?: boolean;
     logEntries: LogEntry[];
     pressedButtons: Set<string>;
     roastLogDisplayEntries: RoastLogDisplayEntry[];
@@ -147,7 +142,6 @@ interface RoastSidePanelProps {
     onNoteSubmit: () => void;
     onMarkEvent: (event: string, note: string, pressKey?: string) => void;
     onAddEvent?: (event: string, timeSec: number, tempC?: number) => void;
-    onCycleFc: () => void;
     onHandleDrop: () => void;
     onRemoveLogEntry: (id: string) => void;
     logEditOptions?: RoastLogEditOptions;
@@ -182,10 +176,6 @@ export const RoastSidePanel = ({
     activeAlerts,
     dtrPct,
     devTimeStr,
-    rollingDtrPct,
-    rollingDevTimeStr,
-    fcDualMarkEnabled,
-    fcDualUnwind = false,
     logEntries,
     pressedButtons,
     roastLogDisplayEntries,
@@ -196,7 +186,6 @@ export const RoastSidePanel = ({
     onNoteSubmit,
     onMarkEvent,
     onAddEvent,
-    onCycleFc,
     onHandleDrop,
     onRemoveLogEntry,
     logEditOptions,
@@ -212,33 +201,25 @@ export const RoastSidePanel = ({
 }: RoastSidePanelProps) => {
     'use memo';
     const { t } = useTranslation();
-    const showRollingDtr = rollingDtrPct != null;
-    const compactDevelopment = devTimeStr.length > 5 || rollingDevTimeStr.length > 5;
+    const compactDevelopment = devTimeStr.length > 5;
     const showStartDev = dtrPct != null || (devTimeStr !== '' && devTimeStr !== '—');
-    const dtrLabel = showRollingDtr ? 'DTR · Start' : 'DTR';
     const summaryCells: { testId?: string; label: string; value: string; color: string; prominent?: boolean }[] = [];
     if (showStartDev) {
         summaryCells.push(
             {
                 testId: 'dtr-row',
                 prominent: true,
-                label: dtrLabel,
+                label: 'DTR',
                 value: dtrPct != null ? `${dtrPct}%` : '—',
                 color: PHASE_COLORS.development,
             },
             {
                 testId: 'dev-row',
                 prominent: true,
-                label: showRollingDtr ? 'Dev · Start' : 'Dev',
+                label: 'Dev',
                 value: devTimeStr ?? '—',
                 color: PHASE_COLORS.development,
             },
-        );
-    }
-    if (showRollingDtr) {
-        summaryCells.push(
-            { label: 'DTR · Rolling', value: `${rollingDtrPct}%`, color: PHASE_COLORS.development, prominent: true },
-            { label: 'Dev · Rolling', value: rollingDevTimeStr, color: PHASE_COLORS.development, prominent: true },
         );
     }
     if (targetDelta != null) {
@@ -258,18 +239,16 @@ export const RoastSidePanel = ({
             color: 'var(--color-primary)',
         });
     }
-    const fcDualStage = fcDualMarkEnabled ? getFcDualStage(logEntries) : undefined;
     const canMark = isRoastEventMarkEnabled(phase);
     const marksEnabled = reviewing ? Boolean(onAddEvent && logEditOptions) : canMark;
     const [eventDraft, setEventDraft] = useState<LogEntry | null>(null);
     const requestMark = (event: string, note: string, pressKey: string) => {
         if (!marksEnabled) return;
         if (!reviewing) {
-            if (event === 'FC Start' && fcDualMarkEnabled) onCycleFc();
-            else onMarkEvent(event, note, pressKey);
+            onMarkEvent(event, note, pressKey);
             return;
         }
-        const next = reviewMarkToAdd(logEntries, event, fcDualMarkEnabled);
+        const next = reviewMarkToAdd(logEntries, event);
         if (!next) return;
         setEventDraft({
             id: crypto.randomUUID(),
@@ -484,7 +463,7 @@ export const RoastSidePanel = ({
                                       event: 'Yellow',
                                       shortcutId: 'yellow' as const,
                                       pressKey: 'Mark Yellow',
-                                      disabled: reviewing && reviewMarkToAdd(logEntries, 'Yellow', false) == null,
+                                      disabled: reviewing && reviewMarkToAdd(logEntries, 'Yellow') == null,
                                       onClick: () => requestMark('Yellow', 'Color change visible', 'Mark Yellow'),
                                   },
                               ]
@@ -492,19 +471,12 @@ export const RoastSidePanel = ({
                         ...(eventButtons.fcStart
                             ? [
                                   {
-                                      label: roastEventLabel(
-                                          fcDualStage != null
-                                              ? fcDualButtonLabel(fcDualStage, reviewing ? false : fcDualUnwind)
-                                              : 'FC Start',
-                                      ),
+                                      label: roastEventLabel('FC Start'),
                                       event: 'FC Start',
                                       shortcutId: 'fcStart' as const,
                                       pressKey: 'Mark FC Start',
-                                      disabled:
-                                          reviewing &&
-                                          reviewMarkToAdd(logEntries, 'FC Start', fcDualMarkEnabled) == null,
+                                      disabled: reviewing && reviewMarkToAdd(logEntries, 'FC Start') == null,
                                       onClick: () => requestMark('FC Start', 'First crack started', 'Mark FC Start'),
-                                      dualStage: fcDualStage,
                                   },
                               ]
                             : []),
@@ -515,7 +487,7 @@ export const RoastSidePanel = ({
                                       event: 'FC End',
                                       shortcutId: 'fcEnd' as const,
                                       pressKey: 'Mark FC End',
-                                      disabled: reviewing && reviewMarkToAdd(logEntries, 'FC End', false) == null,
+                                      disabled: reviewing && reviewMarkToAdd(logEntries, 'FC End') == null,
                                       onClick: () => requestMark('FC End', 'First crack ended', 'Mark FC End'),
                                   },
                               ]

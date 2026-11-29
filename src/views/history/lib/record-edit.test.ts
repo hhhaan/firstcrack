@@ -195,16 +195,6 @@ describe('applyEventDrafts additions', () => {
         expect(events.find((e) => e.type === 'Note')).toBe(stored[1]);
     });
 
-    // FC Rolling 추가 UI 숨김(ADDABLE_KEY_EVENTS). 다시 쓸 때 skip 해제.
-    it.skip('allows FC Rolling at the same time as FC Start', () => {
-        const res = applyEventDrafts(
-            stored,
-            [...drafts(), { index: -1, type: 'FC Rolling', time: '8:00', temp: '196' }],
-            'C',
-        );
-        expect(res.ok).toBe(true);
-    });
-
     it('deletes a key mark that left the form and keeps Charge, notes, and unknown rows', () => {
         const res = applyEventDrafts(
             stored,

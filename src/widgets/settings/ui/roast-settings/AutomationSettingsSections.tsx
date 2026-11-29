@@ -306,20 +306,6 @@ export const AutomationSettingsSections = () => {
                     </SettingsOptionRow>
                 </SettingsSection.Body>
             </SettingsSection>
-
-            {/* FC 이중 마킹 숨김. 다시 쓸 때 주석 해제.
-<SettingsSection group="automation">
-    <SettingsSection.Header title={tk('fcMarking')} description={tk('fcMarkingDescription')} />
-    <SettingsSection.Body className="grid gap-1.5">
-        <SettingsCheckRow
-            checked={roastSettings.fcDualMarkEnabled}
-            label={tk('fcDualMark')}
-            description={tk('fcDualMarkDescription')}
-            onChange={() => updateRoastSettings({ fcDualMarkEnabled: !roastSettings.fcDualMarkEnabled })}
-        />
-    </SettingsSection.Body>
-</SettingsSection>
-*/}
         </>
     );
 };

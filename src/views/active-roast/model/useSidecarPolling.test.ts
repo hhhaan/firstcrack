@@ -1415,7 +1415,7 @@ it('moves the complete already observed auto-Charge tail and its events into the
             [0, 206],
             [3, 203],
         ]);
-        expect(useRoastingStore.getState().logState.entries.map((e) => [e.event, e.timeSec])).toEqual([
+        expect(useRoastingStore.getState().logEntries.map((e) => [e.event, e.timeSec])).toEqual([
             ['Charge', 0],
             ['Note', 0],
             ['Note', 3],

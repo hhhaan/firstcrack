@@ -51,7 +51,7 @@ const renderLifecycle = (
         chargePrepared?: boolean;
     } = {},
 ) => {
-    useRoastingStore.getState().setLogState({ entries: logEntries, unwind: false });
+    useRoastingStore.getState().setLogEntries(logEntries);
     const root = createRoot(document.createElement('div'));
     let latest: ReturnType<typeof useRoastLifecycle>;
     const Probe = () => {

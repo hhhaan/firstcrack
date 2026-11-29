@@ -60,7 +60,6 @@ import {
     bbpElapsedWhenEnabled,
     bbpFeatureEnabled,
     buildChartFrame,
-    cycleFcWhenEnabled,
     formatDisplayRoR,
     liveWindowTitle,
     orNull,
@@ -258,7 +257,7 @@ export const ActiveRoast = ({
     const timeStr = formatElapsed(elapsed);
 
     const roastLog = useRoastLog(unit, rawBT, elapsed);
-    const { logEntries, pressedButtons, markEvent, cycleFc, fcDualUnwind, setLogEntries } = roastLog;
+    const { logEntries, pressedButtons, markEvent, setLogEntries } = roastLog;
 
     const livePoints = useRoastingStore((state) => state.livePoints);
     const reviewSnapshot = useRoastingStore(selectReviewSnapshot);
@@ -322,13 +321,11 @@ export const ActiveRoast = ({
     const { chart, entries: bbpChartEntries } = timeline;
     const { tempMinC: bbpTempMinC, tempMaxC: bbpTempMaxC } = timeline.temperatureBand;
 
-    // FC 이중 마킹(FC Rolling) 숨김. 예전에 켠 사용자도 끈다. 다시 쓸 때 roastSettings.fcDualMarkEnabled로 복구.
-    const fcDualMarkEnabled = false;
     // Drop clears the live clock to 0. 0 is a real duration, so the ended screen must keep its own log.
     const devEntries = reviewing ? curveEntries : logEntries;
     const devElapsed = reviewing ? curveElapsed : elapsed;
     const liveDev = useMemo(() => calcDevTime(devEntries, devElapsed), [devEntries, devElapsed]);
-    const { devTimeOnly, dtrPct, rollingDevTimeOnly, rollingDtrPct, roastDurationSec } = liveDev;
+    const { devTimeOnly, dtrPct, roastDurationSec } = liveDev;
 
     // 라이프사이클과 하위 훅 사이 순환 의존성을 refs로 분리
     const resetAutoDetectionRef = useRef<() => void>(() => {});
@@ -750,7 +747,6 @@ export const ActiveRoast = ({
         onEnterStandby: lifecycle.handleEnterStandby,
         onManualCharge: markCharge,
         onMarkEvent: markEvent,
-        onCycleFc: cycleFcWhenEnabled(fcDualMarkEnabled, cycleFc),
         onMarkDrop: markDrop,
         onSaveRoastSummary: saveRoastSummary,
         onCloseRoastSummary: saveFlow.flow.closeSummary,
@@ -870,11 +866,11 @@ export const ActiveRoast = ({
                 return;
             }
             if (!charged) {
-                if (!isRepeatHeaterCommit(useRoastingStore.getState().logState.entries, value))
+                if (!isRepeatHeaterCommit(useRoastingStore.getState().logEntries, value))
                     recordDropWaitEvent('Heater', `${value}${heaterUnit}`);
                 return;
             }
-            const entries = useRoastingStore.getState().logState.entries;
+            const entries = useRoastingStore.getState().logEntries;
             if (isRepeatHeaterCommit(entries, value)) return;
             markEvent('Heater', `${value}${heaterUnit}`);
         },
@@ -900,7 +896,7 @@ export const ActiveRoast = ({
                 return;
             }
             const state = useRoastingStore.getState();
-            const waitValues = controlValuesWithoutRepeatHeater(state.logState.entries, commanded);
+            const waitValues = controlValuesWithoutRepeatHeater(state.logEntries, commanded);
             if (recordDropWaitEvent('Control', '', { appliedControl: waitValues })) return;
             if (state.sessionId !== sessionId || state.phase !== 'roasting') return;
             const timeSec =
@@ -1351,10 +1347,6 @@ export const ActiveRoast = ({
                         activeAlerts={activeAlerts}
                         dtrPct={dtrPct}
                         devTimeStr={devTimeOnly}
-                        rollingDtrPct={rollingDtrPct}
-                        rollingDevTimeStr={rollingDevTimeOnly}
-                        fcDualMarkEnabled={fcDualMarkEnabled}
-                        fcDualUnwind={fcDualUnwind}
                         logEntries={bbpChartEntries}
                         pressedButtons={pressedButtons}
                         roastLogDisplayEntries={roastLogDisplayEntries}
@@ -1365,7 +1357,6 @@ export const ActiveRoast = ({
                         onNoteSubmit={handleNoteSubmit}
                         onMarkEvent={markEvent}
                         onAddEvent={editing.addEvent}
-                        onCycleFc={cycleFc}
                         onHandleDrop={markDrop}
                         onRemoveLogEntry={editing.removeEntry}
                         logEditOptions={editing.logEditOptions}

@@ -112,8 +112,8 @@ const renderRoast = (): Harness => {
         const phase = useRoastingStore((s) => s.phase);
         const sessionId = useRoastingStore((s) => s.sessionId);
         const sidecarConnected = useRoastingStore((s) => s.sidecarConnected);
-        const logs = useRoastingStore((state) => state.logState.entries);
-        const setLogs = (entries: LogEntry[]) => useRoastingStore.getState().setLogState({ entries, unwind: false });
+        const logs = useRoastingStore((state) => state.logEntries);
+        const setLogs = (entries: LogEntry[]) => useRoastingStore.getState().setLogEntries(entries);
         const { livePoints, setLivePoints } = useSidecarPolling({
             isActive: true,
             phase,

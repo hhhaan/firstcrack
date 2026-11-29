@@ -168,17 +168,7 @@ export const getResolvedEventColor = (event: string): string => {
     );
 };
 
-const CHART_EVENT_MARKERS = new Set([
-    'Charge',
-    'Yellow',
-    'FC Start',
-    'FC Rolling',
-    'FC End',
-    'Drop',
-    'End',
-    'Note',
-    'Heater',
-]);
+const CHART_EVENT_MARKERS = new Set(['Charge', 'Yellow', 'FC Start', 'FC End', 'Drop', 'End', 'Note', 'Heater']);
 
 export const isChartEventMarker = (event: string): boolean =>
     CHART_EVENT_MARKERS.has(event) || isCustomRoastEvent(event);

@@ -24,12 +24,9 @@ describe('isBbpAllowedEvent', () => {
         expect(isBbpAllowedEvent(event)).toBe(true);
     });
 
-    it.each(['Yellow', 'FC Start', 'FC Rolling', 'FC End', 'Drop', 'Charge', 'End', 'TP', 'Aroma'])(
-        'rejects %s',
-        (event) => {
-            expect(isBbpAllowedEvent(event)).toBe(false);
-        },
-    );
+    it.each(['Yellow', 'FC Start', 'FC End', 'Drop', 'Charge', 'End', 'TP', 'Aroma'])('rejects %s', (event) => {
+        expect(isBbpAllowedEvent(event)).toBe(false);
+    });
 });
 
 describe('BBP event times', () => {

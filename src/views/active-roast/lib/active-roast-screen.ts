@@ -102,8 +102,6 @@ export const canCancelDrop = (input: {
 export const formatDisplayRoR = (ror: number | null | undefined, unit: TemperatureUnit) =>
     toDisplayRoR(ror ?? 0, unit).toFixed(1);
 
-export const cycleFcWhenEnabled = <T>(enabled: boolean, cycleFc: T): T | undefined => (enabled ? cycleFc : undefined);
-
 export const batchRoastFinished = (heatHoldAfterDrop: boolean, roastEnded: boolean, dropped: boolean) =>
     heatHoldAfterDrop || roastEnded || dropped;
 

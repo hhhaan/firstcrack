@@ -9,12 +9,11 @@ import {
 import { formatElapsed } from '@shared/lib/format';
 import type { Json } from '@shared/types/database.types';
 
-/** Editable key marks in Charge-relative order. Equal times are allowed (FC Start = FC Rolling). */
-export const KEY_EVENT_ORDER = ['Charge', 'TP', 'Yellow', 'FC Start', 'FC Rolling', 'FC End', 'Drop', 'End'];
+/** Editable key marks in Charge-relative order. Equal times are allowed. */
+export const KEY_EVENT_ORDER = ['Charge', 'TP', 'Yellow', 'FC Start', 'FC End', 'Drop', 'End'];
 
 /** Missing marks the History editor may insert. Charge/Drop/End are never inserted. */
-// FC Rolling 숨김. 다시 쓸 때 'FC Start' 뒤에 'FC Rolling' 주석 해제.
-export const ADDABLE_KEY_EVENTS = ['TP', 'Yellow', 'FC Start', /* 'FC Rolling', */ 'FC End'] as const;
+export const ADDABLE_KEY_EVENTS = ['TP', 'Yellow', 'FC Start', 'FC End'] as const;
 
 /** Roast boundaries. The row is never deleted, and a typed time/temperature pair is never stored as-is. */
 const BOUNDARY_MARKS = new Set(['Charge', 'Drop']);
@@ -29,7 +28,7 @@ export const isFixedEventDraft = (type: string, curve: MeasuredCurve | null) =>
     type === 'Charge' || (type === 'Drop' && !curve);
 
 /** FC Start first — that is the mark a saved roast is most often missing. */
-const ADD_PREFERENCE = ['FC Start', 'Yellow', /* 'FC Rolling', */ 'FC End', 'TP'] as const;
+const ADD_PREFERENCE = ['FC Start', 'Yellow', 'FC End', 'TP'] as const;
 
 export const nextAddableEvent = (present: Iterable<string>): (typeof ADDABLE_KEY_EVENTS)[number] | null => {
     const have = new Set(present);

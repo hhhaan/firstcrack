@@ -1,4 +1,3 @@
-import type { FcDualStage } from '@features/active-roast/lib/fc-dual-mark';
 import { isAppleOs } from '@shared/lib/mod-key';
 import { formatShortcut, type ShortcutId, useShortcutStore } from '@shared/store/keyboard-shortcuts';
 import { useThemeStore } from '@shared/store/theme';
@@ -14,8 +13,6 @@ export type EventButtonDef = {
     onClick: () => void;
     /** 이벤트 고유 색상 (sidebar variant에서 미등록 상태 배경/테두리로 사용) */
     color?: string;
-    /** Dual-mark FC: 0 empty / 1 Start only / 2 Start+Rolling (overrides boolean registered). */
-    dualStage?: FcDualStage;
     /** Extra gate on top of the panel-wide `disabled`. */
     disabled?: boolean;
 };
@@ -47,17 +44,7 @@ export const EventButtons = ({
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: isSidebar ? 8 : 10 }}>
             {buttons.map(
                 (
-                    {
-                        label,
-                        event,
-                        shortcutId,
-                        shortcutKeys,
-                        pressKey,
-                        onClick,
-                        color,
-                        dualStage,
-                        disabled: buttonDisabled,
-                    },
+                    { label, event, shortcutId, shortcutKeys, pressKey, onClick, color, disabled: buttonDisabled },
                     index,
                 ) => {
                     const spanRow = buttons.length % 2 === 1 && index === buttons.length - 1;
@@ -68,10 +55,7 @@ export const EventButtons = ({
                     const off = disabled || !!buttonDisabled;
                     const registered = event ? registeredEvents.has(event) : false;
                     const pressed = pressedButtons.has(pressKey);
-                    const stage = dualStage;
-                    // dual-mark 버튼은 stage가 곧 상태 — pressed 플래시를 섞으면 0→1에서 "완료"로 잘못 보인다
-                    const fullResolved = stage != null ? stage === 2 : registered || pressed;
-                    const partial = stage === 1;
+                    const fullResolved = registered || pressed;
 
                     let background: string;
                     let textColor: string;
@@ -86,14 +70,6 @@ export const EventButtons = ({
                         border = 'none';
                         boxShadow = 'none';
                         shortcutColor = 'rgba(255,255,255,0.6)';
-                        fontWeight = 600;
-                    } else if (partial) {
-                        // stage 1: half-marked — primary outline + light primary fill
-                        background = `color-mix(in oklch, var(--color-primary) ${isDark ? 35 : 20}%, transparent)`;
-                        textColor = 'var(--color-primary)';
-                        border = '1px solid var(--color-primary)';
-                        boxShadow = 'none';
-                        shortcutColor = 'var(--color-muted)';
                         fontWeight = 600;
                     } else {
                         background =
@@ -138,14 +114,14 @@ export const EventButtons = ({
                             }}
                             onMouseEnter={(e) => {
                                 if (off) return;
-                                if (isSidebar && color && !fullResolved && !partial) {
+                                if (isSidebar && color && !fullResolved) {
                                     e.currentTarget.style.background = `${color}30`;
                                     e.currentTarget.style.boxShadow = `inset 0 0 0 1px ${color}88`;
                                 }
                             }}
                             onMouseLeave={(e) => {
                                 if (off) return;
-                                if (isSidebar && color && !fullResolved && !partial) {
+                                if (isSidebar && color && !fullResolved) {
                                     e.currentTarget.style.background = `${color}18`;
                                     e.currentTarget.style.boxShadow = `inset 0 0 0 1px ${color}55`;
                                 }

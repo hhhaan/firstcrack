@@ -4,8 +4,7 @@ import { deltaOrNull, deriveRoastMetrics, toNumericRoastEvents } from './roast-d
 
 const ev = (type: string, time_sec: number): StoredRoastEvent => ({ id: `${type}-${time_sec}`, type, time_sec });
 
-const emptyRolling = { rollingDevTimeSec: null, rollingDevPct: null };
-const emptyDev = { devTimeSec: null, dtrPct: null, ...emptyRolling };
+const emptyDev = { devTimeSec: null, dtrPct: null };
 
 describe('deriveRoastMetrics', () => {
     it('uses Drop as roast end when End is later (FC=480/Drop=600/End=660)', () => {
@@ -16,7 +15,6 @@ describe('deriveRoastMetrics', () => {
         expect(result.devTimeSec).toBe(120);
         expect(result.dtrPct).toBe(20);
         expect(result.endSource).toBe('drop');
-        expect(result).toMatchObject(emptyRolling);
     });
 
     it('keeps Drop-based metrics when End confirmation is later', () => {
@@ -113,46 +111,6 @@ describe('deriveRoastMetrics', () => {
         expect(result.roastDurationSec).toBe(690.6);
         expect(result.devTimeSec).toBeCloseTo(121.2);
         expect(result.dtrPct).toBeCloseTo((121.2 / 690.6) * 100);
-    });
-
-    it('computes rolling DTR from FC Rolling with the same end basis', () => {
-        const result = deriveRoastMetrics(
-            [ev('FC Start', 480), ev('FC Rolling', 520), ev('Drop', 600), ev('End', 660)],
-            { durationFallback: 660 },
-        );
-        expect(result).toEqual({
-            roastDurationSec: 600,
-            devTimeSec: 120,
-            dtrPct: 20,
-            rollingDevTimeSec: 80,
-            rollingDevPct: (80 / 600) * 100,
-            endSource: 'drop',
-        });
-    });
-
-    it('returns rolling nulls when only FC Start is present', () => {
-        const result = deriveRoastMetrics([ev('FC Start', 480), ev('Drop', 600)]);
-        expect(result.rollingDevTimeSec).toBeNull();
-        expect(result.rollingDevPct).toBeNull();
-    });
-
-    it('returns rolling nulls for orphan FC Rolling (no FC Start)', () => {
-        const result = deriveRoastMetrics([ev('FC Rolling', 520), ev('Drop', 600)]);
-        expect(result).toMatchObject(emptyDev);
-    });
-
-    it('returns rolling nulls when Rolling is before FC Start', () => {
-        const result = deriveRoastMetrics([ev('FC Start', 480), ev('FC Rolling', 450), ev('Drop', 600)]);
-        expect(result.devTimeSec).toBe(120);
-        expect(result.dtrPct).toBe(20);
-        expect(result.rollingDevTimeSec).toBeNull();
-        expect(result.rollingDevPct).toBeNull();
-    });
-
-    it('returns rolling nulls when FC Start is after roast end even if Rolling is inside', () => {
-        const result = deriveRoastMetrics([ev('FC Start', 700), ev('FC Rolling', 520), ev('Drop', 600)]);
-        expect(result.roastDurationSec).toBe(600);
-        expect(result).toMatchObject(emptyDev);
     });
 
     it('prefers duration fallback over live elapsed (completed-session contract)', () => {

@@ -11,7 +11,7 @@ export const ActiveRoastRuntime = ({ isActive }: { isActive: boolean }) => {
     const sessionId = useRoastingStore((state) => state.sessionId);
     const tick = useRoastingStore((state) => state.tick);
     const chargeBt = useRoastingStore(
-        (state) => state.logState.entries.find((entry) => entry.event === 'Charge')?.tempC ?? null,
+        (state) => state.logEntries.find((entry) => entry.event === 'Charge')?.tempC ?? null,
     );
     const pollIntervalMs = useEffectivePollIntervalMs();
     const { enterPreheating, setConnected } = useRoastingStore.getState();

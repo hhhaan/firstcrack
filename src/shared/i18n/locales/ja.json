@@ -30,7 +30,7 @@
             "exitFullscreen": "全画面表示を終了",
             "charge": "焙煎準備 / 投入",
             "yellow": "Yellowを記録",
-            "fcStart": "FC Start / Rollingを記録",
+            "fcStart": "FC Startを記録",
             "fcEnd": "FC Endを記録",
             "drop": "排出を記録",
             "saveRoastSummary": "ローストサマリーを保存",
@@ -56,7 +56,6 @@
         "charge": "Charge",
         "yellow": "Yellow",
         "fcStart": "FC Start",
-        "fcRolling": "FC Rolling",
         "fcEnd": "FC End",
         "firstCrack": "First Crack",
         "drop": "Drop",
@@ -499,10 +498,6 @@
                 "phaseTemperaturesDescription": "ターニングポイント後の BT しきい値で Yellow を自動マークします。First Crack は常に手動です。",
                 "yellowPoint": "Auto Yellow",
                 "yellowPointDescription": "ターニングポイント後、BT がこの温度を超えると Yellow を自動マーク",
-                "fcMarking": "First Crack マーキング",
-                "fcMarkingDescription": "FC ボタンでのファーストクラックの記録方法",
-                "fcDualMark": "二重マーク（初ポップ + ローリング）",
-                "fcDualMarkDescription": "1回目: FC Start。2回目: FC Rolling。3回目: Rolling 解除。4回目: Start まで解除。オフ時は FC Start のみトグル（Rolling も削除）。",
                 "autoChargeEnabled": "自動投入検出",
                 "autoChargeSensitivity": "検出感度",
                 "autoChargeStandard": "標準",
@@ -1720,9 +1715,7 @@
         "scorecard": {
             "title": "vs {{name}}",
             "devTime": "デベロップ時間",
-            "devPct": "デベロップ率",
-            "devTimeRolling": "デベロップ時間 (Rolling)",
-            "devPctRolling": "デベロップ率 (Rolling)"
+            "devPct": "デベロップ率"
         },
         "compare": {
             "button": "比較",
@@ -1745,7 +1738,6 @@
             "chargeTemp": "チャージ温度",
             "dropTemp": "排出温度",
             "dtr": "DTR",
-            "dtrRolling": "DTR (Rolling)",
             "level": "ロースト度",
             "weight": "重量",
             "workspaceHint": "焙煎曲線とバッチごとの結果をまとめて比較できます。",

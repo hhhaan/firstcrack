@@ -19,8 +19,6 @@ export interface DevTimeResult {
     devTimeOnly: string;
     dtrPct: number | null;
     roastDurationSec: number | null;
-    rollingDevTimeOnly: string;
-    rollingDtrPct: number | null;
 }
 
 const formatDevParts = (
@@ -46,14 +44,7 @@ export const calcDevTime = (logEntries: LogEntry[], elapsed: number): DevTimeRes
             }),
         { liveElapsed: elapsed },
     );
-    const start = formatDevParts(metrics.devTimeSec, metrics.dtrPct);
-    const rolling = formatDevParts(metrics.rollingDevTimeSec, metrics.rollingDevPct);
-    return {
-        ...start,
-        roastDurationSec: metrics.roastDurationSec,
-        rollingDevTimeOnly: rolling.devTimeOnly,
-        rollingDtrPct: rolling.dtrPct,
-    };
+    return { ...formatDevParts(metrics.devTimeSec, metrics.dtrPct), roastDurationSec: metrics.roastDurationSec };
 };
 
 // 30-second probe deltas are hidden; keep the calculation for restoration.

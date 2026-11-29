@@ -30,7 +30,7 @@
             "exitFullscreen": "退出全屏",
             "charge": "烘焙准备 / 投入",
             "yellow": "记录 Yellow",
-            "fcStart": "记录 FC Start / Rolling",
+            "fcStart": "记录 FC Start",
             "fcEnd": "记录 FC End",
             "drop": "记录排出",
             "saveRoastSummary": "保存烘焙摘要",
@@ -56,7 +56,6 @@
         "charge": "Charge",
         "yellow": "Yellow",
         "fcStart": "FC Start",
-        "fcRolling": "FC Rolling",
         "fcEnd": "FC End",
         "firstCrack": "First Crack",
         "drop": "Drop",
@@ -499,10 +498,6 @@
                 "phaseTemperaturesDescription": "转折点后按 BT 阈值自动标记 Yellow。First Crack 始终为手动。",
                 "yellowPoint": "Auto Yellow",
                 "yellowPointDescription": "转折点后 BT 超过该温度时自动标记 Yellow",
-                "fcMarking": "一爆标记",
-                "fcMarkingDescription": "FC 按钮记录一爆的方式",
-                "fcDualMark": "双重标记（首爆 + 连爆）",
-                "fcDualMarkDescription": "第 1 次：FC Start。第 2 次：FC Rolling。第 3 次：取消 Rolling。第 4 次：连 Start 一起取消。关闭时仅为 FC Start 开关（并清掉残留 Rolling）。",
                 "autoChargeEnabled": "自动投豆检测",
                 "autoChargeSensitivity": "检测灵敏度",
                 "autoChargeStandard": "标准",
@@ -1720,9 +1715,7 @@
         "scorecard": {
             "title": "vs {{name}}",
             "devTime": "发展时间",
-            "devPct": "发展率",
-            "devTimeRolling": "发展时间 (Rolling)",
-            "devPctRolling": "发展率 (Rolling)"
+            "devPct": "发展率"
         },
         "compare": {
             "button": "对比",
@@ -1745,7 +1738,6 @@
             "chargeTemp": "投豆温度",
             "dropTemp": "排豆温度",
             "dtr": "DTR",
-            "dtrRolling": "DTR (Rolling)",
             "level": "烘焙度",
             "weight": "重量",
             "workspaceHint": "在同一视图中比较烘焙曲线与各批次结果。",

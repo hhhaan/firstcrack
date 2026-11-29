@@ -56,7 +56,6 @@ function seedCompare(db: MockDb, withCurves = true) {
                 { id: 'charge', type: 'Charge', time_sec: 0, temp_c: 200 },
                 { id: 'yellow', type: 'Yellow', time_sec: 240 + index * 10, temp_c: 150 },
                 { id: 'fc', type: 'FC Start', time_sec: 480 + index * 15, temp_c: 196 },
-                { id: 'rolling', type: 'FC Rolling', time_sec: 500 + index * 15, temp_c: 198 },
                 { id: 'drop', type: 'Drop', time_sec: duration, temp_c: 207 + index * 2 },
                 { id: 'end', type: 'End', time_sec: duration + 60, temp_c: 190 },
             ],

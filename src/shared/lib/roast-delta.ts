@@ -10,9 +10,6 @@ export type RoastMetrics = {
     /** FC Start → roast end (same basis as duration). */
     devTimeSec: number | null;
     dtrPct: number | null;
-    /** FC Rolling → same roast end; null unless FC Start ≤ Rolling < roast end. */
-    rollingDevTimeSec: number | null;
-    rollingDevPct: number | null;
     endSource: RoastMetricsEndSource | null;
 };
 
@@ -75,17 +72,10 @@ export const deriveRoastMetrics = (events: NumericRoastEvent[], opts?: DeriveRoa
     const { roastDurationSec, endSource } = pickEnd(events, opts?.durationFallback, opts?.liveElapsed);
     const fcStartSec = firstValidTime(events, 'FC Start');
     const start = devFromAnchor(fcStartSec, roastDurationSec);
-    const rollingSec = firstValidTime(events, 'FC Rolling');
-    const rolling = devFromAnchor(
-        fcStartSec != null && rollingSec != null && fcStartSec <= rollingSec ? rollingSec : undefined,
-        roastDurationSec,
-    );
     return {
         roastDurationSec,
         devTimeSec: start.devTimeSec,
         dtrPct: start.devPct,
-        rollingDevTimeSec: rolling.devTimeSec,
-        rollingDevPct: rolling.devPct,
         endSource,
     };
 };

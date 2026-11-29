@@ -102,7 +102,7 @@ describe('roast curve editing', () => {
             entry('drop', 'Drop', 20),
             entry('end', 'End', 30),
         ];
-        state.setLogState({ entries: [entry('next', 'Note', 1)], unwind: false });
+        state.setLogEntries([entry('next', 'Note', 1)]);
         const snapshot = selectReviewSnapshot(useRoastingStore.getState());
         if (!snapshot) throw new Error('Missing review');
         return snapshot;
@@ -122,7 +122,7 @@ describe('roast curve editing', () => {
             elapsed: 30,
             livePoints: [point(10, 110), point(20, 120)],
             liveData: { bt: 199, et: 210, ror: 0, ror_et: 0, heater: 40, fan: 0, drum: 0 },
-            logState: { entries: [entry('live', 'Note', 10)], unwind: false },
+            logEntries: [entry('live', 'Note', 10)],
         });
         useBbpStore.setState({ active: false, recording: false, events: [], points: [] });
         root = createRoot(document.createElement('div'));
@@ -135,7 +135,7 @@ describe('roast curve editing', () => {
 
     it.each(['live', 'bbp', 'review'] as const)('edits and deletes only the %s record', async (kind) => {
         const snapshot = kind === 'review' ? openReview() : null;
-        const beforeLive = useRoastingStore.getState().logState.entries;
+        const beforeLive = useRoastingStore.getState().logEntries;
         const id = kind === 'review' ? 'record' : kind;
         if (kind === 'bbp') {
             bbp.active = true;
@@ -145,7 +145,7 @@ describe('roast curve editing', () => {
         await render();
         await act(() => editing().chartHandlers.onEventMarkerEdit?.(id, { timeSec: 20 }));
         if (kind === 'live') {
-            expect(useRoastingStore.getState().logState.entries).toEqual([
+            expect(useRoastingStore.getState().logEntries).toEqual([
                 expect.objectContaining({ id, timeSec: 20, tempC: 120 }),
             ]);
         } else if (kind === 'bbp') {
@@ -157,12 +157,12 @@ describe('roast curve editing', () => {
             expect(savedEntries).toContainEqual(expect.objectContaining({ id, timeSec: 20, tempC: 120 }));
             expect(useRoastingStore.getState().completed?.snapshot).toBe(snapshot);
         }
-        if (kind !== 'live') expect(useRoastingStore.getState().logState.entries).toBe(beforeLive);
+        if (kind !== 'live') expect(useRoastingStore.getState().logEntries).toBe(beforeLive);
         if (kind !== 'review') expect(applyReviewLog).not.toHaveBeenCalled();
         await act(() => editing().removeEntry(id));
         const remaining =
             kind === 'live'
-                ? useRoastingStore.getState().logState.entries
+                ? useRoastingStore.getState().logEntries
                 : kind === 'bbp'
                   ? useBbpStore.getState().events
                   : savedEntries;
@@ -191,7 +191,7 @@ describe('roast curve editing', () => {
     it('preserves TP placement and routes dragging through the same edit operation', async () => {
         await render();
         await act(() => editing().chartHandlers.onEventMarkerDrag?.('live', 20));
-        expect(useRoastingStore.getState().logState.entries[0]).toMatchObject({ timeSec: 20, tempC: 120 });
+        expect(useRoastingStore.getState().logEntries[0]).toMatchObject({ timeSec: 20, tempC: 120 });
         await act(() => editing().chartHandlers.onEventMarkerEdit?.(TP_MARKER_ID, { timeSec: 10 }));
         expect(moveTurningPoint).toHaveBeenCalledWith(10, 110);
         await act(() => useRoastingStore.setState({ livePoints: [] }));
@@ -201,7 +201,7 @@ describe('roast curve editing', () => {
 
     it('protects saved lifecycle marks and preserves entered temperatures on new marks', async () => {
         const snapshot = openReview();
-        const beforeLive = useRoastingStore.getState().logState.entries;
+        const beforeLive = useRoastingStore.getState().logEntries;
         bbp.active = true;
         await render();
         await act(() => {
@@ -211,7 +211,7 @@ describe('roast curve editing', () => {
         expect(applyReviewLog).not.toHaveBeenCalled();
         await act(() => editing().addEvent('Yellow', 12, 151));
         expect(savedEntries).toContainEqual(expect.objectContaining({ event: 'Yellow', timeSec: 12, tempC: 151 }));
-        expect(useRoastingStore.getState().logState.entries).toBe(beforeLive);
+        expect(useRoastingStore.getState().logEntries).toBe(beforeLive);
         expect(useRoastingStore.getState().completed?.snapshot).toBe(snapshot);
         expect(editing().logEditOptions).toMatchObject({ maxTimeSec: 30, livePoints: snapshot.livePoints });
         expect(editing().chartHandlers.onMoveEvent).toBeDefined();
@@ -226,7 +226,7 @@ describe('roast curve editing', () => {
             edit?.('next', { note: 'live edit' });
         });
         expect(applyReviewLog).not.toHaveBeenCalled();
-        expect(useRoastingStore.getState().logState.entries).toContainEqual(
+        expect(useRoastingStore.getState().logEntries).toContainEqual(
             expect.objectContaining({ id: 'next', note: 'live edit' }),
         );
     });
@@ -252,11 +252,11 @@ describe('roast curve editing', () => {
     it('preserves retained earlier rows while editing a visible Drop-wait marker', async () => {
         dropWaitOffset = 100;
         useRoastingStore.setState({
-            logState: { entries: [entry('earlier', 'Note', 90), entry('wait', 'Note', 110)], unwind: false },
+            logEntries: [entry('earlier', 'Note', 90), entry('wait', 'Note', 110)],
         });
         await render();
         await act(() => editing().chartHandlers.onEventMarkerEdit?.('wait', { timeSec: 20 }));
-        expect(useRoastingStore.getState().logState.entries).toEqual([
+        expect(useRoastingStore.getState().logEntries).toEqual([
             expect.objectContaining({ id: 'earlier', timeSec: 90 }),
             expect.objectContaining({ id: 'wait', timeSec: 120 }),
         ]);

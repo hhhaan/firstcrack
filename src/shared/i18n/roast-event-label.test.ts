@@ -44,7 +44,6 @@ describe('roast event locale labels', () => {
         expect(roastEventLabel('Charge')).toBe('투입');
         expect(roastEventLabel('Yellow')).toBe('컬러 체인지');
         expect(roastEventLabel('FC Start')).toBe('1차크랙');
-        expect(roastEventLabel('FC Rolling')).toBe('퍼스크크랙롤링');
         expect(roastEventLabel('FC End')).toBe('2차크랙');
         expect(roastEventLabel('Drop')).toBe('배출');
         expect(roastEventLabel('End')).toBe('로스팅 종료');
@@ -61,7 +60,6 @@ describe('roast event locale labels', () => {
 
         await i18n.changeLanguage('zh-CN');
         expect(roastEventLabel('Drop')).toBe('Drop');
-        expect(roastEventLabel('FC Rolling')).toBe('FC Rolling');
         expect(markDropLabel()).toBe('Mark Drop');
 
         await i18n.changeLanguage('en');

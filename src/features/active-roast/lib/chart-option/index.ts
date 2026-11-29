@@ -80,7 +80,7 @@ export const buildRoastChartOption = (params: ChartOptionParams): EChartsOption 
               eventMarkers: params.eventMarkers.filter(
                   (marker) =>
                       !marker.reference &&
-                      ['Charge', 'TP', 'Yellow', 'FC Start', 'FC Rolling', 'FC End', 'Drop'].includes(marker.event),
+                      ['Charge', 'TP', 'Yellow', 'FC Start', 'FC End', 'Drop'].includes(marker.event),
               ),
               phaseSegments: [],
               showFcBand: false,

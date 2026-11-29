@@ -117,15 +117,6 @@ export const CompareSessionTable = ({ items }: { items: CompareSessionItem[] }) 
                                         <div className="font-mono text-[13px] font-semibold text-primary">
                                             {metrics.dtrPct != null ? `${metrics.dtrPct.toFixed(1)}%` : '—'}
                                         </div>
-                                        {metrics.rollingDevPct != null && (
-                                            <div
-                                                className="whitespace-nowrap text-[11px] text-secondary"
-                                                title={t('history.compare.dtrRolling')}
-                                            >
-                                                Rolling{' '}
-                                                <span className="font-mono">{metrics.rollingDevPct.toFixed(1)}%</span>
-                                            </div>
-                                        )}
                                     </td>
                                     <td className="px-2 py-2 font-mono text-[13px] font-semibold text-primary">
                                         {roastColorDisplay(session.color_whole)}

@@ -30,7 +30,7 @@
             "exitFullscreen": "전체 화면 종료",
             "charge": "로스팅 준비 / 투입",
             "yellow": "Yellow 기록",
-            "fcStart": "FC Start / Rolling 기록",
+            "fcStart": "FC Start 기록",
             "fcEnd": "FC End 기록",
             "drop": "배출 기록",
             "saveRoastSummary": "로스트 요약 저장",
@@ -56,7 +56,6 @@
         "charge": "투입",
         "yellow": "컬러 체인지",
         "fcStart": "1차크랙",
-        "fcRolling": "퍼스크크랙롤링",
         "fcEnd": "2차크랙",
         "firstCrack": "1차크랙",
         "drop": "배출",
@@ -499,10 +498,6 @@
                 "phaseTemperaturesDescription": "Yellow는 자동 기록, First Crack은 항상 수동",
                 "yellowPoint": "Auto Yellow",
                 "yellowPointDescription": "터닝 포인트 후 원두 온도가 이 값에 도달하면 Yellow 자동 기록",
-                "fcMarking": "First Crack 마킹",
-                "fcMarkingDescription": "FC 버튼의 퍼스트 크랙 기록 방식",
-                "fcDualMark": "이중 마킹 (첫 팝 + 롤링)",
-                "fcDualMarkDescription": "클릭 순서: FC Start → FC Rolling → Rolling 해제 → Start 해제. 끄면 FC Start만 토글",
                 "autoChargeEnabled": "자동 투입 감지",
                 "autoChargeSensitivity": "감지 민감도",
                 "autoChargeStandard": "표준",
@@ -1306,9 +1301,7 @@
         "scorecard": {
             "title": "vs {{name}}",
             "devTime": "발현 시간",
-            "devPct": "발현 비율",
-            "devTimeRolling": "발현 시간 (Rolling)",
-            "devPctRolling": "발현 비율 (Rolling)"
+            "devPct": "발현 비율"
         },
         "compare": {
             "button": "비교",
@@ -1331,7 +1324,6 @@
             "chargeTemp": "투입 온도",
             "dropTemp": "배출 온도",
             "dtr": "DTR",
-            "dtrRolling": "DTR Rolling",
             "level": "Level",
             "weight": "Weight",
             "workspaceHint": "로스팅 곡선과 배치별 결과를 한눈에 비교하세요.",
