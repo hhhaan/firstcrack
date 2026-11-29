@@ -1,6 +1,7 @@
 import { useActiveWorkspace } from '@entities/organization';
 import type { PlanBatchHandoff } from '@shared/types/database.types';
 import { PageHeader } from '@shared/ui/PageHeader';
+import { ToggleGroup, ToggleGroupItem } from '@shared/ui/ToggleGroup';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useScheduleNav } from './hooks/useScheduleNav';
@@ -12,26 +13,21 @@ import { WeekView } from './WeekView';
 const ViewToggle = ({ view, onChange }: { view: ViewMode; onChange: (v: ViewMode) => void }) => {
     const { t } = useTranslation();
     return (
-        <div className="flex items-center gap-1 rounded-full bg-surface-elevated p-1">
-            {(['day', 'week', 'month'] as ViewMode[]).map((v) => {
-                const label = t(`schedule.viewToggle.${v}`);
-                return (
-                    <button
-                        key={v}
-                        type="button"
-                        onClick={() => onChange(v)}
-                        aria-pressed={view === v}
-                        className={`cursor-pointer rounded-full border-none px-3 py-1.5 text-xs font-medium transition-colors duration-150 ${
-                            view === v
-                                ? 'bg-main-bg text-action shadow-selected dark:bg-surface'
-                                : 'bg-transparent text-muted hover:text-secondary'
-                        }`}
-                    >
-                        {label}
-                    </button>
-                );
-            })}
-        </div>
+        <ToggleGroup
+            value={view}
+            onValueChange={onChange}
+            className="flex items-center gap-1 rounded-full bg-surface-elevated p-1"
+        >
+            {(['day', 'week', 'month'] as ViewMode[]).map((v) => (
+                <ToggleGroupItem
+                    key={v}
+                    value={v}
+                    className="cursor-pointer rounded-full border-none bg-transparent px-3 py-1.5 text-xs font-medium text-muted transition-colors duration-150 hover:text-secondary focus-visible:outline-2 focus-visible:outline-primary data-[state=on]:bg-main-bg data-[state=on]:text-action data-[state=on]:shadow-selected dark:data-[state=on]:bg-surface"
+                >
+                    {t(`schedule.viewToggle.${v}`)}
+                </ToggleGroupItem>
+            ))}
+        </ToggleGroup>
     );
 };
 

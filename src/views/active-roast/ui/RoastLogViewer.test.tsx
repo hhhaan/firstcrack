@@ -34,7 +34,7 @@ it('keeps reference rows read-only while the current log continues receiving ent
     try {
         act(() => root.render(<Harness entries={[]} />));
         act(() => host.querySelectorAll('button')[1].click());
-        expect(host.querySelector('[aria-pressed="true"]')?.textContent).toBe('activeRoast.log.reference');
+        expect(host.querySelector('[data-state="on"]')?.textContent).toBe('activeRoast.log.reference');
         expect(host.textContent).toContain('Reference A');
         expect(host.textContent).toContain('70%');
         expect(host.querySelector('[aria-label^="Delete"]')).toBeNull();
@@ -71,13 +71,13 @@ it('hides source tabs and restores the current log when the target is removed', 
         );
     try {
         act(() => render());
-        expect(host.querySelector('[role="group"]')).toBeNull();
+        expect(host.querySelector('[role="radiogroup"]')).toBeNull();
         expect(host.textContent).toContain('live record');
         act(() => render({ name: 'Reference A', loading: true, error: false, entries: [] }));
-        expect(host.querySelector('[role="group"]')).not.toBeNull();
+        expect(host.querySelector('[role="radiogroup"]')).not.toBeNull();
         expect(host.textContent).toContain('Reference A');
         act(() => render());
-        expect(host.querySelector('[role="group"]')).toBeNull();
+        expect(host.querySelector('[role="radiogroup"]')).toBeNull();
         expect(host.textContent).not.toContain('Reference A');
         expect(host.textContent).toContain('live record');
         expect(onSourceChange).not.toHaveBeenCalled();

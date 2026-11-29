@@ -1,5 +1,6 @@
 import { RoastLog } from '@features/active-roast/ui/RoastLog';
 import type { LogEntry } from '@shared/types/roast';
+import { ToggleGroup, ToggleGroupItem } from '@shared/ui/ToggleGroup';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -26,28 +27,22 @@ export const RoastLogViewer = ({
     return (
         <div>
             {reference && (
-                <div
-                    role="group"
+                <ToggleGroup
+                    value={active ? 'reference' : 'current'}
+                    onValueChange={(source) => onSourceChange(source === 'reference')}
                     aria-label={t('activeRoast.log.source')}
                     className="mb-2 flex rounded-md bg-surface p-0.5"
                 >
-                    <button
-                        type="button"
-                        aria-pressed={!active}
-                        onClick={() => onSourceChange(false)}
-                        className={`flex-1 rounded px-1 py-1 text-[10px] ${!active ? 'bg-main-bg text-primary' : 'text-muted'}`}
-                    >
-                        {t('activeRoast.log.current')}
-                    </button>
-                    <button
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => onSourceChange(true)}
-                        className={`flex-1 rounded px-1 py-1 text-[10px] ${active ? 'bg-main-bg text-primary' : 'text-muted'}`}
-                    >
-                        {t('activeRoast.log.reference')}
-                    </button>
-                </div>
+                    {(['current', 'reference'] as const).map((source) => (
+                        <ToggleGroupItem
+                            key={source}
+                            value={source}
+                            className="flex-1 rounded px-1 py-1 text-[10px] text-muted data-[state=on]:bg-main-bg data-[state=on]:text-primary"
+                        >
+                            {t(`activeRoast.log.${source}`)}
+                        </ToggleGroupItem>
+                    ))}
+                </ToggleGroup>
             )}
             {active ? (
                 <>
