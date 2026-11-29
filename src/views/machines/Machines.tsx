@@ -6,6 +6,7 @@ import { cn } from '@shared/lib/cn';
 import type { View } from '@shared/types/view';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
+import { Card } from '@shared/ui/Card';
 import { formErrorBoxCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { MasterDetailLayout } from '@shared/ui/MasterDetailLayout';
@@ -134,13 +135,13 @@ export const Machines = ({
             ) : null}
 
             {machines.length === 0 ? (
-                <div className="rounded-2xl border border-border bg-main-bg py-16 px-8 text-center">
+                <Card padding="xl" className="text-center">
                     <Cpu size={32} strokeWidth={1.2} color="var(--color-muted)" className="mb-4 mx-auto" />
                     <p className="text-[15px] text-muted mb-5">{t('machines.empty')}</p>
                     <PillButton onClick={openAddModal} className="mx-auto">
                         {t('machines.addFirst')}
                     </PillButton>
-                </div>
+                </Card>
             ) : (
                 <MasterDetailLayout
                     left={
@@ -183,7 +184,7 @@ export const Machines = ({
                     }
                     detail={
                         selected ? (
-                            <div className="rounded-2xl border border-border bg-main-bg px-8 py-7 h-fit">
+                            <Card padding="lg" className="h-fit">
                                 <div className="flex items-start justify-between mb-6">
                                     <div>
                                         <h2 className="font-display text-3xl font-normal leading-9 text-primary tracking-[0.24px] mb-2">
@@ -345,7 +346,7 @@ export const Machines = ({
                                         </Button>
                                     )}
                                 </div>
-                            </div>
+                            </Card>
                         ) : null
                     }
                     placeholder={t('machines.selectMachine')}

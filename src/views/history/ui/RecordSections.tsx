@@ -5,6 +5,7 @@ import { formatEditTime, profileHeaterBounds } from '@features/machine-control/l
 import { roastEventLabel } from '@shared/i18n/roast-event-label';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { Button } from '@shared/ui/Button';
+import { Card } from '@shared/ui/Card';
 import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRoastRecordSave } from '../hooks/useRoastRecordSave';
@@ -18,13 +19,13 @@ const sectionTitleCls = 'm-0 text-[13px] font-semibold text-primary';
 type SectionProps = { title: string; action: ReactNode; children: ReactNode; testId: string };
 
 const Section = ({ title, action, children, testId }: SectionProps) => (
-    <section data-testid={testId} className="min-w-0 rounded-xl border border-border-subtle bg-main-bg p-5">
+    <Card data-testid={testId} as="section" padding="md" className="min-w-0">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className={sectionTitleCls}>{title}</h2>
             {action}
         </div>
         {children}
-    </section>
+    </Card>
 );
 
 const rowCls = 'flex items-baseline justify-between gap-3 border-t border-border-subtle py-3 first:border-t-0';

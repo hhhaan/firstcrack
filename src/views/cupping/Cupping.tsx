@@ -1,6 +1,7 @@
 import { useCuppingEvents } from '@entities/cupping';
 import { useActiveWorkspace } from '@entities/organization';
 import { FEATURE, useFeature } from '@shared/lib/features';
+import { Card } from '@shared/ui/Card';
 import { PageHeader } from '@shared/ui/PageHeader';
 import { PageLayout } from '@shared/ui/PageLayout';
 import { PillButton } from '@shared/ui/PillButton';
@@ -30,7 +31,7 @@ export const Cupping = ({ onUpgrade }: CuppingProps) => {
         return (
             <PageLayout>
                 <PageHeader title={t('cupping.title')} subtitle={t('cupping.locked.subtitle')} />
-                <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-border-subtle bg-main-bg px-6 py-20 text-center">
+                <Card padding="xl" className="flex flex-col items-center justify-center gap-4 text-center">
                     <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface">
                         <Lock size={22} className="text-muted" />
                     </div>
@@ -41,7 +42,7 @@ export const Cupping = ({ onUpgrade }: CuppingProps) => {
                         </p>
                     </div>
                     {onUpgrade ? <PillButton onClick={onUpgrade}>{t('cupping.locked.cta')}</PillButton> : null}
-                </div>
+                </Card>
             </PageLayout>
         );
     }

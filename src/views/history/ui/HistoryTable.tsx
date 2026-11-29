@@ -7,6 +7,7 @@ import { sessionRoastMetrics } from '@shared/lib/roast-delta';
 import { computeRoastWeights } from '@shared/lib/roastWeight';
 import { sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
+import { Card } from '@shared/ui/Card';
 import { TablePagination } from '@shared/ui/TablePagination';
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -240,7 +241,7 @@ export const HistoryTable = ({
     };
 
     return (
-        <div className="@container overflow-hidden rounded-2xl border border-border bg-main-bg">
+        <Card padding="none" className="@container overflow-hidden">
             <div className="overflow-x-auto [-webkit-overflow-scrolling:touch]">
                 <table className="w-full table-fixed border-collapse" style={{ minWidth: tableMinPx }}>
                     <colgroup>
@@ -367,6 +368,6 @@ export const HistoryTable = ({
 
                 <TablePagination page={page} totalPages={totalPages} onPageChange={onPageChange} />
             </div>
-        </div>
+        </Card>
     );
 };

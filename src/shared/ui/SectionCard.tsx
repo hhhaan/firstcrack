@@ -1,5 +1,6 @@
 import { cn } from '@shared/lib/cn';
 import type { ReactNode } from 'react';
+import { Card } from './Card';
 
 type SectionCardProps = {
     children: ReactNode;
@@ -13,9 +14,9 @@ type SectionCardProps = {
  */
 export function SectionCard({ children, className = '' }: SectionCardProps) {
     return (
-        <section className={cn('flex min-w-0 flex-col rounded-2xl border border-border bg-main-bg p-4', className)}>
+        <Card as="section" className={cn('flex min-w-0 flex-col', className)}>
             {children}
-        </section>
+        </Card>
     );
 }
 

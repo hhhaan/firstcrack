@@ -4,6 +4,7 @@ import { TRIAL_BATCH_CAP, TRIAL_EVENT_BATCH_CAP, useRoastChargeUsage } from '@sh
 import { useExpiryClock } from '@shared/lib/features/useExpiryClock';
 import { logger } from '@shared/lib/logger';
 import { Button } from '@shared/ui/Button';
+import { Card } from '@shared/ui/Card';
 import { LinkButton } from '@shared/ui/LinkButton';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { useTranslation } from 'react-i18next';
@@ -104,7 +105,7 @@ export function BillingSettingsTab() {
                     ))
                 ) : (
                     <>
-                        <div className="flex flex-col gap-3 rounded-xl border border-border bg-main-bg p-4">
+                        <Card className="flex flex-col gap-3">
                             <div className="text-[13px] text-muted">{t('settings.tabs.billing.planCardLabel')}</div>
                             <div className="text-[18px] font-semibold text-primary">{planName}</div>
                             <div className="text-[13px] text-secondary">{detail}</div>
@@ -116,8 +117,8 @@ export function BillingSettingsTab() {
                                     {t('settings.tabs.billing.contact')}
                                 </LinkButton>
                             </div>
-                        </div>
-                        <div className="flex flex-col gap-3 rounded-xl border border-border bg-main-bg p-4">
+                        </Card>
+                        <Card className="flex flex-col gap-3">
                             <div className="text-[13px] text-muted">{t('settings.tabs.billing.credits')}</div>
                             <div className="text-[22px] font-semibold tracking-tight text-primary">—</div>
                             <div className="flex items-center gap-2">
@@ -132,7 +133,7 @@ export function BillingSettingsTab() {
                                 <OutlineButton disabled>{t('settings.tabs.billing.creditsBuy')}</OutlineButton>
                                 <LinkButton disabled>{t('settings.tabs.billing.creditsUsage')}</LinkButton>
                             </div>
-                        </div>
+                        </Card>
                     </>
                 )}
             </div>

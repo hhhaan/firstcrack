@@ -1,6 +1,7 @@
 import { useBeans } from '@entities/bean';
 import { type RoastingRequirements, useRoastingRequirements } from '@entities/order';
 import { useActiveWorkspace } from '@entities/organization';
+import { Card } from '@shared/ui/Card';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { Flame } from 'lucide-react';
 import { useMemo } from 'react';
@@ -32,7 +33,7 @@ export const RoastingRequirementsCard = () => {
     }, [req?.beans]);
 
     return (
-        <div className="rounded-xl border border-border-subtle bg-main-bg p-5">
+        <Card padding="md">
             <div className="mb-4 flex items-center gap-2">
                 <Flame size={16} className="text-primary" />
                 <h3 className="text-sm font-semibold text-primary">{t('orders.requirements.title')}</h3>
@@ -87,6 +88,6 @@ export const RoastingRequirementsCard = () => {
                     </tbody>
                 </table>
             )}
-        </div>
+        </Card>
     );
 };

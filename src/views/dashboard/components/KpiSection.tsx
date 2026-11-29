@@ -1,6 +1,7 @@
 import type { DailyRoastMetric, MonthlyBatch } from '@features/dashboard-summary';
 import type { CoffeeFuturesData } from '@shared/api/coffee-futures';
 import { pctChange } from '@shared/lib/format';
+import { Card } from '@shared/ui/Card';
 import { MetricTrendChart } from '@shared/ui/MetricTrendChart';
 import { endOfMonth, isSameMonth, startOfMonth } from 'date-fns';
 import { useTranslation } from 'react-i18next';
@@ -60,8 +61,9 @@ export const KpiSection = ({
             : '';
 
     return (
-        <div
-            className="mb-8 grid overflow-hidden rounded-2xl border border-border bg-main-bg lg:grid-cols-6"
+        <Card
+            padding="none"
+            className="mb-8 grid overflow-hidden lg:grid-cols-6"
             data-testid="dashboard-metrics"
             aria-busy={loading}
         >
@@ -127,6 +129,6 @@ export const KpiSection = ({
                 </div>
             </KpiCard>
             <MonthlyChartSection monthlyBatches={monthlyBatches} loading={loading} />
-        </div>
+        </Card>
     );
 };

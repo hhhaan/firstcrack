@@ -6,6 +6,7 @@ import {
 import { useCurveStyles } from '@features/active-roast/model/useCurveStyles';
 import { formatDateShort } from '@shared/lib/format';
 import { sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
+import { Card } from '@shared/ui/Card';
 import { AlertCircle, Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -55,7 +56,7 @@ export const CompareSidePanel = ({
 
     return (
         <aside className="flex flex-col gap-3 lg:sticky lg:top-0">
-            <section className="overflow-hidden rounded-xl border border-border bg-main-bg">
+            <Card as="section" padding="none" className="overflow-hidden">
                 <h2 className="border-b border-border bg-surface/60 px-2.5 py-1.5 text-[12px] font-semibold text-primary">
                     {t('history.compare.roasts', { count: items.length })}
                 </h2>
@@ -123,7 +124,7 @@ export const CompareSidePanel = ({
                         );
                     })}
                 </ul>
-            </section>
+            </Card>
 
             <section className="rounded-xl border border-border bg-main-bg p-2.5">
                 <h2 className="mb-1 text-[12px] font-semibold text-primary">{t('history.compare.display')}</h2>

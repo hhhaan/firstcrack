@@ -7,6 +7,7 @@ import { type RoastedStockSummary, useRoastedStock, useRoastedStockEvents } from
 import { AdjustStockModal } from '@features/adjust-stock';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
+import { Card } from '@shared/ui/Card';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { TableSkeleton } from '@shared/ui/TableSkeleton';
@@ -145,10 +146,7 @@ export const RoastedInventoryTab = () => {
             {isLoading ? (
                 <TableSkeleton cols={skeletonCols} rows={5} minWidth="560px" />
             ) : stockFailed ? (
-                <div
-                    role="alert"
-                    className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-main-bg px-6 py-16 text-center"
-                >
+                <Card role="alert" padding="xl" className="flex flex-col items-center justify-center gap-3 text-center">
                     <AlertTriangle size={20} strokeWidth={1.5} className="text-warning" />
                     <p className="max-w-sm text-sm leading-relaxed tracking-[0.14px] text-muted">
                         {t('inventory.stockLoad.error')}
@@ -162,7 +160,7 @@ export const RoastedInventoryTab = () => {
                         <RotateCw size={13} strokeWidth={1.75} />
                         {t('inventory.stockLoad.retry')}
                     </Button>
-                </div>
+                </Card>
             ) : !hasAnyStock ? (
                 <EmptyState icon={<Coffee size={20} strokeWidth={1.5} />} message={t('inventory.roasted.empty')} />
             ) : rows.length === 0 ? (

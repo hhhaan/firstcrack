@@ -5,6 +5,7 @@ import { sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
+import { Card } from '@shared/ui/Card';
 import { LinkButton } from '@shared/ui/LinkButton';
 import { Check, ChevronLeft, FileText, Package } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
@@ -122,10 +123,7 @@ export const HistorySessionDetail = ({
                     )}
                 </div>
             </header>
-            <section
-                aria-label={t('history.expanded.summary')}
-                className="mb-5 rounded-2xl border border-border bg-main-bg"
-            >
+            <Card aria-label={t('history.expanded.summary')} as="section" padding="none" className="mb-5">
                 <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 px-5 py-3.5 @min-[640px]:grid-cols-4">
                     {results.map(({ label, value }) => (
                         <div key={label} className="min-w-0">
@@ -136,7 +134,7 @@ export const HistorySessionDetail = ({
                         </div>
                     ))}
                 </dl>
-            </section>
+            </Card>
             <div className="grid min-w-0 items-start gap-6 @min-[900px]:grid-cols-[minmax(0,1fr)_280px]">
                 <div className="@container min-w-0 space-y-6">
                     <HistorySessionChart session={session} exportContainer={exportContainer} />
@@ -158,13 +156,13 @@ export const HistorySessionDetail = ({
                             <QcMeasurementEditor key={`qc-${session.id}`} session={session} />
                         </div>
                     </section>
-                    <section className="min-w-0 rounded-2xl border border-border bg-main-bg p-4">
+                    <Card as="section" className="min-w-0">
                         <h2 className="m-0 mb-3 flex items-center gap-2 text-[13px] font-semibold text-primary">
                             <FileText size={15} strokeWidth={1.5} className="text-muted" />
                             {t('history.expanded.notes')}
                         </h2>
                         <RecordTextEditor key={session.id} session={session} />
-                    </section>
+                    </Card>
                 </aside>
             </div>
             <div className="@container mt-6 min-w-0">

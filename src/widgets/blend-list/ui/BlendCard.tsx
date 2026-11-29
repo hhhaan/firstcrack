@@ -1,5 +1,6 @@
 import type { BlendWithComponents } from '@entities/blend';
 import { blendSegmentsFromComponents, blendTotalRatio } from '@entities/blend/lib';
+import { Card } from '@shared/ui/Card';
 import { BlendCompositionBar, coloredSegmentsFromSources } from '@widgets/blend-list/ui/BlendCompositionBar';
 import { useTranslation } from 'react-i18next';
 
@@ -16,10 +17,7 @@ export const BlendCard = ({ blend, roastableKg, onSelect }: BlendCardProps) => {
     const segments = coloredSegmentsFromSources(blendSegmentsFromComponents(components));
 
     return (
-        <div
-            onClick={onSelect}
-            className="rounded-2xl border border-border bg-main-bg px-4 py-3.5 cursor-pointer transition-colors duration-150"
-        >
+        <Card onClick={onSelect} className="cursor-pointer transition-colors duration-150">
             <div className="flex items-start justify-between gap-2 mb-1">
                 <span className="text-[13px] font-medium text-primary tracking-[0.14px] leading-snug">
                     {blend.name}
@@ -41,6 +39,6 @@ export const BlendCard = ({ blend, roastableKg, onSelect }: BlendCardProps) => {
             </p>
 
             <BlendCompositionBar segments={segments} showLegend />
-        </div>
+        </Card>
     );
 };

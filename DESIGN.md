@@ -350,6 +350,14 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 - Success (connected, saved, in range): `text-success`, `bg-success-bg`.
 - `--color-phase-danger` belongs to the roast screen. It lives in `:root`, so only the `bg-(--color-phase-danger)` form generates CSS.
 
+### Card (the one bordered surface)
+
+`src/shared/ui/Card.tsx`: `rounded-2xl border border-border bg-main-bg`. `as="section"` for a titled region. Screens pass layout classes only.
+
+- `padding="none"`: the content draws its own edges (tables, grids). Add `overflow-hidden` at the call site when rows must clip to the corners.
+- `padding="sm"` (default) `p-4` · `md` `p-5` · `lg` `px-8 py-7` (detail panels) · `xl` `px-6 py-20` (empty and locked states).
+- `SectionCard` is `Card as="section"` with a vertical stack.
+
 ### ModalShell
 
 - Overlay: `fixed inset-0 bg-[rgba(23,23,23,0.32)] backdrop-blur-sm flex items-center justify-center p-6 z-1000`

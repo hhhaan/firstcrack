@@ -1,3 +1,4 @@
+import { Card } from '@shared/ui/Card';
 import type { ReactNode } from 'react';
 
 type PricingSectionProps = {
@@ -7,7 +8,7 @@ type PricingSectionProps = {
 };
 
 export const PricingSection = ({ step, title, children }: PricingSectionProps) => (
-    <section className="rounded-2xl border border-border bg-main-bg p-6 h-full flex flex-col">
+    <Card as="section" padding="md" className="h-full flex flex-col">
         <div className="flex items-baseline gap-3 mb-5">
             {step && (
                 <span className="text-[11px] font-medium uppercase tracking-[0.5px] text-muted tabular-nums">
@@ -17,5 +18,5 @@ export const PricingSection = ({ step, title, children }: PricingSectionProps) =
             <h2 className="text-base font-[450] leading-6 text-primary tracking-[0.24px]">{title}</h2>
         </div>
         {children}
-    </section>
+    </Card>
 );

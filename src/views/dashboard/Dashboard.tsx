@@ -2,6 +2,7 @@ import { useActiveWorkspace } from '@entities/organization';
 import { useDashboard, useDashboardMonth } from '@features/dashboard-summary';
 import { useCoffeeFutures } from '@shared/api/coffee-futures';
 import type { View } from '@shared/types/view';
+import { Card } from '@shared/ui/Card';
 import { PageLayout } from '@shared/ui/PageLayout';
 import { isSameMonth, startOfMonth } from 'date-fns';
 import { useState } from 'react';
@@ -45,10 +46,10 @@ export const Dashboard = ({ onNavigate }: DashboardProps) => {
 
             <RecentSessionsTable data={db.recentSessions} loading={db.loading} onNavigate={onNavigate} />
 
-            <div className="mt-8 grid overflow-hidden rounded-2xl border border-border bg-main-bg lg:grid-cols-2">
+            <Card padding="none" className="mt-8 grid overflow-hidden lg:grid-cols-2">
                 <UpcomingBatches data={db.upcomingBatches} loading={db.loading} onNavigate={onNavigate} />
                 <InventoryAlerts data={db.inventoryAlerts} loading={db.loading} />
-            </div>
+            </Card>
         </PageLayout>
     );
 };

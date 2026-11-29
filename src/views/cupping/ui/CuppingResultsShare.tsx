@@ -1,6 +1,7 @@
 import { type CuppingEventSummary, cuppingResultsUrl, useCuppingEvent, useEnsureResultsToken } from '@entities/cupping';
 import { logger } from '@shared/lib/logger';
 import { Button } from '@shared/ui/Button';
+import { Card } from '@shared/ui/Card';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { Check, Copy, Link2, QrCode } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -56,7 +57,7 @@ export const CuppingResultsShare = ({ eventId, userId, listEvent }: CuppingResul
 
     return (
         <>
-            <div className="mb-5 rounded-xl border border-border-subtle bg-main-bg p-4">
+            <Card className="mb-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                         <p className="mb-1 text-[13px] font-semibold tracking-[0.14px] text-primary">
@@ -98,7 +99,7 @@ export const CuppingResultsShare = ({ eventId, userId, listEvent }: CuppingResul
                         ) : null}
                     </div>
                 </div>
-            </div>
+            </Card>
 
             {showQr && url ? (
                 <ModalShell onClose={() => setShowQr(false)} labelledBy="cupping-results-qr-title">

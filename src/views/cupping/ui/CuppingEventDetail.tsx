@@ -9,6 +9,7 @@ import {
 import { formatDateShort } from '@shared/lib/format';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
+import { Card } from '@shared/ui/Card';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
 import { LinkButton } from '@shared/ui/LinkButton';
@@ -130,7 +131,7 @@ export const CuppingEventDetail = ({ eventId, event, userId, onBack, onDeleted }
                 />
             )}
 
-            <div className="mb-5 rounded-2xl border border-border bg-main-bg p-4">
+            <Card className="mb-5">
                 <div className="mb-2 flex items-center gap-2">
                     <Users size={14} strokeWidth={1.75} className="text-muted" />
                     <p className="text-[13px] font-semibold tracking-[0.14px] text-primary">
@@ -156,7 +157,7 @@ export const CuppingEventDetail = ({ eventId, event, userId, onBack, onDeleted }
                         })}
                     </div>
                 )}
-            </div>
+            </Card>
 
             <CuppingSampleSummary
                 userId={userId}

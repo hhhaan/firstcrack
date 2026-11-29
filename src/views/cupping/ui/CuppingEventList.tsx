@@ -8,6 +8,7 @@ import {
 import { formatDateShort } from '@shared/lib/format';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
+import { Card } from '@shared/ui/Card';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { IconButton } from '@shared/ui/IconButton';
@@ -106,7 +107,7 @@ export const CuppingEventList = ({
             ) : isLoading ? (
                 <CuppingEventListSkeleton />
             ) : events.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-border bg-main-bg px-6 py-20">
+                <Card padding="xl" className="flex flex-col items-center justify-center gap-4">
                     <p className="max-w-md text-center text-sm leading-relaxed text-muted tracking-[0.14px]">
                         {t('cupping.empty.title')}
                         <br />
@@ -119,7 +120,7 @@ export const CuppingEventList = ({
                     >
                         {t('cupping.newEvent')}
                     </SurfaceButton>
-                </div>
+                </Card>
             ) : (
                 <div className={tableWrapCls}>
                     <table className="w-full min-w-[640px] border-collapse text-left">

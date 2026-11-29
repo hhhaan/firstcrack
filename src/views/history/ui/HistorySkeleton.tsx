@@ -1,3 +1,4 @@
+import { Card } from '@shared/ui/Card';
 import { Skeleton } from '@shared/ui/Skeleton';
 
 const ROW_COUNT = 10;
@@ -14,7 +15,7 @@ const skeletonCols = [
 ];
 
 export const HistorySkeleton = () => (
-    <div className="overflow-x-auto rounded-2xl border border-border bg-main-bg">
+    <Card padding="none" className="overflow-x-auto">
         <table className="min-w-250 w-full table-fixed border-collapse md:min-w-200 lg:min-w-250">
             <thead>
                 <tr className="border-b border-divider">
@@ -49,5 +50,5 @@ export const HistorySkeleton = () => (
                 ))}
             </tbody>
         </table>
-    </div>
+    </Card>
 );

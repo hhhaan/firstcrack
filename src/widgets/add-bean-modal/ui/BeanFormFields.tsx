@@ -5,6 +5,7 @@ import {
     REGIONS_BY_ORIGIN,
     VARIETIES_BY_ORIGIN,
 } from '@entities/bean/lib/coffee-origins';
+import { Card } from '@shared/ui/Card';
 import { Chip } from '@shared/ui/Chip';
 import { formErrorCls, inputCls, labelCls } from '@shared/ui/form-styles';
 import { numericInputProps } from '@shared/ui/numeric-input';
@@ -61,7 +62,7 @@ export const BeanFormFields = ({
             onSubmit={handleSubmit(onSubmit)}
             className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start gap-5"
         >
-            <div className="grid min-w-0 grid-cols-3 gap-x-4 gap-y-5 rounded-2xl border border-border bg-main-bg p-5">
+            <Card padding="md" className="grid min-w-0 grid-cols-3 gap-x-4 gap-y-5">
                 <div className="col-span-3">
                     <label className={labelCls}>
                         <Info size={14} /> {t('addBeanModal.form.lotName')}
@@ -191,9 +192,9 @@ export const BeanFormFields = ({
                         onChange={(e) => setValue('altitude', e.target.value.replace(/\D/g, ''))}
                     />
                 </div>
-            </div>
+            </Card>
 
-            <div className="grid min-w-0 gap-5 rounded-2xl border border-border bg-main-bg p-5">
+            <Card padding="md" className="grid min-w-0 gap-5">
                 <div>
                     <label className={labelCls}>
                         <Scale size={14} /> {t('addBeanModal.form.stock')}
@@ -244,7 +245,7 @@ export const BeanFormFields = ({
                         {...register('tastingNotes')}
                     />
                 </div>
-            </div>
+            </Card>
         </form>
     );
 };

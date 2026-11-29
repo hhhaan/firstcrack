@@ -21,6 +21,7 @@ import {
 } from '@entities/cupping';
 import type { CuppingFormTemplate } from '@shared/types/database.types';
 import { Button } from '@shared/ui/Button';
+import { Card } from '@shared/ui/Card';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { IconButton } from '@shared/ui/IconButton';
@@ -154,7 +155,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                         className="rounded-md border border-border-subtle bg-main-bg px-3 py-2 text-[13px] text-primary"
                     />
                 </label>
-                <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-main-bg">
+                <Card padding="none" className="flex min-h-0 flex-col overflow-hidden">
                     <div className="flex shrink-0 items-center justify-between border-b border-border-subtle px-4 py-3">
                         <p className="text-[13px] font-semibold text-primary">{t('cupping.formFields')}</p>
                         <Button
@@ -320,7 +321,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                             })}
                         </ul>
                     )}
-                </div>
+                </Card>
                 <p className="mt-2 text-[12px] text-muted">{t('cupping.fieldNonScoreHint')}</p>
                 {editor.fields.length >= MAX_FORM_FIELDS ? (
                     <p className="mt-2 text-[12px] text-muted">{t('cupping.maxFields')}</p>
@@ -355,7 +356,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                         {t('cupping.formsEmpty')}
                     </p>
                 ) : (
-                    <div className="overflow-hidden rounded-2xl border border-border bg-main-bg">
+                    <Card padding="none" className="overflow-hidden">
                         {templates.map((row) => {
                             const schema = formSchemaOrSca(row.schema);
                             return (
@@ -393,7 +394,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                 </div>
                             );
                         })}
-                    </div>
+                    </Card>
                 )}
             </section>
 
@@ -401,7 +402,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                 <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
                     {t('cupping.systemPreset')}
                 </p>
-                <div className="overflow-hidden rounded-2xl border border-border bg-main-bg">
+                <Card padding="none" className="overflow-hidden">
                     {[SCA_V1_FORM, SIMPLE_5_FORM].map((preset) => (
                         <div
                             key={preset.key}
@@ -420,7 +421,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                             </Button>
                         </div>
                     ))}
-                </div>
+                </Card>
             </section>
         </PageLayout>
     );

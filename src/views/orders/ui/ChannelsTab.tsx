@@ -11,6 +11,7 @@ import { formatDateShort } from '@shared/lib/format';
 import { useToastStore } from '@shared/store/toast';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
+import { Card } from '@shared/ui/Card';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
@@ -133,7 +134,7 @@ function ChannelCard({
 }) {
     const { t } = useTranslation();
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-main-bg px-4 py-3.5 transition-colors hover:border-black/10">
+        <Card className="flex flex-wrap items-center justify-between gap-3 transition-colors hover:border-black/10">
             <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate text-[14px] font-medium text-primary tracking-[0.14px]">
@@ -181,6 +182,6 @@ function ChannelCard({
                     {t('orders.channel.disconnect')}
                 </Button>
             </div>
-        </div>
+        </Card>
     );
 }

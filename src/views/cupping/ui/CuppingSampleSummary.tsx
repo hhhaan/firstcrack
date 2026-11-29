@@ -5,6 +5,7 @@ import {
     useReorderCuppingSamples,
 } from '@entities/cupping';
 import { formatDateShort } from '@shared/lib/format';
+import { Card } from '@shared/ui/Card';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { IconButton } from '@shared/ui/IconButton';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
@@ -57,7 +58,7 @@ export const CuppingSampleSummary = ({
 
     if (samples.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-border-subtle bg-main-bg px-6 py-16 text-center">
+            <Card padding="xl" className="flex flex-col items-center justify-center gap-4 text-center">
                 <p className="max-w-md text-[13px] leading-relaxed text-muted tracking-[0.14px]">
                     {readOnly ? t('cupping.noSamplesEnded') : t('cupping.noSamples')}
                 </p>
@@ -66,7 +67,7 @@ export const CuppingSampleSummary = ({
                         {t('cupping.addSamples')}
                     </SurfaceButton>
                 ) : null}
-            </div>
+            </Card>
         );
     }
 
@@ -92,7 +93,7 @@ export const CuppingSampleSummary = ({
     };
 
     return (
-        <div className="overflow-x-auto rounded-xl border border-border-subtle bg-main-bg">
+        <Card padding="none" className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-left">
                 <thead>
                     <tr className="border-b border-border-subtle">
@@ -239,6 +240,6 @@ export const CuppingSampleSummary = ({
                     })}
                 </tbody>
             </table>
-        </div>
+        </Card>
     );
 };

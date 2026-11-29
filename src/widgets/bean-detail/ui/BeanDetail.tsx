@@ -5,6 +5,7 @@ import { isOptimisticId } from '@shared/lib/optimistic-id';
 import type { Bean } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
+import { Card } from '@shared/ui/Card';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
 import { IconButton } from '@shared/ui/IconButton';
 import { currencySymbol, formatAmount } from '@widgets/cost-calculator/lib/format';
@@ -32,7 +33,7 @@ interface BeanDetailProps {
 }
 
 const Skeleton = () => (
-    <div className="bg-main-bg rounded-2xl border border-border px-8 py-7">
+    <Card padding="lg">
         <div className="mb-6">
             <div className="w-50 h-8 rounded-lg bg-surface mb-2.5 animate-pulse" />
             <div className="flex gap-1.5">
@@ -53,15 +54,15 @@ const Skeleton = () => (
             <div className="flex-1 h-10 rounded-full bg-surface animate-pulse" />
             <div className="flex-1 h-10 rounded-full bg-surface animate-pulse" />
         </div>
-    </div>
+    </Card>
 );
 
 const Empty = ({ hasAny }: { hasAny: boolean }) => {
     const { t } = useTranslation();
     return (
-        <div className="bg-main-bg rounded-2xl border border-border px-8 py-15 flex items-center justify-center text-sm text-muted tracking-[0.14px]">
+        <Card padding="xl" className="flex items-center justify-center text-sm text-muted tracking-[0.14px]">
             {hasAny ? t('beanDetail.empty.select') : t('beanDetail.empty.addFirst')}
-        </div>
+        </Card>
     );
 };
 
@@ -155,7 +156,7 @@ export const BeanDetail = ({
                     setConfirming(false);
                 }}
             />
-            <div className="bg-main-bg rounded-2xl border border-border px-8 py-7 h-fit relative">
+            <Card padding="lg" className="h-fit relative">
                 <div className="absolute top-6 right-6 flex gap-2 z-2">
                     <IconButton disabled={actionsLocked} onClick={() => onEdit(bean)} variant="surface" size="lg">
                         <Edit3 size={16} />
@@ -354,7 +355,7 @@ export const BeanDetail = ({
                         </div>
                     )}
                 </div>
-            </div>
+            </Card>
         </>
     );
 };

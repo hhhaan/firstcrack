@@ -18,6 +18,7 @@ import { curveThroughDrop } from '@shared/lib/roast-curve';
 import type { TsvPoint } from '@shared/lib/tsv';
 import type { View } from '@shared/types/view';
 import { Badge } from '@shared/ui/Badge';
+import { Card } from '@shared/ui/Card';
 import { IconButton } from '@shared/ui/IconButton';
 import { MenuItem } from '@shared/ui/popover/MenuItem';
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
@@ -112,7 +113,7 @@ export const ProfileDetail = ({
     }, [selected, selectedHasReal, selectedRealCurve, sourceEvents, t, exportFile]);
 
     return (
-        <div className="flex h-full min-h-0 min-w-0 flex-col rounded-2xl border border-border bg-main-bg px-8 py-7">
+        <Card padding="lg" className="flex h-full min-h-0 min-w-0 flex-col">
             <div className="mb-5 flex shrink-0 items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                     <h2 className="break-words font-display text-3xl font-normal leading-9 tracking-[0.24px] text-primary">
@@ -240,6 +241,6 @@ export const ProfileDetail = ({
             <div className="mt-4 flex shrink-0 gap-2.5">
                 <ProfileStartButton profile={selected} onNavigate={onNavigate} />
             </div>
-        </div>
+        </Card>
     );
 };

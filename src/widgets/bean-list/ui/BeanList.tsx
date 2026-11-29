@@ -2,6 +2,7 @@ import { getStatus, statusConfig, stockBarClass, stockLevelPct } from '@entities
 import type { BeanAssetLine, StockSummary } from '@entities/bean-stock-event';
 import type { Bean } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
+import { Card } from '@shared/ui/Card';
 import { CatalogVisibilityButton } from '@shared/ui/CatalogVisibilityControls';
 import { currencySymbol, formatAmount } from '@widgets/cost-calculator/lib/format';
 import { Search } from 'lucide-react';
@@ -27,7 +28,7 @@ interface BeanListProps {
 const Skeleton = () => (
     <div className="flex flex-col gap-2">
         {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="bg-main-bg rounded-2xl border border-border px-4 py-3.5">
+            <Card key={i}>
                 <div className="flex justify-between mb-2.5">
                     <div>
                         <div className="w-35 h-3 rounded-md bg-surface mb-1.5 animate-pulse" />
@@ -37,7 +38,7 @@ const Skeleton = () => (
                 </div>
                 <div className="h-1 rounded-full bg-surface mb-1 animate-pulse" />
                 <div className="w-20 h-2.75 rounded-md bg-surface animate-pulse" />
-            </div>
+            </Card>
         ))}
     </div>
 );

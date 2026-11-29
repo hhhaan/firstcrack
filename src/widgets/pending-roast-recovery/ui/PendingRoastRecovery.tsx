@@ -21,6 +21,7 @@ import { formatElapsed } from '@shared/lib/format';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import { Button } from '@shared/ui/Button';
+import { Card } from '@shared/ui/Card';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { inputCls, modalFooterChrome, modalHeaderChrome } from '@shared/ui/form-styles';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
@@ -194,10 +195,7 @@ export const PendingRoastRecovery = ({ onReview }: { onReview: (ownerId: string,
                     <div className="min-h-0 space-y-4 overflow-auto overscroll-contain px-4 py-5 sm:px-6">
                         {state.error && <RecoveryError detail={state.error} help="loadHelp" />}
                         {summaryOnly && (
-                            <section
-                                data-testid="pending-roast-current"
-                                className="@container rounded-xl border border-border bg-main-bg p-4"
-                            >
+                            <Card data-testid="pending-roast-current" as="section" className="@container">
                                 <RecoveryHeading
                                     title={
                                         summaryOnly.summary?.batchName ||
@@ -224,7 +222,7 @@ export const PendingRoastRecovery = ({ onReview }: { onReview: (ownerId: string,
                                 >
                                     {t('activeRoast.recovery.review')}
                                 </PillButton>
-                            </section>
+                            </Card>
                         )}
                         {remaining.map((pending) => (
                             <RecoveryItem
@@ -455,7 +453,7 @@ const RecoveryItem = ({
         }
     };
     return (
-        <section className="@container space-y-4 rounded-xl border border-border bg-main-bg p-4" aria-busy={busy}>
+        <Card as="section" className="@container space-y-4" aria-busy={busy}>
             <RecoveryHeading
                 title={
                     pending.params.formData.batchName ||
@@ -658,6 +656,6 @@ const RecoveryItem = ({
                     </SurfaceButton>
                 )}
             </div>
-        </section>
+        </Card>
     );
 };

@@ -4,6 +4,7 @@ import { formatDuration } from '@shared/lib/format';
 import { sessionBeanName } from '@shared/lib/sessionBeanName';
 import type { View } from '@shared/types/view';
 import { Badge } from '@shared/ui/Badge';
+import { Card } from '@shared/ui/Card';
 import { LinkButton } from '@shared/ui/LinkButton';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +22,7 @@ export const RecentSessionsTable = ({ data, loading, onNavigate }: RecentSession
     const unit = useRoastSettings().temperatureUnit;
 
     return (
-        <section className="overflow-hidden rounded-2xl border border-border bg-main-bg">
+        <Card as="section" padding="none" className="overflow-hidden">
             <div className="flex items-center justify-between border-b border-divider px-6 py-5 lg:px-8">
                 <h2 className="text-[15px] font-medium text-primary tracking-[0.15px]">
                     {t('dashboard.recentSessions')}
@@ -108,6 +109,6 @@ export const RecentSessionsTable = ({ data, loading, onNavigate }: RecentSession
                     </tbody>
                 </table>
             </div>
-        </section>
+        </Card>
     );
 };

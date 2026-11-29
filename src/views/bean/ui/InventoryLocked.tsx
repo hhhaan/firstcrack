@@ -1,3 +1,4 @@
+import { Card } from '@shared/ui/Card';
 import { PillButton } from '@shared/ui/PillButton';
 import { Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +15,7 @@ export const InventoryLocked = ({ tab, onUpgrade }: Props) => {
     const descKey = tab === 'roasted' ? 'inventory.locked.roastedDescription' : 'inventory.locked.productsDescription';
 
     return (
-        <div className="flex flex-col items-center justify-center gap-5 rounded-2xl border border-border bg-main-bg px-6 py-20 text-center">
+        <Card padding="xl" className="flex flex-col items-center justify-center gap-5 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-muted">
                 <Lock size={22} strokeWidth={1.5} />
             </div>
@@ -23,6 +24,6 @@ export const InventoryLocked = ({ tab, onUpgrade }: Props) => {
                 <p className="mt-2 max-w-md text-[13px] leading-relaxed text-muted tracking-[0.14px]">{t(descKey)}</p>
             </div>
             {onUpgrade ? <PillButton onClick={onUpgrade}>{t('inventory.locked.cta')}</PillButton> : null}
-        </div>
+        </Card>
     );
 };

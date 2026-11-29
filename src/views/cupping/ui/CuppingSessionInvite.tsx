@@ -1,6 +1,7 @@
 import { useCreateEventInvite, useEventInvite, useRevokeCuppingInvite } from '@entities/cupping';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
+import { Card } from '@shared/ui/Card';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { Check, Copy, Link2, QrCode } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -64,7 +65,7 @@ export const CuppingSessionInvite = ({
     return (
         <>
             {/* Session = container; samples inside; one QR for the whole session */}
-            <div className="mb-5 rounded-xl border border-border-subtle bg-main-bg p-4">
+            <Card className="mb-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                         <div className="mb-1 flex flex-wrap items-center gap-2">
@@ -97,7 +98,7 @@ export const CuppingSessionInvite = ({
                         {t('cupping.sessionQr')}
                     </Button>
                 </div>
-            </div>
+            </Card>
 
             {showQr && qrUrl ? (
                 <ModalShell onClose={closeQr} labelledBy="cupping-qr-title">

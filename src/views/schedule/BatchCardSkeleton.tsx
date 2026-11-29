@@ -1,7 +1,8 @@
+import { Card } from '@shared/ui/Card';
 import { Skeleton } from '@shared/ui/Skeleton';
 
 export const BatchCardSkeleton = () => (
-    <div className="rounded-2xl border border-border p-4 bg-main-bg">
+    <Card>
         {/* Header row */}
         <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -35,5 +36,5 @@ export const BatchCardSkeleton = () => (
             <Skeleton width={24} height={24} borderRadius="6px" />
             <Skeleton width={24} height={24} borderRadius="6px" />
         </div>
-    </div>
+    </Card>
 );

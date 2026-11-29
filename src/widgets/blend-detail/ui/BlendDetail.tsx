@@ -3,6 +3,7 @@ import type { BlendWithComponents } from '@entities/blend';
 import { blendSegmentsFromComponents, blendTotalRatio } from '@entities/blend/lib';
 import type { BlendRoastableResult } from '@shared/lib/blend-stock';
 import { Badge } from '@shared/ui/Badge';
+import { Card } from '@shared/ui/Card';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
 import { IconButton } from '@shared/ui/IconButton';
 import { BlendCompositionBar, coloredSegmentsFromSources } from '@widgets/blend-list/ui/BlendCompositionBar';
@@ -64,7 +65,7 @@ export const BlendDetail = ({
     ];
 
     return (
-        <div className="bg-main-bg rounded-2xl border border-border px-8 py-7 h-fit relative">
+        <Card padding="lg" className="h-fit relative">
             <DangerDeleteConfirmModal
                 open={confirmId === blend.id}
                 titleId="delete-blend-modal-title"
@@ -204,6 +205,6 @@ export const BlendDetail = ({
                     );
                 })}
             </div>
-        </div>
+        </Card>
     );
 };

@@ -22,6 +22,7 @@ import { useToastStore } from '@shared/store/toast';
 import type { RoastProfile, RoastSessionWithRelations } from '@shared/types/database.types';
 import type { View } from '@shared/types/view';
 import { Badge } from '@shared/ui/Badge';
+import { Card } from '@shared/ui/Card';
 import { CatalogVisibilityButton, CatalogVisibilityFilter } from '@shared/ui/CatalogVisibilityControls';
 import { MasterDetailLayout } from '@shared/ui/MasterDetailLayout';
 import { PageHeader } from '@shared/ui/PageHeader';
@@ -58,11 +59,7 @@ const ProfileListSkeleton = ({ label }: { label: string }) => (
 );
 
 const ProfileDetailSkeleton = () => (
-    <div
-        aria-hidden
-        data-testid="profile-detail-skeleton"
-        className="min-w-0 rounded-2xl border border-border bg-main-bg px-8 py-7"
-    >
+    <Card aria-hidden data-testid="profile-detail-skeleton" padding="lg" className="min-w-0">
         <div className="mb-5 flex items-start justify-between gap-3">
             <Skeleton width={220} height={28} borderRadius="6px" />
             <div className="flex shrink-0 gap-1.5">
@@ -95,7 +92,7 @@ const ProfileDetailSkeleton = () => (
             <Skeleton className="flex-1" height={40} borderRadius="9999px" />
             <Skeleton width={96} height={40} borderRadius="9999px" />
         </div>
-    </div>
+    </Card>
 );
 
 /**
@@ -251,10 +248,10 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
         if (isLoading) return <ProfileDetailSkeleton />;
         if (compareMode) {
             return (
-                <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-main-bg px-8 py-7">
+                <Card padding="lg" className="flex min-h-[320px] flex-col items-center justify-center gap-3">
                     <GitCompare size={32} strokeWidth={1.5} color="var(--color-muted)" />
                     <p className="text-sm tracking-[0.14px] text-muted">{t('profiles.detail.selectToCompare')}</p>
-                </div>
+                </Card>
             );
         }
         if (!selected) return null;
@@ -455,20 +452,17 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
             />
 
             {listFailed ? (
-                <div
-                    role="alert"
-                    className="rounded-2xl border border-border bg-main-bg p-8 text-center text-sm text-muted"
-                >
+                <Card role="alert" padding="lg" className="text-center text-sm text-muted">
                     {t('profiles.loadError')}
-                </div>
+                </Card>
             ) : !isLoading && profiles.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-4 py-24 rounded-2xl border border-border bg-main-bg">
+                <Card padding="xl" className="flex flex-col items-center justify-center gap-4">
                     <p className="text-sm text-muted tracking-[0.14px]">{t('profiles.empty')}</p>
                     <PillButton onClick={() => setProfileModal('new')}>
                         <Plus size={14} strokeWidth={2.5} />
                         {t('profiles.createFirst')}
                     </PillButton>
-                </div>
+                </Card>
             ) : (
                 <MasterDetailLayout fill left={profileList} detail={renderDetail()} />
             )}

@@ -5,6 +5,7 @@ import { formatDuration } from '@shared/lib/format';
 import { deltaOrNull, sessionRoastMetrics } from '@shared/lib/roast-delta';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
+import { Card } from '@shared/ui/Card';
 import { useTranslation } from 'react-i18next';
 
 // ponytail: 허용 밴드 하드코드 — 설정화는 수요 생기면 (Roast Settings로)
@@ -107,7 +108,7 @@ export const SessionScorecard = ({ session }: { session: RoastSessionWithRelatio
     ];
 
     return (
-        <section className="rounded-xl border border-border-subtle bg-main-bg p-5">
+        <Card as="section" padding="md">
             <h2 className="m-0 mb-5 break-words text-[13px] font-semibold text-primary">
                 {t('history.scorecard.title', { name: profile.name })}
             </h2>
@@ -141,6 +142,6 @@ export const SessionScorecard = ({ session }: { session: RoastSessionWithRelatio
                     );
                 })}
             </div>
-        </section>
+        </Card>
     );
 };

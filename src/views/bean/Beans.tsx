@@ -14,6 +14,7 @@ import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import { useToastStore } from '@shared/store/toast';
 import type { Bean } from '@shared/types/database.types';
 import type { View } from '@shared/types/view';
+import { Card } from '@shared/ui/Card';
 import { CatalogVisibilityFilter } from '@shared/ui/CatalogVisibilityControls';
 import { Chip } from '@shared/ui/Chip';
 import { MasterDetailLayout } from '@shared/ui/MasterDetailLayout';
@@ -119,7 +120,7 @@ export const Beans = ({ onNavigate, onUpgrade }: BeansProps) => {
     const selected = visibleBeans.find((b) => b.id === selectedId) ?? visibleBeans[0] ?? null;
 
     const emptyState = (
-        <div className="bg-main-bg rounded-2xl border border-border px-4 py-20 flex flex-col items-center justify-center gap-5 select-none">
+        <Card padding="xl" className="flex flex-col items-center justify-center gap-5 select-none">
             <div className="text-[13px] text-muted text-center leading-relaxed">
                 {t('beans.empty.title')}
                 <br />
@@ -132,7 +133,7 @@ export const Beans = ({ onNavigate, onUpgrade }: BeansProps) => {
             >
                 {t('beans.addBean')}
             </SurfaceButton>
-        </div>
+        </Card>
     );
 
     const leftPanel = (

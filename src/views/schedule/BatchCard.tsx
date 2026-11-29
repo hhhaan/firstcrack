@@ -1,6 +1,7 @@
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
 import { Badge, type BadgeTone } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
+import { Card } from '@shared/ui/Card';
 import { IconButton } from '@shared/ui/IconButton';
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Clock, Package, Pencil, Play, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -57,7 +58,7 @@ export const BatchCard = ({
           : undefined;
 
     return (
-        <div className="rounded-2xl border border-border p-4 bg-main-bg transition-colors duration-150">
+        <Card className="transition-colors duration-150">
             <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2">
                     <Package size={14} strokeWidth={1.5} color="var(--color-muted)" className="shrink-0 mt-[1px]" />
@@ -157,6 +158,6 @@ export const BatchCard = ({
                     </IconButton>
                 ))}
             </div>
-        </div>
+        </Card>
     );
 };
