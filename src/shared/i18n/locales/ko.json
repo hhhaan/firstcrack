@@ -1306,7 +1306,6 @@
         },
         "compare": {
             "button": "비교",
-            "cancel": "비교 종료",
             "open": "비교하기 ({{count}})",
             "title": "로스팅 비교 ({{count}})",
             "close": "닫기",
@@ -1467,11 +1466,15 @@
             "chooseFiles": ".xls 파일 선택",
             "close": "닫기",
             "reading": "파일 읽는 중…",
-            "progress": "{{total}}개 중 {{completed}}개 처리",
+            "counts": {
+                "ready": "{{count}}개 준비",
+                "imported": "{{count}}개 가져옴",
+                "skipped": "{{count}}개 건너뜀",
+                "failed": "{{count}}개 실패"
+            },
             "batch": "배치",
             "summary": "로스팅 정보",
             "curve": "로스팅 곡선",
-            "sourceDetails": "원본 정보",
             "roastDate": "로스팅 일시",
             "weights": "생두 → 원두 중량",
             "duration": "로스팅 시간",
@@ -1479,7 +1482,10 @@
             "present": "포함",
             "absent": "없음",
             "retry": "다시 시도",
-            "confirm": "{{count}}개 배치 가져오기",
+            "confirm_one": "{{count}}개 배치 가져오기",
+            "confirm_other": "{{count}}개 배치 가져오기",
+            "retryFailed_one": "실패한 {{count}}개 다시 시도",
+            "retryFailed_other": "실패한 {{count}}개 다시 시도",
             "importing": "가져오는 중…",
             "source": "Cropster · {{id}}",
             "states": {
@@ -1495,7 +1501,11 @@
                 "invalid": "가져올 수 없음"
             },
             "errors": {
-                "failed": "가져오지 못했습니다. 파일과 연결을 확인한 뒤 다시 시도하세요. 이미 저장된 요약은 유지됩니다.",
+                "failed": "가져오지 못했습니다. 다시 시도하세요. 이미 저장된 요약은 유지됩니다.",
+                "server-outdated": "서버가 아직 Cropster 가져오기를 지원하지 않습니다. 다음 업데이트 후 가져오세요.",
+                "network": "서버에 연결하지 못했습니다. 연결을 확인한 뒤 다시 시도하세요.",
+                "curve-upload-failed": "요약은 저장됐지만 로스팅 곡선을 올리지 못했습니다. 다시 시도하면 곡선을 추가합니다.",
+                "import-conflict": "같은 PR 번호가 다른 내용으로 이미 가져와져 있습니다. 같은 Cropster 내보내기 파일인지 확인하세요.",
                 "invalid_summary": "원본 로스팅 날짜가 없거나 날짜·생두 중량이 올바르지 않습니다. Cropster 내보내기 파일을 확인하세요.",
                 "read_only_plan": "구독이 활성 상태가 아닙니다. 설정에서 플랜을 확인한 뒤 가져오세요.",
                 "decoder-unavailable": "앱의 Excel 읽기 기능을 사용할 수 없습니다. 앱을 업데이트하고 다시 시작한 뒤 가져오세요.",

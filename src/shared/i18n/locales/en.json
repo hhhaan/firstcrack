@@ -1720,7 +1720,6 @@
         },
         "compare": {
             "button": "Compare",
-            "cancel": "Exit compare",
             "open": "Compare ({{count}})",
             "title": "Compare Sessions ({{count}})",
             "close": "Close",
@@ -1881,11 +1880,15 @@
             "chooseFiles": "Choose .xls files",
             "close": "Close",
             "reading": "Reading files…",
-            "progress": "{{completed}} of {{total}} batches processed",
+            "counts": {
+                "ready": "{{count}} ready",
+                "imported": "{{count}} imported",
+                "skipped": "{{count}} skipped",
+                "failed": "{{count}} failed"
+            },
             "batch": "Batch",
             "summary": "Roast details",
             "curve": "Roast curve",
-            "sourceDetails": "Source details",
             "roastDate": "Roast date",
             "weights": "Green → roasted weight",
             "duration": "Roast duration",
@@ -1893,7 +1896,10 @@
             "present": "Included",
             "absent": "Not included",
             "retry": "Retry",
-            "confirm": "Import {{count}} batches",
+            "confirm_one": "Import {{count}} batch",
+            "confirm_other": "Import {{count}} batches",
+            "retryFailed_one": "Retry {{count}} failed batch",
+            "retryFailed_other": "Retry {{count}} failed batches",
             "importing": "Importing…",
             "source": "Cropster · {{id}}",
             "states": {
@@ -1909,7 +1915,11 @@
                 "invalid": "Cannot import"
             },
             "errors": {
-                "failed": "Import failed. Check the file and connection, then retry. Any saved summary is retained.",
+                "failed": "Import failed. Retry; any saved summary is kept.",
+                "server-outdated": "The server doesn't support Cropster import yet. Import after the next update.",
+                "network": "Couldn't reach the server. Check your connection and retry.",
+                "curve-upload-failed": "The summary was saved, but the roast curve didn't upload. Retry to add it.",
+                "import-conflict": "This PR was already imported with different data. Check that it's the same Cropster export.",
                 "invalid_summary": "The original roast date is missing or invalid, or the green weight is invalid. Check the Cropster export.",
                 "read_only_plan": "The subscription is inactive. Manage your plan in Settings to import records.",
                 "decoder-unavailable": "The app’s Excel reader is unavailable. Update and restart the app, then import again.",

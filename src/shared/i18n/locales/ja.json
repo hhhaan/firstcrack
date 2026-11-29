@@ -1720,7 +1720,6 @@
         },
         "compare": {
             "button": "比較",
-            "cancel": "比較を終了",
             "open": "比較する ({{count}})",
             "title": "セッション比較 ({{count}})",
             "close": "閉じる",
@@ -1881,11 +1880,15 @@
             "chooseFiles": ".xlsファイルを選択",
             "close": "閉じる",
             "reading": "ファイルを読み込み中…",
-            "progress": "{{total}}バッチ中{{completed}}バッチを処理済み",
+            "counts": {
+                "ready": "準備完了 {{count}}",
+                "imported": "取り込み済み {{count}}",
+                "skipped": "スキップ {{count}}",
+                "failed": "失敗 {{count}}"
+            },
             "batch": "バッチ",
             "summary": "焙煎情報",
             "curve": "ロースト曲線",
-            "sourceDetails": "元データ",
             "roastDate": "焙煎日時",
             "weights": "生豆 → 焙煎豆重量",
             "duration": "焙煎時間",
@@ -1893,7 +1896,10 @@
             "present": "あり",
             "absent": "なし",
             "retry": "再試行",
-            "confirm": "{{count}}バッチを取り込む",
+            "confirm_one": "{{count}}バッチを取り込む",
+            "confirm_other": "{{count}}バッチを取り込む",
+            "retryFailed_one": "失敗した{{count}}バッチを再試行",
+            "retryFailed_other": "失敗した{{count}}バッチを再試行",
             "importing": "取り込み中…",
             "source": "Cropster · {{id}}",
             "states": {
@@ -1909,7 +1915,11 @@
                 "invalid": "取り込み不可"
             },
             "errors": {
-                "failed": "取り込めませんでした。ファイルと接続を確認し、再試行してください。保存済みの要約は保持します。",
+                "failed": "取り込めませんでした。再試行してください。保存済みの要約は保持します。",
+                "server-outdated": "サーバーはまだCropsterの取り込みに対応していません。次回のアップデート後に取り込んでください。",
+                "network": "サーバーに接続できませんでした。接続を確認して再試行してください。",
+                "curve-upload-failed": "要約は保存されましたが、焙煎カーブをアップロードできませんでした。再試行するとカーブを追加します。",
+                "import-conflict": "同じPR番号が異なる内容で取り込み済みです。同じCropsterエクスポートか確認してください。",
                 "invalid_summary": "元の焙煎日がないか、日付・生豆重量が無効です。Cropsterの書き出しファイルを確認してください。",
                 "read_only_plan": "サブスクリプションが無効です。設定でプランを確認してください。",
                 "decoder-unavailable": "アプリのExcel読み取り機能を利用できません。アプリを更新して再起動し、もう一度取り込んでください。",

@@ -1720,7 +1720,6 @@
         },
         "compare": {
             "button": "对比",
-            "cancel": "退出对比",
             "open": "对比 ({{count}})",
             "title": "烘焙记录对比 ({{count}})",
             "close": "关闭",
@@ -1881,11 +1880,15 @@
             "chooseFiles": "选择.xls文件",
             "close": "关闭",
             "reading": "正在读取文件…",
-            "progress": "已处理{{completed}} / {{total}}批次",
+            "counts": {
+                "ready": "{{count}} 个就绪",
+                "imported": "{{count}} 个已导入",
+                "skipped": "{{count}} 个已跳过",
+                "failed": "{{count}} 个失败"
+            },
             "batch": "批次",
             "summary": "烘焙信息",
             "curve": "烘焙曲线",
-            "sourceDetails": "原始信息",
             "roastDate": "烘焙日期",
             "weights": "生豆 → 熟豆重量",
             "duration": "烘焙时长",
@@ -1893,7 +1896,10 @@
             "present": "已包含",
             "absent": "未包含",
             "retry": "重试",
-            "confirm": "导入{{count}}批次",
+            "confirm_one": "导入{{count}}批次",
+            "confirm_other": "导入{{count}}批次",
+            "retryFailed_one": "重试{{count}}个失败批次",
+            "retryFailed_other": "重试{{count}}个失败批次",
             "importing": "正在导入…",
             "source": "Cropster · {{id}}",
             "states": {
@@ -1909,7 +1915,11 @@
                 "invalid": "无法导入"
             },
             "errors": {
-                "failed": "导入失败。请检查文件和连接后重试。已保存的摘要将保留。",
+                "failed": "导入失败。请重试。已保存的摘要将保留。",
+                "server-outdated": "服务器尚不支持 Cropster 导入。请在下次更新后导入。",
+                "network": "无法连接服务器。请检查网络后重试。",
+                "curve-upload-failed": "摘要已保存，但烘焙曲线未能上传。重试即可补充曲线。",
+                "import-conflict": "该 PR 编号已以不同内容导入。请确认是同一个 Cropster 导出文件。",
                 "invalid_summary": "原始烘焙日期缺失，或日期、生豆重量无效，请检查Cropster导出文件。",
                 "read_only_plan": "订阅未激活。请在设置中检查套餐后导入。",
                 "decoder-unavailable": "应用的Excel读取功能不可用。请更新并重启应用后重新导入。",

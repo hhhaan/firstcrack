@@ -115,7 +115,7 @@ it('shows per-batch retry and blocks importing when workspace write access is un
         (button) => button.textContent === 'history.cropster.retry',
     );
     const confirm = Array.from(dialog.querySelectorAll('button')).find(
-        (button) => button.textContent === 'history.cropster.confirm',
+        (button) => button.textContent === 'history.cropster.retryFailed',
     );
     expect(retry?.disabled).toBe(true);
     expect(confirm?.disabled).toBe(true);
@@ -161,10 +161,9 @@ it('shows the authoritative plan-limit cause returned by the server', async () =
     expect(dialog.textContent).toContain('history.cropster.errors.monthly_batch_cap');
 });
 
-it('shows shared timezone guidance once and keeps original source details available per batch', async () => {
+it('shows shared timezone guidance once and keeps each row to one compact summary', async () => {
     const batches = [row(1), row(2)];
     for (const batch of batches) {
-        batch.batch.beanLabel = batch.batch.name;
         batch.batch.fileName = 'A very long original Cropster export filename.xls';
         batch.batch.warnings = ['export-timezone-assumed-local', 'missing-start-weight'];
         batch.batch.provenance.summary = { 'Green lots': 'Original coffee label', 'Start weight': null };
@@ -177,13 +176,27 @@ it('shows shared timezone guidance once and keeps original source details availa
     for (const batchRow of dialog.querySelectorAll('tbody tr')) {
         expect(batchRow.textContent).toContain('history.cropster.warnings.missing-start-weight');
         expect(batchRow.textContent).toContain('850 g');
-        const details = batchRow.querySelector('details');
-        expect(details?.open).toBe(false);
-        expect(details?.querySelector('summary')?.textContent).toContain('history.cropster.sourceDetails');
-        expect(details?.textContent).toContain('A very long original Cropster export filename.xls');
-        expect(details?.textContent).toContain('Green lots');
-        expect(details?.textContent).toContain('Original coffee label');
+        expect(batchRow.querySelector('[title="A very long original Cropster export filename.xls"]')).not.toBeNull();
+        // Raw workbook cells are saved as provenance, not repeated in the preview.
+        expect(batchRow.textContent).not.toContain('Original coffee label');
     }
+});
+
+it('names a server without the import function instead of a generic failure, and blocks importing', async () => {
+    const failed = row(1);
+    failed.state = { status: 'failed', error: { code: 'PGRST202', message: 'function not found' } };
+    mocks.hook.mockReturnValue({
+        ...mocks.hook(),
+        rows: [failed, row(2)],
+        matches: { data: undefined, isError: true, error: { code: '42703' }, isFetching: false },
+    });
+    const { dialog } = await render();
+    expect(dialog.textContent?.split('history.cropster.errors.server-outdated')).toHaveLength(3);
+    expect(dialog.textContent).not.toContain('history.cropster.matchFailed');
+    const confirm = Array.from(dialog.querySelectorAll('button')).find(
+        (button) => button.textContent === 'history.cropster.confirm',
+    );
+    expect(confirm?.disabled).toBe(true);
 });
 
 it('keeps absent tracks and unknown summary values explicit', async () => {
@@ -225,12 +238,11 @@ it('retries the affected batch and the original failed file independently', asyn
     expect(mocks.run).toHaveBeenCalledWith(1);
 });
 
-it('rounds converted weights for scanning while retaining precision in source details', async () => {
+it('rounds converted weights for scanning', async () => {
     const batch = row(1);
     batch.batch.weightGrams = 2267.96185;
     batch.batch.outputWeightGrams = 283.49523125;
     mocks.hook.mockReturnValue({ ...mocks.hook(), rows: [batch] });
     const { dialog } = await render();
     expect(dialog.querySelector('[title="history.cropster.weights"]')?.textContent).toBe('2268 g → 283.5 g');
-    expect(dialog.querySelector('details')?.textContent).toContain('2267.96185 g → 283.49523125 g');
 });
