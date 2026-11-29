@@ -18,7 +18,7 @@ export const ProfileDefaultBadge = ({
             aria-pressed={isDefault}
             onClick={() => onSetDefault(isDefault ? null : id)}
             title={isDefault ? t('profiles.detail.default') : t('profiles.detail.setDefault')}
-            className={`flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap h-8 rounded-full border-none px-3 dark:bg-surface-elevated ${
+            className={`flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap h-8 rounded-full border-none px-3 ${
                 isDefault ? 'bg-[#EFEFF0]' : 'bg-surface transition-colors hover:bg-palette-teal/12'
             }`}
         >

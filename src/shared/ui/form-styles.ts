@@ -30,7 +30,7 @@ export const modalFooterChrome = 'shrink-0 border-t border-border bg-main-bg px-
 
 /** Borderless gray field used by the roast summary and heat editor modals. */
 export const filledInputCls =
-    'w-full min-h-9 rounded border border-transparent bg-surface px-3 py-2 text-[13px] text-primary outline-none box-border transition-colors placeholder:text-muted focus-visible:border-secondary disabled:cursor-not-allowed disabled:opacity-50 dark:border-border dark:bg-[#262B31]';
+    'w-full min-h-9 rounded border border-transparent bg-surface px-3 py-2 text-[13px] text-primary outline-none box-border transition-colors placeholder:text-muted focus-visible:border-secondary disabled:cursor-not-allowed disabled:opacity-50';
 
 /** Small uppercase section label paired with filledInputCls. */
 export const sectionLabelCls = 'mb-1.5 text-[11px] font-semibold uppercase tracking-[0.4px] text-muted';

@@ -2,7 +2,7 @@
 
 **프로젝트:** 로스터리 관리를 위한 데스크탑 애플리케이션 (Tauri v2 + React)
 
-**Token SSoT:** `src/App.css` (`@theme` + `:root` + `html.dark`). 이 문서의 값은 해당 파일과 동기화한다. UI 프리미티브는 `src/shared/ui/`.
+**Token SSoT:** `src/App.css` (`@theme` + `:root`). 이 문서의 값은 해당 파일과 동기화한다. UI 프리미티브는 `src/shared/ui/`.
 
 레퍼런스: 제공된 **Polar 디자인 레퍼런스 HTML** (2026-10-19 CSSOM audit). PP Neue Montreal 파일은 포함되지 않았으므로 기존 Inter/SUIT를 사용한다. 로스팅 센서·단계·제어 채널의 색과 보정 로직은 별도 도메인 규칙을 유지한다.
 
@@ -32,9 +32,8 @@
 |---|---|
 | `@theme` | Tailwind v4 토큰 등록 + light 기본 UI 색/그림자/폰트. 팔레트는 여기서 hex 베이스라인 선언 |
 | `:root` | Light 런타임 오버라이드: 센서·페이즈·이벤트·컨트롤·차트 + 크로매틱 팔레트 → **oklch** |
-| `html.dark` | Dark 런타임 오버라이드: UI 표면/텍스트/그림자 + 센서·페이즈·이벤트·컨트롤·차트 + 크로매틱 팔레트 → hex |
 
-**Effective value 규칙:** 런타임 light = `@theme` 후 `:root` 덮어쓰기. 런타임 dark = 상속 후 `html.dark` 덮어쓰기. 아래 표는 **effective Light / Dark** (컴포넌트가 실제로 쓰는 값).
+**Effective value 규칙:** 런타임 값 = `@theme` 후 `:root` 덮어쓰기. 아래 표는 컴포넌트가 실제로 쓰는 값.
 
 크로매틱 팔레트 `@theme` 베이스라인 (light 런타임 전에 hex; 참고용):
 
@@ -55,44 +54,44 @@
 
 ### Surfaces & text
 
-| Token | Light | Dark | 용도 |
-|---|---|---|---|
-| `--color-main-bg` | `#ffffff` | `#111111` | 페이지/카드 배경 |
-| `--color-roast-bg` | `#ffffff` | `#111111` | 로스팅 화면 전용 배경 |
-| `--color-shell-bg` | `#f3f4f6` | `#090909` | 앱 헤더·사이드바 배경 |
-| `--color-dashboard-card-bg` | `#ffffff` | `#111111` | 대시보드 카드 배경 |
-| `--color-surface` | `#f3f4f6` | `#212121` | 버튼/인풋/서피스 배경 |
-| `--color-surface-elevated` | `#f9fafb` | `#181818` | 카드·모달 내 상승 서피스 |
-| `--color-surface-warm` | `rgba(249, 250, 251, 0.8)` | `rgba(24, 24, 24, 0.8)` | 따뜻한 톤 서피스 (호버 등) |
-| `--color-surface-warm-solid` | `#f9fafb` | `#181818` | 따뜻한 톤 서피스 (불투명) |
-| `--color-primary` | `#101828` | `#ffffff` | 주요 텍스트 |
-| `--color-secondary` | `#4a5565` | `#c9c9c9` | 보조 텍스트 |
-| `--color-muted` | `#6a7282` | `#9e9e9e` | 덜 중요한 텍스트, 플레이스홀더 |
-| `--color-border` | `#e5e7eb` | `#212121` | 테두리 |
-| `--color-border-subtle` | `#e5e7eb` | `#181818` | 매우 미세한 테두리 |
-| `--color-divider` | `#e5e7eb` | `#212121` | 구분선 |
-| `--color-action` | `#000000` | `#ffffff` | 주요 버튼 배경·강한 액센트 |
-| `--color-on-action` | `#ffffff` | `#000000` | 주요 버튼 텍스트 |
-| `--color-input-bg` | `#ffffff` | `#181818` | 입력·선택 필드 |
-| `--color-surface-hover` | `#e5e7eb` | `#292929` | 보조 버튼 hover |
-| `--color-strong-border` | `#d1d5dc` | `#757575` | 포커스·선택 테두리 |
+| Token | Light | 용도 |
+|---|---|---|
+| `--color-main-bg` | `#ffffff` | 페이지/카드 배경 |
+| `--color-roast-bg` | `#ffffff` | 로스팅 화면 전용 배경 |
+| `--color-shell-bg` | `#f3f4f6` | 앱 헤더·사이드바 배경 |
+| `--color-dashboard-card-bg` | `#ffffff` | 대시보드 카드 배경 |
+| `--color-surface` | `#f3f4f6` | 버튼/인풋/서피스 배경 |
+| `--color-surface-elevated` | `#f9fafb` | 카드·모달 내 상승 서피스 |
+| `--color-surface-warm` | `rgba(249, 250, 251, 0.8)` | 따뜻한 톤 서피스 (호버 등) |
+| `--color-surface-warm-solid` | `#f9fafb` | 따뜻한 톤 서피스 (불투명) |
+| `--color-primary` | `#101828` | 주요 텍스트 |
+| `--color-secondary` | `#4a5565` | 보조 텍스트 |
+| `--color-muted` | `#6a7282` | 덜 중요한 텍스트, 플레이스홀더 |
+| `--color-border` | `#e5e7eb` | 테두리 |
+| `--color-border-subtle` | `#e5e7eb` | 매우 미세한 테두리 |
+| `--color-divider` | `#e5e7eb` | 구분선 |
+| `--color-action` | `#000000` | 주요 버튼 배경·강한 액센트 |
+| `--color-on-action` | `#ffffff` | 주요 버튼 텍스트 |
+| `--color-input-bg` | `#ffffff` | 입력·선택 필드 |
+| `--color-surface-hover` | `#e5e7eb` | 보조 버튼 hover |
+| `--color-strong-border` | `#d1d5dc` | 포커스·선택 테두리 |
 
 ### Palette (`--color-palette-*`)
 
-| Token | Light (effective) | Dark | 용도 예시 |
-|---|---|---|---|
-| `--color-palette-black` | `#0b0b0b` | `#0b0b0b` | 강한 대비, 다크 악센트 |
-| `--color-palette-yellow` | `oklch(0.78 0.18 88)` | `#ffff54` | RoR / Drying / Heat |
-| `--color-palette-green` | `oklch(0.6 0.18 155)` | `#81fba5` | Ready / TP / 연결 상태 |
-| `--color-palette-teal` | `oklch(0.62 0.16 165)` | `#72ebbc` | Note / Drum |
-| `--color-palette-blue` | `oklch(0.6 0.17 225)` | `#44bffc` | FC Start / Maillard / Fan |
-| `--color-palette-indigo` | `oklch(0.58 0.18 280)` | `#5c41ff` | 강한 보라 악센트 |
-| `--color-palette-purple` | `oklch(0.58 0.18 280)` | `#756afc` | 보라 악센트 |
-| `--color-palette-violet` | `oklch(0.58 0.15 275)` | `#8080f0` | End / UI 악센트 |
-| `--color-palette-lavender` | `oklch(0.64 0.14 275)` | `#a6b0ff` | Drop / pending / skipped |
-| `--color-palette-gray-light` | `#e4e4e4` | `#e4e4e4` | 밝은 회색 보더 |
-| `--color-palette-gray` | `#a3a2a2` | `#a3a2a2` | 중간 회색 |
-| `--color-palette-gray-dark` | `#6c6a6b` | `#6c6a6b` | 어두운 회색 |
+| Token | Value (effective) | 용도 예시 |
+|---|---|---|
+| `--color-palette-black` | `#0b0b0b` | 강한 대비, 다크 악센트 |
+| `--color-palette-yellow` | `oklch(0.78 0.18 88)` | RoR / Drying / Heat |
+| `--color-palette-green` | `oklch(0.6 0.18 155)` | Ready / TP / 연결 상태 |
+| `--color-palette-teal` | `oklch(0.62 0.16 165)` | Note / Drum |
+| `--color-palette-blue` | `oklch(0.6 0.17 225)` | FC Start / Maillard / Fan |
+| `--color-palette-indigo` | `oklch(0.58 0.18 280)` | 강한 보라 악센트 |
+| `--color-palette-purple` | `oklch(0.58 0.18 280)` | 보라 악센트 |
+| `--color-palette-violet` | `oklch(0.58 0.15 275)` | End / UI 악센트 |
+| `--color-palette-lavender` | `oklch(0.64 0.14 275)` | Drop / pending / skipped |
+| `--color-palette-gray-light` | `#e4e4e4` | 밝은 회색 보더 |
+| `--color-palette-gray` | `#a3a2a2` | 중간 회색 |
+| `--color-palette-gray-dark` | `#6c6a6b` | 어두운 회색 |
 
 Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 
@@ -100,90 +99,90 @@ Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 
 비교 곡선은 배치마다 다른 색이다. 순서는 파랑, 초록, 노랑이고 그다음은 인디고, 틸, 주황, 핑크, 브라운이다. 배치는 번호와 마커 모양도 유지하고, 숨겨도 번호와 모양은 그대로다.
 
-| Token | Light | Dark |
-|---|---|---|
-| `--color-compare-blue` | `oklch(0.6 0.17 225)` | `oklch(0.78 0.13 225)` |
-| `--color-compare-green` | `oklch(0.6 0.18 155)` | `oklch(0.78 0.14 155)` |
-| `--color-compare-yellow` | `oklch(0.78 0.16 88)` | `oklch(0.88 0.14 88)` |
-| `--color-compare-purple` | `oklch(0.58 0.16 280)` | `oklch(0.76 0.13 280)` |
-| `--color-compare-teal` | `oklch(0.62 0.16 165)` | `oklch(0.8 0.12 165)` |
-| `--color-compare-orange` | `oklch(0.68 0.17 50)` | `oklch(0.8 0.14 50)` |
-| `--color-compare-pink` | `oklch(0.64 0.19 350)` | `oklch(0.78 0.14 350)` |
-| `--color-compare-brown` | `oklch(0.52 0.09 60)` | `oklch(0.72 0.08 60)` |
+| Token | Light |
+|---|---|
+| `--color-compare-blue` | `oklch(0.6 0.17 225)` |
+| `--color-compare-green` | `oklch(0.6 0.18 155)` |
+| `--color-compare-yellow` | `oklch(0.78 0.16 88)` |
+| `--color-compare-purple` | `oklch(0.58 0.16 280)` |
+| `--color-compare-teal` | `oklch(0.62 0.16 165)` |
+| `--color-compare-orange` | `oklch(0.68 0.17 50)` |
+| `--color-compare-pink` | `oklch(0.64 0.19 350)` |
+| `--color-compare-brown` | `oklch(0.52 0.09 60)` |
 
 ### Sensor colors
 
-| Token | Light | Dark | 의미 |
-|---|---|---|---|
-| `--color-sensor-bt` | `#1a73e8` | `#1a73e8` | Bean Temperature |
-| `--color-sensor-bt-target` | `rgba(26, 115, 232, 0.55)` | `rgba(26, 115, 232, 0.65)` | BT 참조 곡선 (같은 색, 낮은 알파, 점선) |
-| `--color-sensor-et` | `#d93025` | `#d93025` | Environmental Temp |
-| `--color-sensor-et-target` | `rgba(217, 48, 37, 0.55)` | `rgba(217, 48, 37, 0.65)` | ET 참조 곡선 |
-| `--color-sensor-et-ror` | `#0b8f2a` | `#11a22f` | ET Rate of Rise |
-| `--color-sensor-et-ror-target` | `rgba(11, 143, 42, 0.55)` | `rgba(17, 162, 47, 0.65)` | ET RoR 참조 곡선 |
-| `--color-sensor-ror` | `#f4b400` | `#f4b400` | Rate of Rise |
-| `--color-sensor-ror-target` | `rgba(244, 180, 0, 0.55)` | `rgba(244, 180, 0, 0.65)` | RoR 참조 곡선 |
+| Token | Light | 의미 |
+|---|---|---|
+| `--color-sensor-bt` | `#1a73e8` | Bean Temperature |
+| `--color-sensor-bt-target` | `rgba(26, 115, 232, 0.55)` | BT 참조 곡선 (같은 색, 낮은 알파, 점선) |
+| `--color-sensor-et` | `#d93025` | Environmental Temp |
+| `--color-sensor-et-target` | `rgba(217, 48, 37, 0.55)` | ET 참조 곡선 |
+| `--color-sensor-et-ror` | `#0b8f2a` | ET Rate of Rise |
+| `--color-sensor-et-ror-target` | `rgba(11, 143, 42, 0.55)` | ET RoR 참조 곡선 |
+| `--color-sensor-ror` | `#f4b400` | Rate of Rise |
+| `--color-sensor-ror-target` | `rgba(244, 180, 0, 0.55)` | RoR 참조 곡선 |
 
 ### Phase colors
 
-| Token | Light | Dark | 의미 |
-|---|---|---|---|
-| `--color-phase-ready` | `oklch(0.6 0.18 155)` | `#81fba5` | Ready |
-| `--color-phase-ready-bg` | `oklch(0.6 0.18 155 / 0.16)` | `rgba(129, 251, 165, 0.15)` | Ready 배경 |
-| `--color-phase-drying` | `oklch(0.78 0.18 88)` | `#ffff54` | Drying |
-| `--color-phase-drying-fill` | `oklch(0.78 0.18 88 / 0.26)` | `rgba(255, 255, 84, 0.18)` | Drying fill |
-| `--color-phase-maillard` | `oklch(0.6 0.17 225)` | `#44bffc` | Maillard |
-| `--color-phase-maillard-fill` | `oklch(0.6 0.17 225 / 0.26)` | `rgba(68, 191, 252, 0.18)` | Maillard fill |
-| `--color-phase-development` | `oklch(0.6 0.18 155)` | `#81fba5` | Development |
-| `--color-phase-development-fill` | `oklch(0.6 0.18 155 / 0.26)` | `rgba(129, 251, 165, 0.18)` | Development fill |
-| `--color-fc-band-fill` | `oklch(0.6 0.18 155 / 0.09)` | `rgba(129, 251, 165, 0.072)` | FC band fill |
-| `--color-bbp-fill` | `oklch(0.55 0 0 / 0.07)` | `oklch(1 0 0 / 0.07)` | BBP 구간 배경 (격자 유지) |
-| `--color-phase-danger` | `#dc2626` | `#ffffff` | Danger / 임계 (light red, dark white) |
-| `--color-phase-danger-bg` | `rgba(220, 38, 38, 0.1)` | `rgba(255, 255, 255, 0.12)` | Danger 배경 |
+| Token | Light | 의미 |
+|---|---|---|
+| `--color-phase-ready` | `oklch(0.6 0.18 155)` | Ready |
+| `--color-phase-ready-bg` | `oklch(0.6 0.18 155 / 0.16)` | Ready 배경 |
+| `--color-phase-drying` | `oklch(0.78 0.18 88)` | Drying |
+| `--color-phase-drying-fill` | `oklch(0.78 0.18 88 / 0.26)` | Drying fill |
+| `--color-phase-maillard` | `oklch(0.6 0.17 225)` | Maillard |
+| `--color-phase-maillard-fill` | `oklch(0.6 0.17 225 / 0.26)` | Maillard fill |
+| `--color-phase-development` | `oklch(0.6 0.18 155)` | Development |
+| `--color-phase-development-fill` | `oklch(0.6 0.18 155 / 0.26)` | Development fill |
+| `--color-fc-band-fill` | `oklch(0.6 0.18 155 / 0.09)` | FC band fill |
+| `--color-bbp-fill` | `oklch(0.55 0 0 / 0.07)` | BBP 구간 배경 (격자 유지) |
+| `--color-phase-danger` | `#dc2626` | Danger / 임계 |
+| `--color-phase-danger-bg` | `rgba(220, 38, 38, 0.1)` | Danger 배경 |
 
-> `--color-phase-danger` light는 `#dc2626` (palette black 아님). Dark는 `#ffffff`.
+> `--color-phase-danger`는 `#dc2626` (palette black 아님).
 
 ### Event marker colors
 
-| Token | Light | Dark |
-|---|---|---|
+| Token | Light |
+|---|---|
 | `--color-event-mark` | `oklch(0.55 0 0)` | `oklch(0.72 0 0)` | Charge·Yellow·FC·Drop·End·TP·Note |
 | `--color-event-control` | `oklch(0.55 0.2 25)` | `oklch(0.72 0.17 25)` | committed 제어 조작 (Heater) |
 
 ### Control chart colors
 
-| Token | Light | Dark |
-|---|---|---|
-| `--color-control-drum` | `oklch(0.6 0.15 155)` | `#2e9566` |
-| `--color-control-drum-target` | `oklch(0.6 0.15 155 / 0.55)` | `rgba(46, 149, 102, 0.65)` |
-| `--color-control-heat` | `oklch(0.74 0.16 80)` | `#dfa62f` |
-| `--color-control-heat-target` | `oklch(0.74 0.16 80 / 0.55)` | `rgba(223, 166, 47, 0.65)` |
-| `--color-control-heat-area` | `oklch(0.74 0.16 80 / 0.22)` | `rgba(223, 166, 47, 0.15)` |
-| `--color-control-fan` | `oklch(0.56 0.16 245)` | `#3e73c9` |
-| `--color-control-fan-target` | `oklch(0.56 0.16 245 / 0.55)` | `rgba(62, 115, 201, 0.65)` |
-| `--color-control-fan-area` | `oklch(0.56 0.16 245 / 0.22)` | `rgba(62, 115, 201, 0.15)` |
+| Token | Light |
+|---|---|
+| `--color-control-drum` | `oklch(0.6 0.15 155)` |
+| `--color-control-drum-target` | `oklch(0.6 0.15 155 / 0.55)` |
+| `--color-control-heat` | `oklch(0.74 0.16 80)` |
+| `--color-control-heat-target` | `oklch(0.74 0.16 80 / 0.55)` |
+| `--color-control-heat-area` | `oklch(0.74 0.16 80 / 0.22)` |
+| `--color-control-fan` | `oklch(0.56 0.16 245)` |
+| `--color-control-fan-target` | `oklch(0.56 0.16 245 / 0.55)` |
+| `--color-control-fan-area` | `oklch(0.56 0.16 245 / 0.22)` |
 
 ### Chart chrome
 
-| Token | Light | Dark |
-|---|---|---|
-| `--color-chart-grid` | `#f0f0f0` | `rgba(255, 255, 255, 0.1)` |
-| `--color-chart-grid-stroke` | `#d0d0d0` | `rgba(255, 255, 255, 0.12)` |
-| `--color-chart-axis-label` | `#202020` | `#888` |
-| `--color-chart-current-line` | `rgba(0, 0, 0, 0.45)` | `rgba(255, 255, 255, 0.45)` |
-| `--color-chart-phaseline` | `rgba(0, 0, 0, 0.07)` | `rgba(255, 255, 255, 0.08)` |
-| `--color-chart-phasebar-name` | `#444` | `oklch(0.9 0 0)` |
-| `--color-chart-phasebar-duration` | `#555` | `oklch(0.9 0 0)` |
-| `--color-chart-phasebar-drying` | `#f7eac4` | `oklch(0.95 0.2 100)` |
-| `--color-chart-phasebar-maillard` | `#bce2f0` | `oklch(0.84 0.09 225)` |
-| `--color-chart-phasebar-development` | `oklch(0.7 0.09 155)` | `oklch(0.84 0.11 155)` |
-| `--color-chart-tooltip-bg` | `#fff` | `#181d21` |
-| `--color-chart-tooltip-border` | `rgba(0, 0, 0, 0.08)` | `rgba(255, 255, 255, 0.1)` |
-| `--color-chart-axis-pointer` | `#64748b` | `#64748b` |
-| `--color-chart-tooltip-time` | `#9ca3af` | `#9ca3af` |
-| `--color-chart-marker-label` | `#202020` | `#ffffff` |
-| `--color-scrollbar-thumb` | `rgba(0, 0, 0, 0.1)` | `rgba(255, 255, 255, 0.12)` |
-| `--color-scrollbar-thumb-hover` | `rgba(0, 0, 0, 0.16)` | `rgba(255, 255, 255, 0.2)` |
+| Token | Light |
+|---|---|
+| `--color-chart-grid` | `#f0f0f0` |
+| `--color-chart-grid-stroke` | `#d0d0d0` |
+| `--color-chart-axis-label` | `#202020` |
+| `--color-chart-current-line` | `rgba(0, 0, 0, 0.45)` |
+| `--color-chart-phaseline` | `rgba(0, 0, 0, 0.07)` |
+| `--color-chart-phasebar-name` | `#444` |
+| `--color-chart-phasebar-duration` | `#555` |
+| `--color-chart-phasebar-drying` | `#f7eac4` |
+| `--color-chart-phasebar-maillard` | `#bce2f0` |
+| `--color-chart-phasebar-development` | `oklch(0.7 0.09 155)` |
+| `--color-chart-tooltip-bg` | `#fff` |
+| `--color-chart-tooltip-border` | `rgba(0, 0, 0, 0.08)` |
+| `--color-chart-axis-pointer` | `#64748b` |
+| `--color-chart-tooltip-time` | `#9ca3af` |
+| `--color-chart-marker-label` | `#202020` |
+| `--color-scrollbar-thumb` | `rgba(0, 0, 0, 0.1)` |
+| `--color-scrollbar-thumb-hover` | `rgba(0, 0, 0, 0.16)` |
 
 차트/센서 소비: `src/features/active-roast/lib/colors.ts` — `var(--color-…)` 로 참조.
 
@@ -202,21 +201,21 @@ Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 
 ### Shadows
 
-| Token | Light | Dark |
-|---|---|---|
-| `--shadow-xs` | `0 1px 2px rgba(0, 0, 0, 0.05)` | 동일 |
-| `--shadow-selected` | `0 0 20px rgba(0, 0, 0, 0.04), 0 0 5px rgba(0, 0, 0, 0.06)` | 동일 |
-| `--shadow-inset` | `rgba(0, 0, 0, 0.075) 0px 0px 0px 0.5px inset` | `rgba(0, 0, 0, 0.4) 0px 0px 0px 0.5px inset` |
-| `--shadow-outline` | `rgba(0, 0, 0, 0.06) 0px 0px 0px 1px` | `rgba(0, 0, 0, 0.3) 0px 0px 0px 1px` |
-| `--shadow-elevation` | `rgba(0, 0, 0, 0.04) 0px 4px 4px` | `rgba(0, 0, 0, 0.3) 0px 4px 4px` |
-| `--shadow-card` | `rgba(0, 0, 0, 0.4) 0px 0px 1px, rgba(0, 0, 0, 0.04) 0px 4px 4px` | `rgba(0, 0, 0, 0.6) 0px 0px 1px, rgba(0, 0, 0, 0.2) 0px 4px 4px` |
-| `--shadow-warm` | `rgba(78, 50, 23, 0.04) 0px 6px 16px` | `rgba(0, 0, 0, 0.3) 0px 6px 16px` |
-| `--shadow-ring` | `rgba(0, 0, 0, 0.06) 0px 0px 0px 1px, rgba(0, 0, 0, 0.04) 0px 1px 2px, rgba(0, 0, 0, 0.04) 0px 2px 4px` | `rgba(0, 0, 0, 0.3) 0px 0px 0px 1px, rgba(0, 0, 0, 0.2) 0px 1px 2px, rgba(0, 0, 0, 0.2) 0px 2px 4px` |
-| `--shadow-edge` | `rgba(0, 0, 0, 0.08) 0px 0px 0px 0.5px` | `rgba(0, 0, 0, 0.4) 0px 0px 0px 0.5px` |
+| Token | Light |
+|---|---|
+| `--shadow-xs` | `0 1px 2px rgba(0, 0, 0, 0.05)` |
+| `--shadow-selected` | `0 0 20px rgba(0, 0, 0, 0.04), 0 0 5px rgba(0, 0, 0, 0.06)` |
+| `--shadow-inset` | `rgba(0, 0, 0, 0.075) 0px 0px 0px 0.5px inset` |
+| `--shadow-outline` | `rgba(0, 0, 0, 0.06) 0px 0px 0px 1px` |
+| `--shadow-elevation` | `rgba(0, 0, 0, 0.04) 0px 4px 4px` |
+| `--shadow-card` | `rgba(0, 0, 0, 0.4) 0px 0px 1px, rgba(0, 0, 0, 0.04) 0px 4px 4px` |
+| `--shadow-warm` | `rgba(78, 50, 23, 0.04) 0px 6px 16px` |
+| `--shadow-ring` | `rgba(0, 0, 0, 0.06) 0px 0px 0px 1px, rgba(0, 0, 0, 0.04) 0px 1px 2px, rgba(0, 0, 0, 0.04) 0px 2px 4px` |
+| `--shadow-edge` | `rgba(0, 0, 0, 0.08) 0px 0px 0px 0.5px` |
 
 Tailwind 참조: `shadow-(--shadow-inset)`, `shadow-(--shadow-ring)`.
 
-Light: 다중 레이어 저불투명도. Dark: 대비를 위해 opacity 0.2–0.4.
+다중 레이어 저불투명도.
 
 ### Typography
 
@@ -287,8 +286,8 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 
 `src/shared/ui/Button.tsx`. Screens pass layout classes only (`flex-1`, `min-w-24`, `w-full`); every look is a prop.
 
-- `variant="primary"` (default): `bg-action text-on-action`, no border, `hover:opacity-85`. Dark mode inverts through the tokens.
-- `variant="secondary"`: `bg-surface text-action`, 4% border (dark 5%), `hover:bg-surface-hover`.
+- `variant="primary"` (default): `bg-action text-on-action`, no border, `hover:opacity-85`.
+- `variant="secondary"`: `bg-surface text-action`, 4% border, `hover:bg-surface-hover`.
 - `variant="outline"`: `border-border bg-main-bg text-primary`, `hover:bg-surface`. Low-emphasis actions on the page background.
 - `variant="danger"`: `bg-(--color-phase-danger-bg) text-(--color-phase-danger)`. Destructive actions. `phase-danger` is not in `@theme`: the short `bg-phase-danger-bg` form generates no CSS.
 - `size="md"` (default) `h-10 px-5 text-sm` | `size="sm"` `h-8 px-3 text-xs`.
@@ -348,7 +347,7 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 
 - `src/shared/ui/Badge.tsx` — read-only status pill (`rounded-full`)
 - Tones: `neutral`, `soft`, `good`, `bad`, `warn`, `amber`, `lavender`, `lavenderSoft`, `blue`, `green`, `yellow`, `muted`
-- 초록(`good`, `green`): 20px pill, 12px/500, `px-1.5 py-0.5`, `bg-emerald-100 text-emerald-600` (`#D0FAE5` / `#009966`). 다크 `dark:bg-emerald-900 dark:text-emerald-300`. 테두리·그림자 없음
+- 초록(`good`, `green`): 20px pill, 12px/500, `px-1.5 py-0.5`, `bg-emerald-100 text-emerald-600` (`#D0FAE5` / `#009966`).
 - 그 외 시맨틱: `text-palette-*` / `bg-palette-*/12|15` 우선; 동적 색만 `color`/`bg` style 예외
 
 ### Icons (Lucide)
@@ -357,9 +356,9 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 
 | Variant | 박스 | 아이콘 색 | 용도 |
 |---|---|---|---|
-| **default** | `w-8.5 h-8.5 rounded-lg bg-surface dark:bg-surface-elevated` | `text-secondary` | KPI, 리스트 |
+| **default** | `w-8.5 h-8.5 rounded-lg bg-surface` | `text-secondary` | KPI, 리스트 |
 | **compact** | `w-8 h-8 rounded-lg bg-main-bg` | `text-muted` | 모달 옵션 행 |
-| **accent** | `w-10 h-10 rounded-xl bg-palette-blue/12 dark:bg-surface-elevated` | `text-palette-blue dark:text-primary` | 모달 헤더 강조 |
+| **accent** | `w-10 h-10 rounded-xl bg-palette-blue/12` | `text-palette-blue` | 모달 헤더 강조 |
 
 ### Dashboard metric panel
 
@@ -418,11 +417,7 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 
 ## Dark Mode
 
-`html.dark` 클래스. `@custom-variant dark (&:where(.dark, .dark *));`
-
-- CSS 변수로 전환 — 컴포넌트에서 `dark:text-[#a3a3a3]`처럼 토큰 값을 hex로 중복하지 말 것
-- 시맨틱 클래스 하나면 충분: `text-primary`, `bg-surface`, `border-border`, `bg-surface-elevated`
-- 센서·팔레트·이벤트는 dark에서 더 밝고 선명한 hex로 전환 (어두운 배경 가독성)
+Removed on 2026-11-29: no `html.dark` token block and no `dark:` classes. Do not add `dark:` variants. When dark mode comes back it is one token block in `src/App.css`; components keep using semantic classes (`text-primary`, `bg-surface`, `border-border`).
 
 ---
 
@@ -432,7 +427,7 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 - **shadcn-style** `cn()` 클래스 병합 (`@shared/lib/cn`)
 - 스타일: Tailwind utility 우선. **인라인 `style` 금지** (예외: 동적 maxWidth, 동적 Badge 색 등)
 - **테마 인식 색 hex 하드코딩 금지** — `text-palette-blue`, `border-border` 사용
-- `@theme`에 커스텀 토큰 등록; `:root` / `html.dark`에서 light/dark 오버라이드
+- `@theme`에 커스텀 토큰 등록; `:root`에서 런타임 값 오버라이드
 - `shadow-(--shadow-inset)`, `font-(--font-display)` 문법
 - `font-variant-numeric` 전역 — 재선언 금지
 

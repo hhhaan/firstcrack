@@ -190,7 +190,7 @@ export function OrdersTab() {
                 <div className={tableWrapCls}>
                     <table className="w-full min-w-[560px] border-collapse text-left">
                         <thead>
-                            <tr className="border-b border-divider dark:border-border">
+                            <tr className="border-b border-divider">
                                 {['date', 'platform', 'buyer', 'items', 'status', 'action'].map((c) => (
                                     <th key={c} className={tableHeadCellCls}>
                                         {c === 'action' ? '' : t(`orders.order.col.${c}`)}
@@ -227,7 +227,7 @@ export function OrdersTab() {
                         </tbody>
                     </table>
 
-                    <div className="flex flex-col gap-3 border-t border-border-subtle px-5 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-border">
+                    <div className="flex flex-col gap-3 border-t border-border-subtle px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
                         <span className="text-xs tracking-[0.14px] text-muted">
                             {t('orders.order.pagination', { start, end, total })}
                         </span>
@@ -352,9 +352,7 @@ function OrderRow({
                         ) : null}
                     </div>
                     {dispatch?.status === 'failed' && dispatch.last_error ? (
-                        <p className="mt-1 max-w-[220px] truncate text-[11px] text-red-600 dark:text-red-400">
-                            {dispatch.last_error}
-                        </p>
+                        <p className="mt-1 max-w-[220px] truncate text-[11px] text-red-600">{dispatch.last_error}</p>
                     ) : null}
                 </td>
                 <td className="px-4 py-4">
@@ -393,18 +391,15 @@ function OrderRow({
                         ) : null}
                     </div>
                     {fulfillBlockedByUnmapped ? (
-                        <p
-                            id={`fulfill-blocked-${order.id}`}
-                            className="mt-1 max-w-[220px] text-[11px] text-amber-600 dark:text-amber-400"
-                        >
+                        <p id={`fulfill-blocked-${order.id}`} className="mt-1 max-w-[220px] text-[11px] text-amber-600">
                             {t('orders.order.fulfillBlockedUnmapped')}
                         </p>
                     ) : null}
                 </td>
             </tr>
             {expanded ? (
-                <tr className="border-b border-divider dark:border-border">
-                    <td colSpan={6} className="bg-surface/40 px-4 py-3 dark:bg-surface-elevated/20">
+                <tr className="border-b border-divider">
+                    <td colSpan={6} className="bg-surface/40 px-4 py-3">
                         <p className="mb-2 text-sm font-medium leading-5 text-muted">{t('orders.order.lines')}</p>
                         {activeLines.length === 0 ? (
                             <p className="text-[12px] text-muted">—</p>
@@ -420,7 +415,7 @@ function OrderRow({
                                             <AlertTriangle
                                                 size={11}
                                                 strokeWidth={1.75}
-                                                className="shrink-0 text-amber-600 dark:text-amber-400"
+                                                className="shrink-0 text-amber-600"
                                                 role="img"
                                                 aria-label={t('orders.order.unmappedHelp')}
                                             />
@@ -429,7 +424,7 @@ function OrderRow({
                                                 type="button"
                                                 onClick={() => onLinkLine(l)}
                                                 title={t('orders.order.unmappedHelp')}
-                                                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-amber-500/40 bg-transparent px-2 py-0.5 text-[11px] font-medium text-amber-600 hover:bg-amber-500/10 dark:text-amber-400"
+                                                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-amber-500/40 bg-transparent px-2 py-0.5 text-[11px] font-medium text-amber-600 hover:bg-amber-500/10"
                                             >
                                                 <AlertTriangle size={11} strokeWidth={1.75} />
                                                 {t('orders.mapping.linkButton')}

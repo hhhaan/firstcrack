@@ -60,7 +60,7 @@ export const PollingSection = () => {
                             trailing={
                                 locked ? (
                                     <>
-                                        <Lock size={12} className="text-[#9CA3AF] dark:text-[#666]" aria-hidden />
+                                        <Lock size={12} className="text-[#9CA3AF]" aria-hidden />
                                         <Badge
                                             size="sm"
                                             className="text-[9px] font-bold text-palette-teal bg-palette-teal/15"

@@ -151,11 +151,11 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                         value={editor.name}
                         onChange={(e) => setEditor({ ...editor, name: e.target.value })}
                         placeholder={t('cupping.formNamePlaceholder')}
-                        className="rounded-md border border-border-subtle bg-main-bg px-3 py-2 text-[13px] text-primary dark:border-border"
+                        className="rounded-md border border-border-subtle bg-main-bg px-3 py-2 text-[13px] text-primary"
                     />
                 </label>
-                <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-main-bg dark:border-border">
-                    <div className="flex shrink-0 items-center justify-between border-b border-border-subtle px-4 py-3 dark:border-border">
+                <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-main-bg">
+                    <div className="flex shrink-0 items-center justify-between border-b border-border-subtle px-4 py-3">
                         <p className="text-[13px] font-semibold text-primary">{t('cupping.formFields')}</p>
                         <Button
                             disabled={editor.fields.length >= MAX_FORM_FIELDS}
@@ -177,7 +177,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                             {t('cupping.formFieldsEmpty')}
                         </p>
                     ) : (
-                        <ul className="min-h-0 max-h-[min(28rem,calc(100vh-22rem))] divide-y divide-border-subtle overflow-y-auto [-webkit-overflow-scrolling:touch] dark:divide-[#585d61]">
+                        <ul className="min-h-0 max-h-[min(28rem,calc(100vh-22rem))] divide-y divide-border-subtle overflow-y-auto [-webkit-overflow-scrolling:touch]">
                             {editor.fields.map((field, i) => {
                                 const kind = fieldType(field);
                                 const patch = (next: FormField) => {
@@ -207,7 +207,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                                 <input
                                                     value={field.label}
                                                     onChange={(e) => patch({ ...field, label: e.target.value })}
-                                                    className="rounded-md border border-border-subtle bg-main-bg px-2 py-1.5 text-[13px] text-primary dark:border-border"
+                                                    className="rounded-md border border-border-subtle bg-main-bg px-2 py-1.5 text-[13px] text-primary"
                                                 />
                                             </label>
                                             <IconButton
@@ -258,7 +258,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                                                 min: Number(e.target.value),
                                                             })
                                                         }
-                                                        className="rounded-md border border-border-subtle bg-main-bg px-2 py-1.5 font-mono text-[13px] text-primary dark:border-border"
+                                                        className="rounded-md border border-border-subtle bg-main-bg px-2 py-1.5 font-mono text-[13px] text-primary"
                                                     />
                                                 </label>
                                                 <label className="flex flex-col gap-1 text-[11px] text-muted">
@@ -273,7 +273,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                                                 max: Number(e.target.value),
                                                             })
                                                         }
-                                                        className="rounded-md border border-border-subtle bg-main-bg px-2 py-1.5 font-mono text-[13px] text-primary dark:border-border"
+                                                        className="rounded-md border border-border-subtle bg-main-bg px-2 py-1.5 font-mono text-[13px] text-primary"
                                                     />
                                                 </label>
                                                 <label className="flex flex-col gap-1 text-[11px] text-muted">
@@ -289,7 +289,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                                                 step: Number(e.target.value),
                                                             })
                                                         }
-                                                        className="rounded-md border border-border-subtle bg-main-bg px-2 py-1.5 font-mono text-[13px] text-primary dark:border-border"
+                                                        className="rounded-md border border-border-subtle bg-main-bg px-2 py-1.5 font-mono text-[13px] text-primary"
                                                     />
                                                 </label>
                                             </div>
@@ -311,7 +311,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                                         })
                                                     }
                                                     placeholder={t('cupping.fieldOptionsPlaceholder')}
-                                                    className="rounded-md border border-border-subtle bg-main-bg px-2 py-1.5 text-[13px] text-primary dark:border-border"
+                                                    className="rounded-md border border-border-subtle bg-main-bg px-2 py-1.5 text-[13px] text-primary"
                                                 />
                                             </label>
                                         ) : null}
@@ -351,17 +351,17 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                 {isLoading ? (
                     <p className="text-[12px] text-muted">{t('cupping.loading')}</p>
                 ) : templates.length === 0 ? (
-                    <p className="rounded-2xl border border-border px-4 py-8 text-center text-[13px] text-muted dark:border-border">
+                    <p className="rounded-2xl border border-border px-4 py-8 text-center text-[13px] text-muted">
                         {t('cupping.formsEmpty')}
                     </p>
                 ) : (
-                    <div className="overflow-hidden rounded-2xl border border-border bg-main-bg dark:border-border">
+                    <div className="overflow-hidden rounded-2xl border border-border bg-main-bg">
                         {templates.map((row) => {
                             const schema = formSchemaOrSca(row.schema);
                             return (
                                 <div
                                     key={row.id}
-                                    className="flex items-center justify-between border-b border-border-subtle px-4 py-3 last:border-b-0 dark:border-border"
+                                    className="flex items-center justify-between border-b border-border-subtle px-4 py-3 last:border-b-0"
                                 >
                                     <button
                                         type="button"
@@ -401,11 +401,11 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                 <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
                     {t('cupping.systemPreset')}
                 </p>
-                <div className="overflow-hidden rounded-2xl border border-border bg-main-bg dark:border-border">
+                <div className="overflow-hidden rounded-2xl border border-border bg-main-bg">
                     {[SCA_V1_FORM, SIMPLE_5_FORM].map((preset) => (
                         <div
                             key={preset.key}
-                            className="flex items-center justify-between border-b border-border-subtle px-4 py-3 last:border-b-0 dark:border-border"
+                            className="flex items-center justify-between border-b border-border-subtle px-4 py-3 last:border-b-0"
                         >
                             <div>
                                 <p className="text-[13px] font-medium text-primary">

@@ -98,7 +98,7 @@ export const RecordSections = ({ session }: { session: RoastSessionWithRelations
                 action={
                     <div className="flex flex-wrap items-center gap-2">
                         {heat.source && (
-                            <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold text-secondary dark:bg-surface-elevated">
+                            <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold text-secondary">
                                 {t(
                                     heat.source === 'session'
                                         ? 'heaterEventsEditor.sourceSession'

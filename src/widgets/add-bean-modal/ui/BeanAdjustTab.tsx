@@ -68,16 +68,14 @@ export const BeanAdjustTab = ({
                     </label>
                     <div className="flex items-center gap-3">
                         {adjustType === 'adjustment' && (
-                            <div className="flex rounded-xl overflow-hidden border border-black/8 dark:border-border shrink-0">
+                            <div className="flex rounded-xl overflow-hidden border border-black/8 shrink-0">
                                 {(['+', '-'] as const).map((sign) => (
                                     <button
                                         key={sign}
                                         type="button"
                                         onClick={() => onAdjustSignChange(sign)}
                                         className={`w-11 h-full text-lg font-semibold transition-all duration-150 ${
-                                            adjustSign === sign
-                                                ? 'bg-action text-on-action'
-                                                : 'bg-white/80 dark:bg-surface-elevated text-muted'
+                                            adjustSign === sign ? 'bg-action text-on-action' : 'bg-white/80 text-muted'
                                         }`}
                                     >
                                         {sign}
@@ -95,7 +93,7 @@ export const BeanAdjustTab = ({
                         <div className="text-lg font-medium text-muted shrink-0">kg</div>
                     </div>
                     {exceedsStock && (
-                        <p className="text-xs text-amber-500 dark:text-amber-400 mt-2">
+                        <p className="text-xs text-amber-500 mt-2">
                             {t('addBeanModal.adjust.exceedsStock', {
                                 amount: (currentGrams / 1000).toFixed(2),
                             })}

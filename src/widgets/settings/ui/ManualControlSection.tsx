@@ -304,11 +304,7 @@ export function ManualControlSection() {
                     </Button>
                 </div>
                 {error ? (
-                    <p
-                        id="manual-control-name-error"
-                        role="alert"
-                        className="m-0 text-xs text-red-600 dark:text-red-400"
-                    >
+                    <p id="manual-control-name-error" role="alert" className="m-0 text-xs text-red-600">
                         {tk(error === 'limit' ? 'manualControlLimit' : 'manualControlNameInvalid')}
                     </p>
                 ) : null}

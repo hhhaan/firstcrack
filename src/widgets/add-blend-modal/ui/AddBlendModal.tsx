@@ -140,7 +140,7 @@ export const AddBlendModal = ({ open, onClose, editing }: Props) => {
                         <div className="mb-3 flex items-center justify-between">
                             <label className={`${labelCls} mb-0`}>{t('beans.blend.modal.componentsLabel')}</label>
                             <span
-                                className={`text-xs font-semibold ${totalRatio === 100 ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}
+                                className={`text-xs font-semibold ${totalRatio === 100 ? 'text-green-600' : 'text-red-500'}`}
                             >
                                 {t('beans.blend.modal.totalRatio', { total: totalRatio })}
                             </span>

@@ -56,11 +56,11 @@ export const AdjustStockFields = ({
 
     return (
         <div className="flex flex-col gap-5">
-            <div className="rounded-2xl border border-border-subtle bg-surface/60 px-4 py-3.5 dark:border-border dark:bg-surface-elevated/40">
+            <div className="rounded-2xl border border-border-subtle bg-surface/60 px-4 py-3.5">
                 <p className="text-[15px] font-semibold tracking-[0.14px] text-primary">{name}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                     {kindLabel ? (
-                        <span className="rounded-full bg-main-bg px-2 py-0.5 text-[11px] font-medium text-muted dark:bg-surface">
+                        <span className="rounded-full bg-main-bg px-2 py-0.5 text-[11px] font-medium text-muted">
                             {kindLabel}
                         </span>
                     ) : null}
@@ -99,16 +99,14 @@ export const AdjustStockFields = ({
                     </label>
                     <div className="flex items-stretch gap-3">
                         {type === 'adjustment' && (
-                            <div className="flex shrink-0 overflow-hidden rounded-xl border border-black/8 dark:border-border">
+                            <div className="flex shrink-0 overflow-hidden rounded-xl border border-black/8">
                                 {(['+', '-'] as const).map((s) => (
                                     <button
                                         key={s}
                                         type="button"
                                         onClick={() => onSignChange(s)}
                                         className={`w-11 text-lg font-semibold transition-all duration-150 ${
-                                            sign === s
-                                                ? 'bg-action text-on-action'
-                                                : 'bg-white/80 text-muted dark:bg-surface-elevated'
+                                            sign === s ? 'bg-action text-on-action' : 'bg-white/80 text-muted'
                                         }`}
                                     >
                                         {s}
@@ -132,7 +130,7 @@ export const AdjustStockFields = ({
                         <div className="flex shrink-0 items-center text-lg font-medium text-muted">{unitLabel}</div>
                     </div>
                     {exceedsStock && currentStock != null ? (
-                        <p className="mt-2 text-xs text-amber-500 dark:text-amber-400">
+                        <p className="mt-2 text-xs text-amber-500">
                             {t('inventory.adjust.exceedsStock', {
                                 amount: amountMode === 'integer' ? String(currentStock) : currentStock.toFixed(2),
                             })}

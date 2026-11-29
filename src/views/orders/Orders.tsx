@@ -22,8 +22,8 @@ export const Orders = ({ onUpgrade }: OrdersProps) => {
         return (
             <PageLayout>
                 <PageHeader title={t('orders.title')} subtitle={t('orders.locked.subtitle')} />
-                <div className="flex flex-col items-center justify-center gap-5 rounded-2xl border border-border bg-main-bg px-6 py-20 text-center dark:border-border">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-muted dark:bg-surface-elevated">
+                <div className="flex flex-col items-center justify-center gap-5 rounded-2xl border border-border bg-main-bg px-6 py-20 text-center">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-muted">
                         <Lock size={22} strokeWidth={1.5} />
                     </div>
                     <div>

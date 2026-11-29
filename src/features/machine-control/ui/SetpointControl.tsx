@@ -86,7 +86,7 @@ export const SetpointControl = ({
                     onPointerCancel={onCommit}
                     onBlur={onCommit}
                     onKeyUp={onCommit}
-                    className="min-h-0 w-6 flex-1 cursor-pointer accent-[#111827] disabled:cursor-not-allowed disabled:opacity-40 dark:accent-[#F2F2F2] [-webkit-appearance:slider-vertical] [direction:rtl] [writing-mode:vertical-lr]"
+                    className="min-h-0 w-6 flex-1 cursor-pointer accent-[#111827] disabled:cursor-not-allowed disabled:opacity-40 [-webkit-appearance:slider-vertical] [direction:rtl] [writing-mode:vertical-lr]"
                 />
                 {/* ponytail: inset-y-2.5는 썸 반지름(≈10px)만큼의 여백 근사. 눈금은 지표라 픽셀 정합까지는 불필요 */}
                 {ghostPct != null && (

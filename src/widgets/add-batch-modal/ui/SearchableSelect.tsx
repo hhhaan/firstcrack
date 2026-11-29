@@ -132,7 +132,7 @@ export const SearchableSelect = ({
                         // Radix closes the list on Escape; focus goes back to the field.
                         if (e.key === 'Escape') triggerRef.current?.focus();
                     }}
-                    className="w-full rounded-xl border border-black/8 bg-surface px-3 py-2 text-sm text-primary outline-none focus-visible:border-secondary dark:border-border dark:bg-surface-elevated"
+                    className="w-full rounded-xl border border-black/8 bg-surface px-3 py-2 text-sm text-primary outline-none focus-visible:border-secondary"
                     placeholder={t('addBatchModal.searchPlaceholder')}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}

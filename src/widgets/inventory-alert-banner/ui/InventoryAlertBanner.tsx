@@ -94,7 +94,7 @@ export const InventoryAlertBanner = ({ userId, onNavigate }: InventoryAlertBanne
                         <button
                             type="button"
                             onClick={() => dismissAlert(item.id)}
-                            className="shrink-0 p-1 rounded-full hover:bg-black/10 dark:hover:bg-white/15 transition-colors"
+                            className="shrink-0 p-1 rounded-full hover:bg-black/10 transition-colors"
                             aria-label={t('common.dismiss')}
                         >
                             <X size={14} style={{ color }} />

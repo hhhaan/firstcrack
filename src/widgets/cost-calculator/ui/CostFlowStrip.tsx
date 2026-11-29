@@ -39,7 +39,7 @@ export const CostFlowStrip = ({
     ];
 
     return (
-        <div className="pt-4 border-t border-black/6 dark:border-border">
+        <div className="pt-4 border-t border-black/6">
             <div className="grid grid-cols-3 gap-x-3 gap-y-3">
                 {steps.map((step, i) => {
                     const muted = step.value <= 0;

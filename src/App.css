@@ -8,6 +8,7 @@
     }
 }
 
+/* Dark mode is removed. This keeps the last `dark:` classes inert until they are deleted, instead of following the OS setting. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 @font-face {
@@ -178,112 +179,6 @@
 }
 
 /* ── Dark theme ──────────────────────────────────────────────── */
-html.dark {
-    --color-compare-blue: oklch(0.78 0.13 225);
-    --color-compare-green: oklch(0.78 0.14 155);
-    --color-compare-yellow: oklch(0.88 0.14 88);
-    --color-compare-purple: oklch(0.76 0.13 280);
-    --color-compare-teal: oklch(0.8 0.12 165);
-    --color-compare-orange: oklch(0.8 0.14 50);
-    --color-compare-pink: oklch(0.78 0.14 350);
-    --color-compare-brown: oklch(0.72 0.08 60);
-
-    --color-main-bg: #111111;
-    --color-roast-bg: #111111;
-    --color-shell-bg: #090909;
-    --color-dashboard-card-bg: #111111;
-    --color-surface: #212121;
-    --color-surface-elevated: #181818;
-    --color-surface-warm: rgba(24, 24, 24, 0.8);
-    --color-surface-warm-solid: #181818;
-
-    --color-primary: #ffffff;
-    --color-secondary: #c9c9c9;
-    --color-muted: #9e9e9e;
-
-    --color-border: #212121;
-    --color-border-subtle: #181818;
-    --color-divider: #212121;
-    --color-action: #ffffff;
-    --color-on-action: #000000;
-    --color-input-bg: #181818;
-    --color-surface-hover: #292929;
-    --color-strong-border: #757575;
-
-    --shadow-inset: rgba(0, 0, 0, 0.4) 0px 0px 0px 0.5px inset;
-    --shadow-outline: rgba(0, 0, 0, 0.3) 0px 0px 0px 1px;
-    --shadow-elevation: rgba(0, 0, 0, 0.3) 0px 4px 4px;
-    --shadow-card: rgba(0, 0, 0, 0.6) 0px 0px 1px, rgba(0, 0, 0, 0.2) 0px 4px 4px;
-    --shadow-warm: rgba(0, 0, 0, 0.3) 0px 6px 16px;
-    --shadow-ring: rgba(0, 0, 0, 0.3) 0px 0px 0px 1px, rgba(0, 0, 0, 0.2) 0px 1px 2px, rgba(0, 0, 0, 0.2) 0px 2px 4px;
-    --shadow-edge: rgba(0, 0, 0, 0.4) 0px 0px 0px 0.5px;
-
-    /* Sensor & chart tokens (dark) */
-    --color-sensor-bt: #1a73e8;
-    --color-sensor-bt-target: rgba(26, 115, 232, 0.65);
-    --color-sensor-et: #d93025;
-    --color-sensor-et-target: rgba(217, 48, 37, 0.65);
-    --color-sensor-et-ror: #11a22f;
-    --color-sensor-et-ror-target: rgba(17, 162, 47, 0.65);
-    --color-sensor-ror: #f4b400;
-    --color-sensor-ror-target: rgba(244, 180, 0, 0.65);
-    --color-chart-grid: rgba(255, 255, 255, 0.1);
-    --color-chart-grid-stroke: rgba(255, 255, 255, 0.12);
-    --color-chart-axis-label: #888;
-    --color-chart-current-line: rgba(255, 255, 255, 0.45);
-    --color-chart-phaseline: rgba(255, 255, 255, 0.08);
-    --color-chart-phasebar-name: oklch(0.9 0 0);
-    --color-chart-phasebar-duration: oklch(0.9 0 0);
-    --color-chart-phasebar-drying: oklch(0.95 0.2 100);
-    --color-chart-phasebar-maillard: oklch(0.84 0.09 225);
-    --color-chart-phasebar-development: oklch(0.84 0.11 155);
-    --color-chart-tooltip-bg: #181d21;
-    --color-chart-tooltip-border: rgba(255, 255, 255, 0.1);
-    --color-scrollbar-thumb: rgba(255, 255, 255, 0.12);
-    --color-scrollbar-thumb-hover: rgba(255, 255, 255, 0.2);
-
-    --color-phase-ready: #81fba5;
-    --color-phase-ready-bg: rgba(129, 251, 165, 0.15);
-    --color-phase-drying: #ffff54;
-    --color-phase-drying-fill: rgba(255, 255, 84, 0.18);
-    --color-phase-maillard: #44bffc;
-    --color-phase-maillard-fill: rgba(68, 191, 252, 0.18);
-    --color-phase-development: #81fba5;
-    --color-phase-development-fill: rgba(129, 251, 165, 0.18);
-    --color-fc-band-fill: rgba(129, 251, 165, 0.072);
-    --color-bbp-fill: oklch(1 0 0 / 0.07);
-    --color-phase-danger: #ffffff;
-    --color-phase-danger-bg: rgba(255, 255, 255, 0.12);
-
-    /* Palette (dark) */
-    --color-palette-yellow: #ffff54;
-    --color-palette-green: #81fba5;
-    --color-palette-teal: #72ebbc;
-    --color-palette-blue: #44bffc;
-    --color-palette-indigo: #5c41ff;
-    --color-palette-purple: #756afc;
-    --color-palette-violet: #8080f0;
-    --color-palette-lavender: #a6b0ff;
-
-    /* Event marker colors (dark) */
-    --color-event-mark: oklch(0.72 0 0);
-    --color-event-control: oklch(0.72 0.17 25);
-
-    /* Control chart colors (dark) */
-    --color-control-drum: #2e9566;
-    --color-control-drum-target: rgba(46, 149, 102, 0.65);
-    --color-control-heat: #dfa62f;
-    --color-control-heat-target: rgba(223, 166, 47, 0.65);
-    --color-control-heat-area: rgba(223, 166, 47, 0.15);
-    --color-control-fan: #3e73c9;
-    --color-control-fan-target: rgba(62, 115, 201, 0.65);
-    --color-control-fan-area: rgba(62, 115, 201, 0.15);
-
-    /* Chart misc (dark) */
-    --color-chart-axis-pointer: #64748b;
-    --color-chart-tooltip-time: #9ca3af;
-    --color-chart-marker-label: #ffffff;
-}
 
 html,
 body,

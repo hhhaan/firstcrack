@@ -115,7 +115,7 @@ export const CuppingEventDetail = ({ eventId, event, userId, onBack, onDeleted }
 
             {isEnded ? (
                 <>
-                    <div className="mb-5 rounded-2xl border border-border bg-surface/60 px-4 py-3 text-[12px] leading-relaxed text-muted dark:border-border">
+                    <div className="mb-5 rounded-2xl border border-border bg-surface/60 px-4 py-3 text-[12px] leading-relaxed text-muted">
                         {t('cupping.sessionEndedHint')}
                     </div>
                     <CuppingResultsShare eventId={eventId} userId={userId} listEvent={event} />
@@ -130,7 +130,7 @@ export const CuppingEventDetail = ({ eventId, event, userId, onBack, onDeleted }
                 />
             )}
 
-            <div className="mb-5 rounded-2xl border border-border bg-main-bg p-4 dark:border-border">
+            <div className="mb-5 rounded-2xl border border-border bg-main-bg p-4">
                 <div className="mb-2 flex items-center gap-2">
                     <Users size={14} strokeWidth={1.75} className="text-muted" />
                     <p className="text-[13px] font-semibold tracking-[0.14px] text-primary">
@@ -148,7 +148,7 @@ export const CuppingEventDetail = ({ eventId, event, userId, onBack, onDeleted }
                             return (
                                 <span
                                     key={name || '__anonymous__'}
-                                    className="rounded-full bg-surface px-2.5 py-1 text-[12px] font-medium tracking-[0.14px] text-secondary dark:bg-[#2a2e31]"
+                                    className="rounded-full bg-surface px-2.5 py-1 text-[12px] font-medium tracking-[0.14px] text-secondary"
                                 >
                                     {label}
                                 </span>

@@ -147,9 +147,9 @@ export const RoastedInventoryTab = () => {
             ) : stockFailed ? (
                 <div
                     role="alert"
-                    className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-main-bg px-6 py-16 text-center dark:border-border"
+                    className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-main-bg px-6 py-16 text-center"
                 >
-                    <AlertTriangle size={20} strokeWidth={1.5} className="text-amber-600 dark:text-amber-400" />
+                    <AlertTriangle size={20} strokeWidth={1.5} className="text-amber-600" />
                     <p className="max-w-sm text-sm leading-relaxed tracking-[0.14px] text-muted">
                         {t('inventory.stockLoad.error')}
                     </p>
@@ -171,7 +171,7 @@ export const RoastedInventoryTab = () => {
                 <div className={tableWrapCls}>
                     <table className="w-full min-w-[560px] border-collapse text-left">
                         <thead>
-                            <tr className="border-b border-divider dark:border-border">
+                            <tr className="border-b border-divider">
                                 {(['name', 'type', 'stock', 'status'] as const).map((c) => (
                                     <th key={c} className={tableHeadCellCls}>
                                         {t(`inventory.roasted.col.${c}`)}
@@ -240,16 +240,13 @@ export const RoastedInventoryTab = () => {
                                             </td>
                                         </tr>
                                         {expandedKey === r.key && (
-                                            <tr className="border-b border-divider dark:border-border">
-                                                <td
-                                                    colSpan={5}
-                                                    className="bg-surface/40 px-4 py-3 dark:bg-surface-elevated/20"
-                                                >
+                                            <tr className="border-b border-divider">
+                                                <td colSpan={5} className="bg-surface/40 px-4 py-3">
                                                     <p className="mb-2 text-sm font-medium leading-5 text-muted">
                                                         {t('inventory.event.history')}
                                                     </p>
                                                     {historyFailed ? (
-                                                        <p className="text-[12px] text-amber-600 dark:text-amber-400">
+                                                        <p className="text-[12px] text-amber-600">
                                                             {t('inventory.stockLoad.historyError')}
                                                         </p>
                                                     ) : history.length === 0 ? (

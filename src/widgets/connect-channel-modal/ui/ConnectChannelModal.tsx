@@ -140,7 +140,7 @@ export const ConnectChannelModal = ({ open, platform, onClose }: Props) => {
 
     return (
         <ModalShell onClose={onClose} labelledBy="connect-channel-title" contentClassName={modalPanel.formSm}>
-            <div className="shrink-0 border-b border-black/4 bg-white/60 dark:border-border dark:bg-main-bg">
+            <div className="shrink-0 border-b border-black/4 bg-white/60">
                 <ModalHeader
                     titleId="connect-channel-title"
                     title={t(`orders.channel.connect.${platform}`)}
@@ -158,7 +158,7 @@ export const ConnectChannelModal = ({ open, platform, onClose }: Props) => {
             </div>
 
             <ModalScrollBody contentClassName="p-8 space-y-4">
-                <div className="flex gap-2.5 rounded-xl bg-surface-warm-solid px-3.5 py-3 dark:bg-surface-elevated">
+                <div className="flex gap-2.5 rounded-xl bg-surface-warm-solid px-3.5 py-3">
                     <Info size={14} strokeWidth={2} className="mt-0.5 shrink-0 text-muted" />
                     <p className="text-[12px] leading-relaxed text-muted tracking-[0.14px]">
                         {t(`orders.channel.help.${platform}`)}

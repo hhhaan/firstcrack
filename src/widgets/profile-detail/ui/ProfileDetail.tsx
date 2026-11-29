@@ -222,7 +222,7 @@ export const ProfileDetail = ({
                             {beanHistory.map((item) => (
                                 <div
                                     key={item.name}
-                                    className="flex justify-between items-center text-xs py-1 border-b border-black/4 dark:border-border last:border-0"
+                                    className="flex justify-between items-center text-xs py-1 border-b border-black/4 last:border-0"
                                 >
                                     <span className="text-primary font-medium">{item.name}</span>
                                     <span className="text-muted">

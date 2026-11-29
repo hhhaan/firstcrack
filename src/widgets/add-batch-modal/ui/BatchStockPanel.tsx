@@ -18,9 +18,7 @@ export const BatchStockPanel = ({ selectedBean, effectiveStockKg, greenNeeded, s
     return (
         <div
             className={`rounded-lg border p-3 transition-colors ${
-                !stockSufficient
-                    ? 'border-amber-200 bg-amber-50'
-                    : 'border-border dark:border-border bg-surface/40 dark:bg-main-bg'
+                !stockSufficient ? 'border-amber-200 bg-amber-50' : 'border-border bg-surface/40'
             }`}
         >
             <div className="flex items-start justify-between gap-3">
@@ -44,7 +42,7 @@ export const BatchStockPanel = ({ selectedBean, effectiveStockKg, greenNeeded, s
                 )}
             </div>
             {greenNeeded > 0 && (
-                <div className="mt-3 h-1.5 rounded-full bg-black/6 dark:bg-white/8 overflow-hidden">
+                <div className="mt-3 h-1.5 rounded-full bg-black/6 overflow-hidden">
                     <div
                         className={`h-full rounded-full transition-all duration-300 ${
                             !stockSufficient ? 'bg-amber-400' : 'bg-surface-warm-solid'

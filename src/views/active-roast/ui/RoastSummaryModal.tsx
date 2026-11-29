@@ -241,7 +241,7 @@ export const RoastSummaryModal = ({
                     aria-label={t(canCancelDrop ? 'activeRoast.unsaved.cancelDrop' : 'common.close')}
                 />
                 <div className="flex shrink-0 items-center gap-3 px-7 pt-6 pb-5 pe-14">
-                    <div className="w-9 h-9 shrink-0 rounded-md bg-[rgba(220,252,231,0.9)] dark:bg-[rgba(22,163,74,0.15)] text-[#16a34a] dark:text-[#4be08c] flex items-center justify-center">
+                    <div className="w-9 h-9 shrink-0 rounded-md bg-[rgba(220,252,231,0.9)] text-[#16a34a] flex items-center justify-center">
                         <Check size={16} strokeWidth={2.5} />
                     </div>
 
@@ -264,7 +264,7 @@ export const RoastSummaryModal = ({
                                 { label: t('activeRoast.summary.development'), value: summaryData.development },
                                 { label: t('activeRoast.summary.finalBt'), value: summaryData.finalBt },
                             ].map(({ label, value }) => (
-                                <div key={label} className="bg-surface dark:bg-[#262B31] rounded px-2 py-2">
+                                <div key={label} className="bg-surface rounded px-2 py-2">
                                     <div className="text-[10px] text-muted font-semibold uppercase mb-0.5">{label}</div>
                                     <div className="font-inconsolata text-[15px] text-primary">{value}</div>
                                 </div>
@@ -290,7 +290,7 @@ export const RoastSummaryModal = ({
                                     autoComplete="off"
                                     {...register('batchName')}
                                     placeholder={displayName ?? t('activeRoast.summary.batchNamePlaceholder')}
-                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary dark:border-border bg-surface dark:bg-[#262B31] text-primary text-[13px] font-(--font-body) outline-none box-border"
+                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[13px] font-(--font-body) outline-none box-border"
                                 />
                                 {batchNumbers && (
                                     <span
@@ -344,7 +344,7 @@ export const RoastSummaryModal = ({
                                         className={`px-2.5 py-1 rounded-md text-[11px] font-medium tracking-[0.2px] border-none cursor-pointer transition-colors ${
                                             roastLevel === value
                                                 ? 'bg-action text-on-action'
-                                                : 'bg-surface dark:bg-[#262B31] text-secondary hover:text-primary'
+                                                : 'bg-surface text-secondary hover:text-primary'
                                         }`}
                                     >
                                         {t(`activeRoast.summary.levels.${key}`)}
@@ -359,7 +359,7 @@ export const RoastSummaryModal = ({
                                 {...register('notes')}
                                 placeholder={t('activeRoast.summary.notesPlaceholder')}
                                 rows={3}
-                                className="w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary dark:border-border bg-surface dark:bg-[#262B31] text-primary text-[13px] font-(--font-body) resize-none outline-none box-border"
+                                className="w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[13px] font-(--font-body) resize-none outline-none box-border"
                             />
                         </div>
                     </div>
@@ -370,7 +370,7 @@ export const RoastSummaryModal = ({
                             <div className={sectionLabelClass}>{t('activeRoast.summary.link')}</div>
 
                             {hasHandoff && planBatchHandoff ? (
-                                <div className="rounded-lg bg-surface dark:bg-[#262B31] px-3 py-2.5">
+                                <div className="rounded-lg bg-surface px-3 py-2.5">
                                     <p className="text-[13px] font-medium text-primary tracking-[0.14px]">
                                         {planBatchHandoff.beanName}
                                     </p>
@@ -407,7 +407,7 @@ export const RoastSummaryModal = ({
                                                 className={`min-w-0 flex-1 px-3 py-1.5 rounded-md text-[12px] font-medium tracking-[0.2px] border-none cursor-pointer transition-colors ${
                                                     linkMode === value
                                                         ? 'bg-action text-on-action'
-                                                        : 'bg-surface dark:bg-[#262B31] text-secondary hover:text-primary'
+                                                        : 'bg-surface text-secondary hover:text-primary'
                                                 }`}
                                             >
                                                 {label}
@@ -418,7 +418,7 @@ export const RoastSummaryModal = ({
                                     {linkMode === 'schedule' && (
                                         <>
                                             <div
-                                                className={`rounded-lg bg-surface dark:bg-[#262B31] px-3 py-0.5 ${
+                                                className={`rounded-lg bg-surface px-3 py-0.5 ${
                                                     errors.planBatchId ? 'ring-1 ring-red-400/80' : ''
                                                 }`}
                                             >
@@ -532,7 +532,7 @@ export const RoastSummaryModal = ({
                                         ) : null}
                                     </>
                                 ) : (
-                                    <div className="rounded-lg bg-surface dark:bg-[#262B31] px-3 py-2.5 flex items-start gap-2.5">
+                                    <div className="rounded-lg bg-surface px-3 py-2.5 flex items-start gap-2.5">
                                         <div className="w-7 h-7 rounded-md bg-palette-green/12 text-palette-green flex items-center justify-center shrink-0 mt-0.5">
                                             <Coffee size={14} strokeWidth={2.2} />
                                         </div>
@@ -566,7 +566,7 @@ export const RoastSummaryModal = ({
                                             data-testid="roast-summary-weight"
                                             {...register('weightGrams', { valueAsNumber: true })}
                                             placeholder="0.0"
-                                            className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary dark:border-border bg-surface dark:bg-[#262B31] text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                            className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                         />
                                         <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted font-semibold tracking-[0.3px]">
                                             kg
@@ -583,7 +583,7 @@ export const RoastSummaryModal = ({
                                             step={0.01}
                                             {...register('outputWeightKg', { valueAsNumber: true })}
                                             placeholder="0.00"
-                                            className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary dark:border-border bg-surface dark:bg-[#262B31] text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                            className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                         />
                                         <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted font-semibold tracking-[0.3px]">
                                             kg
@@ -617,7 +617,7 @@ export const RoastSummaryModal = ({
                                     {...register('colorWhole')}
                                     placeholder="58.4, 59.1"
                                     aria-invalid={Boolean(errors.colorWhole)}
-                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary dark:border-border bg-surface dark:bg-[#262B31] text-primary text-[15px] font-inconsolata outline-none box-border"
+                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border"
                                 />
                                 {errors.colorWhole && <p className={formErrorCls}>{errors.colorWhole.message}</p>}
                             </div>
@@ -634,7 +634,7 @@ export const RoastSummaryModal = ({
                                     {...register('colorGround')}
                                     placeholder="58.4, 59.1"
                                     aria-invalid={Boolean(errors.colorGround)}
-                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary dark:border-border bg-surface dark:bg-[#262B31] text-primary text-[15px] font-inconsolata outline-none box-border"
+                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border"
                                 />
                                 {errors.colorGround && <p className={formErrorCls}>{errors.colorGround.message}</p>}
                             </div>
@@ -662,7 +662,7 @@ export const RoastSummaryModal = ({
                     </div>
                 </ModalScrollBody>
 
-                <div className="shrink-0 px-7 py-4 border-t border-black/5 dark:border-border flex items-center gap-6 bg-main-bg dark:bg-main-bg">
+                <div className="shrink-0 px-7 py-4 border-t border-black/5 flex items-center gap-6 bg-main-bg">
                     {showBbpLive && <RoastSummaryLiveStatus />}
                     <div className="ms-auto flex shrink-0 justify-end gap-2">
                         {canCancelDrop && (
@@ -693,7 +693,7 @@ export const RoastSummaryModal = ({
                             data-testid="roast-summary-save"
                             onClick={submit}
                             disabled={isSaving}
-                            className="min-w-32 px-6 py-2.5 rounded-lg border-none bg-[rgba(220,252,231,0.9)] dark:bg-[rgba(22,163,74,0.15)] text-[#16a34a] dark:text-[#4be08c] text-sm font-medium tracking-[0.14px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                            className="min-w-32 px-6 py-2.5 rounded-lg border-none bg-[rgba(220,252,231,0.9)] text-[#16a34a] text-sm font-medium tracking-[0.14px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                             {isSaving && <Spinner />}
                             {t('activeRoast.summary.save')}

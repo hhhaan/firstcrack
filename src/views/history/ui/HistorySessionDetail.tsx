@@ -103,7 +103,7 @@ export const HistorySessionDetail = ({
                             tone="good"
                             data-testid="history-current-reference"
                             icon={<Check size={12} strokeWidth={1.5} aria-hidden="true" />}
-                            className="h-8 px-3 text-[12px] text-emerald-800 dark:text-emerald-200"
+                            className="h-8 px-3 text-[12px] text-emerald-800"
                         >
                             {t('profiles.detail.currentReference')}
                         </Badge>

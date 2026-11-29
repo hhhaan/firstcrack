@@ -14,12 +14,10 @@ export const EmptyState = ({ icon, message, action, framed = true }: EmptyStateP
     <div
         className={cn(
             'flex flex-col items-center justify-center gap-4 px-6 py-16 text-center',
-            framed && 'rounded-2xl border border-border bg-main-bg dark:border-border',
+            framed && 'rounded-2xl border border-border bg-main-bg',
         )}
     >
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-muted dark:bg-surface-elevated">
-            {icon}
-        </div>
+        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-muted">{icon}</div>
         <p className="max-w-sm text-[13px] leading-relaxed tracking-[0.14px] text-muted">{message}</p>
         {action}
     </div>

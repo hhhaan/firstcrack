@@ -11,6 +11,7 @@ import { TablePagination } from '@shared/ui/TablePagination';
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { HISTORY_COLUMN_LABEL_KEYS, type HistoryColumnId, useHistoryColumns } from '../model/history-columns';
 import { ColorCell, LevelCell, TitleCell } from './HistoryInlineCells';
 
 // ── Constants ──
@@ -39,8 +40,8 @@ const checkboxCls = 'h-3.5 w-3.5 cursor-pointer accent-(--color-primary)';
 export type SortKey = 'date' | 'bean' | 'duration' | 'drop' | 'level' | 'profile' | 'weight';
 
 type Column = {
+    id: HistoryColumnId;
     key: SortKey | null;
-    label: string;
     /** Omitted column takes the leftover table width (table-layout: fixed). */
     width?: string;
     /** Keeps uppercase header text from compressing into the next column. */
@@ -51,30 +52,30 @@ type Column = {
 };
 
 const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string): Column[] => [
-    { key: 'date', label: 'Date', width: '112px', sortable: true, render: (s) => formatDateShort(s.roasted_at) },
+    { key: 'date', id: 'date', width: '112px', sortable: true, render: (s) => formatDateShort(s.roasted_at) },
     {
         key: null,
-        label: 'roastTitle',
+        id: 'roastTitle',
         width: '180px',
         sortable: false,
         render: (s) => <TitleCell session={s} />,
     },
     {
         key: 'bean',
-        label: 'Bean',
+        id: 'bean',
         sortable: true,
         render: (s) => s.beans?.name?.trim() || '—',
     },
     {
         key: null,
-        label: 'batchNumbers',
+        id: 'batchNumbers',
         width: '140px',
         sortable: false,
         render: (s) => sessionBatchNumberLabel(s, totalBatchPrefix) ?? '—',
     },
     {
         key: 'profile',
-        label: 'Profile',
+        id: 'profile',
         width: '150px',
         sortable: false,
         hideOnMd: true,
@@ -82,14 +83,14 @@ const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string): Column[] =
     },
     {
         key: 'weight',
-        label: 'Weight',
+        id: 'weight',
         width: '90px',
         sortable: false,
         render: (s) => `${s.weight_grams}g`,
     },
     {
         key: null,
-        label: 'charge',
+        id: 'charge',
         width: '112px',
         minWidth: '112px',
         sortable: false,
@@ -98,7 +99,7 @@ const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string): Column[] =
     },
     {
         key: 'drop',
-        label: 'Drop',
+        id: 'drop',
         width: '112px',
         minWidth: '112px',
         sortable: true,
@@ -106,7 +107,7 @@ const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string): Column[] =
     },
     {
         key: 'duration',
-        label: 'Duration',
+        id: 'duration',
         width: '76px',
         minWidth: '76px',
         sortable: true,
@@ -114,7 +115,7 @@ const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string): Column[] =
     },
     {
         key: null,
-        label: 'loss',
+        id: 'loss',
         width: '80px',
         sortable: false,
         hideOnMd: true,
@@ -125,7 +126,7 @@ const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string): Column[] =
     },
     {
         key: null,
-        label: 'dtr',
+        id: 'dtr',
         width: '70px',
         sortable: false,
         hideOnMd: true,
@@ -136,21 +137,21 @@ const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string): Column[] =
     },
     {
         key: 'level',
-        label: 'Level',
+        id: 'level',
         width: '110px',
         sortable: true,
         render: (s) => <LevelCell session={s} levelColor={levelColor} levelBg={levelBg} />,
     },
     {
         key: null,
-        label: 'colorWhole',
+        id: 'colorWhole',
         width: '160px',
         sortable: false,
         render: (s) => <ColorCell session={s} column="color_whole" />,
     },
     {
         key: null,
-        label: 'colorGround',
+        id: 'colorGround',
         width: '160px',
         sortable: false,
         render: (s) => <ColorCell session={s} column="color_ground" />,
@@ -217,7 +218,9 @@ export const HistoryTable = ({
 }: HistoryTableProps): ReactNode => {
     const { t } = useTranslation();
     const { temperatureUnit: unit, totalBatchPrefix } = useRoastSettings();
-    const columns = columnsFor(unit, totalBatchPrefix);
+    const { order, hidden } = useHistoryColumns();
+    const byId = new Map(columnsFor(unit, totalBatchPrefix).map((col) => [col.id, col]));
+    const columns = order.filter((id) => !hidden.includes(id)).flatMap((id) => byId.get(id) ?? []);
     // Bean has no width so it absorbs leftover. Other columns stay at their px width.
     const beanMinPx = 180;
     const allSelected = sessions.length > 0 && sessions.every((s) => selectedIds.includes(s.id));
@@ -226,29 +229,9 @@ export const HistoryTable = ({
     const start = (page - 1) * pageSize + 1;
     const end = Math.min(page * pageSize, filteredTotal);
 
-    const colLabel = (key: string) => {
-        const map: Record<string, string> = {
-            date: t('history.table.date'),
-            bean: t('activeRoast.summary.bean'),
-            roastTitle: t('history.recordText.title'),
-            batchNumbers: t('history.batchNumbers.label'),
-            profile: t('history.table.profile'),
-            weight: t('history.table.weight'),
-            charge: t('history.table.chargeTemp'),
-            drop: t('history.table.dropTemp'),
-            duration: t('history.table.duration'),
-            loss: t('history.table.loss'),
-            dtr: t('history.table.dtr'),
-            level: t('history.table.level'),
-            colorWhole: t('history.expanded.colorWhole'),
-            colorGround: t('history.expanded.colorGround'),
-        };
-        return map[key] || key;
-    };
-
     const getCellTitle = (col: Column, session: RoastSessionWithRelations): string | undefined => {
-        if (col.label === 'colorWhole') return session.color_whole ?? undefined;
-        if (col.label === 'colorGround') return session.color_ground ?? undefined;
+        if (col.id === 'colorWhole') return session.color_whole ?? undefined;
+        if (col.id === 'colorGround') return session.color_ground ?? undefined;
         if (col.key === 'level') {
             return session.roast_level ?? '—';
         }
@@ -262,15 +245,12 @@ export const HistoryTable = ({
                 <table className="w-full table-fixed border-collapse" style={{ minWidth: tableMinPx }}>
                     <colgroup>
                         <col style={{ width: SELECT_COL_PX }} />
-                        {columns.map((col, colIdx) => (
-                            <col
-                                key={col.key || `col-${colIdx}`}
-                                style={col.width ? { width: col.width } : undefined}
-                            />
+                        {columns.map((col) => (
+                            <col key={col.id} style={col.width ? { width: col.width } : undefined} />
                         ))}
                     </colgroup>
                     <thead>
-                        <tr className="border-b border-divider dark:border-border">
+                        <tr className="border-b border-divider">
                             <th className="px-3 py-0">
                                 {!compareMode && (
                                     <input
@@ -283,17 +263,17 @@ export const HistoryTable = ({
                                     />
                                 )}
                             </th>
-                            {columns.map((col, colIdx) => {
+                            {columns.map((col) => {
                                 const responsiveClass = col.hideOnMd ? 'md:hidden lg:table-cell' : '';
                                 return (
                                     <th
-                                        key={col.key || `col-${colIdx}`}
+                                        key={col.id}
                                         onClick={() => col.sortable && col.key && onSort(col.key)}
                                         className={`h-12 px-3 py-0 text-left text-[13px] font-medium leading-5 text-muted select-none whitespace-nowrap ${responsiveClass} ${col.sortable ? 'cursor-pointer' : 'cursor-default'}`}
                                         style={{ width: col.width, minWidth: col.minWidth }}
                                     >
                                         <span className="flex items-center gap-1 whitespace-nowrap">
-                                            {colLabel(col.key || col.label)}
+                                            {t(HISTORY_COLUMN_LABEL_KEYS[col.id])}
                                             {col.sortable && col.key && (
                                                 <SortIcon col={col.key} sortKey={sortKey} sortAsc={sortAsc} />
                                             )}
@@ -318,7 +298,7 @@ export const HistoryTable = ({
                                         event.preventDefault();
                                         onRowClick(session.id);
                                     }}
-                                    className="group cursor-pointer border-b border-divider last:border-b-0 transition hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-(--color-primary) dark:border-border dark:hover:bg-surface-elevated"
+                                    className="group cursor-pointer border-b border-divider last:border-b-0 transition hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-(--color-primary)"
                                 >
                                     {compareMode ? (
                                         <td className="px-3 py-3.5">
@@ -336,11 +316,7 @@ export const HistoryTable = ({
                                                 }
                                             >
                                                 {compareIdx >= 0 && (
-                                                    <Check
-                                                        size={11}
-                                                        strokeWidth={3}
-                                                        className="text-white dark:text-palette-black"
-                                                    />
+                                                    <Check size={11} strokeWidth={3} className="text-white" />
                                                 )}
                                             </div>
                                         </td>
@@ -355,7 +331,7 @@ export const HistoryTable = ({
                                             />
                                         </td>
                                     )}
-                                    {columns.map((col, colIdx) => {
+                                    {columns.map((col) => {
                                         const cellClass =
                                             col.key === 'date'
                                                 ? 'font-mono text-muted'
@@ -366,7 +342,7 @@ export const HistoryTable = ({
                                         const cellTitle = getCellTitle(col, session);
                                         return (
                                             <td
-                                                key={col.key ?? `col-${colIdx}`}
+                                                key={col.id}
                                                 title={cellTitle}
                                                 className={`overflow-hidden px-3 py-3.5 text-[13px] whitespace-nowrap ${cellClass} ${responsiveClass}`}
                                                 style={{ width: col.width, minWidth: col.minWidth }}
@@ -382,7 +358,7 @@ export const HistoryTable = ({
                 </table>
             </div>
 
-            <div className="flex flex-col gap-3 border-t border-divider px-5 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-border">
+            <div className="flex flex-col gap-3 border-t border-divider px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-xs tracking-[0.14px] text-muted">
                     {filteredTotal === 0
                         ? t('history.noSessionsFound')

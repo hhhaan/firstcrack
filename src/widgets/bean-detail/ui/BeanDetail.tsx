@@ -59,7 +59,7 @@ const Skeleton = () => (
 const Empty = ({ hasAny }: { hasAny: boolean }) => {
     const { t } = useTranslation();
     return (
-        <div className="bg-main-bg rounded-2xl border border-border px-8 py-15 flex items-center justify-center text-sm text-muted dark:text-primary tracking-[0.14px]">
+        <div className="bg-main-bg rounded-2xl border border-border px-8 py-15 flex items-center justify-center text-sm text-muted tracking-[0.14px]">
             {hasAny ? t('beanDetail.empty.select') : t('beanDetail.empty.addFirst')}
         </div>
     );
@@ -319,11 +319,9 @@ export const BeanDetail = ({
                 </div>
 
                 <div className="mt-6 space-y-3">
-                    <p className="text-xs font-medium text-gray-500 dark:text-primary">
-                        {t('beanDetail.stockHistory.title')}
-                    </p>
+                    <p className="text-xs font-medium text-gray-500">{t('beanDetail.stockHistory.title')}</p>
                     {events.length === 0 && (
-                        <p className="text-xs text-gray-300 dark:text-primary">{t('beanDetail.stockHistory.empty')}</p>
+                        <p className="text-xs text-gray-300">{t('beanDetail.stockHistory.empty')}</p>
                     )}
                     {events.length > 0 && (
                         <div
@@ -340,17 +338,15 @@ export const BeanDetail = ({
                                         <span className="font-medium">
                                             {ev.delta_grams > 0 ? `+${ev.delta_grams}g` : `${ev.delta_grams}g`}
                                         </span>
-                                        <span className="text-gray-400 dark:text-primary ml-1">
+                                        <span className="text-gray-400 ml-1">
                                             {t(
                                                 EVENT_TYPE_LABEL_KEY[ev.event_type] ??
                                                     'beanDetail.stockHistory.adjustment',
                                             )}
                                         </span>
-                                        {ev.note && (
-                                            <span className="text-gray-400 dark:text-primary ml-1">— {ev.note}</span>
-                                        )}
+                                        {ev.note && <span className="text-gray-400 ml-1">— {ev.note}</span>}
                                     </div>
-                                    <span className="text-gray-300 dark:text-primary whitespace-nowrap">
+                                    <span className="text-gray-300 whitespace-nowrap">
                                         {new Date(ev.created_at).toLocaleDateString(i18n.language)}
                                     </span>
                                 </div>

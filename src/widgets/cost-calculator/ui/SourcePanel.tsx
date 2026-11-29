@@ -126,7 +126,7 @@ export const SourcePanel = ({
                         />
                     </div>
                     {missingBeanCost && (
-                        <div className="col-span-2 flex items-center gap-2 text-[13px] text-amber-800 dark:text-amber-300 bg-amber-50/80 dark:bg-amber-500/10 rounded-xl px-3 py-2.5">
+                        <div className="col-span-2 flex items-center gap-2 text-[13px] text-amber-800 bg-amber-50/80 rounded-xl px-3 py-2.5">
                             <AlertTriangle size={14} className="shrink-0" />
                             <span>{t('pricing.source.missingCost')}</span>
                             <LinkButton onClick={onGoToBeans} variant="underline">
@@ -190,7 +190,7 @@ export const SourcePanel = ({
                             <div
                                 key={row.id}
                                 className={`grid grid-cols-[1fr_4rem_6.5rem_2rem] gap-2 items-center rounded-xl px-2 py-1.5 ${
-                                    idx % 2 === 0 ? 'bg-surface/50 dark:bg-surface-elevated/40' : ''
+                                    idx % 2 === 0 ? 'bg-surface/50' : ''
                                 }`}
                             >
                                 <BeanCombobox
@@ -253,7 +253,7 @@ export const SourcePanel = ({
                             </LinkButton>
                         )}
                         {ratioOff && (
-                            <div className="flex items-center gap-2 text-[12px] text-amber-800 dark:text-amber-300 bg-amber-50/80 dark:bg-amber-500/10 rounded-xl px-3 py-2 mt-1">
+                            <div className="flex items-center gap-2 text-[12px] text-amber-800 bg-amber-50/80 rounded-xl px-3 py-2 mt-1">
                                 <AlertTriangle size={13} className="shrink-0" />
                                 <span>{t('pricing.source.ratioSum', { sum: ratioSumDisplay })}</span>
                             </div>

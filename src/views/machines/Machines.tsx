@@ -110,14 +110,14 @@ export const Machines = ({
             />
 
             {!allowAddMachine && maxMachines != null ? (
-                <div className="mb-3 rounded-lg border border-border-subtle bg-surface/60 px-4 py-2.5 text-[12px] text-secondary dark:border-border">
+                <div className="mb-3 rounded-lg border border-border-subtle bg-surface/60 px-4 py-2.5 text-[12px] text-secondary">
                     {t('machines.limit.banner', { max: maxMachines, used: realMachineCount })}
                 </div>
             ) : null}
 
             {limitBlocked ? (
                 <ModalShell onClose={dismissLimitBlocked} labelledBy="machine-limit-title">
-                    <div className="w-full max-w-md rounded-xl bg-main-bg p-6 shadow-lg dark:border dark:border-border">
+                    <div className="w-full max-w-md rounded-xl bg-main-bg p-6 shadow-lg">
                         <h2 id="machine-limit-title" className="mb-2 text-base font-semibold text-primary">
                             {t('machines.limit.title')}
                         </h2>
@@ -264,10 +264,7 @@ export const Machines = ({
                                                 }),
                                             ),
                                         ].map((s) => (
-                                            <div
-                                                key={s.key}
-                                                className="bg-surface dark:bg-surface-elevated px-4 py-3.5 rounded-lg"
-                                            >
+                                            <div key={s.key} className="bg-surface px-4 py-3.5 rounded-lg">
                                                 <div className="text-[10px] font-semibold text-muted uppercase tracking-[0.5px] mb-1.5">
                                                     {s.label}
                                                 </div>

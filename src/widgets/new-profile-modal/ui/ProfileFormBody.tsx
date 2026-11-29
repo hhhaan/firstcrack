@@ -73,7 +73,7 @@ export const ProfileFormBody = ({
                     closeLabel={t('common.close')}
                     className="px-7 pt-5 pb-4"
                     titleClassName="m-0 text-[22px] font-normal leading-[1.1] tracking-[-0.4px] text-primary"
-                    closeClassName="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-muted transition-colors hover:bg-surface hover:text-primary dark:hover:bg-surface-elevated"
+                    closeClassName="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-muted transition-colors hover:bg-surface hover:text-primary"
                     leading={
                         onBack ? (
                             <IconButton onClick={onBack} variant="surface">
@@ -85,7 +85,7 @@ export const ProfileFormBody = ({
 
                 {selectedSession ? (
                     <div className="px-7 pb-3">
-                        <div className="flex items-center gap-2 rounded bg-surface px-3 py-2 text-[12px] text-secondary dark:border dark:border-border dark:bg-[#262B31]">
+                        <div className="flex items-center gap-2 rounded bg-surface px-3 py-2 text-[12px] text-secondary">
                             <History size={14} strokeWidth={2} className="text-muted flex-shrink-0" />
                             <span>
                                 {t('newProfileModal.basedOn')}{' '}
@@ -175,7 +175,7 @@ export const ProfileFormBody = ({
                                     value={form.batch_size_kg}
                                     onChange={setField('batch_size_kg')}
                                     placeholder="0.0"
-                                    className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary dark:border-border bg-surface dark:bg-[#262B31] text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                    className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                 />
                                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted font-semibold tracking-[0.3px]">
                                     kg
@@ -197,7 +197,7 @@ export const ProfileFormBody = ({
                                     value={form.loss_pct}
                                     onChange={setField('loss_pct')}
                                     placeholder="0.0"
-                                    className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary dark:border-border bg-surface dark:bg-[#262B31] text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                    className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                 />
                                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted font-semibold tracking-[0.3px]">
                                     %
@@ -208,7 +208,7 @@ export const ProfileFormBody = ({
                 </div>
             </div>
 
-            <div className="shrink-0 border-t border-black/5 bg-main-bg px-7 py-4 dark:border-border">
+            <div className="shrink-0 border-t border-black/5 bg-main-bg px-7 py-4">
                 {saveConflict && (
                     <p role="alert" className="mb-3 text-[12px] text-red-500">
                         {t('history.edit.conflict')}

@@ -38,7 +38,7 @@ export const BlendCompositionBar = ({
 
     return (
         <div>
-            <div className={`${barHeight} flex rounded-full overflow-hidden bg-surface dark:bg-white/8`}>
+            <div className={`${barHeight} flex rounded-full overflow-hidden bg-surface`}>
                 {segments.map((seg) => (
                     <div
                         key={seg.id ?? `${seg.label}-${seg.ratioPct}`}

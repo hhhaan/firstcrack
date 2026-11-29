@@ -142,7 +142,7 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
             {stockFailed && (
                 <div
                     role="alert"
-                    className="flex items-center gap-2 rounded-md bg-amber-100 px-3 py-2 text-[12px] font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-300"
+                    className="flex items-center gap-2 rounded-md bg-amber-100 px-3 py-2 text-[12px] font-medium text-amber-800"
                 >
                     <AlertTriangle size={13} strokeWidth={1.75} className="shrink-0" />
                     <span className="flex-1">{t('inventory.stockLoad.error')}</span>
@@ -159,7 +159,7 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
             )}
 
             {warning && (
-                <div className="rounded-md bg-amber-100 px-3 py-2 text-[12px] font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+                <div className="rounded-md bg-amber-100 px-3 py-2 text-[12px] font-medium text-amber-800">
                     {warning}
                 </div>
             )}
@@ -204,7 +204,7 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
                 <div className={tableWrapCls}>
                     <table className="w-full min-w-[640px] border-collapse text-left">
                         <thead>
-                            <tr className="border-b border-divider dark:border-border">
+                            <tr className="border-b border-divider">
                                 {(['name', 'sku', 'source', 'weight', 'stock'] as const).map((c) => (
                                     <th key={c} className={tableHeadCellCls}>
                                         {t(`inventory.products.col.${c}`)}
@@ -279,7 +279,7 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
                                                                     }))
                                                                 }
                                                                 placeholder="+"
-                                                                className="w-14 rounded border border-border-subtle bg-transparent px-1.5 py-1 text-right font-mono text-[12px] text-primary outline-none focus-visible:border-secondary dark:border-border"
+                                                                className="w-14 rounded border border-border-subtle bg-transparent px-1.5 py-1 text-right font-mono text-[12px] text-primary outline-none focus-visible:border-secondary"
                                                             />
                                                             <Button
                                                                 disabled={isPending}
@@ -371,15 +371,13 @@ function ProductHistoryRow({ userId, productId }: { userId: string; productId: s
     const events = data ?? [];
 
     return (
-        <tr className="border-b border-divider dark:border-border">
-            <td colSpan={6} className="bg-surface/40 px-4 py-3 dark:bg-surface-elevated/20">
+        <tr className="border-b border-divider">
+            <td colSpan={6} className="bg-surface/40 px-4 py-3">
                 <p className="mb-2 text-sm font-medium leading-5 text-muted">{t('inventory.event.history')}</p>
                 {isLoading ? (
                     <p className="text-[12px] text-muted">…</p>
                 ) : isError && !data ? (
-                    <p className="text-[12px] text-amber-600 dark:text-amber-400">
-                        {t('inventory.stockLoad.historyError')}
-                    </p>
+                    <p className="text-[12px] text-amber-600">{t('inventory.stockLoad.historyError')}</p>
                 ) : events.length === 0 ? (
                     <p className="text-[12px] text-muted">—</p>
                 ) : (

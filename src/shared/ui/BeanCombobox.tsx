@@ -213,7 +213,7 @@ export const BeanCombobox = ({
                                             type="button"
                                             role="option"
                                             aria-selected={item.id === selectedId}
-                                            className={`w-full flex items-center justify-between px-4 py-2.5 text-left text-[13px] hover:bg-surface dark:hover:bg-surface-elevated cursor-pointer border-none bg-transparent transition-colors ${group ? 'pl-7' : ''}`}
+                                            className={`w-full flex items-center justify-between px-4 py-2.5 text-left text-[13px] hover:bg-surface cursor-pointer border-none bg-transparent transition-colors ${group ? 'pl-7' : ''}`}
                                             onMouseDown={(e) => {
                                                 e.preventDefault();
                                                 onSelect(item.id);

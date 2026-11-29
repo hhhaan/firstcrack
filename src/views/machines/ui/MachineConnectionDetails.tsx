@@ -89,10 +89,7 @@ export const MachineConnectionDetails = ({ machine }: { machine: Machine }) => {
           : [];
 
     return (
-        <section
-            aria-label={t('machines.connection')}
-            className="bg-surface-warm-solid dark:bg-surface-elevated rounded-lg px-4.5 py-3 mb-6"
-        >
+        <section aria-label={t('machines.connection')} className="bg-surface-warm-solid rounded-lg px-4.5 py-3 mb-6">
             <h3 className="text-[12px] font-semibold text-secondary mb-2.5">{t('machines.connection')}</h3>
             <ConnectionFields params={summaryParams} fields={fields} />
             {(Object.keys(detailParams).length > 0 || sensors.length > 0) && (

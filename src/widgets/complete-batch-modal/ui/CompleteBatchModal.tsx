@@ -73,7 +73,7 @@ export const CompleteBatchModal = ({ open, batch, onClose, onConfirm, confirmDis
                 {t('schedule.completeBatch.description', { name: batch.bean_name })}
             </p>
 
-            <div className="rounded-lg bg-surface dark:bg-surface-elevated px-3.5 py-3 mb-4 space-y-1.5">
+            <div className="rounded-lg bg-surface px-3.5 py-3 mb-4 space-y-1.5">
                 <div className="text-[12px] text-secondary">
                     {t('schedule.completeBatch.remainingSessions', { count: remainingSessions })}
                 </div>

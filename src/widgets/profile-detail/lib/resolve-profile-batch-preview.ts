@@ -3,7 +3,7 @@ import { sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
 import { profileBatchSourceSession } from './source-session';
 
 export const previewBatchRowClass = (current: boolean, preview: boolean) => {
-    if (current) return 'bg-emerald-50/80 dark:bg-emerald-950/35';
+    if (current) return 'bg-emerald-50/80';
     if (preview) return 'bg-surface-elevated';
     return 'hover:bg-surface-elevated';
 };

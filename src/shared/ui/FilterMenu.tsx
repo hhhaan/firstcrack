@@ -8,7 +8,7 @@ export const filterMenuTriggerCls = (active: boolean) =>
     }`;
 
 /** Flatter than the default popover panel: filter menus sit in toolbars. */
-const filterMenuPanelCls = 'flex rounded-lg border-border-subtle bg-main-bg dark:bg-main-bg overflow-hidden shadow-xs';
+const filterMenuPanelCls = 'flex rounded-lg border-border-subtle bg-main-bg overflow-hidden shadow-xs';
 
 export const filterMenuListCls = 'flex shrink-0 flex-col gap-0.5 py-2 px-2';
 

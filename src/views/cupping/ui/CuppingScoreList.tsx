@@ -35,7 +35,7 @@ export const CuppingScoreList = ({ sampleId, formSnapshot }: CuppingScoreListPro
                     {tallies.map((tally) => (
                         <span
                             key={tally.key}
-                            className="rounded-sm bg-surface px-2 py-0.5 text-[11px] font-medium tracking-[0.14px] text-secondary dark:bg-[#2a2e31]"
+                            className="rounded-sm bg-surface px-2 py-0.5 text-[11px] font-medium tracking-[0.14px] text-secondary"
                         >
                             {tally.label}
                             {tally.counts.map((c) => ` · ${c.value} ${c.count}`).join('')}
@@ -43,7 +43,7 @@ export const CuppingScoreList = ({ sampleId, formSnapshot }: CuppingScoreListPro
                     ))}
                 </div>
             ) : null}
-            <ul className="divide-y divide-border-subtle dark:divide-[#585d61]">
+            <ul className="divide-y divide-border-subtle">
                 {scores.map((row) => {
                     const tags = Array.isArray(row.descriptors) ? row.descriptors.filter(Boolean) : [];
                     const choices = choiceValuesForScores(schema, asScoreMap(row.scores));
@@ -67,7 +67,7 @@ export const CuppingScoreList = ({ sampleId, formSnapshot }: CuppingScoreListPro
                                     {choices.map((ch) => (
                                         <span
                                             key={`${ch.label}-${ch.value}`}
-                                            className="rounded-sm bg-surface px-2 py-0.5 text-[11px] font-medium tracking-[0.14px] text-secondary dark:bg-[#2a2e31]"
+                                            className="rounded-sm bg-surface px-2 py-0.5 text-[11px] font-medium tracking-[0.14px] text-secondary"
                                         >
                                             {ch.label} · {ch.value}
                                         </span>
@@ -79,7 +79,7 @@ export const CuppingScoreList = ({ sampleId, formSnapshot }: CuppingScoreListPro
                                     {tags.map((tag) => (
                                         <span
                                             key={tag}
-                                            className="rounded-sm bg-surface px-2 py-0.5 text-[11px] font-medium tracking-[0.14px] text-secondary dark:bg-[#2a2e31]"
+                                            className="rounded-sm bg-surface px-2 py-0.5 text-[11px] font-medium tracking-[0.14px] text-secondary"
                                         >
                                             {tag}
                                         </span>

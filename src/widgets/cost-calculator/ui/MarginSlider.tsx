@@ -51,7 +51,7 @@ export const MarginSlider = ({ id, label, value, min = 0, max = 80, step = 0.01,
 
             <div className="relative h-8 flex items-center">
                 <div
-                    className="absolute inset-x-0 h-2.5 rounded-full bg-surface dark:bg-surface-elevated pointer-events-none overflow-hidden"
+                    className="absolute inset-x-0 h-2.5 rounded-full bg-surface pointer-events-none overflow-hidden"
                     aria-hidden
                 >
                     <div className="h-full bg-primary" style={{ width: `${pct}%` }} />

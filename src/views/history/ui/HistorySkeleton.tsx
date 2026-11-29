@@ -17,7 +17,7 @@ export const HistorySkeleton = () => (
     <div className="overflow-x-auto rounded-2xl border border-border bg-main-bg">
         <table className="min-w-250 w-full table-fixed border-collapse md:min-w-200 lg:min-w-250">
             <thead>
-                <tr className="border-b border-divider dark:border-border">
+                <tr className="border-b border-divider">
                     {skeletonCols.map((col, i) => (
                         <th
                             key={i}
@@ -31,7 +31,7 @@ export const HistorySkeleton = () => (
             </thead>
             <tbody>
                 {Array.from({ length: ROW_COUNT }, (_, rowIdx) => (
-                    <tr key={rowIdx} className="border-b border-divider dark:border-border">
+                    <tr key={rowIdx} className="border-b border-divider">
                         {skeletonCols.map((col, colIdx) => (
                             <td
                                 key={colIdx}

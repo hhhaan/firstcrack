@@ -235,7 +235,7 @@ export const AddProductModal = ({ open, onClose, editing }: Props) => {
                 </div>
             </ModalScrollBody>
 
-            <div className="flex shrink-0 justify-end gap-2 border-t border-black/5 bg-main-bg px-7 py-4 dark:border-border">
+            <div className="flex shrink-0 justify-end gap-2 border-t border-black/5 bg-main-bg px-7 py-4">
                 <Button onClick={onClose} variant="secondary" shape="rect" className="min-w-24">
                     {t('common.cancel')}
                 </Button>

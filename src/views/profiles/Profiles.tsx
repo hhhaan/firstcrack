@@ -40,7 +40,7 @@ import { useTranslation } from 'react-i18next';
 const PROFILE_SKELETON_COUNT = 5;
 
 const ProfileCardSkeleton = () => (
-    <div className="rounded-2xl border border-border bg-main-bg px-4 pt-4 pb-2 dark:border-border">
+    <div className="rounded-2xl border border-border bg-main-bg px-4 pt-4 pb-2">
         <Skeleton width="100%" height={44} borderRadius="6px" />
         <div className="mt-3 flex flex-col gap-1.5">
             <Skeleton width={132} height={13} borderRadius="4px" />
@@ -334,7 +334,7 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
                                 {compareMode && (
                                     <div className="pointer-events-none flex justify-end -mt-1 mb-1" aria-hidden="true">
                                         <div
-                                            className={`w-4 h-4 rounded flex items-center justify-center transition-colors ${isCompareSelected ? 'text-white dark:text-palette-black' : 'bg-surface dark:bg-surface-elevated '}`}
+                                            className={`w-4 h-4 rounded flex items-center justify-center transition-colors ${isCompareSelected ? 'text-white' : 'bg-surface '}`}
                                             style={
                                                 isCompareSelected
                                                     ? { backgroundColor: COMPARE_COLORS[compareIdx] }

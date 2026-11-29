@@ -319,7 +319,7 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
                         {saveError}
                     </p>
                 )}
-                <div className="flex shrink-0 justify-end gap-2 border-t border-black/5 bg-main-bg px-7 py-4 dark:border-border">
+                <div className="flex shrink-0 justify-end gap-2 border-t border-black/5 bg-main-bg px-7 py-4">
                     <Button onClick={close} disabled={busy} variant="secondary" shape="rect" className="min-w-24">
                         {t('common.cancel')}
                     </Button>

@@ -113,7 +113,7 @@ export const ProfileReferenceBatches = ({
                                     {onOpenDetail && (
                                         <SurfaceButton
                                             data-testid="profile-reference-detail"
-                                            className="border-transparent bg-transparent px-2 text-muted hover:bg-transparent hover:text-primary dark:border-transparent"
+                                            className="border-transparent bg-transparent px-2 text-muted hover:bg-transparent hover:text-primary"
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 onOpenDetail(batch.id);
@@ -128,7 +128,7 @@ export const ProfileReferenceBatches = ({
                                             <Badge
                                                 tone="good"
                                                 icon={<Check size={12} strokeWidth={1.5} aria-hidden="true" />}
-                                                className="h-7 w-full justify-center gap-1 border border-transparent px-2.5 text-[11px] text-emerald-800 dark:text-emerald-200"
+                                                className="h-7 w-full justify-center gap-1 border border-transparent px-2.5 text-[11px] text-emerald-800"
                                             >
                                                 {t('profiles.detail.currentReference')}
                                             </Badge>

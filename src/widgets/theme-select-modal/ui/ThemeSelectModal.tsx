@@ -12,9 +12,7 @@ const themeOptions: { value: Theme; icon: typeof Sun; labelKey: string; descKey:
 
 const cardCls = (active: boolean) =>
     `flex flex-col items-center gap-3 p-6 rounded-xl border-2 cursor-pointer transition-all shrink-0 w-44 ${
-        active
-            ? 'border-[#111827] bg-[#F9FAFB] dark:border-white dark:bg-[#262B31]'
-            : 'border-[#E5E7EB] bg-white dark:border-border dark:bg-main-bg hover:border-[#9CA3AF] dark:hover:border-[#585d61]'
+        active ? 'border-[#111827] bg-[#F9FAFB]' : 'border-[#E5E7EB] bg-white hover:border-[#9CA3AF]'
     }`;
 
 /** VOC: restore dark/system — re-mount from App.tsx (`theme === null`). */
@@ -30,24 +28,22 @@ export const ThemeSelectModal = () => {
         <ModalShell
             onClose={() => {}}
             labelledBy="theme-select-title"
-            contentClassName="max-w-[580px] w-full flex flex-col items-center gap-6 rounded-xl bg-white dark:bg-main-bg shadow-2xl border border-border dark:border-border p-8"
+            contentClassName="max-w-[580px] w-full flex flex-col items-center gap-6 rounded-xl bg-white shadow-2xl border border-border p-8"
         >
             <div className="flex flex-col items-center gap-2 text-center">
-                <h2 id="theme-select-title" className="text-[18px] font-semibold text-[#111827] dark:text-primary m-0">
+                <h2 id="theme-select-title" className="text-[18px] font-semibold text-[#111827] m-0">
                     {t('themeSelect.title')}
                 </h2>
-                <p className="text-[13px] text-[#6B7280] dark:text-muted m-0">{t('themeSelect.description')}</p>
+                <p className="text-[13px] text-[#6B7280] m-0">{t('themeSelect.description')}</p>
             </div>
 
             <div className="flex gap-4">
                 {themeOptions.map(({ value, icon: Icon, labelKey, descKey }) => (
                     <button type="button" key={value} onClick={() => handleSelect(value)} className={cardCls(false)}>
-                        <Icon size={28} strokeWidth={1.5} className="text-[#111827] dark:text-primary" />
+                        <Icon size={28} strokeWidth={1.5} className="text-[#111827]" />
                         <div className="text-center">
-                            <div className="text-[14px] font-semibold text-[#111827] dark:text-primary">
-                                {t(labelKey)}
-                            </div>
-                            <div className="text-[11px] text-[#6B7280] dark:text-muted mt-0.5">{t(descKey)}</div>
+                            <div className="text-[14px] font-semibold text-[#111827]">{t(labelKey)}</div>
+                            <div className="text-[11px] text-[#6B7280] mt-0.5">{t(descKey)}</div>
                         </div>
                     </button>
                 ))}

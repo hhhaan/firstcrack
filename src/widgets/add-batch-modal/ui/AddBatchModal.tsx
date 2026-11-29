@@ -330,7 +330,7 @@ export const AddBatchModal = ({
                     </div>
                 </ModalScrollBody>
 
-                <div className="shrink-0 px-7 py-4 border-t border-black/5 dark:border-border flex items-center gap-6 bg-main-bg dark:bg-main-bg">
+                <div className="shrink-0 px-7 py-4 border-t border-black/5 flex items-center gap-6 bg-main-bg">
                     {dateChanged && newDateKey && (
                         <p className="text-[12px] text-amber-600 font-medium">
                             {t('addBatchModal.dateChanged', {

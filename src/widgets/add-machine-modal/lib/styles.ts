@@ -1,2 +1,2 @@
 export const primaryConnectBtnCls =
-    'flex items-center gap-1.5 px-5 py-2.5 rounded-xl border-none bg-green-600 dark:bg-green-700 text-white text-[13px] font-semibold shadow-[0_2px_8px_rgba(22,163,74,0.35)] transition-opacity';
+    'flex items-center gap-1.5 px-5 py-2.5 rounded-xl border-none bg-green-600 text-white text-[13px] font-semibold shadow-[0_2px_8px_rgba(22,163,74,0.35)] transition-opacity';

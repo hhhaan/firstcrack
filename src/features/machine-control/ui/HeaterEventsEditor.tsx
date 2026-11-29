@@ -260,7 +260,7 @@ export const HeaterEventsEditor = ({
                                   ? t('heaterEventsEditor.subtitleHistory')
                                   : t('heaterEventsEditor.subtitleProfile')}
                         </span>
-                        <span className="rounded bg-surface px-2 py-0.5 text-[11px] font-semibold text-secondary dark:bg-[#262B31]">
+                        <span className="rounded bg-surface px-2 py-0.5 text-[11px] font-semibold text-secondary">
                             {sourceLabel}
                         </span>
                         {boundsNote && <span className="text-xs">{boundsNote}</span>}
@@ -320,7 +320,7 @@ export const HeaterEventsEditor = ({
                                     type="button"
                                     disabled={rows.length >= MAX_EVENTS}
                                     onClick={addBtRule}
-                                    className="min-h-9 cursor-pointer rounded-lg border-none bg-surface px-4 py-2 text-[13px] font-medium whitespace-nowrap text-secondary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 dark:border dark:border-border dark:bg-[#262B31]"
+                                    className="min-h-9 cursor-pointer rounded-lg border-none bg-surface px-4 py-2 text-[13px] font-medium whitespace-nowrap text-secondary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     {t('heaterEventsEditor.ruleAdd')}
                                 </button>
@@ -342,7 +342,7 @@ export const HeaterEventsEditor = ({
                     </section>
                     <section className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto">
                         <h3 className={`${sectionLabelCls} m-0`}>{t('heaterEventsEditor.chartTitle')}</h3>
-                        <div className="h-[240px] shrink-0 rounded-lg bg-surface p-2 dark:bg-[#262B31]">
+                        <div className="h-[240px] shrink-0 rounded-lg bg-surface p-2">
                             <HeatStepChart
                                 events={parsed}
                                 tpTime={tpTime}
@@ -356,7 +356,7 @@ export const HeaterEventsEditor = ({
                         </div>
                         <p className="m-0 text-[11px] leading-snug text-muted">{t('heaterEventsEditor.chartHint')}</p>
                         {rows[selected] && (
-                            <div className="w-fit rounded bg-surface px-3 py-2 font-inconsolata text-[13px] text-secondary dark:bg-[#262B31]">
+                            <div className="w-fit rounded bg-surface px-3 py-2 font-inconsolata text-[13px] text-secondary">
                                 <span className="font-semibold text-primary">
                                     #{String(selected + 1).padStart(2, '0')}
                                 </span>
@@ -375,7 +375,7 @@ export const HeaterEventsEditor = ({
                         {error}
                     </p>
                 )}
-                <div className="flex shrink-0 justify-end gap-2 border-t border-black/5 bg-main-bg px-7 py-4 dark:border-border">
+                <div className="flex shrink-0 justify-end gap-2 border-t border-black/5 bg-main-bg px-7 py-4">
                     <Button onClick={onClose} disabled={busy} variant="secondary" shape="rect" className="min-w-24">
                         {t('heaterEventsEditor.cancel')}
                     </Button>

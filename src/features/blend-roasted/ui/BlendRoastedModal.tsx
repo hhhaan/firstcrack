@@ -141,7 +141,7 @@ export const BlendRoastedModal = ({ open, onClose }: Props) => {
                                     return (
                                         <div
                                             key={c.bean_id}
-                                            className="rounded-xl border border-black/6 bg-surface/40 px-3.5 py-3 dark:border-[#585d61] dark:bg-surface-elevated/40"
+                                            className="rounded-xl border border-black/6 bg-surface/40 px-3.5 py-3"
                                         >
                                             <div className="mb-2 flex items-center justify-between gap-2">
                                                 <span className="text-[13px] font-medium tracking-[0.14px] text-primary">
@@ -174,7 +174,7 @@ export const BlendRoastedModal = ({ open, onClose }: Props) => {
                                                 </span>
                                             </div>
                                             {over && (
-                                                <p className="mt-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                                                <p className="mt-1.5 text-[11px] font-medium text-amber-700">
                                                     {t('inventory.blending.insufficientHint')}
                                                 </p>
                                             )}

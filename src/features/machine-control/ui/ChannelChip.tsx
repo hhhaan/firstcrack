@@ -90,7 +90,7 @@ export const ChannelChip = ({
     return (
         <div
             className={cn(
-                'flex items-center justify-between gap-1 rounded-full border border-black/10 px-2 py-1 dark:border-[#585d61]',
+                'flex items-center justify-between gap-1 rounded-full border border-black/10 px-2 py-1',
                 locked && 'opacity-40',
             )}
         >

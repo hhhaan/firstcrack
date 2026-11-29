@@ -99,7 +99,7 @@ export function SettingsSidebar({
                                                 className={cn(
                                                     'flex h-8 w-full cursor-pointer items-center gap-2 rounded-[7.6px] border border-transparent px-2 py-1.5 text-left text-sm leading-5 transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary',
                                                     activeTab === id
-                                                        ? 'border-border bg-main-bg font-medium text-primary shadow-xs dark:border-transparent'
+                                                        ? 'border-border bg-main-bg font-medium text-primary shadow-xs'
                                                         : 'bg-transparent font-[450] text-muted',
                                                 )}
                                             >
@@ -137,7 +137,7 @@ export function SettingsSidebar({
                                                                 className={cn(
                                                                     'flex min-h-8 w-full cursor-pointer items-center rounded-[7.6px] border border-transparent px-2 py-1.5 text-left text-sm font-medium leading-5 transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary',
                                                                     activeRoastGroup === group
-                                                                        ? 'border-border bg-main-bg font-medium text-primary shadow-xs dark:border-transparent'
+                                                                        ? 'border-border bg-main-bg font-medium text-primary shadow-xs'
                                                                         : 'bg-transparent font-[450] text-muted',
                                                                 )}
                                                             >

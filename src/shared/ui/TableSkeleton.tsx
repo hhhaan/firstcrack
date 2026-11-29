@@ -19,13 +19,13 @@ type Props = {
 /** Generic table loading shell — matches History/Orders/Cupping list tables. */
 export const TableSkeleton = ({ cols, rows = 6, className = '', minWidth }: Props) => (
     <div
-        className={`overflow-x-auto rounded-2xl border border-border bg-main-bg dark:border-border ${className}`}
+        className={`overflow-x-auto rounded-2xl border border-border bg-main-bg ${className}`}
         role="status"
         aria-busy="true"
     >
         <table className="w-full border-collapse text-left" style={minWidth ? { minWidth } : undefined}>
             <thead>
-                <tr className="border-b border-divider dark:border-border">
+                <tr className="border-b border-divider">
                     {cols.map((col, i) => (
                         <th key={i} className="h-12 px-4 py-0" style={{ width: col.width }}>
                             <Skeleton width={col.bar ?? '50%'} height={10} borderRadius="4px" />
@@ -35,7 +35,7 @@ export const TableSkeleton = ({ cols, rows = 6, className = '', minWidth }: Prop
             </thead>
             <tbody>
                 {Array.from({ length: rows }, (_, rowIdx) => (
-                    <tr key={rowIdx} className="border-b border-divider last:border-0 dark:border-border">
+                    <tr key={rowIdx} className="border-b border-divider last:border-0">
                         {cols.map((col, colIdx) => (
                             <td key={colIdx} className="px-4 py-3.5" style={{ width: col.width }}>
                                 <Skeleton

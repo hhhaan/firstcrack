@@ -104,7 +104,7 @@ export const SidebarNav = ({ activeView, onNavigate, collapsed, rail, edgePad }:
                                         className={cn(
                                             'mb-1 flex h-8 w-full cursor-pointer items-center gap-2 overflow-hidden rounded-[7.6px] border border-transparent text-sm leading-5 transition-[padding,background-color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-strong-border motion-reduce:transition-none',
                                             isActive
-                                                ? 'border-border bg-main-bg font-medium shadow-xs dark:border-transparent'
+                                                ? 'border-border bg-main-bg font-medium shadow-xs'
                                                 : 'bg-transparent font-[450] hover:bg-surface-elevated',
                                             collapsed || rail ? 'pl-0' : 'pl-2',
                                         )}

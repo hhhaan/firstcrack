@@ -124,7 +124,7 @@ function RoasterModelSelect({
                         type="button"
                         aria-label={open ? t('common.close') : t('addMachine.selectRoaster')}
                         disabled={isEdit}
-                        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center border-none bg-transparent text-muted dark:text-[#8a8580]"
+                        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center border-none bg-transparent text-muted"
                         onClick={() => changeOpen(!open)}
                     >
                         <ChevronDown size={16} strokeWidth={2} />
@@ -138,7 +138,7 @@ function RoasterModelSelect({
                 )}
                 {groups.map(({ brand, items }) => (
                     <div key={brand}>
-                        <div className="bg-surface px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted dark:bg-[#1e2328]">
+                        <div className="bg-surface px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
                             {brand}
                         </div>
                         {items.map(({ key, def }) => {
@@ -171,11 +171,7 @@ function RoasterModelSelect({
                                     <span className="min-w-0 flex-1 truncate">{def.display_name}</span>
                                     {locked && (
                                         <>
-                                            <Lock
-                                                size={12}
-                                                className="shrink-0 text-[#9CA3AF] dark:text-[#666]"
-                                                aria-hidden
-                                            />
+                                            <Lock size={12} className="shrink-0 text-[#9CA3AF]" aria-hidden />
                                             <Badge
                                                 size="sm"
                                                 className="bg-palette-teal/15 text-[9px] font-bold text-palette-teal"
@@ -190,7 +186,7 @@ function RoasterModelSelect({
                     </div>
                 ))}
                 {lockHint && (
-                    <div className="flex items-center gap-1.5 border-t border-black/6 px-3 py-2 text-[12px] text-palette-teal dark:border-border">
+                    <div className="flex items-center gap-1.5 border-t border-black/6 px-3 py-2 text-[12px] text-palette-teal">
                         <Lock size={12} className="shrink-0" aria-hidden />
                         {t('machines.enterpriseOnly')}
                     </div>

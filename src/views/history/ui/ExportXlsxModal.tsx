@@ -115,7 +115,7 @@ export const ExportXlsxModal = ({ open, onClose, monthOptions, sessionsMeta, onC
                     </div>
 
                     {preset === 'custom' && (
-                        <div className="mb-4 flex flex-col gap-3 border-t border-border-subtle pt-4 dark:border-border">
+                        <div className="mb-4 flex flex-col gap-3 border-t border-border-subtle pt-4">
                             <YearMonthRangeFields
                                 fromYM={fromYM}
                                 toYM={toYM}

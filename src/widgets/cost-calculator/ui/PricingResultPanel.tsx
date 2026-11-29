@@ -74,10 +74,10 @@ export const PricingResultPanel = ({
                     />
                 </div>
 
-                <div className="h-px bg-black/6 dark:bg-border mb-5" />
+                <div className="h-px bg-black/6 mb-5" />
 
                 <div className="flex flex-col gap-3 mb-5">
-                    <div className="flex items-center justify-between rounded-xl bg-surface/60 dark:bg-surface-elevated/60 px-4 py-3">
+                    <div className="flex items-center justify-between rounded-xl bg-surface/60 px-4 py-3">
                         <span className="text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
                             {t('pricing.selling.costBasis')}
                         </span>

@@ -99,16 +99,14 @@ export function TeamSettingsTab() {
     return (
         <div className="grid gap-8">
             {isForeignWorkspace && (
-                <div className="text-[13px] px-3 py-2 rounded-lg bg-[#F3F4F6] dark:bg-surface-elevated text-[#6B7280] dark:text-muted">
+                <div className="text-[13px] px-3 py-2 rounded-lg bg-[#F3F4F6] text-[#6B7280]">
                     {t('settings.tabs.team.ownOrgNote')}
                 </div>
             )}
             {(errMsg || okMsg) && (
                 <div
                     className={`text-[13px] px-3 py-2 rounded-lg ${
-                        errMsg
-                            ? 'bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300'
-                            : 'bg-palette-teal/10 text-palette-teal'
+                        errMsg ? 'bg-red-50 text-red-700' : 'bg-palette-teal/10 text-palette-teal'
                     }`}
                 >
                     {errMsg ?? okMsg}
@@ -125,11 +123,9 @@ export function TeamSettingsTab() {
                     })}
                 />
                 <SettingsSection.Body className="flex flex-col gap-2">
-                    {isLoading && <p className="text-[13px] text-[#6B7280] dark:text-muted">{t('common.loading')}</p>}
+                    {isLoading && <p className="text-[13px] text-[#6B7280]">{t('common.loading')}</p>}
                     {!isLoading && members.length === 0 && (
-                        <p className="text-[13px] text-[#6B7280] dark:text-muted">
-                            {t('settings.tabs.team.noMembers')}
-                        </p>
+                        <p className="text-[13px] text-[#6B7280]">{t('settings.tabs.team.noMembers')}</p>
                     )}
                     {members.map((m) => {
                         const primary = m.display_name?.trim() || m.business_name?.trim() || m.email?.trim() || null;
@@ -159,9 +155,7 @@ export function TeamSettingsTab() {
                                             </span>
                                         </div>
                                         {showEmailSub && (
-                                            <p className="text-[12px] text-[#6B7280] dark:text-muted m-0 truncate">
-                                                {m.email}
-                                            </p>
+                                            <p className="text-[12px] text-[#6B7280] m-0 truncate">{m.email}</p>
                                         )}
                                     </div>
                                     {canRemove && (
@@ -190,13 +184,13 @@ export function TeamSettingsTab() {
                 />
                 <SettingsSection.Body className="flex flex-col gap-3">
                     {!canHostTeam ? (
-                        <div className="flex items-start gap-2.5 rounded-lg border border-[#E5E7EB] dark:border-border bg-[#F9FAFB] dark:bg-main-bg px-3 py-3">
+                        <div className="flex items-start gap-2.5 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-3">
                             <Lock size={14} className="mt-0.5 shrink-0 text-[#9CA3AF]" aria-hidden />
                             <div>
-                                <p className="text-[13px] font-medium text-[#111827] dark:text-primary m-0">
+                                <p className="text-[13px] font-medium text-[#111827] m-0">
                                     {t('settings.tabs.team.locked.title')}
                                 </p>
-                                <p className="mt-1 text-[12px] leading-relaxed text-[#6B7280] dark:text-muted m-0">
+                                <p className="mt-1 text-[12px] leading-relaxed text-[#6B7280] m-0">
                                     {t('settings.tabs.team.locked.description')}
                                 </p>
                             </div>
@@ -212,7 +206,7 @@ export function TeamSettingsTab() {
                                 {creating ? t('common.loading') : t('settings.tabs.team.createInvite')}
                             </Button>
                             {seatsFull && (
-                                <p className="text-[12px] text-[#6B7280] dark:text-muted m-0">
+                                <p className="text-[12px] text-[#6B7280] m-0">
                                     {t('settings.tabs.team.errors.seat_limit')}
                                 </p>
                             )}
@@ -233,7 +227,7 @@ export function TeamSettingsTab() {
                             )}
                             {activeInvites.length > 0 && (
                                 <div className="flex flex-col gap-2 mt-1">
-                                    <span className="text-[12px] font-medium text-[#6B7280] dark:text-muted">
+                                    <span className="text-[12px] font-medium text-[#6B7280]">
                                         {t('settings.tabs.team.activeInvites')}
                                     </span>
                                     {activeInvites.map((inv) => (
@@ -279,7 +273,7 @@ export function TeamSettingsTab() {
                         value={redeemCode}
                         onChange={(e) => setRedeemCode(e.target.value)}
                         placeholder={t('settings.tabs.team.redeemPlaceholder')}
-                        className="w-full px-3 py-2.5 rounded-lg border border-[#E5E7EB] dark:border-border bg-white dark:bg-main-bg text-[13px] text-[#111827] dark:text-primary outline-none focus-visible:border-secondary"
+                        className="w-full px-3 py-2.5 rounded-lg border border-[#E5E7EB] bg-white text-[13px] text-[#111827] outline-none focus-visible:border-secondary"
                     />
                     <Button disabled={redeeming || !redeemCode.trim()} onClick={() => void handleRedeem()} shape="rect">
                         {redeeming ? t('common.loading') : t('settings.tabs.team.redeem')}

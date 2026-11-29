@@ -64,7 +64,7 @@ export const CuppingSessionInvite = ({
     return (
         <>
             {/* Session = container; samples inside; one QR for the whole session */}
-            <div className="mb-5 rounded-xl border border-border-subtle bg-main-bg p-4 dark:border-border">
+            <div className="mb-5 rounded-xl border border-border-subtle bg-main-bg p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                         <div className="mb-1 flex flex-wrap items-center gap-2">
@@ -101,7 +101,7 @@ export const CuppingSessionInvite = ({
 
             {showQr && qrUrl ? (
                 <ModalShell onClose={closeQr} labelledBy="cupping-qr-title">
-                    <div className="w-full max-w-sm rounded-xl bg-main-bg p-6 shadow-lg dark:border dark:border-border">
+                    <div className="w-full max-w-sm rounded-xl bg-main-bg p-6 shadow-lg">
                         <h2 id="cupping-qr-title" className="mb-1 text-base font-semibold text-primary">
                             {title}
                         </h2>
@@ -132,7 +132,7 @@ export const CuppingSessionInvite = ({
                                 href={qrUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 rounded-full border border-border-subtle px-3 py-1.5 text-xs dark:border-border"
+                                className="inline-flex items-center gap-1 rounded-full border border-border-subtle px-3 py-1.5 text-xs"
                             >
                                 <Link2 size={14} />
                                 {t('cupping.openLink')}

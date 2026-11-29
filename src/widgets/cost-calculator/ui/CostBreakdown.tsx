@@ -38,14 +38,10 @@ const MetricTile = ({
     emphasized?: boolean;
     children?: ReactNode;
 }) => (
-    <div
-        className={`rounded-xl px-4 py-3.5 ${
-            emphasized ? 'bg-surface-warm-solid' : 'bg-surface/50 dark:bg-surface-elevated/40'
-        }`}
-    >
+    <div className={`rounded-xl px-4 py-3.5 ${emphasized ? 'bg-surface-warm-solid' : 'bg-surface/50'}`}>
         <div className="flex items-start justify-between mb-2.5">
             <span className="text-[11px] font-medium uppercase tracking-[0.5px] text-muted">{label}</span>
-            <div className="w-8 h-8 rounded-lg bg-main-bg dark:bg-main-bg flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-main-bg flex items-center justify-center shrink-0">
                 <Icon size={15} strokeWidth={1.5} className="text-secondary" />
             </div>
         </div>
@@ -131,7 +127,7 @@ export const CostBreakdown = ({
                         <div
                             key={row.id}
                             className={`grid grid-cols-[1fr_7rem_2rem] gap-2 items-center rounded-xl px-2 py-1.5 ${
-                                idx % 2 === 0 ? 'bg-surface/50 dark:bg-surface-elevated/40' : ''
+                                idx % 2 === 0 ? 'bg-surface/50' : ''
                             }`}
                         >
                             <input
@@ -171,7 +167,7 @@ export const CostBreakdown = ({
                 </LinkButton>
             </div>
 
-            <div className="pt-4 border-t border-black/6 dark:border-border">
+            <div className="pt-4 border-t border-black/6">
                 <div className="flex items-center justify-between bg-surface-warm-solid rounded-xl px-4 py-3.5">
                     <span className="text-[11px] font-medium uppercase tracking-[0.5px] text-muted">
                         {t('pricing.cost.totalCost')}

@@ -17,7 +17,7 @@ type ModalHeaderProps = {
 };
 
 const defaultCloseCls =
-    'w-9 h-9 rounded-xl border-none bg-surface dark:bg-surface-elevated text-muted flex items-center justify-center cursor-pointer transition-all hover:text-primary shrink-0';
+    'w-9 h-9 rounded-xl border-none bg-surface text-muted flex items-center justify-center cursor-pointer transition-all hover:text-primary shrink-0';
 
 /**
  * Title row + close control. Put chrome (border/bg) on `className`.

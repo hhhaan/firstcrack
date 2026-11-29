@@ -54,7 +54,7 @@ export const BatchQuantityFields = ({
                         { label: t('addBatchModal.greenNeeded'), value: greenNeeded },
                         { label: t('addBatchModal.yield'), value: `${yieldNum}%` },
                     ].map(({ label, value }) => (
-                        <div key={label} className="bg-surface dark:bg-[#262B31] rounded px-2 py-2">
+                        <div key={label} className="bg-surface rounded px-2 py-2">
                             <div className="text-[10px] text-muted font-semibold uppercase mb-0.5">{label}</div>
                             <div className="font-inconsolata text-[15px] text-primary tabular-nums">{value}</div>
                         </div>

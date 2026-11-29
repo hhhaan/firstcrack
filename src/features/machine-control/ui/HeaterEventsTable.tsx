@@ -49,13 +49,13 @@ export const HeaterEventsTable = ({
                 <h3 id="heater-events-steps-title" className={`${sectionLabelCls} m-0`}>
                     {t('heaterEventsEditor.stepsTitle')}
                 </h3>
-                <span className="rounded bg-surface px-1.5 py-0.5 font-inconsolata text-[11px] text-secondary dark:bg-[#262B31]">
+                <span className="rounded bg-surface px-1.5 py-0.5 font-inconsolata text-[11px] text-secondary">
                     {rows.length}
                 </span>
             </div>
             <div className="min-h-0 flex-1 overflow-auto">
                 {rows.length === 0 ? (
-                    <div className="flex min-h-32 flex-col items-center justify-center rounded-lg bg-surface px-5 py-5 dark:bg-[#262B31] text-center">
+                    <div className="flex min-h-32 flex-col items-center justify-center rounded-lg bg-surface px-5 py-5 text-center">
                         <ListOrdered size={22} strokeWidth={1.5} className="mb-2 text-muted" aria-hidden="true" />
                         <p className="m-0 text-sm font-medium text-primary">{t('heaterEventsEditor.empty')}</p>
                         <p className="mt-1 mb-0 max-w-80 text-xs leading-5 text-muted">

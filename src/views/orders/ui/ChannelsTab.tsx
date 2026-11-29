@@ -133,7 +133,7 @@ function ChannelCard({
 }) {
     const { t } = useTranslation();
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-main-bg px-4 py-3.5 transition-colors hover:border-black/10 dark:border-border dark:hover:border-[#6c6a6b]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-main-bg px-4 py-3.5 transition-colors hover:border-black/10">
             <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate text-[14px] font-medium text-primary tracking-[0.14px]">
@@ -163,9 +163,7 @@ function ChannelCard({
                     {t('orders.channel.autoFulfill')}
                 </label>
                 {channel.last_error ? (
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-red-600 dark:text-red-400">
-                        {channel.last_error}
-                    </p>
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-red-600">{channel.last_error}</p>
                 ) : null}
             </div>
             <div className="flex shrink-0 gap-1.5">

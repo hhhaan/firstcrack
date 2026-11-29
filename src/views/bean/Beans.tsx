@@ -207,7 +207,7 @@ export const Beans = ({ onNavigate, onUpgrade }: BeansProps) => {
 
     const greenBody = (
         <>
-            <div className="mb-4 flex items-end justify-between gap-3 border-b border-(--color-border) dark:border-border">
+            <div className="mb-4 flex items-end justify-between gap-3 border-b border-(--color-border)">
                 <SegmentedControl
                     variant="underline"
                     className="min-w-0 border-b-0"

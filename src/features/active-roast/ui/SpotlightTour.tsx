@@ -157,18 +157,12 @@ export const SpotlightTour = ({
     return createPortal(
         <div className="fixed inset-0 z-[10050]" data-tour-overlay="spotlight">
             <svg className="absolute inset-0 h-full w-full" width={vw} height={vh} aria-hidden>
-                <path
-                    d={path}
-                    fill="rgba(15, 12, 10, 0.52)"
-                    fillRule="evenodd"
-                    className="dark:opacity-90"
-                    onClick={onDismiss}
-                />
+                <path d={path} fill="rgba(15, 12, 10, 0.52)" fillRule="evenodd" onClick={onDismiss} />
             </svg>
 
             <div
                 aria-hidden
-                className="pointer-events-none absolute ring-1 ring-white/70 dark:ring-white/25"
+                className="pointer-events-none absolute ring-1 ring-white/70"
                 style={{
                     left: holeX,
                     top: holeY,
@@ -192,7 +186,6 @@ export const SpotlightTour = ({
                     'absolute outline-none',
                     'w-[320px] rounded-2xl border border-border bg-main-bg p-4',
                     'shadow-[0_8px_32px_rgba(0,0,0,0.14),0_0_0_0.5px_rgba(0,0,0,0.04)]',
-                    'dark:border-[#585d61] dark:bg-[#262b31]',
                 )}
                 style={{
                     left: cardLeft,
@@ -201,7 +194,7 @@ export const SpotlightTour = ({
                 }}
             >
                 {showProgress && (
-                    <p className="mb-2.5 text-[11px] font-medium tracking-[0.14px] text-muted dark:text-white/45">
+                    <p className="mb-2.5 text-[11px] font-medium tracking-[0.14px] text-muted">
                         {stepProgressLabel ?? `${(stepIndex ?? 0) + 1} / ${stepCount}`}
                     </p>
                 )}
@@ -211,7 +204,7 @@ export const SpotlightTour = ({
                         <div
                             className={cn(
                                 'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
-                                'bg-surface text-primary dark:bg-[#1c2126]',
+                                'bg-surface text-primary',
                             )}
                             aria-hidden
                         >
@@ -222,7 +215,7 @@ export const SpotlightTour = ({
                         <div className="flex items-center gap-2">
                             <h2
                                 id={titleId}
-                                className="text-[15px] font-semibold leading-snug tracking-[0.14px] text-primary dark:text-white"
+                                className="text-[15px] font-semibold leading-snug tracking-[0.14px] text-primary"
                             >
                                 {title}
                             </h2>
@@ -231,17 +224,13 @@ export const SpotlightTour = ({
                                     className={cn(
                                         'inline-flex h-5 min-w-5 items-center justify-center rounded-md px-1.5',
                                         'border border-border bg-surface text-[11px] font-medium text-secondary',
-                                        'dark:border-[#585d61] dark:bg-[#1c2126] dark:text-white/80',
                                     )}
                                 >
                                     {kbd}
                                 </kbd>
                             )}
                         </div>
-                        <p
-                            id={descId}
-                            className="mt-1.5 text-[13px] leading-relaxed tracking-[0.14px] text-secondary dark:text-white/70"
-                        >
+                        <p id={descId} className="mt-1.5 text-[13px] leading-relaxed tracking-[0.14px] text-secondary">
                             {description}
                         </p>
                     </div>
@@ -254,7 +243,7 @@ export const SpotlightTour = ({
                         className={cn(
                             'border-none bg-transparent p-0 text-[12px] tracking-[0.14px]',
                             'text-muted underline-offset-2 hover:text-secondary hover:underline',
-                            'cursor-pointer transition-colors dark:text-white/50 dark:hover:text-white/80',
+                            'cursor-pointer transition-colors',
                         )}
                     >
                         {dontShowAgainLabel}
@@ -266,7 +255,6 @@ export const SpotlightTour = ({
                             'flex items-center rounded-full border-none px-4 py-2',
                             'bg-primary text-[13px] font-medium tracking-[0.14px] text-white',
                             'cursor-pointer transition hover:-translate-y-px',
-                            'dark:border dark:border-white dark:bg-[#0d0d0d]',
                         )}
                     >
                         {primaryLabel}

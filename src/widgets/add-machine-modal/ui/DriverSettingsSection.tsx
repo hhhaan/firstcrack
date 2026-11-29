@@ -128,8 +128,8 @@ export const DriverSettingsSection = ({
 
             {/* Driver settings: phidget notice */}
             {selectedDef?.protocol === 'phidget' && (
-                <div className="flex items-start gap-2.5 bg-[rgba(59,130,246,0.07)] dark:bg-blue-500/10 border border-[rgba(59,130,246,0.15)] dark:border-blue-500/20 rounded-xl px-3.5 py-[11px] md:col-span-full">
-                    <Info size={14} className="text-blue-500 dark:!text-blue-400 shrink-0 mt-px" />
+                <div className="flex items-start gap-2.5 bg-[rgba(59,130,246,0.07)] border border-[rgba(59,130,246,0.15)] rounded-xl px-3.5 py-[11px] md:col-span-full">
+                    <Info size={14} className="text-blue-500 shrink-0 mt-px" />
                     <span className="text-[12px] text-secondary leading-relaxed">
                         {t('addMachine.phidgetDriverNotice')} {t('addMachine.phidgetControlPanelHint')}{' '}
                         {needsMacHidSetup ? t('addMachine.phidgetMacHidHint') : ''}{' '}

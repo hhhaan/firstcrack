@@ -130,9 +130,7 @@ export const SessionScorecard = ({ session }: { session: RoastSessionWithRelatio
                                 ) : (
                                     <span
                                         className={`rounded px-1.5 py-0.5 text-[11px] ${
-                                            d == null
-                                                ? 'text-muted'
-                                                : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                                            d == null ? 'text-muted' : 'bg-amber-500/10 text-amber-700'
                                         }`}
                                     >
                                         {deltaText}

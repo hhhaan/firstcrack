@@ -37,7 +37,7 @@ export const ReplayProfileChangeModal = ({ open, onCancel, onConfirm }: Props) =
                 <button
                     type="button"
                     onClick={onCancel}
-                    className="w-full py-3 rounded-lg bg-surface text-secondary text-sm cursor-pointer tracking-[0.14px] dark:border dark:border-border"
+                    className="w-full py-3 rounded-lg bg-surface text-secondary text-sm cursor-pointer tracking-[0.14px]"
                 >
                     {t('activeRoast.replay.profileChange.cancel')}
                 </button>

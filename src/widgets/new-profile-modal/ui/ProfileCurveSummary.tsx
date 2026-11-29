@@ -9,7 +9,7 @@ type ProfileCurveSummaryProps = {
 };
 
 const valueCls =
-    'flex items-baseline justify-between gap-2 rounded bg-surface px-2.5 py-2 font-inconsolata text-[15px] text-primary tabular-nums dark:bg-[#262B31]';
+    'flex items-baseline justify-between gap-2 rounded bg-surface px-2.5 py-2 font-inconsolata text-[15px] text-primary tabular-nums';
 const unitCls = 'text-[11px] font-normal text-muted';
 
 /** Read-only: charge/drop temp, drop time, FC, DT·DTR — all cut from the source session's marks. */

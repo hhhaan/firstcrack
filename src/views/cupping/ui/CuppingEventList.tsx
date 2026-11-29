@@ -96,7 +96,7 @@ export const CuppingEventList = ({
             />
 
             {isError ? (
-                <div className="rounded-lg border border-border-subtle p-6 text-sm text-red-600 dark:border-border">
+                <div className="rounded-lg border border-border-subtle p-6 text-sm text-red-600">
                     <div className="mb-2">{t('cupping.loadError')}</div>
                     <div className="mb-3 text-xs text-muted">{(error as Error)?.message}</div>
                     <Button onClick={onRetry} variant="outline" size="sm">
@@ -106,7 +106,7 @@ export const CuppingEventList = ({
             ) : isLoading ? (
                 <CuppingEventListSkeleton />
             ) : events.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-border bg-main-bg px-6 py-20 dark:border-border">
+                <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-border bg-main-bg px-6 py-20">
                     <p className="max-w-md text-center text-sm leading-relaxed text-muted tracking-[0.14px]">
                         {t('cupping.empty.title')}
                         <br />
@@ -124,7 +124,7 @@ export const CuppingEventList = ({
                 <div className={tableWrapCls}>
                     <table className="w-full min-w-[640px] border-collapse text-left">
                         <thead>
-                            <tr className="border-b border-divider dark:border-border">
+                            <tr className="border-b border-divider">
                                 <th className={tableHeadCellCls}>{t('cupping.colTitle')}</th>
                                 <th className={tableHeadCellCls}>{t('cupping.colDate')}</th>
                                 <th className={tableHeadCellCls}>{t('cupping.colForm')}</th>
@@ -139,7 +139,7 @@ export const CuppingEventList = ({
                             {events.map((ev) => (
                                 <tr
                                     key={ev.id}
-                                    className="cursor-pointer border-b border-divider transition hover:bg-surface-elevated dark:border-border"
+                                    className="cursor-pointer border-b border-divider transition hover:bg-surface-elevated"
                                     onClick={() => onSelect(ev.id)}
                                 >
                                     <td className="px-4 py-3 text-sm font-medium text-primary">{ev.title}</td>
@@ -204,7 +204,7 @@ export const CuppingEventList = ({
 
             {showCreate ? (
                 <ModalShell onClose={() => setShowCreate(false)} labelledBy="cupping-create-title">
-                    <div className="w-full max-w-md rounded-xl bg-main-bg p-6 shadow-lg dark:border dark:border-border">
+                    <div className="w-full max-w-md rounded-xl bg-main-bg p-6 shadow-lg">
                         <h2 id="cupping-create-title" className="mb-4 text-base font-semibold text-primary">
                             {t('cupping.newEvent')}
                         </h2>
@@ -214,7 +214,7 @@ export const CuppingEventList = ({
                                 value={title}
                                 onChange={(e) => setTitle(e.target.value)}
                                 placeholder={t('cupping.defaultTitle')}
-                                className="rounded-md border border-border-subtle bg-main-bg px-3 py-2 text-sm text-primary dark:border-border"
+                                className="rounded-md border border-border-subtle bg-main-bg px-3 py-2 text-sm text-primary"
                             />
                         </label>
                         <label className="mb-4 flex flex-col gap-1 text-[12px] text-muted">
