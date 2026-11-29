@@ -1787,7 +1787,7 @@
         },
         "saveAsProfile": "プロファイルとして保存",
         "setReference": "基準にする",
-        "exportXlsx": "XLSX書き出し",
+        "exportXlsx": "書き出し",
         "exportConfirm": "保存先: {{path}}\n{{count}}件のバッチ概要・曲線・イベントをXLSXに書き出しますか？",
         "exportNoSessions": "エクスポートするセッションがありません。",
         "exportTitle": "First Crack",
@@ -1803,7 +1803,7 @@
         "exportCurveFailed": "バッチ {{batch}} の曲線を読み込めないため、書き出しを中止しました。",
         "exportXlsxTooLarge": "Excelシートの行数上限を超えています。期間を短くしてください。",
         "exportModal": {
-            "title": "XLSX書き出し",
+            "title": "書き出し",
             "description": "書き出す期間を選択してください。一覧のフィルターとは別に適用されます。",
             "all": "すべて",
             "count": "{{count}}件のセッションが書き出されます"

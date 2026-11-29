@@ -1815,7 +1815,7 @@
         },
         "saveAsProfile": "Save as profile",
         "setReference": "Set as reference",
-        "exportXlsx": "Export XLSX",
+        "exportXlsx": "Export",
         "exportConfirm": "Save to: {{path}}\nExport batch summaries, curves and events for {{count}} session(s) as XLSX?",
         "exportNoSessions": "No sessions to export.",
         "exportTitle": "First Crack",
@@ -1831,7 +1831,7 @@
         "exportCurveFailed": "Export stopped: couldn't load the curve for batch {{batch}}.",
         "exportXlsxTooLarge": "Excel sheet row limit exceeded. Choose a shorter date range.",
         "exportModal": {
-            "title": "Export XLSX",
+            "title": "Export",
             "description": "Choose a date range for this export. This is separate from the list filters above.",
             "all": "All time",
             "count": "{{count}} sessions will be exported"

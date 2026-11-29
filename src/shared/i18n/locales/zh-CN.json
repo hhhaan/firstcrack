@@ -1787,7 +1787,7 @@
         },
         "saveAsProfile": "保存为曲线",
         "setReference": "设为基准",
-        "exportXlsx": "导出 XLSX",
+        "exportXlsx": "导出",
         "exportConfirm": "保存到：{{path}}\n将{{count}}条记录的批次摘要、曲线和事件导出为XLSX？",
         "exportNoSessions": "没有可导出的会话。",
         "exportTitle": "First Crack",
@@ -1803,7 +1803,7 @@
         "exportCurveFailed": "无法加载批次 {{batch}} 的曲线，已停止导出。",
         "exportXlsxTooLarge": "超出Excel工作表行数限制。请选择更短的日期范围。",
         "exportModal": {
-            "title": "导出 XLSX",
+            "title": "导出",
             "description": "选择导出时间范围。与上方列表筛选互不影响。",
             "all": "全部",
             "count": "将导出 {{count}} 条记录"
