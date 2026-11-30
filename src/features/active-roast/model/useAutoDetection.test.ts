@@ -348,6 +348,13 @@ describe('useAutoDetection — raw BT for TP and Yellow', () => {
 
 describe('useAutoDetection — raw BT slope breaks (#448)', () => {
     const origin = 1_800_000_000_000;
+    // The Charge hold starts its host clock at Date.now(); readings arrive on the same clock.
+    beforeEach(() => {
+        vi.spyOn(Date, 'now').mockReturnValue(origin);
+    });
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
     const sample = (t: number, btRaw: number | null, stale = false) => {
         act(() =>
             useRoastingStore

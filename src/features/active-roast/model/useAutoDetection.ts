@@ -1,5 +1,5 @@
 import { i18n } from '@shared/i18n';
-import { newTurnaround, noteTurnaround, TURNAROUND_FLOOR_MS, type Turnaround } from '@shared/lib/batchTurnaround';
+import { newWaitEvidence, noteWaitReading, type WaitEvidence } from '@shared/lib/batchTurnaround';
 import { createBtFilter } from '@shared/lib/btFilter';
 import { useToastStore } from '@shared/store/toast';
 import type { LogEntry } from '@shared/types/roast';
@@ -92,16 +92,8 @@ const acceptedRawSamples = (points: RawPoint[], maxGapSec: number): RawSample[] 
     return samples;
 };
 
-type ChargeCooldown = {
-    seen: Turnaround;
-    firstTimestamp: number | null;
-    lastTimestamp: number;
-};
-const freshCooldown = (): ChargeCooldown => ({
-    seen: newTurnaround(),
-    firstTimestamp: null,
-    lastTimestamp: Number.NEGATIVE_INFINITY,
-});
+type ChargeCooldown = WaitEvidence;
+const freshCooldown = (): ChargeCooldown => newWaitEvidence(Date.now());
 /** 마지막 상승 크로싱. 임계 아래로 내려가면 래치를 푼다. */
 const latestRisingCross = (samples: RawSample[], thresholdC: number): RawSample | null => {
     let cross: RawSample | null = null;
@@ -240,22 +232,18 @@ export const useAutoDetection = ({
                 state.sidecarConnected &&
                 !state.reconnecting &&
                 sample !== previous.rawTemperature &&
-                sample &&
-                Number.isFinite(sample.bt) &&
-                sample.bt > 0 &&
-                sample.bt < 400 &&
-                Number.isFinite(sample.timestamp) &&
-                sample.timestamp > cooldown.lastTimestamp
+                sample
             ) {
-                cooldown.lastTimestamp = sample.timestamp;
-                cooldown.firstTimestamp ??= sample.timestamp;
                 // The first minute after Drop is never a bottom: a probe blip there would read as a rise.
-                if ((sample.timestamp - cooldown.firstTimestamp) * 1000 >= TURNAROUND_FLOOR_MS) {
-                    cooldown.seen = noteTurnaround(cooldown.seen, sample.bt);
-                    if (cooldown.seen.rises >= 2) {
-                        chargeCooldownRef.current = null;
-                        autoChargedRef.current = false;
-                    }
+                const next = noteWaitReading(cooldown, {
+                    bt: sample.bt,
+                    receivedAtMs: sample.receivedAtMs,
+                    deviceTimestamp: sample.timestamp,
+                });
+                chargeCooldownRef.current = next;
+                if (next.seen.rises >= 2) {
+                    chargeCooldownRef.current = null;
+                    autoChargedRef.current = false;
                 }
             }
             if (state.rawTemperature === previous.rawTemperature) return;

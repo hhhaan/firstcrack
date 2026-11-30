@@ -250,7 +250,9 @@ describe('roast alert lifecycle', () => {
                 );
             });
         };
+        // The first minute runs on both clocks from the first reading of the wait.
         const bottom = () => {
+            read(200, 0);
             for (const sec of [61, 62]) read(150, sec);
         };
 
@@ -294,6 +296,49 @@ describe('roast alert lifecycle', () => {
             read(160, 68);
             expect(alerts).toEqual([]);
             expect(playAlertSound).not.toHaveBeenCalled();
+        });
+
+        it('a host clock set forward cannot pass the first minute before the sidecar read clock does', () => {
+            const at = (bt: number, sec: number, hostMs: number) => {
+                now = hostMs;
+                act(() => {
+                    const store = useRoastingStore.getState();
+                    store.updateRawTemperature({ timestamp: sec, receivedAtMs: now, bt });
+                    store.updateSensorObservation(
+                        reduceSensorObservation(
+                            store.observation,
+                            sensorObservationTick(now, { bt, deviceTimestamp: sec }),
+                        ),
+                    );
+                });
+            };
+            // The host clock leaps ten minutes; a bottom and the approach arrive seconds apart on the read clock.
+            at(200, 0, 0);
+            for (const [bt, sec] of [
+                [150, 2],
+                [150, 3],
+                [213, 4],
+                [213, 5],
+            ])
+                at(bt, sec, 600_000 + sec * 1000);
+            expect(alerts).toEqual([]);
+            for (const [bt, sec] of [
+                [150, 61],
+                [150, 62],
+                [213, 63],
+                [213, 64],
+            ])
+                at(bt, sec, 600_000 + sec * 1000);
+            expect(alerts).toEqual(['charge-temp']);
+        });
+
+        it('keeps the bottom across a reconnect, so the approach still rings', () => {
+            bottom();
+            act(() => useRoastingStore.setState({ reconnecting: true }));
+            act(() => useRoastingStore.setState({ reconnecting: false }));
+            read(212, 300);
+            read(213, 301);
+            expect(alerts).toEqual(['charge-temp']);
         });
 
         it('does not count a reading on either side of a stale or missing one', () => {

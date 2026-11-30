@@ -1,9 +1,9 @@
 import {
-    newTurnaround,
-    noteTurnaround,
+    newWaitEvidence,
+    noteWaitReading,
     TURNAROUND_RISE_C,
-    type Turnaround,
-    turnaroundFloorPassed,
+    type WaitEvidence,
+    waitFloorPassed,
 } from '@shared/lib/batchTurnaround';
 import { isSidecarHttpError } from '@shared/lib/sidecar';
 import type { DoorProbeResult } from '@shared/types/sidecar';
@@ -37,23 +37,10 @@ export const PROPOSED_OBSERVATION_STALE_LIMIT_MS = 5_000;
 const cancelledHopperWaits = new Set<string>();
 // A failed or unconfirmed hopper send, per wait. Module-wide like the attempt itself, so a remount keeps it.
 const failedHopperWaits = new Set<string>();
-// Per Charge wait: when it was first seen and the lowest valid BT since. Survives a view remount.
-type HopperWait = {
-    sinceMs: number;
-    /** Sidecar read clock of the first current reading in this wait. null = none yet, floor not passed. */
-    sinceDevice: number | null;
-    /** Bottom search over post-floor readings. The hopper reads only its bottom. */
-    seen: Turnaround;
-    lastReceivedAtMs: number;
-    epoch: number | undefined;
-};
+// Per Charge wait: its bottom evidence and the connection it came from. Survives a view remount.
+// The hopper reads only the bottom.
+type HopperWait = WaitEvidence & { epoch: number | undefined };
 const hopperWaits = new Map<string, HopperWait>();
-/**
- * Earliest the automatic hopper may open after a Charge wait starts. A floor, not a tuned value:
- * no drum is ready for the next Charge within a minute of Drop.
- */
-const hopperFloorPassed = (wait: HopperWait, hostMs: number, deviceTimestamp: number | null | undefined) =>
-    turnaroundFloorPassed(wait.sinceMs, hostMs, wait.sinceDevice, deviceTimestamp);
 
 // Session lifetime, including view remount and Drop undo. An ambiguous delivery is still an attempt.
 const dischargeAttemptedSessions = new Set<string>();
@@ -356,43 +343,25 @@ export const useDoorAutomation = ({
         const wait: HopperWait =
             known && (known.epoch == null || connectionEpoch == null || known.epoch === connectionEpoch)
                 ? known
-                : {
-                      sinceMs: nowMs,
-                      sinceDevice: null,
-                      seen: newTurnaround(),
-                      lastReceivedAtMs: Number.NEGATIVE_INFINITY,
-                      epoch: connectionEpoch,
-                  };
+                : { ...newWaitEvidence(nowMs), epoch: connectionEpoch };
         wait.epoch ??= connectionEpoch;
         const current =
             !reconnecting &&
             observationQuality === 'valid' &&
             liveBt != null &&
-            liveBt >= 0 &&
-            liveBt <= 400 &&
             lastValidReceivedAtMs != null &&
             nowMs >= lastValidReceivedAtMs &&
             nowMs - lastValidReceivedAtMs <= PROPOSED_OBSERVATION_STALE_LIMIT_MS;
-        // A reading cached from before the wait would start the read clock early.
-        if (
-            current &&
-            wait.sinceDevice == null &&
-            lastValidDeviceTimestamp != null &&
-            Number.isFinite(lastValidDeviceTimestamp) &&
-            lastValidReceivedAtMs >= wait.sinceMs
-        )
-            wait.sinceDevice = lastValidDeviceTimestamp;
-        if (
-            current &&
-            // Each reading counts once, and only one received after the first minute: a probe blip
-            // at Drop, or a late render of an early reading, is never the fall.
-            lastValidReceivedAtMs > wait.lastReceivedAtMs &&
-            hopperFloorPassed(wait, lastValidReceivedAtMs, lastValidDeviceTimestamp)
-        ) {
-            wait.seen = noteTurnaround(wait.seen, liveBt);
-            wait.lastReceivedAtMs = lastValidReceivedAtMs;
-        }
-        hopperWaits.set(hopperWaitId, wait);
+        hopperWaits.set(
+            hopperWaitId,
+            current
+                ? noteWaitReading(wait, {
+                      bt: liveBt,
+                      receivedAtMs: lastValidReceivedAtMs,
+                      deviceTimestamp: lastValidDeviceTimestamp,
+                  })
+                : wait,
+        );
     }
     const hopperWait = hopperWaitId ? hopperWaits.get(hopperWaitId) : undefined;
 
@@ -428,7 +397,7 @@ export const useDoorAutomation = ({
         nowMs - lastValidReceivedAtMs <= pollIntervalMs * 1.5 &&
         !!hopperWait &&
         hopperWait.seen.min < fillTargetBt &&
-        hopperFloorPassed(hopperWait, nowMs, lastValidDeviceTimestamp);
+        waitFloorPassed(hopperWait, nowMs, lastValidDeviceTimestamp);
     const fillEligibility = useRef(false);
     useLayoutEffect(() => {
         fillEligibility.current = fillEligible;
@@ -880,7 +849,7 @@ export const useDoorAutomation = ({
                       ? 'notReady'
                       : !hopperWait || !(hopperWait.seen.min < fillTargetBt)
                         ? 'fall'
-                        : nowMs == null || !hopperFloorPassed(hopperWait, nowMs, lastValidDeviceTimestamp)
+                        : nowMs == null || !waitFloorPassed(hopperWait, nowMs, lastValidDeviceTimestamp)
                           ? 'floor'
                           : 'ready';
     const dischargeStatus: DischargeAutoStatus | null =

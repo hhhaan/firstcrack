@@ -1,4 +1,4 @@
-import { newTurnaround, noteTurnaround, turnaroundFloorPassed } from '@shared/lib/batchTurnaround';
+import { clearWaitBottom, newWaitEvidence, noteWaitReading, type WaitEvidence } from '@shared/lib/batchTurnaround';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type ReheatStatus =
@@ -17,7 +17,8 @@ type Phase = 'idle' | 'preheat' | 'trough' | 'sending' | 'applied' | 'stopped' |
 /** After this long without a write the panel says so. Nothing is written on a timer. */
 export const REHEAT_UNCONFIRMED_AFTER_MS = 180_000;
 
-const noEvidence = () => ({ seen: newTurnaround(), at: Number.NEGATIVE_INFINITY });
+/** Preheat has no bottom: only the last reading, to see an upward crossing. */
+const noPreheatReading = () => ({ bt: null as number | null, at: Number.NEGATIVE_INFINITY });
 
 /**
  * Preheat (before the first Charge): set the fixed heat once when BT crosses the reheat BT upward.
@@ -81,20 +82,9 @@ export const useReheatControl = ({
     const [phase, setPhase] = useState<Phase>('idle');
     /** When this wait started. null = no clock, so nothing is judged. */
     const [sinceMs, setSinceMs] = useState<number | null>(null);
-    /** Sidecar read clock of the first reading received in this wait. */
-    const [sinceDevice, setSinceDevice] = useState<number | null>(null);
-    if (
-        phase === 'trough' &&
-        btValid &&
-        sinceMs != null &&
-        btReceivedAtMs != null &&
-        btReceivedAtMs >= sinceMs &&
-        btDeviceTimestamp != null &&
-        Number.isFinite(btDeviceTimestamp) &&
-        sinceDevice == null
-    )
-        setSinceDevice(btDeviceTimestamp);
-    const evidence = useRef(noEvidence());
+    /** Between batches: this wait's bottom evidence, and the connection it came from. */
+    const evidence = useRef<{ wait: WaitEvidence; epoch: number | undefined } | null>(null);
+    const preheatReading = useRef(noPreheatReading());
     const generation = useRef(0);
 
     // Drop starts a wait. Drop undo while still roasting cancels it; a save clearing the flag later does not.
@@ -104,14 +94,12 @@ export const useReheatControl = ({
         if (roastFinished) {
             setPhase('trough');
             setSinceMs(nowMs ?? null);
-            setSinceDevice(null);
         } else if (roasting) setPhase('idle');
     }
     // Preheat starts its own wait only when no other wait (or its result) holds the heater.
     if (phase === 'idle' && preheating && !roasting && !roastFinished) {
         setPhase('preheat');
         setSinceMs(nowMs ?? null);
-        setSinceDevice(null);
     } else if (phase === 'preheat' && !preheating) setPhase('idle');
     // Charge ends the wait.
     const [prevRoasting, setPrevRoasting] = useState(roasting);
@@ -123,15 +111,33 @@ export const useReheatControl = ({
     const [prevEpoch, setPrevEpoch] = useState(connectionEpoch);
     if (connectionEpoch !== prevEpoch) {
         setPrevEpoch(connectionEpoch);
-        if (phase === 'trough') {
-            setSinceMs(nowMs ?? null);
-            setSinceDevice(null);
-        }
+        if (phase === 'trough') setSinceMs(nowMs ?? null);
     }
     // Changed settings or unavailable control must not reuse an earlier crossing or cached reading.
+    // A new wait or connection also starts the first minute over; other changes keep the minute served.
     // biome-ignore lint/correctness/useExhaustiveDependencies: restart on eligibility changes, not on each reading
     useEffect(() => {
-        evidence.current = { ...noEvidence(), at: btReceivedAtMs ?? Number.NEGATIVE_INFINITY };
+        preheatReading.current = { ...noPreheatReading(), at: btReceivedAtMs ?? Number.NEGATIVE_INFINITY };
+        if (sinceMs == null) {
+            evidence.current = null;
+            return;
+        }
+        const known = evidence.current;
+        const sameWait = known != null && known.wait.sinceMs === sinceMs && known.epoch === connectionEpoch;
+        const base = sameWait ? known.wait : newWaitEvidence(sinceMs);
+        // The reading on hand may start the read clock. It never counts toward the bottom.
+        const noted =
+            phase === 'trough' && btValid && liveBt != null && btReceivedAtMs != null
+                ? noteWaitReading(base, {
+                      bt: liveBt,
+                      receivedAtMs: btReceivedAtMs,
+                      deviceTimestamp: btDeviceTimestamp,
+                  })
+                : base;
+        evidence.current = {
+            wait: sameWait ? clearWaitBottom(noted, btReceivedAtMs) : noted,
+            epoch: connectionEpoch,
+        };
     }, [phase, sinceMs, connectionEpoch, targetBt, heater, enabled, writable, btValid]);
 
     // A write still queued must not outlive the switch or the heater's owner.
@@ -145,50 +151,40 @@ export const useReheatControl = ({
         wasSending.current = phase === 'sending';
     }, [phase, cancelWrite]);
 
-    const duePreheat =
-        enabled &&
-        heater != null &&
-        writable &&
-        phase === 'preheat' &&
-        targetBt != null &&
-        btValid &&
-        liveBt != null &&
-        Number.isFinite(liveBt) &&
-        sinceMs != null &&
-        btReceivedAtMs != null &&
-        btReceivedAtMs >= sinceMs;
-    const dueBetweenBatches =
-        enabled &&
-        heater != null &&
-        writable &&
-        phase === 'trough' &&
-        btValid &&
-        liveBt != null &&
-        Number.isFinite(liveBt) &&
-        sinceMs != null &&
-        btReceivedAtMs != null &&
-        // Only readings received after the first minute count: a probe blip at Drop is not a bottom.
-        turnaroundFloorPassed(sinceMs, btReceivedAtMs, sinceDevice, btDeviceTimestamp);
-    const due = duePreheat || dueBetweenBatches;
+    const reading = btValid && liveBt != null && Number.isFinite(liveBt) && sinceMs != null && btReceivedAtMs != null;
+    const eligible = enabled && heater != null && writable;
+    const duePreheat = eligible && phase === 'preheat' && targetBt != null && reading && btReceivedAtMs >= sinceMs;
     useEffect(() => {
-        if (!due || liveBt == null || btReceivedAtMs == null) return;
-        const wait = evidence.current;
-        if (btReceivedAtMs <= wait.at) return;
-        const previousBt = wait.seen.last;
-        wait.seen = noteTurnaround(wait.seen, liveBt);
-        wait.at = btReceivedAtMs;
-        // Preheat: the first upward crossing seen in this wait. Between batches: a crossing before the
-        // safe rebound never fires late; empty BT keeps the confirmed-rise rule.
-        const triggered = duePreheat
-            ? targetBt != null && previousBt != null && previousBt < targetBt && liveBt >= targetBt
-            : targetBt == null
-              ? wait.seen.rises >= 2
-              : wait.seen.rises > 0 &&
-                wait.seen.min < targetBt &&
-                previousBt != null &&
-                previousBt < targetBt &&
-                liveBt >= targetBt;
-        if (!triggered) return;
+        if (liveBt == null || btReceivedAtMs == null) return;
+        let triggered = false;
+        if (duePreheat) {
+            // Preheat: the first upward crossing seen in this wait.
+            const previous = preheatReading.current;
+            if (btReceivedAtMs <= previous.at) return;
+            preheatReading.current = { bt: liveBt, at: btReceivedAtMs };
+            triggered = previous.bt != null && previous.bt < targetBt && liveBt >= targetBt;
+        } else if (phase === 'trough' && reading && evidence.current) {
+            // Noted while not eligible too, so the first minute runs from the wait's first reading.
+            const before = evidence.current.wait;
+            const wait = noteWaitReading(before, {
+                bt: liveBt,
+                receivedAtMs: btReceivedAtMs,
+                deviceTimestamp: btDeviceTimestamp,
+            });
+            evidence.current = { ...evidence.current, wait };
+            if (!eligible || wait.seen === before.seen) return;
+            // A crossing before the safe rebound never fires late; empty BT keeps the confirmed-rise rule.
+            const previousBt = before.seen.last;
+            triggered =
+                targetBt == null
+                    ? wait.seen.rises >= 2
+                    : wait.seen.rises > 0 &&
+                      wait.seen.min < targetBt &&
+                      previousBt != null &&
+                      previousBt < targetBt &&
+                      liveBt >= targetBt;
+        }
+        if (!triggered || heater == null) return;
         const gen = ++generation.current;
         setPhase('sending');
         beforeWrite?.();
@@ -200,7 +196,19 @@ export const useReheatControl = ({
                 if (gen === generation.current) setPhase('failed');
             },
         );
-    }, [due, duePreheat, liveBt, btReceivedAtMs, heater, targetBt, writeHeater, beforeWrite]);
+    }, [
+        duePreheat,
+        phase,
+        reading,
+        eligible,
+        liveBt,
+        btReceivedAtMs,
+        btDeviceTimestamp,
+        heater,
+        targetBt,
+        writeHeater,
+        beforeWrite,
+    ]);
 
     /** A manual heat change owns the heater for the rest of this wait. */
     const stop = useCallback(() => {
