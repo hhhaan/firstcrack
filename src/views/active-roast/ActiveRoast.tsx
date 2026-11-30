@@ -48,7 +48,7 @@ import { useThemeStore } from '@shared/store/theme';
 import type { AppliedRoastControl, RoastNoteControls } from '@shared/types/roast';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { type HistoryReference, HistoryReferencePicker } from '@widgets/history-reference/ui/HistoryReferencePicker';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
@@ -492,10 +492,7 @@ export const ActiveRoast = ({
 
     const [preheatMountEpoch] = useState(takePreheatMountEpoch);
     const reloadRestartedRef = useRef(false);
-    const isActiveRef = useRef(isActive);
-    useLayoutEffect(() => {
-        isActiveRef.current = isActive;
-    }, [isActive]);
+    const isShown = useEffectEvent(() => isActive);
 
     const recoverLiveBbp = lifecycle.recoverLiveBbp;
     useEffect(() => {
@@ -536,7 +533,7 @@ export const ActiveRoast = ({
             )
                 return;
             // Hidden shell: drop the restored curve. Showing the view begins a new one.
-            if (!isActiveRef.current) {
+            if (!isShown()) {
                 useBbpStore.getState().abort();
                 return;
             }

@@ -2,16 +2,13 @@ import { useRoastingStore } from '@features/active-roast/model/status';
 import { logger } from '@shared/lib/logger';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { ask } from '@tauri-apps/plugin-dialog';
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /** The close guard must survive a roast screen render failure. */
 export const useRoastCloseGuard = () => {
     const { t } = useTranslation();
-    const tRef = useRef(t);
-    useEffect(() => {
-        tRef.current = t;
-    }, [t]);
+    const translate = useEffectEvent((key: string) => t(key));
     // ── Effect: 로스팅 중 / ended 미저장 창 닫기 확인 (#177) ──────
     useEffect(() => {
         if (!('__TAURI_INTERNALS__' in window)) return;
@@ -30,7 +27,6 @@ export const useRoastCloseGuard = () => {
                 prompting = true;
                 try {
                     if (phase === 'roasting' || phase === 'ended' || awaitingNextCharge) {
-                        const translate = tRef.current;
                         const ok = await ask(translate('activeRoast.dialogs.unsavedCloseMsg'), {
                             title: translate('activeRoast.dialogs.unsavedCloseTitle'),
                             kind: 'warning',

@@ -13,7 +13,7 @@ import { useRoastingStore } from '@features/active-roast/model/status';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { PlanBatchHandoff } from '@shared/types/database.types';
 import { format } from 'date-fns';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { RoastSummaryData } from './useRoastCompletionFlow';
@@ -45,10 +45,6 @@ export const useRoastSummaryForm = ({
     const today = format(new Date(), 'yyyy-MM-dd');
     const { data: dayBatches = [] } = useDayBatches(isWorkspaceReady ? userId : '', today);
     const { data: profiles = [] } = useRoastProfiles(isWorkspaceReady ? userId : '');
-    const profilesRef = useRef(profiles);
-    useEffect(() => {
-        profilesRef.current = profiles;
-    }, [profiles]);
 
     const hasHandoff = Boolean(planBatchHandoff);
     const incompleteBatches = useMemo(
@@ -83,11 +79,7 @@ export const useRoastSummaryForm = ({
     /** Bumped when a prefill replaces the bean field so the combobox remounts. */
     const [beanFieldEpoch, setBeanFieldEpoch] = useState(0);
 
-    const selectedBeanIdRef = useRef(selectedBeanId);
-    const selectedBlendIdRef = useRef(selectedBlendId);
-    const handoffRef = useRef(planBatchHandoff);
     const lastAdhoc = useRoastingStore((s) => s.lastAdhocSave);
-    const lastAdhocRef = useRef(lastAdhoc);
     const openedBaseRef = useRef<{ weightGrams: number; beanId: string | null; blendId: string | null }>({
         weightGrams: 0,
         beanId: null,
@@ -97,16 +89,28 @@ export const useRoastSummaryForm = ({
         mode: 'none',
         batchId: null,
     });
-    useEffect(() => {
-        selectedBeanIdRef.current = selectedBeanId;
-        selectedBlendIdRef.current = selectedBlendId;
-    }, [selectedBeanId, selectedBlendId]);
-    useEffect(() => {
-        handoffRef.current = planBatchHandoff;
-    }, [planBatchHandoff]);
-    useEffect(() => {
-        lastAdhocRef.current = lastAdhoc;
-    }, [lastAdhoc]);
+    // Reads the latest profiles and selection when the form opens. Changes to them do not reopen it.
+    const initialFormAtOpen = useEffectEvent(() => {
+        const selection = useRoastingStore.getState().completed?.snapshot.selection;
+        const profile = selection?.profileId ? profiles.find((p) => p.id === selection.profileId) : undefined;
+        // Profile's own values win; blank ones follow its reference batch.
+        const reference = referenceBatchDefaults(resolveSourceSession(profile?.source_session));
+        const batchDefaults = profile
+            ? {
+                  batchSizeKg: profile.batch_size_kg ?? reference.batchSizeKg,
+                  lossPct: profile.loss_pct ?? reference.lossPct,
+              }
+            : null;
+        const initial = summaryFormInitialValues(
+            planBatchHandoff,
+            lastAdhoc,
+            selectedBeanId,
+            selectedBlendId,
+            selection?.draft,
+            batchDefaults,
+        );
+        return { initial, lossPct: batchDefaults?.lossPct ?? null };
+    });
 
     useEffect(() => {
         if (open && summaryData) {
@@ -117,32 +121,13 @@ export const useRoastSummaryForm = ({
                 return;
             }
             openedSessionRef.current = key;
-            const selection = useRoastingStore.getState().completed?.snapshot.selection;
-            const profile = selection?.profileId
-                ? profilesRef.current.find((p) => p.id === selection.profileId)
-                : undefined;
-            // Profile's own values win; blank ones follow its reference batch.
-            const reference = referenceBatchDefaults(resolveSourceSession(profile?.source_session));
-            const batchDefaults = profile
-                ? {
-                      batchSizeKg: profile.batch_size_kg ?? reference.batchSizeKg,
-                      lossPct: profile.loss_pct ?? reference.lossPct,
-                  }
-                : null;
-            const initial = summaryFormInitialValues(
-                handoffRef.current,
-                lastAdhocRef.current,
-                selectedBeanIdRef.current,
-                selectedBlendIdRef.current,
-                selection?.draft,
-                batchDefaults,
-            );
+            const { initial, lossPct } = initialFormAtOpen();
             openedBaseRef.current = {
                 weightGrams: initial.weightGrams,
                 beanId: initial.beanId,
                 blendId: initial.blendId ?? null,
             };
-            openedLossRef.current = batchDefaults?.lossPct ?? null;
+            openedLossRef.current = lossPct;
             prevLinkRef.current = { mode: initial.linkMode, batchId: initial.planBatchId };
             reset({ ...initial, batchName: summaryData.batchName ?? '', blendId: initial.blendId ?? null });
             setBeanFieldEpoch((k) => k + 1);

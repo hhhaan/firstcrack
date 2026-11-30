@@ -1,7 +1,7 @@
 import { type PressArm, stepDoublePress } from '@shared/lib/double-press';
 import { bindingAccelerator, syncGlobalShortcut } from '@shared/lib/global-shortcut';
 import { parseShortcutPress } from '@shared/lib/shortcut-key';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 
 /**
  * One OS edge of the Drop binding. A single fires on press. A double fires on the second press,
@@ -33,7 +33,6 @@ export function useGlobalDropShortcut({
     keys: readonly string[];
     onFire: () => void;
 }): boolean {
-    const onFireRef = useRef(onFire);
     const [holding, setHolding] = useState(false);
     // One binding maps to one accelerator. Multi-binding actions stay on the webview hotkey.
     const stored = enabled && keys.length === 1 ? keys[0] : null;
@@ -42,9 +41,7 @@ export function useGlobalDropShortcut({
     const count = press?.count ?? 1;
     const chord = press?.chord ?? '';
 
-    useEffect(() => {
-        onFireRef.current = onFire;
-    }, [onFire]);
+    const fire = useEffectEvent(() => onFire());
 
     useEffect(() => {
         let disposed = false;
@@ -53,7 +50,7 @@ export function useGlobalDropShortcut({
         void syncGlobalShortcut(accelerator, (state) => {
             const next = nextGlobalDrop(count, arm, state, chord, Date.now());
             arm = next.arm;
-            if (next.fire) onFireRef.current();
+            if (next.fire) fire();
         }).then((held) => {
             if (!disposed) setHolding(held);
         });
