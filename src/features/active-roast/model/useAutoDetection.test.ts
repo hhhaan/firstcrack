@@ -293,6 +293,118 @@ describe('useAutoDetection — Yellow gating (no FC auto)', () => {
     });
 });
 
+/** Starts under the 50°C TP floor, so no valley qualifies: only the 120s fallback confirms a TP. Crosses 150°C at 55s. */
+const risingRawAt = (t: number) => 40 + 2 * t;
+
+/** Flat below 150°C until the fallback, then a rise through it at 125s. */
+const lateCrossRawAt = (t: number) => (t <= 120 ? 140 : 140 + 2 * (t - 120));
+
+describe('useAutoDetection — TP chain', () => {
+    beforeEach(() => {
+        void act(() => useRoastingStore.getState().reset());
+    });
+
+    it('holds Yellow until a TP is confirmed, even when raw BT crossed earlier', () => {
+        const markEvent = vi.fn();
+        let props: Props = { livePoints: rawSeries(60, risingRawAt), markEvent };
+        const h = renderAutoDetection(props);
+
+        tick(h, props, 42, 60);
+        expect(h.result.confirmedTP).toBeNull();
+        expect(markEvent).not.toHaveBeenCalled();
+
+        props = { ...props, livePoints: rawSeries(120, risingRawAt) };
+        tick(h, props, 42, 120);
+        h.render(props);
+        expect(h.result.confirmedTP?.fallback).toBe(true);
+        expect(markEvent).toHaveBeenCalledExactlyOnceWith('Yellow', 'Auto-marked by temperature', undefined, {
+            timeSec: 55,
+            tempC: 150,
+        });
+    });
+
+    it.each(['Drop', 'End', 'Yellow'] as const)('does not auto-mark Yellow once %s is logged', (event) => {
+        const markEvent = vi.fn();
+        const logEntries = [{ time: '1:00', event, temp: '150', note: '' }];
+        const props: Props = { livePoints: rawSeries(130, risingRawAt), markEvent, logEntries };
+        const h = renderAutoDetection(props);
+
+        tick(h, props, 42, 130);
+        h.render(props);
+        expect(h.result.confirmedTP?.fallback).toBe(true);
+        expect(markEvent).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['the reading is stale', { sidecarConnected: false }],
+        ['the roast has ended', { phase: 'ended' as const }],
+    ])('holds Yellow while %s, and marks it once the roast reads live again', (_, pause) => {
+        const markEvent = vi.fn();
+        let props: Props = { livePoints: rawSeries(120, lateCrossRawAt), markEvent };
+        const h = renderAutoDetection(props);
+        tick(h, props, 42, 120);
+        expect(h.result.confirmedTP?.fallback).toBe(true);
+
+        props = { ...props, livePoints: rawSeries(135, lateCrossRawAt) };
+        act(() => useRoastingStore.setState({ elapsed: 135, ...pause }));
+        h.render(props);
+        expect(markEvent).not.toHaveBeenCalled();
+
+        tick(h, props, 42, 135);
+        expect(markEvent).toHaveBeenCalledExactlyOnceWith('Yellow', 'Auto-marked by temperature', undefined, {
+            timeSec: 125,
+            tempC: 150,
+        });
+    });
+
+    it('never confirms a fallback TP outside a running roast', () => {
+        const props: Props = { livePoints: rawSeries(130, () => 140), markEvent: vi.fn() };
+        const h = renderAutoDetection(props);
+        act(() => useRoastingStore.setState({ phase: 'preheating', elapsed: 130, sidecarConnected: true }));
+        h.render(props);
+        expect(h.result.confirmedTP).toBeNull();
+    });
+
+    it('announces a TP once, even when the callback identity changes', () => {
+        const onTurningPoint = vi.fn();
+        const props: Props = { livePoints: realTpPoints(), markEvent: vi.fn(), onTurningPoint };
+        const h = renderAutoDetection(props);
+        tick(h, props, 42, 130);
+        expect(onTurningPoint).toHaveBeenCalledTimes(1);
+
+        const replaced = vi.fn();
+        h.render({ ...props, onTurningPoint: replaced });
+        h.render({ ...props, onTurningPoint: vi.fn() });
+        expect(onTurningPoint).toHaveBeenCalledTimes(1);
+        expect(replaced).not.toHaveBeenCalled();
+    });
+
+    it('a reset starts the next roast with no TP, and announces its TP and Yellow again', () => {
+        const markEvent = vi.fn();
+        const onTurningPoint = vi.fn();
+        let props: Props = { livePoints: rawSeries(130, risingRawAt), markEvent, onTurningPoint };
+        const h = renderAutoDetection(props);
+        tick(h, props, 42, 130);
+        h.render(props);
+        expect(onTurningPoint).toHaveBeenCalledTimes(1);
+        expect(markEvent).toHaveBeenCalledTimes(1);
+
+        props = { ...props, livePoints: [] };
+        act(() => {
+            useRoastingStore.setState({ elapsed: 0 });
+            h.result.resetAutoDetection();
+        });
+        h.render(props);
+        expect(h.result.confirmedTP).toBeNull();
+
+        props = { ...props, livePoints: rawSeries(130, risingRawAt) };
+        tick(h, props, 42, 130);
+        h.render(props);
+        expect(onTurningPoint).toHaveBeenCalledTimes(2);
+        expect(markEvent).toHaveBeenCalledTimes(2);
+    });
+});
+
 describe('useAutoDetection — raw BT for TP and Yellow', () => {
     beforeEach(() => {
         void act(() => useRoastingStore.getState().reset());
