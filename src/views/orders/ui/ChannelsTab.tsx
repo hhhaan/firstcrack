@@ -1,6 +1,5 @@
 import { useActiveWorkspace } from '@entities/organization';
 import {
-    type ChannelPlatform,
     type SalesChannelConnection,
     useDisconnectChannel,
     useSalesChannels,
@@ -25,8 +24,6 @@ import { formatChannelSyncError } from './formatChannelSyncError';
 import { ChannelsListSkeleton } from './OrdersSkeleton';
 import { channelStatusTone } from './orderUi';
 
-const PLATFORMS: ChannelPlatform[] = ['naver', 'cafe24', 'shopify'];
-
 export function ChannelsTab() {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId, isWorkspaceReady } = useActiveWorkspace();
@@ -34,7 +31,7 @@ export function ChannelsTab() {
     const disconnect = useDisconnectChannel(userId);
     const sync = useSyncOrders(userId);
     const setAutoFulfill = useSetAutoFulfill(userId);
-    const [connectPlatform, setConnectPlatform] = useState<ChannelPlatform | null>(null);
+    const [connectOpen, setConnectOpen] = useState(false);
 
     const handleSync = async (connectionId?: string) => {
         const { show } = useToastStore.getState();
@@ -59,12 +56,10 @@ export function ChannelsTab() {
             <p className="text-[13px] leading-relaxed text-muted tracking-[0.14px]">{t('orders.channel.intro')}</p>
 
             <div className="flex flex-wrap items-center gap-2">
-                {PLATFORMS.map((p) => (
-                    <Button variant="outline" size="sm" key={p} onClick={() => setConnectPlatform(p)}>
-                        <Link2 size={14} strokeWidth={1.75} />
-                        {t(`orders.channel.connect.${p}`)}
-                    </Button>
-                ))}
+                <Button variant="outline" size="sm" onClick={() => setConnectOpen(true)}>
+                    <Link2 size={14} strokeWidth={1.75} />
+                    {t('orders.channel.connectChannel')}
+                </Button>
                 {channels.length > 0 ? (
                     <SurfaceButton
                         onClick={() => void handleSync()}
@@ -112,11 +107,7 @@ export function ChannelsTab() {
                 </div>
             )}
 
-            <ConnectChannelModal
-                open={!!connectPlatform}
-                platform={connectPlatform}
-                onClose={() => setConnectPlatform(null)}
-            />
+            {connectOpen ? <ConnectChannelModal onClose={() => setConnectOpen(false)} /> : null}
         </div>
     );
 }

@@ -2543,6 +2543,7 @@
             }
         },
         "channel": {
+            "connectChannel": "Connect channel",
             "intro": "Connect a store with API keys. Credentials are stored server-side only and never sent to the desktop app after save.",
             "empty": "No channels connected yet.",
             "connectCta": "Connect",

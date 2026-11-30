@@ -2543,6 +2543,7 @@
             }
         },
         "channel": {
+            "connectChannel": "连接渠道",
             "intro": "使用 API 密钥连接店铺。凭证仅存储在服务器端，保存后不会再发送到桌面应用。",
             "empty": "暂无已连接的渠道。",
             "connectCta": "连接",
