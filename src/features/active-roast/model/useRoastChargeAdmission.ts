@@ -1,6 +1,7 @@
 import { useActiveWorkspace } from '@entities/organization';
 import { roastChargeApi } from '@entities/roast-charge';
 import {
+    type BatchGateCode,
     BatchLimitError,
     isWritablePlan,
     mapServerBatchGateError,
@@ -14,7 +15,7 @@ import { roastChargeKeys } from '@shared/lib/query-keys';
 import { isClientRefusal, retryUnlessClientRefusal } from '@shared/lib/sentry';
 import { useToastStore } from '@shared/store/toast';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { formatRoastSaveError } from '../lib/saveErrorClassification';
 import { enqueueRoastCharge } from './pendingRoastCharges';
 import { useRoastingStore } from './status';
@@ -22,14 +23,23 @@ import { useRoastingStore } from './status';
 export type ChargeAdmission = {
     ready: boolean;
     take: () => string | null;
+    starterWeightGrams?: number;
+    refusalCode?: BatchGateCode;
     confirm: (sessionId: string, chargedAt: number) => void;
 };
 
 /** Reserve during preheat/wait: Charge itself must never wait for the network. */
-export function useRoastChargeAdmission(): ChargeAdmission {
+export function useRoastChargeAdmission(preparation?: {
+    machineId: string | null;
+    weightGrams: number | null;
+}): ChargeAdmission {
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
     const plan = useEffectivePlan();
     const limited = planChargeCap(plan) != null;
+    const starter = plan === 'starter';
+    const machineId = starter ? (preparation?.machineId ?? null) : null;
+    const weightGrams = starter ? (preparation?.weightGrams ?? null) : null;
+    const doseReady = Boolean(machineId && weightGrams && Number.isSafeInteger(weightGrams) && weightGrams > 0);
     const writable = isWorkspaceReady && !!workspaceOwnerId && isWritablePlan(plan);
     const { data: grant } = useRoastChargeUsage(workspaceOwnerId, plan, limited && writable);
     const now = useExpiryClock(grant?.period_end);
@@ -37,16 +47,34 @@ export function useRoastChargeAdmission(): ChargeAdmission {
     const waiting = useRoastingStore((s) => s.phase === 'preheating' || s.phase === 'standby');
     const qc = useQueryClient();
     const slot = useRef<{ owner: string; id: string; scope: string } | null>(null);
-    const scope = `${workspaceOwnerId}:${plan}:${endsAt}`;
+    const scope = JSON.stringify([workspaceOwnerId, plan, endsAt, machineId, weightGrams]);
+    // Auto-detect callbacks can outlive their render. Reject an old grant before
+    // passive-effect cleanup releases its slot.
+    const currentAdmission = useRef({ scope, writable, waiting });
+    useLayoutEffect(() => {
+        currentAdmission.current = { scope, writable, waiting };
+    }, [scope, writable, waiting]);
     const retryPreparation = useRef<(() => void) | null>(null);
     const available = grant ? (grant.batch_cap ?? Infinity) - grant.used_batches - grant.reserved_batches : 0;
     const previousCapacity = useRef({ owner: workspaceOwnerId, available });
     const [readyScope, setReadyScope] = useState<string | null>(null);
-    const eligible = limited && writable && waiting && now < endsAt;
+    const [refusal, setRefusal] = useState<{ scope: string; code: BatchGateCode } | null>(null);
+    const eligible =
+        limited && writable && waiting && now < endsAt && (!starter || (doseReady && grant?.plan === plan));
     const { mutateAsync: reserve } = useMutation({
-        mutationFn: async ({ owner, id }: { owner: string; id: string }) => {
+        mutationFn: async ({
+            owner,
+            id,
+            starterDose,
+        }: {
+            owner: string;
+            id: string;
+            starterDose?: { machineId: string; weightGrams: number };
+        }) => {
             try {
-                await roastChargeApi.reserve(owner, id);
+                if (starterDose)
+                    await roastChargeApi.reserveStarter(owner, id, starterDose.machineId, starterDose.weightGrams);
+                else await roastChargeApi.reserve(owner, id);
             } catch (err) {
                 throw mapServerBatchGateError(err) ?? err;
             }
@@ -72,7 +100,11 @@ export function useRoastChargeAdmission(): ChargeAdmission {
             id = reservationId;
             const attemptId = id;
             const capacityAtStart = previousCapacity.current;
-            void reserve({ owner, id: attemptId })
+            void reserve({
+                owner,
+                id: attemptId,
+                ...(starter && machineId && weightGrams && { starterDose: { machineId, weightGrams } }),
+            })
                 .then(() => {
                     if (!alive) {
                         release(attemptId);
@@ -80,6 +112,7 @@ export function useRoastChargeAdmission(): ChargeAdmission {
                     }
                     slot.current = { owner, id: attemptId, scope };
                     setReadyScope(scope);
+                    setRefusal(null);
                     invalidate();
                 })
                 .catch((err) => {
@@ -91,9 +124,15 @@ export function useRoastChargeAdmission(): ChargeAdmission {
                     }
                     release(attemptId);
                     if (alive) {
+                        if (starter && err instanceof BatchLimitError) setRefusal({ scope, code: err.code });
                         if (
                             err instanceof BatchLimitError &&
-                            ['trial_event_batch_cap', 'trial_batch_cap', 'monthly_batch_cap'].includes(err.code)
+                            [
+                                'trial_event_batch_cap',
+                                'trial_batch_cap',
+                                'monthly_batch_cap',
+                                'starter_batch_cap',
+                            ].includes(err.code)
                         ) {
                             retryPreparation.current = prepare;
                             const current = previousCapacity.current;
@@ -118,7 +157,7 @@ export function useRoastChargeAdmission(): ChargeAdmission {
             }
             retryPreparation.current = null;
         };
-    }, [eligible, workspaceOwnerId, scope, reserve, qc]);
+    }, [eligible, workspaceOwnerId, scope, reserve, qc, machineId, weightGrams, starter]);
 
     useEffect(() => {
         const previous = previousCapacity.current;
@@ -131,14 +170,22 @@ export function useRoastChargeAdmission(): ChargeAdmission {
     }, [workspaceOwnerId, available]);
 
     const take = useCallback(() => {
-        if (!writable) return null;
+        const current = currentAdmission.current;
+        if (
+            !writable ||
+            !current.writable ||
+            scope !== current.scope ||
+            (starter && (!doseReady || !current.waiting))
+        ) {
+            return null;
+        }
         if (!limited) return crypto.randomUUID();
         const prepared = slot.current;
         if (!prepared || prepared.scope !== scope || Date.now() >= endsAt) return null;
         slot.current = null;
         setReadyScope(null);
         return prepared.id;
-    }, [scope, endsAt, limited, writable]);
+    }, [scope, endsAt, limited, writable, starter, doseReady]);
 
     const confirm = useCallback(
         (sessionId: string, chargedAt: number) => {
@@ -150,5 +197,12 @@ export function useRoastChargeAdmission(): ChargeAdmission {
         },
         [workspaceOwnerId],
     );
-    return { ready: limited ? eligible && readyScope === scope : writable, take, confirm };
+    const ready = limited ? eligible && readyScope === scope : writable;
+    return {
+        ready,
+        take,
+        confirm,
+        ...(ready && starter && weightGrams && { starterWeightGrams: weightGrams }),
+        ...(starter && refusal?.scope === scope && { refusalCode: refusal.code }),
+    };
 }

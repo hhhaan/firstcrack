@@ -2,7 +2,10 @@ import { useBeans } from '@entities/bean';
 import { activeBeans } from '@entities/bean/lib';
 import { useActiveWorkspace } from '@entities/organization';
 import { useDayBatches } from '@entities/plan';
-import { isPendingRoastSaveActive } from '@features/active-roast/lib/resumePendingRoastSave';
+import {
+    discardPendingStarterRoast,
+    isPendingRoastSaveActive,
+} from '@features/active-roast/lib/resumePendingRoastSave';
 import { formatRoastSaveError } from '@features/active-roast/lib/saveErrorClassification';
 import { toPlanBatchHandoff } from '@features/active-roast/lib/toPlanBatchHandoff';
 import {
@@ -51,7 +54,15 @@ const load = () => {
 };
 
 /** Pending items stay visible until synchronized or explicitly discarded. */
-export const PendingRoastRecovery = ({ onReview }: { onReview: (ownerId: string, sessionId: string) => void }) => {
+export const PendingRoastRecovery = ({
+    onReview,
+    starter = false,
+    onStarterDiscard,
+}: {
+    onReview: (ownerId: string, sessionId: string) => void;
+    starter?: boolean;
+    onStarterDiscard?: (ownerId: string) => void;
+}) => {
     const { t } = useTranslation();
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
     const auditActorId = useAuthStore((store) => store.user?.id ?? '');
@@ -62,6 +73,7 @@ export const PendingRoastRecovery = ({ onReview }: { onReview: (ownerId: string,
     const [open, setOpen] = useState(false);
     const [discardTarget, setDiscardTarget] = useState<PendingRoastSave | null>(null);
     const [discardError, setDiscardError] = useState('');
+    const [discarding, setDiscarding] = useState(false);
     const modalWorkspace = useRef(workspaceOwnerId);
     useEffect(() => {
         if (isWorkspaceReady && modalWorkspace.current === workspaceOwnerId) return;
@@ -91,21 +103,33 @@ export const PendingRoastRecovery = ({ onReview }: { onReview: (ownerId: string,
     const attempted = useRef(new Set<string>());
     const refresh = useCallback(() => setState(load()), []);
     const closeDiscard = () => {
+        if (discarding) return;
         setDiscardTarget(null);
         setDiscardError('');
     };
-    const confirmDiscard = () => {
-        if (!discardTarget) return;
+    const confirmDiscard = async () => {
+        if (!discardTarget || discarding) return;
         if (isPendingRoastSaveActive(discardTarget.params.userId, discardTarget.params.sessionId)) {
             closeDiscard();
             return;
         }
         try {
-            clearPendingRoastSave(discardTarget.params.userId, discardTarget.params.sessionId);
+            const { userId, sessionId } = discardTarget.params;
+            if (starter && discardTarget.db !== 'saved') {
+                if (!sessionId) return;
+                setDiscarding(true);
+                if (!(await discardPendingStarterRoast(userId, sessionId))) return;
+                onStarterDiscard?.(userId);
+                if (modalWorkspace.current !== userId) return;
+            } else {
+                clearPendingRoastSave(userId, sessionId);
+            }
             closeDiscard();
             refresh();
         } catch (err) {
-            setDiscardError(formatRoastSaveError(err));
+            if (modalWorkspace.current === discardTarget.params.userId) setDiscardError(formatRoastSaveError(err));
+        } finally {
+            setDiscarding(false);
         }
     };
     useEffect(() => {
@@ -295,6 +319,7 @@ export const PendingRoastRecovery = ({ onReview }: { onReview: (ownerId: string,
                         <SurfaceButton
                             data-autofocus
                             onClick={closeDiscard}
+                            disabled={discarding}
                             className="h-auto min-h-10 whitespace-normal focus-visible:outline-secondary"
                         >
                             {t('common.cancel')}
@@ -302,7 +327,8 @@ export const PendingRoastRecovery = ({ onReview }: { onReview: (ownerId: string,
                         <SurfaceButton
                             type="button"
                             data-testid="pending-roast-discard-confirm"
-                            onClick={confirmDiscard}
+                            onClick={() => void confirmDiscard()}
+                            disabled={discarding}
                             className="h-auto min-h-10 max-w-full whitespace-normal border-(--color-phase-danger) bg-main-bg text-(--color-phase-danger) hover:bg-main-bg focus-visible:outline-secondary"
                         >
                             {t('activeRoast.recovery.discard')}

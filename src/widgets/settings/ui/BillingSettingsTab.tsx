@@ -14,6 +14,7 @@ const CONTACT_EMAIL = 'contact@firstcrackiscoming.com';
 const COMPARE_PLANS_URL = 'https://firstcrackiscoming.com/compare-plans';
 
 const PLAN_NAMES: Record<string, string> = {
+    starter: 'Starter',
     pro: 'Pro',
     pro_plus: 'Pro+',
     enterprise: 'Enterprise',
@@ -22,6 +23,7 @@ const PLAN_NAMES: Record<string, string> = {
 };
 
 const PLAN_DESC: Record<string, string> = {
+    starter: 'planGate.starter_description',
     pro: 'settings.tabs.billing.proDesc',
     pro_plus: 'settings.tabs.billing.proPlusDesc',
     enterprise: 'settings.tabs.billing.enterpriseDesc',
@@ -109,6 +111,11 @@ export function BillingSettingsTab() {
                             <div className="text-[13px] text-muted">{t('settings.tabs.billing.planCardLabel')}</div>
                             <div className="text-lg font-semibold text-primary">{planName}</div>
                             <div className="text-[13px] text-secondary">{detail}</div>
+                            {currentPlan === 'starter' && usage && (
+                                <p className="m-0 text-[13px] text-secondary">
+                                    {t('planGate.starter_usage', { batches: usage.used_batches })}
+                                </p>
+                            )}
                             <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
                                 <OutlineButton onClick={() => void openCompare()}>
                                     {t('settings.tabs.billing.changePlan')}

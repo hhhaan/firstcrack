@@ -48,6 +48,7 @@ interface BuildRoastSummarySchemaParams {
     t: (key: string) => string;
     /** Existing schedule handoff — link fields are read-only, so skip their refinement. */
     hasHandoff: boolean;
+    starter?: boolean;
 }
 
 /**
@@ -56,7 +57,7 @@ interface BuildRoastSummarySchemaParams {
  * Roasting always loses mass, so output > input is blocked, not warned: it only
  * ever means a mis-keyed number or a unit mix-up.
  */
-export const buildRoastSummarySchema = ({ t, hasHandoff }: BuildRoastSummarySchemaParams) => {
+export const buildRoastSummarySchema = ({ t, hasHandoff, starter = false }: BuildRoastSummarySchemaParams) => {
     const weightKg = z
         .number()
         .min(0, 'Weight must be 0 or greater')
@@ -88,6 +89,16 @@ export const buildRoastSummarySchema = ({ t, hasHandoff }: BuildRoastSummarySche
                 }
             }
 
+            if (starter) {
+                if (Math.round(data.weightGrams * 1000) <= 0) {
+                    ctx.addIssue({
+                        code: 'custom',
+                        path: ['weightGrams'],
+                        message: t('planGate.starter_weight_required'),
+                    });
+                }
+                return;
+            }
             if (hasHandoff) return;
             if (data.linkMode === 'schedule') {
                 if (!data.planBatchId) {

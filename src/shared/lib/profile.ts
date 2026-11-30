@@ -17,6 +17,7 @@ const chargeUsageSchema = z.object({
     period_start: z.string().nullable(),
     period_end: z.string().nullable(),
     denial_code: z.string().nullable(),
+    machine_id: z.string().nullable().optional(),
 });
 
 /** Shared billing entitlement read: workspace gates and settings use the same usage. */

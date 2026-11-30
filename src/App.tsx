@@ -1,10 +1,13 @@
 import { i18n } from '@shared/i18n';
 import { cn } from '@shared/lib/cn';
+import { FEATURE, useEffectivePlan, useFeature } from '@shared/lib/features';
 import { logger } from '@shared/lib/logger';
+import { roastChargeKeys } from '@shared/lib/query-keys';
 import { setSentryIdentity } from '@shared/lib/sentry';
 import { supabase } from '@shared/lib/supabase';
 import { useBoundShortcut } from '@shared/lib/useDoubleShortcut';
 import { useToastStore } from '@shared/store/toast';
+import { useQueryClient } from '@tanstack/react-query';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRoastingStore } from './features/active-roast';
@@ -127,7 +130,14 @@ const AppShell = () => {
         }
     }, []);
 
-    const [view, setView] = useState<View>('dashboard');
+    const starter = useEffectivePlan() === 'starter';
+    const qc = useQueryClient();
+    const canUseProductionTools = useFeature(FEATURE.productionTools);
+    const [requestedView, setView] = useState<View>('dashboard');
+    const view =
+        canUseProductionTools || !['beans', 'schedule', 'pricing'].includes(requestedView)
+            ? requestedView
+            : 'dashboard';
     const [roastSummaryRequest, setRoastSummaryRequest] = useState<{ ownerId: string; sessionId: string } | null>(null);
     const clearRoastSummaryRequest = useCallback(() => setRoastSummaryRequest(null), []);
     const [historyFocus, setHistoryFocus] = useState<HistoryFocus | null>(null);
@@ -297,6 +307,8 @@ const AppShell = () => {
             <div className="flex h-screen flex-col overflow-hidden bg-shell-bg">
                 {/* VOC: restore first-run theme picker — {theme === null && <ThemeSelectModal />} */}
                 <PendingRoastRecovery
+                    starter={starter}
+                    onStarterDiscard={(owner) => void qc.invalidateQueries({ queryKey: roastChargeKeys.all(owner) })}
                     onReview={(ownerId, sessionId) => {
                         setRoastSummaryRequest({ ownerId, sessionId });
                         showView('roast');
@@ -322,7 +334,7 @@ const AppShell = () => {
                             view !== 'settings' && 'mr-2 mb-2 rounded-2xl border border-border-subtle shadow-xs',
                         )}
                     >
-                        {view !== 'settings' && (
+                        {view !== 'settings' && canUseProductionTools && (
                             <InventoryAlertBanner userId={workspaceOwnerId || user.id} onNavigate={showView} />
                         )}
                         {view === 'settings' && (
@@ -337,7 +349,7 @@ const AppShell = () => {
                         )}
                         {view === 'dashboard' && (
                             <ViewErrorBoundary>
-                                <Dashboard onNavigate={showView} />
+                                <Dashboard canUseProductionTools={canUseProductionTools} onNavigate={showView} />
                             </ViewErrorBoundary>
                         )}
                         {/* 탭 전환 시 화면 상태를 유지한다. 수집·타이머는 화면 오류 경계 밖에서 계속 실행된다. */}

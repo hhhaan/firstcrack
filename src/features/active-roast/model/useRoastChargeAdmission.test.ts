@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
     used: 0,
     reserved: 0,
     reserve: vi.fn(),
+    reserveStarter: vi.fn(),
     enqueue: vi.fn(),
     release: vi.fn(),
 }));
@@ -29,20 +30,26 @@ vi.mock('@shared/lib/features', async (original) => ({
     ...(await original<typeof import('@shared/lib/features')>()),
     useEffectivePlan: () => mocks.plan,
     useRoastChargeUsage: () => ({
-        data: { period_end: mocks.endsAt, batch_cap: 100, used_batches: mocks.used, reserved_batches: mocks.reserved },
+        data: {
+            plan: mocks.plan,
+            period_end: mocks.endsAt,
+            batch_cap: 100,
+            used_batches: mocks.used,
+            reserved_batches: mocks.reserved,
+        },
     }),
 }));
 vi.mock('@entities/roast-charge', () => ({
-    roastChargeApi: { reserve: mocks.reserve, release: mocks.release },
+    roastChargeApi: { reserve: mocks.reserve, reserveStarter: mocks.reserveStarter, release: mocks.release },
 }));
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const cleanup: Array<() => void> = [];
-function mount() {
+function mount(preparation?: { machineId: string | null; weightGrams: number | null }) {
     const root = createRoot(document.createElement('div'));
     const qc = new QueryClient();
     let value: ReturnType<typeof useRoastChargeAdmission>;
     function Probe() {
-        value = useRoastChargeAdmission();
+        value = useRoastChargeAdmission(preparation);
         return null;
     }
     const render = () =>
@@ -68,6 +75,7 @@ beforeEach(() => {
     mocks.reserved = 0;
     vi.clearAllMocks();
     mocks.reserve.mockResolvedValue(undefined);
+    mocks.reserveStarter.mockResolvedValue(undefined);
     mocks.enqueue.mockResolvedValue(undefined);
     mocks.release.mockResolvedValue(undefined);
     useRoastingStore.getState().reset();
@@ -136,6 +144,50 @@ describe('trial batch preflight', () => {
         expect(h.value.ready).toBe(false);
         expect(mocks.reserve).toHaveBeenCalledTimes(1);
     });
+    it('Starter replaces superseded dose grants and cannot Charge from the older response', async () => {
+        mocks.plan = 'starter';
+        const dose = { machineId: 'physical', weightGrams: 0 };
+        let resolveFirst!: () => void;
+        mocks.reserveStarter.mockImplementationOnce(
+            () =>
+                new Promise<void>((resolve) => {
+                    resolveFirst = resolve;
+                }),
+        );
+        const h = mount(dose);
+        await act(async () => {});
+        expect(mocks.reserveStarter).not.toHaveBeenCalled();
+        expect(h.value.take()).toBeNull();
+
+        dose.weightGrams = 1_200;
+        await act(async () => h.render());
+        const oldId = mocks.reserveStarter.mock.calls[0][1];
+        expect(mocks.reserveStarter).toHaveBeenCalledWith('owner-a', oldId, 'physical', 1_200);
+        expect(h.value.take()).toBeNull();
+
+        dose.weightGrams = 2_000;
+        await act(async () => h.render());
+        const newId = mocks.reserveStarter.mock.calls[1][1];
+        expect(newId).not.toBe(oldId);
+        expect(mocks.reserveStarter).toHaveBeenCalledWith('owner-a', newId, 'physical', 2_000);
+        await act(async () => resolveFirst());
+        expect(mocks.release).toHaveBeenCalledWith('owner-a', oldId);
+        expect(mocks.reserve).not.toHaveBeenCalled();
+        expect(h.value.starterWeightGrams).toBe(2_000);
+        act(() => expect(h.value.take()).toBe(newId));
+    });
+
+    it('Starter refuses a 101st batch without starting or using the old reservation RPC', async () => {
+        mocks.plan = 'starter';
+        mocks.reserveStarter.mockRejectedValue({ message: 'starter_batch_cap', details: 'used=100 cap=100' });
+        const h = mount({ machineId: 'physical', weightGrams: 1_001 });
+        await act(async () => {});
+        expect(h.value.refusalCode).toBe('starter_batch_cap');
+        expect(h.value.take()).toBeNull();
+        expect(mocks.reserve).not.toHaveBeenCalled();
+        expect(mocks.enqueue).not.toHaveBeenCalled();
+    });
+
     it('does not Charge for an unresolved workspace even on an unlimited plan', async () => {
         mocks.plan = 'tester';
         mocks.ready = false;

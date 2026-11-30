@@ -39,16 +39,17 @@ import { editedHeatSet } from '@features/machine-control/lib/heater-events';
 import type { ReplayStopReason } from '@features/machine-control/model/useReplayControl';
 import { useWeather } from '@shared/api/weather';
 import { subscribeExplicitMachineDisconnect } from '@shared/lib/explicitMachineDisconnect';
-import { FEATURE, useFeature } from '@shared/lib/features';
+import { FEATURE, useEffectivePlan, useFeature } from '@shared/lib/features';
 import { formatElapsed } from '@shared/lib/format';
 import { logger } from '@shared/lib/logger';
 import { sidecar } from '@shared/lib/sidecar';
 import { useAuthStore } from '@shared/store/auth';
 import { useThemeStore } from '@shared/store/theme';
 import type { AppliedRoastControl, RoastNoteControls } from '@shared/types/roast';
+import { Button } from '@shared/ui/Button';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { type HistoryReference, HistoryReferencePicker } from '@widgets/history-reference/ui/HistoryReferencePicker';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
@@ -190,6 +191,7 @@ export const ActiveRoast = ({
     // ── 유저 + DB 프로파일 ────────────────────────────────────────
     const user = useAuthStore((s) => s.user);
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
+    const isStarter = useEffectivePlan() === 'starter';
     const [historyReference, setHistoryReference] = useState<HistoryReference | null>(null);
     const [referencePickerOpen, setReferencePickerOpen] = useState(false);
     const { data: userProfile } = useProfile(user?.id ?? '');
@@ -205,7 +207,8 @@ export const ActiveRoast = ({
     const completeBatch = useRoastingStore((s) => s.completeBatch);
 
     // ── 프로파일/원두 선택 ─────────────────────────────────────────
-    const { data: beans = [], isSuccess: beansReady } = useBeans(workspaceOwnerId);
+    const { data: beans = [], isSuccess: beansLoaded } = useBeans(workspaceOwnerId, { enabled: !isStarter });
+    const beansReady = isStarter || beansLoaded;
     const replayActiveRef = useRef(false);
     const replayStopRef = useRef<(reason?: ReplayStopReason) => void>(() => {});
     const profileChangeGenRef = useRef(0);
@@ -336,7 +339,31 @@ export const ActiveRoast = ({
     const disableAutoDropRef = useRef<() => void>(() => {});
     const rearmAutoChargeRef = useRef<() => void>(() => {});
     const triggerChargeRef = useRef<(bt?: number | null, chargeTimeMs?: number) => void>(() => {});
-    const chargeAdmission = useRoastChargeAdmission();
+    const starterDoseId = useId();
+    const [starterDose, setStarterDose] = useState({ owner: '', value: '' });
+    const starterDoseValue = starterDose.owner === workspaceOwnerId ? starterDose.value : '';
+    const draftWeightGrams = Math.round(Number(starterDoseValue) * 1000);
+    const validStarterDose = Number.isSafeInteger(draftWeightGrams) && draftWeightGrams > 0;
+    const [confirmedStarterDose, setConfirmedStarterDose] = useState<{
+        owner: string;
+        machineId: string;
+        weightGrams: number;
+    } | null>(null);
+    useEffect(() => {
+        if (phase === 'roasting') setConfirmedStarterDose(null);
+    }, [phase]);
+    const hasStarterMachine = Boolean(
+        sidecarConnected && machineSnapshot?.machine_id && machineSnapshot.machine_protocol !== 'virtual',
+    );
+    const starterMachineId = hasStarterMachine ? (machineSnapshot?.machine_id ?? null) : null;
+    const starterWeightGrams =
+        confirmedStarterDose?.owner === workspaceOwnerId && confirmedStarterDose.machineId === starterMachineId
+            ? confirmedStarterDose.weightGrams
+            : null;
+    const chargeAdmission = useRoastChargeAdmission({
+        machineId: starterMachineId,
+        weightGrams: starterWeightGrams,
+    });
 
     const lifecycle = useRoastLifecycle({
         phase,
@@ -366,6 +393,7 @@ export const ActiveRoast = ({
     }, [reference]);
     const saveFlow = useRoastSaveFlow({
         rawBT,
+        starter: isStarter,
         ambientTemperature: weatherData?.temperature,
         ambientHumidity: weatherData?.humidity,
         onResetActiveRoast: lifecycle.resetActiveRoast,
@@ -1211,6 +1239,7 @@ export const ActiveRoast = ({
             }`}
         >
             <RoastHeader
+                showInventorySource={!isStarter}
                 targetProfileId={targetProfileId}
                 selectedBeanId={selectedBeanId}
                 selectedBlendId={selectedBlendId}
@@ -1231,6 +1260,54 @@ export const ActiveRoast = ({
                     onSelect={setHistoryReference}
                     onClose={() => setReferencePickerOpen(false)}
                 />
+            )}
+
+            {isStarter && (phase === 'preheating' || phase === 'standby') && (
+                <div className="flex items-center gap-3 border-y border-border px-3 py-2 text-xs">
+                    <label htmlFor={starterDoseId} className="font-medium text-primary">
+                        {t('planGate.starter_dose')}
+                    </label>
+                    <input
+                        id={starterDoseId}
+                        type="number"
+                        min="0.001"
+                        step="0.001"
+                        value={starterDoseValue}
+                        onChange={(event) => {
+                            setConfirmedStarterDose(null);
+                            setStarterDose({ owner: workspaceOwnerId, value: event.target.value });
+                        }}
+                        className="w-24 rounded border border-border bg-surface px-2 py-1 text-right text-primary"
+                    />
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={!starterMachineId || !validStarterDose || starterWeightGrams === draftWeightGrams}
+                        onClick={() => {
+                            if (!starterMachineId || !validStarterDose) return;
+                            setConfirmedStarterDose({
+                                owner: workspaceOwnerId,
+                                machineId: starterMachineId,
+                                weightGrams: draftWeightGrams,
+                            });
+                        }}
+                    >
+                        {t('planGate.starter_confirm_dose')}
+                    </Button>
+                    <p aria-live="polite" className="m-0 text-muted">
+                        {t(
+                            !hasStarterMachine
+                                ? 'planGate.starter_connect_machine'
+                                : chargeAdmission.ready
+                                  ? 'planGate.starter_ready'
+                                  : starterWeightGrams != null
+                                    ? `planGate.${chargeAdmission.refusalCode ?? 'charge_preparing'}`
+                                    : validStarterDose
+                                      ? 'planGate.starter_confirm_before_charge'
+                                      : 'planGate.starter_weight_required',
+                        )}
+                    </p>
+                </div>
             )}
 
             <ActiveRoastSensorNotices
@@ -1396,6 +1473,7 @@ export const ActiveRoast = ({
             <RoastSummaryModal
                 ref={summaryModalRef}
                 bbpEnabled={bbpEnabled}
+                starter={isStarter}
                 open={saveFlow.flow.summaryModal}
                 summaryData={saveFlow.flow.summaryData}
                 isSaving={saveFlow.isSaving}
@@ -1409,7 +1487,7 @@ export const ActiveRoast = ({
                 canCancelDrop={dropCancelable}
                 onCancelDrop={handleCancelDrop}
                 onDiscard={() => {
-                    saveFlow.discardSummary();
+                    void saveFlow.discardSummary();
                 }}
                 onSave={saveFlow.handleSave}
             />

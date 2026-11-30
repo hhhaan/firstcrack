@@ -2,6 +2,7 @@ import { useActiveWorkspace } from '@entities/organization';
 import { dayBatchesQuery, invalidateScheduledBatchQueries, planKeys, useDayBatches } from '@entities/plan';
 import { splitBatchBbp } from '@features/active-roast/lib/batch-timeline';
 import { getRemainingDayBatches } from '@features/active-roast/lib/remaining-day-batches';
+import { discardPendingStarterRoast } from '@features/active-roast/lib/resumePendingRoastSave';
 import type { RoastSummaryForm } from '@features/active-roast/lib/roastSummarySchema';
 import { formatRoastSaveError } from '@features/active-roast/lib/saveErrorClassification';
 import { startSelectedContinueBatch } from '@features/active-roast/lib/startNextFromContinue';
@@ -22,6 +23,7 @@ import { type SaveRoastFormData, useSaveRoast } from '@features/active-roast/mod
 import { useUploadRoastProfile } from '@features/upload-roast-profile';
 import { i18n } from '@shared/i18n';
 import { logger } from '@shared/lib/logger';
+import { roastChargeKeys } from '@shared/lib/query-keys';
 import { useToastStore } from '@shared/store/toast';
 import type { PlanBatchHandoff, PlanBatchWithProgress } from '@shared/types/database.types';
 import type { LogEntry } from '@shared/types/roast';
@@ -36,6 +38,7 @@ export interface UseRoastSaveFlowParams {
     ambientTemperature?: number | null;
     ambientHumidity?: number | null;
     onResetActiveRoast: () => void;
+    starter?: boolean;
     /**
      * `null` forces an empty saved profile. `undefined` keeps the batch selection.
      * A history target is not a registered profile, so the summary profile stays blank.
@@ -62,7 +65,7 @@ export const isLiveDetachedFromPending = (
     Boolean(live.awaitingNextCharge && !isChargedPhase(live.phase));
 
 export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
-    const { rawBT, ambientTemperature, ambientHumidity, onResetActiveRoast, savedProfileId } = params;
+    const { rawBT, ambientTemperature, ambientHumidity, onResetActiveRoast, savedProfileId, starter = false } = params;
     const savedProfileIdRef = useRef(savedProfileId);
     useEffect(() => {
         savedProfileIdRef.current = savedProfileId;
@@ -70,7 +73,7 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
     const planBatchHandoff = useRoastingStore((state) => selectRoastSelection(state).planBatchHandoff);
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
     const today = format(new Date(), 'yyyy-MM-dd');
-    const { data: dayBatches = [] } = useDayBatches(isWorkspaceReady ? workspaceOwnerId : '', today);
+    const { data: dayBatches = [] } = useDayBatches(isWorkspaceReady && !starter ? workspaceOwnerId : '', today);
     const qc = useQueryClient();
 
     const flow = useRoastCompletionFlow();
@@ -122,7 +125,11 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
                 targetProfileId: profileId,
                 batchTitleNumbering: getRoastSettings().batchTitleNumbering,
                 totalBatchPrefix: getRoastSettings().totalBatchPrefix,
-                planBatchHandoff: snapshot ? snapshot.selection.planBatchHandoff : selection.planBatchHandoff,
+                planBatchHandoff: starter
+                    ? null
+                    : snapshot
+                      ? snapshot.selection.planBatchHandoff
+                      : selection.planBatchHandoff,
                 sessionId: savedSessionId,
                 handoffBeanName: snapshot ? snapshot.selection.beanName : selection.beanName,
                 logEntries,
@@ -131,7 +138,7 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
                 bbpSummary: savedSessionId && bbp?.sessionId === savedSessionId ? bbp : null,
             };
         },
-        [workspaceOwnerId, rawBT, ambientTemperature, ambientHumidity],
+        [workspaceOwnerId, rawBT, ambientTemperature, ambientHumidity, starter],
     );
 
     const nextStarting = useRef(false);
@@ -166,9 +173,11 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
                       null)
                     : null;
                 const ownerId = existing?.params.userId ?? liveOwner;
-                const frozenHandoff = existing?.params.planBatchHandoff ?? frozen?.planBatchHandoff ?? null;
+                const frozenHandoff = starter
+                    ? null
+                    : (existing?.params.planBatchHandoff ?? frozen?.planBatchHandoff ?? null);
                 let linkedBatch: PlanBatchHandoff | null = null;
-                if (!frozenHandoff && formData.linkMode === 'schedule' && formData.planBatchId) {
+                if (!starter && !frozenHandoff && formData.linkMode === 'schedule' && formData.planBatchId) {
                     const row = dayBatches.find((b) => b.id === formData.planBatchId);
                     if (row) linkedBatch = toPlanBatchHandoff(row);
                 }
@@ -191,7 +200,8 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
                     beanLabel: formData.beanId ? null : formData.beanLabel,
                     linkedBatch,
                     deductStock: formData.deductStock,
-                    linkedBatchId: !frozenHandoff && formData.linkMode === 'schedule' ? formData.planBatchId : null,
+                    linkedBatchId:
+                        !starter && !frozenHandoff && formData.linkMode === 'schedule' ? formData.planBatchId : null,
                 };
                 const forcedProfileId = savedProfileIdRef.current?.();
                 const baseParams = existing?.params ?? snapshotParams(formPatch, snapshot.logEntries, snapshot);
@@ -248,7 +258,7 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
                 if (isLiveDetachedFromPending(live, pending.params.sessionId)) return;
 
                 let continueCandidates: PlanBatchWithProgress[] = [];
-                if (!saveResult.syncPending && isWorkspaceReady && workspaceOwnerId) {
+                if (!starter && !saveResult.syncPending && isWorkspaceReady && workspaceOwnerId) {
                     const continueStarted = Date.now();
                     try {
                         continueCandidates = await resolveContinueCandidates({
@@ -297,6 +307,7 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
             }
         },
         [
+            starter,
             isSaving,
             workspaceOwnerId,
             isWorkspaceReady,
@@ -371,17 +382,32 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
         const sessionId = flow.summaryData?.sessionId;
         const completed = useRoastingStore.getState().completed;
         if (
+            submitting.current ||
             !sessionId ||
             completed?.snapshot.sessionId !== sessionId ||
             completed.snapshot.sessionOwnerId !== summaryOwnerId
         )
             return;
         const owner = summaryOwnerId ?? workspaceOwnerId;
-        // Charge has already consumed the allowance. Discard is a synchronous
-        // local action and cannot race a refund against Save or Cancel Drop.
-        clearPendingRoastSave(owner, sessionId);
-        flow.discardSummary(summaryOwnerId, sessionId);
-    }, [flow.discardSummary, flow.summaryData?.sessionId, summaryOwnerId, workspaceOwnerId]);
+        if (!starter) {
+            clearPendingRoastSave(owner, sessionId);
+            flow.discardSummary(summaryOwnerId, sessionId);
+            return;
+        }
+        submitting.current = true;
+        setPreparing(true);
+        void discardPendingStarterRoast(owner, sessionId)
+            .then((discarded) => {
+                if (!discarded) return;
+                void qc.invalidateQueries({ queryKey: roastChargeKeys.all(owner) });
+                flow.discardSummary(summaryOwnerId, sessionId);
+            })
+            .catch((error) => useToastStore.getState().show(formatRoastSaveError(error)))
+            .finally(() => {
+                submitting.current = false;
+                setPreparing(false);
+            });
+    }, [flow.discardSummary, flow.summaryData?.sessionId, summaryOwnerId, workspaceOwnerId, starter, qc]);
 
     const handleStartNext = useCallback(
         async (row: PlanBatchWithProgress) => {

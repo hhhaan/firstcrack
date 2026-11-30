@@ -61,6 +61,11 @@ export const useRoastActions = ({
                 ...(reservedId && { sessionId: reservedId }),
             });
             if (!sessionId) return;
+            if (admission?.starterWeightGrams) {
+                useRoastingStore
+                    .getState()
+                    .setRunningDraft(sessionId, { weightKg: admission.starterWeightGrams / 1000 });
+            }
             admission?.confirm(sessionId, origin);
             sidecar.startRoast().catch((error) => {
                 logger.capture(error, { context: 'roast start' });
