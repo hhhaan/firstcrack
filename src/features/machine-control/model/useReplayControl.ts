@@ -1,45 +1,21 @@
-import type { DoorProbeResult } from '@shared/types/sidecar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ControlOrigin } from '../lib/controlSender';
 import { carryReplayEventIds, remapReplayIndex, resolveReplayPlan } from '../lib/heater-events';
 import { deliverHeaterCommand } from '../lib/heaterDelivery';
+import { lastValidAgeHeld, type ObservationQuality } from '../lib/observation';
 import {
-    type DischargeAssist,
+    actualTurningPoint,
     eventTrigger,
     extractReplayEvents,
     judgeReplay,
     type ReplayEvent,
     type ReplayPoint,
 } from '../lib/replay';
-import {
-    type DischargeDelivery,
-    type ObservationQuality,
-    PROPOSED_OBSERVATION_STALE_LIMIT_MS,
-    useDoorAutomation,
-} from './useDoorAutomation';
 import { useReplayStopDiagnostics } from './useReplayStopDiagnostics';
 
-export {
-    type DischargeAutoStatus,
-    type DischargeDelivery,
-    type FillAutoStatus,
-    type ObservationQuality,
-    PROPOSED_OBSERVATION_STALE_LIMIT_MS,
-} from './useDoorAutomation';
-
 export interface ReplayControlInputs {
-    hopperWaitId?: string | null;
-    hopperOpenAllowed?: boolean;
-    /** Door card: hopper target BT while its automatic switch is on. null = off. Independent of Replay. */
-    fillTargetBt?: number | null;
-    /** Door card: discharge target BT while its automatic switch is on. null = off. Independent of Replay. */
-    dischargeTargetBt?: number | null;
-    writeFillOpen?: (signal: AbortSignal, canDispatch: () => boolean) => Promise<DoorProbeResult | null>;
-    /** Stable live Charge UUID, preserved by Drop undo. Required for physical actions. */
+    /** Stable live Charge UUID, preserved by Drop undo. */
     sessionId?: string | null;
-    /** Frozen into intent/result. Missing workspace identity blocks automatic discharge. */
-    auditOwnerId?: string;
-    auditActorId?: string;
     /** 타겟 프로파일 커브 (charge 기준 상대 시간) — 없으면 Replay 비활성 */
     referencePoints: ReplayPoint[] | null;
     /**
@@ -95,33 +71,21 @@ export interface ReplayControlInputs {
      * Omit with `nowMs` to skip last-valid age hold in tests.
      */
     lastValidReceivedAtMs?: number | null;
-    /** Sidecar monotonic read-clock seconds. Required for physical discharge continuity. */
-    lastValidDeviceTimestamp?: number | null;
-    /** Expected collection interval. Physical discharge fails closed without it. */
-    pollIntervalMs?: number;
     /** Wall-clock for last-valid age. Omit with lastValid to skip age hold in tests. */
     nowMs?: number | null;
     /**
-     * Issued sample for one Replay discharge-open attempt.
-     * `started` is synchronous with the send. `settled` follows an acknowledged write,
-     * or a failed, timed-out, or aborted attempt. An abort can settle during render.
+     * The door automation's discharge-open is on the wire: heat steps wait until it settles.
+     * `dischargeSending` reads the value set earlier in the same effect flush, so the door automation
+     * must be called before this hook. `dischargeWriting` is the state that re-runs the heat effect
+     * when the discharge settles. Pass both.
      */
-    onDischargeDelivery?: (event: DischargeDelivery) => void;
+    dischargeWriting?: boolean;
+    dischargeSending?: () => boolean;
     /** 논리 명령 응답(지원 맵은 설정값 읽기 검증 포함). 요청값 불일치·null은 실패, 실측 확인은 별도. */
     writeHeater: (value: number, origin?: ControlOrigin) => Promise<number | null>;
     /** Guarded retry: confirm the command first where supported, then resend only if needed. */
     retryHeater?: (value: number) => Promise<number | null>;
     connectionEpoch?: number;
-    dischargeOpenSupported?: boolean;
-    roaster?: string | null;
-    /** One physical command attempt; no automatic retry or movement confirmation. */
-    writeDischargeOpen?: (signal: AbortSignal) => Promise<DoorProbeResult | null>;
-    /** Stirrer and cooler just under the discharge BT. Runs only while assist is on. */
-    writePreDropOutputs?: (signal: AbortSignal) => Promise<void>;
-    /** One discharge-close after an acknowledged open. No connection epoch. No retry. */
-    writeDischargeClose?: (signal: AbortSignal) => Promise<void>;
-    /** `enabled` gates the lead, `closeEnabled` the close. */
-    dischargeAssist: DischargeAssist;
     /**
      * 미전송 Replay heater만 선택 취소. fan/drum·수동 commit·DROP zero(safety)는 남긴다.
      */
@@ -200,14 +164,7 @@ const replayProfileEventsKey = (events: unknown): string => JSON.stringify(event
  * 마지막으로 충족한 화력 하나를 적용하고, 이후 이벤트부터 이어간다.
  */
 export const useReplayControl = ({
-    hopperWaitId,
-    hopperOpenAllowed = false,
-    fillTargetBt = null,
-    dischargeTargetBt = null,
-    writeFillOpen,
     sessionId,
-    auditOwnerId,
-    auditActorId,
     referencePoints,
     referenceMachineMismatch,
     referenceDropTime,
@@ -228,19 +185,12 @@ export const useReplayControl = ({
     reconnecting,
     observationQuality,
     lastValidReceivedAtMs,
-    lastValidDeviceTimestamp,
-    pollIntervalMs,
     nowMs,
-    onDischargeDelivery,
+    dischargeWriting = false,
+    dischargeSending,
     writeHeater,
     retryHeater,
     connectionEpoch,
-    dischargeOpenSupported = false,
-    roaster = null,
-    writeDischargeOpen,
-    writePreDropOutputs,
-    writeDischargeClose,
-    dischargeAssist,
     cancelUnsentHeater,
     heaterMax,
     heaterMin,
@@ -348,7 +298,7 @@ export const useReplayControl = ({
     const [prevRawEvents, setPrevRawEvents] = useState<ReplayEvent[] | null>(null);
     const labeledEventsRef = useRef<ReplayEvent[] | null>(null);
     // #314: fallback TP는 곡선에서 관측된 상승이 아니라 BT 게이트를 열 수 없다
-    const afterTurningPoint = confirmedTurningPoint != null && !confirmedTurningPoint.fallback;
+    const afterTurningPoint = actualTurningPoint(confirmedTurningPoint);
 
     const invalidateInFlightWrite = useCallback(() => {
         writeGenRef.current += 1;
@@ -579,44 +529,8 @@ export const useReplayControl = ({
     // 현재 generation의 유효 관측이 있을 때만 일반 TIME/BT write. production의 null/unknown
     // (observation 미수신·generation 초기화)은 hold다 — 표시용 last-good BT로 발화하지 않는다.
     // last-valid 나이가 한도를 넘어도 On·index는 유지한다. DROP zero는 stopCause 경로라 이 게이트 밖이다.
-    const lastValidAgeHold =
-        lastValidReceivedAtMs !== undefined &&
-        nowMs != null &&
-        (lastValidReceivedAtMs === null || nowMs - lastValidReceivedAtMs > PROPOSED_OBSERVATION_STALE_LIMIT_MS);
+    const lastValidAgeHold = lastValidAgeHeld(lastValidReceivedAtMs, nowMs);
     const observationHold = active && (observationQuality !== 'valid' || lastValidAgeHold);
-
-    const { fillStatus, dischargeStatus, cancelHopperWait, dischargeWriting, dischargeSending } = useDoorAutomation({
-        hopperWaitId,
-        hopperOpenAllowed,
-        fillTargetBt,
-        dischargeTargetBt,
-        writeFillOpen,
-        sessionId,
-        auditOwnerId,
-        auditActorId,
-        liveBt,
-        elapsed,
-        roasting,
-        afterTurningPoint,
-        pidEngaged,
-        roastFinished,
-        sidecarConnected,
-        reconnecting,
-        observationQuality,
-        lastValidReceivedAtMs,
-        lastValidDeviceTimestamp,
-        pollIntervalMs,
-        nowMs,
-        lastValidAgeHold,
-        onDischargeDelivery,
-        connectionEpoch,
-        dischargeOpenSupported,
-        roaster,
-        writeDischargeOpen,
-        writePreDropOutputs,
-        writeDischargeClose,
-        dischargeAssist,
-    });
 
     // 매 온도 샘플 판정. elapsed도 deps에 있어 BT가 정체해도 시간 트리거는 진행한다.
     // stopCause 가드: PID·연결 상태는 새 liveBt와 같은 커밋에 바뀔 수 있다 —
@@ -630,7 +544,7 @@ export const useReplayControl = ({
     // effect가 다시 돌면 기존 Level/순서/catch-up이 최신 정상 샘플로 재평가한다.
     useEffect(() => {
         // Heat steps wait while a discharge is on the wire.
-        if (dischargeWriting || dischargeSending()) return;
+        if (dischargeWriting || dischargeSending?.()) return;
         if (!active || stopCause != null || !roasting || reconnecting || pidEngaged || liveBt == null || plan == null)
             return;
         if (observationQuality !== 'valid' || lastValidAgeHold) return;
@@ -735,8 +649,5 @@ export const useReplayControl = ({
         restore,
         /** 수동 개입 시 부모가 부른다 — 슬라이더 onChange에서, Replay 자신의 쓰기 경로에서는 부르지 않는다 */
         stop,
-        fillStatus,
-        dischargeStatus,
-        cancelHopperWait,
     };
 };

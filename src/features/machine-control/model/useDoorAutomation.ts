@@ -8,6 +8,7 @@ import {
 import { isSidecarHttpError } from '@shared/lib/sidecar';
 import type { DoorProbeResult } from '@shared/types/sidecar';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lastValidAgeHeld, type ObservationQuality, PROPOSED_OBSERVATION_STALE_LIMIT_MS } from '../lib/observation';
 import { type DischargeAssist, PRE_DROP_CONFIRM_SAMPLES, preDropLeadDue } from '../lib/replay';
 import {
     appendReplayDischargeAudit,
@@ -18,9 +19,6 @@ import {
 } from '../lib/replayDischargeAudit';
 import { consumeHopperAttempt, hopperAttempted } from './useHopperControl';
 
-/** Matches R04 `ObservationQuality`. Duplicated so this slice does not import another feature. */
-export type ObservationQuality = 'valid' | 'stale' | 'retransmit' | 'null' | 'spike' | 'poll_error' | 'reconnecting';
-
 /** Door card status line while that door's automatic switch is on. null = nothing to say. */
 export type FillAutoStatus = 'notReady' | 'fall' | 'floor' | 'ready' | 'sent' | 'failed' | 'cancelled' | 'reconnected';
 
@@ -30,9 +28,6 @@ export type DischargeDelivery =
 
 /** Door card status line while that door's automatic switch is on. null = nothing to say. */
 export type DischargeAutoStatus = 'tp' | 'floor' | 'pid' | 'ready' | 'sent' | 'failed' | 'reconnected' | 'unavailable';
-
-/** Last-valid age above this holds ordinary writes. Replay stays on. */
-export const PROPOSED_OBSERVATION_STALE_LIMIT_MS = 5_000;
 
 const cancelledHopperWaits = new Set<string>();
 // A failed or unconfirmed hopper send, per wait. Module-wide like the attempt itself, so a remount keeps it.
@@ -89,7 +84,7 @@ type DoorAutomationInputs = {
     liveBt: number | null;
     elapsed: number;
     roasting: boolean;
-    /** Replay's actual-TP fact: a fallback TP does not count. */
+    /** The actual-TP fact: a fallback TP does not count. */
     afterTurningPoint: boolean;
     pidEngaged: boolean;
     roastFinished: boolean;
@@ -100,7 +95,6 @@ type DoorAutomationInputs = {
     lastValidDeviceTimestamp?: number | null;
     pollIntervalMs?: number;
     nowMs?: number | null;
-    lastValidAgeHold: boolean;
     onDischargeDelivery?: (event: DischargeDelivery) => void;
     connectionEpoch?: number;
     dischargeOpenSupported: boolean;
@@ -133,7 +127,6 @@ export const useDoorAutomation = ({
     lastValidDeviceTimestamp,
     pollIntervalMs,
     nowMs,
-    lastValidAgeHold,
     onDischargeDelivery,
     connectionEpoch,
     dischargeOpenSupported,
@@ -143,6 +136,7 @@ export const useDoorAutomation = ({
     writeDischargeClose,
     dischargeAssist,
 }: DoorAutomationInputs) => {
+    const lastValidAgeHold = lastValidAgeHeld(lastValidReceivedAtMs, nowMs);
     const hasFill = fillTargetBt != null && Number.isFinite(fillTargetBt);
     const hasDischarge = dischargeTargetBt != null && Number.isFinite(dischargeTargetBt);
     // Door automation runs only on the connection it was armed on. Arming happens when the switch
@@ -171,7 +165,7 @@ export const useDoorAutomation = ({
     const dischargeController = useRef<AbortController | null>(null);
     const [fillWriting, setFillWriting] = useState(false);
     const [dischargeWriting, setDischargeWriting] = useState(false);
-    // Set with dischargeWriting, but readable by Replay's heat effect in the same flush.
+    // Set with dischargeWriting, but readable by Replay's heat effect in the same flush: this hook runs first.
     const dischargeSendingRef = useRef(false);
     const [dischargeOutcome, setDischargeOutcome] = useState<{ sessionId: string; sent: boolean } | null>(null);
     const [, setCancelTick] = useState(0);

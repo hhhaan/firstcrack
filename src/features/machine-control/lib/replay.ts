@@ -193,6 +193,10 @@ export interface ReplaySample {
     afterTurningPoint: boolean;
 }
 
+/** The machine's own TP was seen. A fallback TP is not an observed rise and opens no BT gate (#314). */
+export const actualTurningPoint = (confirmed: { fallback?: boolean } | null): boolean =>
+    confirmed != null && !confirmed.fallback;
+
 /**
  * judgeReplay와 표시가 같은 분류. 행 trigger가 있으면 그걸 쓰고, 없으면
  * TSV 추출 규칙(t <= tpTime → time).

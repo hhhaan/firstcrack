@@ -308,6 +308,61 @@ describe('useMachineControlComposition', () => {
         await h.unmount();
     });
 
+    // The doors run beside Replay. This hold is the one thing that passes between them.
+    it('holds a heat step due at the discharge sample until the discharge settles', async () => {
+        getStatus.mockResolvedValue(verifiedHeaterStatus);
+        let settle!: () => void;
+        vi.mocked(sidecar.doorProbe).mockImplementation((action) => {
+            const refused = { action, wrote: 0 } as Awaited<ReturnType<typeof sidecar.doorProbe>>;
+            if (action !== 'discharge_open') return Promise.resolve(refused);
+            return new Promise((done) => {
+                settle = () => done(refused);
+            });
+        });
+        const input: MachineControlCompositionInput = {
+            ...base(),
+            referenceDropBtC: 205,
+            doorAuto: { fill: false, discharge: true },
+            auditOwnerId: '10000000-0000-4000-8000-000000000001',
+            auditActorId: '10000000-0000-4000-8000-000000000002',
+            diagnostics: { sessionId: 'composed-heat-waits-for-discharge', receivedAtMs: null, sample: null },
+            confirmedTurningPoint: {},
+            liveBt: 206,
+            pollIntervalMs: 500,
+            replayHeaterEvents: [
+                { t: 0, bt: 180, heater: 60, trigger: 'time' },
+                { t: 181, bt: 205, heater: 50, trigger: 'time' },
+            ],
+        };
+        const at = (sec: number) => ({
+            ...input,
+            elapsed: sec,
+            lastValidDeviceTimestamp: sec,
+            lastValidReceivedAtMs: sec * 1000,
+            nowMs: sec * 1000,
+        });
+        const dischargeOpens = () =>
+            vi.mocked(sidecar.doorProbe).mock.calls.filter(([action]) => action === 'discharge_open');
+        const h = await renderComposition(at(-0.5));
+        await h.rerender(at(0));
+        await h.rerender(at(179));
+        await act(async () => h.get().replay.toggle());
+        expect(setControl).toHaveBeenCalledExactlyOnceWith({ heater: 60 });
+        // The discharge goes out on the sample at 181 s, the same one that makes the 50% step due.
+        for (const sec of [180, 180.5, 181]) await h.rerender(at(sec));
+        await act(async () => {});
+        expect(dischargeOpens()).toHaveLength(1);
+        expect(setControl).toHaveBeenCalledOnce();
+        await h.rerender(at(181.5));
+        expect(setControl).toHaveBeenCalledOnce();
+        await act(async () => settle());
+        await act(async () => {});
+        expect(setControl).toHaveBeenCalledTimes(2);
+        expect(setControl).toHaveBeenLastCalledWith({ heater: 50 });
+        expect(h.get().replay.active).toBe(true);
+        await h.unmount();
+    });
+
     // Known gap: the wait clears only while Replay sees roasting, which a lingering wait PID hides.
     it('a Drop undo under a wait PID does not let the hopper open within a minute of the second Drop', async () => {
         getStatus.mockResolvedValue(verifiedHeaterStatus);

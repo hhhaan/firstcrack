@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BT_DECIMALS, fromDisplayBt, isDecimalDraft, isOneDecimalDraft, toDisplayBt } from '../lib/heater-events';
 import type { DoorKind, DoorTargetSource } from '../model/doorTargets';
-import type { DischargeAutoStatus, FillAutoStatus } from '../model/useReplayControl';
+import type { DischargeAutoStatus, FillAutoStatus } from '../model/useDoorAutomation';
 
 export type DoorAutoState = {
     enabled: boolean;

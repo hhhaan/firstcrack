@@ -5,18 +5,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ControlCommand, ControlOrigin, ControlRole } from '../lib/controlSender';
 import { createGasOffDiagnostics, type GasOffDiagnosticContext } from '../lib/gasOffDiagnostics';
 import { heaterFitsBounds, numericHeaterStep, resolveHeaterBounds } from '../lib/heater-events';
-import { type DischargeAssist, type ReplayPoint, supportsDischargeOpen } from '../lib/replay';
+import type { ObservationQuality } from '../lib/observation';
+import { actualTurningPoint, type DischargeAssist, type ReplayPoint, supportsDischargeOpen } from '../lib/replay';
 import { type DoorKind, resolveDoorTarget, useDoorTargetStore } from './doorTargets';
+import { type DischargeDelivery, useDoorAutomation } from './useDoorAutomation';
 import { useHopperControl } from './useHopperControl';
 import { type MachineFeedback, useMachineControl } from './useMachineControl';
 import { usePidControl } from './usePidControl';
 import { useReheatControl } from './useReheatControl';
-import {
-    type DischargeDelivery,
-    type ObservationQuality,
-    type ReplayStopReason,
-    useReplayControl,
-} from './useReplayControl';
+import { type ReplayStopReason, useReplayControl } from './useReplayControl';
 
 export interface MachineControlCompositionInput {
     hopperWaitId?: string | null;
@@ -80,13 +77,13 @@ export interface MachineControlCompositionInput {
     /** Raw applied command. Tests use this; the heater log uses onHeaterCommitted. */
     onCommitted?: (committed: ControlCommand) => void;
     onApplied?: (applied: ControlCommand) => void;
-    /** Replay discharge-open only. The view turns an accepted issuing sample into Drop. */
+    /** Automatic discharge-open only. The view turns an accepted issuing sample into Drop. */
     onDischargeDelivery?: (event: DischargeDelivery) => void;
     diagnostics?: Pick<GasOffDiagnosticContext, 'sessionId' | 'receivedAtMs' | 'sample'>;
 }
 
 /**
- * Manual setpoint, PID, and Replay share one lifetime.
+ * Manual setpoint, PID, Replay, and the door automation share one lifetime.
  * Display (collapse, entitlement, empty panel) must not mount or unmount this hook.
  * Replay stop cancels unsent Replay heater writes and does not restart.
  */
@@ -266,9 +263,43 @@ export const useMachineControlComposition = ({
     const fillTarget = resolveDoorTarget(fillOverride, referenceKey, referenceFillBt);
     const dischargeTarget = resolveDoorTarget(dischargeOverride, referenceKey, referenceDischargeBt);
     const doorsWritable = controlEntitled && machine.writable && dischargeOpenSupported;
-    const replay = useReplayControl({
+    // The doors run beside Replay, not through it, and before it: Replay's heat effect reads this
+    // hook's discharge-sending flag in the same effect flush. They see the same roasting flag as
+    // Replay, so a batch still under its wait PID has not started for them either.
+    const doorAutomation = useDoorAutomation({
+        // The wait exists only between batches, whatever a wait PID does to that roasting flag.
+        hopperWaitId: roasting ? null : hopperWaitId,
+        hopperOpenAllowed,
+        fillTargetBt: doorsWritable && doorAuto?.fill ? fillTarget.bt : null,
+        dischargeTargetBt: doorsWritable && doorAuto?.discharge ? dischargeTarget.bt : null,
+        writeFillOpen: hopper.openHopper,
+        sessionId: diagnostics?.sessionId ?? null,
         auditOwnerId,
         auditActorId,
+        liveBt,
+        elapsed,
+        roasting: replayRoasting,
+        afterTurningPoint: actualTurningPoint(confirmedTurningPoint),
+        // fault included, as for Replay
+        pidEngaged: pidActive,
+        roastFinished,
+        sidecarConnected,
+        reconnecting,
+        observationQuality,
+        lastValidReceivedAtMs,
+        lastValidDeviceTimestamp,
+        pollIntervalMs,
+        nowMs,
+        onDischargeDelivery,
+        connectionEpoch: retryEpoch,
+        dischargeOpenSupported,
+        roaster: machine.connectionStatus?.roaster ?? null,
+        writeDischargeOpen,
+        writePreDropOutputs: dischargeOpenSupported ? writePreDropOutputs : undefined,
+        writeDischargeClose: dischargeOpenSupported ? writeDischargeClose : undefined,
+        dischargeAssist,
+    });
+    const replay = useReplayControl({
         sessionId: diagnostics?.sessionId ?? null,
         referencePoints: replayPoints,
         referenceMachineMismatch: replayMachineMismatch,
@@ -284,12 +315,6 @@ export const useMachineControlComposition = ({
         heaterWritable: replayEntitled && machine.writable && machine.limits.heater != null,
         // fault included — heater ownership stays with PID until it is off
         pidEngaged: pidActive,
-        // The wait exists only between batches, whatever a wait PID does to Replay's own roasting flag.
-        hopperWaitId: roasting ? null : hopperWaitId,
-        hopperOpenAllowed,
-        fillTargetBt: doorsWritable && doorAuto?.fill ? fillTarget.bt : null,
-        dischargeTargetBt: doorsWritable && doorAuto?.discharge ? dischargeTarget.bt : null,
-        writeFillOpen: hopper.openHopper,
         roastFinished,
         sidecarConnected,
         safeOffUnacknowledged: machine.safeOffUnacknowledged,
@@ -297,19 +322,12 @@ export const useMachineControlComposition = ({
         reconnecting,
         observationQuality,
         lastValidReceivedAtMs,
-        lastValidDeviceTimestamp,
-        pollIntervalMs,
         nowMs,
+        dischargeWriting: doorAutomation.dischargeWriting,
+        dischargeSending: doorAutomation.dischargeSending,
         writeHeater,
         retryHeater: retryEpoch == null ? undefined : retryHeater,
         connectionEpoch: retryEpoch,
-        dischargeOpenSupported,
-        roaster: machine.connectionStatus?.roaster,
-        writeDischargeOpen,
-        writePreDropOutputs: dischargeOpenSupported ? writePreDropOutputs : undefined,
-        writeDischargeClose: dischargeOpenSupported ? writeDischargeClose : undefined,
-        dischargeAssist,
-        onDischargeDelivery,
         cancelUnsentHeater: machine.cancelUnsentReplayHeater,
         heaterMax: machine.limits.heater?.max,
         heaterMin: machine.limits.heater?.min,
@@ -385,8 +403,8 @@ export const useMachineControlComposition = ({
 
     const cancelHopperClose = useCallback(() => {
         hopper.cancel();
-        replay.cancelHopperWait();
-    }, [hopper.cancel, replay.cancelHopperWait]);
+        doorAutomation.cancelHopperWait();
+    }, [hopper.cancel, doorAutomation.cancelHopperWait]);
 
     const setDoorAuto = useCallback(
         (door: DoorKind, enabled: boolean) => onDoorAutoChange?.(door, enabled),
@@ -401,13 +419,13 @@ export const useMachineControlComposition = ({
             enabled: doorAuto?.fill ?? false,
             ...fillTarget,
             referenceBt: referenceFillBt,
-            status: replay.fillStatus,
+            status: doorAutomation.fillStatus,
         },
         discharge: {
             enabled: doorAuto?.discharge ?? false,
             ...dischargeTarget,
             referenceBt: referenceDischargeBt,
-            status: replay.dischargeStatus,
+            status: doorAutomation.dischargeStatus,
         },
         setEnabled: setDoorAuto,
         setTarget: setDoorTarget,
