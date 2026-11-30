@@ -13,20 +13,18 @@ import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { ChevronRight, Info, Store } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Info } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCafe24OAuthWait } from '../model/useCafe24OAuthWait';
 
 type Props = {
+    open: boolean;
+    platform: ChannelPlatform | null;
     onClose: () => void;
 };
 
-const PLATFORMS: ChannelPlatform[] = ['naver', 'cafe24', 'shopify'];
-
-export const ConnectChannelModal = ({ onClose }: Props) => {
-    const [platform, setPlatform] = useState<ChannelPlatform | null>(null);
-    const dialogRef = useRef<HTMLDivElement>(null);
+export const ConnectChannelModal = ({ open, platform, onClose }: Props) => {
     const { t } = useTranslation();
     // Connections are workspace-owned rows (RLS: has_workspace_access(user_id)) — key by
     // the workspace owner so the list, the cache and the OAuth poll all read the same rows.
@@ -48,7 +46,7 @@ export const ConnectChannelModal = ({ onClose }: Props) => {
         void refetch();
     }, [refetch]);
     const oauthWait = useCafe24OAuthWait({
-        enabled: platform === 'cafe24',
+        enabled: open && platform === 'cafe24',
         mallId,
         channels,
         refetchChannels,
@@ -57,42 +55,21 @@ export const ConnectChannelModal = ({ onClose }: Props) => {
     const cafe24Waiting = oauthWait.waiting;
     const { stop: stopOauthWait } = oauthWait;
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: reset when platform changes while open
     useEffect(() => {
-        if (platform) dialogRef.current?.focus();
-    }, [platform]);
+        if (!open) return;
+        setDisplayName('');
+        setClientId('');
+        setClientSecret('');
+        setShop('');
+        setAccessToken('');
+        setWebhookSecret('');
+        setMallId('');
+        setError(null);
+        stopOauthWait();
+    }, [open, platform, stopOauthWait]);
 
-    if (!platform) {
-        return (
-            <ModalShell
-                ref={dialogRef}
-                onClose={onClose}
-                labelledBy="connect-channel-title"
-                contentClassName={modalPanel.formSm}
-            >
-                <ModalHeader
-                    titleId="connect-channel-title"
-                    title={t('orders.channel.connectChannel')}
-                    className="px-8 pt-6 pb-5"
-                    onClose={onClose}
-                    closeLabel={t('common.close')}
-                />
-                <ModalScrollBody contentClassName="p-6 space-y-2">
-                    {PLATFORMS.map((provider) => (
-                        <Button
-                            key={provider}
-                            variant="outline"
-                            className="w-full justify-start"
-                            onClick={() => setPlatform(provider)}
-                        >
-                            <Store size={16} strokeWidth={1.5} />
-                            {t(`orders.channel.connect.${provider}`)}
-                            <ChevronRight size={16} strokeWidth={1.5} className="ml-auto" />
-                        </Button>
-                    ))}
-                </ModalScrollBody>
-            </ModalShell>
-        );
-    }
+    if (!open || !platform) return null;
 
     const submit = async () => {
         setError(null);
@@ -162,12 +139,7 @@ export const ConnectChannelModal = ({ onClose }: Props) => {
               : t('orders.channel.connectCta');
 
     return (
-        <ModalShell
-            ref={dialogRef}
-            onClose={onClose}
-            labelledBy="connect-channel-title"
-            contentClassName={modalPanel.formSm}
-        >
+        <ModalShell onClose={onClose} labelledBy="connect-channel-title" contentClassName={modalPanel.formSm}>
             <div className="shrink-0 border-b border-black/4 bg-white/60">
                 <ModalHeader
                     titleId="connect-channel-title"
@@ -175,7 +147,7 @@ export const ConnectChannelModal = ({ onClose }: Props) => {
                     subtitle={
                         <div className="mt-2">
                             <Badge tone="soft" size="sm">
-                                {t(`orders.channel.platform.${platform}`, { defaultValue: platform })}
+                                {platform ? t(`orders.channel.platform.${platform}`, { defaultValue: platform }) : null}
                             </Badge>
                         </div>
                     }
