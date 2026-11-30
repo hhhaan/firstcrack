@@ -367,7 +367,6 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
 
     const dragStateRef = useRef<{
         pointerId: number;
-        epoch: number;
         logId: string;
         event: string;
         timeSec: number;
@@ -392,24 +391,6 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
         controls: RoastNoteValues | null;
     } | null>(null);
     const editFormRef = useRef<HTMLFormElement>(null);
-    // Withdrawing a write permission closes its open form or abandons its drag. The drag carries
-    // the epoch it started in, so it stays abandoned when the permission comes back.
-    const [dragEpoch, setDragEpoch] = useState(0);
-    const permissions = {
-        note: Boolean(onAddNote),
-        edit: Boolean(onEventMarkerEdit),
-        drag: Boolean(onEventMarkerDrag),
-    };
-    const [granted, setGranted] = useState(permissions);
-    if (granted.note !== permissions.note || granted.edit !== permissions.edit || granted.drag !== permissions.drag) {
-        setGranted(permissions);
-        if (granted.note && !permissions.note) {
-            setNoteForm(null);
-            setNoteValues(emptyNote);
-        }
-        if (granted.edit && !permissions.edit) setEditForm(null);
-        if (granted.drag && !permissions.drag) setDragEpoch((epoch) => epoch + 1);
-    }
 
     useLayoutEffect(() => {
         const form = noteFormRef.current ?? editFormRef.current;
@@ -841,7 +822,6 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
             // and past the live head that clamps to the latest sample.
             dragStateRef.current = {
                 pointerId: event.pointerId,
-                epoch: dragEpoch,
                 logId: selected.logId,
                 event: selected.event,
                 timeSec: selected.timeSec,
@@ -850,15 +830,8 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
             };
             return true;
         },
-        [dragEpoch, findDraggableMarker, localPoint],
+        [findDraggableMarker, localPoint],
     );
-    /** The current drag, or null after dragging was withdrawn since it began. */
-    const liveDrag = useCallback(() => {
-        const drag = dragStateRef.current;
-        if (drag?.epoch === dragEpoch) return drag;
-        dragStateRef.current = null;
-        return null;
-    }, [dragEpoch]);
 
     const hitTestMarker = useCallback(
         (event: Pick<PointerEvent, 'clientX' | 'clientY'>) =>
@@ -868,7 +841,7 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
 
     const moveMarkerDrag = useCallback(
         (event: Pick<PointerEvent, 'clientX' | 'clientY' | 'pointerId'>) => {
-            const drag = liveDrag();
+            const drag = dragStateRef.current;
             if (!drag || drag.pointerId !== event.pointerId || !onEventMarkerDrag) return false;
             if (savedReview) return true;
             const chart = chartInstanceRef.current;
@@ -890,17 +863,14 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
             }
             return true;
         },
-        [currentTimeSec, liveDrag, localPoint, onEventMarkerDrag, savedReview, xs, xViewMax],
+        [currentTimeSec, localPoint, onEventMarkerDrag, savedReview, xs, xViewMax],
     );
 
-    const endMarkerDrag = useCallback(
-        (pointerId: number) => {
-            if (liveDrag()?.pointerId !== pointerId) return false;
-            dragStateRef.current = null;
-            return true;
-        },
-        [liveDrag],
-    );
+    const endMarkerDrag = useCallback((pointerId: number) => {
+        if (dragStateRef.current?.pointerId !== pointerId) return false;
+        dragStateRef.current = null;
+        return true;
+    }, []);
 
     const openMarkerEdit = useCallback(
         (event: Pick<PointerEvent, 'clientX' | 'clientY'>) => {
@@ -967,6 +937,28 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
         () => ({ beginMarkerDrag, moveMarkerDrag, endMarkerDrag, hitTestMarker, openMarkerEdit, capturePdf }),
         [beginMarkerDrag, moveMarkerDrag, endMarkerDrag, hitTestMarker, openMarkerEdit, capturePdf],
     );
+
+    useEffect(
+        () => () => {
+            dragStateRef.current = null;
+        },
+        [],
+    );
+
+    useEffect(() => {
+        if (!onEventMarkerDrag) dragStateRef.current = null;
+    }, [onEventMarkerDrag]);
+
+    useEffect(() => {
+        if (onAddNote) return;
+        setNoteForm(null);
+        setNoteValues(emptyNote);
+    }, [onAddNote]);
+
+    useEffect(() => {
+        if (onEventMarkerEdit) return;
+        setEditForm(null);
+    }, [onEventMarkerEdit]);
 
     useEffect(() => {
         if (!noteForm && !editForm) return;
