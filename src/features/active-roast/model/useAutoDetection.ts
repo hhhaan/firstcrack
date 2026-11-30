@@ -386,24 +386,16 @@ export const useAutoDetection = ({
         );
     }, [phase, rawSamples, confirmedTP, maxGapSec, rawIsFresh]);
 
-    // Lock in confirmedTP on first detection (no setState in useMemo).
-    // 폴백으로 확정된 잠정 TP는 실감지가 오면 승격 교체 — 실TP는 한 번 확정되면 불변
-    useEffect(() => {
-        if (detectedTPs.length === 0) return;
-        if (confirmedTP !== null && !confirmedTP.fallback) return;
-        setConfirmedTP(detectedTPs[0]);
-    }, [detectedTPs, confirmedTP]);
-
-    // TP 타임아웃 폴백 — 미탐 시 Yellow 자동마킹이 조용히 죽는 것 방지.
-    // detectedTPs 가드: 같은 tick에 실감지가 있으면 lock-in effect에 양보 (폴백이 덮어쓰기 방지)
-    useEffect(() => {
-        if (phase !== 'roasting' || confirmedTP !== null || !rawIsFresh) return;
-        if (elapsed < TP_FALLBACK_S || detectedTPs.length > 0) return;
-        if (rawSamples.length === 0) return;
-        const latest = rawSamples[rawSamples.length - 1];
-        if (!Number.isFinite(latest.bt) || elapsed - latest.time > maxGapSec) return;
-        setConfirmedTP({ timeSec: latest.time, temp: latest.bt, fallback: true });
-    }, [phase, elapsed, rawSamples, confirmedTP, detectedTPs, maxGapSec, rawIsFresh]);
+    // Lock in the first detection during render, so this render's effects already see it.
+    // 폴백으로 확정된 잠정 TP는 실감지가 오면 승격 교체 — 실TP는 한 번 확정되면 불변.
+    // TP 타임아웃 폴백 — 미탐 시 Yellow 자동마킹이 조용히 죽는 것 방지. 같은 tick의 실감지가 우선.
+    // rawIsFresh guarantees latestRaw is a finite reading within one poll gap.
+    const detectedTP = detectedTPs.length > 0 ? detectedTPs[0] : null;
+    if (detectedTP && (confirmedTP === null || confirmedTP.fallback)) {
+        setConfirmedTP(detectedTP);
+    } else if (phase === 'roasting' && confirmedTP === null && rawIsFresh && elapsed >= TP_FALLBACK_S) {
+        setConfirmedTP({ timeSec: latestRaw.time, temp: latestRaw.bt, fallback: true });
+    }
 
     // Fire callback once per confirmed TP (폴백 → 실감지 승격 시 한 번 더)
     useEffect(() => {
