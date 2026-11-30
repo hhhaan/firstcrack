@@ -5,7 +5,7 @@ import type { ControlData } from '@features/active-roast/lib/chart-option';
 import { getRoastSettings, updateRoastSettings } from '@features/active-roast/model/settings';
 import { roastPdfLayout } from '@shared/lib/roast-pdf-layout';
 import * as echarts from 'echarts';
-import { act, createElement, createRef } from 'react';
+import { act, type ComponentProps, createElement, createRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RoastTempChart, type RoastTempChartHandle } from './RoastTempChart';
@@ -15,6 +15,8 @@ const replaceMarkerTime = (input: HTMLInputElement, data: string) => {
     setter?.call(input, data);
     input.dispatchEvent(new Event('input', { bubbles: true }));
 };
+
+type ChartProps = ComponentProps<typeof RoastTempChart>;
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -1411,6 +1413,72 @@ describe('RoastTempChart interactions', () => {
         });
         expect(ref.current?.openMarkerEdit({ clientX: 50, clientY: 20 })).toBe(false);
         expect(container.querySelector('[data-chart-marker-delete]')).toBeNull();
+    });
+
+    it('drops an open Add record form when writing is withdrawn, and keeps it closed when writing returns', () => {
+        const onAddNote = vi.fn();
+        const render = (props: ChartProps) => act(() => root.render(createElement(RoastTempChart, props)));
+        render({ ...baseProps, onAddNote });
+        const chartElement = container.querySelector('[tabindex="-1"]') as HTMLDivElement;
+        act(() =>
+            chartElement.dispatchEvent(
+                new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 50, clientY: 20 }),
+            ),
+        );
+        expect(container.querySelector('#chart-note-input')).not.toBeNull();
+
+        render(baseProps);
+        expect(container.querySelector('#chart-note-input')).toBeNull();
+        render({ ...baseProps, onAddNote });
+        expect(container.querySelector('#chart-note-input')).toBeNull();
+    });
+
+    it('drops an open marker editor when editing is withdrawn, and keeps it closed when editing returns', () => {
+        const ref = createRef<RoastTempChartHandle>();
+        const props = {
+            ...baseProps,
+            ref,
+            xs: [0, 5, 8],
+            eventMarkerStyle: 'line' as const,
+            eventMarkers: [
+                { logId: 'note-1', event: 'Note', timeSec: 5, timeStr: '0:05', temp: '180°C', color: '#888' },
+            ],
+            onEventMarkerDrag: vi.fn(),
+        };
+        const onEventMarkerEdit = vi.fn();
+        const render = (next: ChartProps) => act(() => root.render(createElement(RoastTempChart, next)));
+        render({ ...props, onEventMarkerEdit });
+        act(() => {
+            expect(ref.current?.openMarkerEdit({ clientX: 50, clientY: 20 })).toBe(true);
+        });
+        expect(container.querySelector('[data-chart-marker-edit]')).not.toBeNull();
+
+        render(props);
+        expect(container.querySelector('[data-chart-marker-edit]')).toBeNull();
+        render({ ...props, onEventMarkerEdit });
+        expect(container.querySelector('[data-chart-marker-edit]')).toBeNull();
+    });
+
+    it('abandons a marker drag when dragging is withdrawn, and does not resume it when dragging returns', () => {
+        const ref = createRef<RoastTempChartHandle>();
+        const props = {
+            ...baseProps,
+            ref,
+            xs: [0, 5, 8],
+            eventMarkerStyle: 'line' as const,
+            eventMarkers: [
+                { logId: 'note-1', event: 'Note', timeSec: 5, timeStr: '0:05', temp: '180°C', color: '#888' },
+            ],
+        };
+        const onEventMarkerDrag = vi.fn();
+        const render = (next: ChartProps) => act(() => root.render(createElement(RoastTempChart, next)));
+        render({ ...props, onEventMarkerDrag });
+        expect(ref.current?.beginMarkerDrag({ button: 0, clientX: 50, clientY: 20, pointerId: 4 })).toBe(true);
+
+        render(props);
+        render({ ...props, onEventMarkerDrag });
+        expect(ref.current?.moveMarkerDrag({ clientX: 80, clientY: 20, pointerId: 4 })).toBe(false);
+        expect(onEventMarkerDrag).not.toHaveBeenCalled();
     });
 
     it('keeps the read-only chart free of Note writes', () => {

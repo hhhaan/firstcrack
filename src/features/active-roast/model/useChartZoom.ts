@@ -87,9 +87,7 @@ export const useChartZoom = (
     }, [zoomRange, minTime, MAX_TIME]);
     // A retained interval may expire as the 15-minute BBP window rolls forward.
     // Forget it so returning to automatic view also restores wheel and pan behavior.
-    useEffect(() => {
-        if (zoomRange && !effectiveZoomRange) setZoomRange(null);
-    }, [zoomRange, effectiveZoomRange, setZoomRange]);
+    if (zoomRange && !effectiveZoomRange) setZoomRange(null);
 
     // Latest values for native wheel listener (avoid re-bind every render)
     const zoomRef = useRef({

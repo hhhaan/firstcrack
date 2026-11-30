@@ -11,7 +11,7 @@ import { useChartZoom } from '@features/active-roast/model/useChartZoom';
 import { feedbackValue } from '@shared/lib/feedback';
 import type { TsvPoint } from '@shared/lib/tsv';
 import type { ReadUnits } from '@shared/types/sidecar';
-import { useEffect, useMemo, useReducer, useRef } from 'react';
+import { useMemo, useReducer, useState } from 'react';
 import { buildLiveChartData, CHART_TOTAL_SECS, type LiveChartRow } from '../lib/chart-pipeline-data';
 import { growLiveChartExtent } from '../lib/live-chart-range';
 import type { LiveRoastPoint } from './useSidecarPolling';
@@ -99,9 +99,12 @@ export const useChartPipeline = (params: UseChartPipelineParams): UseChartPipeli
     );
     const [previousExtent, rememberExtent] = useReducer(growLiveChartExtent, null);
     const extent = growLiveChartExtent(previousExtent, rangeInput);
-    useEffect(() => {
+    if (
+        previousExtent?.key !== extent.key ||
+        !Object.is(previousExtent.right, extent.right) ||
+        !Object.is(previousExtent.span, extent.span)
+    )
         rememberExtent(rangeInput);
-    }, [rangeInput]);
     const maxTime = extent.right - coordinateOrigin;
     const chartData = useMemo(() => buildLiveChartData(livePoints, xMin, 0, maxTime), [livePoints, xMin, maxTime]);
     const targetSeries = useMemo(() => referenceCurveFromPoints(targetCurvePoints), [targetCurvePoints]);
@@ -121,12 +124,13 @@ export const useChartPipeline = (params: UseChartPipelineParams): UseChartPipeli
         handleChartPointerMove,
         endChartDrag,
     } = useChartZoom(maxTime, minTime, chartRightGridPad, true, coordinateOrigin, timelineKey);
-    const previousViewport = useRef({ key: extentKey, fixed: xMaxFixed != null });
-    useEffect(() => {
-        if (previousViewport.current.key !== extentKey && !previousViewport.current.fixed && xMaxFixed == null)
-            setZoomRange(null);
-        previousViewport.current = { key: extentKey, fixed: xMaxFixed != null };
-    }, [extentKey, xMaxFixed, setZoomRange]);
+    // A new automatic viewport starts unzoomed. A fixed (BBP) viewport on either side keeps the zoom.
+    const viewport = { key: extentKey, fixed: xMaxFixed != null };
+    const [previousViewport, setPreviousViewport] = useState(viewport);
+    if (previousViewport.key !== viewport.key || previousViewport.fixed !== viewport.fixed) {
+        setPreviousViewport(viewport);
+        if (previousViewport.key !== viewport.key && !previousViewport.fixed && !viewport.fixed) setZoomRange(null);
+    }
 
     const visibleChartData = useMemo(
         () =>

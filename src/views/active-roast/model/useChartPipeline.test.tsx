@@ -245,6 +245,43 @@ it('returns an expired BBP zoom to the fixed automatic viewport and allows zoomi
     }
 });
 
+it('forgets an expired zoom, so it stays automatic when the viewport covers that interval again', () => {
+    const root = createRoot(document.createElement('div'));
+    let chart: UseChartPipelineReturn | undefined;
+    let origin = 0;
+    const Probe = () => {
+        chart = useChartPipeline({
+            livePoints: [point(0), point(900)],
+            targetCurvePoints: [],
+            xMin: 0,
+            xMaxFloor: 900,
+            xMaxFixed: 900,
+            coordinateOrigin: origin,
+            timelineKey: 'a',
+            showRoR: true,
+            showControlChart: true,
+            unit: 'C',
+        });
+        return null;
+    };
+    const render = () => act(() => root.render(createElement(Probe)));
+    try {
+        render();
+        act(() => chart?.setZoomRange({ start: 0, end: 100 }));
+        origin = 60;
+        render();
+        expect(chart?.effectiveZoomRange).toEqual({ start: 0, end: 40 });
+        origin = 100;
+        render();
+        expect(chart?.effectiveZoomRange).toBeNull();
+        origin = 60;
+        render();
+        expect(chart?.effectiveZoomRange).toBeNull();
+    } finally {
+        act(() => root.unmount());
+    }
+});
+
 it.each([
     { label: 'ET RoR only', showRoR: false, showRoRET: true },
     { label: 'BT RoR only', showRoR: true, showRoRET: false },

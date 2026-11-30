@@ -3,7 +3,7 @@ import type { PlanBatchWithProgress } from '@shared/types/database.types';
 import { Button } from '@shared/ui/Button';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
-import { type FC, useEffect, useRef, useState } from 'react';
+import { type FC, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface PlanBatchContinueModalProps {
@@ -40,13 +40,12 @@ export const PlanBatchContinueModal: FC<PlanBatchContinueModalProps> = ({
         }
     };
     const [selectedId, setSelectedId] = useState<string | null>(null);
-
-    useEffect(() => {
-        if (show && candidates.length > 0) {
-            setSelectedId(candidates[0].id);
-        }
-        if (!show) setSelectedId(null);
-    }, [show, candidates]);
+    // Opening, closing, or a new candidate list returns the pick to the first batch.
+    const [pickedFor, setPickedFor] = useState({ show, candidates });
+    if (pickedFor.show !== show || pickedFor.candidates !== candidates) {
+        setPickedFor({ show, candidates });
+        setSelectedId(null);
+    }
 
     if (!show || candidates.length === 0) return null;
 

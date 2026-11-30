@@ -109,6 +109,17 @@ describe('displayed roast timeline interface', () => {
         expect(timeline().chart.effectiveZoomRange).toBeNull();
     });
 
+    it('keeps the hovered sample while a wait grows and clears it when the next wait begins', async () => {
+        const startMs = Date.now() - 120_000;
+        useBbpStore.setState({ active: true, startMs, points: [waitPoint(1), waitPoint(60)] });
+        await render();
+        await act(() => timeline().chart.setHoveredChartIndex(1));
+        await act(() => useBbpStore.setState({ points: [waitPoint(1), waitPoint(60), waitPoint(119)] }));
+        expect(timeline().chart.hoveredChartIndexRef.current).toBe(1);
+        await act(() => useBbpStore.setState({ startMs: startMs + 200_000, points: [waitPoint(0)] }));
+        expect(timeline().chart.hoveredChartIndexRef.current).toBeNull();
+    });
+
     it('preserves a zoomed measurement and event through a long wait, late reference, and Charge', async () => {
         const chargeMs = Date.now();
         const points = [300, 400, 500, 600, 900, 960, 1200].map(waitPoint);
