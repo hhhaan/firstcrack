@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { RoastSettings } from '../model/settings';
-import { savedChartPresentation, savedControlsVisible, savedSensorChannels } from './saved-chart-presentation';
+import { savedControlsVisible, savedSensorChannels } from './saved-chart-presentation';
 
 const settings = {
     temperatureUnit: 'F',
@@ -24,25 +24,6 @@ const settings = {
     controlYMax: 80,
     showFcBand: false,
 } as RoastSettings;
-
-it('maps the current saved display ranges and controls without fitting them to samples', () => {
-    expect(savedChartPresentation(settings)).toMatchObject({
-        temperatureUnit: 'F',
-        tempMinC: 130,
-        tempMaxC: 240,
-        rorYMin: 0,
-        rorYMax: 15,
-        showET: false,
-        showRoR: false,
-        showRoRET: true,
-        mergeControlChart: true,
-        controlChartHeightPct: 35,
-        controlYMin: 10,
-        controlYMax: 80,
-        showControlHeat: false,
-        showFcBand: false,
-    });
-});
 
 it('lists only enabled, populated sensor channels and keeps legacy ET RoR absent', () => {
     const points = [

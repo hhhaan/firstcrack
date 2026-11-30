@@ -1,18 +1,11 @@
-import { CurveSwatch, useCurveStyles } from '@features/active-roast';
+import { CurveSwatch, useCurveStyles, useRoastSettings } from '@features/active-roast';
 import { memo } from 'react';
 
-export const ChartLegend = memo(function ChartLegend({
-    showTarget = false,
-    showET = true,
-    showRoR = true,
-    showRoRET = false,
-}: {
-    showTarget?: boolean;
-    showET?: boolean;
-    showRoR?: boolean;
-    showRoRET?: boolean;
-}) {
+/** `showTargetCurve`: a reference curve is on screen. Display settings pick the rest. */
+export const ChartLegend = memo(function ChartLegend({ showTargetCurve = false }: { showTargetCurve?: boolean }) {
     const curves = useCurveStyles();
+    const { showET, showRoRChart: showRoR, showRoRET, showProfileBt } = useRoastSettings();
+    const showTarget = showTargetCurve && showProfileBt;
     const items = [
         { style: curves.bt.current, label: 'BT' },
         ...(showET ? [{ style: curves.et.current, label: 'ET' }] : []),

@@ -98,8 +98,6 @@ it('shows every recorded channel with history display units and keeps gaps witho
             etActual: [toDisplayTemp(180, 'F'), null],
             rorActual: [toDisplayRoR(4, 'F'), null],
             rorEtActual: [toDisplayRoR(2, 'F'), null],
-            tempMinC: 80,
-            tempMaxC: 250,
             showTargetCurve: false,
         }),
     );

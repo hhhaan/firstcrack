@@ -195,13 +195,6 @@ it('joins BBP and roast in one Charge-relative chart and keeps roast visible on 
             etActual: [null, 194, 392, 410],
             rorActual: [null, null, -3.6, -3.6],
             rorEtActual: [5.4, 5.4, 5.4, 5.4],
-            showET: true,
-            showRoR: true,
-            showRoRET: true,
-            rorYMin: -5,
-            rorYMax: 20,
-            tempMinC: 100,
-            tempMaxC: 250,
             printTempBounds: { tempMinC: 80, tempMaxC: 220 },
             bbpRange: { start: -92, end: 0 },
             xViewMin: -92,
@@ -270,8 +263,6 @@ it('joins BBP and roast in one Charge-relative chart and keeps roast visible on 
     await render();
     expect(mocks.chart).toHaveBeenLastCalledWith(
         expect.objectContaining({
-            tempMinC: 100,
-            tempMaxC: 250,
             xViewMax: 11,
             height: 440,
         }),
@@ -292,13 +283,6 @@ it('joins BBP and roast in one Charge-relative chart and keeps roast visible on 
     };
     await render();
     expect(mocks.chart.mock.lastCall?.[0]).toMatchObject({
-        tempMinC: 130,
-        tempMaxC: 240,
-        rorYMin: 0,
-        rorYMax: 15,
-        showET: false,
-        showRoR: false,
-        showRoRET: true,
         rorEtActual: [null, null],
         controlData: undefined,
         printControlData: expect.objectContaining({
@@ -306,41 +290,18 @@ it('joins BBP and roast in one Charge-relative chart and keeps roast visible on 
         }),
         printTempBounds: { tempMinC: 160, tempMaxC: 210 },
         phaseSegments: [],
-        showFcBand: false,
     });
     expect(mocks.chart.mock.lastCall?.[0].report).toBeUndefined();
     expect(container.textContent).not.toContain('ET ·');
     expect(container.textContent).not.toContain('RoR ·');
     expect(mocks.roast.points).toEqual(originalPoints);
     expect(session.events).toEqual(originalEvents);
-    mocks.settingsOverrides = {
-        rorYMin: -5,
-        rorYMax: 20,
-        showControlChart: true,
-        showControlHeat: false,
-        mergeControlChart: true,
-        controlChartHeightPct: 35,
-        controlYMin: 10,
-        controlYMax: 80,
-    };
-    await render();
-    expect(mocks.chart.mock.lastCall?.[0]).toMatchObject({
-        rorYMin: -5,
-        rorYMax: 20,
-        showControlHeat: false,
-        mergeControlChart: true,
-        controlChartHeightPct: 35,
-        controlYMin: 10,
-        controlYMax: 80,
-    });
     mocks.target = [{ t: 0, bt: 400, et: null, ror: null, heater: null, fan: null, drum: null }];
     mocks.targetSource = 'synthetic';
     await render();
     expect(mocks.chart.mock.lastCall?.[0]).toMatchObject({
         showTargetCurve: false,
         targetXs: [],
-        tempMinC: 100,
-        tempMaxC: 250,
         printTempBounds: { tempMinC: 170, tempMaxC: 410 },
     });
     await act(async () => root.unmount());

@@ -1,7 +1,6 @@
 import { useBbpCurve } from '@entities/roast';
 import { type RoastProfileWithSource, resolveSourceSession } from '@entities/roast-profile';
 import { toDisplayRoR, toDisplayTemp, useRoastSettings } from '@features/active-roast';
-import { savedChartPresentation } from '@features/active-roast/lib/saved-chart-presentation';
 import { parseStoredRoastEvents, storedEventsToMarkers } from '@features/active-roast/lib/serialize-roast-events';
 import { RoastTempChart } from '@features/active-roast/ui/RoastTempChart';
 import { SavedCurveLegend } from '@features/active-roast/ui/SavedCurveLegend';
@@ -105,7 +104,6 @@ export function ProfileRoastChart({
                 </div>
             ) : (
                 <RoastTempChart
-                    {...savedChartPresentation(settings)}
                     xs={points.map((point) => point.t)}
                     btActual={points.map((point) => toDisplayTemp(point.bt, unit))}
                     etActual={points.map((point) => (point.et == null ? null : toDisplayTemp(point.et, unit)))}

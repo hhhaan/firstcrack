@@ -18,7 +18,7 @@ import {
     toDisplayReferenceCurve,
 } from '@features/active-roast/lib/reference-curve';
 import { savedChartControls } from '@features/active-roast/lib/saved-chart-controls';
-import { savedChartPresentation, savedControlsVisible } from '@features/active-roast/lib/saved-chart-presentation';
+import { savedControlsVisible } from '@features/active-roast/lib/saved-chart-presentation';
 import {
     parseStoredRoastEvents,
     patchStoredNoteEvent,
@@ -141,15 +141,11 @@ export function HistorySessionChart({
     const settings = useRoastSettings();
     const {
         temperatureUnit: unit,
-        eventMarkerStyle,
         showTargetCurve,
         showProfileBt,
         showProfileEt,
         showProfileRor,
         showProfileEtRor,
-        showProfileDrum,
-        showProfileHeat,
-        showProfileFan,
         recordVirtualControls,
     } = settings;
     const [joinBbp, setJoinBbp] = useState(true);
@@ -372,7 +368,6 @@ export function HistorySessionChart({
             </div>
             {points.length > 0 && (
                 <RoastTempChart
-                    {...savedChartPresentation(settings)}
                     ref={chartRef}
                     showTooltip={false}
                     xs={points.map((p) => p.t)}
@@ -386,20 +381,11 @@ export function HistorySessionChart({
                     targetRor={displayedTarget.ror}
                     targetEtRor={displayedTarget.rorEt}
                     showTargetCurve={targetVisible}
-                    showProfileBt={showProfileBt}
-                    showProfileEt={showProfileEt}
-                    showProfileRor={showProfileRor}
-                    showProfileEtRor={showProfileEtRor}
-                    showProfileDrum={showProfileDrum}
-                    showProfileHeat={showProfileHeat}
-                    showProfileFan={showProfileFan}
                     currentTimeSec={0}
-                    eventMarkerStyle={eventMarkerStyle}
                     eventMarkers={eventMarkers}
                     onEventMarkerEdit={record.canWrite ? onEventMarkerEdit : undefined}
                     onEventMarkerDelete={record.canWrite ? onEventMarkerDelete : undefined}
                     machineId={session.machine_id}
-                    temperatureUnit={unit}
                     xViewMin={xView.min}
                     xViewMax={xView.max}
                     showControlTailLabels={false}

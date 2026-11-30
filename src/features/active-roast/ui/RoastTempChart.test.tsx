@@ -72,9 +72,6 @@ const baseProps = {
     currentTimeSec: 60,
     eventMarkers: [],
     height: 300,
-    controlChartHeightPct: 21,
-    controlYMin: 0,
-    controlYMax: 100,
     phaseSegments: [],
 };
 
@@ -84,6 +81,13 @@ const controlData = (heatSet: ControlData['heatSet']): ControlData => ({
     heatPower: [40, 45],
     fanSpeed: [30, 35],
     heatSet,
+});
+
+/** The chart reads display settings itself. Each test starts from the defaults. */
+const defaultSettings = getRoastSettings();
+
+afterEach(() => {
+    act(() => updateRoastSettings(defaultSettings));
 });
 
 beforeEach(() => {
@@ -138,10 +142,10 @@ describe('RoastTempChart Heat set lifecycle', () => {
     it('replaces the chart structure when merging and separating controls', () => {
         renderChart([50, 60]);
         expect(setOption.mock.lastCall?.[0].grid).toHaveLength(2);
-        renderChart([50, 60], { mergeControlChart: true });
+        act(() => updateRoastSettings({ mergeControlChart: true }));
         expect(setOption.mock.lastCall?.[0].grid).toHaveLength(1);
         expect(setOption.mock.lastCall?.[1]).toMatchObject({ notMerge: true });
-        renderChart([50, 60], { mergeControlChart: false });
+        act(() => updateRoastSettings({ mergeControlChart: false }));
         expect(setOption.mock.lastCall?.[0].grid).toHaveLength(2);
         expect(setOption.mock.lastCall?.[1]).toMatchObject({ notMerge: true });
     });
@@ -203,7 +207,7 @@ describe('RoastTempChart Heat set lifecycle', () => {
                     rorTicksC: [-5, 0, 5],
                 }),
             );
-            renderChart([null, null], { showRoR: true });
+            renderChart([null, null]);
             const check = (interval: number) => {
                 const option = setOption.mock.lastCall?.[0];
                 expect(option.yAxis[0].splitLine.show).toBe(true);
@@ -243,11 +247,11 @@ describe('RoastTempChart Heat set lifecycle', () => {
     });
 
     it('rebuilds when visible control series change', () => {
-        renderChart([null, null], { showControlDrum: true, showControlHeat: true });
-        renderChart([null, null], { showControlDrum: false, showControlHeat: true });
+        renderChart([null, null]);
+        act(() => updateRoastSettings({ showControlDrum: false }));
         expect(setOption.mock.calls[setOption.mock.calls.length - 1]?.[1]).toMatchObject({ notMerge: true });
 
-        renderChart([null, null], { showControlDrum: false, showControlHeat: false, showControlFan: false });
+        act(() => updateRoastSettings({ showControlHeat: false, showControlFan: false }));
         expect(setOption.mock.calls[setOption.mock.calls.length - 1]?.[1]).toMatchObject({ notMerge: true });
     });
 });
@@ -299,14 +303,13 @@ describe('RoastTempChart interactions', () => {
         const onEventMarkerDrag = vi.fn();
         try {
             act(() => {
-                updateRoastSettings({ fontScalePct });
+                updateRoastSettings({ fontScalePct, eventMarkerStyle: 'callout' });
                 root.render(
                     createElement(RoastTempChart, {
                         ...baseProps,
                         ref,
                         xs: [0, 5, 8],
                         btActual: [180, 185, 190],
-                        eventMarkerStyle: 'callout',
                         eventMarkers: [
                             {
                                 logId: 'reference-heat',
@@ -370,7 +373,7 @@ describe('RoastTempChart interactions', () => {
             const leader = rendered.children.find(
                 (child: { type: string; shape?: { x1?: number } }) => child.type === 'line' && child.shape?.x1 === 50,
             );
-            expect(leader.shape).toMatchObject({ x1: 50, y1: 65 });
+            expect(leader.shape).toMatchObject({ x1: 50, y1: option.yAxis[0].max - 185 });
             expect(label.y).toBeGreaterThanOrEqual(reference.y + 19 * scale - 1e-6);
             expect(label.y).toBeLessThan(150);
             expect(
@@ -399,12 +402,12 @@ describe('RoastTempChart interactions', () => {
 
     it('uses a local compact font scale without changing the roast font setting', () => {
         const previous = getRoastSettings().fontScalePct;
+        act(() => updateRoastSettings({ eventMarkerStyle: 'callout' }));
         act(() =>
             root.render(
                 createElement(RoastTempChart, {
                     ...baseProps,
                     fontScale: 5 / 6,
-                    eventMarkerStyle: 'callout',
                     eventMarkers: [{ event: 'Yellow', timeSec: 0, timeStr: '0:00', temp: '180°C', color: '#888' }],
                 }),
             ),
@@ -426,6 +429,7 @@ describe('RoastTempChart interactions', () => {
         const ref = createRef<RoastTempChartHandle>();
         const onEventMarkerDrag = vi.fn();
         act(() => {
+            updateRoastSettings({ eventMarkerStyle: 'callout' });
             root.render(
                 createElement(RoastTempChart, {
                     ...baseProps,
@@ -433,7 +437,6 @@ describe('RoastTempChart interactions', () => {
                     xs: [0, 50, 80],
                     btActual: [180, 185, 190],
                     currentTimeSec: 80,
-                    eventMarkerStyle: 'callout',
                     onEventMarkerDrag,
                     eventMarkers: [
                         {
@@ -462,12 +465,11 @@ describe('RoastTempChart interactions', () => {
     it('keeps the final event label clickable after moving it clear of the right axis', () => {
         const ref = createRef<RoastTempChartHandle>();
         act(() => {
+            updateRoastSettings({ eventMarkerStyle: 'tempLine' });
             root.render(
                 createElement(RoastTempChart, {
                     ...baseProps,
                     ref,
-                    showRoR: true,
-                    eventMarkerStyle: 'tempLine',
                     eventMarkers: [
                         {
                             logId: 'yellow-1',
@@ -508,7 +510,6 @@ describe('RoastTempChart interactions', () => {
                     ...baseProps,
                     ref,
                     xs: [0, 5, 8],
-                    eventMarkerStyle: 'line',
                     eventMarkers: [
                         { logId: 'note-1', event: 'Note', timeSec: 5, timeStr: '0:05', temp: '180°C', color: '#888' },
                     ],
@@ -537,7 +538,6 @@ describe('RoastTempChart interactions', () => {
                     ...baseProps,
                     ref,
                     xs: [0, 5, 8],
-                    eventMarkerStyle: 'line',
                     eventMarkers: [
                         { logId: 'note-1', event: 'Note', timeSec: 5, timeStr: '0:05', temp: '180°C', color: '#888' },
                     ],
@@ -562,7 +562,6 @@ describe('RoastTempChart interactions', () => {
                     xs: [0, 5, 8],
                     btActual: [180, 185, 190],
                     currentTimeSec: 60,
-                    eventMarkerStyle: 'line',
                     turningPoints: [{ timeSec: 5, temp: 90 }],
                     onEventMarkerDrag,
                     onEventMarkerEdit: vi.fn(),
@@ -586,7 +585,6 @@ describe('RoastTempChart interactions', () => {
                     ref,
                     savedReview: true,
                     xs: [0, 5, 8],
-                    eventMarkerStyle: 'line',
                     eventMarkers: [
                         { logId: 'drop-1', event, timeSec: 5, timeStr: '0:05', temp: '210°C', color: '#888' },
                     ],
@@ -609,7 +607,6 @@ describe('RoastTempChart interactions', () => {
                     ref,
                     savedReview: true,
                     xs: [0, 5, 8],
-                    eventMarkerStyle: 'line',
                     eventMarkers: [
                         { logId: 'note-1', event: 'Note', timeSec: 5, timeStr: '0:05', temp: '180°C', color: '#888' },
                     ],
@@ -627,13 +624,13 @@ describe('RoastTempChart interactions', () => {
         const ref = createRef<RoastTempChartHandle>();
         const onCursorIdx = vi.fn();
         act(() => {
+            updateRoastSettings({ eventMarkerStyle: 'callout' });
             root.render(
                 createElement(RoastTempChart, {
                     ...baseProps,
                     ref,
                     xs: [Number.NaN, 5],
                     btActual: [null, 180],
-                    eventMarkerStyle: 'callout',
                     eventMarkers: [
                         { logId: 'note-1', event: 'Note', timeSec: 5, timeStr: '0:05', temp: '180°C', color: '#888' },
                     ],
@@ -935,7 +932,6 @@ describe('RoastTempChart interactions', () => {
                     ...baseProps,
                     ref,
                     xs: [0, 5, 8],
-                    eventMarkerStyle: 'line',
                     eventMarkers: [
                         {
                             logId: 'manual',
@@ -992,7 +988,6 @@ describe('RoastTempChart interactions', () => {
                     ...baseProps,
                     ref,
                     xs: [0, 5, 8],
-                    eventMarkerStyle: 'line',
                     eventMarkers: [
                         {
                             logId: 'heater-1',
@@ -1042,7 +1037,6 @@ describe('RoastTempChart interactions', () => {
                     ref,
                     savedReview: true,
                     xs: [0, 5, 8],
-                    eventMarkerStyle: 'line',
                     eventMarkers: [
                         {
                             logId: 'heater-1',
@@ -1082,7 +1076,6 @@ describe('RoastTempChart interactions', () => {
                     ...baseProps,
                     ref,
                     xs: [0, 5, 60],
-                    eventMarkerStyle: 'line',
                     eventMarkers: [
                         {
                             logId: 'yellow-1',
@@ -1129,7 +1122,6 @@ describe('RoastTempChart interactions', () => {
                     ref,
                     xs: [0, 5, 800],
                     currentTimeSec: 800,
-                    eventMarkerStyle: 'line',
                     eventMarkers: [
                         {
                             logId: 'note-1',
@@ -1168,7 +1160,6 @@ describe('RoastTempChart interactions', () => {
                     ref,
                     xs: [0, 5, 8],
                     currentTimeSec: 8,
-                    eventMarkerStyle: 'line',
                     eventMarkers: [
                         {
                             logId: 'note-1',
@@ -1216,7 +1207,6 @@ describe('RoastTempChart interactions', () => {
                     ...baseProps,
                     ref,
                     xs: [0, 5, 8],
-                    eventMarkerStyle: 'line',
                     eventMarkers: [
                         {
                             logId: 'heater-1',
@@ -1253,7 +1243,6 @@ describe('RoastTempChart interactions', () => {
                     ...baseProps,
                     ref,
                     xs: [0, 5, 8],
-                    eventMarkerStyle: 'line',
                     eventMarkers: [
                         {
                             logId: 'drop-1',
@@ -1287,7 +1276,6 @@ describe('RoastTempChart interactions', () => {
                     ...baseProps,
                     ref,
                     xs: [0, 4, 8],
-                    eventMarkerStyle: 'line',
                     eventMarkers: [
                         {
                             logId: 'ctl:drum',
@@ -1323,7 +1311,6 @@ describe('RoastTempChart interactions', () => {
                     ref,
                     savedReview: true,
                     xs: [0, 5, 8],
-                    eventMarkerStyle: 'line',
                     eventMarkers: [
                         {
                             logId: 'tp-1',
@@ -1359,7 +1346,6 @@ describe('RoastTempChart interactions', () => {
                     ref,
                     savedReview: true,
                     xs: [0, 5, 8],
-                    eventMarkerStyle: 'line',
                     eventMarkers: [
                         {
                             logId: 'mark-1',
@@ -1394,7 +1380,6 @@ describe('RoastTempChart interactions', () => {
                     ref,
                     savedReview: true,
                     xs: [0, 5, 8],
-                    eventMarkerStyle: 'line',
                     eventMarkers: [
                         {
                             logId: 'drop-1',
@@ -1439,7 +1424,6 @@ describe('RoastTempChart interactions', () => {
             ...baseProps,
             ref,
             xs: [0, 5, 8],
-            eventMarkerStyle: 'line' as const,
             eventMarkers: [
                 { logId: 'note-1', event: 'Note', timeSec: 5, timeStr: '0:05', temp: '180°C', color: '#888' },
             ],
@@ -1465,7 +1449,6 @@ describe('RoastTempChart interactions', () => {
             ...baseProps,
             ref,
             xs: [0, 5, 8],
-            eventMarkerStyle: 'line' as const,
             eventMarkers: [
                 { logId: 'note-1', event: 'Note', timeSec: 5, timeStr: '0:05', temp: '180°C', color: '#888' },
             ],
@@ -1501,13 +1484,13 @@ describe('RoastTempChart interactions', () => {
         act(() => {
             updateRoastSettings({
                 curveStyles: { ...previous, bt: { ...previous.bt, color: '#e53935', lineType: 'dotted' } },
+                temperatureUnit: 'F',
+                showRoRET: true,
             });
             root.render(
                 createElement(RoastTempChart, {
                     ...baseProps,
                     ref,
-                    temperatureUnit: 'F',
-                    showRoRET: true,
                     rorEtActual: [1, null],
                 }),
             );
@@ -1537,14 +1520,12 @@ describe('RoastTempChart interactions', () => {
 
     it('preserves PDF channels and legend regardless of screen channel toggles', async () => {
         const ref = createRef<RoastTempChartHandle>();
+        act(() => updateRoastSettings({ showET: false, showRoRChart: false, showRoRET: false }));
         act(() =>
             root.render(
                 createElement(RoastTempChart, {
                     ...baseProps,
                     ref,
-                    showET: false,
-                    showRoR: false,
-                    showRoRET: false,
                     rorEtActual: [1, null],
                 }),
             ),
@@ -1565,9 +1546,6 @@ describe('RoastTempChart interactions', () => {
                 createElement(RoastTempChart, {
                     ...baseProps,
                     ref,
-                    showET: false,
-                    showRoR: false,
-                    showRoRET: false,
                     rorEtActual: [null, null],
                 }),
             ),
@@ -1581,6 +1559,7 @@ describe('RoastTempChart interactions', () => {
 
     it('uses the historical fitted range only for PDF and leaves the screen option intact', async () => {
         const ref = createRef<RoastTempChartHandle>();
+        act(() => updateRoastSettings({ showET: false, showRoRChart: false, showRoRET: false }));
         act(() =>
             root.render(
                 createElement(RoastTempChart, {
@@ -1589,9 +1568,6 @@ describe('RoastTempChart interactions', () => {
                     tempMinC: 130,
                     tempMaxC: 240,
                     printTempBounds: { tempMinC: 80, tempMaxC: 220 },
-                    showET: false,
-                    showRoR: false,
-                    showRoRET: false,
                 }),
             ),
         );

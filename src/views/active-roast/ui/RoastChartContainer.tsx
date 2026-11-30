@@ -2,7 +2,6 @@ import type { ControlData, RoastEventMarker } from '@features/active-roast/lib/c
 import type { EventMarkerPatch } from '@features/active-roast/lib/event-marker-drag';
 import type { ManualControlId } from '@features/active-roast/lib/manual-controls';
 import type { PhaseSegment } from '@features/active-roast/lib/phases';
-import type { EventMarkerStyle, TemperatureUnit } from '@features/active-roast/model/settings';
 import { ChartZoomSurface } from '@features/active-roast/ui/ChartZoomSurface';
 import { RoastTempChart, type RoastTempChartHandle } from '@features/active-roast/ui/RoastTempChart';
 import type { RoastNoteControls } from '@shared/types/roast';
@@ -38,37 +37,16 @@ interface RoastChartContainerProps {
     targetRor?: (number | null)[];
     targetEtRor?: (number | null)[];
     showTargetCurve: boolean;
-    showProfileBt?: boolean;
-    showProfileEt?: boolean;
-    showProfileRor?: boolean;
-    showProfileEtRor?: boolean;
-    showProfileDrum?: boolean;
-    showProfileHeat?: boolean;
-    showProfileFan?: boolean;
     showTargetDeltaLabel?: boolean;
-    showET: boolean;
-    showRoR: boolean;
-    showRoRET: boolean;
     controlData?: ControlData;
-    showControlDrum?: boolean;
-    showControlHeat?: boolean;
-    showControlFan?: boolean;
-    controlChartHeightPct?: number;
-    mergeControlChart?: boolean;
-    controlYMin?: number;
-    controlYMax?: number;
     tempMinC: number;
     tempMaxC: number;
-    rorYMin: number;
-    rorYMax: number;
     elapsed: number;
     charged: boolean;
-    eventMarkerStyle: EventMarkerStyle;
     eventMarkers: RoastEventMarker[];
     turningPoints: { timeSec: number; temp: number }[];
     phaseSegments: PhaseSegment[];
     showFcBand?: boolean;
-    unit: TemperatureUnit;
     bbpRange?: { start: number; end: number; label?: string };
     onCursorIdx: (idx: number | null) => void;
     onEventMarkerDrag?: (logId: string, newTimeSec: number) => void;
@@ -106,37 +84,16 @@ export const RoastChartContainer = ({
     targetRor,
     targetEtRor,
     showTargetCurve,
-    showProfileBt = true,
-    showProfileEt = true,
-    showProfileRor = true,
-    showProfileEtRor = true,
-    showProfileDrum = true,
-    showProfileHeat = true,
-    showProfileFan = true,
     showTargetDeltaLabel = false,
-    showET,
-    showRoR,
-    showRoRET,
     controlData,
-    showControlDrum = true,
-    showControlHeat = true,
-    showControlFan = true,
-    controlChartHeightPct = 21,
-    mergeControlChart = false,
-    controlYMin = 0,
-    controlYMax = 100,
     tempMinC,
     tempMaxC,
-    rorYMin,
-    rorYMax,
     elapsed,
     charged,
-    eventMarkerStyle,
     eventMarkers,
     turningPoints,
     phaseSegments,
     showFcBand = true,
-    unit,
     bbpRange,
     onCursorIdx,
     onEventMarkerDrag,
@@ -258,12 +215,7 @@ export const RoastChartContainer = ({
             }}
             ariaLabel="Temperature curve chart. Use wheel or plus and minus to zoom, drag or use left and right arrows to pan, and 0 to reset zoom."
         >
-            <ChartLegend
-                showTarget={showTargetCurve && showProfileBt}
-                showET={showET}
-                showRoR={showRoR}
-                showRoRET={showRoRET}
-            />
+            <ChartLegend showTargetCurve={showTargetCurve} />
 
             <RoastTempChart
                 ref={chartRef}
@@ -278,7 +230,6 @@ export const RoastChartContainer = ({
                 rorActual={rorActual}
                 currentTimeSec={elapsed}
                 charged={charged}
-                eventMarkerStyle={eventMarkerStyle}
                 eventMarkers={eventMarkers}
                 hideChargeLabel={hideChargeLabel}
                 turningPoints={turningPoints}
@@ -294,37 +245,17 @@ export const RoastChartContainer = ({
                 machineId={machineId}
                 onAddEvent={onAddEvent}
                 onMoveEvent={onMoveEvent}
-                showET={showET}
                 showTargetCurve={showTargetCurve}
-                showProfileBt={showProfileBt}
-                showProfileEt={showProfileEt}
-                showProfileRor={showProfileRor}
-                showProfileEtRor={showProfileEtRor}
-                showProfileDrum={showProfileDrum}
-                showProfileHeat={showProfileHeat}
-                showProfileFan={showProfileFan}
                 showTargetDeltaLabel={showTargetDeltaLabel}
-                showRoR={showRoR}
-                showRoRET={showRoRET}
                 rorEtActual={rorEtActual}
-                temperatureUnit={unit}
                 xViewMin={effectiveZoomRange?.start ?? minTime}
                 xViewMax={effectiveZoomRange?.end ?? maxTime}
                 bbpRange={bbpRange}
                 controlData={controlData}
-                showControlDrum={showControlDrum}
-                showControlHeat={showControlHeat}
-                showControlFan={showControlFan}
-                mergeControlChart={mergeControlChart}
-                controlChartHeightPct={controlChartHeightPct}
-                controlYMin={controlYMin}
-                controlYMax={controlYMax}
                 phaseSegments={phaseSegments}
                 showFcBand={showFcBand}
                 tempMinC={tempMinC}
                 tempMaxC={tempMaxC}
-                rorYMin={rorYMin}
-                rorYMax={rorYMax}
             />
         </ChartZoomSurface>
     );

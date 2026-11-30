@@ -1,11 +1,4 @@
-import {
-    chartFontScale,
-    getResolvedChartColors,
-    ROR_Y_MAX,
-    ROR_Y_MIN,
-    TEMP_Y_MAX_C,
-    TEMP_Y_MIN_C,
-} from '@features/active-roast/lib/chart-config';
+import { chartFontScale, getResolvedChartColors } from '@features/active-roast/lib/chart-config';
 import {
     buildRoastChartOption,
     type ControlData,
@@ -36,13 +29,7 @@ import type { PhaseSegment } from '@features/active-roast/lib/phases';
 import { isReviewDeletableEvent, isReviewEditableEvent } from '@features/active-roast/lib/review-record-events';
 import { formatRoastNote } from '@features/active-roast/lib/roast-note';
 import type { TurningPoint } from '@features/active-roast/lib/turningPoints';
-import {
-    type EventMarkerStyle,
-    getRoastSettings,
-    type RoastSettings,
-    type TemperatureUnit,
-    useRoastSettings,
-} from '@features/active-roast/model/settings';
+import { getRoastSettings, type RoastSettings, useRoastSettings } from '@features/active-roast/model/settings';
 import { useCurveStyles } from '@features/active-roast/model/useCurveStyles';
 import { roastEventLabel } from '@shared/i18n/roast-event-label';
 import { feedbackLabel, feedbackUnit } from '@shared/lib/feedback';
@@ -111,10 +98,8 @@ interface Props {
     rorActual: (number | null)[];
     currentTimeSec: number;
     charged?: boolean;
-    eventMarkerStyle?: EventMarkerStyle;
     eventMarkers: RoastEventMarker[];
     turningPoints?: TurningPoint[];
-    temperatureUnit?: TemperatureUnit;
     height: number;
     /** Defaults to 300; profile previews pass the chart height so narrow layouts are not clamped. */
     layoutMinHeight?: number;
@@ -138,42 +123,24 @@ interface Props {
     onAddEvent?: (event: string, timeSec: number) => void;
     /** Saved curve: a right-click label that already exists moves to the clicked time. */
     onMoveEvent?: (event: string, timeSec: number) => void;
-    showET?: boolean;
     showTargetCurve?: boolean;
-    showProfileBt?: boolean;
-    showProfileEt?: boolean;
-    showProfileRor?: boolean;
-    showProfileEtRor?: boolean;
-    showProfileDrum?: boolean;
-    showProfileHeat?: boolean;
-    showProfileFan?: boolean;
     showTargetDeltaLabel?: boolean;
     targetXs?: number[];
     targetBt?: (number | null)[];
     targetEt?: (number | null)[];
     targetRor?: (number | null)[];
     targetEtRor?: (number | null)[];
-    showRoR?: boolean;
-    showRoRET?: boolean;
     rorEtActual?: (number | null)[];
     controlData?: ControlData;
     /** Saved commands can be exported without adding an empty on-screen feedback plot. */
     printControlData?: ControlData;
     /** History retains its sample-fitted PDF range independently of the screen settings. */
     printTempBounds?: { tempMinC: number; tempMaxC: number };
-    showControlDrum?: boolean;
-    showControlHeat?: boolean;
-    showControlFan?: boolean;
-    controlChartHeightPct?: number;
-    mergeControlChart?: boolean;
-    controlYMin?: number;
-    controlYMax?: number;
     phaseSegments?: PhaseSegment[];
+    /** Display settings fill these unless a screen needs its own value (live BBP band and FC band). */
     showFcBand?: boolean;
     tempMinC?: number;
     tempMaxC?: number;
-    rorYMin?: number;
-    rorYMax?: number;
     xViewMin?: number;
     xViewMax?: number;
     bbpRange?: { start: number; end: number; label?: string };
@@ -211,9 +178,6 @@ const heatNote = (heat: string, suffix: string): string | null => {
     const normalized = heat.trim().replace(/\.$/, '');
     return /^\d+(\.\d+)?$/.test(normalized) ? `${normalized}${suffix}` : null;
 };
-
-/** Omitted profile flags stay on. Kept off the component so each default is not a branch there. */
-const profileShown = (flag: boolean | undefined): boolean => flag !== false;
 
 const seriesPresent = (values: readonly (number | null)[] | undefined): number =>
     values?.some((value) => value != null) ? 1 : 0;
@@ -323,10 +287,8 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
         rorActual,
         currentTimeSec,
         charged = false,
-        eventMarkerStyle = 'line',
         eventMarkers,
         turningPoints = [],
-        temperatureUnit = 'C',
         height,
         layoutMinHeight = 300,
         fontScale: fontScaleOverride,
@@ -344,58 +306,59 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
         onMoveEvent,
         hideChargeLabel = false,
         showControlTailLabels = true,
-        showET = true,
         showTargetCurve = true,
-        showProfileBt,
-        showProfileEt,
-        showProfileRor,
-        showProfileEtRor,
-        showProfileDrum,
-        showProfileHeat,
-        showProfileFan,
         showTargetDeltaLabel = false,
         targetXs,
         targetBt,
         targetEt,
         targetRor,
         targetEtRor,
-        showRoR = true,
-        showRoRET = false,
         rorEtActual = [],
         controlData,
         printControlData,
         printTempBounds,
-        showControlDrum = true,
-        showControlHeat = true,
-        showControlFan = true,
-        controlChartHeightPct = 21,
-        mergeControlChart = false,
-        controlYMin = 0,
-        controlYMax = 100,
         phaseSegments = [],
-        showFcBand = true,
-        tempMinC = TEMP_Y_MIN_C,
-        tempMaxC = TEMP_Y_MAX_C,
-        rorYMin = ROR_Y_MIN,
-        rorYMax = ROR_Y_MAX,
+        showFcBand: showFcBandOverride,
+        tempMinC: tempMinCOverride,
+        tempMaxC: tempMaxCOverride,
         xViewMin,
         xViewMax,
         bbpRange,
     },
     ref,
 ) {
-    const profileBt = profileShown(showProfileBt);
-    const profileEt = profileShown(showProfileEt);
-    const profileRor = profileShown(showProfileRor);
-    const profileEtRor = profileShown(showProfileEtRor);
-    const profileDrum = profileShown(showProfileDrum);
-    const profileHeat = profileShown(showProfileHeat);
-    const profileFan = profileShown(showProfileFan);
     const chartRef = useRef<HTMLDivElement>(null);
     const chartInstanceRef = useRef<echarts.ECharts | null>(null);
     const resolvedTheme = useThemeStore((s) => s.resolvedTheme);
     const roastSettings = useRoastSettings();
-    const { curveStyles, targetCurveTone } = roastSettings;
+    const {
+        curveStyles,
+        targetCurveTone,
+        eventMarkerStyle,
+        temperatureUnit,
+        showET,
+        showRoRChart: showRoR,
+        showRoRET,
+        showControlDrum,
+        showControlHeat,
+        showControlFan,
+        controlChartHeightPct,
+        mergeControlChart,
+        controlYMin,
+        controlYMax,
+        rorYMin,
+        rorYMax,
+        showProfileBt: profileBt,
+        showProfileEt: profileEt,
+        showProfileRor: profileRor,
+        showProfileEtRor: profileEtRor,
+        showProfileDrum: profileDrum,
+        showProfileHeat: profileHeat,
+        showProfileFan: profileFan,
+    } = roastSettings;
+    const showFcBand = showFcBandOverride ?? roastSettings.showFcBand;
+    const tempMinC = tempMinCOverride ?? roastSettings.tempMinC;
+    const tempMaxC = tempMaxCOverride ?? roastSettings.tempMaxC;
     const noteUnitHistory = (controlData ?? printControlData)?.readUnits;
     const noteReadUnits = noteUnitHistory?.[noteUnitHistory.length - 1];
     const curves = useCurveStyles();

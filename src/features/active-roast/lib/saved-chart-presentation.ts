@@ -1,27 +1,6 @@
 import type { RoastSettings } from '../model/settings';
 import type { ControlData } from './chart-option';
 
-/** Display settings only: saved measurements and events are never reprocessed. */
-export const savedChartPresentation = (settings: RoastSettings) => ({
-    temperatureUnit: settings.temperatureUnit,
-    eventMarkerStyle: settings.eventMarkerStyle,
-    tempMinC: settings.tempMinC,
-    tempMaxC: settings.tempMaxC,
-    rorYMin: settings.rorYMin,
-    rorYMax: settings.rorYMax,
-    showET: settings.showET,
-    showRoR: settings.showRoRChart,
-    showRoRET: settings.showRoRET,
-    showControlDrum: settings.showControlDrum,
-    showControlHeat: settings.showControlHeat,
-    showControlFan: settings.showControlFan,
-    controlChartHeightPct: settings.controlChartHeightPct,
-    mergeControlChart: settings.mergeControlChart,
-    controlYMin: settings.controlYMin,
-    controlYMax: settings.controlYMax,
-    showFcBand: settings.showFcBand,
-});
-
 export type SavedSensorPoint = { bt?: number | null; et?: number | null; ror?: number | null; rorEt?: number | null };
 
 export const savedSensorChannels = (points: readonly SavedSensorPoint[], settings: RoastSettings) =>
