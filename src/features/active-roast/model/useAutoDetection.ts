@@ -3,7 +3,7 @@ import { newWaitEvidence, noteWaitReading, type WaitEvidence } from '@shared/lib
 import { createBtFilter } from '@shared/lib/btFilter';
 import { useToastStore } from '@shared/store/toast';
 import type { LogEntry } from '@shared/types/roast';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
     type AutoChargeMode,
     type AutoDropMode,
@@ -158,14 +158,8 @@ export const useAutoDetection = ({
 }: UseAutoDetectionOptions) => {
     const chargeDetectorRef = useRef<ReturnType<typeof createAutoChargeDetector> | null>(null);
     const dropDetectorRef = useRef<ReturnType<typeof createAutoDropDetector> | null>(null);
-    const onAutoChargeRef = useRef(onAutoCharge);
-    const onAutoDropRef = useRef(onAutoDrop);
-    useEffect(() => {
-        onAutoChargeRef.current = onAutoCharge;
-    }, [onAutoCharge]);
-    useEffect(() => {
-        onAutoDropRef.current = onAutoDrop;
-    }, [onAutoDrop]);
+    const fireAutoCharge = useEffectEvent(onAutoCharge);
+    const fireAutoDrop = useEffectEvent(onAutoDrop);
     // Mounting in the wait after a batch (remount, reload with recovered BBP) starts held, like a Drop.
     // So does a roast that was cut off: dumping its beans must not read as a Charge.
     // The first wait of the day has no Drop behind it and is not held.
@@ -260,7 +254,7 @@ export const useAutoDetection = ({
             ) {
                 autoChargedRef.current = true;
                 detector.reset();
-                onAutoChargeRef.current(sample.bt, sample.receivedAtMs);
+                fireAutoCharge(sample.bt, sample.receivedAtMs);
                 return;
             }
             if (
@@ -277,7 +271,7 @@ export const useAutoDetection = ({
             const onset = detector.push(sample);
             if (!sample || !onset) return;
             autoChargedRef.current = true;
-            onAutoChargeRef.current(onset.bt, sample.receivedAtMs - (sample.timestamp - onset.timestamp) * 1000);
+            fireAutoCharge(onset.bt, sample.receivedAtMs - (sample.timestamp - onset.timestamp) * 1000);
         });
         return () => {
             unsubscribe();
@@ -319,7 +313,7 @@ export const useAutoDetection = ({
                 autoDroppedRef.current = true;
                 detector.reset();
                 const start = state.roastStartMs;
-                onAutoDropRef.current({
+                fireAutoDrop({
                     timeSec: start > 0 ? Math.max(0, (sample.receivedAtMs - start) / 1000) : state.elapsed,
                     bt: sample.bt,
                 });
@@ -353,7 +347,7 @@ export const useAutoDetection = ({
             const lagSec = sample.timestamp - onset.timestamp;
             const onsetWall = sample.receivedAtMs - lagSec * 1000;
             const start = state.roastStartMs;
-            onAutoDropRef.current({
+            fireAutoDrop({
                 timeSec: start > 0 ? Math.max(0, (onsetWall - start) / 1000) : Math.max(0, state.elapsed - lagSec),
                 bt: onset.bt,
             });

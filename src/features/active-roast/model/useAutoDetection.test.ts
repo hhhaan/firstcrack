@@ -672,6 +672,22 @@ describe('useAutoDetection — raw BT slope breaks (#448)', () => {
         expect(h.onAutoCharge).not.toHaveBeenCalled();
     });
 
+    it('hands auto Charge and Drop to the callbacks of the latest render', () => {
+        const charging = setup();
+        const onAutoCharge = vi.fn();
+        charging.render({ ...charging.props, onAutoCharge });
+        fallingDrop();
+        expect(charging.onAutoCharge).not.toHaveBeenCalled();
+        expect(onAutoCharge).toHaveBeenCalledTimes(1);
+
+        act(() => useRoastingStore.setState({ phase: 'roasting', elapsed: 430 }));
+        const onAutoDrop = vi.fn();
+        charging.render({ ...charging.props, onAutoCharge, onAutoDrop });
+        fallingDrop(100);
+        expect(charging.onAutoDrop).not.toHaveBeenCalled();
+        expect(onAutoDrop).toHaveBeenCalledTimes(1);
+    });
+
     it('does not drop before 7 min, below 160 C, or from display-only BT', () => {
         const early = setup('roasting', 170);
         for (let i = 0; i <= 16; i++) sample(i, 200 - Math.max(0, i - 10));
