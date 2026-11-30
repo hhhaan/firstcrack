@@ -1,4 +1,5 @@
 import { useBeans } from '@entities/bean/queries';
+import { roasterLock } from '@entities/machine';
 import { useActiveWorkspace } from '@entities/organization';
 import { useProfile, useUpdateProfile } from '@entities/profile';
 import {
@@ -39,7 +40,7 @@ import { editedHeatSet } from '@features/machine-control/lib/heater-events';
 import type { ReplayStopReason } from '@features/machine-control/model/useReplayControl';
 import { useWeather } from '@shared/api/weather';
 import { subscribeExplicitMachineDisconnect } from '@shared/lib/explicitMachineDisconnect';
-import { FEATURE, useEffectivePlan, useFeature } from '@shared/lib/features';
+import { FEATURE, STARTER_MAX_DOSE_GRAMS, useEffectivePlan, useFeature } from '@shared/lib/features';
 import { formatElapsed } from '@shared/lib/format';
 import { logger } from '@shared/lib/logger';
 import { sidecar } from '@shared/lib/sidecar';
@@ -343,7 +344,8 @@ export const ActiveRoast = ({
     const [starterDose, setStarterDose] = useState({ owner: '', value: '' });
     const starterDoseValue = starterDose.owner === workspaceOwnerId ? starterDose.value : '';
     const draftWeightGrams = Math.round(Number(starterDoseValue) * 1000);
-    const validStarterDose = Number.isSafeInteger(draftWeightGrams) && draftWeightGrams > 0;
+    const starterDoseOverLimit = draftWeightGrams > STARTER_MAX_DOSE_GRAMS;
+    const validStarterDose = Number.isSafeInteger(draftWeightGrams) && draftWeightGrams > 0 && !starterDoseOverLimit;
     const [confirmedStarterDose, setConfirmedStarterDose] = useState<{
         owner: string;
         machineId: string;
@@ -353,7 +355,10 @@ export const ActiveRoast = ({
         if (phase === 'roasting') setConfirmedStarterDose(null);
     }, [phase]);
     const hasStarterMachine = Boolean(
-        sidecarConnected && machineSnapshot?.machine_id && machineSnapshot.machine_protocol !== 'virtual',
+        sidecarConnected &&
+            machineSnapshot?.machine_id &&
+            machineSnapshot.machine_protocol !== 'virtual' &&
+            !roasterLock(machineSnapshot.machine_roaster_key ?? '', 'starter'),
     );
     const starterMachineId = hasStarterMachine ? (machineSnapshot?.machine_id ?? null) : null;
     const starterWeightGrams =
@@ -1271,6 +1276,7 @@ export const ActiveRoast = ({
                         id={starterDoseId}
                         type="number"
                         min="0.001"
+                        max={STARTER_MAX_DOSE_GRAMS / 1000}
                         step="0.001"
                         value={starterDoseValue}
                         onChange={(event) => {
@@ -1304,7 +1310,9 @@ export const ActiveRoast = ({
                                     ? `planGate.${chargeAdmission.refusalCode ?? 'charge_preparing'}`
                                     : validStarterDose
                                       ? 'planGate.starter_confirm_before_charge'
-                                      : 'planGate.starter_weight_required',
+                                      : starterDoseOverLimit
+                                        ? 'planGate.starter_dose_limit'
+                                        : 'planGate.starter_weight_required',
                         )}
                     </p>
                 </div>

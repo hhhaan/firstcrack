@@ -445,6 +445,17 @@ describe('saveRoastCore', () => {
         expect(deps.saveOp).not.toHaveBeenCalled();
     });
 
+    it('Starter refuses a dose over 5 kg before calling the save entry point', async () => {
+        const deps = makeDeps({ plan: 'starter' });
+        await expect(
+            saveRoastCore(deps, {
+                ...baseParams,
+                formData: { ...baseParams.formData, weightGrams: 5.001 },
+            }),
+        ).rejects.toMatchObject({ code: 'starter_dose_limit' });
+        expect(deps.saveOp).not.toHaveBeenCalled();
+    });
+
     it('deductStock false → deduct 플래그 false', async () => {
         const deps = makeDeps();
         await saveRoastCore(deps, {

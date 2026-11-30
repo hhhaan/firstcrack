@@ -8,7 +8,8 @@ const read = (path: string) => readFile(new URL(path, import.meta.url), 'utf8');
 const apply = async (path: string) => db.exec(await read(path));
 await apply('./trial-event-fixture.sql');
 await db.exec(`
-  ALTER TABLE roast_sessions ADD COLUMN machine_id text, ADD COLUMN machine_protocol text, ADD COLUMN scheduled_at timestamptz;
+  ALTER TABLE roast_sessions ADD COLUMN machine_id text, ADD COLUMN machine_protocol text, ADD COLUMN scheduled_at timestamptz,
+    ADD COLUMN machine_roaster_key text;
   CREATE TABLE recurrence_rules(id uuid PRIMARY KEY, user_id uuid NOT NULL);
   CREATE TABLE blend_components(id uuid PRIMARY KEY, blend_id uuid NOT NULL REFERENCES blends);
 `);
@@ -102,11 +103,11 @@ const charge = (ownerId: string, session: string) =>
     db.query('SELECT record_roast_charge($1,$2,clock_timestamp())', [ownerId, session]);
 const discard = (ownerId: string, session: string) =>
     db.query('SELECT discard_starter_roast_charge($1,$2)', [ownerId, session]);
-const save = (id: string, session: string, machine: string, grams: number) =>
+const save = (id: string, session: string, machine: string, grams: number, roasterKey = 'custom_phidget') =>
     db.query(
-        `INSERT INTO roast_sessions(id,user_id,machine_id,machine_protocol,weight_grams)
-        VALUES($1,$2,$3,'phidget', $4) ON CONFLICT DO NOTHING`,
-        [session, id, machine, grams],
+        `INSERT INTO roast_sessions(id,user_id,machine_id,machine_protocol,weight_grams,machine_roaster_key)
+        VALUES($1,$2,$3,'phidget', $4, $5) ON CONFLICT DO NOTHING`,
+        [session, id, machine, grams, roasterKey],
     );
 await db.query("INSERT INTO profiles(id,plan) VALUES($1,'trial'),($2,'trial'),($3,'trial'),($4,'trial'),($5,'trial')", [
     owner,
@@ -169,8 +170,9 @@ await asUser(owner, async () => {
         () => db.query('INSERT INTO roast_day_plans(user_id) VALUES($1)', [owner]),
         /starter_feature_not_included/,
     );
-    await reserve(owner, full, machine, 251000);
-    await reserve(owner, full, machine, 251000);
+    await assert.rejects(() => reserve(owner, full, machine, 5001), /starter_dose_limit/);
+    await reserve(owner, full, machine, 5000);
+    await reserve(owner, full, machine, 5000);
     await assert.rejects(() => reserve(owner, pending, 'second-machine', 1000), /starter_machine_limit/);
     await reserve(owner, pending, machine, 1000);
     assert.equal((await usage(owner)).reserved_batches, 2);
@@ -180,9 +182,14 @@ await asUser(owner, async () => {
     await charge(owner, pending); // delayed outbox is harmless
     await assert.rejects(() => save(owner, pending, machine, 1000), /starter_reservation_required/);
     await reserve(owner, retry, machine, 1000);
-    await assert.rejects(() => save(owner, full, 'second-machine', 249000), /starter_machine_limit/);
-    await save(owner, full, machine, 252000);
-    await save(owner, full, machine, 252000);
+    await assert.rejects(() => save(owner, full, 'second-machine', 4000), /starter_machine_limit/);
+    await assert.rejects(() => save(owner, full, machine, 5001), /starter_dose_limit/);
+    await assert.rejects(
+        () => save(owner, full, machine, 5000, 'giesen_standard'),
+        /starter_machine_capacity/,
+    );
+    await save(owner, full, machine, 5000);
+    await save(owner, full, machine, 5000);
     await charge(owner, full);
     await save(owner, retry, machine, 1000);
     await discard(owner, full);
@@ -190,7 +197,7 @@ await asUser(owner, async () => {
     const exhausted = await usage(owner);
     assert.equal(exhausted.used_batches, 2);
     assert.equal(exhausted.reserved_batches, 0);
-    assert.equal(exhausted.denial_code, null, 'passing 250 kg is not a batch-quota denial');
+    assert.equal(exhausted.denial_code, null, 'total weight is not a batch-quota denial');
 });
 await asUser(next, async () => {
     for (let i = 0; i < 100; i++) {

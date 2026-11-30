@@ -66,6 +66,8 @@ export function canAddMachine(plan: string, realMachineCount: number): boolean {
 // Keep the `NAME = <number>` shape — if you change the format, update the script.
 export const PRO_MONTHLY_BATCH_CAP = 200;
 const STARTER_BATCH_CAP = 100;
+/** Starter is for roasters up to 5 kg: one batch's green dose may not exceed this (server-enforced). */
+export const STARTER_MAX_DOSE_GRAMS = 5000;
 
 /** Trial ends at whichever comes first: 14 days from signup or 20 lifetime Charges. */
 export const TRIAL_DURATION_DAYS = 14;
@@ -104,7 +106,9 @@ export type BatchGateCode =
     | 'read_only_plan'
     | 'starter_batch_cap'
     | 'starter_weight_required'
+    | 'starter_dose_limit'
     | 'starter_machine_limit'
+    | 'starter_machine_capacity'
     | 'starter_period_unavailable'
     | 'starter_reservation_required'
     | 'starter_feature_not_included';
@@ -112,7 +116,9 @@ export type BatchGateCode =
 const STARTER_GATE_CAPS = {
     starter_batch_cap: STARTER_BATCH_CAP,
     starter_weight_required: 0,
+    starter_dose_limit: STARTER_MAX_DOSE_GRAMS,
     starter_machine_limit: 1,
+    starter_machine_capacity: 0,
     starter_period_unavailable: 0,
     starter_reservation_required: 0,
     starter_feature_not_included: 0,
@@ -121,7 +127,9 @@ const STARTER_GATE_CAPS = {
 const GATE_MESSAGES: Record<BatchGateCode, (used: number, max: number) => string> = {
     starter_batch_cap: () => 'Starter has reached its 100-roast billing-period limit.',
     starter_weight_required: () => 'A positive green coffee dose is required on Starter.',
+    starter_dose_limit: () => 'Starter supports batches up to 5 kg of green coffee.',
     starter_machine_limit: () => 'Starter supports one physical roaster.',
+    starter_machine_capacity: () => 'Starter supports roasters up to 5 kg.',
     starter_period_unavailable: () => 'Starter billing-period information is not yet available.',
     starter_reservation_required: () => 'This roast does not have a Starter reservation.',
     starter_feature_not_included: () => 'This feature is not included in Starter.',

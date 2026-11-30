@@ -21,7 +21,48 @@ const ENTERPRISE_ONLY_ROASTER_KEYS = new Set([
 ]);
 const ENTERPRISE_ACCOUNT_PLANS = new Set(['enterprise', 'tester', 'trial-event']);
 
+/** Starter covers roasters up to 5 kg. Only keys whose every model is over 5 kg are listed;
+ *  mixed-size, Custom and Phidget keys stay open, and the server dose limit (5,000 g) covers them.
+ *  Mirrored in supabase/migrations/20261130040000_regional_starter_entitlement.sql (sync test). */
+const STARTER_OVER_5KG_ROASTER_KEYS = new Set([
+    'giesen_standard',
+    'giesen_w6a_pro',
+    'giesen_w15e',
+    'giesen_w30a',
+    'giesen_w30a_pro',
+    'buhler_rm20_simatic',
+    'buhler_rm20_simatic_legacy',
+    'buhler_rm20_playone',
+    'probat_gug_s7',
+    'probat_gug_control_s7',
+    'besca_bsc_manual_v1',
+    'besca_bsc_manual_v2',
+    'besca_bsc_automatic',
+    'coffeetech_ghibli_usb',
+    'coffeetech_ghibli_touch',
+    'trinitas_t7',
+    'loring_smart_roast',
+    'loring_smart_roast_auto',
+]);
+
+/** Every key a Starter account cannot record from. */
+export const STARTER_BLOCKED_ROASTER_KEYS: readonly string[] = [
+    ...ENTERPRISE_ONLY_ROASTER_KEYS,
+    ...STARTER_OVER_5KG_ROASTER_KEYS,
+].sort();
+
 export const roasterRequiresEnterprise = (roasterKey: string): boolean => ENTERPRISE_ONLY_ROASTER_KEYS.has(roasterKey);
 
+export type RoasterLock = 'enterprise' | 'starter_capacity';
+
+export const roasterLock = (roasterKey: string, plan: string | null | undefined): RoasterLock | null => {
+    if (roasterRequiresEnterprise(roasterKey) && !ENTERPRISE_ACCOUNT_PLANS.has(plan ?? '')) return 'enterprise';
+    if (plan === 'starter' && STARTER_OVER_5KG_ROASTER_KEYS.has(roasterKey)) return 'starter_capacity';
+    return null;
+};
+
 export const canConnectRoaster = (roasterKey: string, plan: string | null | undefined): boolean =>
-    !roasterRequiresEnterprise(roasterKey) || ENTERPRISE_ACCOUNT_PLANS.has(plan ?? '');
+    roasterLock(roasterKey, plan) === null;
+
+export const roasterLockMessageKey = (lock: RoasterLock | null): string =>
+    lock === 'starter_capacity' ? 'machines.starterCapacity' : 'machines.enterpriseOnly';

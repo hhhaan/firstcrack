@@ -1,3 +1,4 @@
+import { STARTER_MAX_DOSE_GRAMS } from '@shared/lib/features';
 import { z } from 'zod';
 import { isRoastColorTooLong, parseRoastColorReadings } from './roastColorText';
 
@@ -90,11 +91,12 @@ export const buildRoastSummarySchema = ({ t, hasHandoff, starter = false }: Buil
             }
 
             if (starter) {
-                if (Math.round(data.weightGrams * 1000) <= 0) {
+                const grams = Math.round(data.weightGrams * 1000);
+                if (grams <= 0 || grams > STARTER_MAX_DOSE_GRAMS) {
                     ctx.addIssue({
                         code: 'custom',
                         path: ['weightGrams'],
-                        message: t('planGate.starter_weight_required'),
+                        message: t(grams <= 0 ? 'planGate.starter_weight_required' : 'planGate.starter_dose_limit'),
                     });
                 }
                 return;

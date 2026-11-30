@@ -12,7 +12,13 @@ import { buildRoastedInbound } from '@features/active-roast/lib/roastedInbound';
 import { serializeRoastEvents } from '@features/active-roast/lib/serialize-roast-events';
 import { i18n } from '@shared/i18n';
 import { ensureSession } from '@shared/lib/ensureSession';
-import { BatchLimitError, isWritablePlan, mapServerBatchGateError, useEffectivePlan } from '@shared/lib/features';
+import {
+    BatchLimitError,
+    isWritablePlan,
+    mapServerBatchGateError,
+    STARTER_MAX_DOSE_GRAMS,
+    useEffectivePlan,
+} from '@shared/lib/features';
 import { logger } from '@shared/lib/logger';
 import { inventoryQueryRoots, roastChargeKeys } from '@shared/lib/query-keys';
 import { normalizeTotalBatchPrefix } from '@shared/lib/sessionRoastTitle';
@@ -76,6 +82,9 @@ export async function saveRoastCore(deps: SaveRoastDeps, params: SaveRoastParams
     const weightGrams = Math.round(formData.weightGrams * 1000);
     if (starter && (!Number.isSafeInteger(weightGrams) || weightGrams <= 0)) {
         throw new BatchLimitError(0, 0, 'starter_weight_required');
+    }
+    if (starter && weightGrams > STARTER_MAX_DOSE_GRAMS) {
+        throw new BatchLimitError(weightGrams, STARTER_MAX_DOSE_GRAMS, 'starter_dose_limit');
     }
     const outputKg = formData.outputWeightKg;
     const outputWeightGrams =
