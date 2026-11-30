@@ -14,9 +14,10 @@ import { UpcomingBatches } from './components/UpcomingBatches';
 
 interface DashboardProps {
     onNavigate: (view: View) => void;
+    canUseProductionTools?: boolean;
 }
 
-export const Dashboard = ({ onNavigate }: DashboardProps) => {
+export const Dashboard = ({ onNavigate, canUseProductionTools = true }: DashboardProps) => {
     const { workspaceOwnerId: userId } = useActiveWorkspace();
     const [month, setMonth] = useState(() => startOfMonth(new Date()));
     const db = useDashboard(userId);
@@ -46,10 +47,12 @@ export const Dashboard = ({ onNavigate }: DashboardProps) => {
 
             <RecentSessionsTable data={db.recentSessions} loading={db.loading} onNavigate={onNavigate} />
 
-            <Card padding="none" className="mt-8 grid overflow-hidden lg:grid-cols-2">
-                <UpcomingBatches data={db.upcomingBatches} loading={db.loading} onNavigate={onNavigate} />
-                <InventoryAlerts data={db.inventoryAlerts} loading={db.loading} />
-            </Card>
+            {canUseProductionTools && (
+                <Card padding="none" className="mt-8 grid overflow-hidden lg:grid-cols-2">
+                    <UpcomingBatches data={db.upcomingBatches} loading={db.loading} onNavigate={onNavigate} />
+                    <InventoryAlerts data={db.inventoryAlerts} loading={db.loading} />
+                </Card>
+            )}
         </PageLayout>
     );
 };

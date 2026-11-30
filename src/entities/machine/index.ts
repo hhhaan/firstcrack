@@ -38,7 +38,13 @@ export {
     PHIDGET_THERMOCOUPLES,
     updatePhidgetParam,
 } from './phidget';
-export { canConnectRoaster } from './roasterAccess';
+export {
+    canConnectRoaster,
+    type RoasterLock,
+    roasterLock,
+    roasterLockMessageKey,
+    STARTER_BLOCKED_ROASTER_KEYS,
+} from './roasterAccess';
 export { PROTOCOL_FORM_FIELDS, ROASTER_REGISTRY } from './roasterRegistry';
 export type {
     ControlCapability,

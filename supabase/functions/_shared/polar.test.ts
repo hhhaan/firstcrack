@@ -1,6 +1,14 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { checkoutProduct, NEW_POLAR_ORG, OLD_POLAR_ORG, polarPlans, polarUser } from './polar.ts';
+import {
+    checkoutProduct,
+    NEW_POLAR_ORG,
+    OLD_POLAR_ORG,
+    polarPlans,
+    polarSandboxOrganization,
+    polarUser,
+    starterPolarProductId,
+} from './polar.ts';
 import { verifyPolarStandardSignature } from './polar-auth.ts';
 import { verifyPolarSignature } from './webhook-auth.ts';
 
@@ -145,4 +153,65 @@ test('historical polar_whs and URL-safe decoded keys are old-slot only', async (
         assert.equal(await verifyPolarStandardSignature(secret, body, headers, 1800000000000, true), true);
         assert.equal(await verifyPolarStandardSignature(secret, body, headers, 1800000000000), false);
     }
+});
+
+test('Starter is an exact trusted new-org UUID and is never a legacy desktop checkout', () => {
+    const starterId = '11111111-1111-4111-8111-111111111111';
+    const proId = '22222222-2222-4222-8222-222222222222';
+    const env = (key: string) =>
+        ({
+            POLAR_STARTER_PRODUCT_ID_JP: starterId,
+            POLAR_PRO_PRODUCT_ID_JP: proId,
+        })[key as 'POLAR_STARTER_PRODUCT_ID_JP' | 'POLAR_PRO_PRODUCT_ID_JP'];
+    assert.equal(polarPlans(env, NEW_POLAR_ORG)[starterId], 'starter');
+    assert.equal(polarPlans(env, NEW_POLAR_ORG)[proId], 'pro');
+    assert.equal(polarPlans(env, OLD_POLAR_ORG)[starterId], undefined);
+    assert.equal(polarPlans(env, 'unrecognized-org')[starterId], undefined);
+    assert.equal(checkoutProduct('POLAR_STARTER_PRODUCT_ID_JP', env), undefined);
+    assert.equal(
+        polarPlans((key) => (key === 'POLAR_STARTER_PRODUCT_ID_JP' ? proId : env(key)), NEW_POLAR_ORG)[proId],
+        'pro',
+    );
+});
+
+test('each Starter market requires its own SKU and currency', () => {
+    const kr = '501f4503-7b30-4b58-896b-9db645599a12';
+    const jp = 'f2db7d20-c187-4799-b4d7-be42422ba4f9';
+    const us = '50369578-ea62-49d8-bec0-40726ce7dd77';
+    const map: Record<string, string> = {
+        POLAR_STARTER_PRODUCT_ID_KR: kr,
+        POLAR_STARTER_PRODUCT_ID_JP: jp,
+        POLAR_STARTER_PRODUCT_ID_US: us,
+    };
+    const env = (key: string) => map[key];
+    assert.equal(polarPlans(env, NEW_POLAR_ORG)[kr], 'starter');
+    assert.equal(polarPlans(env, OLD_POLAR_ORG)[kr], undefined);
+    assert.equal(starterPolarProductId(env, 'krw'), kr);
+    assert.equal(starterPolarProductId(env, 'jpy'), jp);
+    assert.equal(starterPolarProductId(env, 'usd'), us);
+    assert.equal(polarPlans(env, NEW_POLAR_ORG)[us], 'starter');
+    assert.equal(polarPlans(env, OLD_POLAR_ORG)[us], undefined);
+    map.POLAR_STARTER_PRODUCT_ID_US = jp;
+    assert.equal(starterPolarProductId(env, 'usd'), undefined);
+    assert.equal(starterPolarProductId(env, 'jpy'), undefined);
+    map.POLAR_STARTER_PRODUCT_ID_JP = kr;
+    assert.equal(polarPlans(env, NEW_POLAR_ORG)[kr], undefined);
+});
+
+test('sandbox webhook configuration refuses production or mixed signing secrets', () => {
+    const org = '343824e9-57b0-45e7-972f-c481bbfcfad4';
+    const bindings: Record<string, string> = {
+        SUPABASE_URL: 'https://stage.example.test',
+        POLAR_SANDBOX_ORG_ID: org,
+        POLAR_SANDBOX_WEBHOOK_SECRET: 'test-only',
+    };
+    const env = (key: string) => bindings[key];
+    assert.equal(polarSandboxOrganization(env), org);
+    bindings.POLAR_WEBHOOK_SECRET_NEW = 'live-test-marker';
+    assert.throws(() => polarSandboxOrganization(env), /isolation/);
+    delete bindings.POLAR_WEBHOOK_SECRET_NEW;
+    bindings.SUPABASE_URL = 'https://vjdgdolfxvnxushxrmff.supabase.co';
+    assert.throws(() => polarSandboxOrganization(env), /isolation/);
+    delete bindings.POLAR_SANDBOX_ORG_ID;
+    assert.equal(polarSandboxOrganization(env), undefined);
 });

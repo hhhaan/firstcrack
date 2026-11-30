@@ -12,7 +12,13 @@ import { buildRoastedInbound } from '@features/active-roast/lib/roastedInbound';
 import { serializeRoastEvents } from '@features/active-roast/lib/serialize-roast-events';
 import { i18n } from '@shared/i18n';
 import { ensureSession } from '@shared/lib/ensureSession';
-import { BatchLimitError, isWritablePlan, mapServerBatchGateError, useEffectivePlan } from '@shared/lib/features';
+import {
+    BatchLimitError,
+    isWritablePlan,
+    mapServerBatchGateError,
+    STARTER_MAX_DOSE_GRAMS,
+    useEffectivePlan,
+} from '@shared/lib/features';
 import { logger } from '@shared/lib/logger';
 import { inventoryQueryRoots, roastChargeKeys } from '@shared/lib/query-keys';
 import { normalizeTotalBatchPrefix } from '@shared/lib/sessionRoastTitle';
@@ -70,29 +76,38 @@ export async function saveRoastCore(deps: SaveRoastDeps, params: SaveRoastParams
     if (!isWritablePlan(plan)) throw new BatchLimitError(0, 0, 'read_only_plan');
 
     const { formData, handoffBeanName, planBatchHandoff: paramsHandoff, ...payloadParams } = params;
-    const effectiveBatch = resolveEffectiveBatch(paramsHandoff, formData.linkedBatch);
+    const starter = plan === 'starter';
+    const effectiveBatch = starter ? null : resolveEffectiveBatch(paramsHandoff, formData.linkedBatch);
 
     const weightGrams = Math.round(formData.weightGrams * 1000);
+    if (starter && (!Number.isSafeInteger(weightGrams) || weightGrams <= 0)) {
+        throw new BatchLimitError(0, 0, 'starter_weight_required');
+    }
+    if (starter && weightGrams > STARTER_MAX_DOSE_GRAMS) {
+        throw new BatchLimitError(weightGrams, STARTER_MAX_DOSE_GRAMS, 'starter_dose_limit');
+    }
     const outputKg = formData.outputWeightKg;
     const outputWeightGrams =
         outputKg != null && Number.isFinite(outputKg) && outputKg > 0 ? Math.round(outputKg * 1000) : null;
     // Linked / handoff batch supplies bean/blend; else form selection.
     // Free-text label (form beanLabel) wins over header selectedBeanId — typing a
     // custom name must not be overwritten by a pre-charge inventory pick.
-    const blendId = effectiveBatch
-        ? effectiveBatch.blendId
-        : formData.blendId !== undefined
-          ? formData.blendId
-          : formData.beanId || formData.beanLabel?.trim()
-            ? null
-            : (params.selectedBlendId ?? null);
+    const blendId = starter
+        ? null
+        : effectiveBatch
+          ? effectiveBatch.blendId
+          : formData.blendId !== undefined
+            ? formData.blendId
+            : formData.beanId || formData.beanLabel?.trim()
+              ? null
+              : (params.selectedBlendId ?? null);
     const beanLabelRaw = formData.beanLabel?.trim() || null;
     const inventoryBeanId =
         effectiveBatch?.beanId ?? formData.beanId ?? (beanLabelRaw ? null : payloadParams.selectedBeanId);
-    const resolvedBeanId = blendId ? null : (inventoryBeanId ?? null);
+    const resolvedBeanId = starter || blendId ? null : (inventoryBeanId ?? null);
     const beanLabel = resolvedBeanId || blendId ? null : beanLabelRaw;
 
-    if (weightGrams > 0 && !resolvedBeanId && !blendId && !beanLabel) {
+    if (!starter && weightGrams > 0 && !resolvedBeanId && !blendId && !beanLabel) {
         throw new Error('Select a green bean before saving.');
     }
 
@@ -155,7 +170,7 @@ export async function saveRoastCore(deps: SaveRoastDeps, params: SaveRoastParams
     };
 
     // Free-text label sessions never touch inventory (green deduct or roasted inbound).
-    const canTouchStock = Boolean(resolvedBeanId || blendId);
+    const canTouchStock = !starter && Boolean(resolvedBeanId || blendId);
     const inbound = canTouchStock
         ? buildRoastedInbound({
               greenGrams: weightGrams,

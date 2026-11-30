@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, createElement, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -126,6 +127,8 @@ declare global {
 describe('App sidebar collapse', () => {
     let container: HTMLDivElement;
     let root: Root;
+    let client: QueryClient;
+    const element = () => createElement(QueryClientProvider, { client }, createElement(App));
 
     beforeEach(() => {
         localStorage.clear();
@@ -137,10 +140,12 @@ describe('App sidebar collapse', () => {
         container = document.createElement('div');
         document.body.appendChild(container);
         root = createRoot(container);
+        client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
     });
 
     afterEach(() => {
         act(() => root.unmount());
+        client.clear();
         container.remove();
         for (const toast of useToastStore.getState().toasts) useToastStore.getState().dismiss(toast.id);
     });
@@ -153,7 +158,7 @@ describe('App sidebar collapse', () => {
         hooks.phase = phase;
         hooks.updateStatus = status;
         const label = status === 'ready' ? 'updater.ready' : 'updater.available';
-        await act(async () => root.render(createElement(App)));
+        await act(async () => root.render(element()));
 
         const restartButton = () =>
             Array.from(container.querySelectorAll('button')).find(
@@ -176,7 +181,7 @@ describe('App sidebar collapse', () => {
         expect(hooks.checkAndDownload).not.toHaveBeenCalled();
 
         hooks.phase = 'idle';
-        await act(async () => root.render(createElement(App)));
+        await act(async () => root.render(element()));
         act(() => restartButton()?.click());
         expect(status === 'ready' ? hooks.applyAndRelaunch : hooks.checkAndDownload).toHaveBeenCalledOnce();
         expect(status === 'ready' ? hooks.checkAndDownload : hooks.applyAndRelaunch).not.toHaveBeenCalled();
@@ -185,7 +190,7 @@ describe('App sidebar collapse', () => {
     it('shows a download bar before the restart pill', async () => {
         hooks.updateStatus = 'downloading';
         hooks.updateProgress = 42;
-        await act(async () => root.render(createElement(App)));
+        await act(async () => root.render(element()));
 
         const bar = container.querySelector('[role="progressbar"]');
         expect(bar?.getAttribute('aria-valuenow')).toBe('42');
@@ -195,7 +200,7 @@ describe('App sidebar collapse', () => {
 
     it('collapses the sidebar when the roast view opens and keeps a manual expand', async () => {
         await act(async () => {
-            root.render(createElement(App));
+            root.render(element());
         });
 
         const sidebar = () => container.querySelector('[data-testid="app-sidebar"]') as HTMLElement;

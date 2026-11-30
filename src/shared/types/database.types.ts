@@ -2376,6 +2376,11 @@ export type Database = {
                 Returns: Json;
             };
             get_roast_charge_usage: { Args: { p_user_id: string }; Returns: Json };
+            discard_starter_roast_charge: { Args: { p_user_id: string; p_session_id: string }; Returns: undefined };
+            reserve_starter_roast_charge: {
+                Args: { p_machine_id: string; p_session_id: string; p_user_id: string; p_weight_grams: number };
+                Returns: string;
+            };
             reserve_roast_charge: { Args: { p_user_id: string; p_session_id: string }; Returns: string };
             release_roast_charge: { Args: { p_user_id: string; p_session_id: string }; Returns: undefined };
             record_roast_charge: {

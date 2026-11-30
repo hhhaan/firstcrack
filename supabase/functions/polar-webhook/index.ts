@@ -1,5 +1,12 @@
 import { corsHeaders, jsonResponse, serviceClient } from '../_shared/auth.ts';
-import { NEW_POLAR_ORG, OLD_POLAR_ORG, polarPlans, polarUser } from '../_shared/polar.ts';
+import {
+    NEW_POLAR_ORG,
+    OLD_POLAR_ORG,
+    polarPlans,
+    polarSandboxOrganization,
+    polarUser,
+    starterPolarProductId,
+} from '../_shared/polar.ts';
 import { verifyPolarStandardSignature } from '../_shared/polar-auth.ts';
 import { deliverPolarNotification, polarNotificationPayload } from '../_shared/polar-notifications.ts';
 import { respondServerError, serveWithSentry } from '../_shared/sentry.ts';
@@ -14,11 +21,20 @@ serveWithSentry('polar-webhook', async (req) => {
     const body = await req.text();
     const standard =
         req.headers.has('webhook-signature') || req.headers.has('webhook-id') || req.headers.has('webhook-timestamp');
+    let sandboxOrg: string | undefined;
+    try {
+        sandboxOrg = polarSandboxOrganization(env);
+    } catch {
+        return jsonResponse({ error: 'Invalid Sandbox configuration' }, 503);
+    }
+    const sources = sandboxOrg
+        ? [['POLAR_SANDBOX_WEBHOOK_SECRET', NEW_POLAR_ORG]]
+        : [
+              ['POLAR_WEBHOOK_SECRET', OLD_POLAR_ORG],
+              ['POLAR_WEBHOOK_SECRET_NEW', NEW_POLAR_ORG],
+          ];
     let org: string | undefined;
-    for (const [secretName, organization] of [
-        ['POLAR_WEBHOOK_SECRET', OLD_POLAR_ORG],
-        ['POLAR_WEBHOOK_SECRET_NEW', NEW_POLAR_ORG],
-    ]) {
+    for (const [secretName, organization] of sources) {
         const secret = env(secretName);
         if (
             standard
@@ -61,6 +77,7 @@ serveWithSentry('polar-webhook', async (req) => {
     try {
         const client = serviceClient();
         const notify = async () => {
+            if (sandboxOrg) return;
             if (typeof event.data.id !== 'string' || !event.data.id)
                 throw new Error('Missing notification resource ID');
             await deliverPolarNotification(
@@ -78,7 +95,11 @@ serveWithSentry('polar-webhook', async (req) => {
         }
         const sub = { ...event.data };
         const product = sub.product as Record<string, unknown> | undefined;
-        if (product?.organization_id && product.organization_id !== org)
+        if (
+            sandboxOrg
+                ? product?.organization_id !== sandboxOrg
+                : product?.organization_id && product.organization_id !== org
+        )
             return jsonResponse({ error: 'Organization mismatch' }, 400);
         if (event.type === 'subscription.revoked') sub.status = 'revoked';
         if (event.type === 'subscription.canceled') {
@@ -89,6 +110,9 @@ serveWithSentry('polar-webhook', async (req) => {
         if (sub.trial_end == null && sub.trial_end_at != null) sub.trial_end = sub.trial_end_at;
         const userId = polarUser(sub);
         const plan = typeof sub.product_id === 'string' ? polarPlans(env, org)[sub.product_id] : undefined;
+        if (plan === 'starter' && starterPolarProductId(env, String(sub.currency).toLowerCase()) !== sub.product_id) {
+            return jsonResponse({ error: 'Invalid Starter currency' }, 422);
+        }
         if (!plan && !['revoked', 'ended'].includes(String(sub.status))) {
             return jsonResponse({ error: 'Unknown subscription product' }, 422);
         }

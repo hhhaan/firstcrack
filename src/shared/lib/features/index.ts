@@ -14,6 +14,7 @@ export {
     planHasFeature,
     planMaxBatchesPerMonth,
     planMaxMachines,
+    STARTER_MAX_DOSE_GRAMS,
     TRIAL_BATCH_CAP,
     TRIAL_DURATION_DAYS,
     TRIAL_EVENT_BATCH_CAP,

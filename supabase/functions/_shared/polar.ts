@@ -1,6 +1,23 @@
 export const OLD_POLAR_ORG = 'f0ef6666-e89c-4a50-8808-78ff4b4d3a1d';
 export const NEW_POLAR_ORG = '3b6494cb-8248-47d1-a5f2-65ff7ca9b8a8';
 type Env = (name: string) => string | undefined;
+/** Stage only: mirror the verified sandbox org into the existing new-org SQL namespace. */
+export function polarSandboxOrganization(env: Env): string | undefined {
+    const org = env('POLAR_SANDBOX_ORG_ID')?.trim().toLowerCase();
+    if (!org) return;
+    const host = new URL(env('SUPABASE_URL') ?? '').hostname;
+    if (
+        host === 'vjdgdolfxvnxushxrmff.supabase.co' ||
+        env('POLAR_WEBHOOK_SECRET') ||
+        env('POLAR_WEBHOOK_SECRET_NEW') ||
+        !env('POLAR_SANDBOX_WEBHOOK_SECRET') ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(org) ||
+        org === OLD_POLAR_ORG ||
+        org === NEW_POLAR_ORG
+    )
+        throw new Error('Invalid Polar sandbox isolation');
+    return org;
+}
 export function polarPlans(env: Env, org: string): Record<string, string> {
     const map: Record<string, string> = {};
     for (const [key, plan] of [
@@ -15,6 +32,12 @@ export function polarPlans(env: Env, org: string): Record<string, string> {
             }
         }
     }
+    if (org === NEW_POLAR_ORG) {
+        for (const currency of ['krw', 'jpy', 'usd'] as const) {
+            const id = starterPolarProductId(env, currency);
+            if (id && !(id in map)) map[id] = 'starter';
+        }
+    }
     if (org === OLD_POLAR_ORG) {
         for (const [key, plan] of [
             ['PRO', 'pro'],
@@ -26,6 +49,15 @@ export function polarPlans(env: Env, org: string): Record<string, string> {
         }
     }
     return map;
+}
+export function starterPolarProductId(env: Env, currency: unknown): string | undefined {
+    const market = currency === 'krw' ? 'KR' : currency === 'jpy' ? 'JP' : currency === 'usd' ? 'US' : null;
+    if (!market) return;
+    const id = env(`POLAR_STARTER_PRODUCT_ID_${market}`)?.trim().toLowerCase();
+    const duplicate = ['KR', 'JP', 'US'].some(
+        (other) => other !== market && env(`POLAR_STARTER_PRODUCT_ID_${other}`)?.trim().toLowerCase() === id,
+    );
+    if (id && !duplicate && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) return id;
 }
 export function checkoutProduct(key: unknown, env: Env): string | undefined {
     if (typeof key !== 'string' || !/^POLAR_(PRO|PRO_PLUS)_PRODUCT_ID_(US|KR|JP)$/.test(key)) return;

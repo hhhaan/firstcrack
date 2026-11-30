@@ -56,6 +56,7 @@ export const SidebarNav = ({ activeView, onNavigate, collapsed, rail, edgePad }:
     const alertCount = inventoryAlerts.length;
     const canCupping = useFeature(FEATURE.cupping);
     const canOrders = useFeature(FEATURE.orderIntegration);
+    const canUseProductionTools = useFeature(FEATURE.productionTools);
     const hiddenIds = new Set(hidden);
 
     return (
@@ -72,7 +73,12 @@ export const SidebarNav = ({ activeView, onNavigate, collapsed, rail, edgePad }:
                 )}
             >
                 {SIDEBAR_GROUPS.map((group, index) => {
-                    const ids = order.filter((id) => groupIdSets[index].has(id) && !hiddenIds.has(id));
+                    const ids = order.filter(
+                        (id) =>
+                            groupIdSets[index].has(id) &&
+                            !hiddenIds.has(id) &&
+                            (canUseProductionTools || !['beans', 'schedule', 'pricing'].includes(id)),
+                    );
                     if (ids.length === 0) return null;
                     return (
                         <div key={group.labelKey}>
