@@ -135,35 +135,36 @@ export const HistorySessionDetail = ({
                     ))}
                 </dl>
             </Card>
-            <div className="grid min-w-0 items-start gap-6 @min-[900px]:grid-cols-[minmax(0,1fr)_280px]">
-                <div className="@container min-w-0 space-y-6">
+            <div className="grid min-w-0 gap-6 @min-[640px]:grid-cols-2 @min-[900px]:grid-cols-[minmax(0,1fr)_280px]">
+                {/* One grid so the chart card and the Summary card share a row height at wide widths. */}
+                <div className="@container flex min-w-0 flex-col @min-[640px]:col-span-2 @min-[900px]:col-span-1 @min-[900px]:col-start-1 @min-[900px]:row-start-1 [&>section]:flex-1">
                     <HistorySessionChart session={session} exportContainer={exportContainer} />
+                </div>
+                <div className="min-w-0 @min-[640px]:col-span-2 @min-[900px]:col-span-1 @min-[900px]:col-start-1 @min-[900px]:row-start-2">
                     <SessionScorecard session={session} />
                 </div>
-                <aside className="grid min-w-0 gap-4 @min-[640px]:grid-cols-2 @min-[900px]:grid-cols-1">
-                    <section className="min-w-0 rounded-2xl border border-border bg-surface-warm p-4">
-                        <h2 className="m-0 mb-3 flex items-center gap-2 text-[13px] font-semibold text-primary">
-                            <Package size={15} strokeWidth={1.5} className="text-muted" />
-                            {t('history.expanded.summary')}
-                        </h2>
-                        <SummaryMetaEditor key={session.id} session={session} />
-                        <div className="mt-3 space-y-3 border-t border-border-subtle pt-3">
-                            <div className="grid grid-cols-2 gap-2">
-                                <ChargeWeightEditor key={session.id} session={session} />
-                                <OutputWeightEditor key={session.id} session={session} />
-                            </div>
-                            <RoastColorEditor key={`color-${session.id}`} session={session} />
-                            <QcMeasurementEditor key={`qc-${session.id}`} session={session} />
+                <section className="min-w-0 @min-[900px]:col-start-2 @min-[900px]:row-start-1 rounded-2xl border border-border bg-surface-warm p-4">
+                    <h2 className="m-0 mb-3 flex items-center gap-2 text-[13px] font-semibold text-primary">
+                        <Package size={15} strokeWidth={1.5} className="text-muted" />
+                        {t('history.expanded.summary')}
+                    </h2>
+                    <SummaryMetaEditor key={session.id} session={session} />
+                    <div className="mt-3 space-y-3 border-t border-border-subtle pt-3">
+                        <div className="grid grid-cols-2 gap-2">
+                            <ChargeWeightEditor key={session.id} session={session} />
+                            <OutputWeightEditor key={session.id} session={session} />
                         </div>
-                    </section>
-                    <Card as="section" className="min-w-0">
-                        <h2 className="m-0 mb-3 flex items-center gap-2 text-[13px] font-semibold text-primary">
-                            <FileText size={15} strokeWidth={1.5} className="text-muted" />
-                            {t('history.expanded.notes')}
-                        </h2>
-                        <RecordTextEditor key={session.id} session={session} />
-                    </Card>
-                </aside>
+                        <RoastColorEditor key={`color-${session.id}`} session={session} />
+                        <QcMeasurementEditor key={`qc-${session.id}`} session={session} />
+                    </div>
+                </section>
+                <Card as="section" className="min-w-0 self-start @min-[900px]:col-start-2 @min-[900px]:row-start-2">
+                    <h2 className="m-0 mb-3 flex items-center gap-2 text-[13px] font-semibold text-primary">
+                        <FileText size={15} strokeWidth={1.5} className="text-muted" />
+                        {t('history.expanded.notes')}
+                    </h2>
+                    <RecordTextEditor key={session.id} session={session} />
+                </Card>
             </div>
             <div className="@container mt-6 min-w-0">
                 <RecordSections key={session.id} session={session} />

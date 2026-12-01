@@ -110,7 +110,6 @@ export const RecordTitleEditor = ({ session }: { session: RoastSessionWithRelati
 
     return (
         <div className="min-w-0">
-            <p className="m-0 mb-1 text-[11px] font-medium text-muted">{t('history.recordText.title')}</p>
             <h1 className="m-0">{title}</h1>
             {error && (
                 <p role="alert" className="mt-1 text-xs text-error">

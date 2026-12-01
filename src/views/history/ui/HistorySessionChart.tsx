@@ -42,7 +42,7 @@ import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { savedRoastCurve, savedRoastEvents } from '@widgets/saved-roast-curve';
 import { ChartNoAxesCombined, Check, FileDown } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useHistoryPdfExport } from '../hooks/useHistoryPdfExport';
@@ -298,6 +298,19 @@ export function HistorySessionChart({
         canCapture: points.length > 0,
         roasting,
     });
+    // The card stretches to the Summary card beside it; the chart fills what the header leaves.
+    const baseHeight = showControlBand ? 440 : 360;
+    const [slot, setSlot] = useState<HTMLDivElement | null>(null);
+    const [slotHeight, setSlotHeight] = useState(0);
+    useEffect(() => {
+        if (!slot) return;
+        const observer = new ResizeObserver((entries) => {
+            const next = entries[0]?.contentRect.height;
+            if (next) setSlotHeight(Math.round(next));
+        });
+        observer.observe(slot);
+        return () => observer.disconnect();
+    }, [slot]);
     const bbpToggle = hasBbpSource && (
         <SurfaceButton
             aria-pressed={joinBbp}
@@ -312,7 +325,7 @@ export function HistorySessionChart({
 
     return (
         <section
-            className="min-w-0 overflow-hidden rounded-xl border border-border-subtle bg-(--color-roast-bg) px-5 pt-5 pb-4"
+            className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border-subtle bg-(--color-roast-bg) px-5 pt-5 pb-4"
             aria-label={t('history.compare.tempAndRor')}
         >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
@@ -358,35 +371,39 @@ export function HistorySessionChart({
                 </div>
             </div>
             {points.length > 0 && (
-                <RoastTempChart
-                    ref={chartRef}
-                    showTooltip={false}
-                    xs={points.map((p) => p.t)}
-                    btActual={points.map((p) => toDisplayTemp(p.bt, unit))}
-                    etActual={points.map((p) => (p.et == null ? null : toDisplayTemp(p.et, unit)))}
-                    rorActual={points.map((p) => (p.ror == null ? null : toDisplayRoR(p.ror, unit)))}
-                    rorEtActual={points.map((p) => (p.rorEt == null ? null : toDisplayRoR(p.rorEt, unit)))}
-                    targetXs={displayedTarget.xs}
-                    targetBt={displayedTarget.bt}
-                    targetEt={displayedTarget.et}
-                    targetRor={displayedTarget.ror}
-                    targetEtRor={displayedTarget.rorEt}
-                    showTargetCurve={targetVisible}
-                    currentTimeSec={0}
-                    eventMarkers={eventMarkers}
-                    onEventMarkerEdit={record.canWrite ? onEventMarkerEdit : undefined}
-                    onEventMarkerDelete={record.canWrite ? onEventMarkerDelete : undefined}
-                    machineId={session.machine_id}
-                    xViewMin={xView.min}
-                    xViewMax={xView.max}
-                    showControlTailLabels={false}
-                    bbpRange={bbpRange}
-                    controlData={showControlBand ? controlData : undefined}
-                    printControlData={controlData}
-                    printTempBounds={printTempBounds}
-                    phaseSegments={settings.showPhaseBar ? phases : []}
-                    height={showControlBand ? 440 : 360}
-                />
+                <div ref={setSlot} className="relative flex-1" style={{ minHeight: baseHeight }}>
+                    <div className="absolute inset-0">
+                        <RoastTempChart
+                            ref={chartRef}
+                            showTooltip={false}
+                            xs={points.map((p) => p.t)}
+                            btActual={points.map((p) => toDisplayTemp(p.bt, unit))}
+                            etActual={points.map((p) => (p.et == null ? null : toDisplayTemp(p.et, unit)))}
+                            rorActual={points.map((p) => (p.ror == null ? null : toDisplayRoR(p.ror, unit)))}
+                            rorEtActual={points.map((p) => (p.rorEt == null ? null : toDisplayRoR(p.rorEt, unit)))}
+                            targetXs={displayedTarget.xs}
+                            targetBt={displayedTarget.bt}
+                            targetEt={displayedTarget.et}
+                            targetRor={displayedTarget.ror}
+                            targetEtRor={displayedTarget.rorEt}
+                            showTargetCurve={targetVisible}
+                            currentTimeSec={0}
+                            eventMarkers={eventMarkers}
+                            onEventMarkerEdit={record.canWrite ? onEventMarkerEdit : undefined}
+                            onEventMarkerDelete={record.canWrite ? onEventMarkerDelete : undefined}
+                            machineId={session.machine_id}
+                            xViewMin={xView.min}
+                            xViewMax={xView.max}
+                            showControlTailLabels={false}
+                            bbpRange={bbpRange}
+                            controlData={showControlBand ? controlData : undefined}
+                            printControlData={controlData}
+                            printTempBounds={printTempBounds}
+                            phaseSegments={settings.showPhaseBar ? phases : []}
+                            height={Math.max(baseHeight, slotHeight)}
+                        />
+                    </div>
+                </div>
             )}
             {markerError && (
                 <p role="alert" className="mt-2 text-xs text-error">
