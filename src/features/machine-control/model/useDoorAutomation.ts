@@ -1,13 +1,8 @@
-import {
-    newWaitEvidence,
-    noteWaitReading,
-    TURNAROUND_RISE_C,
-    type WaitEvidence,
-    waitFloorPassed,
-} from '@shared/lib/batchTurnaround';
+import { newWaitEvidence, noteWaitReading, type WaitEvidence, waitFloorPassed } from '@shared/lib/batchTurnaround';
 import { isSidecarHttpError } from '@shared/lib/sidecar';
 import type { DoorProbeResult } from '@shared/types/sidecar';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { dischargeOpenDue, hopperOpenDue } from '../lib/doorGates';
 import { lastValidAgeHeld, type ObservationQuality, PROPOSED_OBSERVATION_STALE_LIMIT_MS } from '../lib/observation';
 import { type DischargeAssist, PRE_DROP_CONFIRM_SAMPLES, preDropLeadDue } from '../lib/replay';
 import {
@@ -359,46 +354,40 @@ export const useDoorAutomation = ({
     }
     const hopperWait = hopperWaitId ? hopperWaits.get(hopperWaitId) : undefined;
 
-    const fillEligible =
-        fillArmed &&
-        fillTargetBt != null &&
-        !roasting &&
-        hopperOpenAllowed &&
-        !!hopperWaitId &&
-        !cancelledHopperWaits.has(hopperWaitId) &&
-        dischargeOpenSupported &&
-        !!writeFillOpen &&
-        !reconnecting &&
-        observationQuality === 'valid' &&
-        liveBt != null &&
-        Number.isFinite(liveBt) &&
-        liveBt >= fillTargetBt &&
-        // Risen off the bottom, not merely wobbling across the target.
-        liveBt >= (hopperWait?.seen.min ?? Number.POSITIVE_INFINITY) + TURNAROUND_RISE_C &&
-        liveBt >= 0 &&
-        liveBt <= 400 &&
-        pollIntervalMs != null &&
-        Number.isFinite(pollIntervalMs) &&
-        pollIntervalMs > 0 &&
-        pollIntervalMs <= 1000 &&
-        lastValidDeviceTimestamp != null &&
-        Number.isFinite(lastValidDeviceTimestamp) &&
-        lastValidReceivedAtMs != null &&
-        Number.isFinite(lastValidReceivedAtMs) &&
-        nowMs != null &&
-        Number.isFinite(nowMs) &&
-        nowMs >= lastValidReceivedAtMs &&
-        nowMs - lastValidReceivedAtMs <= pollIntervalMs * 1.5 &&
-        !!hopperWait &&
-        hopperWait.seen.min < fillTargetBt &&
-        waitFloorPassed(hopperWait, nowMs, lastValidDeviceTimestamp);
+    const fillEligible = hopperOpenDue({
+        armed: fillArmed,
+        targetBt: fillTargetBt,
+        roasting,
+        hopperOpenAllowed,
+        waitActive: !!hopperWaitId && !cancelledHopperWaits.has(hopperWaitId),
+        doorWritable: dischargeOpenSupported && !!writeFillOpen,
+        reading: {
+            reconnecting,
+            observationQuality,
+            liveBt,
+            pollIntervalMs,
+            lastValidDeviceTimestamp,
+            lastValidReceivedAtMs,
+            nowMs,
+        },
+        wait: hopperWait,
+    });
     const fillEligibility = useRef(false);
     useLayoutEffect(() => {
         fillEligibility.current = fillEligible;
         if (!fillEligible) fillDwell.current = null;
     }, [fillEligible]);
     useEffect(() => {
-        if (!fillEligible || !hopperWaitId) {
+        if (
+            !fillEligible ||
+            !hopperWaitId ||
+            // Types only: fillEligible already requires each of these.
+            !writeFillOpen ||
+            pollIntervalMs == null ||
+            lastValidDeviceTimestamp == null ||
+            lastValidReceivedAtMs == null ||
+            nowMs == null
+        ) {
             fillDwell.current = null;
             return;
         }
@@ -557,40 +546,34 @@ export const useDoorAutomation = ({
         const targetBt = dischargeTargetBt;
         // A render or elapsed tick cannot extend the physical hold; both clocks must advance on a new valid read.
         const maxObservationGapMs = pollIntervalMs != null ? pollIntervalMs * 1.5 : 0;
+        const due = dischargeOpenDue({
+            armed: dischargeArmed,
+            targetBt,
+            roasting,
+            roastFinished,
+            sidecarConnected,
+            pidEngaged,
+            afterTurningPoint,
+            floorPassed: dischargeFloorPassed,
+            doorWritable: dischargeOpenSupported && !!writeDischargeOpen,
+            auditBound: !!sessionId && !!auditOwnerId && !!auditActorId && connectionEpoch != null,
+            reading: {
+                reconnecting,
+                observationQuality,
+                liveBt,
+                pollIntervalMs,
+                lastValidDeviceTimestamp,
+                lastValidReceivedAtMs,
+                nowMs,
+            },
+        });
         if (
-            !dischargeArmed ||
-            targetBt == null ||
-            pidEngaged ||
-            !sidecarConnected ||
-            roastFinished ||
-            !roasting ||
-            reconnecting ||
-            !afterTurningPoint ||
-            !dischargeFloorPassed ||
-            !dischargeOpenSupported ||
-            !writeDischargeOpen ||
-            !sessionId ||
-            !auditOwnerId ||
-            !auditActorId ||
-            connectionEpoch == null ||
+            !due ||
+            // Types only: the gate already requires each of these.
             liveBt == null ||
-            !Number.isFinite(liveBt) ||
-            liveBt < targetBt ||
-            liveBt < 0 ||
-            liveBt > 400 ||
-            observationQuality !== 'valid' ||
-            pollIntervalMs == null ||
-            !Number.isFinite(pollIntervalMs) ||
-            pollIntervalMs <= 0 ||
-            pollIntervalMs > 1_000 ||
-            lastValidReceivedAtMs == null ||
-            !Number.isFinite(lastValidReceivedAtMs) ||
             lastValidDeviceTimestamp == null ||
-            !Number.isFinite(lastValidDeviceTimestamp) ||
-            nowMs == null ||
-            !Number.isFinite(nowMs) ||
-            nowMs < lastValidReceivedAtMs ||
-            nowMs - lastValidReceivedAtMs > maxObservationGapMs
+            lastValidReceivedAtMs == null ||
+            nowMs == null
         ) {
             dischargeDwell.current = null;
             dischargeObservation.current = null;
