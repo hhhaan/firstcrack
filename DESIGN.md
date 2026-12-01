@@ -151,10 +151,10 @@ Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 
 ### Event marker colors
 
-| Token | Light |
-|---|---|
-| `--color-event-mark` | `oklch(0.55 0 0)` | `oklch(0.72 0 0)` | Charge·Yellow·FC·Drop·End·TP·Note |
-| `--color-event-control` | `oklch(0.55 0.2 25)` | `oklch(0.72 0.17 25)` | committed 제어 조작 (Heater) |
+| Token | Light | 의미 |
+|---|---|---|
+| `--color-event-mark` | `oklch(0.55 0 0)` | Charge·Yellow·FC·Drop·End·TP·Note |
+| `--color-event-control` | `oklch(0.55 0.2 25)` | committed 제어 조작 (Heater) |
 
 ### Control chart colors
 
@@ -262,7 +262,7 @@ Tailwind 참조: `shadow-(--shadow-inset)`, `shadow-(--shadow-ring)`.
 | 섹션 간격 | `24–32px` |
 | 그리드 갭 | `24px` (`gap-6`) |
 
-The ten primary views share an inset content panel in `src/App.tsx`: 0px top and 8px right/bottom margin, 16px corners, `bg-main-bg`, and a 1px border and `shadow-xs`. The sidebar shares the shell background (`shell-bg`); its current item uses `main-bg` with a border and `shadow-xs`. Its logo header uses 12px top and 8px bottom padding. Settings applies the same panel geometry in `SettingsLayout`, using `shell-bg` for its light navigation/frame and `main-bg` for content; its dark navigation uses the same `shell-bg` frame. Its navigation starts with 12px top padding. Active roast uses 18px top padding (`pt-4.5`), 24px side padding, 12px bottom padding and no extra header gap; its windowed chart frame has no extra horizontal padding and uses 20px vertical padding to clear the legends. The chart retains fixed height with independently scrolling control/sensor panels. Dashboard overview and supporting panels use `main-bg` with 16px corners and thin `border` dividers. Windows 11 keeps native window decorations and uses `shell-bg` (`#F3F4F6`) for the titlebar with `primary` (`#101828`) text, applied in `src-tauri/src/window_chrome.rs`; Windows 10 falls back to a native light titlebar. These native colors follow the current light-only app theme.
+The ten primary views share an inset content panel in `src/App.tsx`: 0px top and 8px right/bottom margin, 16px corners, `bg-main-bg`, and a 1px border and `shadow-xs`. The sidebar shares the shell background (`shell-bg`); its current item uses `main-bg` with a border and `shadow-xs`. Its logo header uses 12px top and 8px bottom padding. Settings applies the same panel geometry in `SettingsLayout`, using `shell-bg` for its navigation/frame and `main-bg` for content. Its navigation starts with 12px top padding. Active roast uses 18px top padding (`pt-4.5`), 24px side padding, 12px bottom padding and no extra header gap; its windowed chart frame has no extra horizontal padding and uses 20px vertical padding to clear the legends. The chart retains fixed height with independently scrolling control/sensor panels. Dashboard overview and supporting panels use `main-bg` with 16px corners and thin `border` dividers. Windows 11 keeps native window decorations and uses `shell-bg` (`#F3F4F6`) for the titlebar with `primary` (`#101828`) text, applied in `src-tauri/src/window_chrome.rs`; Windows 10 falls back to a native light titlebar. These native colors follow the current light-only app theme.
 
 Settings content is centered at a maximum of 680px, or 760px for roasting controls. In Sensor and RoR, each segmented control sits beside its label. Sections use 16px/24px medium headings, 32px spacing, and 16px rounded cards with thin row dividers. Row labels are 14px with 12px muted descriptions. Independent preferences use right-aligned switches; multi-selection uses left-aligned checkboxes and exclusive choices use radios. Profile forms place labels above inputs and pair business fields on wider screens.
 
@@ -365,7 +365,7 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 - `checkboxCls`: the one checkbox, 16px, `accent-action`.
 - `capsLabelCls`: the one small caps label, `text-[11px] font-semibold uppercase tracking-[0.4px] text-muted`. Table heads, stat captions, group names. `sectionLabelCls` is the same with `mb-1.5`.
 - `formErrorCls`: field-level error text, `text-[11px] text-danger mt-1`. Pass margins through `cn(formErrorCls, 'm-0')`.
-- `modalTitleCls`: the 22px title of a form modal without `ModalHeader` chrome.
+- `modalTitleCls`: the 20px (`text-xl`) title of a form modal without `ModalHeader` chrome.
 - Loading indicator: `Spinner`. A refresh icon that turns while refreshing keeps its own `animate-spin`.
 
 ### SearchField
@@ -382,13 +382,13 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 - Overlay click → close (`dismissable`, default true); content `stopPropagation`
 - `role="dialog"` + `aria-labelledby` + `aria-modal`
 - Panel chrome: `modalPanel` sizes in `src/shared/ui/modal-shell/modalPanel.ts` (`sm` ~420px confirm, `formSm`/`formMd`/`formLg`, `compare`, `settings`)
-- Prefer `bg-main-bg` / `border-border` 시맨틱 토큰. 폼 모달은 `form-styles.ts`의 `modalHeaderChrome` / `modalFooterChrome` / `modalPrimaryBtnCls` / `modalCancelBtnCls`
+- Prefer `bg-main-bg` / `border-border` 시맨틱 토큰. 폼 모달은 `form-styles.ts`의 `modalHeaderChrome` / `modalFooterChrome`, 하단 버튼은 `ModalFooter`(`Button`)
 
 ### Badge
 
 - `src/shared/ui/Badge.tsx` — read-only status pill (`rounded-full`)
 - Tones: `neutral`, `soft`, `good`, `bad`, `warn`, `amber`, `lavender`, `lavenderSoft`, `blue`, `green`, `yellow`, `muted`
-- 초록(`good`, `green`): 20px pill, 12px/500, `px-1.5 py-0.5`, `bg-emerald-100 text-emerald-600` (`#D0FAE5` / `#009966`).
+- 초록(`good`, `green`): 20px pill, 12px/500, `px-1.5 py-0.5`, `bg-success-bg text-success`.
 - 그 외 시맨틱: `text-palette-*` / `bg-palette-*/12|15` 우선; 동적 색만 `color`/`bg` style 예외
 
 ### Icons (Lucide)
@@ -415,13 +415,13 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 - 블렌드 구성 비율은 기존 색상 55%와 `main-bg` 45%를 섞은 부드러운 색상으로 구분한다. 목록·상세·원가 계산기에 같은 팔레트를 쓰고, 재고 부족 안내는 중성 톤으로 표시한다.
 - 서비스 전체에서 스크롤바를 숨긴다. 휠·트랙패드·키보드 스크롤은 유지한다.
 - Sidebar: 큰 화면 224px, 좌우 16px, 메뉴 192px. 항목 높이 32px, 반경 7.6px, 간격 4px. 글자 14px / 450, 선택 500 + `border-border bg-main-bg shadow-xs`
-- 기간·타입 선택: `bg-surface-elevated` 36px track (p4/gap4), 28px pill (6px 12px). 선택 `bg-main-bg text-action shadow-selected`, 다크 `bg-surface`
+- 기간·타입 선택: `bg-surface-elevated` 36px track (p4/gap4), 28px pill (6px 12px). 선택 `bg-main-bg text-action shadow-selected`
 - 테이블: 헤더 48px / 14px·500, 본문 14px·450 / py16, `border-divider`, hover `surface-elevated`
 - `primary`는 본문 foreground이다. 주요 버튼의 검정/흰색은 `action`/`on-action`을 사용한다
 
 ### Form fields
 
-- Shared: `src/shared/ui/form-styles.ts` — `inputCls`, `labelCls`, `selectCls`, `chipCls`, `tabCls`
+- Shared: `src/shared/ui/form-styles.ts` — `inputCls`, `labelCls`, `selectCls`. 칩은 `Chip`, 탭은 `SegmentedControl`
 - Label: `text-sm font-medium leading-5 text-primary`, 아래 여백 8px. 원래 대소문자 유지
 - Input: 최소 40px, `rounded-xl border border-border bg-input-bg px-3 py-2 shadow-xs`, 14px / 450 / 20px. 포커스 `strong-border` outline/ring
 - Select: Radix `src/shared/ui/select/Select.tsx` — `h-10 rounded-xl border border-border bg-input-bg text-sm font-[450] shadow-xs`, content `shadow-ring`
