@@ -3,7 +3,6 @@ import { useActiveWorkspace } from '@entities/organization';
 import { useProfile, useUpdateProfile } from '@entities/profile';
 import {
     btSmoothingToAlpha,
-    computePhaseSegments,
     formatTemp,
     isRoastShortcutBaseEnabled,
     rorUnitLabel,
@@ -18,13 +17,7 @@ import {
 } from '@features/active-roast';
 import { makeBbpLogEntry } from '@features/active-roast/lib/bbp-events';
 import { controlValuesWithoutRepeatHeater, isRepeatHeaterCommit } from '@features/active-roast/lib/repeat-heater';
-import { logEntryTimeSec } from '@features/active-roast/lib/serialize-roast-events';
-import { detectTurningPoints } from '@features/active-roast/lib/turningPoints';
-import {
-    manualNotesToControlChanges,
-    registeredNoteControlIds,
-    virtualControlLinesAllowed,
-} from '@features/active-roast/lib/virtual-controls';
+import { registeredNoteControlIds } from '@features/active-roast/lib/virtual-controls';
 import { selectDropCancelable, selectReviewSnapshot, selectRoastSelection } from '@features/active-roast/model/batch';
 import { isChargedPhase, useRoastingStore } from '@features/active-roast/model/status';
 import { useAutoDetection } from '@features/active-roast/model/useAutoDetection';
@@ -35,7 +28,6 @@ import { useRoastLog } from '@features/active-roast/model/useRoastLog';
 import { useRoastMonitorBridge } from '@features/active-roast/model/useRoastMonitorBridge';
 import { ActiveRoastOnboarding } from '@features/active-roast/ui/ActiveRoastOnboarding';
 import { type DischargeDelivery, MachineControlPanel, useMachineControlComposition } from '@features/machine-control';
-import { editedHeatSet } from '@features/machine-control/lib/heater-events';
 import type { ReplayStopReason } from '@features/machine-control/model/useReplayControl';
 import { useWeather } from '@shared/api/weather';
 import { subscribeExplicitMachineDisconnect } from '@shared/lib/explicitMachineDisconnect';
@@ -44,7 +36,6 @@ import { formatElapsed } from '@shared/lib/format';
 import { logger } from '@shared/lib/logger';
 import { sidecar } from '@shared/lib/sidecar';
 import { useAuthStore } from '@shared/store/auth';
-import { useThemeStore } from '@shared/store/theme';
 import type { AppliedRoastControl, RoastNoteControls } from '@shared/types/roast';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { type HistoryReference, HistoryReferencePicker } from '@widgets/history-reference/ui/HistoryReferencePicker';
@@ -59,7 +50,6 @@ import {
     bbpChargeWaitActive,
     bbpElapsedWhenEnabled,
     bbpFeatureEnabled,
-    buildChartFrame,
     formatDisplayRoR,
     liveWindowTitle,
     orNull,
@@ -72,7 +62,6 @@ import {
     takePreheatMountEpoch,
 } from './lib/bbp-preheat';
 import {
-    buildEventMarkers,
     buildRoastLogDisplayEntries,
     // calcDelta,
     calcDevTime,
@@ -84,6 +73,7 @@ import { useLeadingLock } from './lib/leading-gate';
 import { getRoastPhaseColor, getRoastPhaseName } from './lib/roast-phase';
 import { useChartKeyboard } from './model/useChartKeyboard';
 import { useDisplayedRoastTimeline } from './model/useDisplayedRoastTimeline';
+import { useLiveChartFrame } from './model/useLiveChartFrame';
 import { useReferenceRoast } from './model/useReferenceRoast';
 import { useReviewCurveEdit } from './model/useReviewCurveEdit';
 import { useRoastCurveEditing } from './model/useRoastCurveEditing';
@@ -623,75 +613,6 @@ export const ActiveRoast = ({
     // ── 단계 표시 및 파생값 ──────────────────────────────────────
     const roastPhaseName = getRoastPhaseName(charged, phase, elapsed, logEntries, bbpChargeWait);
     const roastPhaseColor = getRoastPhaseColor(charged, roastPhaseName);
-    const resolvedTheme = useThemeStore((s) => s.resolvedTheme);
-    // Recorded Drop, else the end of the drawn reference curve (a profile without its source roast).
-    const referenceDropSec = replayDropTime ?? backgroundCurvePoints[backgroundCurvePoints.length - 1]?.t ?? null;
-    // biome-ignore lint/correctness/useExhaustiveDependencies: intentional dependency array
-    const eventMarkers = useMemo(
-        () => [
-            ...buildEventMarkers(bbpChartEntries).map((marker) => ({
-                ...marker,
-                readOnly: !bbpActive && marker.timeSec < 0,
-            })),
-            ...((!bbpActive || reviewing) && roastSettings.showTargetCurve && roastSettings.showProfileHeat
-                ? (referenceLog?.entries ?? []).flatMap((entry) =>
-                      entry.event === 'Heater' && entry.timeSec != null
-                          ? [
-                                {
-                                    reference: true,
-                                    timeSec: entry.timeSec,
-                                    event: entry.event,
-                                    color: '',
-                                    timeStr: entry.time,
-                                    temp: entry.temp,
-                                    tempC: entry.tempC,
-                                    note: entry.note,
-                                },
-                            ]
-                          : [],
-                  )
-                : []),
-            // Reference Drop BT at the end of the reference curve: the value the discharge door uses.
-            ...((!bbpActive || reviewing) &&
-            roastSettings.showTargetCurve &&
-            roastSettings.showProfileBt &&
-            referenceDropBtC != null &&
-            referenceDropSec != null
-                ? [
-                      {
-                          reference: true,
-                          timeSec: referenceDropSec,
-                          event: 'Drop',
-                          color: '',
-                          timeStr: formatElapsed(referenceDropSec),
-                          temp: formatTemp(referenceDropBtC, unit),
-                          tempC: referenceDropBtC,
-                      },
-                  ]
-                : []),
-        ],
-        [
-            bbpChartEntries,
-            bbpActive,
-            reviewing,
-            referenceLog,
-            roastSettings.showTargetCurve,
-            roastSettings.showProfileHeat,
-            roastSettings.showProfileBt,
-            referenceDropBtC,
-            referenceDropSec,
-            unit,
-            resolvedTheme,
-        ],
-    );
-    // biome-ignore lint/correctness/useExhaustiveDependencies: intentional dependency array
-    const phaseSegments = useMemo(
-        () =>
-            roastSettings.showPhaseBar
-                ? computePhaseSegments(curveEntries, roastDurationSec ?? curveElapsed, reviewing || charged)
-                : [],
-        [roastSettings.showPhaseBar, curveEntries, roastDurationSec, curveElapsed, charged, reviewing, resolvedTheme],
-    );
     const displayRoR = formatDisplayRoR(liveData?.ror, unit);
     const lastDrop = useRoastingStore((state) =>
         state.completed?.snapshot.logEntries.find((entry) => entry.event === 'Drop'),
@@ -1066,123 +987,26 @@ export const ActiveRoast = ({
         () => buildRoastLogDisplayEntries(bbpChartEntries, roastEnded, charged, timeStr, rawBT, roastPhaseName, unit),
         [bbpChartEntries, roastEnded, charged, timeStr, rawBT, roastPhaseName, unit],
     );
-    const reviewChartTurningPoints = useMemo(() => {
-        if (!reviewSnapshot) return [];
-        const logged = curveEntries.find((entry) => entry.event === 'TP' && entry.tempC != null);
-        const loggedTime = logged ? logEntryTimeSec(logged) : null;
-        if (logged?.tempC != null && loggedTime != null) return [{ timeSec: loggedTime, temp: logged.tempC }];
-        const drop = curveEntries.find((entry) => entry.event === 'Drop');
-        const limit = (drop ? logEntryTimeSec(drop) : null) ?? reviewSnapshot.elapsed;
-        const xs: number[] = [];
-        const bt: number[] = [];
-        for (const point of reviewSnapshot.livePoints) {
-            if (point.time < 0 || point.time > limit || !Number.isFinite(point.bt)) continue;
-            xs.push(point.time);
-            bt.push(point.bt);
-        }
-        return detectTurningPoints(xs, bt)
-            .slice(0, 1)
-            .map(({ timeSec, temp }) => ({ timeSec, temp }));
-    }, [reviewSnapshot, curveEntries]);
-    const reviewHeatSet = useMemo(() => {
-        if (!reviewing || reviewHeaterEvents == null) return chart.visibleHeatSet;
-        const drop = curveEntries.find((entry) => entry.event === 'Drop');
-        const dropTime = (drop ? logEntryTimeSec(drop) : null) ?? curveElapsed;
-        const points = chart.visibleControlXs.map((t, index) => ({
-            t,
-            heaterSet: chart.visibleHeatSet[index] ?? null,
-        }));
-        return editedHeatSet(points, dropTime, reviewHeaterEvents) ?? chart.visibleHeatSet;
-    }, [reviewing, reviewHeaterEvents, curveEntries, curveElapsed, chart.visibleControlXs, chart.visibleHeatSet]);
-    const controlChanges = useMemo(
-        () => [
-            ...bbpChartEntries.flatMap((entry) =>
-                entry.event === 'Control' && entry.appliedControl
-                    ? [{ timeSec: entry.timeSec ?? 0, values: entry.appliedControl }]
-                    : [],
-            ),
-            ...(roastSettings.recordVirtualControls && virtualControlLinesAllowed(machineSnapshot?.machine_roaster_key)
-                ? manualNotesToControlChanges(bbpChartEntries)
-                : []),
-        ],
-        [bbpChartEntries, roastSettings.recordVirtualControls, machineSnapshot?.machine_roaster_key],
-    );
-    const chartFrame = useMemo(
-        () =>
-            buildChartFrame({
-                isFullscreen,
-                bbpActive: reviewing ? false : bbpActive,
-                bbpNowSec: timeline.frame.bbpNowSec,
-                bbpRange: timeline.frame.bbpRange,
-                displayedElapsed: timeline.frame.displayedElapsed,
-                bbpRecording,
-                bbpRecorded: timeline.frame.bbpRecorded,
-                awaitingNextCharge,
-                showTargetCurve: roastSettings.showTargetCurve,
-                targetProfileId: referenceId,
-                targetPointCount: timeline.frame.targetPointCount,
-                showTargetDeltaLabel: roastSettings.showTargetDeltaLabel,
-                targetCurvePointCount: backgroundCurvePoints.length,
-                showControlChart: roastSettings.showControlChart,
-                showControlDrum: roastSettings.showControlDrum,
-                showControlHeat: roastSettings.showControlHeat,
-                showControlFan: roastSettings.showControlFan,
-                showProfileDrum: roastSettings.showProfileDrum,
-                showProfileHeat: roastSettings.showProfileHeat,
-                showProfileFan: roastSettings.showProfileFan,
-                readUnits: chart.visibleReadUnits,
-                referenceReadUnits: chart.visibleTargetReadUnits,
-                controlXs: chart.visibleControlXs,
-                drumTemp: chart.visibleDrumTemp,
-                heatPower: chart.visibleHeatPower,
-                fanSpeed: chart.visibleFanSpeed,
-                heatSet: reviewHeatSet,
-                heatTarget,
-                controlChanges,
-                referenceXs: chart.visibleTargetXs,
-                referenceDrum: chart.visibleTargetDrum,
-                referenceHeater: chart.visibleTargetHeater,
-                referenceFan: chart.visibleTargetFan,
-                charged,
-                eventMarkers,
-                turningPoints: reviewing ? reviewChartTurningPoints : turningPoints,
-                phaseSegments,
-                showFcBand: roastSettings.showFcBand,
-            }),
-        [
-            isFullscreen,
-            reviewing,
-            bbpActive,
-            timeline.frame.bbpNowSec,
-            timeline.frame.bbpRange,
-            timeline.frame.displayedElapsed,
-            bbpRecording,
-            timeline.frame.bbpRecorded,
-            awaitingNextCharge,
-            roastSettings,
+    const chartFrame = useLiveChartFrame({
+        isFullscreen,
+        charged,
+        bbpActive,
+        bbpRecording,
+        awaitingNextCharge,
+        turningPoints,
+        timeline,
+        reference: {
             referenceId,
-            timeline.frame.targetPointCount,
-            backgroundCurvePoints.length,
-            chart.visibleReadUnits,
-            chart.visibleTargetReadUnits,
-            chart.visibleControlXs,
-            chart.visibleDrumTemp,
-            chart.visibleHeatPower,
-            chart.visibleFanSpeed,
-            reviewHeatSet,
+            referenceLog,
+            referenceDropBtC,
+            replayDropTime,
+            backgroundCurvePoints,
             heatTarget,
-            controlChanges,
-            chart.visibleTargetXs,
-            chart.visibleTargetDrum,
-            chart.visibleTargetHeater,
-            chart.visibleTargetFan,
-            charged,
-            eventMarkers,
-            reviewChartTurningPoints,
-            turningPoints,
-            phaseSegments,
-        ],
-    );
+        },
+        curve: { entries: curveEntries, elapsed: curveElapsed, durationSec: roastDurationSec },
+        review: { snapshot: reviewSnapshot, heaterEvents: reviewHeaterEvents },
+        machineRoasterKey: machineSnapshot?.machine_roaster_key,
+    });
 
     // ── 렌더 ──────────────────────────────────────────────────────
     // Stable identities: the memoized header skips the per-poll render of this view.
