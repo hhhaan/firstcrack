@@ -3,23 +3,8 @@ import type { LogEntry } from '@shared/types/roast';
 import { isBbpAllowedEvent } from './bbp-events';
 import { isCustomRoastEvent } from './event-buttons';
 import { hasNoteControl, noteControlFields, virtualFromUnknown } from './manual-controls';
+import { isAddableKeyMark, isSavedRowDeletable, keyMarkInversions } from './saved-record-edit';
 import { logEntryTimeSec } from './serialize-roast-events';
-
-/** Key marks the record RPC will insert once, and only when that type is absent. */
-const ADDABLE_MARKS = new Set(['TP', 'Yellow', 'FC Start', 'FC End']);
-
-/** Rows the record RPC refuses to delete. Phase marks, End, notes, and custom names may go. */
-const UNDELETABLE_MARKS = new Set(['Charge', 'Drop', 'Now', 'Control']);
-
-const MARK_RANK: Record<string, number> = {
-    Charge: 0,
-    TP: 1,
-    Yellow: 2,
-    'FC Start': 3,
-    'FC End': 4,
-    Drop: 5,
-    End: 6,
-};
 
 const NOTE_CONTROLS = ['gas', 'airflow', 'drum'] as const;
 
@@ -66,9 +51,10 @@ const editedTemp = (entry: LogEntry): number | null =>
 export const isReviewEditableEvent = (event: string): boolean =>
     event !== 'Charge' && event !== 'Drop' && event !== 'End';
 
-/** Saved-curve review may remove phase marks, heater log rows, notes, and custom names. Boundary marks and the turning point stay. */
+/** Saved-curve review may remove phase marks, heater log rows, notes, and custom names. End stays locked here. */
 export const isReviewDeletableEvent = (event: string): boolean =>
-    event !== 'TP' && (event === 'Note' || event === 'Heater' || ADDABLE_MARKS.has(event) || isCustomRoastEvent(event));
+    isSavedRowDeletable(event) &&
+    (event === 'Note' || event === 'Heater' || isAddableKeyMark(event) || isCustomRoastEvent(event));
 
 /**
  * Side-panel add while a saved curve is on screen.
@@ -84,7 +70,7 @@ export const reviewMarkToAdd = (entries: readonly LogEntry[], event: string): st
         event === 'Control'
     )
         return null;
-    if (ADDABLE_MARKS.has(event) && entries.some((entry) => entry.event === event)) return null;
+    if (isAddableKeyMark(event) && entries.some((entry) => entry.event === event)) return null;
     return event;
 };
 
@@ -156,23 +142,20 @@ const buildNew = (entry: LogEntry): { ok: true; event: RawEvent } | { ok: false;
         };
     }
     const custom = isCustomRoastEvent(type) && type.length <= 16;
-    if (!ADDABLE_MARKS.has(type) && !custom) return { ok: false, reason: 'protected' };
+    if (!isAddableKeyMark(type) && !custom) return { ok: false, reason: 'protected' };
     return { ok: true, event: { id: entry.id, type, time_sec: time, temp_c: temp } };
 };
 
-const orderBroken = (events: RawEvent[], storedById: Map<string, RawEvent>): boolean => {
-    const marks = events.flatMap((event) => {
-        const rank = MARK_RANK[eventType(event)];
-        if (rank == null || typeof event.time_sec !== 'number') return [];
-        const id = eventId(event);
-        const previous = id ? storedById.get(id) : undefined;
-        const touched = !previous || !sameNumber(previous.time_sec, event.time_sec);
-        return [{ rank, time: event.time_sec, touched }];
-    });
-    return marks.some((left) =>
-        marks.some((right) => left.rank < right.rank && left.time > right.time && (left.touched || right.touched)),
-    );
-};
+const orderBroken = (events: RawEvent[], storedById: Map<string, RawEvent>): boolean =>
+    keyMarkInversions(
+        events.flatMap((event) => {
+            if (typeof event.time_sec !== 'number') return [];
+            const id = eventId(event);
+            const previous = id ? storedById.get(id) : undefined;
+            const touched = !previous || !sameNumber(previous.time_sec, event.time_sec);
+            return [{ type: eventType(event), time: event.time_sec, touched }];
+        }),
+    ).length > 0;
 
 /**
  * Apply only changes from the previous visible log to the complete saved record.
@@ -217,7 +200,7 @@ export const reviewEventsFromLog = (
             continue;
         }
         if (!entry) {
-            if (UNDELETABLE_MARKS.has(eventType(event))) return { ok: false, reason: 'protected' };
+            if (!isSavedRowDeletable(eventType(event))) return { ok: false, reason: 'protected' };
             const before: RawEvent = {
                 ...applyExisting(event, previous),
                 time_sec: logEntryTimeSec(previous) ?? storedTime(event),
@@ -258,11 +241,11 @@ export const reviewEventsFromLog = (
 
     const present = new Set(next.map(eventType));
     for (const entry of added) {
-        if (ADDABLE_MARKS.has(entry.event) && present.has(entry.event)) return { ok: false, reason: 'duplicate' };
+        if (isAddableKeyMark(entry.event) && present.has(entry.event)) return { ok: false, reason: 'duplicate' };
         const built = buildNew(entry);
         if (built == null) continue;
         if (!built.ok) return built;
-        if (ADDABLE_MARKS.has(eventType(built.event))) present.add(eventType(built.event));
+        if (isAddableKeyMark(eventType(built.event))) present.add(eventType(built.event));
         next.push(built.event);
     }
 

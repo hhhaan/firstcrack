@@ -1,17 +1,9 @@
 import { useActiveWorkspace } from '@entities/organization';
-import { isRoastRecordConflict, useUpdateRoastRecord } from '@entities/roast';
+import { roastRecordSaveFailure, useUpdateRoastRecord } from '@entities/roast';
 import { recordSummary } from '@features/active-roast/lib/record-summary';
 import { useWriteAccess } from '@shared/lib/features';
 import type { Json, RoastSessionWithRelations } from '@shared/types/database.types';
 import { useTranslation } from 'react-i18next';
-
-const READ_ONLY_CODES = [
-    'read_only_plan',
-    'trial_expired',
-    'trial_batch_cap',
-    'trial_event_expired',
-    'trial_event_batch_cap',
-];
 
 /** One save path for History event + Heat set edits. Each save sends the row it was opened against. */
 export const useRoastRecordSave = (session: RoastSessionWithRelations) => {
@@ -36,12 +28,7 @@ export const useRoastRecordSave = (session: RoastSessionWithRelations) => {
         });
     };
 
-    const errorText = (error: unknown): string => {
-        if (isRoastRecordConflict(error)) return t('history.edit.conflict');
-        const text = `${(error as { message?: unknown } | null)?.message ?? ''}`;
-        if (READ_ONLY_CODES.some((code) => text.includes(code))) return t('history.edit.readOnly');
-        return t('history.edit.saveFailed');
-    };
+    const errorText = (error: unknown): string => t(`history.edit.${roastRecordSaveFailure(error)}`);
 
     return {
         canWrite,

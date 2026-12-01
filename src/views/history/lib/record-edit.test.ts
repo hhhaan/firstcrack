@@ -1,10 +1,10 @@
 import { isChartEventMarker } from '@features/active-roast/lib/chart-config';
 import { applyEventMarkerEdit } from '@features/active-roast/lib/event-marker-drag';
 import { recordSummary } from '@features/active-roast/lib/record-summary';
+import { ADDABLE_KEY_MARKS } from '@features/active-roast/lib/saved-record-edit';
 import { deriveRoastMetrics } from '@shared/lib/roast-delta';
 import { describe, expect, it } from 'vitest';
 import {
-    ADDABLE_KEY_EVENTS,
     applyEventDrafts,
     type EventDraft,
     linkEventDraft,
@@ -127,7 +127,7 @@ describe('nextAddableEvent', () => {
     it('prefers a missing FC Start, then the other singletons, then none', () => {
         expect(nextAddableEvent([])).toBe('FC Start');
         expect(nextAddableEvent(['FC Start'])).toBe('Yellow');
-        expect(nextAddableEvent(ADDABLE_KEY_EVENTS)).toBeNull();
+        expect(nextAddableEvent(ADDABLE_KEY_MARKS)).toBeNull();
     });
 });
 
@@ -222,6 +222,40 @@ describe('applyEventDrafts additions', () => {
             ok: true,
             changed: false,
         });
+    });
+
+    it('keeps TP when it leaves the form, but still moves it', () => {
+        const withTp = [...stored.slice(0, 2), { id: 't', type: 'TP', time_sec: 90, temp_c: 150 }, ...stored.slice(2)];
+        const rows = toEventDrafts(withTp, 'C');
+        expect(
+            applyEventDrafts(
+                withTp,
+                rows.filter((row) => row.type !== 'TP'),
+                'C',
+            ),
+        ).toMatchObject({ ok: true, changed: false });
+        const moved = applyEventDrafts(
+            withTp,
+            rows.map((row) => (row.type === 'TP' ? { ...row, time: '1:40' } : row)),
+            'C',
+        );
+        if (!moved.ok) throw new Error('expected ok');
+        expect((moved.events as typeof withTp).find((event) => event.type === 'TP')?.time_sec).toBe(100);
+    });
+
+    it('saves other edits on a record stored out of order, and blocks moving one of the inverted marks', () => {
+        // FC Start stored before Yellow, as an old record may be.
+        const inverted = stored.map((event) => (event.type === 'FC Start' ? { ...event, time_sec: 240 } : event));
+        const rows = toEventDrafts(inverted, 'C');
+        const fcEnd = applyEventDrafts(inverted, [...rows, { index: -1, type: 'FC End', time: '9:00', temp: '' }], 'C');
+        expect(fcEnd.ok).toBe(true);
+        const yellowMoved = applyEventDrafts(
+            inverted,
+            rows.map((row) => (row.type === 'Yellow' ? { ...row, time: '4:20' } : row)),
+            'C',
+        );
+        expect(yellowMoved.ok).toBe(false);
+        if (!yellowMoved.ok) expect(Object.values(yellowMoved.errors)).toContain('order');
     });
 
     it('shows a custom mark in time order and allows the same name twice', () => {

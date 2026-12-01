@@ -14,6 +14,7 @@ export {
     invalidateRoastSessionQueries,
     isRoastRecordConflict,
     patchRoastSessionTsvPaths,
+    roastRecordSaveFailure,
     roastSessionKeys,
     useDeleteRoastSession,
     useRefreshRoastSessions,

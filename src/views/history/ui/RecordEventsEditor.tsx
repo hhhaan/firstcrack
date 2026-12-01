@@ -1,5 +1,6 @@
 import { type TemperatureUnit, tempUnitLabel, useRoastSettings } from '@features/active-roast';
 import { isCustomRoastEvent } from '@features/active-roast/lib/event-buttons';
+import { ADDABLE_KEY_MARKS, isSavedRowDeletable } from '@features/active-roast/lib/saved-record-edit';
 import { isDecimalDraft, isPartialTime } from '@features/machine-control/lib/heater-events';
 import { roastEventLabel } from '@shared/i18n/roast-event-label';
 import { useTimeEditRoot } from '@shared/lib/useTimeEditRoot';
@@ -15,7 +16,6 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-    ADDABLE_KEY_EVENTS,
     applyEventDrafts,
     compareEventDrafts,
     type EventDraft,
@@ -191,7 +191,8 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
                                     const error = errors[d.index];
                                     const errorId = `record-event-error-${d.index}`;
                                     const added = d.index < 0;
-                                    const boundary = d.type === 'Charge' || d.type === 'Drop';
+                                    // A row added in this dialog can always be taken back out.
+                                    const deletable = added || isSavedRowDeletable(d.type);
                                     const fixed = isFixedEventDraft(d.type, curve);
                                     const fixedTitle = fixed
                                         ? t(d.type === 'Drop' ? 'history.edit.dropFixed' : 'history.edit.chargeFixed')
@@ -200,7 +201,7 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
                                         drafts.filter((row) => row.index !== d.index).map((row) => row.type),
                                     );
                                     const typeOptions = [
-                                        ...ADDABLE_KEY_EVENTS.filter((type) => type === d.type || !taken.has(type)),
+                                        ...ADDABLE_KEY_MARKS.filter((type) => type === d.type || !taken.has(type)),
                                         ...customNames,
                                     ];
                                     return (
@@ -280,7 +281,7 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
                                                 />
                                             </td>
                                             <td className="py-1 pl-1">
-                                                {!boundary && (
+                                                {deletable && (
                                                     <IconButton
                                                         aria-label={`${roastEventLabel(d.type)} ${t('common.delete')}`}
                                                         onClick={() => remove(d.index)}

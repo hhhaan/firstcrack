@@ -70,6 +70,20 @@ describe('RecordEventsEditor', () => {
         expect(document.querySelector('button[aria-label="FC Start common.delete"]')).not.toBeNull();
     });
 
+    it('offers no delete for TP; TP stays movable', async () => {
+        await mount({
+            events: [
+                { id: 'c', type: 'Charge', time_sec: 0, temp_c: 200 },
+                { id: 'tp', type: 'TP', time_sec: 60, temp_c: 150 },
+                { id: 'd', type: 'Drop', time_sec: 600, temp_c: 210 },
+            ],
+        });
+        expect(document.querySelector('button[aria-label="TP common.delete"]')).toBeNull();
+        expect((document.querySelector('input[aria-label="TP history.edit.time"]') as HTMLInputElement).readOnly).toBe(
+            false,
+        );
+    });
+
     it('blocks an order inversion without saving', async () => {
         const onSave = vi.fn();
         await mount({ onSave });

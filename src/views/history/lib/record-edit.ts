@@ -6,16 +6,17 @@ import {
     type MarkerDragLivePoint,
     nearestLivePointAt,
 } from '@features/active-roast/lib/event-marker-drag';
+import {
+    type ADDABLE_KEY_MARKS,
+    isAddableKeyMark,
+    isSavedRowDeletable,
+    keyMarkInversions,
+    keyMarkRank,
+} from '@features/active-roast/lib/saved-record-edit';
 import { formatElapsed } from '@shared/lib/format';
 import type { Json } from '@shared/types/database.types';
 
-/** Editable key marks in Charge-relative order. Equal times are allowed. */
-export const KEY_EVENT_ORDER = ['Charge', 'TP', 'Yellow', 'FC Start', 'FC End', 'Drop', 'End'];
-
-/** Missing marks the History editor may insert. Charge/Drop/End are never inserted. */
-export const ADDABLE_KEY_EVENTS = ['TP', 'Yellow', 'FC Start', 'FC End'] as const;
-
-/** Roast boundaries. The row is never deleted, and a typed time/temperature pair is never stored as-is. */
+/** Roast boundaries. A typed time/temperature pair is never stored as-is. */
 const BOUNDARY_MARKS = new Set(['Charge', 'Drop']);
 const isBoundaryMark = (type: string) => BOUNDARY_MARKS.has(type);
 
@@ -30,7 +31,7 @@ export const isFixedEventDraft = (type: string, curve: MeasuredCurve | null) =>
 /** FC Start first — that is the mark a saved roast is most often missing. */
 const ADD_PREFERENCE = ['FC Start', 'Yellow', 'FC End', 'TP'] as const;
 
-export const nextAddableEvent = (present: Iterable<string>): (typeof ADDABLE_KEY_EVENTS)[number] | null => {
+export const nextAddableEvent = (present: Iterable<string>): (typeof ADDABLE_KEY_MARKS)[number] | null => {
     const have = new Set(present);
     return ADD_PREFERENCE.find((type) => !have.has(type)) ?? null;
 };
@@ -77,18 +78,13 @@ type RawEvent = Record<string, unknown>;
 const asRawEvents = (raw: unknown): RawEvent[] =>
     Array.isArray(raw) ? raw.map((e) => (e != null && typeof e === 'object' ? (e as RawEvent) : {})) : [];
 
-const rank = (type: string) => KEY_EVENT_ORDER.indexOf(type);
-
 /** Key marks keep their phase order. A custom name has no phase, so it sorts after a mark at the same second. */
 const orderRank = (type: string) => {
-    const placed = rank(type);
-    return placed >= 0 ? placed : KEY_EVENT_ORDER.length;
+    const placed = keyMarkRank(type);
+    return placed >= 0 ? placed : Number.POSITIVE_INFINITY;
 };
 
-const isListed = (type: string) => rank(type) >= 0 || isCustomRoastEvent(type);
-
-const isAddable = (type: string): type is (typeof ADDABLE_KEY_EVENTS)[number] =>
-    (ADDABLE_KEY_EVENTS as readonly string[]).includes(type);
+const isListed = (type: string) => keyMarkRank(type) >= 0 || isCustomRoastEvent(type);
 
 /** Insert without moving events that share this time — equal marks stay in their previous order. */
 const insertByTime = (arr: unknown[], event: RawEvent) => {
@@ -273,7 +269,7 @@ export const linkEventDraft = (
 /**
  * Apply form rows onto the stored events array. Existing listed marks only change time_sec/temp_c
  * and keep their id and unknown fields. A listed mark missing from the drafts is deleted,
- * except Charge and Drop. Negative-index rows are new TP/Yellow/FC marks, or custom names.
+ * except Charge, Drop and TP. Negative-index rows are new TP/Yellow/FC marks, or custom names.
  * The same custom name may be added more than once. Charge stays as saved.
  * With a measured curve, the last edited field uses the live log's time↔BT rule. Drop moves
  * only by that rule, inside the recorded samples; the stored curve itself is not rewritten.
@@ -288,11 +284,11 @@ export const applyEventDrafts = (
     const initial = new Map(toEventDrafts(raw, unit).map((d) => [d.index, d]));
     const next: unknown[] = Array.isArray(raw) ? [...raw] : [];
     const errors: Partial<Record<number, EventDraftError>> = {};
-    const times: { index: number; type: string; t: number }[] = [];
+    const times: { index: number; type: string; time: number; touched: boolean }[] = [];
     const additions: RawEvent[] = [];
     let changed = false;
     const originalTypes = new Set(
-        src.flatMap((e) => (typeof e.type === 'string' && rank(e.type) >= 0 ? [e.type] : [])),
+        src.flatMap((e) => (typeof e.type === 'string' && keyMarkRank(e.type) >= 0 ? [e.type] : [])),
     );
     const typeCount = (type: string) => drafts.filter((d) => (initial.get(d.index)?.type ?? d.type) === type).length;
 
@@ -315,7 +311,7 @@ export const applyEventDrafts = (
                 time = resolved.timeSec;
                 temp = resolved.tempC;
                 rowChanged = time !== orig.time_sec || temp !== orig.temp_c;
-                times.push({ index: d.index, type: init.type, t: time });
+                times.push({ index: d.index, type: init.type, time, touched: time !== orig.time_sec });
                 if (rowChanged) {
                     next[d.index] = { ...orig, time_sec: time, temp_c: temp };
                     changed = true;
@@ -324,7 +320,7 @@ export const applyEventDrafts = (
             }
             // The driver is back to the opened reading. Drop the linked counterpart.
             if (curve && driverStillOpened(d, init, unit)) {
-                times.push({ index: d.index, type: init.type, t: time });
+                times.push({ index: d.index, type: init.type, time, touched: false });
                 continue;
             }
             // Draft type is ignored — an existing mark cannot be renamed.
@@ -350,7 +346,7 @@ export const applyEventDrafts = (
                     rowChanged = true;
                 }
             }
-            times.push({ index: d.index, type: init.type, t: time });
+            times.push({ index: d.index, type: init.type, time, touched: time !== orig.time_sec });
             if (rowChanged) {
                 next[d.index] = { ...orig, time_sec: time, temp_c: temp };
                 changed = true;
@@ -363,7 +359,7 @@ export const applyEventDrafts = (
         const custom = isCustomRoastEvent(d.type);
         // Charge/Drop/End and a second copy of a singleton share one error: the editor never offers them.
         // A custom name may repeat.
-        if (!custom && (!isAddable(d.type) || originalTypes.has(d.type) || typeCount(d.type) > 1)) {
+        if (!custom && (!isAddableKeyMark(d.type) || originalTypes.has(d.type) || typeCount(d.type) > 1)) {
             errors[d.index] = 'duplicate';
             continue;
         }
@@ -379,7 +375,7 @@ export const applyEventDrafts = (
                 errors[d.index] = resolved;
                 continue;
             }
-            times.push({ index: d.index, type: d.type, t: resolved.timeSec });
+            times.push({ index: d.index, type: d.type, time: resolved.timeSec, touched: true });
             additions.push({
                 id: crypto.randomUUID(),
                 type: d.type,
@@ -397,7 +393,7 @@ export const applyEventDrafts = (
             }
             temp = parsedTemp;
         }
-        times.push({ index: d.index, type: d.type, t: parsedTime });
+        times.push({ index: d.index, type: d.type, time: parsedTime, touched: true });
         additions.push({ id: crypto.randomUUID(), type: d.type, time_sec: parsedTime, temp_c: temp });
     }
 
@@ -407,20 +403,16 @@ export const applyEventDrafts = (
         const e = src[index];
         if (seen.has(index)) continue;
         if (typeof e.type !== 'string' || !isListed(e.type) || typeof e.time_sec !== 'number') continue;
-        if (isBoundaryMark(e.type)) {
-            times.push({ index, type: e.type, t: e.time_sec });
+        if (!isSavedRowDeletable(e.type)) {
+            times.push({ index, type: e.type, time: e.time_sec, touched: false });
             continue;
         }
         removed.add(index);
         changed = true;
     }
 
-    for (const a of times) {
-        for (const b of times) {
-            if (rank(a.type) < 0 || rank(b.type) < 0) continue;
-            if (rank(a.type) < rank(b.type) && a.t > b.t) errors[b.index] ??= 'order';
-        }
-    }
+    // An inversion already stored is left alone until one of its times changes.
+    for (const [, later] of keyMarkInversions(times)) errors[later.index] ??= 'order';
     if (Object.keys(errors).length > 0) return { ok: false, errors };
 
     const kept = next.filter((_, index) => !removed.has(index));

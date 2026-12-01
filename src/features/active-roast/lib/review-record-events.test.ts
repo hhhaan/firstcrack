@@ -23,6 +23,22 @@ const baseLog = [
 ];
 
 describe('reviewEventsFromLog', () => {
+    it('refuses to remove TP but moves it', () => {
+        expect(
+            reviewEventsFromLog(
+                stored,
+                baseLog.filter((row) => row.id !== 'tp'),
+                baseLog,
+            ),
+        ).toEqual({ ok: false, reason: 'protected' });
+        const moved = reviewEventsFromLog(
+            stored,
+            baseLog.map((row) => (row.id === 'tp' ? { ...row, timeSec: 125, time: '2:05' } : row)),
+            baseLog,
+        );
+        expect(moved.ok && (moved.events as typeof stored).find((event) => event.id === 'tp')?.time_sec).toBe(125);
+    });
+
     it('edits a BBP note at negative time while rejecting a new negative phase mark', () => {
         const bbpNote = { id: 'bbp', type: 'Note', time_sec: -90, temp_c: null, note: 'before charge' };
         const edited = reviewEventsFromLog(

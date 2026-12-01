@@ -1,5 +1,5 @@
 import { useActiveWorkspace } from '@entities/organization';
-import { isRoastRecordConflict, roastSessionKeys, useRoastSession, useUpdateRoastRecord } from '@entities/roast';
+import { roastRecordSaveFailure, roastSessionKeys, useRoastSession, useUpdateRoastRecord } from '@entities/roast';
 import { hasNoteControl, noteControlFields } from '@features/active-roast/lib/manual-controls';
 import { recordSummary } from '@features/active-roast/lib/record-summary';
 import { type ReviewEventReject, reviewEventsFromLog } from '@features/active-roast/lib/review-record-events';
@@ -19,14 +19,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { reviewHeaterToSave } from './review-heater';
-
-const READ_ONLY_CODES = [
-    'read_only_plan',
-    'trial_expired',
-    'trial_batch_cap',
-    'trial_event_expired',
-    'trial_event_batch_cap',
-];
 
 type PendingEdit = { entries: LogEntry[]; previous: LogEntry[] };
 
@@ -140,15 +132,7 @@ export const useReviewCurveEdit = (sessionId: string | null, unit: TemperatureUn
                 if (epoch !== generation.current) return;
                 // A newer queued intent includes this failed edit and can retry it.
                 if (pending.current) pending.current.previous = previousLog;
-                if (isRoastRecordConflict(cause)) setError(t('history.edit.conflict'));
-                else {
-                    const text = `${(cause as { message?: unknown } | null)?.message ?? ''}`;
-                    setError(
-                        READ_ONLY_CODES.some((code) => text.includes(code))
-                            ? t('history.edit.readOnly')
-                            : t('history.edit.saveFailed'),
-                    );
-                }
+                setError(t(`history.edit.${roastRecordSaveFailure(cause)}`));
             } finally {
                 if (epoch === generation.current) {
                     inflight.current = null;
