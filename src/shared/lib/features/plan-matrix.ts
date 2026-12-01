@@ -11,20 +11,21 @@ const PRO_PLUS_PLANS = new Set(['pro_plus', 'tester', 'enterprise', 'team', 'tri
 const ORDER_INTEGRATION_PLANS = new Set(['enterprise', 'team', 'tester', 'trial-event']);
 
 export function isPaidPlan(plan: string): boolean {
-    return PAID_PLANS.has(plan);
+    return plan === 'starter' || PAID_PLANS.has(plan);
 }
 
 /** Trial runs at Pro core level; read_only (and legacy free) get nothing. */
 export function isCoreEntitled(plan: string): boolean {
-    return plan === 'trial' || plan === 'trial-event' || isPaidPlan(plan);
+    return plan === 'trial' || plan === 'trial-event' || PAID_PLANS.has(plan);
 }
 
 /** Known writable plans only — unknown/garbage strings are not writable. */
 export function isWritablePlan(plan: string): boolean {
-    return isCoreEntitled(plan) || plan === 'free';
+    return isCoreEntitled(plan) || plan === 'free' || plan === 'starter';
 }
 
 const FEATURE_PREDICATE = {
+    [FEATURE.productionTools]: (plan: string) => plan !== 'starter',
     [FEATURE.cupping]: isCoreEntitled,
     [FEATURE.bbp]: () => true,
     [FEATURE.fastPolling]: isCoreEntitled,
@@ -64,6 +65,9 @@ export function canAddMachine(plan: string, realMachineCount: number): boolean {
 // Anchors parsed by scripts/check-plan-caps.mjs (parity with the SQL batch-gate migration).
 // Keep the `NAME = <number>` shape — if you change the format, update the script.
 export const PRO_MONTHLY_BATCH_CAP = 200;
+const STARTER_BATCH_CAP = 100;
+/** Starter is for roasters up to 5 kg: one batch's green dose may not exceed this (server-enforced). */
+export const STARTER_MAX_DOSE_GRAMS = 5000;
 
 /** Trial ends at whichever comes first: 14 days from signup or 20 lifetime Charges. */
 export const TRIAL_DURATION_DAYS = 14;
@@ -76,6 +80,7 @@ export const TRIAL_EVENT_BATCH_CAP = 100;
 export function planMaxBatchesPerMonth(plan: string): number | null {
     if (PRO_PLUS_PLANS.has(plan)) return null;
     if (plan === 'read_only') return 0;
+    if (plan === 'starter') return STARTER_BATCH_CAP;
     return PRO_MONTHLY_BATCH_CAP;
 }
 
@@ -98,9 +103,36 @@ export type BatchGateCode =
     | 'trial_expired'
     | 'trial_event_batch_cap'
     | 'trial_event_expired'
-    | 'read_only_plan';
+    | 'read_only_plan'
+    | 'starter_batch_cap'
+    | 'starter_weight_required'
+    | 'starter_dose_limit'
+    | 'starter_machine_limit'
+    | 'starter_machine_capacity'
+    | 'starter_period_unavailable'
+    | 'starter_reservation_required'
+    | 'starter_feature_not_included';
+
+const STARTER_GATE_CAPS = {
+    starter_batch_cap: STARTER_BATCH_CAP,
+    starter_weight_required: 0,
+    starter_dose_limit: STARTER_MAX_DOSE_GRAMS,
+    starter_machine_limit: 1,
+    starter_machine_capacity: 0,
+    starter_period_unavailable: 0,
+    starter_reservation_required: 0,
+    starter_feature_not_included: 0,
+} as const;
 
 const GATE_MESSAGES: Record<BatchGateCode, (used: number, max: number) => string> = {
+    starter_batch_cap: () => 'Starter has reached its 100-roast billing-period limit.',
+    starter_weight_required: () => 'A positive green coffee dose is required on Starter.',
+    starter_dose_limit: () => 'Starter supports batches up to 5 kg of green coffee.',
+    starter_machine_limit: () => 'Starter supports one physical roaster.',
+    starter_machine_capacity: () => 'Starter supports roasters up to 5 kg.',
+    starter_period_unavailable: () => 'Starter billing-period information is not yet available.',
+    starter_reservation_required: () => 'This roast does not have a Starter reservation.',
+    starter_feature_not_included: () => 'This feature is not included in Starter.',
     monthly_batch_cap: (used, max) =>
         `Monthly batch limit reached (${used}/${max}). Upgrade to Pro+ for unlimited batches.`,
     trial_batch_cap: (used, max) => `Trial batch limit reached (${used}/${max}). Upgrade to keep roasting.`,
@@ -136,6 +168,15 @@ function gateErrorText(e: unknown): string {
 /** Server gate RAISE → typed error (client pre-checks can be bypassed; this catches the authority path). */
 export function mapServerBatchGateError(e: unknown): BatchLimitError | null {
     const msg = gateErrorText(e);
+    for (const code of Object.keys(STARTER_GATE_CAPS) as (keyof typeof STARTER_GATE_CAPS)[]) {
+        if (!msg.includes(code)) continue;
+        const detail = /used=(\d+) cap=(\d+)/.exec(msg);
+        return new BatchLimitError(
+            detail ? Number(detail[1]) : 0,
+            detail ? Number(detail[2]) : STARTER_GATE_CAPS[code],
+            code,
+        );
+    }
     if (msg.includes('trial_event_batch_cap'))
         return new BatchLimitError(TRIAL_EVENT_BATCH_CAP, TRIAL_EVENT_BATCH_CAP, 'trial_event_batch_cap');
     if (msg.includes('trial_event_expired')) return new BatchLimitError(0, 0, 'trial_event_expired');

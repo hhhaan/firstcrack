@@ -411,6 +411,51 @@ describe('saveRoastCore', () => {
         },
     );
 
+    it('Starter saves the dose in grams with the profile and never writes inventory or production', async () => {
+        const deps = makeDeps({ plan: 'starter' });
+        const targetProfileId = '11111111-1111-4111-8111-111111111112';
+        await saveRoastCore(deps, {
+            ...baseParams,
+            targetProfileId,
+            planBatchHandoff: handoff,
+            formData: { ...baseParams.formData, weightGrams: 0.357, outputWeightKg: undefined },
+        });
+        expect(deps.saveOp).toHaveBeenCalledWith(
+            expect.objectContaining({
+                session: expect.objectContaining({
+                    weight_grams: 357,
+                    profile_id: targetProfileId,
+                    plan_batch_id: null,
+                }),
+                deduct: false,
+                deductionGrams: 0,
+                inboundGrams: 0,
+            }),
+        );
+    });
+
+    it('Starter refuses missing weight before calling the save entry point', async () => {
+        const deps = makeDeps({ plan: 'starter' });
+        await expect(
+            saveRoastCore(deps, {
+                ...baseParams,
+                formData: { ...baseParams.formData, weightGrams: 0 },
+            }),
+        ).rejects.toMatchObject({ code: 'starter_weight_required' });
+        expect(deps.saveOp).not.toHaveBeenCalled();
+    });
+
+    it('Starter refuses a dose over 5 kg before calling the save entry point', async () => {
+        const deps = makeDeps({ plan: 'starter' });
+        await expect(
+            saveRoastCore(deps, {
+                ...baseParams,
+                formData: { ...baseParams.formData, weightGrams: 5.001 },
+            }),
+        ).rejects.toMatchObject({ code: 'starter_dose_limit' });
+        expect(deps.saveOp).not.toHaveBeenCalled();
+    });
+
     it('deductStock false → deduct 플래그 false', async () => {
         const deps = makeDeps();
         await saveRoastCore(deps, {

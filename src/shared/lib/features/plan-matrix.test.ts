@@ -74,12 +74,25 @@ describe('plan state helpers', () => {
         expect(isWritablePlan('')).toBe(false);
     });
 
+    it('Starter can record and compare without acquiring Pro features', () => {
+        expect(isPaidPlan('starter')).toBe(true);
+        expect(isCoreEntitled('starter')).toBe(false);
+        expect(planMaxMachines('starter')).toBe(1);
+        expect(canStartCharge('starter', 99)).toBe(true);
+        expect(canStartCharge('starter', 100)).toBe(false);
+        expect(planHasFeature('starter', FEATURE.productionTools)).toBe(false);
+        expect(planHasFeature('starter', FEATURE.machineControl)).toBe(false);
+        expect(planHasFeature('starter', FEATURE.machineReplay)).toBe(false);
+        expect(planHasFeature('pro', FEATURE.machineControl)).toBe(true);
+    });
+
     it('bogus FeatureKey fail-closes instead of throwing', () => {
         expect(planHasFeature('pro', 'notAFeature' as FeatureKey)).toBe(false);
     });
 
     it('planHasFeature is exhaustive over FeatureKey (no silent-deny default)', () => {
         const pro: Record<FeatureKey, boolean> = {
+            productionTools: true,
             cupping: true,
             orderIntegration: false,
             bbp: true,

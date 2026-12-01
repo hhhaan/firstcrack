@@ -1,5 +1,5 @@
 import type { Machine, RoasterDef } from '@entities/machine';
-import { canConnectRoaster } from '@entities/machine';
+import { roasterLock, roasterLockMessageKey } from '@entities/machine';
 import {
     beginMachineConnectAttempt,
     endMachineConnectAttempt,
@@ -152,8 +152,9 @@ export const useMachineFormActions = ({
             testConnectedRef.current = false;
         }
 
-        if (!canConnectRoaster(connectKey, accountPlan)) {
-            setConnectionTest({ status: 'failed', message: t('machines.enterpriseOnly') });
+        const lock = roasterLock(connectKey, accountPlan);
+        if (lock) {
+            setConnectionTest({ status: 'failed', message: t(roasterLockMessageKey(lock)) });
             return;
         }
 

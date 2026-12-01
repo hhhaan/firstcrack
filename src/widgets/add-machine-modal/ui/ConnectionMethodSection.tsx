@@ -1,4 +1,11 @@
-import { canConnectRoaster, groupRoastersByBrand, listProtocols, ROASTER_REGISTRY } from '@entities/machine';
+import {
+    groupRoastersByBrand,
+    listProtocols,
+    ROASTER_REGISTRY,
+    type RoasterLock,
+    roasterLock,
+    roasterLockMessageKey,
+} from '@entities/machine';
 import { cn } from '@shared/lib/cn';
 import { useAccountPlan } from '@shared/lib/features/useAccountPlan';
 import { Badge } from '@shared/ui/Badge';
@@ -54,7 +61,7 @@ function RoasterModelSelect({
     const accountPlan = useAccountPlan();
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
-    const [lockHint, setLockHint] = useState(false);
+    const [lockHint, setLockHint] = useState<RoasterLock | null>(null);
     const searchRef = useRef<HTMLInputElement>(null);
     const groups = useMemo(() => {
         const needle = query.trim().toLowerCase();
@@ -140,7 +147,8 @@ function RoasterModelSelect({
                     <div key={brand}>
                         <div className={cn(capsLabelCls, 'bg-surface px-3 py-1')}>{brand}</div>
                         {items.map(({ key, def }) => {
-                            const locked = !canConnectRoaster(key, accountPlan);
+                            const lock = roasterLock(key, accountPlan);
+                            const locked = lock !== null;
                             const selected = key === selectedKey;
                             return (
                                 <button
@@ -158,11 +166,11 @@ function RoasterModelSelect({
                                     )}
                                     onClick={() => {
                                         if (locked) {
-                                            setLockHint(true);
+                                            setLockHint(lock);
                                             return;
                                         }
                                         selectRoaster(key);
-                                        setLockHint(false);
+                                        setLockHint(null);
                                         changeOpen(false);
                                     }}
                                 >
@@ -174,7 +182,7 @@ function RoasterModelSelect({
                                                 size="sm"
                                                 className="bg-palette-teal/15 text-[11px] font-bold text-palette-teal"
                                             >
-                                                Enterprise
+                                                {lock === 'starter_capacity' ? 'Pro' : 'Enterprise'}
                                             </Badge>
                                         </>
                                     )}
@@ -186,7 +194,7 @@ function RoasterModelSelect({
                 {lockHint && (
                     <div className="flex items-center gap-1.5 border-t border-black/6 px-3 py-2 text-xs text-palette-teal">
                         <Lock size={12} className="shrink-0" aria-hidden />
-                        {t('machines.enterpriseOnly')}
+                        {t(roasterLockMessageKey(lockHint))}
                     </div>
                 )}
             </div>

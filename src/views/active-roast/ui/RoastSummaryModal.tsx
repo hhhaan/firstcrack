@@ -47,6 +47,7 @@ export interface RoastSummaryModalHandle {
 interface RoastSummaryModalProps {
     ref?: Ref<RoastSummaryModalHandle>;
     open: boolean;
+    starter?: boolean;
     summaryData: RoastSummaryData | null;
     onClose: () => void;
     onDiscard: () => void;
@@ -85,6 +86,7 @@ export const RoastSummaryModal = ({
     onSave,
     isSaving = false,
     bbpEnabled = true,
+    starter = false,
     ambientTemp,
     ambientHumidity,
     selectedBeanId = null,
@@ -119,7 +121,7 @@ export const RoastSummaryModal = ({
           )
         : null;
     const bbpLive = useBbpStore((s) => s.active && s.recording && s.startMs > 0);
-    const hasHandoff = Boolean(planBatchHandoff);
+    const hasHandoff = !starter && Boolean(planBatchHandoff);
     const {
         form: {
             register,
@@ -133,7 +135,14 @@ export const RoastSummaryModal = ({
         beans,
         effectiveHandoff,
         beanFieldEpoch,
-    } = useRoastSummaryForm({ open, summaryData, selectedBeanId, selectedBlendId, planBatchHandoff });
+    } = useRoastSummaryForm({
+        open,
+        summaryData,
+        selectedBeanId,
+        selectedBlendId,
+        planBatchHandoff: starter ? null : planBatchHandoff,
+        starter,
+    });
 
     const roastLevel = watch('roastLevel');
     const formBeanId = watch('beanId');
@@ -158,7 +167,7 @@ export const RoastSummaryModal = ({
         return ((weightGrams - outputWeightKg) / weightGrams) * 100;
     }, [weightGrams, outputWeightKg]);
 
-    const showBeanPicker = !hasHandoff && linkMode === 'none';
+    const showBeanPicker = !starter && !hasHandoff && linkMode === 'none';
     const showBeanReadonly = hasHandoff || (linkMode === 'schedule' && Boolean(effectiveHandoff));
 
     const resolvedBeanId = effectiveHandoff?.beanId ?? formBeanId ?? null;
@@ -184,7 +193,7 @@ export const RoastSummaryModal = ({
 
     const authUserId = useAuthStore((state) => state.user?.id ?? '');
     const { workspaceOwnerId } = useActiveWorkspace();
-    const { data: blends = [] } = useBlends(workspaceOwnerId);
+    const { data: blends = [] } = useBlends(starter ? '' : workspaceOwnerId);
     const { hidden: hiddenBeans } = useCatalogVisibility(authUserId, workspaceOwnerId, 'beans');
     const beanComboboxItems = useMemo(
         () => [
@@ -366,102 +375,119 @@ export const RoastSummaryModal = ({
 
                     <div className="min-w-0">
                         {/* ── Link: schedule batch or ad-hoc ── */}
-                        <div className="mb-3.5">
-                            <div className={sectionLabelClass}>{t('activeRoast.summary.link')}</div>
+                        {!starter && (
+                            <div className="mb-3.5">
+                                <div className={sectionLabelClass}>{t('activeRoast.summary.link')}</div>
 
-                            {hasHandoff && planBatchHandoff ? (
-                                <div className="rounded-lg bg-surface px-3 py-2.5">
-                                    <p className="text-[13px] font-medium text-primary tracking-[0.14px]">
-                                        {planBatchHandoff.beanName}
-                                    </p>
-                                    <p className="text-[11px] text-muted mt-0.5">
-                                        {t('activeRoast.summary.sessionProgress', {
-                                            current: planBatchHandoff.completedSessions + 1,
-                                            total: planBatchHandoff.batchCount,
-                                        })}
-                                        {' · '}
-                                        {planBatchHandoff.batchSizeKg}kg
-                                    </p>
-                                </div>
-                            ) : (
-                                <>
-                                    <div className="flex gap-2 mb-2">
-                                        {(
-                                            [
-                                                {
-                                                    value: 'schedule' as const,
-                                                    label: t('activeRoast.summary.linkSchedule'),
-                                                },
-                                                { value: 'none' as const, label: t('activeRoast.summary.linkNone') },
-                                            ] as const
-                                        ).map(({ value, label }) => (
-                                            <button
-                                                key={value}
-                                                type="button"
-                                                onClick={() => {
-                                                    setValue('linkMode', value, { shouldValidate: true });
-                                                    if (value === 'none') {
-                                                        setValue('planBatchId', null, { shouldValidate: true });
-                                                    }
-                                                }}
-                                                className={`min-w-0 flex-1 px-3 py-1.5 rounded-md text-[12px] font-medium tracking-[0.2px] border-none cursor-pointer transition-colors ${
-                                                    linkMode === value
-                                                        ? 'bg-action text-on-action'
-                                                        : 'bg-surface text-secondary hover:text-primary'
-                                                }`}
-                                            >
-                                                {label}
-                                            </button>
-                                        ))}
+                                {hasHandoff && planBatchHandoff ? (
+                                    <div className="rounded-lg bg-surface px-3 py-2.5">
+                                        <p className="text-[13px] font-medium text-primary tracking-[0.14px]">
+                                            {planBatchHandoff.beanName}
+                                        </p>
+                                        <p className="text-[11px] text-muted mt-0.5">
+                                            {t('activeRoast.summary.sessionProgress', {
+                                                current: planBatchHandoff.completedSessions + 1,
+                                                total: planBatchHandoff.batchCount,
+                                            })}
+                                            {' · '}
+                                            {planBatchHandoff.batchSizeKg}kg
+                                        </p>
                                     </div>
-
-                                    {linkMode === 'schedule' && (
-                                        <>
-                                            <div
-                                                className={`rounded-lg bg-surface px-3 py-0.5 ${
-                                                    errors.planBatchId ? 'ring-1 ring-red-400/80' : ''
-                                                }`}
-                                            >
-                                                <FormSelect
-                                                    aria-label={t('activeRoast.summary.planBatchPlaceholder')}
-                                                    value={formPlanBatchId ?? ''}
-                                                    onChange={(e) =>
-                                                        setValue('planBatchId', e.target.value || null, {
-                                                            shouldDirty: true,
-                                                            shouldValidate: true,
-                                                        })
-                                                    }
-                                                    disabled={!isWorkspaceReady || incompleteBatches.length === 0}
-                                                    className="h-auto min-h-0 rounded-none border-none bg-transparent py-2 text-[13px] shadow-none"
+                                ) : (
+                                    <>
+                                        <div className="flex gap-2 mb-2">
+                                            {(
+                                                [
+                                                    {
+                                                        value: 'schedule' as const,
+                                                        label: t('activeRoast.summary.linkSchedule'),
+                                                    },
+                                                    {
+                                                        value: 'none' as const,
+                                                        label: t('activeRoast.summary.linkNone'),
+                                                    },
+                                                ] as const
+                                            ).map(({ value, label }) => (
+                                                <button
+                                                    key={value}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setValue('linkMode', value, { shouldValidate: true });
+                                                        if (value === 'none') {
+                                                            setValue('planBatchId', null, { shouldValidate: true });
+                                                        }
+                                                    }}
+                                                    className={`min-w-0 flex-1 px-3 py-1.5 rounded-md text-[12px] font-medium tracking-[0.2px] border-none cursor-pointer transition-colors ${
+                                                        linkMode === value
+                                                            ? 'bg-action text-on-action'
+                                                            : 'bg-surface text-secondary hover:text-primary'
+                                                    }`}
                                                 >
-                                                    <option value="">
-                                                        {incompleteBatches.length === 0
-                                                            ? t('activeRoast.summary.noOpenBatches')
-                                                            : t('activeRoast.summary.planBatchPlaceholder')}
-                                                    </option>
-                                                    {incompleteBatches.map((b) => (
-                                                        <option key={b.id} value={b.id}>
-                                                            {batchOptionLabel(b)}
+                                                    {label}
+                                                </button>
+                                            ))}
+                                        </div>
+
+                                        {linkMode === 'schedule' && (
+                                            <>
+                                                <div
+                                                    className={`rounded-lg bg-surface px-3 py-0.5 ${
+                                                        errors.planBatchId ? 'ring-1 ring-red-400/80' : ''
+                                                    }`}
+                                                >
+                                                    <FormSelect
+                                                        aria-label={t('activeRoast.summary.planBatchPlaceholder')}
+                                                        value={formPlanBatchId ?? ''}
+                                                        onChange={(e) =>
+                                                            setValue('planBatchId', e.target.value || null, {
+                                                                shouldDirty: true,
+                                                                shouldValidate: true,
+                                                            })
+                                                        }
+                                                        disabled={!isWorkspaceReady || incompleteBatches.length === 0}
+                                                        className="h-auto min-h-0 rounded-none border-none bg-transparent py-2 text-[13px] shadow-none"
+                                                    >
+                                                        <option value="">
+                                                            {incompleteBatches.length === 0
+                                                                ? t('activeRoast.summary.noOpenBatches')
+                                                                : t('activeRoast.summary.planBatchPlaceholder')}
                                                         </option>
-                                                    ))}
-                                                </FormSelect>
-                                            </div>
-                                            {effectiveHandoff && (
-                                                <p className="text-[11px] text-muted mt-1">
-                                                    {t('activeRoast.summary.sessionProgress', {
-                                                        current: effectiveHandoff.completedSessions + 1,
-                                                        total: effectiveHandoff.batchCount,
-                                                    })}
-                                                </p>
-                                            )}
-                                            {errors.planBatchId && (
-                                                <p className={formErrorCls}>{errors.planBatchId.message}</p>
-                                            )}
-                                        </>
-                                    )}
-                                </>
-                            )}
-                        </div>
+                                                        {incompleteBatches.map((b) => (
+                                                            <option key={b.id} value={b.id}>
+                                                                {batchOptionLabel(b)}
+                                                            </option>
+                                                        ))}
+                                                    </FormSelect>
+                                                </div>
+                                                {effectiveHandoff && (
+                                                    <p className="text-[11px] text-muted mt-1">
+                                                        {t('activeRoast.summary.sessionProgress', {
+                                                            current: effectiveHandoff.completedSessions + 1,
+                                                            total: effectiveHandoff.batchCount,
+                                                        })}
+                                                    </p>
+                                                )}
+                                                {errors.planBatchId && (
+                                                    <p className={formErrorCls}>{errors.planBatchId.message}</p>
+                                                )}
+                                            </>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                        )}
+
+                        {starter && (
+                            <label className="mb-3.5 block">
+                                <span className={sectionLabelClass}>{t('activeRoast.summary.bean')}</span>
+                                <input
+                                    type="text"
+                                    {...register('beanLabel')}
+                                    maxLength={120}
+                                    className="w-full rounded border border-border bg-surface px-3 py-2 text-[13px] text-primary"
+                                />
+                            </label>
+                        )}
 
                         {/* ── Bean ── */}
                         {(showBeanPicker || showBeanReadonly) && (
@@ -640,25 +666,27 @@ export const RoastSummaryModal = ({
                             </div>
                         </div>
 
-                        <label
-                            className={`flex items-start gap-2.5 ${canDeduct ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}
-                        >
-                            <input
-                                type="checkbox"
-                                data-testid="roast-summary-deduct"
-                                checked={deductStock && canDeduct}
-                                disabled={!canDeduct}
-                                onChange={(e) => setValue('deductStock', e.target.checked)}
-                                className="mt-0.5 shrink-0"
-                            />
-                            <span className="text-[12px] text-primary leading-snug">
-                                {canDeduct
-                                    ? t('activeRoast.summary.deductStock', { kg: deductionKg.toFixed(1) })
-                                    : isCustomBean
-                                      ? t('activeRoast.summary.deductStockCustomBean')
-                                      : t('activeRoast.summary.deductStockDisabled')}
-                            </span>
-                        </label>
+                        {!starter && (
+                            <label
+                                className={`flex items-start gap-2.5 ${canDeduct ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}
+                            >
+                                <input
+                                    type="checkbox"
+                                    data-testid="roast-summary-deduct"
+                                    checked={deductStock && canDeduct}
+                                    disabled={!canDeduct}
+                                    onChange={(e) => setValue('deductStock', e.target.checked)}
+                                    className="mt-0.5 shrink-0"
+                                />
+                                <span className="text-[12px] text-primary leading-snug">
+                                    {canDeduct
+                                        ? t('activeRoast.summary.deductStock', { kg: deductionKg.toFixed(1) })
+                                        : isCustomBean
+                                          ? t('activeRoast.summary.deductStockCustomBean')
+                                          : t('activeRoast.summary.deductStockDisabled')}
+                                </span>
+                            </label>
+                        )}
                     </div>
                 </ModalScrollBody>
 

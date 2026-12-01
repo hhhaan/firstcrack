@@ -1,3 +1,4 @@
+import { STARTER_MAX_DOSE_GRAMS } from '@shared/lib/features';
 import { z } from 'zod';
 import { isRoastColorTooLong, parseRoastColorReadings } from './roastColorText';
 
@@ -48,6 +49,7 @@ interface BuildRoastSummarySchemaParams {
     t: (key: string) => string;
     /** Existing schedule handoff — link fields are read-only, so skip their refinement. */
     hasHandoff: boolean;
+    starter?: boolean;
 }
 
 /**
@@ -56,7 +58,7 @@ interface BuildRoastSummarySchemaParams {
  * Roasting always loses mass, so output > input is blocked, not warned: it only
  * ever means a mis-keyed number or a unit mix-up.
  */
-export const buildRoastSummarySchema = ({ t, hasHandoff }: BuildRoastSummarySchemaParams) => {
+export const buildRoastSummarySchema = ({ t, hasHandoff, starter = false }: BuildRoastSummarySchemaParams) => {
     const weightKg = z
         .number()
         .min(0, 'Weight must be 0 or greater')
@@ -88,6 +90,17 @@ export const buildRoastSummarySchema = ({ t, hasHandoff }: BuildRoastSummarySche
                 }
             }
 
+            if (starter) {
+                const grams = Math.round(data.weightGrams * 1000);
+                if (grams <= 0 || grams > STARTER_MAX_DOSE_GRAMS) {
+                    ctx.addIssue({
+                        code: 'custom',
+                        path: ['weightGrams'],
+                        message: t(grams <= 0 ? 'planGate.starter_weight_required' : 'planGate.starter_dose_limit'),
+                    });
+                }
+                return;
+            }
             if (hasHandoff) return;
             if (data.linkMode === 'schedule') {
                 if (!data.planBatchId) {

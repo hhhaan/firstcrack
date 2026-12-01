@@ -1,5 +1,7 @@
 /** Product feature keys — single catalog. Add keys here before gating UI. */
 export const FEATURE = {
+    /** Green inventory, cost calculator and production schedule are not included in Starter. */
+    productionTools: 'productionTools',
     cupping: 'cupping',
     orderIntegration: 'orderIntegration',
     /** Between-batch recording. Every plan. The roast setting is the only switch. */

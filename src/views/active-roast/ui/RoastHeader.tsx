@@ -37,6 +37,7 @@ export const RoastHeader = memo(function RoastHeader({
     selectedBlendId: currentBlendId = null,
     onBlendChange,
     sourceCandidates = [],
+    showInventorySource = true,
     fallbackBeanName: currentBeanName,
     onTargetProfileChange,
     onBeanChange,
@@ -50,6 +51,7 @@ export const RoastHeader = memo(function RoastHeader({
     selectedBlendId?: string | null;
     onBlendChange?: (id: string | null, name?: string | null) => void;
     sourceCandidates?: RoastSourceCandidate[];
+    showInventorySource?: boolean;
     fallbackBeanName?: string | null;
     onTargetProfileChange: (id: string | null) => void;
     onBeanChange: (id: string | null, name?: string | null) => void;
@@ -112,8 +114,8 @@ export const RoastHeader = memo(function RoastHeader({
         isWorkspaceReady &&
         !!workspaceOwnerId &&
         (!charged || (phase === 'roasting' && sessionOwnerId === workspaceOwnerId));
-    const { data: blends = [] } = useBlends(workspaceOwnerId);
-    const { data: beans = [] } = useBeans(workspaceOwnerId);
+    const { data: blends = [] } = useBlends(showInventorySource ? workspaceOwnerId : '');
+    const { data: beans = [] } = useBeans(workspaceOwnerId, { enabled: showInventorySource });
     const beanVisibility = useCatalogVisibility(user?.id ?? '', workspaceOwnerId, 'beans');
     const profileVisibility = useCatalogVisibility(user?.id ?? '', workspaceOwnerId, 'profiles');
     const visibleBeans = activeBeans(beans, [selectedBeanId]).filter(
@@ -249,7 +251,7 @@ export const RoastHeader = memo(function RoastHeader({
                         </span>
                     )}
 
-                    {!review && (
+                    {showInventorySource && !review && (
                         <BeanSourceMenu
                             disabled={!canSelectSource}
                             value={selectedSource}

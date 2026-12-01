@@ -32,8 +32,10 @@ export const useRoastSummaryForm = ({
     selectedBeanId,
     selectedBlendId = null,
     planBatchHandoff,
+    starter = false,
 }: {
     open: boolean;
+    starter?: boolean;
     summaryData: RoastSummaryData | null;
     selectedBeanId: string | null;
     selectedBlendId?: string | null;
@@ -41,9 +43,9 @@ export const useRoastSummaryForm = ({
 }) => {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId, isWorkspaceReady } = useActiveWorkspace();
-    const { data: beans = [] } = useBeans(userId);
+    const { data: beans = [] } = useBeans(userId, { enabled: !starter });
     const today = format(new Date(), 'yyyy-MM-dd');
-    const { data: dayBatches = [] } = useDayBatches(isWorkspaceReady ? userId : '', today);
+    const { data: dayBatches = [] } = useDayBatches(isWorkspaceReady && !starter ? userId : '', today);
     const { data: profiles = [] } = useRoastProfiles(isWorkspaceReady ? userId : '');
 
     const hasHandoff = Boolean(planBatchHandoff);
@@ -51,7 +53,10 @@ export const useRoastSummaryForm = ({
         () => dayBatches.filter((b) => b.completed_sessions < b.batch_count),
         [dayBatches],
     );
-    const roastSummarySchema = useMemo(() => buildRoastSummarySchema({ t, hasHandoff }), [hasHandoff, t]);
+    const roastSummarySchema = useMemo(
+        () => buildRoastSummarySchema({ t, hasHandoff, starter }),
+        [hasHandoff, starter, t],
+    );
 
     const form = useForm<RoastSummaryForm>({
         resolver: zodResolver(roastSummarySchema),

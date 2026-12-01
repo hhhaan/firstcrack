@@ -1,3 +1,4 @@
+import { roastChargeApi } from '@entities/roast-charge';
 import { errorMessage } from '@shared/lib/errorMessage';
 import { BatchLimitError } from '@shared/lib/features';
 import { logger } from '@shared/lib/logger';
@@ -23,16 +24,37 @@ export type ResumePendingRoastSaveDeps = {
     hasBbpFile?: (id: string) => Promise<boolean>;
 };
 const active = new Map<string, Promise<SaveRoastResult>>();
+const discarding = new Set<string>();
 export const isPendingRoastSaveActive = (ownerId: string, sessionId: string | null) =>
-    active.has(`${ownerId}:${sessionId}`);
+    active.has(`${ownerId}:${sessionId}`) || discarding.has(`${ownerId}:${sessionId}`);
 const changed = () => {
     if (typeof window !== 'undefined') window.dispatchEvent(new Event('fc-pending-roast-save'));
 };
 const attention = (message: string) => Object.assign(new Error(message), { code: 'unresolvable_plan_batch_id' });
 
+/**
+ * An explicit discard returns only a not-yet-saved Starter reservation.
+ * Preserve local capture on network failure; do not race the recover operation.
+ */
+export async function discardPendingStarterRoast(ownerId: string, sessionId: string): Promise<boolean> {
+    if (isPendingRoastSaveActive(ownerId, sessionId)) return false;
+    const key = `${ownerId}:${sessionId}`;
+    discarding.add(key);
+    changed();
+    try {
+        await roastChargeApi.discardStarter(ownerId, sessionId);
+        clearPendingRoastSave(ownerId, sessionId);
+        return true;
+    } finally {
+        discarding.delete(key);
+        changed();
+    }
+}
+
 /** One durable procedure for live saves and recovery. No writes to the live roast store. */
 export function resumePendingRoastSave(deps: ResumePendingRoastSaveDeps): Promise<SaveRoastResult> {
     const key = `${deps.pending.params.userId}:${deps.pending.params.sessionId}`;
+    if (discarding.has(key)) return Promise.reject(new Error('This roast is being discarded.'));
     const running = active.get(key);
     if (running) return running;
     const work = resume(deps).finally(() => {
