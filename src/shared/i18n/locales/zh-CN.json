@@ -2467,6 +2467,16 @@
             "unmapped": "{{n}} 项未映射",
             "unmappedHelp": "这些订单行没有匹配的商品，履约时不会扣减库存，也不会计入烘焙需求。请将商品 SKU 设置为店铺的 SKU 或商品/变体 ID，然后重新同步。",
             "fulfillBlockedUnmapped": "将所有订单行关联到商品后才能履约。",
+            "moreActions": "更多操作",
+            "bulk": {
+                "selected": "已选择 {{n}} 个",
+                "fulfill": "出库 {{n}} 个",
+                "cancel": "取消 {{n}} 个",
+                "clear": "取消选择",
+                "cancelConfirm": "要取消 {{n}} 个订单吗？已履约的库存将被恢复。"
+            },
+            "select": "选择订单",
+            "selectAll": "全选",
             "searchPlaceholder": "搜索买家或订单号",
             "allStatuses": "全部状态",
             "allPlatforms": "全部渠道",

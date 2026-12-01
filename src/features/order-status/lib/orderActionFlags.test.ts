@@ -10,6 +10,12 @@ const base = {
 };
 
 describe('orderActionFlags', () => {
+    it('cancels locally only manual orders that are not already cancelled', () => {
+        expect(orderActionFlags({ ...base, platform: 'manual' }).canCancel).toBe(true);
+        expect(orderActionFlags({ ...base, platform: 'manual', status: 'cancelled' }).canCancel).toBe(false);
+        expect(orderActionFlags(base).canCancel).toBe(false);
+    });
+
     it('lets shipped/delivered without fulfilled_at fulfill, but not dispatch', () => {
         for (const status of ['shipped', 'delivered', 'confirmed'] as const) {
             const flags = orderActionFlags({ ...base, status });

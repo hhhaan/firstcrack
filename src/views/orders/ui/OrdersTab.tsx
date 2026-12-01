@@ -9,13 +9,22 @@ import { type OrderDispatch, orderDispatchKeys, useOrderDispatches } from '@enti
 import { useActiveWorkspace } from '@entities/organization';
 import { DispatchModal } from '@features/dispatch-order';
 import { LinkOrderLineModal } from '@features/map-channel-product';
-import { orderActionFlags, useCancelOrder, useFulfillOrder } from '@features/order-status';
+import {
+    orderActionFlags,
+    useBulkCancelOrders,
+    useBulkFulfillOrders,
+    useCancelOrder,
+    useFulfillOrder,
+} from '@features/order-status';
+import { cn } from '@shared/lib/cn';
 import { formatDateShort } from '@shared/lib/format';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { FilterDropdown } from '@shared/ui/FilterDropdown';
+import { checkboxCls } from '@shared/ui/form-styles';
+import { type RowAction, RowActionMenu } from '@shared/ui/RowActionMenu';
 import { SearchField } from '@shared/ui/SearchField';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { TablePagination } from '@shared/ui/TablePagination';
@@ -57,11 +66,14 @@ export function OrdersTab() {
     const { data: dispatches = [] } = useOrderDispatches(userId);
     const fulfill = useFulfillOrder();
     const cancel = useCancelOrder();
+    const bulkFulfill = useBulkFulfillOrders();
+    const bulkCancel = useBulkCancelOrders();
     const [showAdd, setShowAdd] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [dispatchOrderId, setDispatchOrderId] = useState<string | null>(null);
     const [linkLine, setLinkLine] = useState<{ line: OrderLine; platform: string } | null>(null);
     const [expandedId, setExpandedId] = useState<string | null>(null);
+    const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
 
     const dispatchByOrder = useMemo(() => {
         const m = new Map<string, OrderDispatch>();
@@ -102,6 +114,29 @@ export function OrdersTab() {
     const end = Math.min(safePage * PAGE_SIZE, total);
     // A filtered-to-zero result is not an empty workspace — the onboarding empty state would be a lie.
     const isEmptyWorkspace = total === 0 && !f.isFiltered;
+    const allSelected = orders.length > 0 && orders.every((o) => selectedIds.has(o.id));
+    const toggleSelectAll = () => setSelectedIds(allSelected ? new Set() : new Set(orders.map((o) => o.id)));
+    // Only rows on this page count: a selection left behind by paging or filtering is never acted on.
+    const selectedOrders = orders.filter((o) => selectedIds.has(o.id));
+    const flagsOf = (o: OrderWithLines) => orderActionFlags(o, dispatchByOrder.get(o.id));
+    const fulfillIds = selectedOrders.filter((o) => flagsOf(o).canFulfill).map((o) => o.id);
+    const cancelIds = selectedOrders.filter((o) => flagsOf(o).canCancel).map((o) => o.id);
+    const bulkPending = bulkFulfill.isPending || bulkCancel.isPending;
+    const clearSelection = () => setSelectedIds(new Set());
+    const runBulkCancel = async () => {
+        const confirmed = await confirmDialog({
+            message: t('orders.order.bulk.cancelConfirm', { n: cancelIds.length }),
+            tone: 'danger',
+            cancelLabel: t('common.close'),
+        });
+        if (confirmed) bulkCancel.mutate(cancelIds, { onSettled: clearSelection });
+    };
+    const toggleSelect = (id: string) =>
+        setSelectedIds((prev) => {
+            const next = new Set(prev);
+            if (!next.delete(id)) next.add(id);
+            return next;
+        });
 
     return (
         <div className="space-y-5">
@@ -158,6 +193,34 @@ export function OrdersTab() {
                 </div>
             </div>
 
+            {selectedOrders.length > 0 ? (
+                <div className="flex items-center gap-2 rounded-xl border border-border bg-main-bg py-2 pr-2 pl-4">
+                    <span className="text-sm font-medium tracking-[0.14px] text-primary">
+                        {t('orders.order.bulk.selected', { n: selectedOrders.length })}
+                    </span>
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        className="ml-auto"
+                        disabled={bulkPending || fulfillIds.length === 0}
+                        onClick={() => bulkFulfill.mutate(fulfillIds, { onSettled: clearSelection })}
+                    >
+                        {t('orders.order.bulk.fulfill', { n: fulfillIds.length })}
+                    </Button>
+                    <Button
+                        variant="danger"
+                        size="sm"
+                        disabled={bulkPending || cancelIds.length === 0}
+                        onClick={() => void runBulkCancel()}
+                    >
+                        {t('orders.order.bulk.cancel', { n: cancelIds.length })}
+                    </Button>
+                    <Button variant="outline" size="sm" disabled={bulkPending} onClick={clearSelection}>
+                        {t('orders.order.bulk.clear')}
+                    </Button>
+                </div>
+            ) : null}
+
             {isLoading ? (
                 <OrdersTableSkeleton />
             ) : isEmptyWorkspace ? (
@@ -189,8 +252,17 @@ export function OrdersTab() {
                     <table className="w-full min-w-[560px] border-collapse text-left">
                         <thead>
                             <tr className="border-b border-divider">
+                                <th className={cn(tableHeadCellCls, 'h-10 w-10 pr-0')}>
+                                    <input
+                                        type="checkbox"
+                                        className={cn(checkboxCls, 'block')}
+                                        checked={allSelected}
+                                        onChange={toggleSelectAll}
+                                        aria-label={t('orders.order.selectAll')}
+                                    />
+                                </th>
                                 {['date', 'platform', 'buyer', 'items', 'status', 'action'].map((c) => (
-                                    <th key={c} className={tableHeadCellCls}>
+                                    <th key={c} className={cn(tableHeadCellCls, 'h-10')}>
                                         {c === 'action' ? '' : t(`orders.order.col.${c}`)}
                                     </th>
                                 ))}
@@ -202,6 +274,8 @@ export function OrdersTab() {
                                     key={o.id}
                                     order={o}
                                     dispatch={dispatchByOrder.get(o.id)}
+                                    selected={selectedIds.has(o.id)}
+                                    onToggleSelect={() => toggleSelect(o.id)}
                                     expanded={expandedId === o.id}
                                     onToggle={() => setExpandedId((id) => (id === o.id ? null : o.id))}
                                     fulfillPending={fulfill.isPending}
@@ -252,6 +326,8 @@ export function OrdersTab() {
 function OrderRow({
     order,
     dispatch,
+    selected,
+    onToggleSelect,
     expanded,
     onToggle,
     fulfillPending,
@@ -262,6 +338,8 @@ function OrderRow({
 }: {
     order: OrderWithLines;
     dispatch?: OrderDispatch;
+    selected: boolean;
+    onToggleSelect: () => void;
     expanded: boolean;
     onToggle: () => void;
     fulfillPending: boolean;
@@ -276,20 +354,30 @@ function OrderRow({
     const itemCount = activeLines.reduce((n, l) => n + l.quantity, 0);
     // No product_id ⇒ fulfill_order deducts nothing for that line and it never reaches roasting needs.
     const unmappedCount = activeLines.filter((l) => !l.product_id).length;
-    const { cancelled, fulfilled, canFulfill, fulfillBlockedByUnmapped, canDispatch } = orderActionFlags(
+    const { cancelled, fulfilled, canFulfill, fulfillBlockedByUnmapped, canDispatch, canCancel } = orderActionFlags(
         order,
         dispatch,
     );
-    // Local cancel restores product stock; channel-platform cancellations are synced FROM the platform
-    // (webhook and/or poll — Naver has no webhook, cancels arrive via poll claim statuses), so manual-only
-    // local cancel avoids double-restoring.
-    const canCancel = order.platform === 'manual' && !cancelled;
     const sentDelayed =
         dispatch?.status === 'sent' &&
         !!dispatch.sent_at &&
         nowMs - new Date(dispatch.sent_at).getTime() > 30 * 60 * 1000;
     // defaultValue: no typed key augmentation, so an unknown status from the platform falls back to
     // the raw value instead of rendering the key path.
+    const menuActions: RowAction[] = [
+        ...(canDispatch
+            ? [
+                  {
+                      label: dispatch?.status === 'failed' ? t('orders.dispatch.retry') : t('orders.dispatch.cta'),
+                      icon: <Truck size={13} strokeWidth={1.75} />,
+                      onSelect: onDispatch,
+                  },
+              ]
+            : []),
+        ...(canCancel
+            ? [{ label: t('orders.order.cancel'), onSelect: () => void onCancel(), tone: 'danger' as const }]
+            : []),
+    ];
     const statusLabel =
         !cancelled && fulfilled
             ? t('orders.order.fulfilled')
@@ -298,14 +386,23 @@ function OrderRow({
     return (
         <Fragment>
             <tr className={tableRowCls}>
-                <td className="px-4 py-4 font-mono text-sm text-secondary">{formatDateShort(order.ordered_at)}</td>
-                <td className="px-4 py-4">
+                <td className="w-10 py-2 pr-0 pl-4">
+                    <input
+                        type="checkbox"
+                        className={cn(checkboxCls, 'block')}
+                        checked={selected}
+                        onChange={onToggleSelect}
+                        aria-label={t('orders.order.select')}
+                    />
+                </td>
+                <td className="px-4 py-2 font-mono text-sm text-secondary">{formatDateShort(order.ordered_at)}</td>
+                <td className="px-4 py-2">
                     <Badge tone="soft" size="sm">
                         {t(`orders.channel.platform.${order.platform}`, { defaultValue: order.platform })}
                     </Badge>
                 </td>
-                <td className="px-4 py-4 text-sm text-primary tracking-[0.14px]">{order.buyer_name ?? '—'}</td>
-                <td className="px-4 py-4 font-mono text-sm text-secondary">
+                <td className="px-4 py-2 text-sm text-primary tracking-[0.14px]">{order.buyer_name ?? '—'}</td>
+                <td className="px-4 py-2 font-mono text-sm text-secondary">
                     <div className="flex flex-wrap items-center gap-1.5">
                         {/* Toggle lives on the quantity, away from the action buttons in the last cell —
                             a whole-row click target would force stopPropagation on every one of them. */}
@@ -334,7 +431,7 @@ function OrderRow({
                         ) : null}
                     </div>
                 </td>
-                <td className="px-4 py-4">
+                <td className="px-4 py-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                         <Badge tone={orderStatusTone(order.status, fulfilled)} size="sm">
                             {statusLabel}
@@ -353,22 +450,16 @@ function OrderRow({
                         <p className="mt-1 max-w-[220px] truncate text-[11px] text-danger">{dispatch.last_error}</p>
                     ) : null}
                 </td>
-                <td className="px-4 py-4">
-                    <div className="flex flex-wrap gap-1.5">
+                <td className="px-4 py-2">
+                    <div className="flex items-center justify-end gap-1.5">
                         {canFulfill ? (
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={onFulfill}
-                                disabled={fulfillPending}
-                                className="text-primary border-primary/15 hover:bg-action hover:text-on-action"
-                            >
+                            <Button variant="secondary" size="sm" onClick={onFulfill} disabled={fulfillPending}>
                                 {t('orders.order.fulfill')}
                             </Button>
                         ) : null}
                         {fulfillBlockedByUnmapped ? (
                             <Button
-                                variant="outline"
+                                variant="secondary"
                                 size="sm"
                                 disabled
                                 aria-describedby={`fulfill-blocked-${order.id}`}
@@ -376,20 +467,16 @@ function OrderRow({
                                 {t('orders.order.fulfill')}
                             </Button>
                         ) : null}
-                        {canCancel ? (
-                            <Button variant="outline" size="sm" onClick={onCancel}>
-                                {t('orders.order.cancel')}
-                            </Button>
-                        ) : null}
-                        {canDispatch ? (
-                            <Button variant="outline" size="sm" onClick={onDispatch}>
-                                <Truck size={13} strokeWidth={1.75} />
-                                {dispatch?.status === 'failed' ? t('orders.dispatch.retry') : t('orders.dispatch.cta')}
-                            </Button>
-                        ) : null}
+                        {/* Fixed slot so the fulfill buttons line up whether or not a row has a menu. */}
+                        <div className="w-7 shrink-0">
+                            <RowActionMenu label={t('orders.order.moreActions')} actions={menuActions} />
+                        </div>
                     </div>
                     {fulfillBlockedByUnmapped ? (
-                        <p id={`fulfill-blocked-${order.id}`} className="mt-1 max-w-[220px] text-[11px] text-warning">
+                        <p
+                            id={`fulfill-blocked-${order.id}`}
+                            className="mt-1 ml-auto max-w-[220px] text-right text-[11px] text-warning"
+                        >
                             {t('orders.order.fulfillBlockedUnmapped')}
                         </p>
                     ) : null}
@@ -397,7 +484,7 @@ function OrderRow({
             </tr>
             {expanded ? (
                 <tr className="border-b border-divider">
-                    <td colSpan={6} className="bg-surface/40 px-4 py-3">
+                    <td colSpan={7} className="bg-surface/40 px-4 py-2">
                         <p className="mb-2 text-sm font-medium leading-5 text-muted">{t('orders.order.lines')}</p>
                         {activeLines.length === 0 ? (
                             <p className="text-[12px] text-muted">—</p>

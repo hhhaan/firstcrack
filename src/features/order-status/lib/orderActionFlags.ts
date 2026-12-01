@@ -25,5 +25,9 @@ export const orderActionFlags = (order: OrderActionOrder, dispatch?: OrderAction
         fulfilled &&
         !!order.connection_id &&
         (!dispatch || dispatch.status === 'failed');
-    return { cancelled, fulfilled, canFulfill, fulfillBlockedByUnmapped, canDispatch };
+    // Local cancel restores product stock; channel-platform cancellations are synced FROM the platform
+    // (webhook and/or poll — Naver has no webhook, cancels arrive via poll claim statuses), so manual-only
+    // local cancel avoids double-restoring.
+    const canCancel = order.platform === 'manual' && !cancelled;
+    return { cancelled, fulfilled, canFulfill, fulfillBlockedByUnmapped, canDispatch, canCancel };
 };

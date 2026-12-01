@@ -2467,6 +2467,16 @@
             "unmapped": "{{n}} unmapped",
             "unmappedHelp": "No product matches these lines, so fulfilling the order deducts no stock and they are excluded from roasting needs. Set the product SKU to the store's SKU or product/variant ID, then sync again.",
             "fulfillBlockedUnmapped": "Link every line to a product to fulfill.",
+            "moreActions": "More actions",
+            "bulk": {
+                "selected": "{{n}} selected",
+                "fulfill": "Fulfill {{n}}",
+                "cancel": "Cancel {{n}}",
+                "clear": "Clear selection",
+                "cancelConfirm": "Cancel {{n}} orders? Fulfilled stock will be restored."
+            },
+            "select": "Select order",
+            "selectAll": "Select all orders",
             "searchPlaceholder": "Search buyer or order no.",
             "allStatuses": "All statuses",
             "allPlatforms": "All channels",

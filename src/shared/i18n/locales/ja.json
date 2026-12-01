@@ -2467,6 +2467,16 @@
             "unmapped": "未マッピング {{n}}件",
             "unmappedHelp": "一致する商品がない明細です。注文を処理しても在庫は差し引かれず、焙煎必要量にも計上されません。商品SKUをストアのSKUまたは商品／バリアントIDと一致させてから、再度同期してください。",
             "fulfillBlockedUnmapped": "すべての明細を商品に紐付けると処理できます。",
+            "moreActions": "その他の操作",
+            "bulk": {
+                "selected": "{{n}}件を選択中",
+                "fulfill": "{{n}}件を出荷",
+                "cancel": "{{n}}件をキャンセル",
+                "clear": "選択を解除",
+                "cancelConfirm": "{{n}}件の注文をキャンセルしますか？処理済みの在庫は戻ります。"
+            },
+            "select": "注文を選択",
+            "selectAll": "すべて選択",
             "searchPlaceholder": "購入者または注文番号で検索",
             "allStatuses": "すべてのステータス",
             "allPlatforms": "すべてのチャネル",

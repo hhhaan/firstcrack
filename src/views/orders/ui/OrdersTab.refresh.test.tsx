@@ -33,7 +33,15 @@ vi.mock('@entities/order-dispatch', async (importOriginal) => {
     };
 });
 vi.mock('@features/order-status', () => ({
-    orderActionFlags: () => ({ cancelled: false, fulfilled: false, canFulfill: false, canDispatch: false }),
+    orderActionFlags: () => ({
+        cancelled: false,
+        fulfilled: false,
+        canFulfill: false,
+        canDispatch: false,
+        canCancel: false,
+    }),
+    useBulkCancelOrders: () => ({ mutate: vi.fn(), isPending: false }),
+    useBulkFulfillOrders: () => ({ mutate: vi.fn(), isPending: false }),
     useCancelOrder: () => ({ mutate: vi.fn(), isPending: false }),
     useFulfillOrder: () => ({ mutate: vi.fn(), isPending: false }),
 }));

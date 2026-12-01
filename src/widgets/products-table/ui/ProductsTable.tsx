@@ -14,7 +14,7 @@ import { Chip } from '@shared/ui/Chip';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { inputSmCls } from '@shared/ui/form-styles';
-import { IconButton } from '@shared/ui/IconButton';
+import { RowActionMenu } from '@shared/ui/RowActionMenu';
 import { SearchField } from '@shared/ui/SearchField';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { TableSkeleton } from '@shared/ui/TableSkeleton';
@@ -203,11 +203,11 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
                         <thead>
                             <tr className="border-b border-divider">
                                 {(['name', 'sku', 'source', 'weight', 'stock'] as const).map((c) => (
-                                    <th key={c} className={tableHeadCellCls}>
+                                    <th key={c} className={cn(tableHeadCellCls, 'h-10')}>
                                         {t(`inventory.products.col.${c}`)}
                                     </th>
                                 ))}
-                                <th className="px-4 py-3" />
+                                <th className={cn(tableHeadCellCls, 'h-10')} />
                             </tr>
                         </thead>
                         <tbody>
@@ -218,7 +218,7 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
                                 return (
                                     <Fragment key={p.id}>
                                         <tr className={tableRowCls}>
-                                            <td className="px-4 py-4 text-sm font-medium tracking-[0.14px] text-primary">
+                                            <td className="px-4 py-2 text-sm font-medium tracking-[0.14px] text-primary">
                                                 <button
                                                     type="button"
                                                     className="text-left hover:underline"
@@ -227,16 +227,16 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
                                                     {p.name}
                                                 </button>
                                             </td>
-                                            <td className="px-4 py-4 font-mono text-[12px] text-muted">
+                                            <td className="px-4 py-2 font-mono text-[12px] text-muted">
                                                 {p.sku ?? '—'}
                                             </td>
-                                            <td className="px-4 py-4 text-[12px] tracking-[0.14px] text-secondary">
+                                            <td className="px-4 py-2 text-[12px] tracking-[0.14px] text-secondary">
                                                 {resolveSource(p)}
                                             </td>
-                                            <td className="px-4 py-4 font-mono text-sm text-secondary">
+                                            <td className="px-4 py-2 font-mono text-sm text-secondary">
                                                 {p.net_weight_grams} g
                                             </td>
-                                            <td className="px-4 py-4">
+                                            <td className="px-4 py-2">
                                                 {units == null ? (
                                                     <span className="font-mono text-sm text-muted">—</span>
                                                 ) : (
@@ -245,11 +245,11 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
                                                     </Badge>
                                                 )}
                                             </td>
-                                            <td className="whitespace-nowrap px-4 py-4">
+                                            <td className="whitespace-nowrap px-4 py-2">
                                                 <div className="flex items-center justify-end gap-1.5">
                                                     {viewingArchived ? (
                                                         <Button
-                                                            variant="outline"
+                                                            variant="secondary"
                                                             size="sm"
                                                             disabled={updateProduct.isPending}
                                                             onClick={() => {
@@ -281,42 +281,52 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
                                                             <Button
                                                                 disabled={isPending}
                                                                 onClick={() => void inbound(p.id)}
-                                                                variant="outline"
+                                                                variant="secondary"
                                                                 size="sm"
                                                             >
                                                                 <Package size={13} strokeWidth={1.75} />
                                                                 {t('inventory.products.inbound')}
                                                             </Button>
-                                                            <Button
-                                                                variant="outline"
-                                                                size="sm"
-                                                                onClick={() => setAdjustProduct(p)}
-                                                            >
-                                                                <SlidersHorizontal size={13} strokeWidth={1.75} />
-                                                                {t('inventory.products.adjust')}
-                                                            </Button>
-                                                            <Button
-                                                                variant="outline"
-                                                                size="sm"
-                                                                onClick={() => setMapProduct(p)}
-                                                            >
-                                                                <Link2 size={13} strokeWidth={1.75} />
-                                                                {t('orders.mapping.channelButton')}
-                                                            </Button>
-                                                            <IconButton
-                                                                onClick={() => openEdit(p)}
-                                                                aria-label={t('common.edit')}
-                                                            >
-                                                                <Pencil size={14} strokeWidth={1.75} />
-                                                            </IconButton>
-                                                            <IconButton
-                                                                onClick={() => void remove(p)}
-                                                                disabled={deleteProduct.isPending}
-                                                                tone="danger"
-                                                                aria-label={t('common.delete')}
-                                                            >
-                                                                <Trash2 size={14} strokeWidth={1.75} />
-                                                            </IconButton>
+                                                            <div className="w-7 shrink-0">
+                                                                <RowActionMenu
+                                                                    label={t('orders.order.moreActions')}
+                                                                    actions={[
+                                                                        {
+                                                                            label: t('inventory.products.adjust'),
+                                                                            icon: (
+                                                                                <SlidersHorizontal
+                                                                                    size={13}
+                                                                                    strokeWidth={1.75}
+                                                                                />
+                                                                            ),
+                                                                            onSelect: () => setAdjustProduct(p),
+                                                                        },
+                                                                        {
+                                                                            label: t('orders.mapping.channelButton'),
+                                                                            icon: (
+                                                                                <Link2 size={13} strokeWidth={1.75} />
+                                                                            ),
+                                                                            onSelect: () => setMapProduct(p),
+                                                                        },
+                                                                        {
+                                                                            label: t('common.edit'),
+                                                                            icon: (
+                                                                                <Pencil size={13} strokeWidth={1.75} />
+                                                                            ),
+                                                                            onSelect: () => openEdit(p),
+                                                                        },
+                                                                        {
+                                                                            label: t('common.delete'),
+                                                                            icon: (
+                                                                                <Trash2 size={13} strokeWidth={1.75} />
+                                                                            ),
+                                                                            onSelect: () => void remove(p),
+                                                                            tone: 'danger',
+                                                                            disabled: deleteProduct.isPending,
+                                                                        },
+                                                                    ]}
+                                                                />
+                                                            </div>
                                                         </>
                                                     )}
                                                 </div>
@@ -369,7 +379,7 @@ function ProductHistoryRow({ userId, productId }: { userId: string; productId: s
 
     return (
         <tr className="border-b border-divider">
-            <td colSpan={6} className="bg-surface/40 px-4 py-3">
+            <td colSpan={6} className="bg-surface/40 px-4 py-2">
                 <p className="mb-2 text-sm font-medium leading-5 text-muted">{t('inventory.event.history')}</p>
                 {isLoading ? (
                     <p className="text-[12px] text-muted">…</p>

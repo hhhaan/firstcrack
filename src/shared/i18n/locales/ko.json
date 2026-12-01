@@ -2467,6 +2467,16 @@
             "unmapped": "미매핑 {{n}}건",
             "unmappedHelp": "일치하는 상품이 없는 주문 항목입니다. 주문을 이행해도 재고가 차감되지 않고 로스팅 소요량에도 잡히지 않습니다. 상품 SKU를 스토어의 SKU 또는 상품/옵션 ID와 같게 설정한 뒤 다시 동기화하세요.",
             "fulfillBlockedUnmapped": "상품 미연결 항목을 모두 연결해야 이행할 수 있습니다.",
+            "moreActions": "더 보기",
+            "bulk": {
+                "selected": "{{n}}건 선택됨",
+                "fulfill": "출고 {{n}}건",
+                "cancel": "취소 {{n}}건",
+                "clear": "선택 해제",
+                "cancelConfirm": "주문 {{n}}건을 취소할까요? 이행된 재고는 복원됩니다."
+            },
+            "select": "주문 선택",
+            "selectAll": "전체 선택",
             "searchPlaceholder": "주문자 또는 주문번호 검색",
             "allStatuses": "전체 상태",
             "allPlatforms": "전체 채널",
