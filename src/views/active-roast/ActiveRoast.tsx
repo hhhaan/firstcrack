@@ -15,8 +15,6 @@ import {
     useRoastKeyboardShortcuts,
     useRoastSettings,
 } from '@features/active-roast';
-import { makeBbpLogEntry } from '@features/active-roast/lib/bbp-events';
-import { controlValuesWithoutRepeatHeater, isRepeatHeaterCommit } from '@features/active-roast/lib/repeat-heater';
 import { registeredNoteControlIds } from '@features/active-roast/lib/virtual-controls';
 import { selectDropCancelable, selectReviewSnapshot, selectRoastSelection } from '@features/active-roast/model/batch';
 import { isChargedPhase, useRoastingStore } from '@features/active-roast/model/status';
@@ -36,7 +34,6 @@ import { formatElapsed } from '@shared/lib/format';
 import { logger } from '@shared/lib/logger';
 import { sidecar } from '@shared/lib/sidecar';
 import { useAuthStore } from '@shared/store/auth';
-import type { AppliedRoastControl, RoastNoteControls } from '@shared/types/roast';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { type HistoryReference, HistoryReferencePicker } from '@widgets/history-reference/ui/HistoryReferencePicker';
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -72,6 +69,7 @@ import { applyExplicitDisconnectReset } from './lib/explicit-disconnect-reset';
 import { useLeadingLock } from './lib/leading-gate';
 import { getRoastPhaseColor, getRoastPhaseName } from './lib/roast-phase';
 import { useChartKeyboard } from './model/useChartKeyboard';
+import { useCommandRecording } from './model/useCommandRecording';
 import { useDisplayedRoastTimeline } from './model/useDisplayedRoastTimeline';
 import { useLiveChartFrame } from './model/useLiveChartFrame';
 import { useReferenceRoast } from './model/useReferenceRoast';
@@ -722,37 +720,16 @@ export const ActiveRoast = ({
         holdAutoChargeUntilRecovery();
     }, [lifecycle, saveFlow, holdAutoChargeUntilRecovery]);
 
-    const recordDropWaitEvent = useCallback(
-        (
-            event: string,
-            note: string,
-            controls?: RoastNoteControls & { appliedControl?: AppliedRoastControl },
-            historical?: { timeSec: number; tempC: number | null },
-        ) => {
-            const state = useRoastingStore.getState();
-            const restore = state.completed?.restore;
-            if (!restore || !selectDropCancelable(state)) return false;
-            const origin = historical ? state.livePoints.find((point) => point.observedAtMs != null) : null;
-            const originMs =
-                origin?.observedAtMs != null
-                    ? origin.observedAtMs - origin.time * 1000
-                    : historical
-                      ? restore.roastStartMs + restore.elapsed * 1000
-                      : Date.now();
-            if (event === 'Control' && Object.keys(controls?.appliedControl ?? {}).length === 0) return true;
-            const entry = makeBbpLogEntry(
-                event,
-                note,
-                historical?.timeSec ?? 0,
-                historical ? historical.tempC : rawBT,
-                unit,
-                controls,
-            );
-            if (entry) state.retainDropWaitEvents([entry], originMs);
-            return true;
-        },
-        [rawBT, unit],
-    );
+    const { recordDropWaitEvent, onHeaterCommitted, onControlApplied } = useCommandRecording({
+        unit,
+        rawBT,
+        charged,
+        roastEnded,
+        bbpActive,
+        sessionId,
+        bbpObservationNow: timeline.bbpObservationNow,
+        log: roastLog,
+    });
 
     const editing = useRoastCurveEditing({
         unit,
@@ -762,83 +739,6 @@ export const ActiveRoast = ({
         turningPoint: { confirmedTP, turningPoints, moveTurningPoint },
         recordDropWaitEvent,
     });
-
-    const handleHeaterCommitted = useCallback(
-        (value: number, heaterUnit: string) => {
-            if (!Number.isFinite(value) || roastEnded) return;
-            // PID가 화력을 잡는 동안은 Heater 라벨을 남기지 않는다. FAULT는 사람이 다시 잡으므로 남긴다.
-            const pidState = useRoastingStore.getState().pid?.state;
-            if (pidState === 'running' || pidState === 'holding') return;
-            if (bbpActive) {
-                const events = useBbpStore.getState().events;
-                if (isRepeatHeaterCommit(events, value)) return;
-                const observation = timeline.bbpObservationNow();
-                const entry = makeBbpLogEntry(
-                    'Heater',
-                    `${value}${heaterUnit}`,
-                    observation.timeSec,
-                    observation.tempC,
-                    unit,
-                );
-                if (entry) useBbpStore.getState().setEvents((prev) => [...prev, entry]);
-                return;
-            }
-            if (!charged) {
-                if (!isRepeatHeaterCommit(useRoastingStore.getState().logEntries, value))
-                    recordDropWaitEvent('Heater', `${value}${heaterUnit}`);
-                return;
-            }
-            const entries = useRoastingStore.getState().logEntries;
-            if (isRepeatHeaterCommit(entries, value)) return;
-            markEvent('Heater', `${value}${heaterUnit}`);
-        },
-        [bbpActive, charged, recordDropWaitEvent, timeline.bbpObservationNow, markEvent, roastEnded, unit],
-    );
-
-    const handleControlApplied = useCallback(
-        (applied: AppliedRoastControl) => {
-            const commanded: AppliedRoastControl = {};
-            for (const role of ['heater', 'fan', 'drum'] as const) {
-                const value = applied[role];
-                if (value !== undefined && Number.isFinite(value)) commanded[role] = value;
-            }
-            if (Object.keys(commanded).length === 0) return;
-            if (bbpActive) {
-                const events = useBbpStore.getState().events;
-                const values = controlValuesWithoutRepeatHeater(events, commanded);
-                if (Object.keys(values).length === 0) return;
-                const entry = makeBbpLogEntry('Control', '', timeline.bbpObservationNow().timeSec, null, unit, {
-                    appliedControl: values,
-                });
-                if (entry) useBbpStore.getState().setEvents((prev) => [...prev, entry]);
-                return;
-            }
-            const state = useRoastingStore.getState();
-            const waitValues = controlValuesWithoutRepeatHeater(state.logEntries, commanded);
-            if (recordDropWaitEvent('Control', '', { appliedControl: waitValues })) return;
-            if (state.sessionId !== sessionId || state.phase !== 'roasting') return;
-            const timeSec =
-                state.roastStartMs > 0 ? Math.max(0, (Date.now() - state.roastStartMs) / 1000) : state.elapsed;
-            setLogEntries((entries) => {
-                const values = controlValuesWithoutRepeatHeater(entries, commanded);
-                if (Object.keys(values).length === 0) return entries;
-                return [
-                    ...entries,
-                    {
-                        id: crypto.randomUUID(),
-                        event: 'Control',
-                        time: formatElapsed(timeSec),
-                        timeSec,
-                        temp: '',
-                        tempC: null,
-                        note: '',
-                        appliedControl: values,
-                    },
-                ];
-            });
-        },
-        [bbpActive, timeline.bbpObservationNow, sessionId, setLogEntries, unit, recordDropWaitEvent],
-    );
 
     const holdAutoDropRef = useRef(holdAutoDrop);
     const releaseAutoDropHoldRef = useRef(releaseAutoDropHold);
@@ -923,8 +823,8 @@ export const ActiveRoast = ({
         pollIntervalMs,
         // eslint-disable-next-line react-hooks/purity -- fresh wall-clock must stop stale Replay before this commit's write effects
         nowMs: Date.now(),
-        onHeaterCommitted: handleHeaterCommitted,
-        onApplied: handleControlApplied,
+        onHeaterCommitted,
+        onApplied: onControlApplied,
         onDischargeDelivery,
         diagnostics: { sessionId: charged ? sessionId : null, receivedAtMs: feedbackReceivedAtMs, sample: liveData },
     });
