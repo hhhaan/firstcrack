@@ -460,7 +460,7 @@ export const buildCurveLabelSeries = (
             }
             children.push({
                 type: 'text',
-                x: box.x,
+                x: box.flipped ? box.right : box.x,
                 y: box.textY,
                 style: {
                     text: box.text,
@@ -469,7 +469,7 @@ export const buildCurveLabelSeries = (
                     opacity: box.opacity,
                     font: font ?? markerLabelFont(scale),
                     lineHeight: scaleChartPx(MARKER_LABEL_STACK_PX, scale),
-                    textAlign: 'left',
+                    textAlign: box.flipped ? 'right' : 'left',
                     textVerticalAlign: box.below ? 'top' : 'bottom',
                     width: box.right - box.left,
                 },

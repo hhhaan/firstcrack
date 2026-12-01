@@ -172,7 +172,9 @@ it('keeps the final event label inside the plot and away from the right axis', (
     const label = rendered?.children.find((child) => child.type === 'text');
     const dot = rendered?.children.find((child) => child.type === 'circle');
     expect(label).toBeDefined();
-    expect(label?.x + estimateLabelWidth(label?.style.text)).toBeLessThan(732);
+    // Flipped to the left of the anchor: x is the right edge of right-aligned text.
+    expect(label?.style.textAlign).toBe('right');
+    expect(label?.x).toBe(732 - MARKER_LABEL_LEADER_X_PX);
     expect(dot).toBeUndefined();
 });
 
@@ -665,8 +667,16 @@ describe('layoutCurveLabelBoxes', () => {
         );
         expect(boxes[0].left).toBe(4);
         expect(boxes[0].anchorX).toBe(0);
-        expect(boxes[1].right).toBe(996);
+        // No room on the right of x=980, so the label sits left of its own line.
+        expect(boxes[1].right).toBe(980 - MARKER_LABEL_X_OFFSET_PX);
+        expect(boxes[1].flipped).toBe(true);
         expect(boxes[1].anchorX).toBe(980);
+    });
+
+    it('clamps a label that fits on neither side of its line', () => {
+        const [box] = layoutCurveLabelBoxes([item({ xPx: 100 })], 220);
+        expect(box.flipped).toBe(false);
+        expect(box.right).toBe(220 - MARKER_LABEL_X_OFFSET_PX);
     });
 
     it('stacks same-spot labels so their boxes do not overlap', () => {

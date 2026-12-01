@@ -206,6 +206,8 @@ export interface CurveLabelLayoutInput {
 
 export interface CurveLabelBox {
     showLeader: boolean;
+    /** Box sits left of its anchor. Text is right-aligned so it stays next to the line. */
+    flipped: boolean;
     x: number;
     textY: number;
     left: number;
@@ -265,15 +267,11 @@ const makeLabelBox = (
     textY = item.below
         ? Math.max(origin.top, Math.min(textY, Math.max(origin.top, canvasHeight - height)))
         : Math.max(origin.top + height, Math.min(textY, canvasHeight));
-    const leaderX = scaleChartPx(MARKER_LABEL_LEADER_X_PX, scale);
-    let rawX = item.xPx + (item.showLeader ? leaderX : xOffset);
-    if (
-        item.showLeader &&
-        rawX + width > canvasWidth - xOffset &&
-        item.xPx - leaderX - width >= origin.left + xOffset
-    ) {
-        rawX = item.xPx - leaderX - width;
-    }
+    const side = item.showLeader ? scaleChartPx(MARKER_LABEL_LEADER_X_PX, scale) : xOffset;
+    let rawX = item.xPx + side;
+    // No room on the right: sit left of the own line. Sliding left detaches the label from its line.
+    const flipped = rawX + width > canvasWidth - xOffset && item.xPx - side - width >= origin.left + xOffset;
+    if (flipped) rawX = item.xPx - side - width;
     // Clamp only anchors already on the canvas. Off-chart anchors must stay off-chart.
     const anchorOnCanvas = item.xPx >= origin.left && item.xPx <= canvasWidth;
     const x = anchorOnCanvas
@@ -299,6 +297,7 @@ const makeLabelBox = (
         showDot: item.showDot,
         labelAtTop: item.labelTopPx != null,
         showLeader: item.showLeader ?? false,
+        flipped,
         anchorX: item.xPx,
         anchorY: item.yPx,
         timeSec: item.timeSec,
