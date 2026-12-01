@@ -9,22 +9,18 @@ import {
     compareChartXMax,
     isCompareControlChannel,
 } from '@features/active-roast/lib/chart-option';
-import {
-    parseStoredRoastEvents,
-    sessionDropTime,
-    storedEventsToLogEntries,
-} from '@features/active-roast/lib/serialize-roast-events';
+import { storedEventsToLogEntries } from '@features/active-roast/lib/serialize-roast-events';
 import { useChartZoom } from '@features/active-roast/model/useChartZoom';
 import { ChartZoomSurface } from '@features/active-roast/ui/ChartZoomSurface';
-import { editedHeatSet, profileHeaterBounds, withEditedHeaterLog } from '@features/machine-control/lib/heater-events';
+import { profileHeaterBounds } from '@features/machine-control/lib/heater-events';
 import { COMPARE_COLORS } from '@shared/lib/compare-style';
 import { formatDateShort } from '@shared/lib/format';
-import { curveThroughDrop } from '@shared/lib/roast-curve';
 import { deriveRoastMetrics } from '@shared/lib/roast-delta';
 import { sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { LinkButton } from '@shared/ui/LinkButton';
 import { Spinner } from '@shared/ui/Spinner';
+import { savedRoastCurve, savedRoastEvents } from '@widgets/saved-roast-curve';
 import { ChartNoAxesCombined, ChevronLeft, RotateCcw } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -66,16 +62,17 @@ export const SessionCompareModal = ({ sessions, title, backLabel, onClose }: Ses
     );
 
     const isLoading = curveQueries.some((q) => q.isLoading);
-    /** Each record's curve as drawn: through its Drop mark when the roast ended at Drop. */
-    const curves = useMemo(
-        () => sessions.map((s, i) => curveThroughDrop(curveQueries[i]?.data ?? [], s.events)),
+    /** Each record's curve as drawn, with its edited Heat set. No BBP in Compare. */
+    const savedCurves = useMemo(
+        () =>
+            sessions.map((s, i) =>
+                savedRoastCurve({ points: curveQueries[i]?.data ?? [], record: s, editedHeat: true }),
+            ),
         [sessions, curveQueries],
     );
+    const curves = useMemo(() => savedCurves.map((curve) => curve.points), [savedCurves]);
 
-    const eventsBySession = useMemo(
-        () => sessions.map((s) => withEditedHeaterLog(parseStoredRoastEvents(s.events), s.heater_events, '')),
-        [sessions],
-    );
+    const eventsBySession = useMemo(() => sessions.map((s) => savedRoastEvents(s, '')), [sessions]);
 
     const items: CompareSessionItem[] = useMemo(
         () =>
@@ -108,8 +105,7 @@ export const SessionCompareModal = ({ sessions, title, backLabel, onClose }: Ses
     const chartSeries: CompareSeries[] = useMemo(
         () =>
             sessions.map((s, i) => {
-                const points = curves[i];
-                const heatSet = editedHeatSet(points, sessionDropTime(s), s.heater_events);
+                const { points, heatSet } = savedCurves[i];
                 const heaterUnit = profileHeaterBounds(s, machines, ROASTER_REGISTRY).unit;
                 const profileBatch = s.profile_batch_number != null ? `#${s.profile_batch_number}` : null;
                 const slot = String(i + 1).padStart(2, '0');
@@ -120,7 +116,7 @@ export const SessionCompareModal = ({ sessions, title, backLabel, onClose }: Ses
                     batchLabel: profileBatch ?? undefined,
                     points: points.map((point, index) => ({
                         ...point,
-                        heaterSet: heatSet ? heatSet[index] : (point.heaterSet ?? null),
+                        heaterSet: heatSet[index],
                         heaterUnit: point.processing?.read_units?.heater ?? heaterUnit,
                         heaterSetUnit: heaterUnit,
                         fanUnit: point.processing?.read_units?.fan,
@@ -132,7 +128,7 @@ export const SessionCompareModal = ({ sessions, title, backLabel, onClose }: Ses
                     visible: !hiddenIds.has(s.id),
                 };
             }),
-        [sessions, curves, eventsBySession, hiddenIds, machines],
+        [sessions, savedCurves, eventsBySession, hiddenIds, machines],
     );
 
     const channels = useMemo(() => compareChannels(chartSeries, unit), [chartSeries, unit]);

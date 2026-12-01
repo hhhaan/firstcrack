@@ -1,4 +1,5 @@
 import { logEntryTimeSec } from '@features/active-roast/lib/serialize-roast-events';
+import { pointsThrough } from '@shared/lib/roast-curve';
 import type { LogEntry } from '@shared/types/roast';
 
 /**
@@ -9,7 +10,5 @@ import type { LogEntry } from '@shared/types/roast';
 export const reviewPointsThroughDrop = <T extends { time: number }>(points: T[], entries: LogEntry[] | null): T[] => {
     if (!entries) return points;
     const mark = entries.find((entry) => entry.event === 'End') ?? entries.find((entry) => entry.event === 'Drop');
-    const end = mark ? logEntryTimeSec(mark) : null;
-    if (end == null || !points.some((point) => point.time > end)) return points;
-    return points.filter((point) => !(point.time > end));
+    return pointsThrough(points, mark ? logEntryTimeSec(mark) : null, (point) => point.time);
 };

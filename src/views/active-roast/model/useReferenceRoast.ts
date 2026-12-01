@@ -9,8 +9,8 @@ import {
 import { parseStoredRoastEvents } from '@features/active-roast/lib/serialize-roast-events';
 import type { TemperatureUnit } from '@features/active-roast/model/settings';
 import { profileHeatTarget } from '@features/machine-control/lib/heater-events';
-import { curveThroughDrop } from '@shared/lib/roast-curve';
 import type { HistoryReference } from '@widgets/history-reference/model/reference';
+import { savedRoastCurve } from '@widgets/saved-roast-curve';
 import { useMemo } from 'react';
 import { isReplayMachineMismatch, replayPointsForProfile } from '../lib/active-roast-screen';
 import { buildReferenceLog } from '../lib/reference-log';
@@ -121,7 +121,7 @@ export const useReferenceRoast = ({
     }, [reference, targetProfile, selected.points, replayDropTime, heatEvents, referenceTpTime]);
     // Drawn reference only. Replay and the heat target read the stored samples, cut by `replayDropTime`.
     const drawnPoints = useMemo(
-        () => curveThroughDrop(selected.points, selected.events),
+        () => savedRoastCurve({ points: selected.points, record: { events: selected.events } }).points,
         [selected.points, selected.events],
     );
     const referenceTimeline = useMemo(

@@ -22,7 +22,6 @@ import { savedControlsVisible } from '@features/active-roast/lib/saved-chart-pre
 import {
     parseStoredRoastEvents,
     patchStoredNoteEvent,
-    sessionDropTime,
     storedEventsToControlChanges,
     storedEventsToLogEntries,
     storedEventsToMarkers,
@@ -31,18 +30,17 @@ import { manualNotesToControlChanges, virtualControlLinesAllowed } from '@featur
 import { RoastTempChart, type RoastTempChartHandle } from '@features/active-roast/ui/RoastTempChart';
 import { SavedCurveLegend } from '@features/active-roast/ui/SavedCurveLegend';
 import {
-    editedHeatSet,
     patchHeaterPlanMarker,
     patchStoredHeaterEvent,
     profileHeaterBounds,
-    withEditedHeaterLog,
 } from '@features/machine-control/lib/heater-events';
 import { formatDuration } from '@shared/lib/format';
-import { combineBbpCurve, curveThroughDrop } from '@shared/lib/roast-curve';
 import { sessionRoastMetrics } from '@shared/lib/roast-delta';
+import type { TsvPoint } from '@shared/lib/tsv';
 import { useThemeStore } from '@shared/store/theme';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
+import { savedRoastCurve, savedRoastEvents } from '@widgets/saved-roast-curve';
 import { ChartNoAxesCombined, Check, FileDown } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -156,29 +154,41 @@ export function HistorySessionChart({
     const profile = profileForSession(profiles, session);
     const source = resolveSourceSession(profile?.source_session);
     const { points: profileCurvePoints, source: targetSource } = useResolvedProfileCurve(profile);
-    // A recorded curve is drawn to its Drop mark. A synthetic one has no record behind it.
-    const resolvedTargetPoints = useMemo(
-        () => (targetSource === 'session' ? curveThroughDrop(profileCurvePoints, source?.events) : profileCurvePoints),
-        [profileCurvePoints, targetSource, source?.events],
-    );
-    const targetPoints = targetSource === 'synthetic' ? [] : resolvedTargetPoints;
     const targetBbp = useBbpCurve(session.user_id, orNull(profile?.source_session_id), source?.bbp_tsv_path);
     const hasBbpSource = Boolean(session.bbp_tsv_path || source?.bbp_tsv_path);
     const hasBbpData =
         (!bbp.isLoading && !bbp.isError && Boolean(bbp.data?.length)) ||
         (!targetBbp.isLoading && !targetBbp.isError && Boolean(targetBbp.data?.length));
-    const actual = useMemo(() => {
-        const points = roast.isError ? [] : curveThroughDrop(roast.points, session.events);
-        return joinBbp
-            ? combineBbpCurve(points, bbp.isError ? [] : (bbp.data ?? []), session.bbp_seconds)
-            : { points, bbpRange: undefined };
-    }, [roast.points, roast.isError, session.events, bbp.data, bbp.isError, session.bbp_seconds, joinBbp]);
-    const target = useMemo(() => {
-        const bbpPoints = targetBbp.isError ? [] : (targetBbp.data ?? []);
-        return joinBbp
-            ? combineBbpCurve(targetPoints, bbpPoints, source?.bbp_seconds)
-            : { points: targetPoints, bbpRange: undefined };
-    }, [targetPoints, targetBbp.data, targetBbp.isError, source?.bbp_seconds, joinBbp]);
+    const actual = useMemo(
+        () =>
+            savedRoastCurve({
+                points: roast.isError ? [] : roast.points,
+                record: session,
+                bbp: joinBbp
+                    ? { points: bbp.isError ? [] : (bbp.data ?? []), seconds: session.bbp_seconds }
+                    : undefined,
+                editedHeat: true,
+            }),
+        [roast.points, roast.isError, session, bbp.data, bbp.isError, joinBbp],
+    );
+    // A recorded reference is drawn to its End/Drop mark; a synthetic one has no record behind it.
+    // On screen the reference is measured only; the PDF historically fitted a synthetic one too.
+    const targetCurve = useCallback(
+        (points: TsvPoint[]) =>
+            savedRoastCurve({
+                points,
+                record: targetSource === 'session' && source ? source : null,
+                bbp: joinBbp
+                    ? { points: targetBbp.isError ? [] : (targetBbp.data ?? []), seconds: source?.bbp_seconds }
+                    : undefined,
+            }),
+        [targetSource, source, joinBbp, targetBbp.isError, targetBbp.data],
+    );
+    const target = useMemo(
+        () => targetCurve(targetSource === 'synthetic' ? [] : profileCurvePoints),
+        [targetCurve, targetSource, profileCurvePoints],
+    );
+    const printTarget = useMemo(() => targetCurve(profileCurvePoints).points, [targetCurve, profileCurvePoints]);
     const machines = useMachines((s) => s.machines);
     const heaterUnit = profileHeaterBounds(session, machines, ROASTER_REGISTRY).unit;
     const record = useRoastRecordSave(session);
@@ -219,9 +229,8 @@ export function HistorySessionChart({
     const storedEvents = useMemo(() => parseStoredRoastEvents(session.events), [session.events]);
     const eventMarkers = useMemo(() => {
         void resolvedTheme;
-        const events = withEditedHeaterLog(storedEvents, session.heater_events, heaterUnit);
-        return storedEventsToMarkers(events, unit);
-    }, [storedEvents, session.heater_events, heaterUnit, unit, resolvedTheme]);
+        return storedEventsToMarkers(savedRoastEvents(session, heaterUnit), unit);
+    }, [session, heaterUnit, unit, resolvedTheme]);
     const { points } = actual;
     const phases = useMemo(
         () =>
@@ -235,19 +244,6 @@ export function HistorySessionChart({
     const referenceCurve = useMemo(() => referenceCurveFromPoints(target.points), [target.points]);
     const displayedTarget = useMemo(() => toDisplayReferenceCurve(referenceCurve, unit), [referenceCurve, unit]);
     const targetVisible = historyTargetVisible(showTargetCurve, target.points.length);
-    // The PDF historically fitted all samples, including a synthetic reference when enabled.
-    // Keep that print policy separate from the measured-only reference shown on screen.
-    const printTarget = useMemo(
-        () =>
-            joinBbp
-                ? combineBbpCurve(
-                      resolvedTargetPoints,
-                      targetBbp.isError ? [] : (targetBbp.data ?? []),
-                      source?.bbp_seconds,
-                  ).points
-                : resolvedTargetPoints,
-        [joinBbp, resolvedTargetPoints, targetBbp.isError, targetBbp.data, source?.bbp_seconds],
-    );
     const printTempBounds = historyPrintTempBounds(
         points,
         printTarget,
@@ -256,12 +252,7 @@ export function HistorySessionChart({
         settings.tempMaxC,
     );
     const referenceControls = referenceHasControls(referenceCurve);
-    const heatSet = useMemo(
-        () =>
-            editedHeatSet(points, sessionDropTime(session), session.heater_events) ??
-            points.map((p) => p.heaterSet ?? null),
-        [points, session],
-    );
+    const { heatSet } = actual;
     const { controlData } = savedChartControls({
         changes: [
             ...storedEventsToControlChanges(storedEvents),

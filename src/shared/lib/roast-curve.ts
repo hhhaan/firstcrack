@@ -45,9 +45,12 @@ export const savedCurveEndSec = (events: unknown): number | null => {
     return end?.time_sec ?? null;
 };
 
-/** Display only: the stored TSV keeps every sample. Returns the same array when nothing is cut. */
-export function curveThroughDrop<T extends { t: number }>(points: T[], events: unknown): T[] {
-    const end = savedCurveEndSec(events);
-    if (end == null || !points.some((point) => point.t > end)) return points;
-    return points.filter((point) => !(point.t > end));
+/** Samples up to `end`; null keeps all. Returns the same array when nothing is cut. */
+export function pointsThrough<T>(points: T[], end: number | null, timeOf: (point: T) => number): T[] {
+    if (end == null || !points.some((point) => timeOf(point) > end)) return points;
+    return points.filter((point) => !(timeOf(point) > end));
 }
+
+/** Display only: the stored TSV keeps every sample. Returns the same array when nothing is cut. */
+export const curveThroughDrop = <T extends { t: number }>(points: T[], events: unknown): T[] =>
+    pointsThrough(points, savedCurveEndSec(events), (point) => point.t);

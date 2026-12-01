@@ -8,13 +8,12 @@ import {
     useSourceSessionEvents,
 } from '@entities/roast-profile';
 import { useRoastSettings } from '@features/active-roast';
-import { parseStoredRoastEvents, storedEventsToLogEntries } from '@features/active-roast/lib/serialize-roast-events';
+import { storedEventsToLogEntries } from '@features/active-roast/lib/serialize-roast-events';
 import { RoastLog } from '@features/active-roast/ui/RoastLog';
 import { useCsvFileExport } from '@features/export-csv';
-import { profileHeaterBounds, withEditedHeaterLog } from '@features/machine-control/lib/heater-events';
+import { profileHeaterBounds } from '@features/machine-control/lib/heater-events';
 import { generateProfileCurve } from '@shared/data/roast-profiles';
 import { logger } from '@shared/lib/logger';
-import { curveThroughDrop } from '@shared/lib/roast-curve';
 import type { TsvPoint } from '@shared/lib/tsv';
 import type { View } from '@shared/types/view';
 import { Badge } from '@shared/ui/Badge';
@@ -22,6 +21,7 @@ import { Card } from '@shared/ui/Card';
 import { IconButton } from '@shared/ui/IconButton';
 import { MenuItem } from '@shared/ui/popover/MenuItem';
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
+import { savedRoastCurve, savedRoastEvents } from '@widgets/saved-roast-curve';
 import { Copy, Download, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -84,7 +84,7 @@ export const ProfileDetail = ({
     const roastLogEntries = useMemo(
         () =>
             storedEventsToLogEntries(
-                withEditedHeaterLog(parseStoredRoastEvents(sourceEvents), sourceHeaterEvents, heaterUnit),
+                savedRoastEvents({ events: sourceEvents, heater_events: sourceHeaterEvents }, heaterUnit),
                 unit,
             ),
         [sourceEvents, sourceHeaterEvents, heaterUnit, unit],
@@ -94,7 +94,7 @@ export const ProfileDetail = ({
         setMoreOpen(false);
         try {
             const curve = selectedHasReal
-                ? curveThroughDrop(selectedRealCurve, sourceEvents)
+                ? savedRoastCurve({ points: selectedRealCurve, record: { events: sourceEvents } }).points
                 : generateProfileCurve(selected.drop_temp_celsius ?? 200, selected.duration_sec ?? 720).map((p) => ({
                       t: p.t,
                       bt: p.bt,
