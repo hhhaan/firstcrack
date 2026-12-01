@@ -2,6 +2,11 @@ import { useAuthStore } from '@shared/store/auth';
 import { resolveWorkspaceOwnerId, useWorkspaceStore } from '@shared/store/workspace';
 import { useEffect, useMemo } from 'react';
 import { useMyMemberships } from './queries';
+import type { OrgMembership } from './types';
+
+// One reference while memberships are absent (logged out, loading, error). A fresh `[]` per
+// render re-ran the owner-plan sync below every render and looped AppShell (1.3.29 blank window).
+const NO_MEMBERSHIPS: OrgMembership[] = [];
 
 /**
  * Active workspace owner id for data queries (self or team owner).
@@ -14,7 +19,7 @@ export function useActiveWorkspace() {
     const setActiveOwner = useWorkspaceStore((s) => s.setActiveOwner);
     const setOwnerPlans = useWorkspaceStore((s) => s.setOwnerPlans);
     const {
-        data: memberships = [],
+        data: memberships = NO_MEMBERSHIPS,
         isFetched: membershipsFetched,
         isError: membershipsError,
     } = useMyMemberships(authUserId);
