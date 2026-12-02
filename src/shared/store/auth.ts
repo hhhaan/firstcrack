@@ -182,7 +182,7 @@ export const useAuthStore = create<AuthState & AuthActions>((set, get) => ({
 
     signOut: async () => {
         const prevId = get().user?.id;
-        const { error } = await supabase.auth.signOut();
+        const { error } = await supabase.auth.signOut({ scope: 'local' });
         if (error) throw error;
         clearOAuthTimeout();
         dropProfilePlanCache(prevId);
