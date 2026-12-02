@@ -385,7 +385,7 @@ export const useSetChargeWeight = (userId: string) => {
  */
 export const useRoastStockRecorded = (sessionId: string, planBatchId: string | null | undefined) =>
     useQuery({
-        queryKey: roastSessionStockKeys.bySession(sessionId),
+        queryKey: [...roastSessionStockKeys.bySession(sessionId), planBatchId ?? null],
         queryFn: () => roastSessionApi.stockRecordedForSession(sessionId, planBatchId),
         enabled: !!sessionId,
         meta: { feature: 'history-qc', table: 'bean_stock_events' },
