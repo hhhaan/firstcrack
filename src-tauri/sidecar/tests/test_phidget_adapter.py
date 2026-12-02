@@ -5,6 +5,7 @@ ET는 선택 채널이라 실패해도 -1.0 soft-fail로 로스팅을 계속한�
 """
 import asyncio
 import threading
+import time
 import unittest.mock as mock
 
 import pytest
@@ -14,6 +15,10 @@ from adapters.phidget import PhidgetAdapter
 
 def _sensor(value: float | None = None, exc: Exception | None = None):
     s = mock.MagicMock()
+    s._fc_sample_lock = threading.RLock()
+    s._fc_last_sample_at = time.monotonic()
+    s._fc_configuration_error = None
+    s._fc_sensor_error = None
     if exc is not None:
         s.getTemperature.side_effect = exc
     else:
@@ -109,9 +114,108 @@ class TestConnectCancellation:
 
 def _identified_sensor(address, value=180.0):
     sensor = _sensor(value)
+    sensor.getDeviceVersion.return_value = 200
+    sensor.getMinDataInterval.return_value = 1
     for method, result in zip(("getDeviceID", "getDeviceSerialNumber", "getHubPort", "getChannel"), address):
         getattr(sensor, method).return_value = result
     return sensor
+
+
+def _bridge_sensor(adapter, role="bt", ratio=0.05177844):
+    sensor = _identified_sensor((24, 123, 0, adapter._roles[role]["channel"]))
+    sensor.getMinDataInterval.return_value = 8
+    sensor.getDeviceVersion.return_value = 100
+    sensor.getVoltageRatio.return_value = ratio
+    with mock.patch("Phidget22.Devices.VoltageRatioInput.VoltageRatioInput", return_value=sensor):
+        adapter._make_sensor(role, PhidgetAdapter._address(sensor))
+    sensor.setOnAttachHandler.call_args.args[0](sensor)
+    sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, ratio)
+    return sensor
+
+
+class TestPhidgetBridgeEvents:
+    @pytest.fixture
+    def clock(self, monkeypatch):
+        now = [100.0]
+        monkeypatch.setattr("adapters.phidget.time.monotonic", lambda: now[0])
+        return now
+
+    async def test_repeated_poll_does_not_refresh_measurement_but_equal_events_do(self, clock):
+        adapter = PhidgetAdapter(device_type="1046", channel_et=None, bt_data_interval=1000)
+        sensor = adapter._sensor_bt = _bridge_sensor(adapter)
+        first = await adapter.read()
+        clock[0] += 1
+        assert (await adapter.read()).timestamp == first.timestamp
+        sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, 0.05177844)
+        assert (await adapter.read()).timestamp == clock[0]
+        clock[0] += 2.9
+        assert (await adapter.read()).bt == 22.0
+        clock[0] += 0.2
+        with pytest.raises(ConnectionError, match="1046"):
+            await adapter.read()
+        sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, 0.05177844)
+        assert (await adapter.read()).bt == 22.0
+
+    async def test_stalled_et_degrades_and_recovers_without_stalling_bt(self, clock):
+        adapter = PhidgetAdapter(et_device_type="1046")
+        adapter._sensor_bt = _sensor(180.0)
+        sensor = adapter._sensor_et = _bridge_sensor(adapter, "et")
+        clock[0] += 3.1
+        reading = await adapter.read()
+        assert (reading.bt, reading.et, reading.timestamp) == (180.0, -1.0, clock[0])
+        sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, 0.05177844)
+        assert (await adapter.read()).et == 22.0
+
+    async def test_reattach_needs_current_attach_event_and_detach_invalidates_cache(self, clock):
+        adapter = PhidgetAdapter(device_type="1046", channel_et=None)
+        sensor = adapter._sensor_bt = _bridge_sensor(adapter)
+        sensor.setOnAttachHandler.call_args.args[0](sensor)
+        with pytest.raises(ConnectionError):
+            await adapter.read()
+        sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, 0.05177844)
+        assert (await adapter.read()).bt == 22.0
+        sensor.setOnDetachHandler.call_args.args[0](sensor)
+        sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, 0.05177844)
+        with pytest.raises(ConnectionError):
+            await adapter.read()
+
+    async def test_sample_during_attach_configuration_cannot_validate_old_cache(self, clock):
+        adapter = PhidgetAdapter(device_type="1046", channel_et=None)
+        sensor = adapter._sensor_bt = _bridge_sensor(adapter)
+        def configure(*_):
+            sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, 0.05177844)
+        with mock.patch.object(adapter, "_configure_sensor", side_effect=configure):
+            sensor.setOnAttachHandler.call_args.args[0](sensor)
+        with pytest.raises(ConnectionError):
+            await adapter.read()
+        sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, 0.05177844)
+        assert (await adapter.read()).bt == 22.0
+
+    async def test_calibration_finishes_only_after_sdk_validates_first_event(self, clock):
+        class CalibrationPending(Exception):
+            code = 13
+        adapter = PhidgetAdapter(device_type="1046", channel_et=None)
+        sensor = adapter._sensor_bt = _bridge_sensor(adapter)
+        sensor.getVoltageRatio.side_effect = CalibrationPending()
+        with pytest.raises(CalibrationPending):
+            await adapter.read()
+        sensor.setOnErrorHandler.call_args.args[0](sensor, 4112, "calibrating")
+        assert sensor._fc_sensor_error is None
+        sensor.getVoltageRatio.side_effect = None
+        sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, 0.05177844)
+        assert (await adapter.read()).bt == 22.0
+        sensor.setOnErrorHandler.call_args.args[0](sensor, 4112, "invalid state")
+        with pytest.raises(RuntimeError, match="invalid state"):
+            await adapter.read()
+
+    async def test_fault_followed_by_event_still_checks_sdk_invalid_value(self, clock):
+        adapter = PhidgetAdapter(device_type="1046", channel_et=None)
+        sensor = adapter._sensor_bt = _bridge_sensor(adapter)
+        sensor.setOnErrorHandler.call_args.args[0](sensor, 4105, "saturation")
+        sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, 0.05177844)
+        sensor.getVoltageRatio.side_effect = RuntimeError("UNKNOWNVALHIGH")
+        with pytest.raises(RuntimeError, match="UNKNOWNVALHIGH"):
+            await adapter.read()
 
 
 class TestPhidgetConfiguration:
@@ -228,11 +332,36 @@ class TestPhidgetConfiguration:
         sensor = _identified_sensor(address)
         sensor.setThermocoupleType.side_effect = RuntimeError("bad probe")
         adapter = PhidgetAdapter(channel_et=None)
+        sensor.openWaitForAttachment.side_effect = lambda _: sensor.setOnAttachHandler.call_args.args[0](sensor)
         with mock.patch.object(adapter, "_discover", return_value={address}), \
-             mock.patch.object(adapter, "_make_sensor", return_value=sensor):
+             mock.patch("Phidget22.Devices.TemperatureSensor.TemperatureSensor", return_value=sensor):
             with pytest.raises(RuntimeError, match="bad probe"):
                 await adapter.connect()
         sensor.close.assert_called_once()
+
+    async def test_non_bridge_configures_before_read_even_without_attach_callback(self):
+        address = (89, 123, 0, 0)
+        sensor = _identified_sensor(address)
+        adapter = PhidgetAdapter(channel_et=None)
+        with mock.patch.object(adapter, "_discover", return_value={address}), \
+             mock.patch.object(adapter, "_make_sensor", return_value=sensor):
+            await adapter.connect()
+        sensor.setThermocoupleType.assert_called_once_with(2)
+        assert (await adapter.read()).bt == 180.0
+
+    async def test_bridge_connect_keeps_attach_configuration_without_restarting_calibration(self):
+        adapter = PhidgetAdapter(device_type="1046", channel_et=None)
+        sensor = _bridge_sensor(adapter)
+        sensor.setBridgeGain.reset_mock()
+        sensor.openWaitForAttachment.side_effect = lambda _: (
+            sensor.setOnAttachHandler.call_args.args[0](sensor),
+            sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, 0.05177844),
+        )
+        with mock.patch.object(adapter, "_discover", return_value={(24, 123, 0, 0)}), \
+             mock.patch.object(adapter, "_make_sensor", return_value=sensor):
+            await adapter.connect()
+        sensor.setBridgeGain.assert_called_once()
+        assert (await adapter.read()).bt == 22.0
 
     async def test_cancelled_await_closes_late_attach(self):
         address = (89, 123, 0, 0)
@@ -458,9 +587,12 @@ class TestPhidgetBridge:
         with mock.patch("Phidget22.Devices.VoltageRatioInput.VoltageRatioInput", return_value=sensor):
             adapter._sensor_bt = adapter._make_sensor("bt", address)
         adapter._sensor_et = _sensor(180.0)
+        sensor.setOnAttachHandler.call_args.args[0](sensor)
         sensor.setOnErrorHandler.call_args.args[0](sensor, 4112, "calibrating")
-        assert (await adapter.read()).bt == expected
+        with pytest.raises(ConnectionError):
+            await adapter.read()
         sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, ratio)
+        assert (await adapter.read()).bt == expected
         sensor.setOnErrorHandler.call_args.args[0](sensor, 4105, "saturation")
         with pytest.raises(RuntimeError, match="saturation"):
             await adapter.read()
@@ -474,22 +606,48 @@ class TestPhidgetBridge:
         assert (await adapter.read()).et == -1.0
 
     @pytest.mark.parametrize("code", [13, 51])
-    def test_revision_one_calibration_has_five_second_retry_budget(self, code):
+    def test_calibration_getter_errors_retry_only_after_an_event(self, code):
         class CalibrationPending(Exception):
             pass
         pending = CalibrationPending()
         pending.code = code
         sensor = _sensor()
+        sensor._fc_last_sample_at = 0.0
         sensor.getVoltageRatio.side_effect = [pending, pending, 0.05177844]
         cancel = mock.Mock()
         cancel.is_set.return_value = False
-        with mock.patch("adapters.phidget.time.monotonic", side_effect=[0, 2, 3]):
+        now = [0.0]
+        cancel.wait.side_effect = lambda _: now.__setitem__(0, now[0] + 1)
+        with mock.patch("adapters.phidget.time.monotonic", side_effect=lambda: now[0]):
             PhidgetAdapter._wait_for_temperature(sensor, cancel, bridge=True)
         assert sensor.getVoltageRatio.call_count == 3
-        with mock.patch("adapters.phidget.time.monotonic", side_effect=[0, 5]):
-            sensor.getVoltageRatio.side_effect = pending
-            with pytest.raises(CalibrationPending):
+
+    def test_revision_one_waits_five_seconds_for_first_event_despite_cached_getter(self):
+        adapter = PhidgetAdapter(device_type="1046", channel_et=None)
+        sensor = _bridge_sensor(adapter)
+        sensor.setOnAttachHandler.call_args.args[0](sensor)
+        sensor.getVoltageRatio.reset_mock()
+        now = [0.0]
+        cancel = mock.Mock()
+        cancel.is_set.return_value = False
+        def wait(_):
+            now[0] += 1
+            if now[0] == 3:
+                sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, 0.05177844)
+        cancel.wait.side_effect = wait
+        with mock.patch("adapters.phidget.time.monotonic", side_effect=lambda: now[0]):
+            PhidgetAdapter._wait_for_temperature(sensor, cancel, bridge=True)
+        assert now[0] == 3
+        sensor.getVoltageRatio.assert_called_once()
+        sensor.setOnAttachHandler.call_args.args[0](sensor)
+        sensor.getVoltageRatio.reset_mock()
+        now[0] = 0
+        cancel.wait.side_effect = lambda _: now.__setitem__(0, now[0] + 1)
+        with mock.patch("adapters.phidget.time.monotonic", side_effect=lambda: now[0]):
+            with pytest.raises(ConnectionError):
                 PhidgetAdapter._wait_for_temperature(sensor, cancel, bridge=True)
+        assert now[0] == 5
+        sensor.getVoltageRatio.assert_not_called()
 
     async def test_mixed_local_discovery_and_reconnect_preserves_bridge_identity(self):
         from Phidget22.ChannelClass import ChannelClass

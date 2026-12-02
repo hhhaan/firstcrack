@@ -15,10 +15,16 @@ _RTD_TYPES = {"PT100_3850", "PT100_3920", "PT1000_3850", "PT1000_3920"}
 _Address = tuple[int, int, int, int]
 
 
+class _BridgeSampleUnavailable(ConnectionError):
+    pass
+
+
 class PhidgetAdapter:
     """Local Phidget22 temperature channels; BT is required and ET is optional."""
 
     _ATTACH_TIMEOUT_MS = 5000
+    # Allow three worst-case 1s intervals before treating the SDK cache as stalled.
+    _BRIDGE_STALE_SECONDS = 3.0
     # shortcut: callbacks arriving after 1s need reconnect; extend discovery if slow hubs require it.
     _DISCOVERY_SECONDS = 1.0
 
@@ -152,7 +158,9 @@ class PhidgetAdapter:
             raise ValueError("Phidget BT와 ET는 서로 다른 센서 채널이어야 합니다.")
         return resolved
 
-    def _configure_sensor(self, sensor: Any, role: str, address: _Address) -> None:
+    def _configure_sensor(
+        self, sensor: Any, role: str, address: _Address, addresses: dict[str, _Address] | None = None,
+    ) -> None:
         from Phidget22.RTDType import RTDType  # type: ignore[import]
         from Phidget22.RTDWireSetup import RTDWireSetup  # type: ignore[import]
         from Phidget22.ThermocoupleType import ThermocoupleType  # type: ignore[import]
@@ -163,9 +171,22 @@ class PhidgetAdapter:
         if config["model"] == "1046":
             from Phidget22.BridgeGain import BridgeGain  # type: ignore[import]
 
+            legacy = 100 <= sensor.getDeviceVersion() < 200
+            if legacy:
+                for other_role, other_address in (addresses or {}).items():
+                    other = self._roles[other_role]
+                    if (other_role != role and other["model"] == "1046" and other_address[1] == address[1]
+                            and other["data_interval"] != config["data_interval"]):
+                        raise ValueError(
+                            f"Phidget 1046_0/0B (serial {address[1]}): BT와 ET가 측정 간격을 공유합니다. "
+                            "BT와 ET의 측정 간격(ms)을 같게 설정한 뒤 다시 연결하세요."
+                        )
+            interval = max(config["data_interval"], sensor.getMinDataInterval())
+            # Legacy firmware shares one board interval and rounds down to an 8ms step.
+            if legacy:
+                interval = max(8, interval // 8 * 8)
             sensor.setBridgeGain(getattr(BridgeGain, f"BRIDGE_GAIN_{config['bridge_gain']}"))
-            # 1046_0 has an 8ms minimum; 1046_1 supports 1ms. The SDK rounds to its supported step.
-            sensor.setDataInterval(max(config["data_interval"], sensor.getMinDataInterval()))
+            sensor.setDataInterval(interval)
             sensor.setVoltageRatioChangeTrigger(0)
             sensor.setBridgeEnabled(True)
         elif config["model"] in ("1048", "TMP1101"):
@@ -174,7 +195,7 @@ class PhidgetAdapter:
             sensor.setRTDType(getattr(RTDType, f"RTD_TYPE_{config['rtd_type']}"))
             sensor.setRTDWireSetup(getattr(RTDWireSetup, f"RTD_WIRE_SETUP_{config['rtd_wire_setup']}WIRE"))
 
-    def _make_sensor(self, role: str, address: _Address) -> Any:
+    def _make_sensor(self, role: str, address: _Address, addresses: dict[str, _Address] | None = None) -> Any:
         from Phidget22.Devices.TemperatureSensor import TemperatureSensor  # type: ignore[import]
         from Phidget22.Devices.VoltageRatioInput import VoltageRatioInput  # type: ignore[import]
 
@@ -190,33 +211,58 @@ class PhidgetAdapter:
             sensor._fc_configuration_error = None
             sensor._fc_sensor_error = None
             sensor._fc_initializing = True
+            sensor._fc_sample_lock = threading.RLock()
+            sensor._fc_last_sample_at = None
+            sensor._fc_attached = False
+            sensor._fc_configuring = False
 
             def attached(channel: Any) -> None:
-                channel._fc_initializing = True
+                with channel._fc_sample_lock:
+                    channel._fc_initializing = True
+                    channel._fc_last_sample_at = None
+                    channel._fc_sensor_error = None
+                    channel._fc_attached = True
+                    channel._fc_configuring = True
                 try:
-                    self._configure_sensor(channel, role, address)
-                    channel._fc_configuration_error = None
+                    self._configure_sensor(channel, role, address, addresses)
+                    with channel._fc_sample_lock:
+                        channel._fc_configuration_error = None
                 except Exception as exc:
-                    channel._fc_configuration_error = exc
+                    with channel._fc_sample_lock:
+                        channel._fc_configuration_error = exc
+                finally:
+                    with channel._fc_sample_lock:
+                        channel._fc_configuring = False
 
             sensor.setOnAttachHandler(attached)
             if bridge:
                 from Phidget22.ErrorEventCode import ErrorEventCode  # type: ignore[import]
 
                 def error(channel: Any, code: int, description: str) -> None:
-                    if code == ErrorEventCode.EEPHIDGET_OK or (
-                        code == ErrorEventCode.EEPHIDGET_INVALIDSTATE and channel._fc_initializing
-                    ):
-                        return
-                    channel._fc_sensor_error = RuntimeError(f"Phidget 1046 ({code}): {description}")
+                    with channel._fc_sample_lock:
+                        if code == ErrorEventCode.EEPHIDGET_OK or (
+                            code == ErrorEventCode.EEPHIDGET_INVALIDSTATE and channel._fc_initializing
+                        ):
+                            return
+                        channel._fc_last_sample_at = None
+                        channel._fc_sensor_error = RuntimeError(f"Phidget 1046 ({code}): {description}")
 
                 def changed(channel: Any, _ratio: float) -> None:
-                    # A fault may leave the polling getter's old value intact until a fresh sample arrives.
-                    channel._fc_sensor_error = None
-                    channel._fc_initializing = False
+                    with channel._fc_sample_lock:
+                        if not channel._fc_attached or channel._fc_configuring:
+                            return
+                        channel._fc_last_sample_at = time.monotonic()
+                        channel._fc_sensor_error = None
+
+                def detached(channel: Any) -> None:
+                    with channel._fc_sample_lock:
+                        channel._fc_attached = False
+                        channel._fc_last_sample_at = None
+                        channel._fc_sensor_error = ConnectionError("Phidget 1046 센서가 분리되었습니다.")
 
                 sensor.setOnErrorHandler(error)
                 sensor.setOnVoltageRatioChangeHandler(changed)
+                sensor.setOnDetachHandler(detached)
             return sensor
         except BaseException:
             self._close_quietly(sensor)
@@ -228,17 +274,19 @@ class PhidgetAdapter:
 
         # 1046_1 calibrates for approximately three seconds after opening.
         deadline = time.monotonic() + (5.0 if bridge else 1.0)
-        get_value = sensor.getVoltageRatio if bridge else sensor.getTemperature
+        get_value = (lambda: PhidgetAdapter._bridge_ratio(sensor)) if bridge else sensor.getTemperature
         retryable = (ErrorCode.EPHIDGET_UNKNOWNVAL, ErrorCode.EPHIDGET_INVALID) if bridge else (ErrorCode.EPHIDGET_UNKNOWNVAL,)
         while True:
             if cancel.is_set():
                 raise ConnectionError("Phidget 연결 시도가 취소되었습니다.")
             try:
+                if not bridge and isinstance(sensor._fc_configuration_error, Exception):
+                    raise sensor._fc_configuration_error
                 get_value()
                 return
             except Exception as exc:
                 # Attachment can precede the first conversion; other errors fail immediately.
-                if getattr(exc, "code", None) not in retryable or time.monotonic() >= deadline:
+                if (not isinstance(exc, _BridgeSampleUnavailable) and getattr(exc, "code", None) not in retryable) or time.monotonic() >= deadline:
                     raise
                 cancel.wait(0.05)
 
@@ -263,10 +311,11 @@ class PhidgetAdapter:
                 for role, address in addresses.items():
                     if cancel.is_set():
                         raise ConnectionError("Phidget 연결 시도가 취소되었습니다.")
-                    sensor = self._make_sensor(role, address)
+                    sensor = self._make_sensor(role, address, addresses)
                     sensors[role] = sensor
                     sensor.openWaitForAttachment(self._ATTACH_TIMEOUT_MS)
-                    self._configure_sensor(sensor, role, address)
+                    if self._roles[role]["model"] != "1046":
+                        self._configure_sensor(sensor, role, address, addresses)
                     self._wait_for_temperature(sensor, cancel, bridge=self._roles[role]["model"] == "1046")
                     if self._roles[role]["model"] == "1046":
                         self._temperature(sensor, role)
@@ -299,15 +348,29 @@ class PhidgetAdapter:
             self._sensor_et = None
         await asyncio.get_running_loop().run_in_executor(None, self._close_quietly, *sensors)
 
+    @staticmethod
+    def _bridge_ratio(sensor: Any) -> float:
+        with sensor._fc_sample_lock:
+            for error in (sensor._fc_configuration_error, sensor._fc_sensor_error):
+                if isinstance(error, Exception):
+                    raise error
+            arrived = sensor._fc_last_sample_at
+            if arrived is None or time.monotonic() - arrived >= PhidgetAdapter._BRIDGE_STALE_SECONDS:
+                raise _BridgeSampleUnavailable("Phidget 1046: 새 센서 측정값이 도착하지 않습니다.")
+            # A change event can follow an overrange fault in the same packet; retain SDK validation.
+            ratio = float(sensor.getVoltageRatio())
+            sensor._fc_initializing = False
+            return ratio
+
     def _temperature(self, sensor: Any, role: str) -> float:
-        for attribute in ("_fc_configuration_error", "_fc_sensor_error"):
-            error = getattr(sensor, attribute, None)
-            if isinstance(error, Exception):
-                raise error
         config = self._roles[role]
         if config["model"] != "1046":
+            for attribute in ("_fc_configuration_error", "_fc_sensor_error"):
+                error = getattr(sensor, attribute, None)
+                if isinstance(error, Exception):
+                    raise error
             return round(float(sensor.getTemperature()), 1)
-        ratio = float(sensor.getVoltageRatio())
+        ratio = self._bridge_ratio(sensor)
         if config["rtd_type"] == "PT1000_3850" and config["bridge_type"] == "wheatstone":
             if config["bridge_polarity"] == "reversed":
                 ratio = -ratio
@@ -356,16 +419,31 @@ class PhidgetAdapter:
         if bt_sensor is None:
             raise ConnectionError("Phidget 센서가 연결되지 않음")
 
-        def read_temps() -> tuple[float, float]:
-            bt = self._temperature(bt_sensor, "bt")
+        def read_temps() -> tuple[float, float, float, float | None]:
+            if self._roles["bt"]["model"] == "1046":
+                with bt_sensor._fc_sample_lock:
+                    bt = self._temperature(bt_sensor, "bt")
+                    timestamp = bt_sensor._fc_last_sample_at
+            else:
+                bt = self._temperature(bt_sensor, "bt")
+                timestamp = time.monotonic()
+            et_timestamp = None
             try:
-                et = self._temperature(et_sensor, "et") if et_sensor is not None else -1.0
+                if et_sensor is None:
+                    et = -1.0
+                elif self._roles["et"]["model"] == "1046":
+                    with et_sensor._fc_sample_lock:
+                        et = self._temperature(et_sensor, "et")
+                        et_timestamp = et_sensor._fc_last_sample_at
+                else:
+                    et = self._temperature(et_sensor, "et")
+                    et_timestamp = time.monotonic()
             except Exception:
                 et = -1.0
-            return bt, et
+            return bt, et, timestamp, et_timestamp
 
-        bt, et = await asyncio.get_running_loop().run_in_executor(None, read_temps)
-        return Reading(bt=bt, et=et, heater=None, fan=None, drum=None, timestamp=time.monotonic())
+        bt, et, timestamp, et_timestamp = await asyncio.get_running_loop().run_in_executor(None, read_temps)
+        return Reading(bt=bt, et=et, heater=None, fan=None, drum=None, timestamp=timestamp, et_timestamp=et_timestamp)
 
     async def control(self, heater: float | None = None, fan: float | None = None, drum: float | None = None) -> None:
         raise ControlUnavailable("이 머신은 제어 쓰기를 지원하지 않습니다.")

@@ -12,3 +12,4 @@ class Reading:
     extra_readings: list[dict[str, str | float | None]] = dataclasses.field(
         default_factory=list
     )
+    et_timestamp: float | None = None  # Independent ET acquisition time; None uses timestamp.

@@ -1021,7 +1021,7 @@
         "phidgetBridgeReversed": "Reversed",
         "phidgetBridgeGain": "Bridge gain",
         "phidgetDataInterval": "Data interval (ms)",
-        "phidgetBridgeHint": "1046 supports PT100 and PT1000 (α 0.00385). Match the probe and the actual 1 kΩ divider or Wheatstone wiring. Start with gain ×1 for PT1000 or Wheatstone, and ×8 for a PT100 divider. For PT1000 Wheatstone, select the polarity matching your wiring.",
+        "phidgetBridgeHint": "1046 supports PT100 and PT1000 (α 0.00385). Match the probe and the actual 1 kΩ divider or Wheatstone wiring. Start with gain ×1 for PT1000 or Wheatstone, and ×8 for a PT100 divider. For PT1000 Wheatstone, select the polarity matching your wiring. BT and ET on the same 1046_0/0B board must use equal intervals (minimum 8ms, rounded down to 8ms steps).",
         "phidgetControlPanelHint": "For setup or troubleshooting, check the model, channel and probe wiring in Phidget Control Panel, then close its test window before connecting.",
         "phidgetMacHidHint": "On macOS, 1048 and 1046_0 / 1046_0B use HID: install the Phidget libraries or Standalone Control Panel and allow the driver extension. 1046_1 uses PHIDUSB.",
         "phidgetDriverNotice": "Phidget22 libraries are included. Extra setup depends on your device and OS.",
