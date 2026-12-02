@@ -1,4 +1,11 @@
-import { isPhidgetRtd, PHIDGET_MODELS, PHIDGET_RTDS, PHIDGET_THERMOCOUPLES } from '@entities/machine';
+import {
+    isPhidgetRtd,
+    PHIDGET_BRIDGE_GAINS,
+    PHIDGET_BRIDGE_RTDS,
+    PHIDGET_MODELS,
+    PHIDGET_RTDS,
+    PHIDGET_THERMOCOUPLES,
+} from '@entities/machine';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { inputCls, labelCls } from '@shared/ui/form-styles';
 import { Switch } from '@shared/ui/Switch';
@@ -29,13 +36,14 @@ export const PhidgetSettingsSection = ({ params, setParam }: Props) => {
                     .map((role) => {
                         const model = params[`${role}_device_type`];
                         const rtd = isPhidgetRtd(model);
+                        const bridge = model === '1046';
                         const fields = [
                             {
                                 key: `${role}_device_type`,
                                 label: t('addMachine.phidgetModel'),
                                 options: PHIDGET_MODELS.map((value) => ({
                                     value,
-                                    label: `${value} (${isPhidgetRtd(value) ? '1× RTD' : '4× TC'})`,
+                                    label: `${value} (${isPhidgetRtd(value) ? '1× RTD' : value === '1046' ? '4× RTD' : '4× TC'})`,
                                 })),
                             },
                             {
@@ -49,34 +57,80 @@ export const PhidgetSettingsSection = ({ params, setParam }: Props) => {
                                 max: 2147483647,
                                 min: 1,
                             },
-                            ...(model === '1048'
+                            ...(model === '1048' || bridge
                                 ? []
                                 : [{ key: `${role}_hub_port`, label: t('addMachine.phidgetHubPort'), max: 5, min: 0 }]),
-                            ...(rtd
+                            ...(bridge
                                 ? [
                                       {
                                           key: `${role}_rtd_type`,
                                           label: t('addMachine.phidgetRtd'),
-                                          options: PHIDGET_RTDS.map((value) => ({
+                                          options: PHIDGET_BRIDGE_RTDS.map((value) => ({
                                               value,
-                                              label: value
-                                                  .replace('_3850', ' (α 0.00385)')
-                                                  .replace('_3920', ' (α 0.00392)'),
+                                              label: value.replace('_3850', ' (α 0.00385)'),
                                           })),
                                       },
                                       {
-                                          key: `${role}_rtd_wire_setup`,
-                                          label: t('addMachine.phidgetWires'),
-                                          options: ['2', '3', '4'].map((value) => ({ value, label: value })),
+                                          key: `${role}_bridge_type`,
+                                          label: t('addMachine.phidgetBridgeType'),
+                                          options: [
+                                              { value: 'divider', label: t('addMachine.phidgetBridgeDivider') },
+                                              { value: 'wheatstone', label: t('addMachine.phidgetBridgeWheatstone') },
+                                          ],
+                                      },
+                                      ...(params[`${role}_rtd_type`] === 'PT1000_3850' &&
+                                      params[`${role}_bridge_type`] === 'wheatstone'
+                                          ? [
+                                                {
+                                                    key: `${role}_bridge_polarity`,
+                                                    label: t('addMachine.phidgetBridgePolarity'),
+                                                    options: [
+                                                        { value: 'normal', label: t('addMachine.phidgetBridgeNormal') },
+                                                        {
+                                                            value: 'reversed',
+                                                            label: t('addMachine.phidgetBridgeReversed'),
+                                                        },
+                                                    ],
+                                                },
+                                            ]
+                                          : []),
+                                      {
+                                          key: `${role}_bridge_gain`,
+                                          label: t('addMachine.phidgetBridgeGain'),
+                                          options: PHIDGET_BRIDGE_GAINS.map((value) => ({ value, label: `×${value}` })),
+                                      },
+                                      {
+                                          key: `${role}_data_interval`,
+                                          label: t('addMachine.phidgetDataInterval'),
+                                          min: 1,
+                                          max: 1000,
                                       },
                                   ]
-                                : [
-                                      {
-                                          key: `${role}_thermocouple_type`,
-                                          label: t('addMachine.phidgetThermocouple'),
-                                          options: PHIDGET_THERMOCOUPLES.map((value) => ({ value, label: value })),
-                                      },
-                                  ]),
+                                : rtd
+                                  ? [
+                                        {
+                                            key: `${role}_rtd_type`,
+                                            label: t('addMachine.phidgetRtd'),
+                                            options: PHIDGET_RTDS.map((value) => ({
+                                                value,
+                                                label: value
+                                                    .replace('_3850', ' (α 0.00385)')
+                                                    .replace('_3920', ' (α 0.00392)'),
+                                            })),
+                                        },
+                                        {
+                                            key: `${role}_rtd_wire_setup`,
+                                            label: t('addMachine.phidgetWires'),
+                                            options: ['2', '3', '4'].map((value) => ({ value, label: value })),
+                                        },
+                                    ]
+                                  : [
+                                        {
+                                            key: `${role}_thermocouple_type`,
+                                            label: t('addMachine.phidgetThermocouple'),
+                                            options: PHIDGET_THERMOCOUPLES.map((value) => ({ value, label: value })),
+                                        },
+                                    ]),
                         ];
                         return (
                             <fieldset
@@ -86,6 +140,11 @@ export const PhidgetSettingsSection = ({ params, setParam }: Props) => {
                                 <legend className="px-1 text-sm font-semibold text-primary">
                                     {role.toUpperCase()}
                                 </legend>
+                                {bridge && (
+                                    <p className="m-0 text-xs leading-relaxed text-muted">
+                                        {t('addMachine.phidgetBridgeHint')}
+                                    </p>
+                                )}
                                 {fields.map((field) => (
                                     <div key={field.key}>
                                         <label htmlFor={`${id}-${field.key}`} className={labelCls}>

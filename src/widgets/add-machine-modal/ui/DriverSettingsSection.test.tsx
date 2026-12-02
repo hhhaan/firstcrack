@@ -16,6 +16,9 @@ beforeEach(() => vi.clearAllMocks());
 
 it.each([
     { name: 'macOS BT 1048', mac: true, bt: '1048', et: 'TMP1101', channelEt: '1', showHid: true },
+    { name: 'macOS BT 1046', mac: true, bt: '1046', et: 'TMP1101', channelEt: '1', showHid: true },
+    { name: 'macOS active ET 1046', mac: true, bt: 'TMP1101', et: '1046', channelEt: '0', showHid: true },
+    { name: 'macOS disabled ET 1046', mac: true, bt: 'TMP1101', et: '1046', channelEt: '', showHid: false },
     { name: 'Windows 1048', mac: false, bt: '1048', et: '1048', channelEt: '1', showHid: false },
     { name: 'macOS VINT', mac: true, bt: 'TMP1101', et: 'TMP1101', channelEt: '1', showHid: false },
     { name: 'macOS active ET 1048 channel 0', mac: true, bt: 'TMP1101', et: '1048', channelEt: '0', showHid: true },

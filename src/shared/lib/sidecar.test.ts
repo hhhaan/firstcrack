@@ -73,6 +73,17 @@ describe('sidecar.waitUntilReady', () => {
         expect(captureSidecar).not.toHaveBeenCalled();
     });
 
+    it('allows both 1046 devices to finish their cold start before the connect timeout', async () => {
+        const timeout = vi.spyOn(AbortSignal, 'timeout');
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ connected: true }))));
+        try {
+            await sidecar.connect('phidget_1046', {});
+            expect(timeout).toHaveBeenCalledWith(25_000);
+        } finally {
+            timeout.mockRestore();
+        }
+    });
+
     it('carries selected identity and notifies status owners only after settings succeed', async () => {
         const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
         vi.stubGlobal('fetch', fetchMock);

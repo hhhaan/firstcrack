@@ -11,8 +11,8 @@ DISPLAY_ALPHA = 0.16       # PID BT EMA. 화면 기본 평활은 0(α 1)이다
 BT_DISPLAY_ALPHA_MIN = 0.08
 BT_DISPLAY_ALPHA_MAX = 1.0  # 1이면 표시값이 그 샘플의 센서값과 같다
 ROR_WINDOW_SECS = 30.0     # RoR 최소제곱 슬라이딩 윈도우 길이
-ROR_WARMUP_READS = 3       # 연결/Charge 후 RoR 표시 억제 read 횟수
-MEASUREMENT_ALGORITHM_VERSION = "ema-least-squares-v1"  # 계산 방식 변경 시 버전도 변경
+ROR_WARMUP_READS = 3       # 연결/Charge 후 RoR 표시 억제 BT 측정 횟수
+MEASUREMENT_ALGORITHM_VERSION = "ema-least-squares-v2"  # 계산 방식 변경 시 버전도 변경
 
 # ── 장애 허용 ───────────────────────────────────────────────────────────
 # read 실패 시 이전 값을 유지하는 허용 횟수 (Artisan acceptable_errors=3)

@@ -29,14 +29,15 @@ describe('Phidget connection test', () => {
     let root: Root;
     let form: ReturnType<typeof useMachineFormActions>;
     let params: Record<string, string>;
+    let selectedKey = 'phidget_tmp1101';
     const testConnectedRef = { current: false };
     const setConnectionTest = vi.fn();
     function Harness() {
         form = useMachineFormActions({
             isEdit: false,
             isCustom: false,
-            selectedDef: ROASTER_REGISTRY.phidget_tmp1101,
-            connectKey: 'phidget_tmp1101',
+            selectedDef: ROASTER_REGISTRY[selectedKey],
+            connectKey: selectedKey,
             customName: '',
             customBrand: '',
             params,
@@ -54,7 +55,8 @@ describe('Phidget connection test', () => {
     }
     beforeEach(async () => {
         vi.resetAllMocks();
-        params = initRoasterFormParams(ROASTER_REGISTRY.phidget_tmp1101);
+        selectedKey = 'phidget_tmp1101';
+        params = initRoasterFormParams(ROASTER_REGISTRY[selectedKey]);
         testConnectedRef.current = false;
         vi.mocked(sidecar.connect).mockResolvedValue({
             connected: true,
@@ -107,6 +109,42 @@ describe('Phidget connection test', () => {
         });
         expect(sidecar.disconnect).toHaveBeenCalledOnce();
         expect(testConnectedRef.current).toBe(false);
+    });
+
+    it('connects the 1046 preset with numeric bridge settings for each role', async () => {
+        selectedKey = 'phidget_1046';
+        params = {
+            ...initRoasterFormParams(ROASTER_REGISTRY[selectedKey]),
+            bt_serial_number: '123',
+            et_serial_number: '456',
+            et_rtd_type: 'PT1000_3850',
+            et_bridge_polarity: 'reversed',
+            et_bridge_type: 'wheatstone',
+            et_bridge_gain: '1',
+            et_data_interval: '100',
+        };
+        await act(async () => root.render(createElement(Harness)));
+        await act(async () => form.handleTestConnection());
+        expect(sidecar.connect).toHaveBeenCalledWith(
+            'phidget_1046',
+            expect.objectContaining({
+                bt_device_type: '1046',
+                bt_serial_number: 123,
+                bt_rtd_type: 'PT100_3850',
+                bt_bridge_type: 'divider',
+                bt_bridge_gain: 8,
+                bt_data_interval: 256,
+                et_device_type: '1046',
+                et_serial_number: 456,
+                et_rtd_type: 'PT1000_3850',
+                et_bridge_polarity: 'reversed',
+                et_bridge_type: 'wheatstone',
+                et_bridge_gain: 1,
+                et_data_interval: 100,
+            }),
+            expect.any(String),
+        );
+        expect(setConnectionTest).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'success' }));
     });
 
     it('rejects a failed first read and awaits disconnect', async () => {

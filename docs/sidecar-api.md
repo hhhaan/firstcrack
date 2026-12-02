@@ -1,6 +1,6 @@
 # First Crack Sidecar API
 
-작성일: 2026-05-08 · 갱신일: 2026-07-26
+작성일: 2026-05-08 · 갱신일: 2026-12-02
 
 이 문서는 `src-tauri/sidecar/main.py`의 현재 `aiohttp` 기반 HTTP API를 기준으로 한다. 프론트엔드는 `src/shared/lib/sidecar.ts`에서 이 API를 호출한다.
 
@@ -222,19 +222,27 @@ Request body: 없음
 
 Response: `SidecarStatus`
 
-Phidget connection parameters (`phidget_tmp1101`, `phidget_tmp1200`, `phidget_tmp1202`, `phidget_1048`, `custom_phidget`):
+Phidget connection parameters (`phidget_tmp1101`, `phidget_tmp1200`, `phidget_tmp1202`, `phidget_1048`, `phidget_1046`, `custom_phidget`):
 
 | Parameter | Values / default |
 | --- | --- |
-| `channel_bt`, `channel_et` | Integer 0–3 for TMP1101/1048; 0 for TMP1200/TMP1202. `channel_et: null` explicitly disables ET. |
-| `bt_device_type`, `et_device_type` | `TMP1101`, `1048`, `TMP1200`, `TMP1202`; fall back to legacy `device_type`. TMP1202 has one RTD input. |
+| `channel_bt`, `channel_et` | Integer 0–3 for TMP1101/1048/1046; 0 for TMP1200/TMP1202. `channel_et: null` explicitly disables ET. The 1046 preset defaults to BT 0 / ET 1. |
+| `bt_device_type`, `et_device_type` | `TMP1101`, `1048`, `1046`, `TMP1200`, `TMP1202`; fall back to legacy `device_type`. TMP1202 has one RTD input; 1046 has four USB bridge inputs. |
 | `bt_serial_number`, `et_serial_number` | Integer 1–2147483647 or `null` (automatic). VINT uses the hub serial. Omission inherits legacy `serial_number`; explicit `null` overrides it. |
-| `bt_hub_port`, `et_hub_port` | Integer 0–5 or `null` (automatic). Do not set a hub port for USB 1048. |
+| `bt_hub_port`, `et_hub_port` | Integer 0–5 or `null` (automatic). Do not set a hub port for USB 1048/1046. |
 | `bt_thermocouple_type`, `et_thermocouple_type` | `K` (default), `J`, `E`, `T`; applied to TMP1101/1048. |
-| `bt_rtd_type`, `et_rtd_type` | `PT100_3850`, `PT100_3920`, `PT1000_3850` (default), `PT1000_3920`; applied to TMP1200/TMP1202. |
-| `bt_rtd_wire_setup`, `et_rtd_wire_setup` | Integer 2, 3, or 4 (default); applied to RTD models. |
+| `bt_rtd_type`, `et_rtd_type` | `PT100_3850`, `PT100_3920`, `PT1000_3850` (default), `PT1000_3920`; applied to TMP1200/TMP1202. For 1046, choose `PT100_3850` or `PT1000_3850`. Omission and `null` retain the original 1046 PT100 behavior. |
+| `bt_rtd_wire_setup`, `et_rtd_wire_setup` | Integer 2, 3, or 4 (default); applied to TMP1200/TMP1202, not 1046. |
+| `bt_bridge_type`, `et_bridge_type` | `divider` (default) or `wheatstone`; 1046 only. Both probes use fixed 1 kΩ reference resistors. |
+| `bt_bridge_gain`, `et_bridge_gain` | Integer 1, 8, 16, 32, 64, or 128; 1046 only. Default 8 for a PT100 divider, 1 for PT1000 or a Wheatstone bridge. |
+| `bt_bridge_polarity`, `et_bridge_polarity` | PT1000 Wheatstone only. `normal` (default) uses the signed voltage ratio from the Phidgets circuit diagram. `reversed` negates it for swapped measurement leads. |
+| `bt_data_interval`, `et_data_interval` | Integer 1–1000ms, default 256; 1046 only. Raised to the SDK's minimum interval at attachment when needed. For channels on the same 1046_0/0B, BT and ET must request the same interval. A conflict fails connection. Legacy boards use a minimum of 8ms and round down to a multiple of 8ms. The 1046_1 and separate boards support independent requests. |
 
-The local Phidget Manager collects available channels for one second, then matches the model, channel and optional serial/hub port. Zero matches or multiple matches fail with an actionable error; BT and ET cannot share one physical channel. Discovery is bounded, so an unusually slow hub may need another connection attempt. Each selected channel has a five-second attach limit and up to one second for its first conversion (`UNKNOWNVAL` only). Requested ET attach/configuration failures fail the connection and close all opened handles. Auto-reconnect keeps the resolved physical addresses and reapplies probe settings, including SDK automatic reattachment. Replacing a module requires an explicit new connection. Network Phidgets and control writes are unsupported.
+The local Phidget Manager collects available channels for one second, then matches the model, channel and optional serial/hub port. Discovery includes `TemperatureSensor` channels and 1046 `VoltageRatioInput` channels; other voltage-ratio devices are not eligible. Zero matches or multiple matches fail with an actionable error; BT and ET cannot share one physical channel. Discovery is bounded, so an unusually slow hub may need another connection attempt. Each selected channel has a five-second attach limit. First conversion retries `UNKNOWNVAL` for up to one second on temperature sensors; 1046 allows up to five seconds for the first voltage-ratio event and a valid SDK reading after attachment, including 1046_1 startup calibration. Other errors fail immediately. Requested ET attach/configuration/first-conversion failures fail the connection and close all opened handles. Auto-reconnect keeps the resolved physical addresses and reapplies probe settings, including bridge enable, gain, interval and SDK automatic reattachment. Replacing a module requires an explicit new connection. Network Phidgets and control writes are unsupported. OS setup and revision-specific HID permissions are covered in [Phidget setup](phidget-driver-setup.md).
+
+1046 reads the voltage ratio in V/V. A divider with two 1 kΩ reference resistors gives `R = 2000 × abs(q) / (1 − abs(q))`. A PT100 Wheatstone bridge retains the Artisan conversion `R = 1000 × (1 − 2 × abs(q)) / (1 + 2 × abs(q))` and its rounded temperature coefficients. For a PT1000 Wheatstone bridge, `R = 1000 × (1 + 2q) / (1 − 2q)`, where `q` is the signed voltage ratio after the selected polarity is applied. A balanced bridge reads 1000 Ω (0°C). PT1000 uses the IEC 60751 Callendar–Van Dusen curve. During reads, a BT conversion/SDK failure uses the existing stale/reconnect path; ET failure preserves BT and produces the missing-ET sentinel.
+
+1046 BT uses the monotonic arrival time of its latest voltage-ratio event as its reading timestamp. Each 1046 channel updates its temperature filter and RoR once per observed sample. Polling a cached value preserves the timestamp and filter state. After three seconds without an event, the affected channel follows the same failure path as an SDK read error. Events that repeat the same temperature count as new measurements. The manager's normal BT/ET validity limits still apply after conversion.
 
 Example response:
 
@@ -824,7 +832,7 @@ Access-Control-Allow-Headers: Content-Type, X-Sidecar-Token
 const BASE = 'http://127.0.0.1:9999';
 ```
 
-요청 타임아웃: 기본 5s, `connect`만 20s. 사이드카 내부 핸드셰이크(Kaleido 15s, Phidget attach 최대 10s)가 끝나기 전에 UI가 실패로 단정하지 않도록 한 것이다.
+요청 타임아웃: 기본 5s, `connect`/`disconnect`는 25s. 사이드카 내부 핸드셰이크(Kaleido 15s, Phidget 1046은 탐색 1s + BT/ET 각각 attach 5s·최초 변환 5s)와 취소 후 정리가 끝나기 전에 UI가 실패로 단정하지 않도록 한 것이다.
 
 현재 wrapper:
 
@@ -885,7 +893,7 @@ Rust Sentry는 `apply_defaults`로 전송 기능을 활성화한다. 사이드�
 
 ### TSV measurement archive
 
-The first line stays the column header. Columns 9–13 are `et_raw`, `bt_raw`, `ror_et`, `sensor_timestamp`, and `sensor_clock`. Missing columns in older recordings read as null. `sensor_timestamp` is the adapter read time from Python `time.monotonic()`, in seconds, not UTC or Charge-relative time. Preserve its full precision. `sensor_clock` identifies the sidecar instance and connection epoch; do not compare sample times or carry filter state across different epochs. A synthetic Charge point has no sensor timestamp or clock.
+The first line stays the column header. Columns 9–13 are `et_raw`, `bt_raw`, `ror_et`, `sensor_timestamp`, and `sensor_clock`. Missing columns in older recordings read as null. `sensor_timestamp` is the adapter sample time (the BT event arrival time for a 1046 BT channel) from Python `time.monotonic()`, in seconds, not UTC or Charge-relative time. Preserve its full precision. `sensor_clock` identifies the sidecar instance and connection epoch; do not compare sample times or carry filter state across different epochs. A synthetic Charge point has no sensor timestamp or clock.
 
 `# processing\t{JSON}` lines describe the calculation settings for following samples. They are written at the first archived sample with known settings and whenever settings change, and retained during Drop clipping and BBP saving. `# processing\tnull` clears the context when a sidecar supplies no settings. The archive reader validates these records and skips malformed metadata without discarding temperature samples. External TSV readers must skip comment lines.
 

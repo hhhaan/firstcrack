@@ -66,9 +66,23 @@ export const MachineConnectionDetails = ({ machine }: { machine: Machine }) => {
                   const role = key.startsWith('et_') || key === 'channel_et' ? 'et' : 'bt';
                   if (role === 'et' && 'channel_et' in params && params.channel_et == null) return false;
                   const model = String(params[`${role}_device_type`] ?? params.device_type ?? 'TMP1101');
-                  if (key.endsWith('_hub_port') && model === '1048') return false;
-                  if (key.endsWith('_thermocouple_type') && isPhidgetRtd(model)) return false;
-                  if ((key.endsWith('_rtd_type') || key.endsWith('_rtd_wire_setup')) && !isPhidgetRtd(model))
+                  if (key.endsWith('_hub_port') && (model === '1048' || model === '1046')) return false;
+                  if (key.endsWith('_thermocouple_type') && (isPhidgetRtd(model) || model === '1046')) return false;
+                  if (key.endsWith('_rtd_type') && !isPhidgetRtd(model) && model !== '1046') return false;
+                  if (key.endsWith('_rtd_wire_setup') && !isPhidgetRtd(model)) return false;
+                  if (
+                      key.endsWith('_bridge_polarity') &&
+                      (model !== '1046' ||
+                          params[`${role}_rtd_type`] !== 'PT1000_3850' ||
+                          params[`${role}_bridge_type`] !== 'wheatstone')
+                  )
+                      return false;
+                  if (
+                      (key.endsWith('_bridge_type') ||
+                          key.endsWith('_bridge_gain') ||
+                          key.endsWith('_data_interval')) &&
+                      model !== '1046'
+                  )
                       return false;
                   return true;
               });

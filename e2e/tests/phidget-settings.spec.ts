@@ -109,3 +109,75 @@ test('connected status with null BT fails the test and disconnects', async ({ au
     expect(disconnects).toBe(1);
     await expect(dialog.getByRole('button', { name: 'Add & Connect', exact: true })).toHaveCount(0);
 });
+
+for (const btProbe of ['PT100_3850', 'PT1000_3850']) {
+    test(`1046 ${btProbe} and independent ET survive saving and editing`, async ({ authedPage: page }, testInfo) => {
+        const etProbe = btProbe === 'PT100_3850' ? 'PT1000_3850' : 'PT100_3850';
+        const dialog = await openPhidget(page, '1046');
+        const bt = dialog.getByRole('group', { name: 'BT', exact: true });
+        await expect(bt.getByLabel('RTD type')).toHaveAttribute('data-value', 'PT100_3850');
+        await expect(bt.getByLabel('Bridge polarity')).toHaveCount(0);
+        await chooseSelect(bt.getByLabel('RTD type'), btProbe);
+        await chooseSelect(bt.getByLabel('Channel'), '2');
+        await chooseSelect(bt.getByLabel('RTD circuit'), 'wheatstone');
+        await expect(bt.getByLabel('Bridge gain')).toHaveAttribute('data-value', '1');
+        if (btProbe === 'PT1000_3850') {
+            await chooseSelect(bt.getByLabel('Bridge polarity'), 'reversed');
+            await chooseSelect(bt.getByLabel('Bridge gain'), '8');
+        } else {
+            await expect(bt.getByLabel('Bridge polarity')).toHaveCount(0);
+        }
+        await bt.getByLabel('Data interval (ms)').fill('250');
+        await dialog.getByRole('switch', { name: 'Use ET' }).check();
+        const et = dialog.getByRole('group', { name: 'ET', exact: true });
+        await chooseSelect(et.getByLabel('RTD type'), etProbe);
+        await chooseSelect(et.getByLabel('Channel'), '3');
+        await expect(et.getByLabel('RTD circuit')).toHaveAttribute('data-value', 'divider');
+        await expect(et.getByLabel('Bridge gain')).toHaveAttribute('data-value', etProbe === 'PT1000_3850' ? '1' : '8');
+        await expect(et.getByLabel('Bridge polarity')).toHaveCount(0);
+        await et.getByLabel('Data interval (ms)').fill('500');
+        await expect(dialog.getByRole('button', { name: 'Add Machine', exact: true })).toBeInViewport();
+        expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+        await dialog.screenshot({ path: testInfo.outputPath(`phidget-1046-${btProbe}-1260x810.png`) });
+        await dialog.getByRole('button', { name: 'Add Machine', exact: true }).click();
+        await expect(dialog).toBeHidden();
+        const params = await page.evaluate(
+            () => JSON.parse(localStorage.getItem('fc_machines') ?? '{}').state.machines[0].connectionParams,
+        );
+        expect(params).toMatchObject({
+            channel_bt: 2,
+            bt_rtd_type: btProbe,
+            bt_bridge_type: 'wheatstone',
+            bt_bridge_gain: btProbe === 'PT1000_3850' ? 8 : 1,
+            bt_data_interval: 250,
+            channel_et: 3,
+            et_rtd_type: etProbe,
+            et_bridge_type: 'divider',
+            et_bridge_gain: etProbe === 'PT1000_3850' ? 1 : 8,
+            et_data_interval: 500,
+        });
+        expect(params.et_bridge_polarity).toBeUndefined();
+        if (btProbe === 'PT1000_3850') expect(params.bt_bridge_polarity).toBe('reversed');
+        else expect(params.bt_bridge_polarity).toBeUndefined();
+        await goNav(page, 'machines');
+        await page.getByText('Phidget 1046 (4x RTD bridge, USB)', { exact: true }).first().click();
+        await page.getByRole('button', { name: 'Edit connection settings' }).click();
+        await expect(bt.getByLabel('RTD type')).toHaveAttribute('data-value', btProbe);
+        await expect(bt.getByLabel('Channel')).toHaveAttribute('data-value', '2');
+        await expect(bt.getByLabel('RTD circuit')).toHaveAttribute('data-value', 'wheatstone');
+        await expect(bt.getByLabel('Bridge gain')).toHaveAttribute('data-value', btProbe === 'PT1000_3850' ? '8' : '1');
+        if (btProbe === 'PT1000_3850') await expect(bt.getByLabel('Bridge polarity')).toHaveAttribute('data-value', 'reversed');
+        await expect(bt.getByLabel('Data interval (ms)')).toHaveValue('250');
+        await expect(et.getByLabel('RTD type')).toHaveAttribute('data-value', etProbe);
+        await expect(et.getByLabel('Channel')).toHaveAttribute('data-value', '3');
+        await expect(et.getByLabel('RTD circuit')).toHaveAttribute('data-value', 'divider');
+        await expect(et.getByLabel('Data interval (ms)')).toHaveValue('500');
+        await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeInViewport();
+        await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+        await expect(dialog).toBeHidden();
+        const saved = await page.evaluate(
+            () => JSON.parse(localStorage.getItem('fc_machines') ?? '{}').state.machines[0].connectionParams,
+        );
+        expect(saved).toEqual(params);
+    });
+}
