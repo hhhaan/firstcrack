@@ -100,6 +100,7 @@ describe('auth session lifecycle', () => {
         }
         await useAuthStore.getState().signOut();
 
+        expect(signOut).toHaveBeenCalledExactlyOnceWith({ scope: 'local' });
         if (timing === 'after') authCb?.('SIGNED_OUT', null);
 
         expect(useAuthStore.getState().user).toBeNull();
