@@ -112,6 +112,21 @@ describe('record notes edits', () => {
         await blur();
         expect(state.update).not.toHaveBeenCalled();
     });
+    it('follows a saved note time when the session events change', async () => {
+        await render({ ...session, notes: null });
+        const time = () => (host.querySelector('[data-testid="history-recorded-note-time"]') as HTMLInputElement).value;
+        expect(time()).toBe('1:01');
+        await render({
+            ...session,
+            notes: null,
+            events: [
+                { id: 'c', type: 'Charge', time_sec: 0 },
+                { id: 'n', type: 'Note', time_sec: 125, note: 'aroma' },
+            ],
+        } as unknown as RoastSessionWithRelations);
+        expect(time()).toBe('2:05');
+    });
+
     it('shows roast-log notes and writes that event instead of the summary note', async () => {
         await render({ ...session, notes: null });
         expect(host.querySelector('textarea')).toBeNull();

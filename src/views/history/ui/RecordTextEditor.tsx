@@ -6,15 +6,7 @@ import { commitEditTime, isPartialTime, parseEditTime } from '@shared/lib/time-e
 import { useTimeEditRoot } from '@shared/lib/useTimeEditRoot';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { inputSmCls } from '@shared/ui/form-styles';
-import {
-    type CompositionEvent,
-    type FocusEvent,
-    type KeyboardEvent,
-    useEffect,
-    useMemo,
-    useRef,
-    useState,
-} from 'react';
+import { type CompositionEvent, type FocusEvent, type KeyboardEvent, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRoastRecordSave } from '../hooks/useRoastRecordSave';
 import { insertRecordedNote, recordedNotes, removeRecordedNote, updateRecordedNote } from '../lib/recorded-notes';
@@ -25,6 +17,9 @@ const isImeKey = (event: KeyboardEvent) =>
 const inputIsComposing = (event: { nativeEvent: Event }) =>
     'isComposing' in event.nativeEvent && Boolean(event.nativeEvent.isComposing);
 
+const loggedTimes = (logged: ReturnType<typeof recordedNotes>): Record<string, string> =>
+    Object.fromEntries(logged.map((note) => [note.id ?? `legacy:${note.index}`, note.time]));
+
 /** Session summary note, plus the notes recorded on the roast log. */
 export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelations }) => {
     const { t } = useTranslation();
@@ -33,7 +28,12 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
     const record = useRoastRecordSave(session);
     const stored = session.notes ?? '';
     const logged = useMemo(() => recordedNotes(session.events), [session.events]);
-    const [drafts, setDrafts] = useState<Record<string, string>>({});
+    const [drafts, setDrafts] = useState(() => loggedTimes(logged));
+    const [seenLogged, setSeenLogged] = useState(logged);
+    if (seenLogged !== logged) {
+        setSeenLogged(logged);
+        setDrafts(loggedTimes(logged));
+    }
     const [addTime, setAddTime] = useState('');
     const [addReady, setAddReady] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -64,10 +64,6 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
     const writeLine = record.canWrite
         ? 'underline decoration-border decoration-1 underline-offset-4'
         : 'read-only:cursor-default';
-
-    useEffect(() => {
-        setDrafts(Object.fromEntries(logged.map((note) => [note.id ?? `legacy:${note.index}`, note.time])));
-    }, [logged]);
 
     const onCompStart = (event: CompositionEvent<HTMLElement>) => {
         composingInputs.current.add(event.currentTarget);

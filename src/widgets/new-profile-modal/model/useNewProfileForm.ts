@@ -16,6 +16,7 @@ import {
     summarizeSessionEvents,
 } from '@entities/roast-profile';
 import { parseStoredRoastEvents } from '@features/active-roast/lib/serialize-roast-events';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import type { RoastProfile } from '@shared/types/database.types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmtDate } from '../lib/format';
@@ -104,9 +105,9 @@ export const useNewProfileForm = ({
     const nameRef = useRef<HTMLInputElement>(null);
 
     const { workspaceOwnerId } = useActiveWorkspace();
-    const { data: sessions = [] } = useRoastSessions(workspaceOwnerId, 'completed');
-    const { data: beans = [] } = useBeans(workspaceOwnerId);
-    const { data: blends = [] } = useBlends(workspaceOwnerId);
+    const { data: sessions = EMPTY_ARRAY } = useRoastSessions(workspaceOwnerId, 'completed');
+    const { data: beans = EMPTY_ARRAY } = useBeans(workspaceOwnerId);
+    const { data: blends = EMPTY_ARRAY } = useBlends(workspaceOwnerId);
 
     useEffect(() => {
         if (mode === 'from-session') {
@@ -136,12 +137,16 @@ export const useNewProfileForm = ({
         setMode('from-session');
     };
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: handleSessionSelect는 렌더마다 재생성 — mode 가드로 1회만 실행
-    useEffect(() => {
-        if (initialSessionId && !editingProfile && mode === 'session-list' && sessions.length > 0) {
-            handleSessionSelect(initialSessionId);
-        }
-    }, [initialSessionId, editingProfile, mode, sessions.length]);
+    // History promote: select the session once the list holds it. Selecting leaves 'session-list',
+    // and this entry has no back button, so it runs once per keyed modal.
+    if (
+        initialSessionId &&
+        !editingProfile &&
+        mode === 'session-list' &&
+        sessions.some((s) => s.id === initialSessionId)
+    ) {
+        handleSessionSelect(initialSessionId);
+    }
 
     const selectedSession = selectedSessionId ? (sessions.find((s) => s.id === selectedSessionId) ?? null) : null;
 
