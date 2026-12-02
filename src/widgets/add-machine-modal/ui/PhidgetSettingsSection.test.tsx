@@ -33,10 +33,27 @@ it('shows applicable TC/RTD/address fields and explicitly disables ET with its s
         expect(container.textContent).not.toContain('addMachine.phidgetThermocouple');
         expect(container.textContent).not.toContain('addMachine.phidgetWires');
         expect(container.textContent).not.toContain('addMachine.phidgetHubPort');
-        expect(container.querySelectorAll('[role="combobox"]')[2]?.getAttribute('data-value')).toBe('divider');
-        expect(container.querySelectorAll('[role="combobox"]')[3]?.getAttribute('data-value')).toBe('8');
-        const interval = container.querySelector<HTMLInputElement>('input[type="number"][max="1000"]');
-        expect(interval?.value).toBe('256');
+        expect(container.textContent).not.toContain('addMachine.phidgetBridgePolarity');
+        for (const role of ['BT', 'ET']) {
+            const fieldset = Array.from(container.querySelectorAll('fieldset')).find(
+                (group) => group.querySelector('legend')?.textContent === role,
+            );
+            expect(fieldset).toBeDefined();
+            for (const [label, value] of [
+                ['addMachine.phidgetRtd', 'PT100_3850'],
+                ['addMachine.phidgetBridgeType', 'divider'],
+                ['addMachine.phidgetBridgeGain', '8'],
+            ]) {
+                const control = Array.from(fieldset?.querySelectorAll('label') ?? []).find(
+                    (field) => field.textContent === label,
+                )?.control;
+                expect(control?.getAttribute('data-value')).toBe(value);
+            }
+            const interval = Array.from(fieldset?.querySelectorAll('label') ?? []).find(
+                (field) => field.textContent === 'addMachine.phidgetDataInterval',
+            )?.control;
+            expect((interval as HTMLInputElement | null)?.value).toBe('256');
+        }
 
         await render(initRoasterFormParams(ROASTER_REGISTRY.phidget_tmp1202));
         expect(container.querySelectorAll('fieldset')).toHaveLength(1);
@@ -44,7 +61,16 @@ it('shows applicable TC/RTD/address fields and explicitly disables ET with its s
         expect(container.textContent).toContain('addMachine.phidgetWires');
         expect(container.textContent).toContain('addMachine.phidgetHubPort');
         expect(container.textContent).not.toContain('addMachine.phidgetThermocouple');
-        expect(container.querySelectorAll('[role="combobox"]')[1]?.getAttribute('data-value')).toBe('0');
+        const bt = Array.from(container.querySelectorAll('fieldset')).find(
+            (group) => group.querySelector('legend')?.textContent === 'BT',
+        );
+        const channel = Array.from(bt?.querySelectorAll('label') ?? []).find(
+            (field) => field.textContent === 'addMachine.phidgetChannel',
+        )?.control;
+        expect(channel?.getAttribute('data-value')).toBe('0');
+        expect(container.textContent).not.toContain('addMachine.phidgetBridgeType');
+        expect(container.textContent).not.toContain('addMachine.phidgetBridgeGain');
+        expect(container.textContent).not.toContain('addMachine.phidgetBridgePolarity');
     } finally {
         await act(async () => root.unmount());
     }
