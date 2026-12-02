@@ -15,6 +15,11 @@ export function resolveWorkspaceOwnerId(
     return authUserId;
 }
 
+function samePlans(a: Record<string, string>, b: Record<string, string>): boolean {
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k]);
+}
+
 interface WorkspaceState {
     activeOwnerId: string | null;
     setActiveOwner: (id: string | null) => void;
@@ -29,7 +34,9 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             activeOwnerId: null,
             setActiveOwner: (id) => set({ activeOwnerId: id }),
             ownerPlanById: {},
-            setOwnerPlans: (plans) => set({ ownerPlanById: plans }),
+            // Same map → no write. A fresh-but-equal object would re-render every subscriber and,
+            // from a sync effect, loop the tree (1.3.28/1.3.29 Maximum update depth).
+            setOwnerPlans: (plans) => set((s) => (samePlans(s.ownerPlanById, plans) ? s : { ownerPlanById: plans })),
         }),
         {
             name: 'fc_workspace',
