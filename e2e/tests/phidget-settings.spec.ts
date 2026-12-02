@@ -109,3 +109,46 @@ test('connected status with null BT fails the test and disconnects', async ({ au
     expect(disconnects).toBe(1);
     await expect(dialog.getByRole('button', { name: 'Add & Connect', exact: true })).toHaveCount(0);
 });
+
+test('1046 bridge settings survive saving and editing', async ({ authedPage: page }, testInfo) => {
+    const dialog = await openPhidget(page, '1046');
+    const bt = dialog.getByRole('group', { name: 'BT', exact: true });
+    await chooseSelect(bt.getByLabel('Channel'), '2');
+    await chooseSelect(bt.getByLabel('PT100 circuit'), 'wheatstone');
+    await expect(bt.getByLabel('Bridge gain')).toHaveAttribute('data-value', '1');
+    await bt.getByLabel('Data interval (ms)').fill('250');
+    await dialog.getByRole('switch', { name: 'Use ET' }).check();
+    const et = dialog.getByRole('group', { name: 'ET', exact: true });
+    await chooseSelect(et.getByLabel('Channel'), '3');
+    await expect(et.getByLabel('PT100 circuit')).toHaveAttribute('data-value', 'divider');
+    await expect(et.getByLabel('Bridge gain')).toHaveAttribute('data-value', '8');
+    await et.getByLabel('Data interval (ms)').fill('500');
+    await expect(dialog.getByRole('button', { name: 'Add Machine', exact: true })).toBeInViewport();
+    expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    await dialog.screenshot({ path: testInfo.outputPath('phidget-1046-1260x810.png') });
+    await dialog.getByRole('button', { name: 'Add Machine', exact: true }).click();
+    await expect(dialog).toBeHidden();
+    const params = await page.evaluate(
+        () => JSON.parse(localStorage.getItem('fc_machines') ?? '{}').state.machines[0].connectionParams,
+    );
+    expect(params).toMatchObject({
+        channel_bt: 2,
+        bt_bridge_type: 'wheatstone',
+        bt_bridge_gain: 1,
+        bt_data_interval: 250,
+        channel_et: 3,
+        et_bridge_type: 'divider',
+        et_bridge_gain: 8,
+        et_data_interval: 500,
+    });
+    await goNav(page, 'machines');
+    await page.getByText('Phidget 1046 (4x PT100 bridge, USB)', { exact: true }).first().click();
+    await page.getByRole('button', { name: 'Edit connection settings' }).click();
+    await expect(bt.getByLabel('Channel')).toHaveAttribute('data-value', '2');
+    await expect(bt.getByLabel('PT100 circuit')).toHaveAttribute('data-value', 'wheatstone');
+    await expect(bt.getByLabel('Bridge gain')).toHaveAttribute('data-value', '1');
+    await expect(bt.getByLabel('Data interval (ms)')).toHaveValue('250');
+    await expect(et.getByLabel('Channel')).toHaveAttribute('data-value', '3');
+    await expect(et.getByLabel('PT100 circuit')).toHaveAttribute('data-value', 'divider');
+    await expect(et.getByLabel('Data interval (ms)')).toHaveValue('500');
+});

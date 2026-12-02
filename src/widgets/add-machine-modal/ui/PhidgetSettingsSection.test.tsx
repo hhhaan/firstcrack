@@ -25,6 +25,19 @@ it('shows applicable TC/RTD/address fields and explicitly disables ET with its s
         await act(async () => toggle?.click());
         expect(setParam).toHaveBeenCalledWith('channel_et', '');
 
+        await render(initRoasterFormParams(ROASTER_REGISTRY.phidget_1046));
+        expect(container.querySelectorAll('fieldset')).toHaveLength(2);
+        expect(container.textContent).toContain('addMachine.phidgetBridgeType');
+        expect(container.textContent).toContain('addMachine.phidgetBridgeGain');
+        expect(container.textContent).toContain('addMachine.phidgetDataInterval');
+        expect(container.textContent).not.toContain('addMachine.phidgetThermocouple');
+        expect(container.textContent).not.toContain('addMachine.phidgetWires');
+        expect(container.textContent).not.toContain('addMachine.phidgetHubPort');
+        expect(container.querySelectorAll('[role="combobox"]')[2]?.getAttribute('data-value')).toBe('divider');
+        expect(container.querySelectorAll('[role="combobox"]')[3]?.getAttribute('data-value')).toBe('8');
+        const interval = container.querySelector<HTMLInputElement>('input[type="number"][max="1000"]');
+        expect(interval?.value).toBe('256');
+
         await render(initRoasterFormParams(ROASTER_REGISTRY.phidget_tmp1202));
         expect(container.querySelectorAll('fieldset')).toHaveLength(1);
         expect(container.textContent).toContain('addMachine.phidgetRtd');

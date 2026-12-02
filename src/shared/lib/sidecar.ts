@@ -31,8 +31,8 @@ export const SIDECAR_BASE = 'http://127.0.0.1:9999';
 
 /** 폴링·상태 조회 등 즉답 요청 기준 */
 const DEFAULT_TIMEOUT_MS = 5000;
-/** connect는 사이드카 내부 핸드셰이크가 더 길다 (Kaleido 15s, Phidget attach 최대 10s) */
-const CONNECT_TIMEOUT_MS = 20_000;
+/** connect는 사이드카 내부 핸드셰이크가 더 길다 (Kaleido 15s, Phidget 1046 두 장치 cold start 최대 21s) */
+const CONNECT_TIMEOUT_MS = 25_000;
 /** /scan-network: /24 TCP probe, ~2–3s typical, headroom for slow LANs */
 const SCAN_NETWORK_TIMEOUT_MS = 10_000;
 

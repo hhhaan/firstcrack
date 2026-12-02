@@ -1,7 +1,9 @@
 import type { RoasterDef } from './types';
 
-export const PHIDGET_MODELS = ['TMP1101', 'TMP1200', 'TMP1202', '1048'] as const;
+export const PHIDGET_MODELS = ['TMP1101', 'TMP1200', 'TMP1202', '1048', '1046'] as const;
 export const PHIDGET_THERMOCOUPLES = ['K', 'J', 'E', 'T'] as const;
+export const PHIDGET_BRIDGE_GAINS = ['1', '8', '16', '32', '64', '128'] as const;
+export const PHIDGET_BRIDGE_TYPES = ['divider', 'wheatstone'] as const;
 export const PHIDGET_RTDS = ['PT100_3850', 'PT100_3920', 'PT1000_3850', 'PT1000_3920'] as const;
 export const isPhidgetRtd = (model: string): boolean => model === 'TMP1200' || model === 'TMP1202';
 
@@ -16,6 +18,9 @@ export const initPhidgetParams = (def: RoasterDef, existing?: Record<string, unk
             thermocouple_type: saved[`${role}_thermocouple_type`] ?? 'K',
             rtd_type: saved[`${role}_rtd_type`] ?? 'PT1000_3850',
             rtd_wire_setup: saved[`${role}_rtd_wire_setup`] ?? 4,
+            bridge_type: saved[`${role}_bridge_type`] ?? 'divider',
+            bridge_gain: saved[`${role}_bridge_gain`] ?? (saved[`${role}_bridge_type`] === 'wheatstone' ? 1 : 8),
+            data_interval: saved[`${role}_data_interval`] ?? 256,
         };
         for (const [key, value] of Object.entries(values))
             params[`${role}_${key}`] = value == null ? '' : String(value);
@@ -29,13 +34,11 @@ export const buildPhidgetParams = (params: Record<string, string>): Record<strin
     const result: Record<string, unknown> = {};
     for (const role of ['bt', 'et']) {
         result[`channel_${role}`] = params[`channel_${role}`]?.trim() ? Number(params[`channel_${role}`]) : null;
+        const bridge = params[`${role}_device_type`] === '1046';
         for (const key of [
             'device_type',
             'serial_number',
-            'hub_port',
-            'thermocouple_type',
-            'rtd_type',
-            'rtd_wire_setup',
+            ...(bridge ? [] : ['hub_port', 'thermocouple_type', 'rtd_type', 'rtd_wire_setup']),
         ]) {
             const raw = params[`${role}_${key}`]?.trim();
             result[`${role}_${key}`] = !raw
@@ -43,6 +46,11 @@ export const buildPhidgetParams = (params: Record<string, string>): Record<strin
                 : ['serial_number', 'hub_port', 'rtd_wire_setup'].includes(key)
                   ? Number(raw)
                   : raw;
+        }
+        if (bridge) {
+            result[`${role}_bridge_type`] = params[`${role}_bridge_type`];
+            result[`${role}_bridge_gain`] = Number(params[`${role}_bridge_gain`]);
+            result[`${role}_data_interval`] = Number(params[`${role}_data_interval`]);
         }
     }
     return result;
@@ -60,8 +68,15 @@ export const invalidPhidgetField = (params: Record<string, string>): string | nu
         const serial = params[`${role}_serial_number`];
         if (serial?.trim() && !integerInRange(serial, 1, 2147483647)) return `${label} Serial Number`;
         const hub = params[`${role}_hub_port`];
-        if (model !== '1048' && hub?.trim() && !integerInRange(hub, 0, 5)) return `${label} Hub Port`;
-        if (isPhidgetRtd(model)) {
+        if (model !== '1048' && model !== '1046' && hub?.trim() && !integerInRange(hub, 0, 5))
+            return `${label} Hub Port`;
+        if (model === '1046') {
+            if (!PHIDGET_BRIDGE_TYPES.some((value) => value === params[`${role}_bridge_type`]))
+                return `${label} PT100 Circuit`;
+            if (!PHIDGET_BRIDGE_GAINS.some((value) => value === params[`${role}_bridge_gain`]))
+                return `${label} Bridge Gain`;
+            if (!integerInRange(params[`${role}_data_interval`], 1, 1000)) return `${label} Data Interval`;
+        } else if (isPhidgetRtd(model)) {
             if (!PHIDGET_RTDS.some((value) => value === params[`${role}_rtd_type`])) return `${label} RTD Type`;
             if (!['2', '3', '4'].includes(params[`${role}_rtd_wire_setup`])) return `${label} RTD Wires`;
         } else if (!PHIDGET_THERMOCOUPLES.some((value) => value === params[`${role}_thermocouple_type`])) {
@@ -85,7 +100,9 @@ export const updatePhidgetParam = (
             (!Number.isInteger(channel) || channel < 0 || channel > (isPhidgetRtd(value) ? 0 : 3))
         )
             updated[`channel_${role}`] = '0';
-        if (value === '1048') updated[`${role}_hub_port`] = '';
+        if (value === '1048' || value === '1046') updated[`${role}_hub_port`] = '';
     }
+    if (key === 'bt_bridge_type' || key === 'et_bridge_type')
+        updated[key.replace('_bridge_type', '_bridge_gain')] = value === 'wheatstone' ? '1' : '8';
     return updated;
 };

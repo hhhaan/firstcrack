@@ -33,6 +33,7 @@ export { isSimulatorMachine, machinesForPicker, useMachines, VIRTUAL_ID, VIRTUAL
 export {
     invalidPhidgetField,
     isPhidgetRtd,
+    PHIDGET_BRIDGE_GAINS,
     PHIDGET_MODELS,
     PHIDGET_RTDS,
     PHIDGET_THERMOCOUPLES,

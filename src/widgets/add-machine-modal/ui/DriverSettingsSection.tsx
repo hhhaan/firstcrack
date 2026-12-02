@@ -71,7 +71,8 @@ export const DriverSettingsSection = ({
     const os = phidgetPlatform();
     const needsMacHidSetup =
         os === 'macos' &&
-        (params.bt_device_type === '1048' || (Boolean(params.channel_et?.trim()) && params.et_device_type === '1048'));
+        (['1048', '1046'].includes(params.bt_device_type) ||
+            (Boolean(params.channel_et?.trim()) && ['1048', '1046'].includes(params.et_device_type)));
     const protocol = selectedDef?.protocol;
     const scanKey = protocol ? networkScanProtocol(protocol) : null;
     const handleScanNetwork = scanKey && onScanNetwork && protocol ? () => onScanNetwork(protocol) : undefined;

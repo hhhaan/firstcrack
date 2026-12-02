@@ -1,11 +1,93 @@
 import { describe, expect, it } from 'vitest';
-import { buildTypedConnectionParams, initRoasterFormParams, validateRoasterFormFields } from './lib';
+import {
+    buildTypedConnectionParams,
+    groupRoastersByBrand,
+    initRoasterFormParams,
+    validateRoasterFormFields,
+} from './lib';
 import { updatePhidgetParam } from './phidget';
 import { ROASTER_REGISTRY } from './roasterRegistry';
 
 const def = ROASTER_REGISTRY.phidget_tmp1101;
 
 describe('Phidget connection settings', () => {
+    it('exposes the 1046 USB preset and roundtrips independent bridge settings', () => {
+        const bridge = ROASTER_REGISTRY.phidget_1046;
+        expect(groupRoastersByBrand(ROASTER_REGISTRY).Phidget.some(({ key }) => key === 'phidget_1046')).toBe(true);
+        expect(bridge.display_name).toContain('1046');
+        expect(bridge.models).toContain('1046');
+        const params = {
+            ...initRoasterFormParams(bridge),
+            bt_serial_number: '123',
+            et_serial_number: '456',
+            channel_bt: '3',
+            channel_et: '0',
+            et_bridge_type: 'wheatstone',
+            et_bridge_gain: '1',
+            et_data_interval: '100',
+        };
+        expect(validateRoasterFormFields(bridge, params)).toBeNull();
+        const typed = buildTypedConnectionParams(bridge, params);
+        expect(typed).toEqual({
+            bt_device_type: '1046',
+            bt_serial_number: 123,
+            channel_bt: 3,
+            bt_bridge_type: 'divider',
+            bt_bridge_gain: 8,
+            bt_data_interval: 256,
+            et_device_type: '1046',
+            et_serial_number: 456,
+            channel_et: 0,
+            et_bridge_type: 'wheatstone',
+            et_bridge_gain: 1,
+            et_data_interval: 100,
+        });
+        expect(initRoasterFormParams(bridge, typed)).toEqual(params);
+        expect(initRoasterFormParams(bridge, { bt_bridge_type: 'wheatstone' }).bt_bridge_gain).toBe('1');
+    });
+
+    it.each(['bt', 'et'])('omits hidden probe fields only for the 1046 %s role', (role) => {
+        const params = {
+            ...initRoasterFormParams(def),
+            [`${role}_device_type`]: '1046',
+            [`${role}_hub_port`]: '2',
+        };
+        const typed = buildTypedConnectionParams(def, params);
+        for (const key of ['hub_port', 'thermocouple_type', 'rtd_type', 'rtd_wire_setup'])
+            expect(typed).not.toHaveProperty(`${role}_${key}`);
+        const other = role === 'bt' ? 'et' : 'bt';
+        expect(typed).toMatchObject({
+            [`${other}_device_type`]: 'TMP1101',
+            [`${other}_hub_port`]: null,
+            [`${other}_thermocouple_type`]: 'K',
+            [`${other}_rtd_type`]: 'PT1000_3850',
+            [`${other}_rtd_wire_setup`]: 4,
+        });
+        expect(typed).not.toHaveProperty(`${other}_bridge_type`);
+    });
+
+    it.each([
+        ['bt_bridge_type', 'other'],
+        ['bt_bridge_gain', '2'],
+        ['bt_bridge_gain', ''],
+        ['bt_data_interval', '0'],
+        ['bt_data_interval', '1.5'],
+        ['bt_data_interval', '1001'],
+    ])('rejects invalid bridge %s = %s', (key, value) => {
+        const bridge = ROASTER_REGISTRY.phidget_1046;
+        expect(validateRoasterFormFields(bridge, { ...initRoasterFormParams(bridge), [key]: value })).not.toBeNull();
+    });
+
+    it('resets circuit gain and removes VINT addressing when switching to 1046', () => {
+        const params = { ...initRoasterFormParams(def), bt_hub_port: '2' };
+        expect(updatePhidgetParam(params, 'bt_device_type', '1046').bt_hub_port).toBe('');
+        expect(updatePhidgetParam(params, 'bt_bridge_type', 'wheatstone')).toMatchObject({
+            bt_bridge_gain: '1',
+            et_bridge_gain: '8',
+        });
+        expect(updatePhidgetParam(params, 'et_bridge_type', 'divider').et_bridge_gain).toBe('8');
+    });
+
     it('hydrates legacy addresses and preserves explicitly disabled ET through a saved roundtrip', () => {
         const params = initRoasterFormParams(def, { device_type: '1048', serial_number: 1234, channel_et: null });
         expect(params).toMatchObject({

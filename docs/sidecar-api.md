@@ -1,6 +1,6 @@
 # First Crack Sidecar API
 
-작성일: 2026-05-08 · 갱신일: 2026-07-26
+작성일: 2026-05-08 · 갱신일: 2026-12-02
 
 이 문서는 `src-tauri/sidecar/main.py`의 현재 `aiohttp` 기반 HTTP API를 기준으로 한다. 프론트엔드는 `src/shared/lib/sidecar.ts`에서 이 API를 호출한다.
 
@@ -222,19 +222,24 @@ Request body: 없음
 
 Response: `SidecarStatus`
 
-Phidget connection parameters (`phidget_tmp1101`, `phidget_tmp1200`, `phidget_tmp1202`, `phidget_1048`, `custom_phidget`):
+Phidget connection parameters (`phidget_tmp1101`, `phidget_tmp1200`, `phidget_tmp1202`, `phidget_1048`, `phidget_1046`, `custom_phidget`):
 
 | Parameter | Values / default |
 | --- | --- |
-| `channel_bt`, `channel_et` | Integer 0–3 for TMP1101/1048; 0 for TMP1200/TMP1202. `channel_et: null` explicitly disables ET. |
-| `bt_device_type`, `et_device_type` | `TMP1101`, `1048`, `TMP1200`, `TMP1202`; fall back to legacy `device_type`. TMP1202 has one RTD input. |
+| `channel_bt`, `channel_et` | Integer 0–3 for TMP1101/1048/1046; 0 for TMP1200/TMP1202. `channel_et: null` explicitly disables ET. The 1046 preset defaults to BT 0 / ET 1. |
+| `bt_device_type`, `et_device_type` | `TMP1101`, `1048`, `1046`, `TMP1200`, `TMP1202`; fall back to legacy `device_type`. TMP1202 has one RTD input; 1046 has four USB bridge inputs. |
 | `bt_serial_number`, `et_serial_number` | Integer 1–2147483647 or `null` (automatic). VINT uses the hub serial. Omission inherits legacy `serial_number`; explicit `null` overrides it. |
-| `bt_hub_port`, `et_hub_port` | Integer 0–5 or `null` (automatic). Do not set a hub port for USB 1048. |
+| `bt_hub_port`, `et_hub_port` | Integer 0–5 or `null` (automatic). Do not set a hub port for USB 1048/1046. |
 | `bt_thermocouple_type`, `et_thermocouple_type` | `K` (default), `J`, `E`, `T`; applied to TMP1101/1048. |
-| `bt_rtd_type`, `et_rtd_type` | `PT100_3850`, `PT100_3920`, `PT1000_3850` (default), `PT1000_3920`; applied to TMP1200/TMP1202. |
-| `bt_rtd_wire_setup`, `et_rtd_wire_setup` | Integer 2, 3, or 4 (default); applied to RTD models. |
+| `bt_rtd_type`, `et_rtd_type` | `PT100_3850`, `PT100_3920`, `PT1000_3850` (default), `PT1000_3920`; applied to TMP1200/TMP1202. For 1046, omit or use `null` / `PT100_3850`; any other explicit RTD type is rejected because its bridge conversion supports only PT100 (α 0.00385). |
+| `bt_rtd_wire_setup`, `et_rtd_wire_setup` | Integer 2, 3, or 4 (default); applied to TMP1200/TMP1202, not 1046. |
+| `bt_bridge_type`, `et_bridge_type` | `divider` (default) or `wheatstone`; 1046 only. Existing Artisan-compatible fixed 1kΩ PT100 circuits; not arbitrary bridge resistances or PT1000. |
+| `bt_bridge_gain`, `et_bridge_gain` | Integer 1, 8, 16, 32, 64, or 128; 1046 only. Default 8 for divider, 1 for Wheatstone. |
+| `bt_data_interval`, `et_data_interval` | Integer 1–1000ms, default 256; 1046 only. Raised to the SDK's minimum interval at attachment when needed. The SDK may adjust the requested interval to supported hardware increments. |
 
-The local Phidget Manager collects available channels for one second, then matches the model, channel and optional serial/hub port. Zero matches or multiple matches fail with an actionable error; BT and ET cannot share one physical channel. Discovery is bounded, so an unusually slow hub may need another connection attempt. Each selected channel has a five-second attach limit and up to one second for its first conversion (`UNKNOWNVAL` only). Requested ET attach/configuration failures fail the connection and close all opened handles. Auto-reconnect keeps the resolved physical addresses and reapplies probe settings, including SDK automatic reattachment. Replacing a module requires an explicit new connection. Network Phidgets and control writes are unsupported.
+The local Phidget Manager collects available channels for one second, then matches the model, channel and optional serial/hub port. Discovery includes `TemperatureSensor` channels and 1046 `VoltageRatioInput` channels; other voltage-ratio devices are not eligible. Zero matches or multiple matches fail with an actionable error; BT and ET cannot share one physical channel. Discovery is bounded, so an unusually slow hub may need another connection attempt. Each selected channel has a five-second attach limit. First conversion retries `UNKNOWNVAL` for up to one second on temperature sensors; 1046 retries `UNKNOWNVAL`/`INVALID` for up to five seconds to allow the 1046_1 startup calibration. Other errors fail immediately. Requested ET attach/configuration/first-conversion failures fail the connection and close all opened handles. Auto-reconnect keeps the resolved physical addresses and reapplies probe settings, including bridge enable, gain, interval and SDK automatic reattachment. Replacing a module requires an explicit new connection. Network Phidgets and control writes are unsupported. OS setup and revision-specific HID permissions are covered in [Phidget setup](phidget-driver-setup.md).
+
+1046 reads `VoltageRatioInput.getVoltageRatio()` in **V/V** and uses `q = abs(ratio)`. The Artisan-compatible fixed-resistor equations, expressed in V/V, are `R = 2000*q/(1-q)` for divider and `R = 1000*(1-2*q)/(1+2*q)` for Wheatstone. Temperature is `(-3.9083e-3 + sqrt(1.76e-5 - 2.31e-8*R)) / -1.155e-6` (°C). The adapter rejects nonfinite values, invalid resistance/domain and conversions outside −200–850°C. This preserves Artisan's rounded coefficients: an IEC PT100 resistance of 175.856Ω at 200°C converts to approximately 198.2°C, so parity does not establish calibrated accuracy. Compare ambient and roasting temperatures before use. During reads, a BT conversion/SDK failure uses the existing stale/reconnect path; ET failure preserves BT and produces the missing-ET sentinel. The manager's normal BT/ET validity limits still apply after conversion.
 
 Example response:
 
@@ -824,7 +829,7 @@ Access-Control-Allow-Headers: Content-Type, X-Sidecar-Token
 const BASE = 'http://127.0.0.1:9999';
 ```
 
-요청 타임아웃: 기본 5s, `connect`만 20s. 사이드카 내부 핸드셰이크(Kaleido 15s, Phidget attach 최대 10s)가 끝나기 전에 UI가 실패로 단정하지 않도록 한 것이다.
+요청 타임아웃: 기본 5s, `connect`/`disconnect`는 25s. 사이드카 내부 핸드셰이크(Kaleido 15s, Phidget 1046은 탐색 1s + BT/ET 각각 attach 5s·최초 변환 5s)와 취소 후 정리가 끝나기 전에 UI가 실패로 단정하지 않도록 한 것이다.
 
 현재 wrapper:
 
