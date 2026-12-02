@@ -119,7 +119,6 @@ jobs:
           if aws s3 cp "s3://${R2_BUCKET}/releases/latest.json" \
               "s3://${R2_BUCKET}/${BACKUP_KEY}" \
               --endpoint-url "$R2_ENDPOINT" --region auto \
-              --copy-props metadata-directive \
               --content-type "application/json"; then
             echo "Backed up current latest.json → ${BACKUP_KEY}"
             echo "BACKUP_KEY=${BACKUP_KEY}" >> "$GITHUB_ENV"
@@ -180,7 +179,9 @@ jobs:
           # Landing aliases (server-side copy — no re-download of large binaries to runner)
           copy_obj() {
             local src="$1" dst="$2"
-            # R2 lacks object tagging; preserve content properties without copying tags.
+            # R2 lacks GetObjectTagging (default multipart copy) and x-amz-tagging-directive.
+            # metadata-directive skips the tag read; its REPLACE header is only sent on
+            # single-part copies, so keep it for large binaries, never for latest.json.
             aws s3 cp "s3://${R2_BUCKET}/${src}" "s3://${R2_BUCKET}/${dst}" \
               --endpoint-url "$R2_ENDPOINT" --region auto --copy-props metadata-directive
           }

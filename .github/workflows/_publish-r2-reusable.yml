@@ -116,7 +116,6 @@ jobs:
             aws s3 cp "s3://${R2_BUCKET}/releases/latest.json" \
               "s3://${R2_BUCKET}/${BACKUP_KEY}" \
               --endpoint-url "$R2_ENDPOINT" --region auto \
-              --copy-props metadata-directive \
               --content-type "application/json"
             echo "BACKUP_KEY=${BACKUP_KEY}" >> "$GITHUB_ENV"
             echo "Backed up existing latest.json → ${BACKUP_KEY}"
@@ -284,7 +283,6 @@ jobs:
           if aws s3 cp "s3://${R2_BUCKET}/${BACKUP_KEY}" \
               "s3://${R2_BUCKET}/releases/latest.json" \
               --endpoint-url "$R2_ENDPOINT" --region auto \
-              --copy-props metadata-directive \
               --cache-control "no-cache, no-store, must-revalidate" \
               --content-type "application/json"; then
             echo "Rollback complete."
