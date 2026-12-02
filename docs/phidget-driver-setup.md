@@ -2,7 +2,7 @@
 
 갱신일: 2026-12-02
 
-Phidget 온도 센서(TMP1101, TMP1200, TMP1202, 1048) 또는 1046 PT100 브리지를 사용하는 로스터(Diedrich Data Logging 4ch/6ch 포함)의 연결 준비 안내다. First Crack의 지원 OS는 macOS와 Windows다.
+Phidget 온도 센서(TMP1101, TMP1200, TMP1202, 1048) 또는 1046 PT100/PT1000 브리지를 사용하는 로스터(Diedrich Data Logging 4ch/6ch 포함)의 연결 준비 안내다. First Crack의 지원 OS는 macOS와 Windows다.
 
 사이드카가 고정한 [Phidget22 1.25.20260408](https://pypi.org/project/phidget22/1.25.20260408/)의 macOS·Windows wheel에는 네이티브 라이브러리가 포함된다. `PhidgetSupport.py`는 패키지의 `.libs`를 먼저 읽고, `sidecar.spec`의 `collect_all`은 Phidget22 패키지를 수집한다. 따라서 Python 패키지만으로 무조건 부족하다거나 모든 사용자에게 시스템 라이브러리 별도 설치가 필요하다고 안내하지 않는다.
 
@@ -28,22 +28,22 @@ Phidget 온도 센서(TMP1101, TMP1200, TMP1202, 1048) 또는 1046 PT100 브리�
 2. 연결한 프로브 종류를 확인한다. TMP1101/1048은 K·J·E·T 열전대, TMP1200/TMP1202는 PT100·PT1000 및 3850·3920 계수와 2·3·4선 배선을 앱에서도 동일하게 지정한다. 앱 기본값은 K형 또는 PT1000 3850/4선이며 패널 설정을 자동으로 가져오지 않는다.
 3. Control Panel의 센서 테스트 창과 Artisan 등 장치를 사용하는 다른 앱을 닫는다.
 4. First Crack에서 BT/ET별 모델·serial·hub port·채널·프로브를 지정한다. TMP1200/TMP1202는 RTD 입력 한 개(channel 0)다. 두 모듈로 BT/ET를 측정하면 각 hub port를 따로 지정한다. 1046/1048은 USB 장치이므로 hub port를 지정하지 않는다. ET를 연결하지 않으면 ET 사용을 끈다.
-5. 연결 테스트에서 실제 BT와 활성화한 ET 온도가 나오는지 확인한다. 같은 설정의 Artisan과 번갈아 비교하고 BT/ET 단선 및 USB 재연결을 확인한다. 모델·배선 오류를 온도 offset으로 덮지 않는다.
+5. 연결 테스트에서 실제 BT와 활성화한 ET 온도가 나오는지 확인한다. 기존에 사용하던 Cropster나 Artisan과 번갈아 측정값을 비교하고 BT/ET 단선 및 USB 재연결을 확인한다. 모델·배선 오류를 온도 offset으로 덮지 않는다.
 
 자동 주소는 일치하는 장치가 하나일 때만 연결한다. 여러 장치가 감지되면 serial/hub port를 지정한다. 초기 탐색은 1초로 제한되므로 느린 허브가 늦게 나타나면 다시 연결한다. 자동 재연결은 처음 선택한 주소를 유지한다. 모듈을 교체한 뒤에는 앱에서 명시적으로 새 연결을 시작한다.
 
 ET 읽기만 실패하면 BT는 계속 수집하며 ET 표시·기록에는 빈 값이 남는다. BT 읽기 실패는 기존 stale/자동 재연결 경로를 사용한다. Phidget은 온도 읽기 전용이다.
 
-## 1046 PT100 기존 회로 연결
+## 1046에서 PT100 또는 PT1000 연결
 
-1046은 USB 브리지 입력 4개(channel 0–3)이며 TMP1200/TMP1202처럼 RTD를 직접 처리하는 모듈이 아니다. First Crack은 기존 Artisan 호환 PT100 고정 1kΩ 회로의 `divider` 또는 `wheatstone` 변환을 사용한다. 실제 회로와 앱의 PT100 Circuit 선택을 일치시킨다. 다른 저항값, PT1000, 임의의 로드셀 회로는 이 변환 대상이 아니다. 새 RTD 구성에 대해서는 [Phidgets 공식 안내](https://www.phidgets.com/docs/1046_User_Guide#Measuring_RTDs)가 TMP1200을 권장한다.
+Cropster RI를 쓰던 장비는 `Preferences → Machine → Measurements`에서 BT와 ET 각각의 Connector, Channel, Type을 확인한다. First Crack의 1046 설정에서 같은 채널(0–3)과 프로브(PT100 또는 PT1000, α=0.00385)를 선택한다. 기존에 저장한 1046 설정은 PT100으로 열린다. [Cropster 공식 1046 가이드](https://help.cropster.com/en_US/alternative-connection-options/pt-100pt-1000-rtd-type-temperature-sensors-roasting-intelligence-ri-setup)
 
-- 기본 연결은 BT channel 0, ET channel 1이다. 같은 1046의 서로 다른 채널을 사용하거나 BT/ET별 serial로 장치를 나눌 수 있다.
-- 기본 PT100 Circuit은 `divider`, gain은 8×다. `wheatstone`으로 바꾸면 gain 기본값은 1×다. 선택 가능한 gain은 1/8/16/32/64/128×이며 실제 회로의 전체 측정 범위에서 포화되지 않아야 한다.
-- Data Interval 기본값은 256ms다. 입력은 1–1000ms 정수이며 장치 revision과 활성 채널 수에 따른 SDK 최소 간격보다 짧으면 최소값으로 올린다. SDK는 지원되는 간격 단위로 추가 조정할 수 있다. 앱의 폴링 주기와 센서의 변환 간격은 다르다.
-- SDK의 `getVoltageRatio()` 값은 **V/V**다. 사이드카는 이 단위에 맞춘 식으로 저항과 온도를 계산한다. 기존 Artisan의 mV/V 식에 V/V를 그대로 넣거나, SDK 값에 다시 1000을 곱해 전달하지 않는다.
-- [1046_1은 초기 보정에 약 3초](https://www.phidgets.com/?prodid=1270)가 걸릴 수 있다. 채널별 attach 대기는 최대 5초이며, 그 뒤 최초 변환은 최대 5초 동안 SDK `UNKNOWNVAL`/`INVALID`만 재시도한다. 다른 오류는 즉시 실패한다.
+- **회로**는 실제 배선에 맞춰 선택한다. 분압 회로는 1 kΩ 기준 저항 두 개, 휘트스톤 브리지는 1 kΩ 기준 저항 세 개를 사용한다. Cropster의 표준 커넥터에는 저항이 내장돼 있다. 해당 커넥터의 저항값은 설치 명세나 공급사 정보를 확인한다. [Phidgets 회로도](https://www.phidgets.com/docs21/Template%3ARTDinfo)
+- **PT1000 휘트스톤 브리지의 극성**은 0°C를 기준으로 구분한다. 일반 배선은 프로브를 데우면 전압비가 증가한다. 반대로 연결된 장비는 역극성을 선택한다. 0°C에서 전압비가 0이 되는 것은 정상이다. 앱 연결 테스트는 상온에서 실행한다.
+- **게인**의 기본값은 PT100 분압 회로에서 8×이며, PT1000 또는 휘트스톤 브리지에서는 1×다. 사용 가능한 게인은 1/8/16/32/64/128×다. BT 기본 채널은 0, ET는 1이다.
+- **측정 간격**의 기본값은 256ms다. 1–1000ms 사이의 정수를 지정하면 장치의 최소 간격과 지원 단위에 맞춰 적용한다. 이 값은 센서에서 측정하는 간격이며 앱의 폴링 주기는 별도다.
+- [1046_1의 초기 보정](https://www.phidgets.com/?prodid=1270)은 약 3초 걸릴 수 있다. 앱은 채널 연결 후 최초 측정값을 최대 5초 기다린다.
 
-변환식은 Artisan의 반올림된 PT100 계수까지 유지한다. 예를 들어 IEC PT100의 200°C 저항 175.856Ω은 약 198.2°C로 변환된다. Artisan과 값이 일치해도 교정된 온도를 뜻하지 않으므로 상온과 로스팅 온도에서 비교한다. 1046 실물의 배선·교정·단선·재연결과 macOS/Windows USB 연결은 실제 장비로 확인해야 한다.
+PT100은 기존 Artisan 호환 변환식을 유지한다. IEC 기준으로 200°C에 해당하는 175.856 Ω을 약 198.2°C로 표시한다. PT1000은 IEC 60751 곡선을 사용하며 1,758.56 Ω을 200.0°C로 표시한다. 전환 시 상온과 로스팅 온도에서 기존 표시기와 비교한다.
 
 > Phidget 하드웨어를 사용하지 않는 경우 이 단계는 불필요하다.

@@ -34,6 +34,7 @@ export {
     invalidPhidgetField,
     isPhidgetRtd,
     PHIDGET_BRIDGE_GAINS,
+    PHIDGET_BRIDGE_RTDS,
     PHIDGET_MODELS,
     PHIDGET_RTDS,
     PHIDGET_THERMOCOUPLES,

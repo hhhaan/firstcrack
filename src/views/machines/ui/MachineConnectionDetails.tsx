@@ -68,7 +68,14 @@ export const MachineConnectionDetails = ({ machine }: { machine: Machine }) => {
                   const model = String(params[`${role}_device_type`] ?? params.device_type ?? 'TMP1101');
                   if (key.endsWith('_hub_port') && (model === '1048' || model === '1046')) return false;
                   if (key.endsWith('_thermocouple_type') && (isPhidgetRtd(model) || model === '1046')) return false;
-                  if ((key.endsWith('_rtd_type') || key.endsWith('_rtd_wire_setup')) && !isPhidgetRtd(model))
+                  if (key.endsWith('_rtd_type') && !isPhidgetRtd(model) && model !== '1046') return false;
+                  if (key.endsWith('_rtd_wire_setup') && !isPhidgetRtd(model)) return false;
+                  if (
+                      key.endsWith('_bridge_polarity') &&
+                      (model !== '1046' ||
+                          params[`${role}_rtd_type`] !== 'PT1000_3850' ||
+                          params[`${role}_bridge_type`] !== 'wheatstone')
+                  )
                       return false;
                   if (
                       (key.endsWith('_bridge_type') ||

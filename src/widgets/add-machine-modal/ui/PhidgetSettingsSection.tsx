@@ -1,6 +1,7 @@
 import {
     isPhidgetRtd,
     PHIDGET_BRIDGE_GAINS,
+    PHIDGET_BRIDGE_RTDS,
     PHIDGET_MODELS,
     PHIDGET_RTDS,
     PHIDGET_THERMOCOUPLES,
@@ -42,7 +43,7 @@ export const PhidgetSettingsSection = ({ params, setParam }: Props) => {
                                 label: t('addMachine.phidgetModel'),
                                 options: PHIDGET_MODELS.map((value) => ({
                                     value,
-                                    label: `${value} (${isPhidgetRtd(value) ? '1× RTD' : value === '1046' ? '4× PT100' : '4× TC'})`,
+                                    label: `${value} (${isPhidgetRtd(value) ? '1× RTD' : value === '1046' ? '4× RTD' : '4× TC'})`,
                                 })),
                             },
                             {
@@ -62,6 +63,14 @@ export const PhidgetSettingsSection = ({ params, setParam }: Props) => {
                             ...(bridge
                                 ? [
                                       {
+                                          key: `${role}_rtd_type`,
+                                          label: t('addMachine.phidgetRtd'),
+                                          options: PHIDGET_BRIDGE_RTDS.map((value) => ({
+                                              value,
+                                              label: value.replace('_3850', ' (α 0.00385)'),
+                                          })),
+                                      },
+                                      {
                                           key: `${role}_bridge_type`,
                                           label: t('addMachine.phidgetBridgeType'),
                                           options: [
@@ -69,6 +78,22 @@ export const PhidgetSettingsSection = ({ params, setParam }: Props) => {
                                               { value: 'wheatstone', label: t('addMachine.phidgetBridgeWheatstone') },
                                           ],
                                       },
+                                      ...(params[`${role}_rtd_type`] === 'PT1000_3850' &&
+                                      params[`${role}_bridge_type`] === 'wheatstone'
+                                          ? [
+                                                {
+                                                    key: `${role}_bridge_polarity`,
+                                                    label: t('addMachine.phidgetBridgePolarity'),
+                                                    options: [
+                                                        { value: 'normal', label: t('addMachine.phidgetBridgeNormal') },
+                                                        {
+                                                            value: 'reversed',
+                                                            label: t('addMachine.phidgetBridgeReversed'),
+                                                        },
+                                                    ],
+                                                },
+                                            ]
+                                          : []),
                                       {
                                           key: `${role}_bridge_gain`,
                                           label: t('addMachine.phidgetBridgeGain'),

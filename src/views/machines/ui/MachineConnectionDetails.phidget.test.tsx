@@ -43,7 +43,11 @@ it('shows canonical Phidget identity in the summary and hides disabled ET and in
     expect(html).not.toContain('456');
 });
 
-it('shows 1046 circuit settings and hides thermocouple, VINT and direct RTD fields', () => {
+it.each([
+    ['PT1000_3850', 'wheatstone', true],
+    ['PT100_3850', 'wheatstone', false],
+    ['PT1000_3850', 'divider', false],
+] as const)('shows applicable 1046 %s %s details', (rtd, circuit, polarity) => {
     const machine: Machine = {
         id: 'bridge',
         name: 'Probes',
@@ -58,30 +62,40 @@ it('shows 1046 circuit settings and hides thermocouple, VINT and direct RTD fiel
         connectionParams: {
             bt_device_type: '1046',
             channel_bt: 0,
-            bt_bridge_type: 'wheatstone',
+            bt_bridge_type: circuit,
             bt_bridge_gain: 1,
+            bt_bridge_polarity: 'reversed',
             bt_data_interval: 256,
             bt_hub_port: 2,
-            bt_rtd_type: 'PT1000_3850',
+            bt_rtd_type: rtd,
             bt_rtd_wire_setup: 4,
             bt_thermocouple_type: 'K',
             channel_et: 1,
             et_device_type: 'TMP1101',
             et_bridge_type: 'divider',
             et_bridge_gain: 8,
+            et_bridge_polarity: 'reversed',
             et_data_interval: 256,
         },
     };
     const html = renderToStaticMarkup(createElement(MachineConnectionDetails, { machine }));
-    expect(html).toContain('BT PT100 Circuit');
-    expect(html).toContain('PT100 Wheatstone bridge');
+    expect(html).toContain('BT RTD Circuit');
+    expect(html).toContain(circuit === 'wheatstone' ? 'Wheatstone bridge' : '1 kΩ voltage divider');
     expect(html).toContain('BT Bridge Gain');
     expect(html).toContain('BT Data Interval (ms)');
     expect(html).not.toContain('BT Thermocouple Type');
     expect(html).not.toContain('Hub Port');
-    expect(html).not.toContain('RTD Type');
+    expect(html).toContain('BT RTD Type');
+    expect(html).toContain(rtd);
+    if (polarity) {
+        expect(html).toContain('BT Bridge Polarity');
+        expect(html).toContain('Reversed');
+    } else {
+        expect(html).not.toContain('BT Bridge Polarity');
+    }
+    expect(html).not.toContain('ET Bridge Polarity');
     expect(html).not.toContain('RTD Wires');
-    expect(html).not.toContain('ET PT100 Circuit');
+    expect(html).not.toContain('ET RTD Circuit');
     expect(html).not.toContain('ET Bridge Gain');
     expect(html).not.toContain('ET Data Interval');
 });

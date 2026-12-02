@@ -47,7 +47,8 @@ class PhidgetAdapter:
             if wire is None:
                 wire = 4
             bridge_type = params.get(f"{role}_bridge_type", "divider")
-            bridge_gain = params.get(f"{role}_bridge_gain", 1 if bridge_type == "wheatstone" else 8)
+            bridge_gain = params.get(f"{role}_bridge_gain", 1 if rtd == "PT1000_3850" or bridge_type == "wheatstone" else 8)
+            bridge_polarity = params.get(f"{role}_bridge_polarity", "normal")
             data_interval = params.get(f"{role}_data_interval", 256)
             if not isinstance(model, str) or model not in _CHANNEL_MAX:
                 raise ValueError(f"Phidget {role.upper()}: 지원하지 않는 모델입니다.")
@@ -64,17 +65,20 @@ class PhidgetAdapter:
             if type(wire) is not int or wire not in (2, 3, 4):
                 raise ValueError(f"Phidget {role.upper()}: RTD 배선은 2, 3, 4선이어야 합니다.")
             if model == "1046":
-                if rtd != "PT100_3850":
-                    raise ValueError(f"Phidget {role.upper()}: 1046은 PT100_3850만 지원합니다.")
+                if rtd not in ("PT100_3850", "PT1000_3850"):
+                    raise ValueError(f"Phidget {role.upper()}: 1046은 PT100_3850, PT1000_3850만 지원합니다.")
                 if not isinstance(bridge_type, str) or bridge_type not in ("divider", "wheatstone"):
-                    raise ValueError(f"Phidget {role.upper()}: PT100 회로를 선택하세요.")
+                    raise ValueError(f"Phidget {role.upper()}: RTD 회로를 선택하세요.")
+                if not isinstance(bridge_polarity, str) or bridge_polarity not in ("normal", "reversed"):
+                    raise ValueError(f"Phidget {role.upper()}: bridge polarity는 normal 또는 reversed여야 합니다.")
                 if type(bridge_gain) is not int or bridge_gain not in (1, 8, 16, 32, 64, 128):
                     raise ValueError(f"Phidget {role.upper()}: 지원하지 않는 bridge gain입니다.")
                 if type(data_interval) is not int or not 1 <= data_interval <= 1000:
                     raise ValueError(f"Phidget {role.upper()}: data interval은 1–1000ms 정수여야 합니다.")
             self._roles[role] = dict(model=model, channel=channel, serial=serial, hub_port=hub_port,
                                      thermocouple_type=tc, rtd_type=rtd, rtd_wire_setup=wire,
-                                     bridge_type=bridge_type, bridge_gain=bridge_gain, data_interval=data_interval)
+                                     bridge_type=bridge_type, bridge_gain=bridge_gain,
+                                     bridge_polarity=bridge_polarity, data_interval=data_interval)
         self._addresses: dict[str, _Address] = {}
         self._sensor_bt: Any = None
         self._sensor_et: Any = None
@@ -303,12 +307,23 @@ class PhidgetAdapter:
         config = self._roles[role]
         if config["model"] != "1046":
             return round(float(sensor.getTemperature()), 1)
-        ratio = abs(float(sensor.getVoltageRatio()))
+        ratio = float(sensor.getVoltageRatio())
+        if config["rtd_type"] == "PT1000_3850" and config["bridge_type"] == "wheatstone":
+            if config["bridge_polarity"] == "reversed":
+                ratio = -ratio
+            if not math.isfinite(ratio) or not -0.5 < ratio < 0.5:
+                raise ValueError("Phidget 1046: PT1000 전압 비율이 유효하지 않습니다.")
+            # Phidgets' three-1kΩ circuit: q = R/(1000+R) - 1/2 (V/V).
+            resistance = 1000 * (1 + 2 * ratio) / (1 - 2 * ratio)
+            return self._pt1000_temperature(resistance)
+        ratio = abs(ratio)
         if not math.isfinite(ratio) or not 0 < ratio < (0.5 if config["bridge_type"] == "wheatstone" else 1):
-            raise ValueError("Phidget 1046: PT100 전압 비율이 유효하지 않습니다.")
+            raise ValueError("Phidget 1046: RTD 전압 비율이 유효하지 않습니다.")
         # Artisan's 1kΩ PT100 circuits, using Phidget22 V/V rather than legacy mV/V.
         resistance = (1000 * (1 - 2 * ratio) / (1 + 2 * ratio)
                       if config["bridge_type"] == "wheatstone" else 2000 * ratio / (1 - ratio))
+        if config["rtd_type"] == "PT1000_3850":
+            return self._pt1000_temperature(resistance)
         discriminant = 1.76e-5 - 2.31e-8 * resistance
         if discriminant < 0:
             raise ValueError("Phidget 1046: PT100 저항이 유효하지 않습니다.")
@@ -316,6 +331,25 @@ class PhidgetAdapter:
         if not -200 <= temperature <= 850:
             raise ValueError("Phidget 1046: PT100 온도가 -200–850°C 범위를 벗어났습니다.")
         return round(temperature, 1)
+
+    @staticmethod
+    def _pt1000_temperature(resistance: float) -> float:
+        def cvd(temperature: float) -> float:
+            # IEC 60751 alpha 3850, including the subzero Callendar–Van Dusen term.
+            return 1000 * (1 + 3.9083e-3 * temperature - 5.775e-7 * temperature**2
+                           - (4.183e-12 * (temperature - 100) * temperature**3 if temperature < 0 else 0))
+
+        lower, upper = -200.0, 850.0
+        # Allow floating-point roundoff when a valid endpoint passes through the bridge equation.
+        if resistance < cvd(lower) - 1e-9 or resistance > cvd(upper) + 1e-9:
+            raise ValueError("Phidget 1046: PT1000 온도가 -200–850°C 범위를 벗어났습니다.")
+        for _ in range(40):
+            middle = (lower + upper) / 2
+            if cvd(middle) < resistance:
+                lower = middle
+            else:
+                upper = middle
+        return round((lower + upper) / 2, 1)
 
     async def read(self) -> Reading:
         bt_sensor, et_sensor = self._sensor_bt, self._sensor_et
