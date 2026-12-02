@@ -2298,77 +2298,7 @@ export type Database = {
             };
         };
         Views: {
-            active_subscriptions: {
-                Row: {
-                    amount: number | null;
-                    cancel_at_period_end: boolean | null;
-                    canceled_at: string | null;
-                    created_at: string | null;
-                    currency: string | null;
-                    current_period_end: string | null;
-                    current_period_start: string | null;
-                    ends_at: string | null;
-                    id: string | null;
-                    polar_checkout_id: string | null;
-                    polar_product_id: string | null;
-                    polar_subscription_id: string | null;
-                    recurring_interval: string | null;
-                    started_at: string | null;
-                    status: string | null;
-                    trial_end: string | null;
-                    updated_at: string | null;
-                    user_id: string | null;
-                };
-                Insert: {
-                    amount?: number | null;
-                    cancel_at_period_end?: boolean | null;
-                    canceled_at?: string | null;
-                    created_at?: string | null;
-                    currency?: string | null;
-                    current_period_end?: string | null;
-                    current_period_start?: string | null;
-                    ends_at?: string | null;
-                    id?: string | null;
-                    polar_checkout_id?: string | null;
-                    polar_product_id?: string | null;
-                    polar_subscription_id?: string | null;
-                    recurring_interval?: string | null;
-                    started_at?: string | null;
-                    status?: string | null;
-                    trial_end?: string | null;
-                    updated_at?: string | null;
-                    user_id?: string | null;
-                };
-                Update: {
-                    amount?: number | null;
-                    cancel_at_period_end?: boolean | null;
-                    canceled_at?: string | null;
-                    created_at?: string | null;
-                    currency?: string | null;
-                    current_period_end?: string | null;
-                    current_period_start?: string | null;
-                    ends_at?: string | null;
-                    id?: string | null;
-                    polar_checkout_id?: string | null;
-                    polar_product_id?: string | null;
-                    polar_subscription_id?: string | null;
-                    recurring_interval?: string | null;
-                    started_at?: string | null;
-                    status?: string | null;
-                    trial_end?: string | null;
-                    updated_at?: string | null;
-                    user_id?: string | null;
-                };
-                Relationships: [
-                    {
-                        foreignKeyName: 'subscriptions_user_id_fkey';
-                        columns: ['user_id'];
-                        isOneToOne: false;
-                        referencedRelation: 'profiles';
-                        referencedColumns: ['id'];
-                    },
-                ];
-            };
+            [_ in never]: never;
         };
         Functions: {
             admin_set_trial_event_batch_cap: {
