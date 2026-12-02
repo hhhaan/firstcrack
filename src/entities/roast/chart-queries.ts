@@ -1,9 +1,10 @@
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { curveQueryConfig } from '@shared/lib/roast-curve';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 export const useHistoryChart = (tsvPath: string | null) => {
-    const { data: points = [], isLoading, isError } = useQuery(curveQueryConfig(tsvPath));
+    const { data: points = EMPTY_ARRAY, isLoading, isError } = useQuery(curveQueryConfig(tsvPath));
 
     const xs = useMemo(() => points.map((p) => p.t), [points]);
     const btActual = useMemo(() => points.map((p) => p.bt), [points]);

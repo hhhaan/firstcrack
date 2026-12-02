@@ -13,6 +13,7 @@ import { RoastLog } from '@features/active-roast/ui/RoastLog';
 import { useCsvFileExport } from '@features/export-csv';
 import { profileHeaterBounds } from '@features/machine-control/lib/heater-events';
 import { generateProfileCurve } from '@shared/data/roast-profiles';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { logger } from '@shared/lib/logger';
 import type { TsvPoint } from '@shared/lib/tsv';
 import type { View } from '@shared/types/view';
@@ -64,12 +65,12 @@ export const ProfileDetail = ({
     const { t } = useTranslation();
     const [moreOpen, setMoreOpen] = useState(false);
     const [previewSessionId, setPreviewSessionId] = useState(selected.source_session_id);
-    const { data: batches = [], isLoading: batchesLoading } = useProfileReferenceBatches(selected.id);
+    const { data: batches = EMPTY_ARRAY, isLoading: batchesLoading } = useProfileReferenceBatches(selected.id);
     const batchPreview = useProfileBatchPreview(selected, previewSessionId, batches, batchesLoading);
     useEffect(() => {
         setPreviewSessionId(selected.source_session_id);
     }, [selected.source_session_id]);
-    const { data: beanHistory = [] } = useProfileBeanHistory(selected.id ?? '');
+    const { data: beanHistory = EMPTY_ARRAY } = useProfileBeanHistory(selected.id ?? '');
     const { data: sourceEvents = null } = useSourceSessionEvents(selected.source_session_id);
     const exportFile = useCsvFileExport();
     const unit = useRoastSettings().temperatureUnit;

@@ -3,6 +3,7 @@ import type { BlendWithComponents } from '@entities/blend';
 import { blendSegmentsFromComponents, blendTotalRatio } from '@entities/blend/lib';
 import type { BlendRoastableResult } from '@shared/lib/blend-stock';
 import { cn } from '@shared/lib/cn';
+import { EMPTY_OBJECT } from '@shared/lib/empty';
 import { Badge } from '@shared/ui/Badge';
 import { Card } from '@shared/ui/Card';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
@@ -27,7 +28,7 @@ export type BlendDetailProps = {
 export const BlendDetail = ({
     blend,
     roastable,
-    stockSummaries = {},
+    stockSummaries = EMPTY_OBJECT,
     roastedGrams = null,
     onEdit,
     onDelete,

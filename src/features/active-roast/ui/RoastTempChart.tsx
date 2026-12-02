@@ -32,6 +32,7 @@ import type { TurningPoint } from '@features/active-roast/lib/turningPoints';
 import { getRoastSettings, type RoastSettings, useRoastSettings } from '@features/active-roast/model/settings';
 import { useCurveStyles } from '@features/active-roast/model/useCurveStyles';
 import { roastEventLabel } from '@shared/i18n/roast-event-label';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { feedbackLabel, feedbackUnit } from '@shared/lib/feedback';
 import { formatElapsed } from '@shared/lib/format';
 import { commitEditTime, isPartialTime, parseEditTime } from '@shared/lib/time-edit';
@@ -288,7 +289,7 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
         currentTimeSec,
         charged = false,
         eventMarkers,
-        turningPoints = [],
+        turningPoints = EMPTY_ARRAY,
         height,
         layoutMinHeight = 300,
         fontScale: fontScaleOverride,
@@ -313,11 +314,11 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
         targetEt,
         targetRor,
         targetEtRor,
-        rorEtActual = [],
+        rorEtActual = EMPTY_ARRAY,
         controlData,
         printControlData,
         printTempBounds,
-        phaseSegments = [],
+        phaseSegments = EMPTY_ARRAY,
         showFcBand: showFcBandOverride,
         tempMinC: tempMinCOverride,
         tempMaxC: tempMaxCOverride,

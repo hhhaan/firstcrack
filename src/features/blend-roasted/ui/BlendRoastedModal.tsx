@@ -2,6 +2,7 @@ import { type BlendWithComponents, useBlends } from '@entities/blend';
 import { activeBlends } from '@entities/blend/lib';
 import { useActiveWorkspace } from '@entities/organization';
 import { useRoastedStock } from '@entities/roasted-stock-event';
+import { EMPTY_ARRAY, EMPTY_OBJECT } from '@shared/lib/empty';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { inputCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
@@ -21,8 +22,8 @@ type Props = {
 export const BlendRoastedModal = ({ open, onClose }: Props) => {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { data: blends = [] } = useBlends(userId);
-    const { data: stock = {} } = useRoastedStock(userId, open);
+    const { data: blends = EMPTY_ARRAY } = useBlends(userId);
+    const { data: stock = EMPTY_OBJECT } = useRoastedStock(userId, open);
     const { blendRoasted, isPending } = useBlendRoasted();
 
     const [blendId, setBlendId] = useState('');

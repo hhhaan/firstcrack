@@ -20,6 +20,7 @@ import {
     useUpdateCuppingFormTemplate,
 } from '@entities/cupping';
 import { cn } from '@shared/lib/cn';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import type { CuppingFormTemplate } from '@shared/types/database.types';
 import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
@@ -74,7 +75,7 @@ function applyScale(field: SliderField, id: string): SliderField {
 
 export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
     const { t } = useTranslation();
-    const { data: templates = [], isLoading } = useCuppingFormTemplates(userId);
+    const { data: templates = EMPTY_ARRAY, isLoading } = useCuppingFormTemplates(userId);
     const createForm = useCreateCuppingFormTemplate(userId);
     const updateForm = useUpdateCuppingFormTemplate(userId);
     const deleteForm = useDeleteCuppingFormTemplate(userId);

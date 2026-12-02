@@ -1,0 +1,172 @@
+{
+    "src/features/active-roast/model/useGlobalDropShortcut.ts": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/features/active-roast/model/useRoastAlerts.ts": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/features/active-roast/ui/ActiveRoastOnboarding.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/features/adjust-stock/ui/AdjustStockModal.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/features/blend-roasted/ui/BlendRoastedModal.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 2
+        }
+    },
+    "src/features/dispatch-order/ui/DispatchModal.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/features/machine-connection/model/useMachineSidecarConnection.ts": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/features/machine-control/model/useDoorAutomation.ts": {
+        "react-hooks/set-state-in-effect": {
+            "count": 2
+        }
+    },
+    "src/features/machine-control/model/useMachineControl.ts": {
+        "react-hooks/set-state-in-effect": {
+            "count": 2
+        }
+    },
+    "src/features/machine-control/model/usePidControl.ts": {
+        "react-hooks/set-state-in-effect": {
+            "count": 3
+        }
+    },
+    "src/features/machine-control/model/useReplayControl.ts": {
+        "react-hooks/set-state-in-effect": {
+            "count": 3
+        }
+    },
+    "src/features/map-channel-product/ui/LinkOrderLineModal.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/features/map-channel-product/ui/MapChannelProductModal.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/shared/lib/useShortcutCapture.ts": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/views/active-roast/ActiveRoast.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/views/active-roast/model/useReviewCurveEdit.ts": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/views/active-roast/ui/RoastSummaryLiveStatus.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/views/history/History.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/views/history/ui/ExportXlsxModal.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/views/history/ui/SummaryMetaEditor.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/views/pricing/model/usePricingCalculator.ts": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/views/profiles/Profiles.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/views/schedule/hooks/useScheduleDayView.ts": {
+        "no-restricted-globals": {
+            "count": 5
+        }
+    },
+    "src/widgets/add-batch-modal/ui/SearchableSelect.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/widgets/add-order-modal/ui/AddOrderModal.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/widgets/add-product-modal/ui/AddProductModal.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/widgets/complete-batch-modal/ui/CompleteBatchModal.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/widgets/connect-channel-modal/ui/ConnectChannelModal.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/widgets/profile-detail/ui/ProfileDetail.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/widgets/settings/ui/AccountSettingsTab.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/widgets/settings/ui/CurveStyleSection.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/widgets/settings/ui/EventButtonSection.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/widgets/settings/ui/roast-settings/RoastSettingsFields.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
+    "src/widgets/sidebar/ui/Sidebar.tsx": {
+        "no-restricted-globals": {
+            "count": 1
+        }
+    }
+}

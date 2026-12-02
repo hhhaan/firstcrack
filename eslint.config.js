@@ -1,3 +1,4 @@
+import pluginQuery from '@tanstack/eslint-plugin-query';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
@@ -21,8 +22,8 @@ export default tseslint.config(
             'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
 
             // Biome이 대체하는 규칙 — ESLint에서는 off
+            // (set-state-in-effect는 Biome에 대응 규칙이 없어 켜 둠 — recommended 기본 error)
             'react-hooks/exhaustive-deps': 'off',
-            'react-hooks/set-state-in-effect': 'off',
             'react-hooks/preserve-manual-memoization': 'off',
             'react-hooks/incompatible-library': 'off',
             '@typescript-eslint/no-explicit-any': 'off',
@@ -38,7 +39,11 @@ export default tseslint.config(
         languageOptions: {
             parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
         },
+        plugins: { '@tanstack/query': pluginQuery },
         rules: {
+            // queryKey 누락 변수, 쿼리 결과 객체를 deps에, queryFn void 반환 등 (no-void-query-fn은 타입 필요)
+            ...pluginQuery.configs['flat/recommended'][0].rules,
+            '@tanstack/query/exhaustive-deps': ['error', { allowlist: { variables: ['qc'] } }],
             '@typescript-eslint/no-unnecessary-condition': 'warn',
             '@typescript-eslint/require-array-sort-compare': 'error',
             '@typescript-eslint/no-unnecessary-type-assertion': 'warn',
@@ -49,6 +54,71 @@ export default tseslint.config(
             '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: { attributes: false } }],
             '@typescript-eslint/await-thenable': 'error',
             '@typescript-eslint/return-await': ['error', 'in-try-catch'],
+        },
+    },
+    // Render-loop guards: a value that is a new reference every render, once it reaches effect deps
+    // or a store write, re-renders forever (React #185; 1.3.29 blank window).
+    {
+        files: ['src/**/*.{ts,tsx}'],
+        ignores: ['src/**/*.{test,spec}.{ts,tsx}'],
+        rules: {
+            // Tauri webview turns these into async shims: code after `confirm()` runs before the answer (#440).
+            'no-restricted-globals': [
+                'error',
+                ...['alert', 'confirm', 'prompt'].map((name) => ({
+                    name,
+                    message:
+                        'Async shim in Tauri webview (#440). Use @tauri-apps/plugin-dialog or the app dialog/toast.',
+                })),
+            ],
+            'no-restricted-properties': [
+                'error',
+                ...['window', 'globalThis'].flatMap((object) =>
+                    ['alert', 'confirm', 'prompt'].map((property) => ({
+                        object,
+                        property,
+                        message:
+                            'Async shim in Tauri webview (#440). Use @tauri-apps/plugin-dialog or the app dialog/toast.',
+                    })),
+                ),
+            ],
+            'no-restricted-syntax': [
+                'error',
+                {
+                    selector:
+                        'VariableDeclarator[init.callee.name=/^use[A-Z]/] > ObjectPattern > Property > AssignmentPattern[right.type=/^(ArrayExpression|ObjectExpression)$/]',
+                    message:
+                        'Hook result default `= []`/`= {}` is a new reference every render. Use EMPTY_ARRAY / EMPTY_OBJECT from @shared/lib/empty.',
+                },
+                {
+                    selector:
+                        ':function > ObjectPattern.params > Property > AssignmentPattern[right.type=/^(ArrayExpression|ObjectExpression)$/]',
+                    message:
+                        'Param default `= []`/`= {}` is a new reference every render. Use EMPTY_ARRAY / EMPTY_OBJECT from @shared/lib/empty.',
+                },
+                {
+                    selector: 'CallExpression[callee.name=/^use(\\w+Store|Machines)$/][arguments.length=0]',
+                    message:
+                        'Store hook without a selector re-renders on every store change. Select the fields you use.',
+                },
+                {
+                    selector:
+                        'CallExpression[callee.name=/^use(\\w+Store|Machines)$/] > ArrowFunctionExpression[body.type=/^(ArrayExpression|ObjectExpression)$/]',
+                    message: 'Zustand selector returns a new object/array every call (#185). Wrap it in useShallow.',
+                },
+                {
+                    selector:
+                        'CallExpression[callee.name=/^use(\\w+Store|Machines)$/] > ArrowFunctionExpression > CallExpression.body[callee.property.name=/^(map|filter|slice|concat|flat|flatMap|toSorted|toReversed|toSpliced|keys|values|entries|fromEntries|assign)$/]',
+                    message:
+                        'Zustand selector derives a new value every call (#185). Select the source and derive with useMemo, or wrap in useShallow.',
+                },
+                {
+                    selector:
+                        'CallExpression[callee.name=/^use(\\w+Store|Machines)$/] > ArrowFunctionExpression > LogicalExpression.body[right.type=/^(ArrayExpression|ObjectExpression)$/]',
+                    message:
+                        'Zustand selector fallback `?? []` is a new reference every call (#185). Use EMPTY_ARRAY / EMPTY_OBJECT from @shared/lib/empty.',
+                },
+            ],
         },
     },
     // FSD layer direction (alias imports only; relative same-slice imports are fine)

@@ -4,6 +4,7 @@ import { activeBlends } from '@entities/blend/lib';
 import { useActiveWorkspace } from '@entities/organization';
 import { useRoastedStock } from '@entities/roasted-stock-event';
 import { blendRoastableByBlends, EMPTY_BLEND_ROASTABLE } from '@shared/lib/blend-stock';
+import { EMPTY_ARRAY, EMPTY_OBJECT } from '@shared/lib/empty';
 import { FEATURE, useFeature } from '@shared/lib/features';
 import { useToastStore } from '@shared/store/toast';
 import { useMemo, useState } from 'react';
@@ -12,8 +13,8 @@ import { useTranslation } from 'react-i18next';
 export const useBlendListState = () => {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { data: allBlends = [], isLoading } = useBlends(userId);
-    const { data: stockSummaries = {} } = useBeanStockSummaries(userId);
+    const { data: allBlends = EMPTY_ARRAY, isLoading } = useBlends(userId);
+    const { data: stockSummaries = EMPTY_OBJECT } = useBeanStockSummaries(userId);
     const canRoasted = useFeature(FEATURE.roastedInventory);
     const { data: roastedStock } = useRoastedStock(userId, canRoasted);
     const deleteBlend = useDeleteBlend(userId);

@@ -29,6 +29,7 @@ import { ActiveRoastOnboarding } from '@features/active-roast/ui/ActiveRoastOnbo
 import { type DischargeDelivery, MachineControlPanel, useMachineControlComposition } from '@features/machine-control';
 import type { ReplayStopReason } from '@features/machine-control/model/useReplayControl';
 import { useWeather } from '@shared/api/weather';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { subscribeExplicitMachineDisconnect } from '@shared/lib/explicitMachineDisconnect';
 import { FEATURE, STARTER_MAX_DOSE_GRAMS, useEffectivePlan, useFeature } from '@shared/lib/features';
 import { formatElapsed } from '@shared/lib/format';
@@ -195,7 +196,7 @@ export const ActiveRoast = ({
     const completeBatch = useRoastingStore((s) => s.completeBatch);
 
     // ── 프로파일/원두 선택 ─────────────────────────────────────────
-    const { data: beans = [], isSuccess: beansLoaded } = useBeans(workspaceOwnerId, { enabled: !isStarter });
+    const { data: beans = EMPTY_ARRAY, isSuccess: beansLoaded } = useBeans(workspaceOwnerId, { enabled: !isStarter });
     const beansReady = isStarter || beansLoaded;
     const replayActiveRef = useRef(false);
     const replayStopRef = useRef<(reason?: ReplayStopReason) => void>(() => {});

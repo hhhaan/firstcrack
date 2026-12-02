@@ -7,6 +7,7 @@ Roastery management desktop app (like Cropster): roast profile logging, roast hi
 - dev: `pnpm tauri dev` (desktop; vite:1420 + sidecar) | web-only `pnpm dev` (needs sidecar `.venv` — run `pnpm setup` if missing)
 - release build: `pnpm build:sidecar && pnpm tauri build` | local debug (macOS) `pnpm build:debug`
 - lint: `pnpm check` (biome; CI gate) | `pnpm check:design` (design ratchet) | `pnpm lint` (eslint, react-refresh) | sidecar `pnpm verify:sidecar`
+- eslint ratchet: `eslint-suppressions.json` freezes legacy `set-state-in-effect` and `alert` hits. New code passes without it. After fixing a frozen hit, `pnpm exec eslint src --prune-suppressions` and commit the file.
 - verify: `pnpm verify:all` runs the full local gate in parallel, stopping on failure. The push hook uses `verify:push` to select related tests and sidecar/workflow checks from outgoing refs; only `README.md`, `AGENTS.md`, `CONTEXT.md`, and `docs/**/*.md` changes skip checks. Uncertain ranges, dirty trees, and shared config changes run the full gate.
 - fix: `pnpm check:fix` | `types:gen` after DB schema migration
 

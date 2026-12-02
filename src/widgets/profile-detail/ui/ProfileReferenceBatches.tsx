@@ -5,6 +5,7 @@ import {
     useSetProfileReference,
 } from '@entities/roast-profile';
 import { useRoastSettings } from '@features/active-roast';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDateShort } from '@shared/lib/format';
 import { sessionBatchNumberLabel, sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
 import { useToastStore } from '@shared/store/toast';
@@ -33,7 +34,7 @@ export const ProfileReferenceBatches = ({
     const { t } = useTranslation();
     const { workspaceOwnerId } = useActiveWorkspace();
     const totalBatchPrefix = useRoastSettings().totalBatchPrefix;
-    const { data: batches = [] } = useProfileReferenceBatches(profileId);
+    const { data: batches = EMPTY_ARRAY } = useProfileReferenceBatches(profileId);
     const { mutateAsync, isPending } = useSetProfileReference(workspaceOwnerId);
     const resolvedId = batches.some((batch) => batch.id === sourceSessionId)
         ? sourceSessionId

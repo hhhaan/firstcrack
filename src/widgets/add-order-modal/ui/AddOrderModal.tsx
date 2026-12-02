@@ -2,6 +2,7 @@ import { useCreateOrder } from '@entities/order';
 import { useActiveWorkspace } from '@entities/organization';
 import { useProducts } from '@entities/product';
 import { cn } from '@shared/lib/cn';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { resolveMutationErrorText } from '@shared/lib/mutationErrorMessage';
 import { orderKeys } from '@shared/lib/query-keys';
 import { FormSelect } from '@shared/ui/FormSelect';
@@ -32,7 +33,7 @@ const newPlatformOrderId = () => `manual-${crypto.randomUUID()}`;
 export const AddOrderModal = ({ open, onClose }: Props) => {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { data: products = [] } = useProducts(userId);
+    const { data: products = EMPTY_ARRAY } = useProducts(userId);
     const createOrder = useCreateOrder(userId);
     const qc = useQueryClient();
 

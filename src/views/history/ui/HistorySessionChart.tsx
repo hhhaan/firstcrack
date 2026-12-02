@@ -34,6 +34,7 @@ import {
     patchStoredHeaterEvent,
     profileHeaterBounds,
 } from '@features/machine-control/lib/heater-events';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDuration } from '@shared/lib/format';
 import { sessionRoastMetrics } from '@shared/lib/roast-delta';
 import type { TsvPoint } from '@shared/lib/tsv';
@@ -150,7 +151,7 @@ export function HistorySessionChart({
     const resolvedTheme = useThemeStore((state) => state.resolvedTheme);
     const roast = useHistoryChart(orNull(session.tsv_path));
     const bbp = useBbpCurve(session.user_id, session.id, session.bbp_tsv_path);
-    const { data: profiles = [] } = useRoastProfiles(session.user_id);
+    const { data: profiles = EMPTY_ARRAY } = useRoastProfiles(session.user_id);
     const profile = profileForSession(profiles, session);
     const source = resolveSourceSession(profile?.source_session);
     const { points: profileCurvePoints, source: targetSource } = useResolvedProfileCurve(profile);

@@ -2,6 +2,7 @@ import { getStatus, processColor, stockBarClass, stockLevelPct } from '@entities
 import { type BeanAssetLine, useBeanStockEvents, useBeanStockSummary } from '@entities/bean-stock-event';
 import { useBlendNamesUsingBean } from '@entities/blend';
 import { cn } from '@shared/lib/cn';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { isOptimisticId } from '@shared/lib/optimistic-id';
 import type { Bean } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
@@ -82,7 +83,7 @@ export const BeanDetail = ({
     const { t, i18n } = useTranslation();
     const [confirming, setConfirming] = useState(false);
     const { data: summary } = useBeanStockSummary(bean?.id ?? '');
-    const { data: events = [] } = useBeanStockEvents(bean?.id ?? '');
+    const { data: events = EMPTY_ARRAY } = useBeanStockEvents(bean?.id ?? '');
     // remove_bean refuses a bean that an active blend still uses; ask first so the user sees which blends.
     const usage = useBlendNamesUsingBean(bean?.id ?? '', { enabled: confirming });
     const deleteGate = usage.isError

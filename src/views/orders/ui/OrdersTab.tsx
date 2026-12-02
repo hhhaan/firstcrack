@@ -17,6 +17,7 @@ import {
     useFulfillOrder,
 } from '@features/order-status';
 import { cn } from '@shared/lib/cn';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDateShort } from '@shared/lib/format';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
@@ -63,7 +64,7 @@ export function OrdersTab() {
     });
     const orders = page?.data ?? [];
     const total = page?.total ?? 0;
-    const { data: dispatches = [] } = useOrderDispatches(userId);
+    const { data: dispatches = EMPTY_ARRAY } = useOrderDispatches(userId);
     const fulfill = useFulfillOrder();
     const cancel = useCancelOrder();
     const bulkFulfill = useBulkFulfillOrders();

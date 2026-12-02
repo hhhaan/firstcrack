@@ -7,6 +7,7 @@ import {
 import { canAddMachine, planMaxMachines, useAccountPlan, useEffectivePlan } from '@shared/lib/features';
 import { sidecar } from '@shared/lib/sidecar';
 import { type Dispatch, type SetStateAction, useCallback, useMemo, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 
 type Args = {
     sidecarStatus: SidecarStatus | null;
@@ -17,7 +18,9 @@ type Args = {
 };
 
 export const useMachinesPageState = ({ sidecarStatus, setSidecarStatus, setTemps, modalOpen, setModalOpen }: Args) => {
-    const { addMachine, updateMachine, machines } = useMachines();
+    const { addMachine, updateMachine, machines } = useMachines(
+        useShallow((s) => ({ addMachine: s.addMachine, updateMachine: s.updateMachine, machines: s.machines })),
+    );
     const plan = useEffectivePlan();
     const accountPlan = useAccountPlan();
     const [editingMachine, setEditingMachine] = useState<Machine | null>(null);

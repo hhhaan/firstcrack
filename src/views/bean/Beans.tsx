@@ -8,6 +8,7 @@ import { prefetchProductStock } from '@entities/product-stock-event';
 import { prefetchRoastedStock } from '@entities/roasted-stock-event';
 import { useRoastingStore } from '@features/active-roast';
 import { BlendRoastedModal } from '@features/blend-roasted';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { FEATURE, useFeature } from '@shared/lib/features';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
@@ -48,7 +49,7 @@ export const Beans = ({ onNavigate, onUpgrade }: BeansProps) => {
     const { t, i18n } = useTranslation();
     const qc = useQueryClient();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { data: beans = [], isLoading } = useBeans(userId);
+    const { data: beans = EMPTY_ARRAY, isLoading } = useBeans(userId);
     const authUserId = useAuthStore((state) => state.user?.id ?? '');
     const { hidden, setHidden } = useCatalogVisibility(authUserId, userId, 'beans');
     const [showHidden, setShowHidden] = useState(false);

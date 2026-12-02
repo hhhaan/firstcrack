@@ -8,6 +8,7 @@ import { useActiveWorkspace } from '@entities/organization';
 import { useProfile } from '@entities/profile';
 import { useRoastProfiles } from '@entities/roast-profile/queries';
 import { getDateFnsLocale } from '@shared/i18n';
+import { EMPTY_ARRAY, EMPTY_OBJECT } from '@shared/lib/empty';
 import { isOptimisticId } from '@shared/lib/optimistic-id';
 import type { RecurrenceInterval } from '@shared/lib/rrule';
 import { useAuthStore } from '@shared/store/auth';
@@ -63,12 +64,12 @@ export const AddBatchModal = ({
     const { hidden: hiddenProfiles } = useCatalogVisibility(authUserId, userId, 'profiles');
     const { t } = useTranslation();
 
-    const { data: beans = [] } = useBeans(userId);
-    const { data: stockSummaries = {} } = useBeanStockSummaries(userId);
+    const { data: beans = EMPTY_ARRAY } = useBeans(userId);
+    const { data: stockSummaries = EMPTY_OBJECT } = useBeanStockSummaries(userId);
     const machines = useVisibleMachines();
-    const { data: profiles = [] } = useRoastProfiles(userId);
+    const { data: profiles = EMPTY_ARRAY } = useRoastProfiles(userId);
     const { data: userProfile } = useProfile(userId);
-    const { data: blends = [] } = useBlends(userId);
+    const { data: blends = EMPTY_ARRAY } = useBlends(userId);
 
     const isEdit = !!editingBatch;
     const isDateDisabled = editScope === 'all';

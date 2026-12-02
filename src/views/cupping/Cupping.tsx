@@ -1,5 +1,6 @@
 import { useCuppingEvents } from '@entities/cupping';
 import { useActiveWorkspace } from '@entities/organization';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { FEATURE, useFeature } from '@shared/lib/features';
 import { Card } from '@shared/ui/Card';
 import { PageHeader } from '@shared/ui/PageHeader';
@@ -20,7 +21,7 @@ export const Cupping = ({ onUpgrade }: CuppingProps) => {
     const { t } = useTranslation();
     const canCupping = useFeature(FEATURE.cupping);
     const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { data: events = [], isLoading, isError, error, refetch } = useCuppingEvents(userId, canCupping);
+    const { data: events = EMPTY_ARRAY, isLoading, isError, error, refetch } = useCuppingEvents(userId, canCupping);
 
     const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
     const [showForms, setShowForms] = useState(false);

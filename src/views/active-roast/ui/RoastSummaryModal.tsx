@@ -15,6 +15,7 @@ import { useBbpStore } from '@features/active-roast/model/bbp';
 import { updateRoastSettings, useRoastSettings } from '@features/active-roast/model/settings';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { roastEventLabel } from '@shared/i18n/roast-event-label';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
@@ -193,7 +194,7 @@ export const RoastSummaryModal = ({
 
     const authUserId = useAuthStore((state) => state.user?.id ?? '');
     const { workspaceOwnerId } = useActiveWorkspace();
-    const { data: blends = [] } = useBlends(starter ? '' : workspaceOwnerId);
+    const { data: blends = EMPTY_ARRAY } = useBlends(starter ? '' : workspaceOwnerId);
     const { hidden: hiddenBeans } = useCatalogVisibility(authUserId, workspaceOwnerId, 'beans');
     const beanComboboxItems = useMemo(
         () => [

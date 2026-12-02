@@ -10,6 +10,7 @@ import {
 import { useCreateRoastProfile, useRoastProfiles, useSetProfileReference } from '@entities/roast-profile';
 import { useExportXlsx } from '@features/export-xlsx';
 import { COMPARE_COLORS } from '@shared/lib/compare-style';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDateTimeShort } from '@shared/lib/format';
 import { filterSessions, filterSessionsByDateRange, paginateSessions, sortSessions } from '@shared/lib/sessionFilter';
 import { sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
@@ -130,12 +131,12 @@ export const History = ({
     });
 
     const {
-        data: rawSessions = [],
+        data: rawSessions = EMPTY_ARRAY,
         isLoading: isRawLoading,
         isError: isRawError,
     } = useRoastSessions(workspaceOwnerId, 'completed', { enabled: needFullList });
 
-    const { data: filterMeta = [] } = useRoastSessionFilterMeta(workspaceOwnerId);
+    const { data: filterMeta = EMPTY_ARRAY } = useRoastSessionFilterMeta(workspaceOwnerId);
 
     const totalSessions = filterMeta.length;
 
@@ -220,7 +221,7 @@ export const History = ({
     const { mutateAsync: deleteSessionAsync } = useDeleteRoastSession(workspaceOwnerId);
     const { mutateAsync: createProfile } = useCreateRoastProfile(workspaceOwnerId);
     const { mutateAsync: setReference, isPending: settingReference } = useSetProfileReference(workspaceOwnerId);
-    const { data: profiles = [], isSuccess: profilesReady } = useRoastProfiles(workspaceOwnerId);
+    const { data: profiles = EMPTY_ARRAY, isSuccess: profilesReady } = useRoastProfiles(workspaceOwnerId);
     const focusProfile = focus ? profiles.find((profile) => profile.id === focus.profileId) : undefined;
     const isCurrentReference = Boolean(
         focus && selectedSession && focusProfile?.source_session_id === selectedSession.id,

@@ -197,6 +197,7 @@ export const useRoastSessionsPaginated = (params: {
             params.fromYM,
             params.toYM,
         );
+    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- pageKey spreads every params field listPaginated reads
     const query = useQuery({
         queryKey: pageKey(params.page),
         queryFn: () => roastSessionApi.listPaginated(params),
@@ -206,6 +207,7 @@ export const useRoastSessionsPaginated = (params: {
     });
     const nextPage = params.page + 1;
     // Active subscribe (not prefetchQuery) so default invalidateQueries refreshes N+1 too.
+    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- pageKey spreads every params field listPaginated reads
     useQuery({
         queryKey: pageKey(nextPage),
         queryFn: () => roastSessionApi.listPaginated({ ...params, page: nextPage }),

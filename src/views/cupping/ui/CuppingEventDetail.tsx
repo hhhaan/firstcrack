@@ -6,6 +6,7 @@ import {
     useDeleteCuppingEvent,
     useEndCuppingEvent,
 } from '@entities/cupping';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDateShort } from '@shared/lib/format';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
@@ -35,7 +36,7 @@ type CuppingEventDetailProps = {
 
 export const CuppingEventDetail = ({ eventId, event, userId, onBack, onDeleted }: CuppingEventDetailProps) => {
     const { t } = useTranslation();
-    const { data: samples = [], isLoading } = useCuppingSamples(eventId);
+    const { data: samples = EMPTY_ARRAY, isLoading } = useCuppingSamples(eventId);
     // Detail row backs list summary when navigating back mid-mutation (ended_at SSoT)
     const { data: eventDetail } = useCuppingEvent(eventId);
     const deleteEvent = useDeleteCuppingEvent(userId);

@@ -14,6 +14,7 @@ import {
 import { formatTemp, useRoastSettings } from '@features/active-roast';
 import { generateProfileCurve } from '@shared/data/roast-profiles';
 import { COMPARE_COLORS } from '@shared/lib/compare-style';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDuration } from '@shared/lib/format';
 import { logger } from '@shared/lib/logger';
 import { useAuthStore } from '@shared/store/auth';
@@ -117,7 +118,7 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
     const unit = useRoastSettings().temperatureUnit;
     const user = useAuthStore((s) => s.user);
     const { workspaceOwnerId } = useActiveWorkspace();
-    const { data: profiles = [], batchCounters, isLoading, isError } = useRoastProfiles(workspaceOwnerId);
+    const { data: profiles = EMPTY_ARRAY, batchCounters, isLoading, isError } = useRoastProfiles(workspaceOwnerId);
     const listFailed = isError && !isLoading && profiles.length === 0;
     const { mutateAsync: createProfile } = useCreateRoastProfile(workspaceOwnerId);
     const { mutate: deleteProfile } = useDeleteRoastProfile(workspaceOwnerId);
@@ -181,7 +182,7 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
         generateProfileCurve(p.drop_temp_celsius ?? 200, p.duration_sec ?? 720);
 
     const selectedTsvPath = selected ? (resolveSourceSession(selected.source_session)?.tsv_path ?? null) : null;
-    const { data: selectedRealCurve = [] } = useRoastProfileCurve(selectedTsvPath);
+    const { data: selectedRealCurve = EMPTY_ARRAY } = useRoastProfileCurve(selectedTsvPath);
     const selectedHasReal = selectedRealCurve.length > 0;
 
     const setDefault = (id: string | null) => {

@@ -1,6 +1,7 @@
 import { useInventoryAlerts } from '@entities/inventory-alert';
 import { useActiveWorkspace } from '@entities/organization';
 import { cn } from '@shared/lib/cn';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { FEATURE, useFeature } from '@shared/lib/features';
 import { SIDEBAR_GROUPS, type SidebarNavId, useSidebarPreferences } from '@shared/store/sidebar-preferences';
 import type { View } from '@shared/types/view';
@@ -52,7 +53,7 @@ export const SidebarNav = ({ activeView, onNavigate, collapsed, rail, edgePad }:
     const { t } = useTranslation();
     const { order, hidden } = useSidebarPreferences();
     const { workspaceOwnerId } = useActiveWorkspace();
-    const { data: inventoryAlerts = [] } = useInventoryAlerts(workspaceOwnerId);
+    const { data: inventoryAlerts = EMPTY_ARRAY } = useInventoryAlerts(workspaceOwnerId);
     const alertCount = inventoryAlerts.length;
     const canCupping = useFeature(FEATURE.cupping);
     const canOrders = useFeature(FEATURE.orderIntegration);

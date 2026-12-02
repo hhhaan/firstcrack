@@ -5,6 +5,7 @@ import type { Product } from '@entities/product';
 import { useCreateProduct, useUpdateProduct } from '@entities/product';
 import { useRoastProfiles } from '@entities/roast-profile';
 import { cn } from '@shared/lib/cn';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { Button } from '@shared/ui/Button';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { filledInputCls, modalTitleCls, sectionLabelCls } from '@shared/ui/form-styles';
@@ -27,9 +28,9 @@ type Source = { kind: 'bean' | 'blend'; id: string } | { kind: 'none' };
 export const AddProductModal = ({ open, onClose, editing }: Props) => {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { data: beans = [] } = useBeans(userId);
-    const { data: blends = [] } = useBlends(userId);
-    const { data: profiles = [] } = useRoastProfiles(userId);
+    const { data: beans = EMPTY_ARRAY } = useBeans(userId);
+    const { data: blends = EMPTY_ARRAY } = useBlends(userId);
+    const { data: profiles = EMPTY_ARRAY } = useRoastProfiles(userId);
     const createProduct = useCreateProduct(userId);
     const updateProduct = useUpdateProduct(userId);
 

@@ -7,6 +7,7 @@ import { ROAST_LEVELS } from '@entities/profile';
 import { useRoastStockRecorded, useSetRoastLevel, useUpdateRoastSession } from '@entities/roast';
 import { useUpdateRoastBeanOrigin } from '@features/update-roast-bean-origin';
 import { cn } from '@shared/lib/cn';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
@@ -34,8 +35,8 @@ const frozenTitleFor = (session: RoastSessionWithRelations): string | null =>
 export const SummaryMetaEditor = ({ session }: { session: RoastSessionWithRelations }) => {
     const { t } = useTranslation();
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
-    const { data: beans = [] } = useBeans(workspaceOwnerId);
-    const { data: blends = [] } = useBlends(workspaceOwnerId);
+    const { data: beans = EMPTY_ARRAY } = useBeans(workspaceOwnerId);
+    const { data: blends = EMPTY_ARRAY } = useBlends(workspaceOwnerId);
     const authUserId = useAuthStore((state) => state.user?.id ?? '');
     const { hidden: hiddenBeans } = useCatalogVisibility(authUserId, workspaceOwnerId, 'beans');
     const { mutateAsync: updateOrigin, isPending: beanPending } = useUpdateRoastBeanOrigin(workspaceOwnerId);

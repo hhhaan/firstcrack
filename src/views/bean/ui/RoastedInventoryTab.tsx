@@ -5,6 +5,7 @@ import { activeBlends } from '@entities/blend/lib';
 import { useActiveWorkspace } from '@entities/organization';
 import { type RoastedStockSummary, useRoastedStock, useRoastedStockEvents } from '@entities/roasted-stock-event';
 import { AdjustStockModal } from '@features/adjust-stock';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
@@ -40,8 +41,8 @@ export const RoastedInventoryTab = () => {
     // A failed read must not look like "no stock": hide numbers until the balance loads.
     const stockFailed = stockQuery.isError && !stockQuery.data;
     const historyFailed = eventsQuery.isError && !eventsQuery.data;
-    const { data: beans = [] } = useBeans(userId);
-    const { data: blends = [] } = useBlends(userId);
+    const { data: beans = EMPTY_ARRAY } = useBeans(userId);
+    const { data: blends = EMPTY_ARRAY } = useBlends(userId);
     const pickerBeans = activeBeans(beans);
     const pickerBlends = activeBlends(blends);
     const [search, setSearch] = useState('');

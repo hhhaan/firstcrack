@@ -1,6 +1,7 @@
 import { type OrderLine, useSetOrderLineProduct } from '@entities/order';
 import { useActiveWorkspace } from '@entities/organization';
 import { useProducts, useUpsertProductChannelSku } from '@entities/product';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { formErrorBoxCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
@@ -26,7 +27,7 @@ type Props = {
 export const LinkOrderLineModal = ({ line, platform, onClose }: Props) => {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { data: products = [] } = useProducts(userId);
+    const { data: products = EMPTY_ARRAY } = useProducts(userId);
     const upsert = useUpsertProductChannelSku(userId);
     const setLineProduct = useSetOrderLineProduct(userId);
 

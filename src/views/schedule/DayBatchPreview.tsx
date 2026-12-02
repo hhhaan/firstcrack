@@ -1,8 +1,9 @@
 import type { DayPlanBatchItem } from '@entities/plan';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { useTranslation } from 'react-i18next';
 
 export const DayBatchPreview = ({
-    batches = [],
+    batches = EMPTY_ARRAY,
     maxLines = 3,
     compact = false,
 }: {

@@ -22,6 +22,7 @@ import { isChargedPhase, type RoastPhase, useRoastingStore } from '@features/act
 import { type SaveRoastFormData, useSaveRoast } from '@features/active-roast/model/useSaveRoast';
 import { useUploadRoastProfile } from '@features/upload-roast-profile';
 import { i18n } from '@shared/i18n';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { logger } from '@shared/lib/logger';
 import { roastChargeKeys } from '@shared/lib/query-keys';
 import { useToastStore } from '@shared/store/toast';
@@ -73,7 +74,10 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
     const planBatchHandoff = useRoastingStore((state) => selectRoastSelection(state).planBatchHandoff);
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
     const today = format(new Date(), 'yyyy-MM-dd');
-    const { data: dayBatches = [] } = useDayBatches(isWorkspaceReady && !starter ? workspaceOwnerId : '', today);
+    const { data: dayBatches = EMPTY_ARRAY } = useDayBatches(
+        isWorkspaceReady && !starter ? workspaceOwnerId : '',
+        today,
+    );
     const qc = useQueryClient();
 
     const flow = useRoastCompletionFlow();

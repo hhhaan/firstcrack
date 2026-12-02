@@ -2,6 +2,7 @@ import { activeBeans } from '@entities/bean/lib';
 import { useBeanStockSummaries } from '@entities/bean-stock-event';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { cn } from '@shared/lib/cn';
+import { EMPTY_OBJECT } from '@shared/lib/empty';
 import { isOptimisticId } from '@shared/lib/optimistic-id';
 import type { Bean } from '@shared/types/database.types';
 import { Button } from '@shared/ui/Button';
@@ -56,7 +57,7 @@ export const AddBeanModal = ({
     const [nameIsAuto, setNameIsAuto] = useState(true);
     const [showAllBeans, setShowAllBeans] = useState(false);
 
-    const { data: stockSummaries = {} } = useBeanStockSummaries(userId);
+    const { data: stockSummaries = EMPTY_OBJECT } = useBeanStockSummaries(userId);
 
     const form = useForm({
         resolver: zodResolver(beanFormSchema),

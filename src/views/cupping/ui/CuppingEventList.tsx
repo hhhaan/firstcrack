@@ -6,6 +6,7 @@ import {
     useDeleteCuppingEvent,
 } from '@entities/cupping';
 import { cn } from '@shared/lib/cn';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDateShort } from '@shared/lib/format';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
@@ -50,7 +51,7 @@ export const CuppingEventList = ({
     const { t } = useTranslation();
     const createEvent = useCreateCuppingEvent(userId);
     const deleteEvent = useDeleteCuppingEvent(userId);
-    const { data: templates = [] } = useCuppingFormTemplates(userId);
+    const { data: templates = EMPTY_ARRAY } = useCuppingFormTemplates(userId);
 
     const [showCreate, setShowCreate] = useState(false);
     const [title, setTitle] = useState('');

@@ -8,6 +8,7 @@ import {
     useSyncOrders,
 } from '@entities/sales-channel';
 import { cn } from '@shared/lib/cn';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDateShort } from '@shared/lib/format';
 import { useToastStore } from '@shared/store/toast';
 import { Badge } from '@shared/ui/Badge';
@@ -30,7 +31,7 @@ const PLATFORMS: ChannelPlatform[] = ['naver', 'cafe24', 'shopify'];
 export function ChannelsTab() {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId, isWorkspaceReady } = useActiveWorkspace();
-    const { data: channels = [], isLoading } = useSalesChannels(userId);
+    const { data: channels = EMPTY_ARRAY, isLoading } = useSalesChannels(userId);
     const disconnect = useDisconnectChannel(userId);
     const sync = useSyncOrders(userId);
     const setAutoFulfill = useSetAutoFulfill(userId);

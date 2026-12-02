@@ -1,6 +1,7 @@
 import { useProfileConsistency } from '@entities/roast-profile';
 import { formatTemp, tempUnitLabel, toDisplayTempDelta, useRoastSettings } from '@features/active-roast';
 import { cn } from '@shared/lib/cn';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDuration } from '@shared/lib/format';
 import { Badge } from '@shared/ui/Badge';
 import { capsLabelCls } from '@shared/ui/form-styles';
@@ -22,7 +23,7 @@ export const ConsistencyCard = ({ profileId }: { profileId: string }) => {
         duration: { value: (v) => formatDuration(Math.round(v)), sd: (v) => `±${Math.round(v)}s` },
         weight: { value: (v) => `${Math.round(v)}g`, sd: (v) => `±${Math.round(v)}g` },
     };
-    const { data: rows = [] } = useProfileConsistency(profileId);
+    const { data: rows = EMPTY_ARRAY } = useProfileConsistency(profileId);
     const metrics = useMemo(() => computeConsistencyStats(rows), [rows]);
 
     if (rows.length === 0) return null;

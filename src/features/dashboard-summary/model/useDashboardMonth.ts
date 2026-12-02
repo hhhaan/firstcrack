@@ -16,6 +16,7 @@ const EMPTY_MONTH = {
 export const useDashboardMonth = (userId: string, month: Date) => {
     const current = isSameMonth(month, new Date());
     const ym = format(startOfMonth(month), 'yyyy-MM');
+    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- queryFn only reads month through startOfMonth, which ym encodes
     const { data, isLoading } = useQuery({
         queryKey: dashboardKeys.month(userId, ym),
         queryFn: async () => {

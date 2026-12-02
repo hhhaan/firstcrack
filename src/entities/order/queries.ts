@@ -24,6 +24,7 @@ export const useOrdersPaginated = (params: OrderPageParams) => {
             fromYM: params.fromYM,
             toYM: params.toYM,
         });
+    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- pageKey spreads every params field listPaginated reads
     const query = useQuery({
         queryKey: pageKey(params.page),
         queryFn: () => orderApi.listPaginated(params),
@@ -33,6 +34,7 @@ export const useOrdersPaginated = (params: OrderPageParams) => {
     });
     const nextPage = params.page + 1;
     // Active subscribe (not prefetchQuery) so default invalidateQueries refreshes N+1 too.
+    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- pageKey spreads every params field listPaginated reads
     useQuery({
         queryKey: pageKey(nextPage),
         queryFn: () => orderApi.listPaginated({ ...params, page: nextPage }),

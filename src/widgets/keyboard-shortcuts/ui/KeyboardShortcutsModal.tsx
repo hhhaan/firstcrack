@@ -19,11 +19,21 @@ import { Switch } from '@shared/ui/Switch';
 import { RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useShallow } from 'zustand/react/shallow';
 
 export function KeyboardShortcutsModal() {
     const { t } = useTranslation();
-    const { bindings, disabled, setEnabled, setBinding, resetBindings, setRecording, setDialogOpen } =
-        useShortcutStore();
+    const { bindings, disabled, setEnabled, setBinding, resetBindings, setRecording, setDialogOpen } = useShortcutStore(
+        useShallow((s) => ({
+            bindings: s.bindings,
+            disabled: s.disabled,
+            setEnabled: s.setEnabled,
+            setBinding: s.setBinding,
+            resetBindings: s.resetBindings,
+            setRecording: s.setRecording,
+            setDialogOpen: s.setDialogOpen,
+        })),
+    );
     const customEvents = useRoastSettings().eventButtons.custom;
     const [query, setQuery] = useState('');
     const [editingId, setEditingId] = useState<ShortcutId | null>(null);

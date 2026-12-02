@@ -4,6 +4,7 @@ import {
     useBeanPurchaseCosts,
     useBeanStockSummaries,
 } from '@entities/bean-stock-event';
+import { EMPTY_ARRAY, EMPTY_OBJECT } from '@shared/lib/empty';
 import type { Bean } from '@shared/types/database.types';
 import { useMemo } from 'react';
 
@@ -16,8 +17,12 @@ const EMPTY: GreenInventoryAssetSummary = {
 };
 
 export const useGreenInventoryAssets = (userId: string, beans: Bean[]) => {
-    const { data: stockSummaries = {}, isLoading: stockLoading } = useBeanStockSummaries(userId);
-    const { data: purchaseCosts = [], isLoading: costsLoading, isError: costsError } = useBeanPurchaseCosts(userId);
+    const { data: stockSummaries = EMPTY_OBJECT, isLoading: stockLoading } = useBeanStockSummaries(userId);
+    const {
+        data: purchaseCosts = EMPTY_ARRAY,
+        isLoading: costsLoading,
+        isError: costsError,
+    } = useBeanPurchaseCosts(userId);
 
     const summary = useMemo(
         () => (beans.length === 0 ? EMPTY : buildGreenInventoryAssets(beans, stockSummaries, purchaseCosts)),

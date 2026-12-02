@@ -1,4 +1,5 @@
 import { type InventoryAlert, useDismissInventoryAlert, useInventoryAlerts } from '@entities/inventory-alert';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { alertColor } from '@shared/lib/inventory-alert-styles';
 import { logger } from '@shared/lib/logger';
 import type { View } from '@shared/types/view';
@@ -35,7 +36,7 @@ const reasonLabelKey = (reason: InventoryAlert['reason']) => {
 
 export const InventoryAlertBanner = ({ userId, onNavigate }: InventoryAlertBannerProps) => {
     const { t } = useTranslation();
-    const { data: alerts = [] } = useInventoryAlerts(userId);
+    const { data: alerts = EMPTY_ARRAY } = useInventoryAlerts(userId);
     const dismiss = useDismissInventoryAlert(userId);
     const [dismissedIds, setDismissedIds] = useState(() => loadDismissed());
 

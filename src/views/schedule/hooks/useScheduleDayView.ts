@@ -5,6 +5,7 @@ import { type RoastPhase, useDeductRoastStock, useRoastingStore } from '@feature
 import { type EditScope, type NewBatchData, usePlanDayWrites } from '@features/schedule';
 import { getDateFnsLocale, i18n } from '@shared/i18n';
 import { batchGreenNeededGramsFromBatch, isBatchStockShort } from '@shared/lib/batch-stock';
+import { EMPTY_ARRAY, EMPTY_OBJECT } from '@shared/lib/empty';
 import { logger } from '@shared/lib/logger';
 import type { PlanBatchHandoff, PlanBatchWithProgress } from '@shared/types/database.types';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
@@ -52,7 +53,7 @@ export const useScheduleDayView = ({
     const { data: dayPlan, isLoading: isDayPlanLoading } = useDayPlan(userId, dateKey);
     const planId = dayPlan?.id ?? '';
 
-    const { data: rangeData = [], isLoading: isBatchesLoading } = useDayBatches(userId, dateKey, 14);
+    const { data: rangeData = EMPTY_ARRAY, isLoading: isBatchesLoading } = useDayBatches(userId, dateKey, 14);
     const batches = useMemo(() => rangeData.filter((b) => b.scheduled_date === dateKey), [rangeData, dateKey]);
     const overdueBatches = useMemo(
         () =>
@@ -65,7 +66,7 @@ export const useScheduleDayView = ({
             ),
         [rangeData, dateKey],
     );
-    const { data: stockSummaries = {} } = useBeanStockSummaries(userId);
+    const { data: stockSummaries = EMPTY_OBJECT } = useBeanStockSummaries(userId);
     const isLoading = isDayPlanLoading || isBatchesLoading;
 
     const writes = usePlanDayWrites({ userId, dateKey, planId, batches });

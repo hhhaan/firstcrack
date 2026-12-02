@@ -110,6 +110,7 @@ export const useDayPlan = (userId: string, date: string) => {
 export const dayBatchesQuery = (userId: string, date: string, lookbackDays?: number) => {
     const range = lookbackDays && lookbackDays > 0;
     const start = range ? format(subDays(new Date(`${date}T00:00:00`), lookbackDays), 'yyyy-MM-dd') : date;
+    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- start is derived from date + lookbackDays, both in the key
     return {
         queryKey: planKeys.dayBatches(userId, date, lookbackDays),
         queryFn: () => planBatchApi.listForDateRange(userId, start, date),

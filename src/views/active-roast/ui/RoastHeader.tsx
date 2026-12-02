@@ -11,6 +11,7 @@ import { DEFAULT_BEAN_KEY } from '@features/active-roast/lib/constants';
 import { selectReviewSnapshot } from '@features/active-roast/model/batch';
 import { useRoastSettings } from '@features/active-roast/model/settings';
 import { isChargedPhase, useRoastingStore } from '@features/active-roast/model/status';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import { memo, useEffect, useState } from 'react';
@@ -36,7 +37,7 @@ export const RoastHeader = memo(function RoastHeader({
     selectedBeanId: currentBeanId,
     selectedBlendId: currentBlendId = null,
     onBlendChange,
-    sourceCandidates = [],
+    sourceCandidates = EMPTY_ARRAY,
     showInventorySource = true,
     fallbackBeanName: currentBeanName,
     onTargetProfileChange,
@@ -76,7 +77,7 @@ export const RoastHeader = memo(function RoastHeader({
     const user = useAuthStore((s) => s.user);
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
     const { batchTitleNumbering, batchTitleSource, totalBatchPrefix } = useRoastSettings();
-    const { data: dbProfiles = [], batchCounters } = useRoastProfiles(workspaceOwnerId);
+    const { data: dbProfiles = EMPTY_ARRAY, batchCounters } = useRoastProfiles(workspaceOwnerId);
     const selectedProfileName = dbProfiles.find((profile) => profile.id === targetProfileId)?.name;
     useEffect(() => {
         if (
@@ -114,8 +115,8 @@ export const RoastHeader = memo(function RoastHeader({
         isWorkspaceReady &&
         !!workspaceOwnerId &&
         (!charged || (phase === 'roasting' && sessionOwnerId === workspaceOwnerId));
-    const { data: blends = [] } = useBlends(showInventorySource ? workspaceOwnerId : '');
-    const { data: beans = [] } = useBeans(workspaceOwnerId, { enabled: showInventorySource });
+    const { data: blends = EMPTY_ARRAY } = useBlends(showInventorySource ? workspaceOwnerId : '');
+    const { data: beans = EMPTY_ARRAY } = useBeans(workspaceOwnerId, { enabled: showInventorySource });
     const beanVisibility = useCatalogVisibility(user?.id ?? '', workspaceOwnerId, 'beans');
     const profileVisibility = useCatalogVisibility(user?.id ?? '', workspaceOwnerId, 'profiles');
     const visibleBeans = activeBeans(beans, [selectedBeanId]).filter(

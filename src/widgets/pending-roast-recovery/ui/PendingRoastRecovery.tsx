@@ -20,6 +20,7 @@ import { useSaveRoast } from '@features/active-roast/model/useSaveRoast';
 import { usePendingDischargeAudits } from '@features/machine-control/model/usePendingDischargeAudits';
 import { useUploadRoastProfile } from '@features/upload-roast-profile';
 import { cn } from '@shared/lib/cn';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatElapsed } from '@shared/lib/format';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
@@ -447,8 +448,8 @@ const RecoveryItem = ({
     const [date, setDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
     const authUserId = useAuthStore((state) => state.user?.id ?? '');
     const { hidden } = useCatalogVisibility(authUserId, pending.params.userId, 'beans');
-    const { data: beans = [] } = useBeans(pending.params.userId);
-    const { data: batches = [] } = useDayBatches(pending.params.userId, date);
+    const { data: beans = EMPTY_ARRAY } = useBeans(pending.params.userId);
+    const { data: batches = EMPTY_ARRAY } = useDayBatches(pending.params.userId, date);
     const form = draft.params.formData;
     const linked = draft.params.planBatchHandoff ?? form.linkedBatch;
     const editable = pending.db !== 'saved' && Boolean(pending.params.sessionId);

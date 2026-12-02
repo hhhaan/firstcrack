@@ -6,6 +6,7 @@ import {
     useUpsertProductChannelSku,
 } from '@entities/product';
 import { useChannelListings, useSalesChannels } from '@entities/sales-channel';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { Badge } from '@shared/ui/Badge';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { formErrorBoxCls, inputCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
@@ -39,8 +40,8 @@ export const MapChannelProductModal = ({ product, onClose }: Props) =>
 function MapChannelProductBody({ product, onClose }: { product: Product; onClose: () => void }) {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { data: connections = [] } = useSalesChannels(userId);
-    const { data: mappings = [] } = useProductChannelSkus(userId);
+    const { data: connections = EMPTY_ARRAY } = useSalesChannels(userId);
+    const { data: mappings = EMPTY_ARRAY } = useProductChannelSkus(userId);
     const upsert = useUpsertProductChannelSku(userId);
     const remove = useDeleteProductChannelSku(userId);
 

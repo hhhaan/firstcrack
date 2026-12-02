@@ -1,4 +1,5 @@
 import { useMonthSummary } from '@entities/plan';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import {
     eachDayOfInterval,
     endOfMonth,
@@ -25,7 +26,7 @@ export const MonthView = ({
 }) => {
     const year = selectedDate.getFullYear();
     const month = selectedDate.getMonth();
-    const { data: summaries = [] } = useMonthSummary(userId, year, month);
+    const { data: summaries = EMPTY_ARRAY } = useMonthSummary(userId, year, month);
     const summaryByDate = new Map(summaries.map((s) => [s.date, s]));
 
     const monthStart = startOfMonth(selectedDate);

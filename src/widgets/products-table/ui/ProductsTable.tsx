@@ -7,6 +7,7 @@ import { AdjustStockModal } from '@features/adjust-stock';
 import { MapChannelProductModal } from '@features/map-channel-product';
 import { usePackageProduct } from '@features/package-product';
 import { cn } from '@shared/lib/cn';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { useToastStore } from '@shared/store/toast';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
@@ -52,14 +53,14 @@ type Props = {
 export const ProductsTable = ({ form, onFormChange }: Props) => {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { data: products = [], isLoading } = useProducts(userId);
+    const { data: products = EMPTY_ARRAY, isLoading } = useProducts(userId);
     const stockQuery = useProductStock(userId);
     // A failed read must not look like zero stock: show "—" and a retry until the balance loads.
     const stockFailed = stockQuery.isError && !stockQuery.data;
     const stockOf = (productId: string): number | undefined =>
         stockFailed ? undefined : (stockQuery.data?.[productId] ?? 0);
-    const { data: beans = [] } = useBeans(userId);
-    const { data: blends = [] } = useBlends(userId);
+    const { data: beans = EMPTY_ARRAY } = useBeans(userId);
+    const { data: blends = EMPTY_ARRAY } = useBlends(userId);
     const deleteProduct = useDeleteProduct(userId);
     const updateProduct = useUpdateProduct(userId);
     const { packageProduct, isPending } = usePackageProduct();

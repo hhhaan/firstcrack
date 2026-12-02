@@ -97,6 +97,7 @@
         "@sentry/cli": "2.58.6",
         "@sentry/vite-plugin": "^5.4.0",
         "@tailwindcss/vite": "^4.3.3",
+        "@tanstack/eslint-plugin-query": "^5.108.4",
         "@tauri-apps/cli": "^2",
         "@types/node": "^26.6.4",
         "@types/react": "^19.3.0",

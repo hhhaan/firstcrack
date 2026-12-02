@@ -1,5 +1,6 @@
 import { useActiveWorkspace } from '@entities/organization';
 import { type Product, useProducts } from '@entities/product';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { ProductsTable } from '@widgets/products-table';
 import { Plus } from 'lucide-react';
@@ -14,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 export function ProductsTab() {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { data: products = [] } = useProducts(userId);
+    const { data: products = EMPTY_ARRAY } = useProducts(userId);
     const [form, setForm] = useState<Product | 'new' | null>(null);
     // ProductsTable's empty state carries its own "new product" CTA; without this the two would
     // stack in the same column (in Beans they don't collide — that button lives in the PageHeader).

@@ -10,6 +10,7 @@ import {
     useProfileSourceHistory,
 } from '@entities/roast-profile';
 import { useRoastingStore } from '@features/active-roast/model/status';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import type { View } from '@shared/types/view';
 import { Button } from '@shared/ui/Button';
 import { MenuItem } from '@shared/ui/popover/MenuItem';
@@ -26,9 +27,12 @@ export const ProfileStartButton = ({
 }) => {
     const { t } = useTranslation();
     const { workspaceOwnerId } = useActiveWorkspace();
-    const { data: beans = [], isSuccess: beansReady } = useBeans(workspaceOwnerId);
-    const { data: blends = [], isSuccess: blendsReady } = useBlends(workspaceOwnerId);
-    const { data: history = [], isSuccess: historyReady } = useProfileSourceHistory(workspaceOwnerId, profile.id);
+    const { data: beans = EMPTY_ARRAY, isSuccess: beansReady } = useBeans(workspaceOwnerId);
+    const { data: blends = EMPTY_ARRAY, isSuccess: blendsReady } = useBlends(workspaceOwnerId);
+    const { data: history = EMPTY_ARRAY, isSuccess: historyReady } = useProfileSourceHistory(
+        workspaceOwnerId,
+        profile.id,
+    );
     const sources = profileSourceCandidates(profile, history, activeBeans(beans), activeBlends(blends));
     const [open, setOpen] = useState(false);
     const start = (source?: RoastSourceCandidate) => {

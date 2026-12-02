@@ -1,6 +1,7 @@
 import { summarizeSessionEvents, useRoastProfiles } from '@entities/roast-profile';
 import { formatTemp, tempUnitLabel, toDisplayTempDelta, useRoastSettings } from '@features/active-roast';
 import { parseStoredRoastEvents } from '@features/active-roast/lib/serialize-roast-events';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDuration } from '@shared/lib/format';
 import { deltaOrNull, sessionRoastMetrics } from '@shared/lib/roast-delta';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
@@ -26,7 +27,7 @@ type Row = {
 export const SessionScorecard = ({ session }: { session: RoastSessionWithRelations }) => {
     const { t } = useTranslation();
     const unit = useRoastSettings().temperatureUnit;
-    const { data: profiles = [] } = useRoastProfiles(session.user_id);
+    const { data: profiles = EMPTY_ARRAY } = useRoastProfiles(session.user_id);
     const profile = session.profile_id ? (profiles.find((p) => p.id === session.profile_id) ?? null) : null;
     const metrics = sessionRoastMetrics(session);
     const summary = summarizeSessionEvents(parseStoredRoastEvents(session.events), session);

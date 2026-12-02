@@ -1,4 +1,5 @@
 import { generateProfileCurve } from '@shared/data/roast-profiles';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { roastProfileQueryRoots } from '@shared/lib/query-keys';
 import { curveQueryConfig } from '@shared/lib/roast-curve';
 import type { Json, RoastProfile } from '@shared/types/database.types';
@@ -159,7 +160,7 @@ export const useSourceSessionEvents = (sessionId: string | null) =>
 /** 실측 TSV 우선, 없으면 drop_temp/duration 기반 synthetic 곡선 반환 */
 export const useResolvedProfileCurve = (profile: RoastProfileWithSource | null) => {
     const tsvPath = profile ? resolveTsvPath(profile) : null;
-    const { data: real = [], isLoading, isError } = useRoastProfileCurve(tsvPath);
+    const { data: real = EMPTY_ARRAY, isLoading, isError } = useRoastProfileCurve(tsvPath);
     const synthetic = useMemo(
         () =>
             profile

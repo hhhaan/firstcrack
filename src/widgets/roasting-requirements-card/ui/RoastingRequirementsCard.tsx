@@ -2,6 +2,7 @@ import { useBeans } from '@entities/bean';
 import { type RoastingRequirements, useRoastingRequirements } from '@entities/order';
 import { useActiveWorkspace } from '@entities/organization';
 import { cn } from '@shared/lib/cn';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { Card } from '@shared/ui/Card';
 import { capsLabelCls } from '@shared/ui/form-styles';
 import { Skeleton } from '@shared/ui/Skeleton';
@@ -14,7 +15,7 @@ export const RoastingRequirementsCard = () => {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
     const { data: req, isLoading } = useRoastingRequirements(userId);
-    const { data: beans = [] } = useBeans(userId);
+    const { data: beans = EMPTY_ARRAY } = useBeans(userId);
 
     const beanName = useMemo(() => {
         const map = new Map(beans.map((b) => [b.id, b.name]));

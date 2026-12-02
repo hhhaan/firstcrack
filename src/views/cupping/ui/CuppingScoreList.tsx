@@ -1,4 +1,5 @@
 import { choiceValuesForScores, formSchemaOrSca, tallyChoiceFields, useCuppingScoresBySample } from '@entities/cupping';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDateShort } from '@shared/lib/format';
 import { useTranslation } from 'react-i18next';
 
@@ -9,7 +10,7 @@ type CuppingScoreListProps = {
 
 export const CuppingScoreList = ({ sampleId, formSnapshot }: CuppingScoreListProps) => {
     const { t } = useTranslation();
-    const { data: scores = [], isLoading, isError } = useCuppingScoresBySample(sampleId);
+    const { data: scores = EMPTY_ARRAY, isLoading, isError } = useCuppingScoresBySample(sampleId);
     const schema = formSchemaOrSca(formSnapshot);
     const tallies = tallyChoiceFields(
         schema,

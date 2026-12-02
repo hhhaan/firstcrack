@@ -1,6 +1,7 @@
 import type { DayPlanSummary } from '@entities/plan';
 import { useWeekSummary } from '@entities/plan';
 import { getDateFnsLocale } from '@shared/i18n';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { eachDayOfInterval, endOfWeek, format, isSameDay, isToday, startOfWeek } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { DayBatchPreview } from './DayBatchPreview';
@@ -16,7 +17,7 @@ export const WeekView = ({
     onSelectDay: (d: Date) => void;
 }) => {
     const weekStart = startOfWeek(selectedDate, { weekStartsOn: 1 });
-    const { data: summaries = [] } = useWeekSummary(userId, weekStart);
+    const { data: summaries = EMPTY_ARRAY } = useWeekSummary(userId, weekStart);
     const summaryByDate = new Map(summaries.map((s) => [s.date, s]));
     const days = eachDayOfInterval({ start: weekStart, end: endOfWeek(weekStart, { weekStartsOn: 1 }) });
 

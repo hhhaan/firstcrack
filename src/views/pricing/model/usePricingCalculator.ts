@@ -62,12 +62,16 @@ const blendToComponents = (
         };
     });
 
+// Stable while queries are absent: the cost-reset effect below keys on these references.
+const NO_BEANS: NonNullable<ReturnType<typeof useBeans>['data']> = [];
+const NO_BLENDS: BlendWithComponents[] = [];
+
 export const usePricingCalculator = () => {
     const { i18n } = useTranslation();
     const lang = i18n.language;
     const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { data: beans = [] } = useBeans(userId);
-    const { data: blends = [] } = useBlends(userId);
+    const { data: beans = NO_BEANS } = useBeans(userId);
+    const { data: blends = NO_BLENDS } = useBlends(userId);
 
     const [mode, setMode] = useState<SourceMode>('single');
     const [selectedBeanId, setSelectedBeanId] = useState<string | null>(null);

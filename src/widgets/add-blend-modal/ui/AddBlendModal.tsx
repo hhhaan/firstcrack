@@ -5,6 +5,7 @@ import { useCreateBlend, useUpdateBlend } from '@entities/blend';
 import { blendTotalRatio } from '@entities/blend/lib';
 import { useActiveWorkspace } from '@entities/organization';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatMutationError, resolveMutationErrorText } from '@shared/lib/mutationErrorMessage';
 import { formErrorCls, inputCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
 import { LinkButton } from '@shared/ui/LinkButton';
@@ -29,7 +30,7 @@ export const AddBlendModal = ({ open, onClose, editing }: Props) => {
     const { t } = useTranslation();
     const blendFormSchema = useMemo(() => buildBlendFormSchema(t), [t]);
     const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { data: beans = [] } = useBeans(userId);
+    const { data: beans = EMPTY_ARRAY } = useBeans(userId);
     const pickerBeans = activeBeans(
         beans,
         editing?.blend_components.map((c) => c.bean_id),

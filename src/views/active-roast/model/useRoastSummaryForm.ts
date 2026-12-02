@@ -11,6 +11,7 @@ import {
 import { toPlanBatchHandoff } from '@features/active-roast/lib/toPlanBatchHandoff';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import type { PlanBatchHandoff } from '@shared/types/database.types';
 import { format } from 'date-fns';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
@@ -43,10 +44,10 @@ export const useRoastSummaryForm = ({
 }) => {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId, isWorkspaceReady } = useActiveWorkspace();
-    const { data: beans = [] } = useBeans(userId, { enabled: !starter });
+    const { data: beans = EMPTY_ARRAY } = useBeans(userId, { enabled: !starter });
     const today = format(new Date(), 'yyyy-MM-dd');
-    const { data: dayBatches = [] } = useDayBatches(isWorkspaceReady && !starter ? userId : '', today);
-    const { data: profiles = [] } = useRoastProfiles(isWorkspaceReady ? userId : '');
+    const { data: dayBatches = EMPTY_ARRAY } = useDayBatches(isWorkspaceReady && !starter ? userId : '', today);
+    const { data: profiles = EMPTY_ARRAY } = useRoastProfiles(isWorkspaceReady ? userId : '');
 
     const hasHandoff = Boolean(planBatchHandoff);
     const incompleteBatches = useMemo(

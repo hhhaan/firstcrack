@@ -1,5 +1,6 @@
 import { getStatus, statusConfig, stockBarClass, stockLevelPct } from '@entities/bean/lib';
 import type { BeanAssetLine, StockSummary } from '@entities/bean-stock-event';
+import { EMPTY_OBJECT } from '@shared/lib/empty';
 import type { Bean } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
 import { Card } from '@shared/ui/Card';
@@ -51,7 +52,7 @@ export const BeanList = ({
     search,
     onSearchChange,
     stockSummaries,
-    assetByBeanId = {},
+    assetByBeanId = EMPTY_OBJECT,
     assetsReady = false,
     hidden,
     onToggleHidden,
