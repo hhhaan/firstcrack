@@ -5,7 +5,6 @@ async function openPhidget(page: Page, model: string) {
     await goNav(page, 'machines');
     await page.getByRole('button', { name: 'Add Machine', exact: true }).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByRole('button', { name: 'Select a roaster...', exact: true }).first().click();
     await dialog.getByRole('combobox', { name: 'Search brand or model' }).fill(model);
     await dialog.getByRole('option', { name: new RegExp(`^Phidget ${model}`) }).click();
     return dialog;
@@ -29,7 +28,7 @@ test('model search finds TMP1101 and disabled ET survives saving and editing', a
     await expect(dialog.getByRole('group', { name: 'BT', exact: true })).toBeVisible();
     await expect(dialog.getByRole('group', { name: 'ET', exact: true })).toBeVisible();
     await dialog.getByRole('switch', { name: 'Use ET' }).uncheck();
-    await expect(dialog.getByRole('group', { name: 'ET', exact: true })).toHaveCount(0);
+    await expect(dialog.getByRole('group', { name: 'ET', exact: true }).getByLabel('Model')).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Add Machine', exact: true }).click();
     await expect(dialog).toBeHidden();
     const params = await page.evaluate(
@@ -120,6 +119,7 @@ for (const btProbe of ['PT100_3850', 'PT1000_3850']) {
         await chooseSelect(bt.getByLabel('RTD type'), btProbe);
         await chooseSelect(bt.getByLabel('Channel'), '2');
         await chooseSelect(bt.getByLabel('RTD circuit'), 'wheatstone');
+        await bt.locator('summary').click();
         await expect(bt.getByLabel('Bridge gain')).toHaveAttribute('data-value', '1');
         if (btProbe === 'PT1000_3850') {
             await chooseSelect(bt.getByLabel('Bridge polarity'), 'reversed');
@@ -132,6 +132,7 @@ for (const btProbe of ['PT100_3850', 'PT1000_3850']) {
         const et = dialog.getByRole('group', { name: 'ET', exact: true });
         await chooseSelect(et.getByLabel('RTD type'), etProbe);
         await chooseSelect(et.getByLabel('Channel'), '3');
+        await et.locator('summary').click();
         await expect(et.getByLabel('RTD circuit')).toHaveAttribute('data-value', 'divider');
         await expect(et.getByLabel('Bridge gain')).toHaveAttribute('data-value', etProbe === 'PT1000_3850' ? '1' : '8');
         await expect(et.getByLabel('Bridge polarity')).toHaveCount(0);
@@ -166,7 +167,8 @@ for (const btProbe of ['PT100_3850', 'PT1000_3850']) {
         await expect(bt.getByLabel('Channel')).toHaveAttribute('data-value', '2');
         await expect(bt.getByLabel('RTD circuit')).toHaveAttribute('data-value', 'wheatstone');
         await expect(bt.getByLabel('Bridge gain')).toHaveAttribute('data-value', btProbe === 'PT1000_3850' ? '8' : '1');
-        if (btProbe === 'PT1000_3850') await expect(bt.getByLabel('Bridge polarity')).toHaveAttribute('data-value', 'reversed');
+        if (btProbe === 'PT1000_3850')
+            await expect(bt.getByLabel('Bridge polarity')).toHaveAttribute('data-value', 'reversed');
         await expect(bt.getByLabel('Data interval (ms)')).toHaveValue('250');
         await expect(et.getByLabel('RTD type')).toHaveAttribute('data-value', etProbe);
         await expect(et.getByLabel('Channel')).toHaveAttribute('data-value', '3');

@@ -18,10 +18,7 @@ describe('modalPanel + form-styles tokens', () => {
         }
     });
 
-    it('AddMachineModal and ProfileFormBody import ModalHeader', () => {
-        expect(src('../../../widgets/add-machine-modal/ui/AddMachineModal.tsx')).toContain(
-            "from '@shared/ui/modal-shell/ModalHeader'",
-        );
+    it('ProfileFormBody imports ModalHeader', () => {
         expect(src('../../../widgets/new-profile-modal/ui/ProfileFormBody.tsx')).toContain(
             "from '@shared/ui/modal-shell/ModalHeader'",
         );

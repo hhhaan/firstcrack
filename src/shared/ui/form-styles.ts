@@ -8,6 +8,12 @@ import { cn } from '@shared/lib/cn';
 export const inputCls =
     'w-full min-h-10 rounded-xl border border-border bg-input-bg px-3 py-2 text-sm font-[450] leading-5 text-primary shadow-xs outline-none transition-colors placeholder:text-muted focus-visible:border-secondary disabled:cursor-not-allowed disabled:opacity-50';
 
+/** `inputCls` for `type="number"`: same box, no native stepper arrows. */
+export const numberInputCls = cn(
+    inputCls,
+    '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
+);
+
 /** Compact field for dense rows and inline editors: 13px text, 6px corners. Same border and focus as `inputCls`. */
 export const inputSmCls =
     'min-w-0 rounded-md border border-border bg-input-bg px-2 py-1.5 text-[13px] text-primary outline-none transition-colors placeholder:text-muted focus-visible:border-secondary disabled:cursor-not-allowed disabled:opacity-50';

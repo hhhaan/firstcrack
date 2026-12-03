@@ -1,6 +1,6 @@
 import type { NetworkHost, RoasterFormField, SerialPort } from '@entities/machine';
 import { FormSelect } from '@shared/ui/FormSelect';
-import { inputCls, labelCls } from '@shared/ui/form-styles';
+import { inputCls, labelCls, numberInputCls } from '@shared/ui/form-styles';
 import { useId } from 'react';
 import { ComportField } from './ComportField';
 import { HostField } from './HostField';
@@ -66,7 +66,7 @@ export const FormField = ({
             ) : (
                 <input
                     id={inputId}
-                    className={inputCls}
+                    className={field.type === 'number' ? numberInputCls : inputCls}
                     type={field.type === 'number' ? 'number' : 'text'}
                     placeholder={field.placeholder ?? ''}
                     value={value}

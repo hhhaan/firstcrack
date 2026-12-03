@@ -34,9 +34,11 @@ it('shows applicable TC/RTD/address fields and explicitly disables ET with its s
         expect(container.textContent).not.toContain('addMachine.phidgetWires');
         expect(container.textContent).not.toContain('addMachine.phidgetHubPort');
         expect(container.textContent).not.toContain('addMachine.phidgetBridgePolarity');
+        expect(container.textContent).not.toContain('addMachine.phidgetAddressHint');
+        expect(container.textContent).toContain('addMachine.phidgetSameInterval');
         for (const role of ['BT', 'ET']) {
             const fieldset = Array.from(container.querySelectorAll('fieldset')).find(
-                (group) => group.querySelector('legend')?.textContent === role,
+                (group) => group.getAttribute('aria-label') === role,
             );
             expect(fieldset).toBeDefined();
             for (const [label, value] of [
@@ -56,13 +58,19 @@ it('shows applicable TC/RTD/address fields and explicitly disables ET with its s
         }
 
         await render(initRoasterFormParams(ROASTER_REGISTRY.phidget_tmp1202));
-        expect(container.querySelectorAll('fieldset')).toHaveLength(1);
+        expect(container.querySelectorAll('fieldset')).toHaveLength(2);
+        const et = Array.from(container.querySelectorAll('fieldset')).find(
+            (group) => group.getAttribute('aria-label') === 'ET',
+        );
+        expect(et?.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('false');
+        expect(et?.querySelectorAll('label')).toHaveLength(0);
+        expect(container.textContent).toContain('addMachine.phidgetAddressHint');
         expect(container.textContent).toContain('addMachine.phidgetRtd');
         expect(container.textContent).toContain('addMachine.phidgetWires');
         expect(container.textContent).toContain('addMachine.phidgetHubPort');
         expect(container.textContent).not.toContain('addMachine.phidgetThermocouple');
         const bt = Array.from(container.querySelectorAll('fieldset')).find(
-            (group) => group.querySelector('legend')?.textContent === 'BT',
+            (group) => group.getAttribute('aria-label') === 'BT',
         );
         const channel = Array.from(bt?.querySelectorAll('label') ?? []).find(
             (field) => field.textContent === 'addMachine.phidgetChannel',
@@ -73,5 +81,24 @@ it('shows applicable TC/RTD/address fields and explicitly disables ET with its s
         expect(container.textContent).not.toContain('addMachine.phidgetBridgePolarity');
     } finally {
         await act(async () => root.unmount());
+    }
+});
+
+it('opens the 1046 advanced section only when a saved gain or interval is invalid', async () => {
+    for (const [interval, open] of [
+        ['256', false],
+        ['', true],
+    ] as const) {
+        const container = document.createElement('div');
+        const root = createRoot(container);
+        const params = { ...initRoasterFormParams(ROASTER_REGISTRY.phidget_1046), bt_data_interval: interval };
+        try {
+            await act(async () => root.render(createElement(PhidgetSettingsSection, { params, setParam: vi.fn() })));
+            const [bt, et] = Array.from(container.querySelectorAll('details'));
+            expect(bt?.open).toBe(open);
+            expect(et?.open).toBe(false);
+        } finally {
+            await act(async () => root.unmount());
+        }
     }
 });

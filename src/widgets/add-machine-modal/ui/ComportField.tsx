@@ -43,6 +43,7 @@ export const ComportField = ({
                     title={t('addMachine.refreshPorts')}
                     variant="surface"
                     size="lg"
+                    className="h-10 w-10"
                 >
                     <RotateCw size={14} strokeWidth={2} />
                 </IconButton>

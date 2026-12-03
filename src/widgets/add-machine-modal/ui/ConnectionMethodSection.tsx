@@ -17,12 +17,11 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MachineModalTab } from '../model/types';
 
-const ROASTERS_BY_BRAND = groupRoastersByBrand(ROASTER_REGISTRY);
 const PROTOCOLS = listProtocols(ROASTER_REGISTRY);
 /** Brands roasters look up first. Unlisted brands follow, alphabetically. */
 const BRAND_ORDER = [
-    'Probat',
     'Giesen',
+    'Probat',
     'Loring',
     'Diedrich',
     'Bühler',
@@ -37,7 +36,7 @@ const brandRank = (brand: string) => {
     const index = BRAND_ORDER.indexOf(brand);
     return index === -1 ? BRAND_ORDER.length : index;
 };
-const ROASTER_GROUPS = Object.entries(ROASTERS_BY_BRAND)
+const ROASTER_GROUPS = Object.entries(groupRoastersByBrand(ROASTER_REGISTRY))
     .map(([brand, items]) => ({
         brand,
         // Seeded when profiles.simulator_enabled is on. Not a public roaster choice.
@@ -45,6 +44,124 @@ const ROASTER_GROUPS = Object.entries(ROASTERS_BY_BRAND)
     }))
     .filter((group) => group.items.length > 0)
     .sort((a, b) => brandRank(a.brand) - brandRank(b.brand) || a.brand.localeCompare(b.brand));
+
+type RoasterModelListProps = {
+    id: string;
+    query: string;
+    selectedKey: string;
+    onSelect: (key: string) => void;
+    /** Brand groups flow into three columns (the inline picker before a roaster is chosen). */
+    columns?: boolean;
+};
+
+/** Roaster options grouped by brand, with plan locks. Shared by the dropdown and the inline picker. */
+const RoasterModelList = ({ id, query, selectedKey, onSelect, columns = false }: RoasterModelListProps) => {
+    const { t } = useTranslation();
+    const accountPlan = useAccountPlan();
+    const [lockHint, setLockHint] = useState<RoasterLock | null>(null);
+    const groups = useMemo(() => {
+        const needle = query.trim().toLowerCase();
+        if (!needle) return ROASTER_GROUPS;
+        return ROASTER_GROUPS.map(({ brand, items }) => ({
+            brand,
+            items: brand.toLowerCase().includes(needle)
+                ? items
+                : items.filter(({ def }) =>
+                      [def.display_name, ...def.models].some((value) => value.toLowerCase().includes(needle)),
+                  ),
+        })).filter(({ items }) => items.length > 0);
+    }, [query]);
+
+    return (
+        <div id={id} role="listbox">
+            {groups.length === 0 && <p className="px-3 py-3 text-sm text-muted">{t('addMachine.noRoasterResults')}</p>}
+            <div className={cn(columns && 'columns-3 gap-6')}>
+                {groups.map(({ brand, items }) => (
+                    <div key={brand} className={cn(columns && 'mb-3 break-inside-avoid')}>
+                        <div className={cn(capsLabelCls, 'bg-surface px-3 py-1', columns && 'rounded-md')}>{brand}</div>
+                        {items.map(({ key, def }) => {
+                            const lock = roasterLock(key, accountPlan);
+                            const locked = lock !== null;
+                            const selected = key === selectedKey;
+                            return (
+                                <button
+                                    key={key}
+                                    type="button"
+                                    role="option"
+                                    aria-selected={selected}
+                                    aria-disabled={locked}
+                                    title={def.display_name}
+                                    className={cn(
+                                        'flex w-full items-center gap-2 py-1 pr-3 pl-5 text-left text-sm',
+                                        columns && 'rounded-md',
+                                        locked
+                                            ? 'cursor-not-allowed text-muted'
+                                            : 'cursor-pointer text-secondary hover:bg-surface',
+                                        selected && !locked && 'font-medium text-primary',
+                                    )}
+                                    onClick={() => {
+                                        if (locked) {
+                                            setLockHint(lock);
+                                            return;
+                                        }
+                                        setLockHint(null);
+                                        onSelect(key);
+                                    }}
+                                >
+                                    <span className="min-w-0 flex-1 truncate">{def.display_name}</span>
+                                    {locked && (
+                                        <>
+                                            <Lock size={12} className="shrink-0 text-muted" aria-hidden />
+                                            <Badge
+                                                size="sm"
+                                                className="bg-palette-teal/15 text-[11px] font-bold text-palette-teal"
+                                            >
+                                                {lock === 'starter_capacity' ? 'Pro' : 'Enterprise'}
+                                            </Badge>
+                                        </>
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
+                ))}
+            </div>
+            {lockHint && (
+                <div className="flex items-center gap-1.5 border-t border-black/6 px-3 py-2 text-xs text-palette-teal">
+                    <Lock size={12} className="shrink-0" aria-hidden />
+                    {t(roasterLockMessageKey(lockHint))}
+                </div>
+            )}
+        </div>
+    );
+};
+
+type RoasterModelPickerProps = { selectRoaster: (key: string) => void; className?: string };
+
+/** Before a roaster is chosen: search plus the full brand list fill the dialog body. */
+export const RoasterModelPicker = ({ selectRoaster, className }: RoasterModelPickerProps) => {
+    const { t } = useTranslation();
+    const [query, setQuery] = useState('');
+
+    return (
+        <div className={cn('min-w-0', className)}>
+            <div className="sticky top-0 z-10 bg-main-bg pb-3">
+                <input
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder={t('addMachine.searchRoaster')}
+                    aria-label={t('addMachine.searchRoaster')}
+                    role="combobox"
+                    aria-expanded
+                    aria-controls="roaster-model-picker"
+                    aria-autocomplete="list"
+                    className={inputCls}
+                />
+            </div>
+            <RoasterModelList id="roaster-model-picker" query={query} selectedKey="" onSelect={selectRoaster} columns />
+        </div>
+    );
+};
 
 function RoasterModelSelect({
     id,
@@ -58,23 +175,9 @@ function RoasterModelSelect({
     selectRoaster: (key: string) => void;
 }) {
     const { t } = useTranslation();
-    const accountPlan = useAccountPlan();
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
-    const [lockHint, setLockHint] = useState<RoasterLock | null>(null);
     const searchRef = useRef<HTMLInputElement>(null);
-    const groups = useMemo(() => {
-        const needle = query.trim().toLowerCase();
-        if (!needle) return ROASTER_GROUPS;
-        return ROASTER_GROUPS.map(({ brand, items }) => ({
-            brand,
-            items: brand.toLowerCase().includes(needle)
-                ? items
-                : items.filter(({ def }) =>
-                      [def.display_name, ...def.models].some((value) => value.toLowerCase().includes(needle)),
-                  ),
-        })).filter(({ items }) => items.length > 0);
-    }, [query]);
     const selectedName =
         ROASTER_GROUPS.flatMap((group) => group.items).find((item) => item.key === selectedKey)?.def.display_name ?? '';
 
@@ -139,65 +242,15 @@ function RoasterModelSelect({
                 </>
             }
         >
-            <div id="roaster-model-list" role="listbox">
-                {groups.length === 0 && (
-                    <p className="px-3 py-3 text-sm text-muted">{t('addMachine.noRoasterResults')}</p>
-                )}
-                {groups.map(({ brand, items }) => (
-                    <div key={brand}>
-                        <div className={cn(capsLabelCls, 'bg-surface px-3 py-1')}>{brand}</div>
-                        {items.map(({ key, def }) => {
-                            const lock = roasterLock(key, accountPlan);
-                            const locked = lock !== null;
-                            const selected = key === selectedKey;
-                            return (
-                                <button
-                                    key={key}
-                                    type="button"
-                                    role="option"
-                                    aria-selected={selected}
-                                    aria-disabled={locked}
-                                    className={cn(
-                                        'flex w-full items-center gap-2 py-1 pr-3 pl-5 text-left text-sm',
-                                        locked
-                                            ? 'cursor-not-allowed text-muted'
-                                            : 'cursor-pointer text-secondary hover:bg-surface',
-                                        selected && !locked && 'font-medium text-primary',
-                                    )}
-                                    onClick={() => {
-                                        if (locked) {
-                                            setLockHint(lock);
-                                            return;
-                                        }
-                                        selectRoaster(key);
-                                        setLockHint(null);
-                                        changeOpen(false);
-                                    }}
-                                >
-                                    <span className="min-w-0 flex-1 truncate">{def.display_name}</span>
-                                    {locked && (
-                                        <>
-                                            <Lock size={12} className="shrink-0 text-muted" aria-hidden />
-                                            <Badge
-                                                size="sm"
-                                                className="bg-palette-teal/15 text-[11px] font-bold text-palette-teal"
-                                            >
-                                                {lock === 'starter_capacity' ? 'Pro' : 'Enterprise'}
-                                            </Badge>
-                                        </>
-                                    )}
-                                </button>
-                            );
-                        })}
-                    </div>
-                ))}
-                {lockHint && (
-                    <div className="flex items-center gap-1.5 border-t border-black/6 px-3 py-2 text-xs text-palette-teal">
-                        <Lock size={12} className="shrink-0" aria-hidden />
-                        {t(roasterLockMessageKey(lockHint))}
-                    </div>
-                )}
-            </div>
+            <RoasterModelList
+                id="roaster-model-list"
+                query={query}
+                selectedKey={selectedKey}
+                onSelect={(key) => {
+                    selectRoaster(key);
+                    changeOpen(false);
+                }}
+            />
         </ComboboxPopover>
     );
 }

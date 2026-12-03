@@ -1024,11 +1024,10 @@
         "phidgetBridgeReversed": "逆方向",
         "phidgetBridgeGain": "ブリッジゲイン",
         "phidgetDataInterval": "測定間隔（ms）",
-        "phidgetBridgeHint": "1046はPT100とPT1000（α 0.00385）に対応します。センサーと実際の1 kΩ分圧またはホイートストン配線に合わせてください。PT1000とホイートストンは×1、PT100分圧は×8ゲインから始めてください。PT1000ホイートストンでは配線に合う極性を選択してください。 同じ1046_0/0BボードのBT・ET測定間隔は同じ値にしてください（最小8ms、8ms単位で切り捨て）。",
-        "phidgetControlPanelHint": "設定や問題の診断にはPhidget Control Panelでモデル・チャンネル・プローブ配線を確認し、テストウィンドウを閉じてから接続してください。",
-        "phidgetMacHidHint": "macOSでは1048と1046_0 / 1046_0BはHIDを使用します。PhidgetライブラリまたはStandalone Control Panelをインストールし、ドライバ拡張機能を許可してください。1046_1はPHIDUSBを使用します。",
-        "phidgetDriverNotice": "Phidget22ライブラリはアプリに含まれます。機器とOSによって追加設定が必要な場合があります。",
-        "phidgetDriverLink": "Phidgetのインストール案内"
+        "phidgetDriverLink": "Phidgetのインストール案内",
+        "phidgetSetupNotice": "機器とOSによってはドライバーの設定が必要です。",
+        "phidgetAdvanced": "詳細",
+        "phidgetSameInterval": "同じ1046ボードのBT・ETは測定間隔を揃えてください（8ms単位）。"
     },
     "dashboard": {
         "comparedToLastMonth": "前月比",

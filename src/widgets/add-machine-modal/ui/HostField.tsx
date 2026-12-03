@@ -48,6 +48,7 @@ export const HostField = ({
                         title={scanning ? t('addMachine.scanning') : t('addMachine.scanNetwork')}
                         variant="surface"
                         size="lg"
+                        className="h-10 w-10"
                     >
                         {scanning ? <Spinner size={14} /> : <Search size={14} strokeWidth={2} />}
                     </IconButton>

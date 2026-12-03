@@ -15,16 +15,9 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 beforeEach(() => vi.clearAllMocks());
 
 it.each([
-    { name: 'macOS BT 1048', mac: true, bt: '1048', et: 'TMP1101', channelEt: '1', showHid: true },
-    { name: 'macOS BT 1046', mac: true, bt: '1046', et: 'TMP1101', channelEt: '1', showHid: true },
-    { name: 'macOS active ET 1046', mac: true, bt: 'TMP1101', et: '1046', channelEt: '0', showHid: true },
-    { name: 'macOS disabled ET 1046', mac: true, bt: 'TMP1101', et: '1046', channelEt: '', showHid: false },
-    { name: 'Windows 1048', mac: false, bt: '1048', et: '1048', channelEt: '1', showHid: false },
-    { name: 'macOS VINT', mac: true, bt: 'TMP1101', et: 'TMP1101', channelEt: '1', showHid: false },
-    { name: 'macOS active ET 1048 channel 0', mac: true, bt: 'TMP1101', et: '1048', channelEt: '0', showHid: true },
-    { name: 'macOS disabled ET 1048', mac: true, bt: 'TMP1101', et: '1048', channelEt: '', showHid: false },
-    { name: 'macOS blank ET channel', mac: true, bt: 'TMP1101', et: '1048', channelEt: ' ', showHid: false },
-])('shows relevant setup guidance and opens the OS guide: $name', async ({ mac, bt, et, channelEt, showHid }) => {
+    { name: 'macOS', mac: true },
+    { name: 'Windows', mac: false },
+])('shows setup guidance and opens the OS guide: $name', async ({ mac }) => {
     vi.mocked(platform).mockReturnValue(mac ? 'macos' : 'windows');
     const container = document.createElement('div');
     const root = createRoot(container);
@@ -33,14 +26,10 @@ it.each([
         await act(async () =>
             root.render(
                 createElement(DriverSettingsSection, {
+                    roasterPicker: null,
                     selectedDef,
                     isCustom: false,
-                    params: {
-                        ...initRoasterFormParams(selectedDef),
-                        bt_device_type: bt,
-                        et_device_type: et,
-                        channel_et: channelEt,
-                    },
+                    params: initRoasterFormParams(selectedDef),
                     setParam: vi.fn(),
                     serialPorts: [],
                     networkHosts: [],
@@ -51,9 +40,7 @@ it.each([
                 }),
             ),
         );
-        expect(container.textContent).toContain('addMachine.phidgetDriverNotice');
-        expect(container.textContent).toContain('addMachine.phidgetControlPanelHint');
-        expect(container.textContent?.includes('addMachine.phidgetMacHidHint')).toBe(showHid);
+        expect(container.textContent).toContain('addMachine.phidgetSetupNotice');
         const guide = Array.from(container.querySelectorAll('button')).find(
             (button) => button.textContent === 'addMachine.phidgetDriverLink',
         );

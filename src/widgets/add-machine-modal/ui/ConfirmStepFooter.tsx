@@ -54,14 +54,19 @@ export const ConfirmStepFooter = ({
             )}
 
             {/* Confirm step: actions */}
-            <div className="flex flex-wrap justify-between items-center gap-2.5 px-6 py-4">
-                <Button onClick={onTest} disabled={!canCommit || testState === 'testing'} variant="secondary">
+            <div className="flex flex-wrap justify-between items-center gap-2.5 px-7 py-4">
+                <Button
+                    onClick={onTest}
+                    disabled={!canCommit || testState === 'testing'}
+                    variant="secondary"
+                    shape="rect"
+                >
                     <Wifi size={14} strokeWidth={2} />
                     {t('addMachine.testConnection')}
                 </Button>
 
                 <div className="flex flex-wrap gap-2.5 items-center">
-                    <Button onClick={onClose} variant="secondary">
+                    <Button onClick={onClose} variant="secondary" shape="rect">
                         {t('common.cancel')}
                     </Button>
 
@@ -71,6 +76,7 @@ export const ConfirmStepFooter = ({
                                 onClick={() => onCommit(successActions.secondary.action)}
                                 disabled={saving}
                                 variant="secondary"
+                                shape="rect"
                             >
                                 {successActions.secondary.label}
                             </Button>
@@ -88,7 +94,12 @@ export const ConfirmStepFooter = ({
                             </button>
                         </>
                     ) : (
-                        <Button onClick={() => onCommit(isEdit ? 'save' : 'add')} disabled={!canCommit || saving}>
+                        <Button
+                            onClick={() => onCommit(isEdit ? 'save' : 'add')}
+                            disabled={!canCommit || saving}
+                            shape="rect"
+                            className="min-w-32"
+                        >
                             {saving
                                 ? isEdit
                                     ? t('addMachine.saving')
