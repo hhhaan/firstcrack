@@ -11,11 +11,9 @@ export type BadgeTone =
     | 'good' // green
     | 'bad' // red
     | 'warn' // amber
-    | 'amber' // sidebar count style
     | 'lavender'
     | 'lavenderSoft'
     | 'blue'
-    | 'green'
     | 'yellow'
     | 'muted'; // skipped / low emphasis
 
@@ -28,11 +26,9 @@ const toneClass: Record<BadgeTone, string> = {
     good: emeraldPill,
     bad: 'text-danger bg-danger-bg',
     warn: 'text-warning bg-warning-bg',
-    amber: 'text-warning bg-warning-bg',
     lavender: 'text-palette-lavender bg-palette-lavender/15',
     lavenderSoft: 'text-palette-lavender bg-palette-lavender/12',
     blue: 'text-palette-blue bg-palette-blue/12',
-    green: emeraldPill,
     yellow: 'text-palette-yellow bg-palette-yellow/15',
     muted: 'text-palette-lavender bg-palette-lavender/10',
 };

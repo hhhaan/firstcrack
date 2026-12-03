@@ -53,6 +53,9 @@ export const inventoryQueryRoots = {
     productStock: ['product-stock'] as const,
 };
 
+/** Stock reads in every ledger slice: another PC or teammate can change stock without a local mutation, so re-read after a minute on remount or window focus. */
+export const SHARED_STOCK_FRESHNESS = { staleTime: 60_000, refetchOnWindowFocus: true } as const;
+
 /**
  * User roasted stock + event log. Events nest under `byUser` so invalidate(byUser)
  * also drops the ledger (sibling `['roasted-stock','events',userId]` never matched).

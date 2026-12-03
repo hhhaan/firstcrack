@@ -1,6 +1,6 @@
 import { logger } from '@shared/lib/logger';
 import { isOptimisticId } from '@shared/lib/optimistic-id';
-import { dashboardKeys, inventoryQueryRoots, orderKeys } from '@shared/lib/query-keys';
+import { dashboardKeys, inventoryQueryRoots, orderKeys, SHARED_STOCK_FRESHNESS } from '@shared/lib/query-keys';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BeanStockEventInsert, StockSummary } from './api';
 import { beanStockEventApi } from './api';
@@ -16,9 +16,6 @@ export const applyStockEventDelta = (summary: StockSummary, event: BeanStockEven
         effectiveGrams: nextAvailable - summary.reservedGrams,
     };
 };
-
-// Another PC or teammate can change stock without a local mutation; after a minute, re-read on remount or when the window becomes visible again.
-const SHARED_STOCK_FRESHNESS = { staleTime: 60_000, refetchOnWindowFocus: true } as const;
 
 /**
  * Recompute alerts after a stock change without blocking it: the stock write already committed,

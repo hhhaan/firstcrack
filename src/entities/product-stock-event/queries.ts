@@ -1,11 +1,8 @@
-import { productStockKeys } from '@shared/lib/query-keys';
+import { productStockKeys, SHARED_STOCK_FRESHNESS } from '@shared/lib/query-keys';
 import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { productStockEventApi } from './api';
 
 export { productStockKeys };
-
-// Another PC or teammate can change stock without a local mutation; re-read after a minute on mount/focus.
-const SHARED_STOCK_FRESHNESS = { staleTime: 60_000, refetchOnWindowFocus: true } as const;
 
 const productStockByUserQuery = (userId: string) => ({
     queryKey: productStockKeys.byUser(userId),

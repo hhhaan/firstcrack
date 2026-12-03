@@ -10,7 +10,7 @@ import { batchStatus, getRecurrenceLabel } from './lib';
 const statusTone: Record<string, BadgeTone> = {
     pending: 'muted',
     'in-progress': 'blue',
-    done: 'green',
+    done: 'good',
     skipped: 'muted',
 };
 

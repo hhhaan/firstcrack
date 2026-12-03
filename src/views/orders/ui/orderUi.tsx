@@ -9,7 +9,7 @@ export function orderStatusTone(status: string, fulfilled: boolean): BadgeTone {
             return 'blue';
         case 'shipped':
         case 'delivered':
-            return 'green';
+            return 'good';
         case 'pending':
             return 'muted';
         default:

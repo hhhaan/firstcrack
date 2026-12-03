@@ -12,6 +12,8 @@
  * BT 도달"로 판정한다 (Artisan의 TP 이전 시간 폴백과 동일).
  */
 
+import { TP_MIN_ELAPSED_S } from '@shared/lib/turning-point';
+
 export interface ReplayPoint {
     /** charge 기준 상대 시간(초). 음수 = pre-charge */
     t: number;
@@ -106,13 +108,6 @@ export const MAX_EVENTS = 60;
  * 하강 중의 가짜 전환점을 TP로 잡는 것을 막는 히스테리시스.
  */
 const TP_RISE_MARGIN = 2;
-
-/**
- * 이 시각 이전에는 TP를 확정하지 않는다 — 실기 감지기(detectTurningPoints)·Artisan과 같은 floor.
- * charge 직후의 프로브 범프(+2°)가 TP로 잡히면 하강 구간의 가스 조작 전부가 BT축으로 밀려
- * 실기 TP 이후에야(수 분 늦게) 발화한다.
- */
-const TP_MIN_ELAPSED_S = 20;
 
 /** 저장 TP(폴백 포함)를 우선하고, 없는 구기록은 기존 곡선 판정을 사용한다. */
 export const resolveReferenceTpTime = (

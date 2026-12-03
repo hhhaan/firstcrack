@@ -156,7 +156,7 @@ export const SidebarNav = ({ activeView, onNavigate, collapsed, rail, edgePad }:
                                                 <Lock size={12} className="shrink-0 text-muted" aria-hidden />
                                             )}
                                             {showBadge && !collapsed && (
-                                                <Badge size="sm" tone="amber" className="font-semibold">
+                                                <Badge size="sm" tone="warn" className="font-semibold">
                                                     {alertCount}
                                                 </Badge>
                                             )}

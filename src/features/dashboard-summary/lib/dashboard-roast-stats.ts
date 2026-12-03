@@ -1,15 +1,13 @@
-import { ymInRange } from '@shared/lib/sessionFilter';
+import { localYearMonth, ymInRange } from '@shared/lib/sessionFilter';
 import { endOfMonth, isSameMonth } from 'date-fns';
-
-const localYM = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
 /** Local calendar month, same predicate as History `ymInRange` (not ISO string order). */
 export const splitDashboardMonths = <T extends { roasted_at: string }>(
     sessions: T[],
     now: Date,
 ): { thisMonth: T[]; lastMonth: T[] } => {
-    const thisYM = localYM(now);
-    const lastYM = localYM(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+    const thisYM = localYearMonth(now);
+    const lastYM = localYearMonth(new Date(now.getFullYear(), now.getMonth() - 1, 1));
     return {
         thisMonth: sessions.filter((s) => ymInRange(s.roasted_at, thisYM, thisYM)),
         lastMonth: sessions.filter((s) => ymInRange(s.roasted_at, lastYM, lastYM)),

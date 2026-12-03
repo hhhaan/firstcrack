@@ -19,12 +19,6 @@ export const formatDuration = (seconds: number | null): string => {
     return `${m}:${String(s).padStart(2, '0')}`;
 };
 
-export const formatDate = (iso: string | null, timeZone?: string): string => {
-    if (!iso) return '—';
-    const d = new Date(iso);
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone });
-};
-
 /** Format ISO → "YY-MM-DD" in the local calendar day (or '—' on null). */
 export const formatDateShort = (iso: string | null, timeZone?: string): string => {
     if (!iso) return '—';

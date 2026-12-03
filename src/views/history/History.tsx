@@ -12,7 +12,13 @@ import { useExportXlsx } from '@features/export-xlsx';
 import { COMPARE_COLORS } from '@shared/lib/compare-style';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDateTimeShort } from '@shared/lib/format';
-import { filterSessions, filterSessionsByDateRange, paginateSessions, sortSessions } from '@shared/lib/sessionFilter';
+import {
+    filterSessions,
+    filterSessionsByDateRange,
+    localYearMonth,
+    paginateSessions,
+    sortSessions,
+} from '@shared/lib/sessionFilter';
 import { sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
 import { useToastStore } from '@shared/store/toast';
 import type { RoastProfile } from '@shared/types/database.types';
@@ -160,13 +166,9 @@ export const History = ({
 
     const monthOptions = useMemo(() => {
         const set = new Set<string>();
-        const now = new Date();
-        set.add(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
+        set.add(localYearMonth(new Date()));
         for (const s of filterMeta) {
-            if (s.roasted_at) {
-                const d = new Date(s.roasted_at);
-                set.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
-            }
+            if (s.roasted_at) set.add(localYearMonth(new Date(s.roasted_at)));
         }
         return [...set].sort((a, b) => a.localeCompare(b));
     }, [filterMeta]);

@@ -25,12 +25,14 @@ const qMatch = (s: RoastSessionWithRelations, q: string): boolean => {
     );
 };
 
+/** Local calendar month key `YYYY-MM` (not the UTC slice of the ISO string). */
+export const localYearMonth = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+
 /** YYYY-MM range check on ISO roasted_at. Empty bounds = unbounded. */
 export const ymInRange = (iso: string | null, fromYM: string, toYM: string): boolean => {
     if (!fromYM && !toYM) return true;
     if (!iso) return false;
-    const d = new Date(iso);
-    const sessionYM = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const sessionYM = localYearMonth(new Date(iso));
     if (fromYM && sessionYM < fromYM) return false;
     if (toYM && sessionYM > toYM) return false;
     return true;

@@ -1,3 +1,5 @@
+import { TP_MIN_ELAPSED_S } from '@shared/lib/turning-point';
+
 export interface TurningPoint {
     timeSec: number;
     temp: number;
@@ -7,7 +9,6 @@ export interface TurningPoint {
 
 // Artisan checkTPalarmtime compares later readings with the window's first reading.
 // Allow small raw noise, but require a measurable rebound from a supported valley.
-const TP_MIN_ELAPSED_S = 20; // charge 후 floor (Artisan checkTPalarmtime 동일)
 const TP_RISE_SPAN_S = 3;
 const TP_SLOW_RISE_SPAN_S = 6;
 const TP_NOISE_C = 0.3;

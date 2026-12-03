@@ -15,6 +15,8 @@ import { PRESET_FORMS, SCA_V1_FORM } from './lib/form';
 import { cuppingInviteUrl, cuppingPublicBaseUrl, generateCuppingToken } from './lib/token';
 
 export const cuppingKeys = {
+    /** Every events list and detail (filter `key[1] === 'detail'` to skip details). */
+    eventsRoot: ['cupping_events'] as const,
     events: (userId: string) => ['cupping_events', userId] as const,
     event: (eventId: string) => ['cupping_events', 'detail', eventId] as const,
     samples: (eventId: string) => ['cupping_samples', eventId] as const,
@@ -45,7 +47,7 @@ function setEventActiveInvite(
 
 /** Find event summary in any user events list cache (skips detail keys). */
 export function findEventSummaryInCache(qc: QueryClient, eventId: string): CuppingEventSummary | undefined {
-    const queries = qc.getQueriesData<CuppingEventSummary[]>({ queryKey: ['cupping_events'] });
+    const queries = qc.getQueriesData<CuppingEventSummary[]>({ queryKey: cuppingKeys.eventsRoot });
     for (const [key, data] of queries) {
         if (key[1] === 'detail') continue;
         if (!Array.isArray(data)) continue;
@@ -70,7 +72,7 @@ export function syncActiveInviteCache(qc: QueryClient, eventId: string, invite: 
     }
 
     // No userId: patch every loaded events list that contains this event
-    const queries = qc.getQueriesData<CuppingEventSummary[]>({ queryKey: ['cupping_events'] });
+    const queries = qc.getQueriesData<CuppingEventSummary[]>({ queryKey: cuppingKeys.eventsRoot });
     for (const [key, data] of queries) {
         if (key[1] === 'detail') continue;
         if (!Array.isArray(data) || !data.some((e) => e.id === eventId)) continue;
