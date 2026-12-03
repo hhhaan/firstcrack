@@ -6,7 +6,7 @@ import { type BbpCapture, captureBatchBbp, splitBatchBbp } from '../lib/batch-ti
 import { automaticBatchTitle, type RoastBatchIdentity } from '../lib/batch-title';
 import { buildDropSummary, type DropOnset, planDropTransition } from '../lib/drop-transition';
 import { formatTemp } from '../lib/temperature';
-import { useBbpStore } from './bbp';
+import { currentBbpWindowSec, useBbpStore } from './bbp';
 import { writeRoastLiveMarker } from './roastLiveMarker';
 import { getRoastSettings, type TemperatureUnit } from './settings';
 
@@ -485,7 +485,13 @@ export const createBatchActions = (
         const now = Date.now();
         const origin = originMs != null && originMs > 0 && originMs <= now ? originMs : now;
         const sessionId = charge?.sessionId ?? crypto.randomUUID();
-        const bbpCapture = captureBatchBbp(useBbpStore.getState(), sessionId, origin, state.livePoints);
+        const bbpCapture = captureBatchBbp(
+            useBbpStore.getState(),
+            sessionId,
+            origin,
+            state.livePoints,
+            currentBbpWindowSec(),
+        );
         const transferred = bbpCapture ? splitBatchBbp(bbpCapture) : null;
         set({
             phase: 'roasting',

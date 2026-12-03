@@ -23,6 +23,19 @@ const base = {
 };
 
 describe('waiting BBP display', () => {
+    it('rolls the wait chart at the operator BBP window', () => {
+        const view = resolveLiveChartView({
+            ...base,
+            bbpActive: true,
+            charged: false,
+            bbpTarget: [],
+            bbpPoints: [bbpPt(0), bbpPt(250), bbpPt(400), bbpPt(600)],
+            windowSec: 300,
+        });
+        expect(view.axisOrigin).toBe(300);
+        expect(view.livePoints.map((p) => p.time)).toEqual([100, 300]);
+    });
+
     it('fits the complete fixed BBP and Charge-to-Drop reference before measurements arrive', () => {
         const view = resolveLiveChartView({
             ...base,

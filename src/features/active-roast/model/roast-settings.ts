@@ -69,6 +69,8 @@ export type RoastSettings = {
     /** FC Start–End vertical band on the temp chart */
     showFcBand: boolean;
     bbpEnabled: boolean;
+    /** Minutes of BBP kept immediately before Charge, whole minutes 1–30. */
+    bbpWindowMin: number;
     /** When on, the live chart and History keep BBP to the left of Charge. Recording stays either way. */
     bbpJoinCharge: boolean;
     eventMarkerStyle: EventMarkerStyle;

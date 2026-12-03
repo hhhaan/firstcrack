@@ -40,7 +40,10 @@ export const resolveLiveChartView = (input: {
     bbpCapture?: BbpCapture | null;
     /** Default on. Off starts the charged chart at Charge and leaves the wait chart unchanged. */
     joinBbp?: boolean;
+    /** The operator's BBP window. The wait chart and the reference BBP never exceed it. */
+    windowSec?: number;
 }): LiveChartView => {
+    const maxWindow = input.windowSec ?? BBP_MAX_SECONDS;
     if (input.charged || !input.bbpActive) {
         const capture = input.bbpCapture;
         const showJoinedBbp = !(input.charged && input.joinBbp === false);
@@ -48,7 +51,7 @@ export const resolveLiveChartView = (input: {
         const targetSource = input.bbpTargetError ? [] : input.bbpTarget;
         const targetEnd = targetSource[0]?.bbpChargeOffsetSec ?? sampleExtent(targetSource).max;
         const beforeTarget = targetSource.flatMap((point) =>
-            point.t >= targetEnd - BBP_MAX_SECONDS && point.t < targetEnd
+            point.t >= targetEnd - maxWindow && point.t < targetEnd
                 ? [{ ...point, t: point.t - targetEnd, ror: null }]
                 : [],
         );
@@ -81,14 +84,12 @@ export const resolveLiveChartView = (input: {
         explicitCharge != null && Number.isFinite(explicitCharge) && explicitCharge >= sourceExtent.min
             ? explicitCharge
             : sourceExtent.max;
-    const targetOrigin = Math.max(0, targetEnd - BBP_MAX_SECONDS);
+    const targetOrigin = Math.max(0, targetEnd - maxWindow);
     const referenceBbp = source.filter((point) => point.t >= targetOrigin && point.t <= targetEnd);
     const referenceDuration = targetEnd - targetOrigin;
     const hasReferenceBbp = referenceBbp.length > 0 && referenceDuration > 0;
-    const windowSeconds = hasReferenceBbp
-        ? Math.min(BBP_MAX_SECONDS, Math.max(referenceDuration, lastT))
-        : BBP_MAX_SECONDS;
-    // Roll measured samples only after 15 minutes; saved data stays untouched.
+    const windowSeconds = hasReferenceBbp ? Math.min(maxWindow, Math.max(referenceDuration, lastT)) : maxWindow;
+    // Roll measured samples only after the BBP window; saved data stays untouched.
     const origin = Math.max(0, lastT - windowSeconds);
     const seam = lastT - origin;
     const livePoints = livePointsFromBbp(

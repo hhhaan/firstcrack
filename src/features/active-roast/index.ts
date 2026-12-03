@@ -38,7 +38,7 @@ export {
 export type { TurningPoint } from './lib/turningPoints';
 export { detectTurningPoints } from './lib/turningPoints';
 export type { BbpPoint, BbpSample, BbpSummary } from './model/bbp';
-export { BBP_INPROGRESS_ID, BBP_MAX_SECONDS, useBbpStore } from './model/bbp';
+export { BBP_INPROGRESS_ID, BBP_MAX_SECONDS, BBP_WINDOW_MIN_MAX, BBP_WINDOW_MIN_MIN, useBbpStore } from './model/bbp';
 export type {
     EventMarkerStyle,
     FontScalePct,

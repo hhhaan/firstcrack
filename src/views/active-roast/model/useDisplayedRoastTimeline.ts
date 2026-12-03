@@ -20,6 +20,7 @@ type Settings = Pick<
     RoastSettings,
     | 'temperatureUnit'
     | 'bbpJoinCharge'
+    | 'bbpWindowMin'
     | 'showRoRChart'
     | 'showRoRET'
     | 'showControlChart'
@@ -62,7 +63,7 @@ const projectView = (
         bbpEnabled,
         settings,
         reference,
-    }: Pick<Params, 'bbpEnabled' | 'reference'> & { settings: Pick<Settings, 'bbpJoinCharge'> },
+    }: Pick<Params, 'bbpEnabled' | 'reference'> & { settings: Pick<Settings, 'bbpJoinCharge' | 'bbpWindowMin'> },
 ) =>
     resolveLiveChartView({
         bbpActive: roast.snapshot ? false : bbpEnabled && bbp.active,
@@ -74,6 +75,7 @@ const projectView = (
         bbpTargetError: reference.bbpError,
         bbpCapture: bbpEnabled ? (roast.snapshot?.bbpCapture ?? roast.bbpCapture) : null,
         joinBbp: settings.bbpJoinCharge,
+        windowSec: settings.bbpWindowMin * 60,
     });
 
 const editingFor = (roast: TimelineRoastState, bbp: Bbp, view: ReturnType<typeof projectView>, settings: Settings) => {
@@ -130,7 +132,7 @@ export const useDisplayedRoastTimeline = (params: Params) => {
                 { active: bbp.active, points: bbp.points },
                 {
                     bbpEnabled,
-                    settings: { bbpJoinCharge: settings.bbpJoinCharge },
+                    settings: { bbpJoinCharge: settings.bbpJoinCharge, bbpWindowMin: settings.bbpWindowMin },
                     reference: {
                         roast: reference.roast,
                         bbp: reference.bbp,
@@ -147,6 +149,7 @@ export const useDisplayedRoastTimeline = (params: Params) => {
             bbp.points,
             bbpEnabled,
             settings.bbpJoinCharge,
+            settings.bbpWindowMin,
             reference.roast,
             reference.bbp,
             reference.bbpError,

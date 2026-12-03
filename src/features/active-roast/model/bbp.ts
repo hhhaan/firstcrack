@@ -1,4 +1,4 @@
-import { BBP_MAX_SECONDS, type BbpPoint, type BbpResult, type BbpSample, type FinalizedBbp } from '../lib/bbp-types';
+import type { BbpPoint, BbpResult, BbpSample, FinalizedBbp } from '../lib/bbp-types';
 
 export { bbpPointsToTsv } from '../lib/bbp-archive';
 
@@ -6,14 +6,18 @@ import { isBbpAllowedEvent } from '@features/active-roast/lib/bbp-events';
 import type { LogEntry } from '@shared/types/roast';
 import { create } from 'zustand';
 import { type BbpCapture, captureBatchBbp, splitBatchBbp } from '../lib/batch-timeline';
+import { getRoastSettings } from './settings';
 
 export type { BbpPoint, BbpResult, BbpSample, BbpSummary, FinalizedBbp } from '../lib/bbp-types';
-export { BBP_MAX_SECONDS } from '../lib/bbp-types';
+export { BBP_MAX_SECONDS, BBP_WINDOW_MIN_MAX, BBP_WINDOW_MIN_MIN } from '../lib/bbp-types';
 
-const windowOrigin = (endT: number, windowSeconds = BBP_MAX_SECONDS) => Math.max(0, endT - windowSeconds);
+/** The operator's BBP window in seconds. A shorter setting drops older samples on the next append. */
+export const currentBbpWindowSec = (): number => getRoastSettings().bbpWindowMin * 60;
 
-/** Drop samples older than the last BBP_MAX_SECONDS before `endT`. Times stay End-relative. */
-const clipBbpWindow = (points: BbpPoint[], endT: number, windowSeconds = BBP_MAX_SECONDS): BbpPoint[] => {
+const windowOrigin = (endT: number, windowSeconds: number) => Math.max(0, endT - windowSeconds);
+
+/** Drop samples older than the BBP window before `endT`. Times stay End-relative. */
+const clipBbpWindow = (points: BbpPoint[], endT: number, windowSeconds = currentBbpWindowSec()): BbpPoint[] => {
     const origin = windowOrigin(endT, windowSeconds);
     return points.filter((p) => p.t >= origin && p.t <= endT);
 };
@@ -254,8 +258,10 @@ export const useBbpStore = create<BbpState>((set, get) => ({
             { active, liveGeneration, startMs, recording, points, events },
             sessionId,
             chargeMs,
+            [],
+            currentBbpWindowSec(),
         );
-        const result = capture ? splitBatchBbp(capture, BBP_MAX_SECONDS) : null;
+        const result = capture ? splitBatchBbp(capture) : null;
         persistLive(false, liveGeneration, 0, [], []);
         set({
             active: false,

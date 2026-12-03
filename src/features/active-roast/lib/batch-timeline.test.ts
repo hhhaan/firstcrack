@@ -102,4 +102,12 @@ describe('batch timeline boundary', () => {
         expect(combineBbpCurve([], parseTsv(bbp?.tsv ?? '')).points.map((point) => point.t)).toEqual([-15, -5]);
         expect(batchBbpPoints(original)).toHaveLength(2);
     });
+
+    it('cuts BBP at the window the capture was taken with', () => {
+        // Charge at 25 s. A 10 s window keeps samples from 15 s; the default keeps all.
+        const short = splitBatchBbp({ ...capture(), windowSec: 10 });
+        expect(short.before.map((point) => point.t)).toEqual([20]);
+        expect(batchBbpPoints({ ...capture(), windowSec: 10 }).map((point) => point.time)).toEqual([-5]);
+        expect(splitBatchBbp(capture()).before.map((point) => point.t)).toEqual([10, 20]);
+    });
 });

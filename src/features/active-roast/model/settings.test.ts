@@ -381,6 +381,16 @@ it('이전에 저장된 BBP 기록 범위는 켜기/끄기 외에 영향을 주�
     expect(normalizeRoastSettings(huge)).not.toHaveProperty('bbpWindowMinutes');
 });
 
+it('keeps BBP length in whole minutes from 1 to 30, 15 by default', () => {
+    expect(normalizeRoastSettings({}).bbpWindowMin).toBe(15);
+    expect(normalizeRoastSettings({ bbpWindowMin: 5 }).bbpWindowMin).toBe(5);
+    expect(normalizeRoastSettings({ bbpWindowMin: 0 }).bbpWindowMin).toBe(1);
+    expect(normalizeRoastSettings({ bbpWindowMin: 100 }).bbpWindowMin).toBe(30);
+    expect(normalizeRoastSettings({ bbpWindowMin: 7.6 }).bbpWindowMin).toBe(8);
+    // The retired 1–20 key does not become the new setting.
+    expect(normalizeRoastSettings({ bbpWindowMinutes: 5 } as never).bbpWindowMin).toBe(15);
+});
+
 it('defaults the poll interval to 1s and keeps a stored 500ms choice', () => {
     expect(normalizeRoastSettings({}).pollIntervalMs).toBe(1000);
     expect(normalizeRoastSettings({ pollIntervalMs: 500 }).pollIntervalMs).toBe(500);

@@ -1,8 +1,11 @@
 import type { StoredRoastEvent } from '@shared/types/roast';
 import type { ExtraSensorReading, TemperatureProcessing } from '@shared/types/sidecar';
 
-/** Rolling FIFO window (seconds) kept immediately before Charge. */
+/** Default rolling window (seconds) kept immediately before Charge. Captures without their own window use it. */
 export const BBP_MAX_SECONDS = 900;
+export const BBP_WINDOW_MIN_DEFAULT = BBP_MAX_SECONDS / 60;
+export const BBP_WINDOW_MIN_MIN = 1;
+export const BBP_WINDOW_MIN_MAX = 30;
 
 export interface BbpSample {
     bt: number;

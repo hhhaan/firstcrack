@@ -7,6 +7,7 @@ import type { FirescopeSettingsSnapshot } from '@shared/types/firescope';
 import { useSyncExternalStore } from 'react';
 import { isAlertSoundKind } from '../lib/alertSound';
 import { mapArtisanGraphSettings } from '../lib/artisan-settings';
+import { BBP_WINDOW_MIN_DEFAULT, BBP_WINDOW_MIN_MAX, BBP_WINDOW_MIN_MIN } from '../lib/bbp-types';
 import { mapCropsterGraphSettings } from '../lib/cropster-settings';
 import {
     type CurveChannel,
@@ -132,6 +133,7 @@ const DEFAULT_SETTINGS: RoastSettings = {
     showPhaseBar: true,
     showFcBand: true,
     bbpEnabled: true,
+    bbpWindowMin: BBP_WINDOW_MIN_DEFAULT,
     bbpJoinCharge: false,
     eventMarkerStyle: 'line',
     eventButtons: DEFAULT_EVENT_BUTTONS,
@@ -441,6 +443,9 @@ export const normalizeRoastSettings = (
         confirmDiscard: asBool(merged.confirmDiscard, DEFAULT_SETTINGS.confirmDiscard),
         showFcBand: asBool(merged.showFcBand, DEFAULT_SETTINGS.showFcBand),
         bbpEnabled: asBool(merged.bbpEnabled, DEFAULT_SETTINGS.bbpEnabled),
+        bbpWindowMin: Math.round(
+            clampNum(merged.bbpWindowMin, BBP_WINDOW_MIN_MIN, BBP_WINDOW_MIN_MAX, DEFAULT_SETTINGS.bbpWindowMin),
+        ),
         bbpJoinCharge: asBool(merged.bbpJoinCharge, DEFAULT_SETTINGS.bbpJoinCharge),
         controlChartHeightPct: clampNum(merged.controlChartHeightPct, 12, 40, DEFAULT_SETTINGS.controlChartHeightPct),
         mergeControlChart: asBool(merged.mergeControlChart, DEFAULT_SETTINGS.mergeControlChart),

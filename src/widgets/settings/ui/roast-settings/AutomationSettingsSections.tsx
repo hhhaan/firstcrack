@@ -1,5 +1,7 @@
 import {
     AUTO_DROP_START_MIN_MAX,
+    BBP_WINDOW_MIN_MAX,
+    BBP_WINDOW_MIN_MIN,
     DISCHARGE_ASSIST_LEAD_C_MAX,
     DISCHARGE_ASSIST_SEC_MAX,
     fromDisplayTemp,
@@ -261,6 +263,21 @@ export const AutomationSettingsSections = () => {
                             updateRoastSettings({ bbpEnabled: !roastSettings.bbpEnabled });
                         }}
                     />
+                    <SettingsOptionRow justify="between">
+                        <div>
+                            <div className={settingsOptionLabelCls}>{tk('bbpWindow')}</div>
+                            <div className={settingsOptionDescCls}>{tk('bbpWindowDescription')}</div>
+                        </div>
+                        <NumberInput
+                            value={roastSettings.bbpWindowMin}
+                            onChange={(v) => updateRoastSettings({ bbpWindowMin: v })}
+                            min={BBP_WINDOW_MIN_MIN}
+                            max={BBP_WINDOW_MIN_MAX}
+                            integer
+                            disabled={!roastSettings.bbpEnabled}
+                            suffix={tk('bbpWindowUnit')}
+                        />
+                    </SettingsOptionRow>
                     {/* 투입 후 BBP 이음은 기본 끔. 다시 넣을 때 주석 해제.
         <SettingsCheckRow
             checked={roastSettings.bbpJoinCharge}

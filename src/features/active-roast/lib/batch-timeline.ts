@@ -15,7 +15,11 @@ export interface BbpCapture {
     events: LogEntry[];
     /** Higher-frequency waiting observations already collected after the detected Charge. */
     roastLookback?: LiveRoastPoint[];
+    /** BBP window chosen when Charge captured this wait. Older captures have none and use BBP_MAX_SECONDS. */
+    windowSec?: number;
 }
+
+const captureWindowSec = (capture: BbpCapture) => capture.windowSec ?? BBP_MAX_SECONDS;
 
 export const captureBatchBbp = (
     wait: {
@@ -29,6 +33,7 @@ export const captureBatchBbp = (
     sessionId: string,
     chargeMs: number,
     lookback: LiveRoastPoint[] = [],
+    windowSec = BBP_MAX_SECONDS,
 ): BbpCapture | null =>
     wait.active
         ? {
@@ -37,6 +42,7 @@ export const captureBatchBbp = (
               startMs: wait.startMs,
               chargeMs,
               recording: wait.recording,
+              windowSec,
               points: structuredClone(wait.points),
               events: structuredClone(wait.events).map((event) => ({ ...event, id: event.id ?? crypto.randomUUID() })),
               roastLookback: lookback.flatMap((point) => {
@@ -56,7 +62,7 @@ export const bbpPointToLive = (point: BbpPoint, time = point.t): LiveRoastPoint 
 });
 
 /** Split before rounding or serialization, including auto-Charge's already observed tail. */
-export const splitBatchBbp = (capture: BbpCapture, windowSeconds = BBP_MAX_SECONDS) => {
+export const splitBatchBbp = (capture: BbpCapture, windowSeconds = captureWindowSec(capture)) => {
     const cutoff = (capture.chargeMs - capture.startMs) / 1000;
     const origin = Math.max(0, cutoff - windowSeconds);
     const before = capture.points.filter((point) => point.t >= origin && point.t < cutoff);
@@ -95,7 +101,7 @@ export const splitBatchBbp = (capture: BbpCapture, windowSeconds = BBP_MAX_SECON
 
 export const batchBbpPoints = (capture: BbpCapture): LiveRoastPoint[] => {
     const cutoff = (capture.chargeMs - capture.startMs) / 1000;
-    const origin = Math.max(0, cutoff - 900);
+    const origin = Math.max(0, cutoff - captureWindowSec(capture));
     return capture.points.flatMap((point) =>
         point.t >= origin && point.t < cutoff ? [bbpPointToLive(point, point.t - cutoff)] : [],
     );
