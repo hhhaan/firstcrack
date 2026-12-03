@@ -26,14 +26,16 @@ const MAX_SCRUB_DEPTH = 6;
 const SECRET_KEY_RE =
     /(token|secret|authorization|cookie|password|passwd|credential|signature|hmac|dsn|api[-_]?key|access[-_]?key|private[-_]?key)/i;
 
-/** Presigned R2/S3 URLs carry the signature in the query string. */
-function scrubUrls(text: string): string {
-    return text.replace(/(https?:\/\/[^\s"'`]+?)\?[^\s"'`]*/g, `$1?${REDACTED}`);
+/** Presigned R2/S3 URLs carry the signature in the query string. Open API keys are secrets in any position. */
+function scrubText(text: string): string {
+    return text
+        .replace(/(https?:\/\/[^\s"'`]+?)\?[^\s"'`]*/g, `$1?${REDACTED}`)
+        .replace(/fcsk_live_[A-Za-z0-9_-]{43}/g, REDACTED);
 }
 
 /** Recursively redact credential-shaped keys and presigned query strings. */
 export function scrubSensitive(value: unknown, depth = 0): unknown {
-    if (typeof value === 'string') return scrubUrls(value);
+    if (typeof value === 'string') return scrubText(value);
     if (value === null || typeof value !== 'object') return value;
     if (depth >= MAX_SCRUB_DEPTH) return '[truncated]';
     if (Array.isArray(value)) return value.map((item) => scrubSensitive(item, depth + 1));
@@ -114,13 +116,13 @@ export async function captureEdgeException(err: unknown, opts: CaptureOpts = {})
             values: [
                 {
                     type,
-                    value: scrubUrls(message),
+                    value: scrubText(message),
                     stacktrace: stack
                         ? {
                               frames: stack
                                   .split('\n')
                                   .slice(1, 12)
-                                  .map((line) => ({ filename: scrubUrls(line.trim()), function: '?' })),
+                                  .map((line) => ({ filename: scrubText(line.trim()), function: '?' })),
                           }
                         : undefined,
                 },
@@ -174,10 +176,7 @@ function json500(body: Record<string, unknown>): Response {
     });
 }
 
-export function serveWithSentry(
-    functionName: string,
-    handler: (req: Request) => Response | Promise<Response>,
-): void {
+export function serveWithSentry(functionName: string, handler: (req: Request) => Response | Promise<Response>): void {
     Deno.serve(async (req: Request) => {
         try {
             return await handler(req);

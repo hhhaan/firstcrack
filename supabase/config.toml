@@ -358,6 +358,10 @@ verify_jwt = false
 [functions.firstcrack-oauth]
 verify_jwt = false
 
+# Open API keys are opaque bearers verified inside the function. Returns 503 until FIRSTCRACK_API_ENABLED=true.
+[functions.firstcrack-api]
+verify_jwt = false
+
 # [functions.MY_FUNCTION_NAME]
 # enabled = true
 # verify_jwt = true
