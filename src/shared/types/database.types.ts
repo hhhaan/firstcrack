@@ -2405,11 +2405,13 @@ export type Database = {
                 Args: { p_output_grams: number; p_session_id: string };
                 Returns: undefined;
             };
+            create_api_key: { Args: { p_name: string }; Returns: Json };
             create_order: { Args: { p_lines: Json; p_order: Json }; Returns: string };
             create_org_invite: {
                 Args: { p_expires_in?: string; p_token: string };
                 Returns: string;
             };
+            delete_api_key: { Args: { p_id: string }; Returns: undefined };
             delete_roast_session: {
                 Args: { p_session_id: string };
                 Returns: undefined;
@@ -2503,6 +2505,7 @@ export type Database = {
             };
             is_org_member_or_owner: { Args: { p_org_id: string }; Returns: boolean };
             is_org_owner: { Args: { p_org_id: string }; Returns: boolean };
+            list_api_keys: { Args: never; Returns: Json };
             list_org_members: {
                 Args: { p_org_id: string };
                 Returns: {
