@@ -1,7 +1,7 @@
 import { cropsterTemperatureUnit } from '@shared/lib/temperature';
 import type { CropsterSettingsSnapshot } from '@shared/types/cropster';
 import type { RoastSettings } from '../model/roast-settings';
-import { fromDisplayTemp } from './temperature';
+import { importedTempAxisC, isFiniteNumber } from './import-graph-settings';
 
 export { cropsterTemperatureUnit };
 
@@ -26,7 +26,6 @@ export const mapCropsterGraphSettings = (
         return { patch, fields };
     }
     const preferences = source.preferences;
-    const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
     const unit = cropsterTemperatureUnit(preferences.temperatureUnit);
     if ('temperatureUnit' in preferences) {
         add('temperatureUnit', preferences.temperatureUnit, 'temperatureUnit', unit ? 'mapped' : 'invalid');
@@ -36,20 +35,18 @@ export const mapCropsterGraphSettings = (
     const minTemp = preferences.minTemp;
     const maxTemp = preferences.maxTemp;
     if ('minTemp' in preferences || 'maxTemp' in preferences) {
-        const toC = (value: number) => fromDisplayTemp(value, unit ?? 'C');
-        const valid = unit && finite(minTemp) && finite(maxTemp) && minTemp < maxTemp;
-        const inRange = valid && toC(minTemp) >= -100 && toC(maxTemp) <= 500;
-        add('minTemp', minTemp, 'tempMinC', inRange ? 'mapped' : unit ? 'invalid' : 'unsupported');
-        add('maxTemp', maxTemp, 'tempMaxC', inRange ? 'mapped' : unit ? 'invalid' : 'unsupported');
-        if (inRange) {
-            patch.tempMinC = toC(minTemp);
-            patch.tempMaxC = toC(maxTemp);
+        const axis = importedTempAxisC(minTemp, maxTemp, unit);
+        add('minTemp', minTemp, 'tempMinC', axis ? 'mapped' : unit ? 'invalid' : 'unsupported');
+        add('maxTemp', maxTemp, 'tempMaxC', axis ? 'mapped' : unit ? 'invalid' : 'unsupported');
+        if (axis) {
+            patch.tempMinC = axis.minC;
+            patch.tempMaxC = axis.maxC;
         }
     }
 
     if ('time' in preferences) {
         const time = preferences.time;
-        const minutes = finite(time) ? time / 60 : Number.NaN;
+        const minutes = isFiniteNumber(time) ? time / 60 : Number.NaN;
         const valid = Number.isInteger(minutes) && minutes >= 1 && minutes <= 180;
         add('time', time, 'timeRangeMin', valid ? 'mapped' : 'invalid');
         if (valid) {
@@ -65,12 +62,12 @@ export const mapCropsterGraphSettings = (
         const factor = unit === 'F' ? 5 / 9 : 1;
         const valid =
             unit &&
-            finite(ror) &&
+            isFiniteNumber(ror) &&
             Number.isInteger(ror) &&
             ror >= 1 &&
             ror <= 3600 &&
-            finite(minRiseRate) &&
-            finite(maxRiseRate) &&
+            isFiniteNumber(minRiseRate) &&
+            isFiniteNumber(maxRiseRate) &&
             minRiseRate < maxRiseRate;
         const min = valid ? minRiseRate * (60 / ror) * factor : Number.NaN;
         const max = valid ? maxRiseRate * (60 / ror) * factor : Number.NaN;

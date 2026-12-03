@@ -1,5 +1,6 @@
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import { roastSessionKeys } from './keys';
 
 export type RoastSessionPatch = (row: RoastSessionWithRelations) => RoastSessionWithRelations;
 type CachePatch = (value: unknown, key: QueryKey) => unknown;
@@ -19,7 +20,6 @@ type Group = {
 };
 
 const groups = new WeakMap<QueryClient, Map<string, Group>>();
-const root = (userId: string) => ['roast_sessions', userId] as const;
 
 const isRow = (value: unknown): value is RoastSessionWithRelations =>
     !!value && typeof value === 'object' && 'id' in value && 'status' in value;
@@ -99,7 +99,7 @@ const beginOptimisticRoastSessionCacheEdit = async (
             await existing.reconciliation.catch(() => undefined);
             continue;
         }
-        await qc.cancelQueries({ queryKey: root(userId) });
+        await qc.cancelQueries({ queryKey: roastSessionKeys.all(userId) });
         const current = map.get(userId);
         if (!current?.reconciliation) break;
         await current.reconciliation.catch(() => undefined);
@@ -108,7 +108,7 @@ const beginOptimisticRoastSessionCacheEdit = async (
     let group = map.get(userId);
     if (!group) {
         group = {
-            baseline: qc.getQueriesData({ queryKey: root(userId) }),
+            baseline: qc.getQueriesData({ queryKey: roastSessionKeys.all(userId) }),
             operations: [],
             replaying: false,
             reconciledKeys: [],
@@ -120,7 +120,8 @@ const beginOptimisticRoastSessionCacheEdit = async (
             if (current.replaying || event.type !== 'updated' || event.action.type !== 'success' || event.action.manual)
                 return;
             const key = event.query.queryKey;
-            if (key[0] !== 'roast_sessions' || key[1] !== userId) return;
+            const [table, owner] = roastSessionKeys.all(userId);
+            if (key[0] !== table || key[1] !== owner) return;
             const index = current.baseline.findIndex(
                 ([baselineKey]) =>
                     event.query.queryHash ===
@@ -205,7 +206,7 @@ export const beginOptimisticRoastSessionEdit = (qc: QueryClient, userId: string,
 export const patchOptimisticRoastSessionBaseline = (qc: QueryClient, userId: string, patch: RoastSessionPatch) => {
     const group = groups.get(qc)?.get(userId);
     if (!group) {
-        for (const query of qc.getQueryCache().findAll({ queryKey: root(userId) })) {
+        for (const query of qc.getQueryCache().findAll({ queryKey: roastSessionKeys.all(userId) })) {
             writeCache(qc, query.queryKey, patchRowsInCache(query.state.data, patch));
         }
         return;

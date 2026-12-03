@@ -1,7 +1,8 @@
 import type { FirescopeSettingsSnapshot } from '@shared/types/firescope';
 import type { RoastSettings } from '../model/roast-settings';
 import { type CurveChannel, isCurveColor } from './curve-style';
-import { fromDisplayTemp, type TemperatureUnit } from './temperature';
+import { importedTempAxisC, isFiniteNumber } from './import-graph-settings';
+import type { TemperatureUnit } from './temperature';
 
 export interface FirescopeGraphField {
     field: string;
@@ -29,7 +30,6 @@ export const mapFirescopeGraphSettings = (
         handled.add(key);
         if (key in graph) fields.push({ field: key, value: graph[key], target, status });
     };
-    const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
     if (unit) {
         patch.temperatureUnit = unit;
@@ -38,18 +38,17 @@ export const mapFirescopeGraphSettings = (
     if ('yAxisStart' in graph || 'yAxisEnd' in graph) {
         const min = graph.yAxisStart;
         const max = graph.yAxisEnd;
-        const toC = (value: number) => fromDisplayTemp(value, unit ?? 'C');
-        const valid = unit && finite(min) && finite(max) && min < max && toC(min) >= -100 && toC(max) <= 500;
-        field('yAxisStart', 'tempMinC', valid ? 'mapped' : unit ? 'invalid' : 'unsupported');
-        field('yAxisEnd', 'tempMaxC', valid ? 'mapped' : unit ? 'invalid' : 'unsupported');
-        if (valid) {
-            patch.tempMinC = toC(min);
-            patch.tempMaxC = toC(max);
+        const axis = importedTempAxisC(min, max, unit);
+        field('yAxisStart', 'tempMinC', axis ? 'mapped' : unit ? 'invalid' : 'unsupported');
+        field('yAxisEnd', 'tempMaxC', axis ? 'mapped' : unit ? 'invalid' : 'unsupported');
+        if (axis) {
+            patch.tempMinC = axis.minC;
+            patch.tempMaxC = axis.maxC;
         }
     }
     if ('xAxisEnd' in graph) {
         const end = graph.xAxisEnd;
-        const minutes = finite(end) ? end / 60 : Number.NaN;
+        const minutes = isFiniteNumber(end) ? end / 60 : Number.NaN;
         const valid = Number.isInteger(minutes) && minutes >= 1 && minutes <= 180;
         field('xAxisEnd', 'timeRangeMin', valid ? 'mapped' : 'invalid');
         if (valid) {
@@ -59,7 +58,7 @@ export const mapFirescopeGraphSettings = (
     }
     if ('xAxisScaleUnit' in graph) {
         const tick = graph.xAxisScaleUnit;
-        const valid = finite(tick) && Number.isInteger(tick) && tick >= 1 && tick <= 3600;
+        const valid = isFiniteNumber(tick) && Number.isInteger(tick) && tick >= 1 && tick <= 3600;
         field('xAxisScaleUnit', 'timeTickIntervalSec', valid ? 'mapped' : 'invalid');
         if (valid) {
             patch.timeTickIntervalSec = tick;
@@ -73,10 +72,10 @@ export const mapFirescopeGraphSettings = (
             graph.xAxisScaleUnit ??
             (previous.timeTickCustom ? previous.timeTickIntervalSec : previous.timeTickPresetSec);
         const valid =
-            finite(tick) &&
+            isFiniteNumber(tick) &&
             Number.isInteger(tick) &&
             tick >= 1 &&
-            finite(major) &&
+            isFiniteNumber(major) &&
             major <= 3600 &&
             tick < major &&
             Number.isInteger(major / tick) &&
@@ -86,7 +85,7 @@ export const mapFirescopeGraphSettings = (
     }
     if ('yAxisScaleUnit' in graph) {
         const major = graph.yAxisScaleUnit;
-        const valid = unit !== null && finite(major) && major >= 1 && major <= 250000;
+        const valid = unit !== null && isFiniteNumber(major) && major >= 1 && major <= 250000;
         field('yAxisScaleUnit', 'tempLabelInterval', valid ? 'mapped' : 'invalid');
         if (valid) {
             patch.tempLabelInterval = major;
