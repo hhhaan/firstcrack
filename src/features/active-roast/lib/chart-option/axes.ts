@@ -16,13 +16,11 @@ import {
     Y_AXIS_NAME_GAP,
 } from '@features/active-roast/lib/chart-config';
 import { toDisplayRoR, toDisplayTemp, toDisplayTempDelta } from '@features/active-roast/lib/temperature';
-import { formatElapsed } from '@shared/lib/format';
+import { formatSignedElapsed } from '@shared/lib/format';
 import { roastPdfLayout } from '@shared/lib/roast-pdf-layout';
 import type { EChartsOption, GridComponentOption } from 'echarts';
 import type { TemperatureUnit } from '../../model/settings';
 import type { ChartOptionParams, ResolvedChartColors } from './types';
-
-export const fmtSec = (v: number) => `${v < 0 ? '-' : ''}${formatElapsed(Math.abs(v))}`;
 
 /** Labels only at 0, 50, 100… — not from axis min (e.g. 20→300 → 50…300) */
 export const formatTempYLabel = (v: number) => {
@@ -68,7 +66,7 @@ type PointerLabelParam = { value: unknown; axisDimension?: string };
 const formatPointerLabel = (p: PointerLabelParam) => {
     const n = Number(p.value);
     if (!Number.isFinite(n)) return '';
-    return p.axisDimension === 'y' ? n.toFixed(1) : fmtSec(n);
+    return p.axisDimension === 'y' ? n.toFixed(1) : formatSignedElapsed(n);
 };
 
 export const buildTooltipCrossPointer = (crossLineStyle: ReturnType<typeof buildCrossLineStyle>) => ({
@@ -397,7 +395,7 @@ export const buildDualGridLayout = (params: DualGridAxesParams) => {
             type: 'value' as const,
             min: xMin,
             max: xMax,
-            axisLabel: { formatter: fmtSec, ...axisLabelStyle },
+            axisLabel: { formatter: formatSignedElapsed, ...axisLabelStyle },
             axisTick: { show: false },
             axisPointer: xAxisPointer,
             interval: TIME_X_INTERVAL_SEC,
@@ -539,7 +537,7 @@ export const buildSingleGridLayout = (params: SingleGridAxesParams) => {
             nameTextStyle: axisNameStyle,
             min: xMin,
             max: xMax,
-            axisLabel: { formatter: fmtSec, ...axisLabelStyle },
+            axisLabel: { formatter: formatSignedElapsed, ...axisLabelStyle },
             axisLine: { onZero: false },
             axisPointer: xAxisPointer,
             interval: TIME_X_INTERVAL_SEC,

@@ -30,7 +30,6 @@ import { buildControlSeries, buildCurveLabelSeries, buildPhaseSeries, buildTempS
 import { createAxisTooltipFormatter, lastDrawnSampleSec } from './tooltip';
 import type { ChartOptionParams } from './types';
 
-export { fmtSec } from './axes';
 export {
     buildCompareChartOption,
     COMPARE_GRID_LEFT,

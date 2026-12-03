@@ -16,6 +16,7 @@ import {
 import { toDisplayRoR, toDisplayTemp } from '@features/active-roast/lib/temperature';
 import type { TemperatureUnit } from '@features/active-roast/model/settings';
 import { COMPARE_COLORS } from '@shared/lib/compare-style';
+import { formatSignedElapsed } from '@shared/lib/format';
 import type { EChartsOption } from 'echarts';
 import {
     buildAxisStyles,
@@ -25,7 +26,6 @@ import {
     buildXAxisPointer,
     buildYAxisPointer,
     computeGridMargins,
-    fmtSec,
     formatTempYLabel,
 } from './axes';
 import {
@@ -373,7 +373,7 @@ export const buildCompareChartOption = (
         }[];
         const t = list[0]?.axisValue;
         if (t == null || !Number.isFinite(t)) return '';
-        let html = `<div style="font-weight:500;color:${colors.axisLabel};margin-bottom:8px;font-family:${NUMBER_FONT_FAMILY},monospace;letter-spacing:-0.03em;font-feature-settings:'kern' 1, 'tnum' 1, 'lnum' 1, 'zero' 0">${fmtSec(Number(t))}</div>`;
+        let html = `<div style="font-weight:500;color:${colors.axisLabel};margin-bottom:8px;font-family:${NUMBER_FONT_FAMILY},monospace;letter-spacing:-0.03em;font-feature-settings:'kern' 1, 'tnum' 1, 'lnum' 1, 'zero' 0">${formatSignedElapsed(Number(t))}</div>`;
         for (const p of list) {
             const item = legend.get(p.seriesName ?? '');
             const value = Array.isArray(p.value) ? p.value[1] : p.value;

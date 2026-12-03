@@ -1,7 +1,7 @@
 import { NUMBER_FONT_FAMILY } from '@features/active-roast/lib/chart-config';
 import { type CurveLineStyle, curveSwatchCss, type ResolvedCurveStyles } from '@features/active-roast/lib/curve-style';
 import { type FeedbackRole, feedbackLabel, formatFeedback } from '@shared/lib/feedback';
-import { fmtSec } from './axes';
+import { formatSignedElapsed } from '@shared/lib/format';
 import type { ControlData } from './types';
 
 const INCONSOLATA_STYLE = `font-family:${NUMBER_FONT_FAMILY},monospace;letter-spacing:-0.03em;font-feature-settings:'kern' 1, 'tnum' 1, 'lnum' 1, 'zero' 0`;
@@ -102,7 +102,7 @@ export const createAxisTooltipFormatter = (opts: TooltipFormatterParams) => {
         );
         if (!hasDrawn) return '';
 
-        let html = `<div style="${INCONSOLATA_STYLE};font-weight:500;color:var(--color-chart-tooltip-time);margin-bottom:6px">${fmtSec(timeSec)}</div>`;
+        let html = `<div style="${INCONSOLATA_STYLE};font-weight:500;color:var(--color-chart-tooltip-time);margin-bottom:6px">${formatSignedElapsed(timeSec)}</div>`;
 
         const target = showControlHeat ? controlData?.heatTarget : undefined;
         if (target && timeSec <= target.xs[target.xs.length - 1]) {

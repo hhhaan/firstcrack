@@ -1,11 +1,12 @@
 import type { BbpPoint } from '@features/active-roast/model/bbp';
-import { formatLookbackLabel, type LiveRoastPoint } from '../model/useSidecarPolling';
+import { formatSignedElapsed } from '@shared/lib/format';
+import type { LiveRoastPoint } from '../model/useSidecarPolling';
 
 /** BBP samples use elapsed seconds since End, starting at the left of the chart. */
 export const livePointsFromBbp = (points: BbpPoint[]): LiveRoastPoint[] =>
     points.map((p) => ({
         time: p.t,
-        label: formatLookbackLabel(p.t),
+        label: formatSignedElapsed(p.t),
         bt: p.bt,
         et: p.et,
         ror: null,

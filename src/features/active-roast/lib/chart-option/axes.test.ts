@@ -1,16 +1,6 @@
-import { formatElapsed } from '@shared/lib/format';
 import { describe, expect, it } from 'vitest';
-import { buildCrossLineStyle, buildTooltipCrossPointer, buildXAxisPointer, buildYAxisPointer, fmtSec } from './axes';
+import { buildCrossLineStyle, buildTooltipCrossPointer, buildXAxisPointer, buildYAxisPointer } from './axes';
 import { mockChartColors } from './chart-colors.fixture';
-
-describe('fmtSec', () => {
-    it('wraps formatElapsed and prefixes negatives for axis ticks', () => {
-        expect(fmtSec(90.6)).toBe(formatElapsed(90.6));
-        expect(fmtSec(90.6)).toBe('1:30');
-        expect(fmtSec(-90.6)).toBe(`-${formatElapsed(90.6)}`);
-        expect(fmtSec(-90.6)).toBe('-1:30');
-    });
-});
 
 describe('buildTooltipCrossPointer', () => {
     const format = buildTooltipCrossPointer(buildCrossLineStyle(mockChartColors)).label.formatter;
