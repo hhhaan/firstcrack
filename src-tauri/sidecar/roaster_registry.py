@@ -333,6 +333,11 @@ def _easyster_read(register: int, unit: str, div: int = 0) -> dict[str, Any]:
     return {"register": register, "func": 3, "unit_id": 1, "float": False, "div": div, "mode": "", "unit": unit}
 
 
+def _trinitas_read(register: int, *, unit_id: int) -> dict[str, Any]:
+    """Trinitas aset extra inputs: FC3, ÷10, plain number in %."""
+    return {"register": register, "func": 3, "unit_id": unit_id, "float": False, "div": 1, "mode": "", "unit": "%"}
+
+
 # ---------------------------------------------------------------------------
 # 로스터 레지스트리
 # ---------------------------------------------------------------------------
@@ -1664,10 +1669,12 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
     },
     # -----------------------------------------------------------------------
     # Trinitas — MODBUS (2개 항목: T2계열 / T7계열은 레지스터 맵이 완전히 다름)
-    # 출처: TRINITAS/*.aset
+    # 출처: TRINITAS/*.aset. 읽기만(Artisan에도 쓰기 없음). 공식 문서: 풍량은 일부 T2·모든 T7, 가스는 일부 T7, 단위 %.
     # PID: 없음
     # -----------------------------------------------------------------------
     # T2, T2_air, T2_legacy — func=4(Input), register=1000, unit_id로 BT/ET 구분
+    # Air·Legacy는 별도 모델이 아니라 컨트롤러 세대 차이라 한 키로 둔다. 풍량이 없는 T2는
+    # 추가 채널만 빈 값이 되고 BT·ET는 그대로다.
     # BT: unit_id=2 / ET: unit_id=1 (Easyster/Proaster와 unit_id 순서 반대!)
     "trinitas_t2": {
         "display_name": "Trinitas T2",
@@ -1701,6 +1708,8 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                     "div": 0,
                     "mode": "C",
                 },
+                # T2_air.aset input3: register 106, FC3, unit 3, ÷10. 실기 미확인.
+                "airflow": {**_trinitas_read(106, unit_id=3), "label": "Airflow"},
             },
         },
         "pid": None,
@@ -1708,6 +1717,8 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
     },
     # T7, T7_gas, T7_legacy — func=3(Holding), 단일 unit_id=3, 레지스터 분리
     # BT: register=1, ET: register=0, unit_id=3 (T2와 완전히 다른 구조)
+    # 풍량은 T7·T7_gas의 register 2(unit 3). T7_legacy 풍량(106, unit 10)과 T7_gas 가스(3)는
+    # 따로 키를 만들어야 해서(Starter 서버 목록 migration) 아직 읽지 않는다.
     "trinitas_t7": {
         "display_name": "Trinitas T7",
         "brand": "Trinitas",
@@ -1740,6 +1751,8 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                     "div": 0,
                     "mode": "C",
                 },
+                # T7.aset input3: register 2, FC3, unit 3, ÷10. 실기 미확인.
+                "airflow": {**_trinitas_read(2, unit_id=3), "label": "Airflow"},
             },
         },
         "pid": None,

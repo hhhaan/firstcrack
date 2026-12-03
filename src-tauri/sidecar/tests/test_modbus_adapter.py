@@ -760,6 +760,30 @@ class TestControl:
         await adapter.control(heater=200)
         assert list(client.write_registers.await_args.args[1]) == list(struct.unpack(">HH", struct.pack(">f", 392.0)))
 
+    @pytest.mark.parametrize("key,register,unit_id", [("trinitas_t2", 106, 3), ("trinitas_t7", 2, 3)])
+    async def test_trinitas_airflow_is_an_extra_percent_reading(self, key, register, unit_id):
+        """Artisan TRINITAS aset input3: FC3 ÷10. BT/ET stay on their own unit ids."""
+        from roaster_registry import ROASTER_REGISTRY
+
+        regs = ROASTER_REGISTRY[key]["default_params"]["modbus_registers"]
+        adapter = ModbusAdapter(mode="tcp", modbus_registers=regs)
+        client = AsyncMock()
+        client.connected = True
+
+        async def read(address, count=1, device_id=1):
+            if (address, device_id) == (register, unit_id):
+                return MockModbusResponse(registers=[455])
+            return MockModbusResponse(registers=[200])
+
+        client.read_holding_registers = AsyncMock(side_effect=read)
+        client.read_input_registers = AsyncMock(side_effect=read)
+        adapter._client = client
+
+        result = await adapter.read()
+
+        assert (result.bt, result.heater) == (200.0, None)
+        assert result.extra_readings == [{"id": "airflow", "label": "Airflow", "unit": "%", "value": 45.5}]
+
     async def test_easyster_smart_writes_heat_drum_and_damper(self):
         from roaster_registry import ROASTER_REGISTRY
 
