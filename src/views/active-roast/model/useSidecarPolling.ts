@@ -3,7 +3,7 @@ import type { RawTemperatureSample } from '@features/active-roast';
 import { splitBatchBbp } from '@features/active-roast/lib/batch-timeline';
 import { autoStatusFromReadings } from '@features/active-roast/lib/machineAutoEvent';
 import { reduceSensorObservation, sensorObservationTick } from '@features/active-roast/lib/sensorObservation';
-import { BBP_INPROGRESS_ID, bbpPointsToTsv, useBbpStore } from '@features/active-roast/model/bbp';
+import { BBP_INPROGRESS_ID, type BbpSample, bbpPointsToTsv, useBbpStore } from '@features/active-roast/model/bbp';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import {
     captureLinkEpoch,
@@ -13,6 +13,7 @@ import {
 } from '@features/machine-connection/lib/machineLinkNotice';
 import { createBtFilter } from '@shared/lib/btFilter';
 import { errorMessage } from '@shared/lib/errorMessage';
+import { formatElapsed } from '@shared/lib/format';
 import { logger } from '@shared/lib/logger';
 import { sidecar } from '@shared/lib/sidecar';
 import {
@@ -24,6 +25,7 @@ import {
     writeBbpTsv,
 } from '@shared/lib/tsv-writer';
 import type { LiveRoastPoint } from '@shared/types/roast';
+import type { TemperatureReading } from '@shared/types/sidecar';
 import { listen } from '@tauri-apps/api/event';
 import { useEffect, useRef, useState } from 'react';
 import { classifySidecarConnection } from '../lib/classify-sidecar-connection';
@@ -35,6 +37,36 @@ const isUnauthorizedSidecar = (err: unknown): boolean => errorMessage(err).toLow
 /** 원시 온도는 유한한 값만 보관한다. ET의 -1(채널 없음)도 남긴다. */
 const finiteRawTemperature = (value: number | null | undefined): number | null =>
     typeof value === 'number' && Number.isFinite(value) ? value : null;
+
+/** Fields every accepted reading carries: the whole BBP sample, and the base of a live point. */
+const sampleFromReading = (data: TemperatureReading, bt: number, sensorTimestamp: number | null) =>
+    ({
+        bt,
+        et: data.et ?? null,
+        ror_et: data.ror_et ?? null,
+        heater: data.heater ?? null,
+        fan: data.fan ?? 0,
+        drum: data.drum ?? 0,
+        extraReadings: data.extra_readings,
+        etRaw: finiteRawTemperature(data.et_raw),
+        btRaw: finiteRawTemperature(data.bt_raw),
+        sensorTimestamp,
+        sensorClock: data.sensor_clock ?? null,
+        processing: data.processing,
+    }) satisfies BbpSample;
+
+const livePointFromReading = (
+    data: TemperatureReading,
+    bt: number,
+    sensorTimestamp: number | null,
+    time: number,
+): LiveRoastPoint => ({
+    ...sampleFromReading(data, bt, sensorTimestamp),
+    time,
+    label: formatElapsed(time),
+    ror: data.ror,
+    heaterSet: data.heater_set ?? null,
+});
 
 /** 폴링 중 누적하는 실시간 측정 포인트 */
 export type { LiveRoastPoint } from '@shared/types/roast';
@@ -458,23 +490,7 @@ export const useSidecarPolling = ({
                 // 비활성 시 no-op — 간격 제한·만료는 스토어 append가 처리.
                 if (currentPhase !== 'roasting' && !data.stale) {
                     const pointsBefore = useBbpStore.getState().points;
-                    useBbpStore.getState().append(
-                        {
-                            bt,
-                            btRaw: finiteRawTemperature(data.bt_raw),
-                            etRaw: finiteRawTemperature(data.et_raw),
-                            ror_et: data.ror_et ?? null,
-                            sensorTimestamp: deviceTimestamp,
-                            sensorClock: data.sensor_clock ?? null,
-                            processing: data.processing,
-                            et: data.et ?? null,
-                            heater: data.heater ?? null,
-                            fan: data.fan ?? 0,
-                            drum: data.drum ?? 0,
-                            extraReadings: data.extra_readings,
-                        },
-                        receivedAtMs,
-                    );
+                    useBbpStore.getState().append(sampleFromReading(data, bt, deviceTimestamp), receivedAtMs);
                     const liveBbp = useBbpStore.getState();
                     // append keeps 1 s spacing, so a faster poll often adds nothing. Rewrite the file only when it changed.
                     if (
@@ -501,26 +517,7 @@ export const useSidecarPolling = ({
                     const lastRoastPointTime = recordedPoints[recordedPoints.length - 1]?.time ?? null;
                     if (lastRoastPointTime !== null && t >= lastRoastPointTime && t - lastRoastPointTime < 0.4) return;
 
-                    const min = Math.floor(t / 60);
-                    const sec = Math.floor(t % 60);
-                    const point: LiveRoastPoint = {
-                        time: t,
-                        label: `${min}:${String(sec).padStart(2, '0')}`,
-                        bt,
-                        et: data.et ?? null,
-                        ror: data.ror,
-                        ror_et: data.ror_et ?? null,
-                        heater: data.heater ?? null,
-                        fan: data.fan ?? 0,
-                        drum: data.drum ?? 0,
-                        extraReadings: data.extra_readings,
-                        heaterSet: data.heater_set ?? null,
-                        etRaw: finiteRawTemperature(data.et_raw),
-                        btRaw: finiteRawTemperature(data.bt_raw),
-                        sensorTimestamp: deviceTimestamp,
-                        sensorClock: data.sensor_clock ?? null,
-                        processing: data.processing,
-                    };
+                    const point = livePointFromReading(data, bt, deviceTimestamp, t);
 
                     if (currentSessionId) {
                         enqueueTsvRow(currentSessionId, formatRoastTsvRow(point), point.processing);
@@ -537,29 +534,9 @@ export const useSidecarPolling = ({
                     }
 
                     const sessionTime = (absTime - preChargeStartRef.current) / 1000;
-                    const m = Math.floor(sessionTime / 60);
-                    const s = Math.floor(sessionTime % 60);
                     setLivePoints((prev) => [
                         ...prev,
-                        {
-                            time: sessionTime,
-                            observedAtMs: absTime,
-                            label: `${m}:${String(s).padStart(2, '0')}`,
-                            bt,
-                            et: data.et ?? null,
-                            ror: data.ror,
-                            ror_et: data.ror_et ?? null,
-                            heater: data.heater ?? null,
-                            fan: data.fan ?? 0,
-                            drum: data.drum ?? 0,
-                            extraReadings: data.extra_readings,
-                            heaterSet: data.heater_set ?? null,
-                            etRaw: finiteRawTemperature(data.et_raw),
-                            btRaw: finiteRawTemperature(data.bt_raw),
-                            sensorTimestamp: deviceTimestamp,
-                            sensorClock: data.sensor_clock ?? null,
-                            processing: data.processing,
-                        },
+                        { ...livePointFromReading(data, bt, deviceTimestamp, sessionTime), observedAtMs: absTime },
                     ]);
                 }
             } catch (e) {
