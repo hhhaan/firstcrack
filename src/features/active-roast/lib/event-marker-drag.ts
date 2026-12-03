@@ -1,10 +1,10 @@
 import type { TemperatureUnit } from '@features/active-roast/model/settings';
 import { formatElapsed } from '@shared/lib/format';
+import { logEntryTimeSec } from '@shared/lib/time-edit';
 import type { LogEntry, RoastNoteControls } from '@shared/types/roast';
 import { NEAREST_BT_MAX_SEC } from './chart-option/markers';
 import { parseControlMarkerLogId } from './fan-drum-markers';
 import { virtualFromUnknown } from './manual-controls';
-import { logEntryTimeSec } from './serialize-roast-events';
 import { formatTemp } from './temperature';
 
 export type MarkerDragLivePoint = {

@@ -1,11 +1,11 @@
 import { computePhaseSegments, formatTemp, useRoastSettings } from '@features/active-roast';
-import { logEntryTimeSec } from '@features/active-roast/lib/serialize-roast-events';
 import { detectTurningPoints } from '@features/active-roast/lib/turningPoints';
 import { manualNotesToControlChanges, virtualControlLinesAllowed } from '@features/active-roast/lib/virtual-controls';
 import type { selectReviewSnapshot } from '@features/active-roast/model/batch';
 import type { useAutoDetection } from '@features/active-roast/model/useAutoDetection';
 import { editedHeatSet } from '@features/machine-control/lib/heater-events';
 import { formatElapsed } from '@shared/lib/format';
+import { logEntryTimeSec } from '@shared/lib/time-edit';
 import { useThemeStore } from '@shared/store/theme';
 import type { LogEntry } from '@shared/types/roast';
 import { useMemo } from 'react';

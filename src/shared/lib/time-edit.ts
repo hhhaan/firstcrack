@@ -1,3 +1,5 @@
+import type { LogEntry } from '@shared/types/roast';
+
 /** 분, 또는 `분:초`. 마스크는 항상 `mm:ss` 네 칸이다. */
 const SOFT_TIME_RE = /^(\d{1,3})(?::([0-5]?\d|60)?)?$/;
 const MINUTES_RE = /^\d{0,3}$/;
@@ -220,3 +222,7 @@ export const parseEditTime = (value: string): number | null => {
     const parsed = Number(match[1]) * 60 + seconds;
     return negative ? -parsed : parsed;
 };
+
+/** Prefer stored timeSec; fall back to display "m:ss". null = neither yields a valid time. */
+export const logEntryTimeSec = (entry: Pick<LogEntry, 'time' | 'timeSec'>): number | null =>
+    entry.timeSec ?? parseEditTime(entry.time);

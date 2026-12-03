@@ -1,7 +1,7 @@
+import { logEntryTimeSec } from '@shared/lib/time-edit';
 import type { LogEntry } from '@shared/types/roast';
 import { describe, expect, it, vi } from 'vitest';
 import {
-    logEntryTimeSec,
     parseStoredRoastEvents,
     patchStoredNoteEvent,
     serializeRoastEvents,

@@ -1,9 +1,9 @@
 import { formatElapsed } from '@shared/lib/format';
+import { logEntryTimeSec } from '@shared/lib/time-edit';
 import type { LogEntry, RoastNoteControls } from '@shared/types/roast';
 import { useCallback, useState } from 'react';
 import { isRemovableLogEvent, isToggleableLogEvent, withoutLogEvent } from '../lib/constants';
 import { hasNoteControl, noteControlFields } from '../lib/manual-controls';
-import { logEntryTimeSec } from '../lib/serialize-roast-events';
 import { formatTemp } from '../lib/temperature';
 import type { TemperatureUnit } from './settings';
 import { useRoastingStore } from './status';

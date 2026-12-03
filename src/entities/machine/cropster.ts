@@ -1,3 +1,4 @@
+import { cropsterTemperatureUnit } from '@shared/lib/temperature';
 import type { CropsterSettingsSnapshot } from '@shared/types/cropster';
 import type { Machine } from './types';
 
@@ -126,7 +127,7 @@ export const mapCropsterMachine = (source: CropsterSettingsSnapshot): CropsterMa
     }
     if (params.filter !== 'false') issue(field('filter'), 'unsupported-calibration');
     if (params.bigEndian !== 'true' && params.bigEndian !== 'false') issue(field('bigEndian'), 'invalid-type');
-    const unit = params.temperatureUnit === 'CELSIUS' ? 'C' : params.temperatureUnit === 'FAHRENHEIT' ? 'F' : null;
+    const unit = cropsterTemperatureUnit(params.temperatureUnit);
     if (!unit) issue(field('temperatureUnit'), 'unsupported-unit');
     const div =
         typeof params.storageFormatTemperature === 'string'

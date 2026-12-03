@@ -3,16 +3,13 @@ import { roastRecordSaveFailure, roastSessionKeys, useRoastSession, useUpdateRoa
 import { hasNoteControl, noteControlFields } from '@features/active-roast/lib/manual-controls';
 import { recordSummary } from '@features/active-roast/lib/record-summary';
 import { type ReviewEventReject, reviewEventsFromLog } from '@features/active-roast/lib/review-record-events';
-import {
-    logEntryTimeSec,
-    parseStoredRoastEvents,
-    storedEventsToLogEntries,
-} from '@features/active-roast/lib/serialize-roast-events';
+import { parseStoredRoastEvents, storedEventsToLogEntries } from '@features/active-roast/lib/serialize-roast-events';
 import { formatTemp } from '@features/active-roast/lib/temperature';
 import { selectReviewSnapshot } from '@features/active-roast/model/batch';
 import type { TemperatureUnit } from '@features/active-roast/model/settings';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { formatElapsed } from '@shared/lib/format';
+import { logEntryTimeSec } from '@shared/lib/time-edit';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import type { LogEntry, RoastNoteControls } from '@shared/types/roast';
 import { useQueryClient } from '@tanstack/react-query';

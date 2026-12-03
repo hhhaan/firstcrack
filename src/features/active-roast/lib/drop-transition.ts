@@ -1,10 +1,10 @@
 import { formatElapsed } from '@shared/lib/format';
 import { deriveRoastMetrics } from '@shared/lib/roast-delta';
+import { logEntryTimeSec } from '@shared/lib/time-edit';
 import type { LogEntry } from '@shared/types/roast';
 import type { ExtraSensorReading, TemperatureProcessing } from '@shared/types/sidecar';
 import type { BbpPoint } from '../model/bbp';
 import type { TemperatureUnit } from '../model/settings';
-import { logEntryTimeSec } from './serialize-roast-events';
 import { formatTemp } from './temperature';
 
 /** Charge-relative curve sample used to split roast vs BBP at Drop. */

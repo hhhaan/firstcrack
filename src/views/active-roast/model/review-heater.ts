@@ -1,4 +1,4 @@
-import { logEntryTimeSec } from '@features/active-roast/lib/serialize-roast-events';
+import { logEntryTimeSec } from '@shared/lib/time-edit';
 import type { Json } from '@shared/types/database.types';
 import type { LogEntry } from '@shared/types/roast';
 

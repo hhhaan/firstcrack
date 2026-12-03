@@ -3,12 +3,12 @@ import type { RoastEventMarker } from '@features/active-roast/lib/chart-option';
 import { fanDrumMarkersFromLog } from '@features/active-roast/lib/fan-drum-markers';
 import { noteControlFields } from '@features/active-roast/lib/manual-controls';
 import { omitRepeatHeaterMarks } from '@features/active-roast/lib/repeat-heater';
-import { logEntryTimeSec } from '@features/active-roast/lib/serialize-roast-events';
 import { formatTemp, toDisplayTemp } from '@features/active-roast/lib/temperature';
 import type { TemperatureUnit } from '@features/active-roast/model/settings';
 import { interpolateProfileBT } from '@shared/data/roast-profiles';
 import { formatElapsed } from '@shared/lib/format';
 import { deriveRoastMetrics } from '@shared/lib/roast-delta';
+import { logEntryTimeSec } from '@shared/lib/time-edit';
 import type { LogEntry } from '@shared/types/roast';
 // import type { LiveRoastPoint } from '../model/useSidecarPolling';
 

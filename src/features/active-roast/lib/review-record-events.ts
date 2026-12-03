@@ -1,10 +1,10 @@
+import { logEntryTimeSec } from '@shared/lib/time-edit';
 import type { Json } from '@shared/types/database.types';
 import type { LogEntry } from '@shared/types/roast';
 import { isBbpAllowedEvent } from './bbp-events';
 import { isCustomRoastEvent } from './event-buttons';
 import { hasNoteControl, noteControlFields, virtualFromUnknown } from './manual-controls';
 import { isAddableKeyMark, isSavedRowDeletable, keyMarkInversions } from './saved-record-edit';
-import { logEntryTimeSec } from './serialize-roast-events';
 
 const NOTE_CONTROLS = ['gas', 'airflow', 'drum'] as const;
 

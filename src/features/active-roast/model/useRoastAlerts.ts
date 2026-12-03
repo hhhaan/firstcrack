@@ -1,3 +1,4 @@
+import { logEntryTimeSec } from '@shared/lib/time-edit';
 import type { LogEntry } from '@shared/types/roast';
 import { useEffect, useRef, useState } from 'react';
 import { type AlertSoundKind, playAlertSound, primeAlertAudio } from '../lib/alertSound';
@@ -11,7 +12,6 @@ import {
     type TimeAlertConfig,
 } from '../lib/roastAlerts';
 import type { SensorObservation } from '../lib/sensorObservation';
-import { logEntryTimeSec } from '../lib/serialize-roast-events';
 import { useRoastingStore } from './status';
 import { useChargeApproach } from './useChargeApproach';
 import { useEffectivePollIntervalMs } from './useEffectivePollInterval';

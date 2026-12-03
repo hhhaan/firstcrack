@@ -4,17 +4,13 @@ import { omitRepeatHeaterMarks } from '@features/active-roast/lib/repeat-heater'
 import { tempUnitLabel, toDisplayTemp } from '@features/active-roast/lib/temperature';
 import type { TemperatureUnit } from '@features/active-roast/model/settings';
 import { formatSignedElapsed } from '@shared/lib/format';
-import { parseEditTime } from '@shared/lib/time-edit';
+import { logEntryTimeSec } from '@shared/lib/time-edit';
 import type { Json } from '@shared/types/database.types';
 import type { AppliedRoastControl, LogEntry, RoastNoteControls, StoredRoastEvent } from '@shared/types/roast';
 import { noteControlFields, virtualFromUnknown } from './manual-controls';
 
 const formatStoredEventTemp = (tempC: number | null | undefined, unit: TemperatureUnit): string =>
     tempC != null && Number.isFinite(tempC) ? `${Math.round(toDisplayTemp(tempC, unit))}${tempUnitLabel(unit)}` : '—';
-
-/** Prefer stored timeSec; fall back to display "m:ss". null = neither yields a valid time. */
-export const logEntryTimeSec = (entry: Pick<LogEntry, 'time' | 'timeSec'>): number | null =>
-    entry.timeSec ?? parseEditTime(entry.time);
 
 /** LogEntry[] → DB jsonb payload (skips ephemeral "Now" rows). */
 export const serializeRoastEvents = (logEntries: LogEntry[]): StoredRoastEvent[] =>

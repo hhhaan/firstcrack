@@ -1,6 +1,9 @@
+import { cropsterTemperatureUnit } from '@shared/lib/temperature';
 import type { CropsterSettingsSnapshot } from '@shared/types/cropster';
 import type { RoastSettings } from '../model/roast-settings';
-import { fromDisplayTemp, type TemperatureUnit } from './temperature';
+import { fromDisplayTemp } from './temperature';
+
+export { cropsterTemperatureUnit };
 
 export interface CropsterGraphField {
     field: string;
@@ -8,12 +11,6 @@ export interface CropsterGraphField {
     target: string | null;
     status: 'mapped' | 'unsupported' | 'invalid';
 }
-
-export const cropsterTemperatureUnit = (value: unknown): TemperatureUnit | null => {
-    if (value === 'CELSIUS') return 'C';
-    if (value === 'FAHRENHEIT') return 'F';
-    return null;
-};
 
 export const mapCropsterGraphSettings = (
     source: CropsterSettingsSnapshot,

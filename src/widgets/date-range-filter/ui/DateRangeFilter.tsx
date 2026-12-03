@@ -1,4 +1,4 @@
-import { normalizeYMRange } from '@shared/lib/sessionFilter';
+import { localYearMonth, normalizeYMRange } from '@shared/lib/sessionFilter';
 import { Button } from '@shared/ui/Button';
 import { FilterMenu, FilterMenuItem, filterMenuListCls } from '@shared/ui/FilterMenu';
 import { type ReactNode, useCallback, useState } from 'react';
@@ -19,23 +19,13 @@ export const DATE_PRESETS: { value: DatePreset }[] = [
 
 export const getPresetYMRange = (preset: DatePreset): { fromYM: string; toYM: string } | null => {
     const now = new Date();
-    const y = now.getFullYear();
-    const m = now.getMonth();
-    const fmt = (year: number, month: number) => `${year}-${String(month + 1).padStart(2, '0')}`;
-    if (preset === 'this-month') return { fromYM: fmt(y, m), toYM: fmt(y, m) };
-    if (preset === 'last-month') {
-        const d = new Date(y, m - 1, 1);
-        return { fromYM: fmt(d.getFullYear(), d.getMonth()), toYM: fmt(d.getFullYear(), d.getMonth()) };
-    }
-    if (preset === '3-months') {
-        const d = new Date(y, m - 2, 1);
-        return { fromYM: fmt(d.getFullYear(), d.getMonth()), toYM: fmt(y, m) };
-    }
-    if (preset === '6-months') {
-        const d = new Date(y, m - 5, 1);
-        return { fromYM: fmt(d.getFullYear(), d.getMonth()), toYM: fmt(y, m) };
-    }
-    if (preset === 'this-year') return { fromYM: fmt(y, 0), toYM: fmt(y, m) };
+    const thisYM = localYearMonth(now);
+    const monthsAgo = (n: number) => localYearMonth(new Date(now.getFullYear(), now.getMonth() - n, 1));
+    if (preset === 'this-month') return { fromYM: thisYM, toYM: thisYM };
+    if (preset === 'last-month') return { fromYM: monthsAgo(1), toYM: monthsAgo(1) };
+    if (preset === '3-months') return { fromYM: monthsAgo(2), toYM: thisYM };
+    if (preset === '6-months') return { fromYM: monthsAgo(5), toYM: thisYM };
+    if (preset === 'this-year') return { fromYM: localYearMonth(new Date(now.getFullYear(), 0, 1)), toYM: thisYM };
     return null;
 };
 

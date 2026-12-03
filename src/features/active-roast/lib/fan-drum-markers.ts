@@ -1,7 +1,7 @@
 import { getResolvedEventColor } from '@features/active-roast/lib/chart-config';
 import type { RoastEventMarker } from '@features/active-roast/lib/chart-option/types';
 import { formatSignedElapsed } from '@shared/lib/format';
-import { parseEditTime } from '@shared/lib/time-edit';
+import { logEntryTimeSec } from '@shared/lib/time-edit';
 import type { Json } from '@shared/types/database.types';
 import type { AppliedRoastControl, LogEntry } from '@shared/types/roast';
 
@@ -53,7 +53,7 @@ export const fanDrumMarkers = (
 export const fanDrumMarkersFromLog = (entries: readonly LogEntry[]): RoastEventMarker[] =>
     fanDrumMarkers(
         entries.flatMap((entry) => {
-            const timeSec = entry.timeSec ?? parseEditTime(entry.time);
+            const timeSec = logEntryTimeSec(entry);
             if (entry.event !== 'Control' || !entry.id || !entry.appliedControl || timeSec == null) return [];
             return [{ id: entry.id, timeSec, values: entry.appliedControl }];
         }),

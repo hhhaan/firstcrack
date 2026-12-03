@@ -1,5 +1,5 @@
 import { PHASE_COLORS } from '@features/active-roast/lib/colors';
-import { logEntryTimeSec } from '@features/active-roast/lib/serialize-roast-events';
+import { logEntryTimeSec } from '@shared/lib/time-edit';
 import type { LogEntry } from '@shared/types/roast';
 
 /**
