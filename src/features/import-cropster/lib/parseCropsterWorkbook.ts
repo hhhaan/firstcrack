@@ -1,3 +1,4 @@
+import { fromDisplayTemp } from '@shared/lib/temperature';
 import type {
     CropsterCell,
     CropsterImportErrorCode,
@@ -30,7 +31,7 @@ const matches = (label: string, aliases: string[]) => aliases.some((alias) => no
 const celsiusUnit = (unit: string) => ['CELSIUS', '°C', 'C'].includes(unit);
 const fahrenheitUnit = (unit: string) => ['FAHRENHEIT', '°F', 'F'].includes(unit);
 const temperatureUnit = (unit: string) => celsiusUnit(unit) || fahrenheitUnit(unit);
-const celsius = (value: number, unit: string) => (fahrenheitUnit(unit) ? ((value - 32) * 5) / 9 : value);
+const celsius = (value: number, unit: string) => fromDisplayTemp(value, fahrenheitUnit(unit) ? 'F' : 'C');
 
 const seconds = (value: CropsterCell | undefined, field: string): number | null => {
     if (empty(value)) return null;

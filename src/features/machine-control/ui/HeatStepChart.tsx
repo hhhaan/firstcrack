@@ -1,6 +1,7 @@
+import { toDisplayTemp } from '@shared/lib/temperature';
 import { ChartNoAxesCombined } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { formatEditTime, toDisplayBt } from '../lib/heater-events';
+import { formatEditTime } from '../lib/heater-events';
 import { eventTrigger, type ReplayEvent, type ReplayPoint, referenceTimeAtBt } from '../lib/replay';
 import { formatReplayCondition } from '../lib/replayDisplay';
 
@@ -124,7 +125,7 @@ export const HeatStepChart = ({
                             fill="var(--color-chart-axis-label)"
                             fontSize="11"
                         >
-                            {Math.round(toDisplayBt(minBt + ratio * (maxBt - minBt), unit))}°
+                            {Math.round(toDisplayTemp(minBt + ratio * (maxBt - minBt), unit))}°
                         </text>
                         <text
                             x={x(ratio * maxT)}

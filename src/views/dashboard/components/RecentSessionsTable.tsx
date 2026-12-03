@@ -1,6 +1,7 @@
 import { formatTemp, useRoastSettings } from '@features/active-roast';
 import type { DashboardRecentSession } from '@features/dashboard-summary';
 import { formatDuration } from '@shared/lib/format';
+import { levelBg, levelColor } from '@shared/lib/roast-level-styles';
 import { sessionBeanName } from '@shared/lib/sessionBeanName';
 import type { View } from '@shared/types/view';
 import { Badge } from '@shared/ui/Badge';
@@ -8,7 +9,6 @@ import { Card } from '@shared/ui/Card';
 import { LinkButton } from '@shared/ui/LinkButton';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { levelBg, levelColor } from '../lib/constants';
 import { formatDate, formatWeight } from '../lib/format';
 
 interface RecentSessionsTableProps {

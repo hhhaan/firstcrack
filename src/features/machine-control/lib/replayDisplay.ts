@@ -1,10 +1,11 @@
 import { formatElapsed } from '@shared/lib/format';
+import { toDisplayTemp } from '@shared/lib/temperature';
 import type { ReplayEvent, ReplayTrigger } from './replay';
 
 /** 표시만. 발화 분류는 eventTrigger. */
 export const formatReplayCondition = (event: ReplayEvent, trigger: ReplayTrigger, tempUnit: 'C' | 'F'): string => {
     if (trigger === 'time') return `TIME ${formatElapsed(event.t)}`;
-    const temp = Math.round(tempUnit === 'F' ? (event.bt * 9) / 5 + 32 : event.bt);
+    const temp = Math.round(toDisplayTemp(event.bt, tempUnit));
     return `BT ${temp}°${tempUnit}`;
 };
 

@@ -14,7 +14,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@entities/organization', () => ({
     useActiveWorkspace: () => ({ workspaceOwnerId: mocks.owner, isWorkspaceReady: true }),
 }));
-vi.mock('@shared/lib/features', () => ({ useWriteAccess: () => true }));
+vi.mock('@shared/lib/features', async (original) => ({
+    ...(await original<typeof import('@shared/lib/features')>()),
+    useWriteAccess: () => true,
+}));
 vi.mock('@entities/roast', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@entities/roast')>()),
     useHistoryChart: () => ({ points: mocks.points, isLoading: false }),

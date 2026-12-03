@@ -1,3 +1,4 @@
+import { toDisplayTemp } from '@shared/lib/temperature';
 import { Button } from '@shared/ui/Button';
 import { filledInputCls, formErrorCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { ModalCloseButton } from '@shared/ui/modal-shell/ModalCloseButton';
@@ -16,7 +17,6 @@ import {
     issueForHeaterEvents,
     parseFiniteNumber,
     type ReplayPlanSource,
-    toDisplayBt,
     validateHeaterDraft,
 } from '../lib/heater-events';
 import { eventTrigger, MAX_EVENTS, type ReplayEvent, type ReplayPoint } from '../lib/replay';
@@ -50,7 +50,7 @@ const toDraft = (events: ReplayEvent[], tpTime: number, unit: 'C' | 'F'): DraftR
     events.map((e, i) => ({
         key: e.id ?? `${i}-${e.t}-${e.heater}-${e.trigger ?? ''}`,
         t: formatEditTime(e.t),
-        bt: String(Math.round(toDisplayBt(e.bt, unit) * 10) / 10),
+        bt: String(Math.round(toDisplayTemp(e.bt, unit) * 10) / 10),
         heater: String(e.heater),
         trigger: eventTrigger(e, tpTime),
         referenceT: e.t,
@@ -95,7 +95,7 @@ export const HeaterEventsEditor = ({
     const [rows, setRows] = useState<DraftRow[]>(() => toDraft(events, tpTime, unit));
     const [error, setError] = useState<string | null>(null);
     const [invalidCell, setInvalidCell] = useState<{ row: number; field: 'time' | 'bt' | 'heat' } | null>(null);
-    const [ruleBt, setRuleBt] = useState(() => String(toDisplayBt(192, unit)));
+    const [ruleBt, setRuleBt] = useState(() => String(toDisplayTemp(192, unit)));
     const [ruleHeater, setRuleHeater] = useState('50');
     const [selected, setSelected] = useState(0);
     const [busy, setBusy] = useState(false);

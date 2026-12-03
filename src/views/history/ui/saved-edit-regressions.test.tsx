@@ -27,7 +27,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@entities/organization', () => ({
     useActiveWorkspace: () => ({ workspaceOwnerId: 'owner', isWorkspaceReady: true }),
 }));
-vi.mock('@shared/lib/features', () => ({ useWriteAccess: () => true }));
+vi.mock('@shared/lib/features', async (original) => ({
+    ...(await original<typeof import('@shared/lib/features')>()),
+    useWriteAccess: () => true,
+}));
 vi.mock('@entities/roast', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@entities/roast')>()),
     useUpdateRoastSession: () => ({ mutateAsync: mocks.update, isPending: false }),

@@ -4,6 +4,7 @@ import { parseStoredRoastEvents } from '@features/active-roast/lib/serialize-roa
 import { COMPARE_COLORS } from '@shared/lib/compare-style';
 import { formatDateShort, formatDuration } from '@shared/lib/format';
 import { sessionRoastMetrics } from '@shared/lib/roast-delta';
+import { levelBg, levelColor } from '@shared/lib/roast-level-styles';
 import { computeRoastWeights } from '@shared/lib/roastWeight';
 import { sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
@@ -16,22 +17,6 @@ import { HISTORY_COLUMN_LABEL_KEYS, type HistoryColumnId, useHistoryColumns } fr
 import { ColorCell, LevelCell, TitleCell } from './HistoryInlineCells';
 
 // ── Constants ──
-
-const levelColor: Record<string, string> = {
-    Light: 'var(--color-palette-yellow)',
-    'Medium-Light': 'var(--color-palette-teal)',
-    Medium: 'var(--color-palette-blue)',
-    'Medium-Dark': 'var(--color-palette-purple)',
-    Dark: 'var(--color-palette-violet)',
-};
-
-const levelBg: Record<string, string> = {
-    Light: 'color-mix(in srgb, var(--color-palette-yellow) 20%, transparent)',
-    'Medium-Light': 'color-mix(in srgb, var(--color-palette-teal) 15%, transparent)',
-    Medium: 'color-mix(in srgb, var(--color-palette-blue) 12%, transparent)',
-    'Medium-Dark': 'color-mix(in srgb, var(--color-palette-purple) 12%, transparent)',
-    Dark: 'color-mix(in srgb, var(--color-palette-violet) 12%, transparent)',
-};
 
 const SELECT_COL_PX = 36;
 const checkboxCls = 'h-3.5 w-3.5 cursor-pointer accent-(--color-primary)';

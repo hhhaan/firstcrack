@@ -1,3 +1,4 @@
+import { mapServerBatchGateError } from '@shared/lib/features';
 import {
     beanQueryRoots,
     blendQueryRoots,
@@ -271,20 +272,10 @@ export const isRoastRecordConflict = (error: unknown): boolean => {
     return e?.code === 'PT409' || (typeof e?.message === 'string' && e.message.includes('roast_record_conflict'));
 };
 
-/** Plan and trial limits that make a record edit read-only. */
-const READ_ONLY_CODES = [
-    'read_only_plan',
-    'trial_expired',
-    'trial_batch_cap',
-    'trial_event_expired',
-    'trial_event_batch_cap',
-];
-
-/** Why a record edit failed, as every editor reports it: `history.edit.<reason>`. */
+/** Why a record edit failed, as every editor reports it: `history.edit.<reason>`. Any plan gate (trial, read-only, Starter trigger on UPDATE) is `readOnly`. */
 export const roastRecordSaveFailure = (error: unknown): 'conflict' | 'readOnly' | 'saveFailed' => {
     if (isRoastRecordConflict(error)) return 'conflict';
-    const text = `${(error as { message?: unknown } | null)?.message ?? ''}`;
-    return READ_ONLY_CODES.some((code) => text.includes(code)) ? 'readOnly' : 'saveFailed';
+    return mapServerBatchGateError(error) ? 'readOnly' : 'saveFailed';
 };
 
 /**

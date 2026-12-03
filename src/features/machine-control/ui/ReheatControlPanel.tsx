@@ -1,7 +1,8 @@
+import { fromDisplayTemp, toDisplayTemp } from '@shared/lib/temperature';
 import { Switch } from '@shared/ui/Switch';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BT_DECIMALS, fromDisplayBt, isOneDecimalDraft, toDisplayBt } from '../lib/heater-events';
+import { BT_DECIMALS, isOneDecimalDraft } from '../lib/heater-events';
 import type { MachineControlComposition } from '../model/useMachineControlComposition';
 
 const STATUS_CLASS: Record<string, string> = {
@@ -83,7 +84,8 @@ export const ReheatControlPanel = ({
     const { t } = useTranslation();
     const { bounds } = reheat;
     const descriptionId = useId();
-    const displayBt = reheat.targetBt == null ? null : Number(toDisplayBt(reheat.targetBt, unit).toFixed(BT_DECIMALS));
+    const displayBt =
+        reheat.targetBt == null ? null : Number(toDisplayTemp(reheat.targetBt, unit).toFixed(BT_DECIMALS));
     const hint = !reheat.valid ? t('machines.reheat.noHeat') : displayBt == null ? t('machines.reheat.emptyBt') : null;
     return (
         <div className="flex shrink-0 flex-col gap-2">
@@ -112,7 +114,7 @@ export const ReheatControlPanel = ({
                         descriptionId={hint ? descriptionId : undefined}
                         onCommit={(typed) => {
                             if (typed == null) return reheat.setTargetBt(null);
-                            const c = fromDisplayBt(typed, unit);
+                            const c = fromDisplayTemp(typed, unit);
                             if (c > 0 && c <= 400) reheat.setTargetBt(c);
                         }}
                     />

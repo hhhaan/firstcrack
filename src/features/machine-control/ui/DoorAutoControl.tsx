@@ -1,8 +1,9 @@
 import { cn } from '@shared/lib/cn';
+import { fromDisplayTemp, toDisplayTemp } from '@shared/lib/temperature';
 import { Switch } from '@shared/ui/Switch';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BT_DECIMALS, fromDisplayBt, isDecimalDraft, isOneDecimalDraft, toDisplayBt } from '../lib/heater-events';
+import { BT_DECIMALS, isDecimalDraft, isOneDecimalDraft } from '../lib/heater-events';
 import type { DoorKind, DoorTargetSource } from '../model/doorTargets';
 import type { DischargeAutoStatus, FillAutoStatus } from '../model/useDoorAutomation';
 
@@ -17,7 +18,7 @@ export type DoorAutoState = {
 const WAITING = new Set(['notReady', 'fall', 'floor', 'tp', 'pid', 'reconnected']);
 const FAILED = new Set(['failed', 'unavailable']);
 
-const formatBt = (c: number, unit: 'C' | 'F') => String(Number(toDisplayBt(c, unit).toFixed(BT_DECIMALS)));
+const formatBt = (c: number, unit: 'C' | 'F') => String(Number(toDisplayTemp(c, unit).toFixed(BT_DECIMALS)));
 
 /** Automatic switch and target BT for one door. The engine lives in useReplayControl; this only edits. */
 export const DoorAutoControl = ({
@@ -43,7 +44,7 @@ export const DoorAutoControl = ({
         setDraft(null);
         const trimmed = draft.trim();
         if (trimmed === '') return onTargetChange(null);
-        const c = fromDisplayBt(Number(trimmed), unit);
+        const c = fromDisplayTemp(Number(trimmed), unit);
         if (!isDecimalDraft(trimmed, BT_DECIMALS) || !Number.isFinite(c) || c < 0 || c > 400) return;
         onTargetChange(c);
     };
