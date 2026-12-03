@@ -146,6 +146,42 @@ const modbusMachine = {
 };
 
 describe('mapFirescopeMachine', () => {
+    it('takes the Easyster damper as fan and keeps air pressure as an extra reading', () => {
+        const base = modbusMachine.connection.modbus[0];
+        const mapped = mapFirescopeMachine({
+            ...modbusMachine,
+            connection: {
+                ...modbusMachine.connection,
+                driver: 'EasysterSmartDriver',
+                modbus: [
+                    { ...base, address: 3 },
+                    { ...base, label: 'airflowPressure', address: 5, unit: 'Pa' },
+                    { ...base, label: 'airflowDamper', address: 1, decimalPlace: 0, unit: '%' },
+                ],
+            },
+        });
+        expect(mapped.issues).toEqual([]);
+        expect(mapped.draft?.connectionParams.modbus_registers).toMatchObject({
+            fan: { register: 1, unit: '%' },
+            extra_1: { register: 5, unit: 'Pa' },
+        });
+    });
+
+    it('keeps air pressure as fan when no damper is read', () => {
+        const base = modbusMachine.connection.modbus[0];
+        const mapped = mapFirescopeMachine({
+            ...modbusMachine,
+            connection: {
+                ...modbusMachine.connection,
+                modbus: [
+                    { ...base, address: 3 },
+                    { ...base, label: 'airflowPressure', address: 5, unit: 'Pa' },
+                ],
+            },
+        });
+        expect(mapped.draft?.connectionParams.modbus_registers).toMatchObject({ fan: { register: 5, unit: 'Pa' } });
+    });
+
     it.each([
         ['float32', { float: true, word_order: 'big', byte_order: 'big' }],
         ['float32-le', { float: true, word_order: 'little', byte_order: 'big' }],

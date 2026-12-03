@@ -513,11 +513,12 @@ class TestRead:
             {"id": "extra_1", "label": "Pressure", "unit": "Pa", "value": None},
         ]
 
-    async def test_heater_failure_keeps_temperatures(self):
+    @pytest.mark.parametrize("role", ["heater", "fan", "drum"])
+    async def test_feedback_failure_keeps_temperatures(self, role):
         regs = {
             "BT": {"register": 53, "func": 3, "unit_id": 1, "div": 1},
             "ET": {"register": 54, "func": 3, "unit_id": 1, "div": 1},
-            "heater": {"register": 45, "func": 3, "unit_id": 1},
+            role: {"register": 45, "func": 3, "unit_id": 1},
         }
         adapter = ModbusAdapter(modbus_registers=regs)
         client = AsyncMock()
@@ -536,7 +537,7 @@ class TestRead:
 
         assert result.bt == 210.5
         assert result.et == 235.0
-        assert result.heater is None
+        assert getattr(result, role) is None
 
     async def test_extra_read_start_rotates_when_budget_expires(self, monkeypatch):
         regs = {

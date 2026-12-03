@@ -14,6 +14,11 @@ from protocol_trace import TRACE
 _log = logging.getLogger(__name__)
 
 
+_CORE_ROLES = {"BT", "ET", "heater", "fan", "drum"}
+# Other channel_nodes are Probat air temperatures; they ride along as extra readings.
+_EXTRA_LABELS = {"AT": "Intake air", "exhaust_AT": "Exhaust air", "cooling_AT": "Cooling air"}
+
+
 class ProbatWSAdapter:
     """
     Probat WebSocket 어댑터 (G/UG WebSockets, P Series III, Sample Roaster).
@@ -149,6 +154,16 @@ class ProbatWSAdapter:
                         pass
                 return default
 
+            extra_readings: list[dict[str, str | float | None]] = [
+                {
+                    "id": role,
+                    "label": _EXTRA_LABELS.get(role, node),
+                    "unit": "°C",
+                    "value": _get(role, None),
+                }
+                for role, node in nodes.items()
+                if role not in _CORE_ROLES and isinstance(node, str) and node
+            ]
             return Reading(
                 bt=_get("BT", -1.0),
                 et=_get("ET", -1.0),
@@ -156,6 +171,7 @@ class ProbatWSAdapter:
                 fan=_get("fan", None),
                 drum=_get("drum", None),
                 timestamp=time.monotonic(),
+                extra_readings=extra_readings,
             )
 
         TRACE.record("err", "probat_ws", f"getData 응답 타임아웃 id={msg_id}")

@@ -56,7 +56,13 @@ const sensorRole = (sensor: Obj): ReadRole | null => {
     if (normalized === 'BT' || normalized === 'BEANTEMPERATURE') return 'BT';
     if (normalized === 'ET' || normalized === 'EXHAUSTTEMPERATURE') return 'ET';
     if (normalized === 'POWER' || normalized === 'HEAT' || normalized === 'HEATER') return 'heater';
-    if (normalized === 'AIRFLOWPRESSURE' || normalized === 'FAN' || normalized === 'AIRFLOW') return 'fan';
+    if (
+        normalized === 'AIRFLOWDAMPER' ||
+        normalized === 'AIRFLOWPRESSURE' ||
+        normalized === 'FAN' ||
+        normalized === 'AIRFLOW'
+    )
+        return 'fan';
     if (normalized === 'DRUMSPEED' || normalized === 'DRUM') return 'drum';
     return null;
 };
@@ -70,6 +76,12 @@ const feedbackUnit = (role: FeedbackRole, value: unknown): '%' | 'Pa' | 'Hz' | '
     if (role === 'drum' && normalized === 'RPM') return 'RPM';
     return null;
 };
+
+/** Easyster Smart reads both: the damper % is the fan it writes, so air pressure becomes an extra reading. */
+const isDamper = (sensor: Obj | null) =>
+    text(sensor?.label)
+        ?.toUpperCase()
+        .replace(/[^A-Z]/g, '') === 'AIRFLOWDAMPER' && feedbackUnit('fan', sensor?.unit) === '%';
 
 const readSensors = (raw: Obj): unknown[] => {
     const connection = object(raw.connection);
@@ -119,13 +131,15 @@ export const mapFirescopeMachine = (raw: Record<string, unknown>): FirescopeMach
     if (temperatureUnit !== 'C' && temperatureUnit !== 'F') issue('temperatureUnit', 'invalid-value');
     const sensorPath = `connection.${text(connection.protocol) ?? 'sensors'}`;
     const mapped = new Map<string, { sensor: Obj; index: number }>();
+    const hasDamper = sensors.some((value) => isDamper(object(value)));
     sensors.forEach((value, index) => {
         const sensor = object(value);
         if (!sensor) {
             issue(`${sensorPath}[${index}]`, 'invalid-type');
             return;
         }
-        const sourceRole = sensorRole(sensor);
+        const namedRole = sensorRole(sensor);
+        const sourceRole = namedRole === 'fan' && hasDamper && !isDamper(sensor) ? null : namedRole;
         const role =
             sourceRole && (sourceRole === 'BT' || sourceRole === 'ET' || feedbackUnit(sourceRole, sensor.unit))
                 ? sourceRole

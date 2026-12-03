@@ -713,8 +713,8 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         "pid": {"Kp": 20, "Ki": 0.01, "Kd": 3},
         "capabilities": ["heater", "fan", "drum"],
     },
-    # WxA, WxA_coarse, WxA_IR, WxA_IR_Env — db2, REAL(type=0)
-    # BT=db2/38/REAL, ET=db2/36/REAL
+    # WxA, WxA_coarse, WxA_IR, WxA_IR_Env — db2, INT(type=0)
+    # BT=db2/38/INT, ET=db2/36/INT
     "giesen_wxa": {
         "display_name": "Giesen WxA / WxA IR",
         "brand": "Giesen",
@@ -745,8 +745,8 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         "pid": {"Kp": 20, "Ki": 0.01, "Kd": 3},
         "capabilities": ["heater", "drum"],
     },
-    # WxA+, WxA+ IR, WxA+ IR Env — db4, INT(type=1)
-    # BT=db4/10/INT, ET=db4/6/INT (WxA와 DB 번호, 오프셋, 타입 모두 다름)
+    # WxA+, WxA+ IR, WxA+ IR Env — db4, REAL(type=1)
+    # BT=db4/10/REAL, ET=db4/6/REAL (WxA와 DB 번호, 오프셋, 타입 모두 다름)
     "giesen_wxa_plus": {
         "display_name": "Giesen WxA+ / WxA+ IR",
         "brand": "Giesen",
