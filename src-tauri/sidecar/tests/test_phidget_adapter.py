@@ -149,12 +149,12 @@ class TestPhidgetBridgeEvents:
         sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, 0.05177844)
         assert (await adapter.read()).timestamp == clock[0]
         clock[0] += 2.9
-        assert (await adapter.read()).bt == 22.0
+        assert (await adapter.read()).bt == 23.7
         clock[0] += 0.2
         with pytest.raises(ConnectionError, match="1046"):
             await adapter.read()
         sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, 0.05177844)
-        assert (await adapter.read()).bt == 22.0
+        assert (await adapter.read()).bt == 23.7
 
     async def test_stalled_et_degrades_and_recovers_without_stalling_bt(self, clock):
         adapter = PhidgetAdapter(et_device_type="1046")
@@ -164,7 +164,7 @@ class TestPhidgetBridgeEvents:
         reading = await adapter.read()
         assert (reading.bt, reading.et, reading.timestamp) == (180.0, -1.0, clock[0])
         sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, 0.05177844)
-        assert (await adapter.read()).et == 22.0
+        assert (await adapter.read()).et == 23.7
 
     async def test_reattach_needs_current_attach_event_and_detach_invalidates_cache(self, clock):
         adapter = PhidgetAdapter(device_type="1046", channel_et=None)
@@ -173,7 +173,7 @@ class TestPhidgetBridgeEvents:
         with pytest.raises(ConnectionError):
             await adapter.read()
         sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, 0.05177844)
-        assert (await adapter.read()).bt == 22.0
+        assert (await adapter.read()).bt == 23.7
         sensor.setOnDetachHandler.call_args.args[0](sensor)
         sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, 0.05177844)
         with pytest.raises(ConnectionError):
@@ -189,7 +189,7 @@ class TestPhidgetBridgeEvents:
         with pytest.raises(ConnectionError):
             await adapter.read()
         sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, 0.05177844)
-        assert (await adapter.read()).bt == 22.0
+        assert (await adapter.read()).bt == 23.7
 
     async def test_calibration_finishes_only_after_sdk_validates_first_event(self, clock):
         class CalibrationPending(Exception):
@@ -203,7 +203,7 @@ class TestPhidgetBridgeEvents:
         assert sensor._fc_sensor_error is None
         sensor.getVoltageRatio.side_effect = None
         sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, 0.05177844)
-        assert (await adapter.read()).bt == 22.0
+        assert (await adapter.read()).bt == 23.7
         sensor.setOnErrorHandler.call_args.args[0](sensor, 4112, "invalid state")
         with pytest.raises(RuntimeError, match="invalid state"):
             await adapter.read()
@@ -361,7 +361,7 @@ class TestPhidgetConfiguration:
              mock.patch.object(adapter, "_make_sensor", return_value=sensor):
             await adapter.connect()
         sensor.setBridgeGain.assert_called_once()
-        assert (await adapter.read()).bt == 22.0
+        assert (await adapter.read()).bt == 23.7
 
     async def test_cancelled_await_closes_late_attach(self):
         address = (89, 123, 0, 0)
@@ -497,14 +497,15 @@ class TestPhidgetBridge:
         sensor.setRTDType.assert_not_called()
         sensor.setThermocoupleType.assert_not_called()
 
+    # IEC 60751 PT100: 109.2117, 110.7472 and 175.856 ohms (175.856 ohms is 200.0°C in the standard table).
     @pytest.mark.parametrize("circuit,ratio,expected", [
-        ("divider", 0.05177844, 22.0),
-        ("wheatstone", 0.4002949, 25.9),
-        ("divider", 0.080821525, 198.2),
-        ("wheatstone", 0.350444272, 198.2),
+        ("divider", 0.05177844, 23.7),
+        ("wheatstone", 0.4002949, 27.6),
+        ("divider", 0.080821525, 200.0),
+        ("wheatstone", 0.350444272, 200.0),
     ])
     @pytest.mark.parametrize("polarity", [-1, 1])
-    async def test_artisan_reference_values_and_inverted_wiring(self, circuit, ratio, expected, polarity):
+    async def test_pt100_iec_values_and_inverted_wiring(self, circuit, ratio, expected, polarity):
         adapter = PhidgetAdapter(device_type="1046", channel_et=None, bt_bridge_type=circuit)
         sensor = _sensor()
         sensor.getVoltageRatio.return_value = ratio * polarity
@@ -538,7 +539,7 @@ class TestPhidgetBridge:
         getattr(adapter, f"_sensor_{role}").getVoltageRatio.return_value = ratio * (-1 if polarity == "reversed" else 1)
         reading = await adapter.read()
         assert getattr(reading, role) == expected
-        assert getattr(reading, other) == 198.2
+        assert getattr(reading, other) == 200.0
 
     @pytest.mark.parametrize("circuit", ["divider", "wheatstone"])
     @pytest.mark.parametrize("resistance,expected", [(185.2008, -200.0), (3904.81125, 850.0)])
@@ -577,7 +578,7 @@ class TestPhidgetBridge:
             await adapter.read()
 
     @pytest.mark.parametrize("rtd,ratio,expected", [
-        ("PT100_3850", 0.05177844, 22.0), ("PT1000_3850", 0.3542860123519032, 25.0),
+        ("PT100_3850", 0.05177844, 23.7), ("PT1000_3850", 0.3542860123519032, 25.0),
     ])
     async def test_bridge_sdk_fault_blocks_stale_poll_until_fresh_sample(self, rtd, ratio, expected):
         adapter = PhidgetAdapter(bt_device_type="1046", bt_rtd_type=rtd, channel_et=0, et_device_type="TMP1200")
@@ -673,6 +674,6 @@ class TestPhidgetBridge:
         with mock.patch.object(adapter, "_discover", return_value=addresses), \
              mock.patch.object(adapter, "_make_sensor", return_value=sensor):
             await adapter.connect()
-            assert (await adapter.read()).bt == 22.0
+            assert (await adapter.read()).bt == 23.7
             await adapter.disconnect()
         assert adapter._resolve_addresses({(24, 999, 0, 2)}) == {"bt": (24, 123, 0, 2)}

@@ -44,7 +44,7 @@ async def test_stalled_bridge_bt_reaches_manager_stale_status_and_reconnect(mana
     await manager.connect("phidget_1046", {"bt_bridge_type": "divider", "et_bridge_type": "divider"})
     try:
         good = await manager.read_temperatures()
-        assert good["bt"] == 198.2
+        assert good["bt"] == 200.0
         assert good["stale"] is False
         assert manager.status()["connected"] is True
 
@@ -85,7 +85,7 @@ async def test_stalled_optional_bridge_et_clears_display_without_reconnect(manag
     try:
         manager._ror_warmup = 0
         manager._et_display_alpha = 0.16
-        assert (await manager.read_temperatures())["et"] == 22.0
+        assert (await manager.read_temperatures())["et"] == 23.7
         clock.now += 1.0
         et.getVoltageRatio.return_value = 0.080821525
         for sensor in (bt, et):
@@ -95,7 +95,7 @@ async def test_stalled_optional_bridge_et_clears_display_without_reconnect(manag
         clock.now += 4.0
         bt.setOnVoltageRatioChangeHandler.call_args.args[0](bt, bt.getVoltageRatio())
         missing = await manager.read_temperatures()
-        assert missing["bt"] == 198.2
+        assert missing["bt"] == 200.0
         assert missing["et_raw"] == -1.0
         assert missing["et"] is None
         assert missing["ror_et"] == 0
@@ -107,7 +107,7 @@ async def test_stalled_optional_bridge_et_clears_display_without_reconnect(manag
         for sensor in (bt, et):
             sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, sensor.getVoltageRatio())
         recovered = await manager.read_temperatures()
-        assert recovered["et"] == 198.2
+        assert recovered["et"] == 200.0
         assert recovered["ror_et"] == 0
     finally:
         await manager.disconnect()
@@ -157,7 +157,7 @@ async def test_bridge_et_acquisition_is_independent_of_bt_clock(manager, bridge_
         et.setOnVoltageRatioChangeHandler.call_args.args[0](et, et.getVoltageRatio())
         et_only = await manager.read_temperatures()
         assert et_only["timestamp"] == first["timestamp"]
-        assert et_only["et"] == round(22.0 * 0.84 + 198.2 * 0.16, 1)
+        assert et_only["et"] == round(23.7 * 0.84 + 200.0 * 0.16, 1)
         assert et_only["ror_et"] > 0
         assert manager._et_ror_window[-1][0] == clock.now
         assert len(manager._ror_window) == 1
@@ -180,7 +180,7 @@ async def test_bridge_et_acquisition_is_independent_of_bt_clock(manager, bridge_
         et.setOnVoltageRatioChangeHandler.call_args.args[0](et, et.getVoltageRatio())
         recovered = await manager.read_temperatures()
         assert recovered["timestamp"] == bt_only["timestamp"]
-        assert recovered["et"] == 198.2
+        assert recovered["et"] == 200.0
         assert recovered["ror_et"] == 0
     finally:
         await manager.disconnect()

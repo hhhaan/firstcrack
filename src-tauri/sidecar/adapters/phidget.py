@@ -378,34 +378,32 @@ class PhidgetAdapter:
                 raise ValueError("Phidget 1046: PT1000 전압 비율이 유효하지 않습니다.")
             # Phidgets' three-1kΩ circuit: q = R/(1000+R) - 1/2 (V/V).
             resistance = 1000 * (1 + 2 * ratio) / (1 - 2 * ratio)
-            return self._pt1000_temperature(resistance)
+            return self._rtd_temperature(resistance, 1000.0)
         ratio = abs(ratio)
         if not math.isfinite(ratio) or not 0 < ratio < (0.5 if config["bridge_type"] == "wheatstone" else 1):
             raise ValueError("Phidget 1046: RTD 전압 비율이 유효하지 않습니다.")
-        # Artisan's 1kΩ PT100 circuits, using Phidget22 V/V rather than legacy mV/V.
+        # 1kΩ PT100 circuits (as in Artisan's wiring), using Phidget22 V/V rather than legacy mV/V.
         resistance = (1000 * (1 - 2 * ratio) / (1 + 2 * ratio)
                       if config["bridge_type"] == "wheatstone" else 2000 * ratio / (1 - ratio))
         if config["rtd_type"] == "PT1000_3850":
-            return self._pt1000_temperature(resistance)
-        discriminant = 1.76e-5 - 2.31e-8 * resistance
-        if discriminant < 0:
-            raise ValueError("Phidget 1046: PT100 저항이 유효하지 않습니다.")
-        temperature = (-3.9083e-3 + math.sqrt(discriminant)) / -1.155e-6
-        if not -200 <= temperature <= 850:
-            raise ValueError("Phidget 1046: PT100 온도가 -200–850°C 범위를 벗어났습니다.")
-        return round(temperature, 1)
+            return self._rtd_temperature(resistance, 1000.0)
+        return self._rtd_temperature(resistance, 100.0)
 
     @staticmethod
-    def _pt1000_temperature(resistance: float) -> float:
+    def _rtd_temperature(resistance: float, r0: float) -> float:
+        """IEC 60751 alpha 3850 for PT100 (r0=100) and PT1000 (r0=1000)."""
+        name = "PT1000" if r0 == 1000.0 else "PT100"
+
         def cvd(temperature: float) -> float:
-            # IEC 60751 alpha 3850, including the subzero Callendar–Van Dusen term.
-            return 1000 * (1 + 3.9083e-3 * temperature - 5.775e-7 * temperature**2
-                           - (4.183e-12 * (temperature - 100) * temperature**3 if temperature < 0 else 0))
+            # Callendar–Van Dusen, including the subzero term.
+            return r0 * (1 + 3.9083e-3 * temperature - 5.775e-7 * temperature**2
+                         - (4.183e-12 * (temperature - 100) * temperature**3 if temperature < 0 else 0))
 
         lower, upper = -200.0, 850.0
         # Allow floating-point roundoff when a valid endpoint passes through the bridge equation.
-        if resistance < cvd(lower) - 1e-9 or resistance > cvd(upper) + 1e-9:
-            raise ValueError("Phidget 1046: PT1000 온도가 -200–850°C 범위를 벗어났습니다.")
+        tolerance = r0 * 1e-12
+        if resistance < cvd(lower) - tolerance or resistance > cvd(upper) + tolerance:
+            raise ValueError(f"Phidget 1046: {name} 온도가 -200–850°C 범위를 벗어났습니다.")
         for _ in range(40):
             middle = (lower + upper) / 2
             if cvd(middle) < resistance:
