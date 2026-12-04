@@ -133,17 +133,56 @@ pub(super) fn extract(data: &[u8]) -> Result<Value, ImportError> {
     let raw = raw
         .as_dictionary()
         .ok_or(ImportError::Corrupt("settings-unreadable"))?;
+    // Qt's macOS backend writes the QSettings group separator `/` as `.`.
+    Ok(collect(|key| {
+        let value = raw.get(&key.replace('/', "."))?;
+        Some(match value.as_dictionary() {
+            Some(map) => Value::Object(map.iter().map(|(k, v)| (k.clone(), sanitize(v))).collect()),
+            None => sanitize(value),
+        })
+    }))
+}
+
+/// Allowlisted settings in QSettings key notation (`Group/key`), the same on every platform.
+fn collect(get: impl Fn(&str) -> Option<Value>) -> Value {
     let mut settings = Map::new();
-
-    for key in ["Mode", "BTfunction", "ETfunction", "ChannelTares"] {
-        if let Some(value) = raw.get(key) {
-            settings.insert(key.into(), sanitize(value));
+    let mut copy = |key: String| {
+        if let Some(value) = get(&key) {
+            // Maps are only read for Colors below.
+            settings.insert(
+                key,
+                if value.is_object() {
+                    Value::Null
+                } else {
+                    value
+                },
+            );
         }
-    }
+    };
 
+    // roastertype_setup / machinesetup name the Artisan machine setup; preset matching needs them.
+    for key in [
+        "Mode",
+        "BTfunction",
+        "ETfunction",
+        "ChannelTares",
+        "roastertype_setup",
+        "machinesetup",
+    ] {
+        copy(key.into());
+    }
     for (group, keys) in [
         ("Device", &["id"][..]),
-        ("ExtraDev", &["extradevices"][..]),
+        (
+            "ExtraDev",
+            &[
+                "extradevices",
+                "extraname1",
+                "extraname2",
+                "extramathexpression1",
+                "extramathexpression2",
+            ][..],
+        ),
         (
             "S7",
             &[
@@ -154,14 +193,25 @@ pub(super) fn extract(data: &[u8]) -> Result<Value, ImportError> {
             "Axis",
             &["xmin", "xmax", "ymin", "ymax", "zmin", "zmax"][..],
         ),
+        (
+            "Modbus",
+            &[
+                "type",
+                "comport",
+                "baudrate",
+                "bytesize",
+                "parity",
+                "stopbits",
+                "host",
+                "port",
+                "wordorderLittle",
+            ][..],
+        ),
     ] {
         for key in keys {
-            if let Some(value) = raw.get(&format!("{group}.{key}")) {
-                settings.insert(format!("{group}/{key}"), sanitize(value));
-            }
+            copy(format!("{group}/{key}"));
         }
     }
-
     let modbus_fields = [
         "deviceId",
         "slave",
@@ -175,59 +225,97 @@ pub(super) fn extract(data: &[u8]) -> Result<Value, ImportError> {
         "BCDsAsInt",
         "Signed",
     ];
-    for key in [
-        "type",
-        "comport",
-        "baudrate",
-        "bytesize",
-        "parity",
-        "stopbits",
-        "host",
-        "port",
-        "wordorderLittle",
-    ] {
-        if let Some(value) = raw.get(&format!("Modbus.{key}")) {
-            settings.insert(format!("Modbus/{key}"), sanitize(value));
-        }
-    }
-    for channel in [1, 2] {
+    // Inputs 3–10 back the "+MODBUS 34/56/78/910" extra devices.
+    for channel in 1..=10 {
         for field in modbus_fields {
-            let key = format!("input{channel}{field}");
-            if let Some(value) = raw.get(&format!("Modbus.{key}")) {
-                settings.insert(format!("Modbus/{key}"), sanitize(value));
-            }
+            copy(format!("Modbus/input{channel}{field}"));
         }
     }
 
-    if let Some(colors) = raw.get("Colors") {
-        let value = colors.as_dictionary().map_or(Value::Null, |colors| {
-            let mut allowed = Map::new();
-            for key in ["bt", "et", "deltabt", "deltaet"] {
-                if let Some(value) = colors.get(key) {
-                    allowed.insert(key.into(), sanitize(value));
-                }
-            }
-            Value::Object(allowed)
+    if let Some(colors) = get("Colors") {
+        let value = colors.as_object().map_or(Value::Null, |colors| {
+            let allowed = ["bt", "et", "deltabt", "deltaet"];
+            Value::Object(
+                colors
+                    .iter()
+                    .filter(|(key, _)| allowed.contains(&key.as_str()))
+                    .map(|(key, value)| (key.clone(), value.clone()))
+                    .collect(),
+            )
         });
         settings.insert("Colors".into(), value);
     }
 
-    let version = raw
-        .get("System.artisan_version")
-        .and_then(PlistValue::as_string)
-        .map(str::to_owned);
-    Ok(serde_json::json!({
+    let version = get("System/artisan_version").and_then(|value| value.as_str().map(str::to_owned));
+    serde_json::json!({
         "status": "found",
         "source": {"product": "Artisan", "version": version, "sourceId": "native"},
         "settings": settings,
-    }))
+    })
 }
 
+#[cfg(target_os = "windows")]
+pub(super) fn scan(_home: &Path) -> Value {
+    scan_windows().unwrap_or_else(|error| failure(Product::Artisan, error))
+}
+
+#[cfg(not(target_os = "windows"))]
 pub(super) fn scan(home: &Path) -> Value {
     if !cfg!(target_os = "macos") {
         return empty(Product::Artisan, "unsupported", Some("platform"));
     }
     scan_macos(home).unwrap_or_else(|error| failure(Product::Artisan, error))
+}
+
+/// QSettings native format on Windows: `HKCU\Software\artisan-scope\Artisan`, groups as subkeys.
+#[cfg(target_os = "windows")]
+fn scan_windows() -> Result<Value, ImportError> {
+    use super::qsettings::{registry_value, RegKind};
+    use winreg::{enums::*, RegKey};
+
+    let root =
+        match RegKey::predef(HKEY_CURRENT_USER).open_subkey(r"Software\artisan-scope\Artisan") {
+            Ok(root) => root,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(empty(
+                    Product::Artisan,
+                    "not-found",
+                    Some("settings-not-found"),
+                ));
+            }
+            Err(error) => return Err(error.into()),
+        };
+    if super::windows_process_running(&["Artisan.exe"])? {
+        return Ok(empty(
+            Product::Artisan,
+            "needs-app-closed",
+            Some("app-running"),
+        ));
+    }
+    let result = collect(|key| {
+        let (group, name) = key
+            .rsplit_once('/')
+            .map_or((None, key), |(g, n)| (Some(g), n));
+        let group = group.map(|g| root.open_subkey(g.replace('/', "\\")));
+        let raw = match &group {
+            Some(Ok(sub)) => sub.get_raw_value(name).ok()?,
+            Some(Err(_)) => return None,
+            None => root.get_raw_value(name).ok()?,
+        };
+        let kind = match raw.vtype {
+            REG_SZ | REG_EXPAND_SZ => RegKind::String,
+            REG_MULTI_SZ => RegKind::MultiString,
+            REG_BINARY => RegKind::Binary,
+            REG_DWORD => RegKind::Dword,
+            REG_QWORD => RegKind::Qword,
+            _ => RegKind::Other,
+        };
+        Some(registry_value(kind, &raw.bytes))
+    });
+    if super::windows_process_running(&["Artisan.exe"])? {
+        return Err(ImportError::Changed);
+    }
+    Ok(result)
 }
 
 fn scan_macos(home: &Path) -> Result<Value, ImportError> {
@@ -301,6 +389,11 @@ mod tests {
             ("Modbus.input1Signed", P::Boolean(false)),
             ("Modbus.input2div", P::Integer(0.into())),
             ("Modbus.input8deviceId", P::Integer(8.into())),
+            ("roastertype_setup", P::String("TRINITAS T7".into())),
+            (
+                "ExtraDev.extraname1",
+                P::Array(vec![P::String("{0}".into())]),
+            ),
             (
                 "S7.area",
                 P::Array(vec![P::Integer(0.into()), P::Integer(1.into())]),
@@ -340,9 +433,44 @@ mod tests {
         let result = extract(&bytes).unwrap();
         assert_eq!(result["settings"]["Device/id"], 29);
         assert_eq!(result["settings"]["Modbus/input1float"], Value::Null);
-        assert!(result["settings"].get("Modbus/input8deviceId").is_none());
+        assert_eq!(result["settings"]["Modbus/input8deviceId"], 8);
         assert!(result["settings"].get("RoastHubs.token").is_none());
         assert_eq!(result["source"]["version"], "4.8.0");
+    }
+
+    #[test]
+    fn registry_values_reach_the_same_allowlist() {
+        use super::super::qsettings::string_value;
+        // What the Windows scan reads from HKCU after QSettings decoding.
+        let registry: std::collections::HashMap<&str, Value> = [
+            ("Device/id", Value::from(29)),
+            ("Modbus/input3register", Value::from(106)),
+            (
+                "ExtraDev/extradevices",
+                string_value("@Variant(\0\0\0\t\0\0\0\u{1}\0\0\0\u{2}\0\0\0!)"),
+            ),
+            ("roastertype_setup", Value::from("TRINITAS T2 air")),
+            (
+                "Colors",
+                serde_json::json!({"bt": "#112233", "canvas": "private"}),
+            ),
+            ("System/artisan_version", Value::from("4.2.0")),
+            ("RoastHubs/token", Value::from("secret")),
+        ]
+        .into_iter()
+        .collect();
+        let result = collect(|key| registry.get(key).cloned());
+        assert_eq!(
+            result["settings"]["ExtraDev/extradevices"],
+            serde_json::json!([33])
+        );
+        assert_eq!(result["settings"]["Modbus/input3register"], 106);
+        assert_eq!(
+            result["settings"]["Colors"],
+            serde_json::json!({"bt": "#112233"})
+        );
+        assert_eq!(result["source"]["version"], "4.2.0");
+        assert!(result["settings"].get("RoastHubs/token").is_none());
     }
 
     #[test]
@@ -385,7 +513,12 @@ mod tests {
                 result["settings"]["Colors"],
                 serde_json::json!({"bt":"#112233","et":"#445566"})
             );
-            assert!(result["settings"].get("Modbus/input8deviceId").is_none());
+            assert_eq!(result["settings"]["Modbus/input8deviceId"], 8);
+            assert_eq!(result["settings"]["roastertype_setup"], "TRINITAS T7");
+            assert_eq!(
+                result["settings"]["ExtraDev/extraname1"],
+                serde_json::json!(["{0}"])
+            );
             assert!(result["settings"].get("recentFileList").is_none());
             assert!(result["settings"].get("RoastHubs/token").is_none());
         }
@@ -414,15 +547,15 @@ mod tests {
     }
 
     #[test]
-    fn only_modbus_channels_one_and_two_are_imported() {
+    fn modbus_channels_one_to_ten_are_imported() {
         let mut raw = Dictionary::new();
         raw.insert("Modbus.input1deviceId".into(), P::Integer(1.into()));
-        raw.insert("Modbus.input2deviceId".into(), P::Integer(2.into()));
-        raw.insert("Modbus.input3deviceId".into(), P::Integer(3.into()));
+        raw.insert("Modbus.input10deviceId".into(), P::Integer(10.into()));
+        raw.insert("Modbus.input11deviceId".into(), P::Integer(11.into()));
         let settings = extract(&encoded(raw, false)).unwrap()["settings"].clone();
         assert_eq!(settings["Modbus/input1deviceId"], 1);
-        assert_eq!(settings["Modbus/input2deviceId"], 2);
-        assert!(settings.get("Modbus/input3deviceId").is_none());
+        assert_eq!(settings["Modbus/input10deviceId"], 10);
+        assert!(settings.get("Modbus/input11deviceId").is_none());
     }
 
     #[cfg(unix)]

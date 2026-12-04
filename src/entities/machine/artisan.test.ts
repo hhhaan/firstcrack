@@ -1,7 +1,9 @@
 import type { ArtisanSettingsSnapshot } from '@shared/types/artisan';
 import { describe, expect, it } from 'vitest';
 import { flattenAddressMaps, nestAddressMaps } from './addressMap';
-import { mapArtisanMachine } from './artisan';
+import { LOCKED_PRESET_BY_ARTISAN_SETUP, mapArtisanMachine } from './artisan';
+import { roasterLock } from './roasterAccess';
+import { ROASTER_REGISTRY } from './roasterRegistry';
 
 const snapshot = (settings: Record<string, unknown>, version: string | null = null): ArtisanSettingsSnapshot => ({
     status: 'found',
@@ -10,6 +12,93 @@ const snapshot = (settings: Record<string, unknown>, version: string | null = nu
 });
 
 describe('mapArtisanMachine', () => {
+    // Artisan TRINITAS/T7_gas.aset: +MODBUS 34 with curve names {0} (Air) and {3} (Burner).
+    const trinitasT7Gas = {
+        'Device/id': 29,
+        'Modbus/type': 0,
+        'Modbus/baudrate': 9600,
+        'Modbus/stopbits': 1,
+        'Modbus/comport': '/dev/tty.usbserial',
+        'Modbus/input1deviceId': 3,
+        'Modbus/input1register': 1,
+        'Modbus/input2deviceId': 3,
+        'Modbus/input2register': 0,
+        'Modbus/input3deviceId': 3,
+        'Modbus/input3register': 2,
+        'Modbus/input3div': 1,
+        'Modbus/input3mode': '',
+        'Modbus/input4deviceId': 3,
+        'Modbus/input4register': 3,
+        'Modbus/input4div': 1,
+        'Modbus/input4mode': '',
+        'ExtraDev/extradevices': [33],
+        'ExtraDev/extraname1': ['{0}'],
+        'ExtraDev/extraname2': ['{3}'],
+        'ExtraDev/extramathexpression1': [''],
+        'ExtraDev/extramathexpression2': [''],
+        roastertype_setup: 'TRINITAS T7 gas',
+    };
+
+    it('imports Modbus extra devices as read-only extras, never control roles', () => {
+        const mapped = mapArtisanMachine(snapshot({ ...trinitasT7Gas, roastertype_setup: '' }), '4.2.0');
+        expect(mapped.issues).toEqual([]);
+        const registers = mapped.draft?.connectionParams.modbus_registers as Record<string, unknown>;
+        expect(registers).toMatchObject({
+            BT: { register: 1, unit_id: 3, func: 3, mode: 'C' },
+            ET: { register: 0, unit_id: 3, func: 3, mode: 'C' },
+            extra_3: { register: 2, unit_id: 3, div: 1, mode: '', unit: '', label: 'Air' },
+            extra_4: { register: 3, unit_id: 3, div: 1, mode: '', unit: '', label: 'Burner' },
+        });
+        expect(Object.keys(registers)).not.toEqual(expect.arrayContaining(['heater']));
+        expect(mapped.draft?.capabilities).toEqual([]);
+        expect(mapped.draft?.connectionParams).not.toHaveProperty('write_map');
+    });
+
+    it('imports a locked Artisan machine setup as its preset so the plan lock applies', () => {
+        const mapped = mapArtisanMachine(snapshot(trinitasT7Gas), '4.2.0');
+        expect(mapped.draft).toMatchObject({ roasterKey: 'trinitas_t7', brand: 'Trinitas', protocol: 'modbus' });
+        expect(mapped.draft?.connectionParams).toEqual({
+            mode: 'rtu',
+            comport: '/dev/tty.usbserial',
+            baudrate: 9600,
+            bytesize: 8,
+            parity: 'N',
+            stopbits: 1,
+        });
+        expect(roasterLock(mapped.draft?.roasterKey ?? '', 'starter')).toBe('starter_capacity');
+    });
+
+    it.each(Object.entries(LOCKED_PRESET_BY_ARTISAN_SETUP))('%s maps to a locked Modbus preset', (_, key) => {
+        expect(ROASTER_REGISTRY[key]?.protocol).toBe('modbus');
+        expect(roasterLock(key, 'starter')).not.toBeNull();
+    });
+
+    it('keeps a small machine with the same addresses as a locked one custom', () => {
+        const bee = {
+            'Device/id': 29,
+            'Modbus/input1deviceId': 1,
+            'Modbus/input1register': 45,
+            'Modbus/input1div': 1,
+            'Modbus/input2deviceId': 1,
+            'Modbus/input2register': 46,
+            'Modbus/input2div': 1,
+            roastertype_setup: 'Besca Bee v2',
+        };
+        expect(mapArtisanMachine(snapshot(bee), '4.2.0').draft?.roasterKey).toBe('custom_modbus');
+        expect(
+            mapArtisanMachine(snapshot({ ...bee, roastertype_setup: 'Besca BSC manual v2' }), '4.2.0').draft
+                ?.roasterKey,
+        ).toBe('besca_bsc_manual_v2');
+    });
+
+    it('skips a disabled extra input', () => {
+        const mapped = mapArtisanMachine(
+            snapshot({ ...trinitasT7Gas, roastertype_setup: '', 'Modbus/input4deviceId': 0 }),
+            '4.2.0',
+        );
+        expect(Object.keys(mapped.draft?.connectionParams.modbus_registers as object)).toEqual(['BT', 'ET', 'extra_3']);
+    });
+
     it('requires version confirmation before restoring omitted Artisan defaults', () => {
         const source = snapshot({
             'Device/id': 29,
@@ -107,7 +196,18 @@ describe('mapArtisanMachine', () => {
             'Modbus/input1float',
             'unsupported-sensor-type',
         ],
-        [{ 'Device/id': 29, 'ExtraDev/extradevices': [33] }, 'ExtraDev/extradevices', 'unsupported-channel'],
+        [{ 'Device/id': 29, 'ExtraDev/extradevices': [25] }, 'ExtraDev/extradevices', 'unsupported-channel'],
+        [
+            {
+                'Device/id': 29,
+                'Modbus/input1deviceId': 1,
+                'Modbus/input3deviceId': 3,
+                'ExtraDev/extradevices': [33],
+                'ExtraDev/extramathexpression1': ['x/2'],
+            },
+            'ExtraDev/extramathexpression1',
+            'unsupported-calibration',
+        ],
         [{ 'Device/id': 29, BTfunction: 'x+1' }, 'BTfunction', 'unsupported-calibration'],
         [{ 'Device/id': 29, BTfunction: null }, 'BTfunction', 'invalid-type'],
         [{ 'Device/id': 29, ChannelTares: null }, 'ChannelTares', 'invalid-type'],

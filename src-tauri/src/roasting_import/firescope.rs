@@ -1258,16 +1258,70 @@ pub(super) fn extract(path: &Path) -> Result<Value> {
     Ok(result)
 }
 
-#[cfg(not(target_os = "macos"))]
-pub(super) fn scan(_home: &Path) -> Value {
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+pub(super) fn scan(_home: &Path, _app_data: &Path) -> Value {
     empty(Product::Firescope, "unsupported", Some("platform"))
 }
 
 #[cfg(target_os = "macos")]
-pub(super) fn scan(home: &Path) -> Value {
-    fn inner(home: &Path) -> Result<Value> {
+fn app_running() -> Result<bool> {
+    super::process_running(&["-x", "Firescope|Firescope Helper.*"])
+}
+
+#[cfg(target_os = "windows")]
+fn app_running() -> Result<bool> {
+    super::windows_process_running(&["Firescope.exe"])
+}
+
+/// False while Firescope holds the LevelDB `LOCK` file.
+#[cfg(target_os = "macos")]
+fn database_free(source: &Path) -> Result<Option<fs::File>> {
+    use std::os::fd::AsRawFd;
+    let lock = super::open_read(&source.join("LOCK"))?;
+    let mut flock = libc::flock {
+        l_type: libc::F_RDLCK,
+        l_whence: libc::SEEK_SET as i16,
+        l_start: 0,
+        l_len: 0,
+        l_pid: 0,
+    };
+    // Chromium's LevelDB lock uses POSIX record locks, so the probe must use the same lock family.
+    if unsafe { libc::fcntl(lock.as_raw_fd(), libc::F_SETLK, &mut flock) } == -1 {
+        let error = std::io::Error::last_os_error();
+        if error.kind() == std::io::ErrorKind::WouldBlock {
+            return Ok(None);
+        }
+        return Err(error.into());
+    }
+    Ok(Some(lock))
+}
+
+/// Chromium locks `LOCK` with LockFileEx on Windows; a shared probe fails while it is held.
+#[cfg(target_os = "windows")]
+fn database_free(source: &Path) -> Result<Option<fs::File>> {
+    const ERROR_SHARING_VIOLATION: i32 = 32;
+    let lock = match super::open_read(&source.join("LOCK")) {
+        Err(ImportError::Io)
+            if fs::File::open(source.join("LOCK"))
+                .err()
+                .and_then(|error| error.raw_os_error())
+                == Some(ERROR_SHARING_VIOLATION) =>
+        {
+            return Ok(None);
+        }
+        other => other?,
+    };
+    match lock.try_lock_shared() {
+        Ok(()) => Ok(Some(lock)),
+        Err(fs::TryLockError::WouldBlock) => Ok(None),
+        Err(fs::TryLockError::Error(error)) => Err(error.into()),
+    }
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+pub(super) fn scan(home: &Path, app_data: &Path) -> Value {
+    fn inner(home: &Path, app_data: &Path) -> Result<Value> {
         use sha2::{Digest, Sha256};
-        use std::os::fd::AsRawFd;
         fn inventory(path: &Path) -> Result<Vec<(std::ffi::OsString, super::Fingerprint)>> {
             let mut files = vec![];
             let mut total = 0u64;
@@ -1288,8 +1342,17 @@ pub(super) fn scan(home: &Path) -> Value {
             files.sort_by(|a, b| a.0.cmp(&b.0));
             Ok(files)
         }
-        let source =
-            home.join("Library/Application Support/Firescope/IndexedDB/file__0.indexeddb.leveldb");
+        // Electron userData: ~/Library/Application Support/Firescope or %APPDATA%\\Firescope.
+        // Symlink checks start at home on macOS (covers ~/Library) and at %APPDATA% on Windows.
+        let base = if cfg!(target_os = "macos") {
+            home
+        } else {
+            app_data
+        };
+        let source = app_data
+            .join("Firescope")
+            .join("IndexedDB")
+            .join("file__0.indexeddb.leveldb");
         if !source.exists() {
             return Ok(empty(
                 Product::Firescope,
@@ -1297,37 +1360,24 @@ pub(super) fn scan(home: &Path) -> Value {
                 Some("database-not-found"),
             ));
         }
-        super::reject_symlinks(home, &source).map_err(|error| match error {
+        super::reject_symlinks(base, &source).map_err(|error| match error {
             ImportError::Unsupported(_) => unsupported("database-files"),
             error => error,
         })?;
-        if super::process_running(&["-x", "Firescope|Firescope Helper.*"])? {
+        if app_running()? {
             return Ok(empty(
                 Product::Firescope,
                 "needs-app-closed",
                 Some("app-running"),
             ));
         }
-        let lock = super::open_read(&source.join("LOCK"))?;
-        let mut flock = libc::flock {
-            l_type: libc::F_RDLCK,
-            l_whence: libc::SEEK_SET as i16,
-            l_start: 0,
-            l_len: 0,
-            l_pid: 0,
+        let Some(lock) = database_free(&source)? else {
+            return Ok(empty(
+                Product::Firescope,
+                "needs-app-closed",
+                Some("database-locked"),
+            ));
         };
-        // Chromium's LevelDB lock uses POSIX record locks, so the probe must use the same lock family.
-        if unsafe { libc::fcntl(lock.as_raw_fd(), libc::F_SETLK, &mut flock) } == -1 {
-            let error = std::io::Error::last_os_error();
-            if error.kind() == std::io::ErrorKind::WouldBlock {
-                return Ok(empty(
-                    Product::Firescope,
-                    "needs-app-closed",
-                    Some("database-locked"),
-                ));
-            }
-            return Err(error.into());
-        }
         let temp = tempfile::Builder::new().prefix("fc-firescope-").tempdir()?;
         let before = inventory(&source)?;
         let mut hashes = Vec::new();
@@ -1339,9 +1389,7 @@ pub(super) fn scan(home: &Path) -> Value {
             hashes.push((name.clone(), Sha256::digest(&data)));
             fs::write(temp.path().join(name), data)?;
         }
-        if super::process_running(&["-x", "Firescope|Firescope Helper.*"])?
-            || inventory(&source)? != before
-        {
+        if app_running()? || inventory(&source)? != before {
             return Ok(empty(
                 Product::Firescope,
                 "needs-app-closed",
@@ -1368,9 +1416,7 @@ pub(super) fn scan(home: &Path) -> Value {
             ));
         }
         let result = extract(temp.path())?;
-        if inventory(&source)? != before
-            || super::process_running(&["-x", "Firescope|Firescope Helper.*"])?
-        {
+        if inventory(&source)? != before || app_running()? {
             return Ok(empty(
                 Product::Firescope,
                 "needs-app-closed",
@@ -1380,7 +1426,7 @@ pub(super) fn scan(home: &Path) -> Value {
         drop(lock);
         Ok(result)
     }
-    match inner(home) {
+    match inner(home, app_data) {
         Ok(v) => v,
         Err(ImportError::Unsupported("settings-files")) => {
             empty(Product::Firescope, "unsupported", Some("database-files"))
@@ -1831,6 +1877,7 @@ mod tests {
     #[test]
     fn scanner_preserves_source_and_rejects_symlinks_and_size_limits() {
         use std::os::unix::fs::symlink;
+        let scan = |home: &Path| super::scan(home, &home.join("Library/Application Support"));
         let home = tempfile::tempdir().unwrap();
         let source = scanner_fixture(home.path());
         let contents = |path: &Path| -> BTreeMap<_, _> {

@@ -1,4 +1,5 @@
 import type { ArtisanSettingsSnapshot } from '@shared/types/artisan';
+import { ROASTER_REGISTRY } from './roasterRegistry';
 import type { Machine } from './types';
 
 export type ArtisanMachineIssue = {
@@ -43,6 +44,44 @@ const nonempty = (value: unknown): string | null => (typeof value === 'string' &
 const knownVersion = (source: ArtisanSettingsSnapshot, confirmed: '4.2.0' | null) =>
     source.source.version === '4.2.0' || (source.source.version === null && confirmed === '4.2.0');
 
+/** Artisan `+MODBUS 34/56/78/910` extra devices and their first Modbus input. */
+const MODBUS_EXTRA_FIRST_INPUT: Record<number, number> = { 33: 3, 55: 5, 109: 7, 150: 9 };
+/** Artisan's default event type names for `{0}`–`{3}` in extra curve names. */
+const EVENT_TYPE_NAMES = ['Air', 'Drum', 'Damper', 'Burner'];
+const listItem = (list: unknown, index: number): unknown => (Array.isArray(list) ? list[index] : undefined);
+const extraName = (raw: unknown, input: number): string =>
+    nonempty(
+        typeof raw === 'string'
+            ? raw.replace(/\{([0-3])\}/g, (_, n: string) => EVENT_TYPE_NAMES[Number(n)]).replace(/\{\d+\}/g, '')
+            : null,
+    ) ?? `Input ${input}`;
+
+/**
+ * Artisan machine setup names (`roastertype_setup`, from its bundled .aset files) for presets
+ * whose plan is locked. A match imports as that preset so its plan lock applies; an unmatched
+ * import stays custom. Exact names only: Besca "Bee v2" shares BSC manual v2's addresses but is small.
+ */
+export const LOCKED_PRESET_BY_ARTISAN_SETUP: Record<string, string> = {
+    BESCABSCMANUALV1: 'besca_bsc_manual_v1',
+    BESCABSCMANUALV2: 'besca_bsc_manual_v2',
+    BESCABSCAUTO: 'besca_bsc_automatic',
+    BESCABSCFULLAUTO: 'besca_bsc_automatic',
+    CTEGHIBLI: 'coffeetech_ghibli_usb',
+    CTEGHIBLITOUCH: 'coffeetech_ghibli_touch',
+    IMFRM: 'imf_rm',
+    IMFRMCONTROL: 'imf_rm_control',
+    IMFRMLEGACY: 'imf_rm_legacy',
+    NEUHAUSNEOTECPLC: 'neuhaus_neoroast',
+    PETRONCINIASEM: 'petroncini_asem',
+    LORING: 'loring_smart_roast',
+    LORINGAUTO: 'loring_smart_roast_auto',
+    TRINITAST7: 'trinitas_t7',
+    TRINITAST7GAS: 'trinitas_t7',
+    TRINITAST7LEGACY: 'trinitas_t7',
+};
+const setupKey = (value: unknown) => (typeof value === 'string' ? value.toUpperCase().replace(/[^A-Z0-9]/g, '') : '');
+const TRANSPORT_KEYS = ['mode', 'comport', 'baudrate', 'bytesize', 'parity', 'stopbits', 'host', 'port'];
+
 export const mapArtisanMachine = (
     source: ArtisanSettingsSnapshot,
     confirmedVersion: '4.2.0' | null,
@@ -52,7 +91,7 @@ export const mapArtisanMachine = (
     const settings = source.settings;
     const result = (draft: ArtisanMachineMapping['draft'], transport = ''): ArtisanMachineMapping => ({
         sourceId: 'native',
-        name: 'Artisan Modbus',
+        name: draft?.name ?? 'Artisan Modbus',
         driver: 'Modbus',
         transport,
         draft,
@@ -74,10 +113,29 @@ export const mapArtisanMachine = (
         issue('source/version', 'needs-version');
         return result(null);
     }
+    const extraInputs: { input: number; name: string; field: string; expression: unknown }[] = [];
     if ('ExtraDev/extradevices' in settings) {
         const extraDevices = settings['ExtraDev/extradevices'];
+        const names = [settings['ExtraDev/extraname1'], settings['ExtraDev/extraname2']];
+        const expressions = [settings['ExtraDev/extramathexpression1'], settings['ExtraDev/extramathexpression2']];
         if (!Array.isArray(extraDevices)) issue('ExtraDev/extradevices', 'invalid-type');
-        else if (extraDevices.length > 0) issue('ExtraDev/extradevices', 'unsupported-channel');
+        else
+            extraDevices.forEach((device, index) => {
+                const first = typeof device === 'number' ? MODBUS_EXTRA_FIRST_INPUT[device] : undefined;
+                if (!first) {
+                    issue('ExtraDev/extradevices', 'unsupported-channel');
+                    return;
+                }
+                // Artisan draws curve 1 from the lower input, curve 2 from the higher one.
+                for (const curve of [0, 1] as const) {
+                    extraInputs.push({
+                        input: first + curve,
+                        name: extraName(listItem(names[curve], index), first + curve),
+                        field: `ExtraDev/extramathexpression${curve + 1}`,
+                        expression: listItem(expressions[curve], index),
+                    });
+                }
+            });
     }
     for (const key of ['BTfunction', 'ETfunction']) {
         if (!(key in settings)) continue;
@@ -118,21 +176,14 @@ export const mapArtisanMachine = (
         Object.assign(connectionParams, { host, port });
     }
 
-    const registers: Record<'BT' | 'ET', Record<string, unknown> | null> = { BT: null, ET: null };
-    for (const [number, role] of [
-        [1, 'BT'],
-        [2, 'ET'],
-    ] as const) {
+    const readInput = (number: number, temperature: 'required' | 'optional') => {
         const prefix = `Modbus/input${number}`;
         const read = (suffix: string, fallback: unknown) => value(`${prefix}${suffix}`, fallback);
         const unit_id = finiteInteger(read('deviceId', 0), 0, 247);
-        if (unit_id === 0) {
-            if (role === 'BT') issue(`${prefix}deviceId`, 'missing');
-            continue;
-        }
+        if (unit_id === 0) return { prefix, spec: null };
         if (unit_id === null) {
             issue(`${prefix}deviceId`, 'invalid-value');
-            continue;
+            return { prefix, spec: null };
         }
         const register = finiteInteger(read('register', 0), 0, 65535);
         const func = finiteInteger(read('code', 3), 3, 4);
@@ -143,31 +194,76 @@ export const mapArtisanMachine = (
         if (register === null) issue(`${prefix}register`, 'invalid-value');
         if (func === null) issue(`${prefix}code`, 'invalid-value');
         if (div === null) issue(`${prefix}div`, 'invalid-value');
-        if (unit !== 'C' && unit !== 'F') issue(`${prefix}mode`, 'invalid-value');
+        const temperatureUnit = unit === 'C' || unit === 'F';
+        if (!temperatureUnit && (temperature === 'required' || unit !== '')) issue(`${prefix}mode`, 'invalid-value');
         if (typeof signed !== 'boolean') issue(`${prefix}Signed`, 'invalid-type');
         if (flags.length) issue(`${prefix}${flags[0]}`, 'unsupported-sensor-type');
-        registers[role] = { register, func, unit_id, float: false, signed, div, mode: unit };
+        return { prefix, spec: { register, func, unit_id, float: false, signed, div, mode: unit }, temperatureUnit };
+    };
+
+    const registers: Record<string, Record<string, unknown> | null> = { BT: null, ET: null };
+    for (const [number, role] of [
+        [1, 'BT'],
+        [2, 'ET'],
+    ] as const) {
+        const { prefix, spec } = readInput(number, 'required');
+        if (!spec && role === 'BT' && value(`${prefix}deviceId`, 0) === 0) issue(`${prefix}deviceId`, 'missing');
+        registers[role] = spec;
+    }
+    // Read-only extras. Heat and air are never mapped to control roles: imports must not grant control.
+    for (const extra of extraInputs) {
+        const { spec, temperatureUnit } = readInput(extra.input, 'optional');
+        if (!spec) continue;
+        if (typeof extra.expression === 'string' && extra.expression.trim())
+            issue(extra.field, 'unsupported-calibration');
+        registers[`extra_${extra.input}`] = {
+            ...spec,
+            ...(temperatureUnit ? { unit: 'C' } : { mode: '', unit: '' }),
+            label: extra.name,
+        };
     }
     const little = value('Modbus/wordorderLittle', V4_DEFAULTS['Modbus/wordorderLittle']);
     if (typeof little !== 'boolean') issue('Modbus/wordorderLittle', 'invalid-type');
     connectionParams.modbus_registers = registers;
     connectionParams.word_order = little ? 'little' : 'big';
 
+    if (issues.length) return result(null, mode);
+    const presetKey = LOCKED_PRESET_BY_ARTISAN_SETUP[setupKey(settings.roastertype_setup)];
+    const preset = presetKey ? ROASTER_REGISTRY[presetKey] : undefined;
+    if (presetKey && preset?.protocol === 'modbus') {
+        // Transport only: the sidecar fills the preset's own address map under these values.
+        const transport = Object.fromEntries(
+            TRANSPORT_KEYS.flatMap((key) => (key in connectionParams ? [[key, connectionParams[key]]] : [])),
+        );
+        return result(
+            {
+                name: preset.display_name,
+                roasterKey: presetKey,
+                displayName: preset.display_name,
+                brand: preset.brand,
+                models: preset.models,
+                protocol: 'modbus',
+                connectionParams: transport,
+                capabilities: preset.capabilities,
+                pid: preset.pid,
+                importSource: { product: 'Artisan', sourceId: 'native' },
+            },
+            mode,
+        );
+    }
     return result(
-        issues.length
-            ? null
-            : {
-                  name: 'Artisan Modbus',
-                  roasterKey: 'custom_modbus',
-                  displayName: 'Artisan Modbus',
-                  brand: 'Artisan',
-                  models: [],
-                  protocol: 'modbus',
-                  connectionParams,
-                  capabilities: [],
-                  pid: null,
-                  importSource: { product: 'Artisan', sourceId: 'native' },
-              },
+        {
+            name: 'Artisan Modbus',
+            roasterKey: 'custom_modbus',
+            displayName: 'Artisan Modbus',
+            brand: 'Artisan',
+            models: [],
+            protocol: 'modbus',
+            connectionParams,
+            capabilities: [],
+            pid: null,
+            importSource: { product: 'Artisan', sourceId: 'native' },
+        },
         mode,
     );
 };

@@ -54,6 +54,8 @@ tokio = { version = "1", features = ["time", "sync"] }
 [target.'cfg(target_os = "windows")'.dependencies]
 webview2-com = "0.39"
 windows = { version = "0.62", features = ["Win32_UI_Input_KeyboardAndMouse"] }
+# Artisan stores QSettings in HKCU on Windows (settings import).
+winreg = "0.55"
 
 # App Nap 억제 (#308). beginActivity 토큰을 프로세스 수명 동안 보유.
 [target.'cfg(target_os = "macos")'.dependencies]

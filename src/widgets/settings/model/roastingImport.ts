@@ -139,7 +139,8 @@ export type ImportPlatform = 'supported' | 'browser' | 'unsupported-os';
 
 export const detectImportPlatform = (): ImportPlatform => {
     if (!isTauri()) return 'browser';
-    return platform() === 'macos' ? 'supported' : 'unsupported-os';
+    // Cropster stays macOS-only; its scan reports `unsupported` on Windows.
+    return platform() === 'macos' || platform() === 'windows' ? 'supported' : 'unsupported-os';
 };
 
 export const importQueryEnabled = (platformSupported: boolean, product: ImportProduct) => ({

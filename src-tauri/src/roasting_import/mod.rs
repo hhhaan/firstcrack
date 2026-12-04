@@ -1,6 +1,9 @@
 mod artisan;
 mod cropster;
 mod firescope;
+// Used by the Windows Artisan scan; tests run it everywhere.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+mod qsettings;
 
 use serde_json::{json, Value};
 use std::fs::{self, File, Metadata, OpenOptions};
@@ -166,6 +169,32 @@ pub(super) fn read_stable(
     Ok(data)
 }
 
+/// `tasklist` match on exact image names, e.g. `Artisan.exe`.
+#[cfg(windows)]
+pub(super) fn windows_process_running(images: &[&str]) -> Result<bool, ImportError> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let tasklist = std::env::var_os("SystemRoot")
+        .map(|root| Path::new(&root).join("System32").join("tasklist.exe"))
+        .unwrap_or_else(|| "tasklist.exe".into());
+    for image in images {
+        let output = Command::new(&tasklist)
+            .args(["/FI", &format!("IMAGENAME eq {image}"), "/FO", "CSV", "/NH"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .output()?;
+        if !output.status.success() {
+            return Err(ImportError::Io);
+        }
+        let listed = String::from_utf8_lossy(&output.stdout).to_ascii_lowercase();
+        if listed.contains(&format!("\"{}\"", image.to_ascii_lowercase())) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 pub(super) fn process_running(args: &[&str]) -> Result<bool, ImportError> {
     let mut child = Command::new("/usr/bin/pgrep")
         .args(args)
@@ -192,17 +221,17 @@ pub(super) fn process_running(args: &[&str]) -> Result<bool, ImportError> {
 
 #[cfg(desktop)]
 async fn read(app: tauri::AppHandle, product: Product) -> Result<Value, &'static str> {
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
         let _ = app;
         Ok(empty(product, "unsupported", Some("platform")))
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     {
         use tauri::Manager;
-        let home = match app.path().home_dir() {
-            Ok(home) => home,
-            Err(_) => return Ok(failure(product, ImportError::Io)),
+        let (home, app_data) = match (app.path().home_dir(), app.path().data_dir()) {
+            (Ok(home), Ok(app_data)) => (home, app_data),
+            _ => return Ok(failure(product, ImportError::Io)),
         };
         tokio::time::timeout(Duration::from_secs(20), async move {
             let permit = SCANS[product as usize]
@@ -214,7 +243,7 @@ async fn read(app: tauri::AppHandle, product: Product) -> Result<Value, &'static
                 // The worker keeps the permit after a caller times out.
                 let _permit = permit;
                 match product {
-                    Product::Firescope => firescope::scan(&home),
+                    Product::Firescope => firescope::scan(&home, &app_data),
                     Product::Artisan => artisan::scan(&home),
                     Product::Cropster => cropster::scan(&home),
                 }
@@ -227,7 +256,7 @@ async fn read(app: tauri::AppHandle, product: Product) -> Result<Value, &'static
     }
 }
 
-#[cfg(all(desktop, target_os = "macos"))]
+#[cfg(all(desktop, any(target_os = "macos", target_os = "windows")))]
 static SCANS: std::sync::LazyLock<[std::sync::Arc<tokio::sync::Semaphore>; 3]> =
     std::sync::LazyLock::new(|| {
         std::array::from_fn(|_| std::sync::Arc::new(tokio::sync::Semaphore::new(1)))
