@@ -7,3 +7,15 @@ by applicable law.
 First Crack의 권리자가 허가하거나 관련 법률에서 허용하는 경우를 제외하고,
 수작업 또는 AI 도구를 이용한 First Crack의 리버스 엔지니어링, 디컴파일 및
 디스어셈블을 금지합니다.
+
+License
+
+First Crack is licensed, not sold. You may use it on devices you own or control
+for your own roasting operations. You may not copy (other than to install and
+make ordinary backups), modify, redistribute, rent, or sublicense it. See the
+full Terms of Service at https://firstcrackiscoming.com/terms
+
+First Crack은 판매가 아닌 사용 허락 대상입니다. 본인이 소유·관리하는 기기에서
+자기 로스팅 업무용으로만 사용할 수 있으며, 복제(설치·통상 백업 제외), 수정,
+재배포, 대여, 재라이선스는 금지됩니다. 이용약관 전문:
+https://firstcrackiscoming.com/terms

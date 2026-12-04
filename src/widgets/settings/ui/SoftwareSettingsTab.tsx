@@ -3,9 +3,12 @@ import { type UpdateState, useUpdater } from '@features/updater';
 import { useAppVersion } from '@shared/lib/useAppVersion';
 import { useToastStore } from '@shared/store/toast';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
+import { openUrl } from '@tauri-apps/plugin-opener';
 import { useTranslation } from 'react-i18next';
 import { SettingsOptionRow, settingsOptionDescCls, settingsOptionLabelCls } from './SettingsOptionRow';
 import { SettingsSection } from './SettingsSection';
+
+const TERMS_URL = 'https://firstcrackiscoming.com/terms';
 
 function updateStatusText(t: (key: string, options?: Record<string, unknown>) => string, state: UpdateState) {
     switch (state.status) {
@@ -86,6 +89,22 @@ export const SoftwareSettingsTab = () => {
                                 : available
                                   ? t('updater.update')
                                   : t('settings.tabs.software.check')}
+                        </SurfaceButton>
+                    </SettingsOptionRow>
+                </SettingsSection.Body>
+            </SettingsSection>
+            <SettingsSection>
+                <SettingsSection.Header title={t('settings.tabs.software.license')} />
+                <SettingsSection.Body>
+                    <SettingsOptionRow justify="between" align="center">
+                        <div className="min-w-0">
+                            <div className={settingsOptionLabelCls}>{t('settings.tabs.software.licenseSummary')}</div>
+                            <div className={settingsOptionDescCls}>
+                                {t('settings.tabs.software.licenseDescription')}
+                            </div>
+                        </div>
+                        <SurfaceButton onClick={() => void openUrl(TERMS_URL)}>
+                            {t('settings.tabs.software.licenseTerms')}
                         </SurfaceButton>
                     </SettingsOptionRow>
                 </SettingsSection.Body>
