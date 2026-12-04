@@ -14,7 +14,10 @@ the deploy probe (`POST /functions/v1/firstcrack-api`) gets `405`.
 1. Apply the Open API migrations (`private.api_key_hit`, `private.api_read`) and run `pnpm types:gen`.
 2. Deploy the function (main push does it). The flag stays off.
 3. Create the LOGIN role and set the secrets below.
-4. Deploy the landing proxy for `api.firstcrackiscoming.com/v1/*`.
+4. Deploy the landing proxy for `api.firstcrackiscoming.com/v1/*`. Add the custom domain to Pages `fc-landing`, then a
+   Cloudflare rate limiting rule: `http.host eq "api.firstcrackiscoming.com"`, 120 requests per minute per IP, action
+   Block (user decision 2026-12-04). It covers requests with no key or a wrong key, which never reach the DB limits.
+   If the zone's plan only offers a 10-second period, use 20 per 10 seconds.
 5. Create a test key and run the checks below with the flag on.
 
 ## 1. LOGIN role (SQL editor, as `postgres`)
