@@ -55,6 +55,7 @@ const roastShortcutBase = (override: Partial<ShortcutHostProps> = {}): ShortcutH
     onEnterStandby: vi.fn(),
     onManualCharge: vi.fn(),
     onMarkEvent: vi.fn(),
+    onCycleFc: vi.fn(),
     onMarkDrop: vi.fn(),
     ...override,
 });

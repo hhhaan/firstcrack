@@ -1,4 +1,5 @@
 import { PHASE_COLORS, SENSOR_COLORS } from '@features/active-roast/lib/colors';
+import { nextFcMark } from '@features/active-roast/lib/constants';
 import { effectiveCustomShortcuts } from '@features/active-roast/lib/event-buttons';
 import {
     isReviewDeletableEvent,
@@ -267,6 +268,7 @@ export const RoastSidePanel = ({
     const endDisabled = reviewing || (!charged && !roastEnded);
     const curves = useCurveStyles();
     const eventButtons = useRoastSettings().eventButtons;
+    const fcMark = nextFcMark(logEntries);
     const shortcutBindings = useShortcutStore((state) => state.bindings);
     const customShortcuts = effectiveCustomShortcuts(eventButtons.custom, Object.values(shortcutBindings).flat());
     const customShortcutById = new Map(eventButtons.custom.map((item, index) => [item.id, customShortcuts[index]]));
@@ -468,27 +470,15 @@ export const RoastSidePanel = ({
                                   },
                               ]
                             : []),
-                        ...(eventButtons.fcStart
+                        ...(eventButtons.fcStart || eventButtons.fcEnd
                             ? [
                                   {
-                                      label: roastEventLabel('FC Start'),
-                                      event: 'FC Start',
+                                      label: roastEventLabel(fcMark.event),
+                                      event: fcMark.event,
                                       shortcutId: 'fcStart' as const,
-                                      pressKey: 'Mark FC Start',
-                                      disabled: reviewing && reviewMarkToAdd(logEntries, 'FC Start') == null,
-                                      onClick: () => requestMark('FC Start', 'First crack started', 'Mark FC Start'),
-                                  },
-                              ]
-                            : []),
-                        ...(eventButtons.fcEnd
-                            ? [
-                                  {
-                                      label: roastEventLabel('FC End'),
-                                      event: 'FC End',
-                                      shortcutId: 'fcEnd' as const,
-                                      pressKey: 'Mark FC End',
-                                      disabled: reviewing && reviewMarkToAdd(logEntries, 'FC End') == null,
-                                      onClick: () => requestMark('FC End', 'First crack ended', 'Mark FC End'),
+                                      pressKey: fcMark.pressKey,
+                                      disabled: reviewing && reviewMarkToAdd(logEntries, fcMark.event) == null,
+                                      onClick: () => requestMark(fcMark.event, fcMark.note, fcMark.pressKey),
                                   },
                               ]
                             : []),

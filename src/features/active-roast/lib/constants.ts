@@ -13,6 +13,15 @@ export const withoutLogEvent = <T extends { event: string }>(prev: T[], event: s
     return event === 'FC Start' ? next.filter((e) => e.event !== 'FC End') : next;
 };
 
+const FC_START_MARK = { event: 'FC Start', note: 'First crack started', pressKey: 'Mark FC Start' } as const;
+const FC_END_MARK = { event: 'FC End', note: 'First crack ended', pressKey: 'Mark FC End' } as const;
+
+/** One first-crack button: FC Start → FC End → clear. The toggle on FC Start removes both marks. */
+export const nextFcMark = (entries: readonly { event: string }[]): typeof FC_START_MARK | typeof FC_END_MARK => {
+    const has = (event: string) => entries.some((entry) => entry.event === event);
+    return has('FC Start') === has('FC End') ? FC_START_MARK : FC_END_MARK;
+};
+
 export const isRemovableLogEvent = (event: string): boolean =>
     REMOVABLE_LOG_EVENTS.has(event) || isCustomRoastEvent(event);
 

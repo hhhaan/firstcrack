@@ -16,6 +16,7 @@ import {
     useRoastKeyboardShortcuts,
     useRoastSettings,
 } from '@features/active-roast';
+import { nextFcMark } from '@features/active-roast/lib/constants';
 import { registeredNoteControlIds } from '@features/active-roast/lib/virtual-controls';
 import { selectDropCancelable, selectReviewSnapshot, selectRoastSelection } from '@features/active-roast/model/batch';
 import { isChargedPhase, useRoastingStore } from '@features/active-roast/model/status';
@@ -697,6 +698,10 @@ export const ActiveRoast = ({
         onEnterStandby: lifecycle.handleEnterStandby,
         onManualCharge: markCharge,
         onMarkEvent: markEvent,
+        onCycleFc: () => {
+            const mark = nextFcMark(logEntries);
+            markEvent(mark.event, mark.note, mark.pressKey);
+        },
         onMarkDrop: markDrop,
         onSaveRoastSummary: saveRoastSummary,
         onCloseRoastSummary: saveFlow.flow.closeSummary,

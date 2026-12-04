@@ -134,17 +134,15 @@ export function EventButtonSection() {
                     label={roastEventLabel('Yellow')}
                     onChange={() => save({ ...buttons, yellow: !buttons.yellow })}
                 />
+                {/* One first-crack button cycles FC Start → FC End, so both flags move together. */}
                 <SettingsCheckRow
                     type="checkbox"
-                    checked={buttons.fcStart}
-                    label={roastEventLabel('FC Start')}
-                    onChange={() => save({ ...buttons, fcStart: !buttons.fcStart })}
-                />
-                <SettingsCheckRow
-                    type="checkbox"
-                    checked={buttons.fcEnd}
-                    label={roastEventLabel('FC End')}
-                    onChange={() => save({ ...buttons, fcEnd: !buttons.fcEnd })}
+                    checked={buttons.fcStart || buttons.fcEnd}
+                    label={t('roastEvent.firstCrack')}
+                    onChange={() => {
+                        const on = !(buttons.fcStart || buttons.fcEnd);
+                        save({ ...buttons, fcStart: on, fcEnd: on });
+                    }}
                 />
                 <SettingsCheckRow type="checkbox" checked disabled label={markDropLabel()} onChange={() => undefined} />
                 <div className="flex items-center gap-2 py-2">

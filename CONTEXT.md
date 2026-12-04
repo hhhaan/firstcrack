@@ -68,6 +68,10 @@ _Avoid_: The yellowing mark itself. The drying span before yellowing.
 First crack (1차 크랙). The beans pop and make a sound.
 _Avoid_: Second crack.
 
+**FC Start / FC End**:
+1차 크랙 시작 / 1차 크랙 종료. Both marks belong to first crack; the FC band spans them.
+_Avoid_: Calling FC End second crack.
+
 **SC**:
 Second crack (2차 크랙).
 _Avoid_: First crack.

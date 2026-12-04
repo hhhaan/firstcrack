@@ -34,6 +34,8 @@ interface UseRoastKeyboardShortcutsParams {
     onEnterStandby: () => void;
     onManualCharge: () => void;
     onMarkEvent: (event: string, note: string, pressKey: string) => void;
+    /** mod+2: first-crack button cycle (FC Start → FC End → clear). */
+    onCycleFc: () => void;
     onMarkDrop: () => void;
     /** Same path as the summary Save button: form validation, then the roast save. */
     onSaveRoastSummary?: () => void;
@@ -128,6 +130,7 @@ export const useRoastKeyboardShortcuts = ({
     onEnterStandby,
     onManualCharge,
     onMarkEvent,
+    onCycleFc,
     onMarkDrop,
     onSaveRoastSummary,
     onCloseRoastSummary,
@@ -267,15 +270,15 @@ export const useRoastKeyboardShortcuts = ({
         [canMarkEvents, onMarkEvent],
     );
 
-    // Ctrl/Meta + 2 → Mark FC Start
+    // Ctrl/Meta + 2 → same cycle as the first-crack button
     useBoundShortcut(
         fcStartKeys,
         (e) => {
             e.preventDefault();
-            onMarkEvent('FC Start', 'First crack started', 'Mark FC Start');
+            onCycleFc();
         },
         { enabled: canMarkEvents, preventDefault: true },
-        [canMarkEvents, onMarkEvent],
+        [canMarkEvents, onCycleFc],
     );
 
     useBoundShortcut(
