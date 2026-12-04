@@ -589,7 +589,7 @@ const REGISTRY: Record<string, RegistryEntry> = {
         pid: null,
         default_params: {
             mode: 'tcp',
-            host: '125.135.119.211',
+            host: '192.168.251.202',
             port: 8010,
             comport: '',
             baudrate: 115200,

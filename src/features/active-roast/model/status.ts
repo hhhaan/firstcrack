@@ -29,8 +29,9 @@ type LiveData = {
     et: number | null;
     /** Unsmoothed sensor ET. Archive only; display stays on `et`. */
     et_raw?: number | null;
-    ror: number;
-    ror_et: number;
+    /** null while RoR warms up after connect, reconnect, or Charge. */
+    ror: number | null;
+    ror_et: number | null;
     /** null = 이 머신에 화력 피드백 채널이 없다 */
     heater: number | null;
     fan: number;

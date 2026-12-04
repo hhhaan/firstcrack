@@ -466,7 +466,7 @@ class TestReadTemperatures:
         result = await manager.read_temperatures()
         assert result["bt"] is not None
         assert result["et"] is not None
-        assert isinstance(result["ror"], float)
+        assert result["ror"] is None  # warmup: unknown, never a measured 0
         assert "extra_readings" not in result
 
     async def test_extra_readings_are_serialized_and_non_finite_values_become_null(self, manager):

@@ -1306,7 +1306,7 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         "protocol": "modbus",
         "default_params": {
             "mode": "tcp",
-            "host": "125.135.119.211",
+            "host": "192.168.251.202",  # Artisan CR.aset 125.135.119.211 is a KORNET public IP; DR.aset and Cropster use this LAN address
             "port": 8010,
             "comport": "",
             "baudrate": 115200,
@@ -2671,8 +2671,10 @@ _IMF_CONTROL_REGS = {
     "BT": _mb(10, float_=True),
     "ET": _mb(12, float_=True),  # ETname=IT
     "heater": _mb(24, float_=True),  # IT SV, 슬라이더 3번째
-    "fan": _mb(42, float_=True, mode="", unit="%"),  # {0} Air
-    "drum": _mb(32, float_=True, mode="", unit="%"),  # {1} Drum
+    # Actual cells 40/30, setpoints 42/32 (the write cells below). Cropster reads 40/30 as actual.
+    # RM_control.aset labels the pairs the other way round, yet its sliders write 42/32.
+    "fan": _mb(40, float_=True, mode="", unit="%"),  # {0} Air
+    "drum": _mb(30, float_=True, mode="", unit="%"),  # {1} Drum
 }
 _IMF_CONTROL_WRITE = {
     "heater": {

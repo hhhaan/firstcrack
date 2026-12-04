@@ -163,8 +163,9 @@ export interface TemperatureReading {
     et: number | null;
     /** Unsmoothed sensor ET for archive only. -1 means no ET channel. Absent on older sidecars. */
     et_raw?: number | null;
-    ror: number;
-    ror_et: number;
+    /** null while RoR warms up after connect, reconnect, or Charge. */
+    ror: number | null;
+    ror_et: number | null;
     heater: number | null;
     fan: number;
     drum: number;

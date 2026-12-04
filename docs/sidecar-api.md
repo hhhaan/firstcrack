@@ -59,8 +59,8 @@ interface TemperatureReading {
     bt_raw?: number | null; // validated, unsmoothed sensor BT; absent on older sidecars
     et: number | null; // display EMA
     et_raw?: number | null; // unsmoothed sensor ET; absent on older sidecars
-    ror: number;
-    ror_et: number;
+    ror: number | null; // null during warmup (first reads after connect, reconnect, Charge)
+    ror_et: number | null;
     heater: number | null;
     fan: number;
     drum: number;

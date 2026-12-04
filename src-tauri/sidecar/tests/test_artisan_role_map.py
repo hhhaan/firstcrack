@@ -102,14 +102,14 @@ def test_imf_rm_float_inputs() -> None:
 
 
 def test_imf_control_air_and_drum() -> None:
-    """RM_auto/RM_control: {0} Air=reg 42, {1} Drum=reg 32. 둘 다 float."""
+    """RM_auto/RM_control: Air/Drum read the actual cells 40/30; 42/32 are the setpoints we write."""
     for key in ("imf_rm_auto", "imf_rm_control"):
         regs = ROASTER_REGISTRY[key]["default_params"]["modbus_registers"]
         assert regs["BT"]["register"] == 10
         assert regs["fan"] == {
-            "register": 42, "func": 3, "unit_id": 1, "float": True, "div": 0, "mode": "", "unit": "%",
+            "register": 40, "func": 3, "unit_id": 1, "float": True, "div": 0, "mode": "", "unit": "%",
         }
-        assert regs["drum"]["register"] == 32
+        assert regs["drum"]["register"] == 30
         assert regs["drum"]["unit"] == "%"
 
 
@@ -222,7 +222,7 @@ def test_diedrich_cr_dr_write_burner_and_air() -> None:
     추가 곡선 제목은 레지스터와 반대다. 슬라이더와 quantifier가 주소의 기준이다.
     4/6 Sensor Phidget 프리셋에는 slidercommands가 없다.
     """
-    for key, host in (("diedrich_cr", "125.135.119.211"), ("diedrich_dr", "192.168.251.202")):
+    for key, host in (("diedrich_cr", "192.168.251.202"), ("diedrich_dr", "192.168.251.202")):
         entry = ROASTER_REGISTRY[key]
         params = entry["default_params"]
         regs = params["modbus_registers"]

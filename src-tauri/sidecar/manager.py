@@ -878,19 +878,21 @@ class RoasterManager:
         self._consecutive_errors = 0
 
         # Cached polling replies must not give one acquisition extra EMA weight or consume warmup.
+        # Warmup RoR is unknown (None), not 0: a 0 after a mid-roast reconnect reads as a RoR crash
+        # and lands in the TSV as a measurement.
         warming_up = self._ror_warmup > 0
         ror = self._last_good["ror"] if self._last_good is not None else 0.0
         ror_et = self._last_good["ror_et"] if self._last_good is not None else 0.0
         if not self._ror_window or reading.timestamp > self._ror_window[-1][0]:
             self._add_to_ror_window(reading.timestamp, reading.bt)
-            ror = 0.0 if warming_up else round(self._compute_ror(), 2)
+            ror = None if warming_up else round(self._compute_ror(), 2)
             if warming_up:
                 self._ror_warmup -= 1
         if math.isfinite(reading.et) and reading.et > 0:
             et_timestamp = reading.et_timestamp if reading.et_timestamp is not None else reading.timestamp
             if not self._et_ror_window or et_timestamp > self._et_ror_window[-1][0]:
                 self._add_to_et_ror_window(et_timestamp, reading.et)
-                ror_et = 0.0 if warming_up else round(self._compute_et_ror(), 2)
+                ror_et = None if warming_up else round(self._compute_et_ror(), 2)
         else:
             self._et_ror_window.clear()
             self._et_ema = None
