@@ -46,7 +46,7 @@ type Props = {
     isCustom: boolean;
     params: Record<string, string>;
     setParam: (key: string, value: string) => void;
-    serialPorts: SerialPort[];
+    serialPorts: SerialPort[] | null;
     onRefreshPorts?: () => void;
     networkHosts: NetworkHost[];
     scanningNetwork: boolean;

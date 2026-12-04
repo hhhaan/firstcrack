@@ -37,7 +37,7 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
     const [customProtocol, setCustomProtocol] = useState('');
     const [connectionTest, setConnectionTest] = useState<ConnectionTest>({ status: 'idle' });
     const testConnectedRef = useRef(false);
-    const [serialPorts, setSerialPorts] = useState<SerialPort[]>([]);
+    const [serialPorts, setSerialPorts] = useState<SerialPort[] | null>(null);
     const [networkHosts, setNetworkHosts] = useState<NetworkHost[] | null>(null);
     const [scanningNetwork, setScanningNetwork] = useState(false);
 

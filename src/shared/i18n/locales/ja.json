@@ -976,6 +976,7 @@
         "loadingRoasters": "ロースターを読み込み中...",
         "selectPort": "ポートを選択...",
         "refreshPorts": "ポート一覧を更新",
+        "noSerialPorts": "USBシリアルポートが見つかりません。ケーブルを確認し、USBシリアルドライバー(CH340・FTDIなど)をインストールしてから更新してください。",
         "scanNetwork": "ネットワーク上のホストを検索",
         "scanning": "ネットワークを検索中...",
         "scanEmpty": "同一LAN上で開いているホストが見つかりませんでした。必要ならIPを直接入力してください。",

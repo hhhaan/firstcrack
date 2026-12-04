@@ -20,7 +20,7 @@ export const FormField = ({
     field: RoasterFormField;
     value: string;
     onChange: (v: string) => void;
-    serialPorts: SerialPort[];
+    serialPorts: SerialPort[] | null;
     registryDefault: string;
     onRefreshPorts?: () => void;
     networkHosts?: NetworkHost[];

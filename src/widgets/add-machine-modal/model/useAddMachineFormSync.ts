@@ -20,7 +20,7 @@ type Args = {
     setError: (v: string) => void;
     setConnectionTest: (value: ConnectionTest) => void;
     testConnectedRef: { current: boolean };
-    setSerialPorts: Dispatch<SetStateAction<SerialPort[]>>;
+    setSerialPorts: Dispatch<SetStateAction<SerialPort[] | null>>;
     setTab: (v: MachineModalTab) => void;
     setSelectedKey: (v: string) => void;
     setParams: Dispatch<SetStateAction<Record<string, string>>>;

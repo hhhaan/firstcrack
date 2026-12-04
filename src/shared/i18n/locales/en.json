@@ -976,6 +976,7 @@
         "loadingRoasters": "Loading roasters...",
         "selectPort": "Select a port...",
         "refreshPorts": "Refresh ports",
+        "noSerialPorts": "No USB serial ports found. Check the cable, install the USB-serial driver (CH340, FTDI, etc.), then refresh.",
         "scanNetwork": "Scan network for hosts",
         "scanning": "Scanning network...",
         "scanEmpty": "No open hosts found on this LAN. Enter IP manually if needed.",

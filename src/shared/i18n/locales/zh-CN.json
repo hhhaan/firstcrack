@@ -976,6 +976,7 @@
         "loadingRoasters": "正在加载烘焙机...",
         "selectPort": "选择端口...",
         "refreshPorts": "刷新端口列表",
+        "noSerialPorts": "未找到 USB 串口。请检查线缆，安装 USB 串口驱动(CH340、FTDI 等)后刷新。",
         "scanNetwork": "扫描网络中的主机",
         "scanning": "正在扫描网络...",
         "scanEmpty": "在此局域网未找到开放主机。如有需要请手动输入 IP。",

@@ -976,6 +976,7 @@
         "loadingRoasters": "로스터 불러오는 중...",
         "selectPort": "포트 선택...",
         "refreshPorts": "포트 목록 새로고침",
+        "noSerialPorts": "USB 시리얼 포트가 보이지 않습니다. 케이블을 확인하고 USB-시리얼 드라이버(CH340·FTDI 등)를 설치한 뒤 새로고침하세요.",
         "scanNetwork": "네트워크에서 기기 검색",
         "scanning": "네트워크 검색 중...",
         "scanEmpty": "같은 네트워크에서 열린 호스트를 찾지 못했습니다. 필요하면 IP를 직접 입력하세요.",
