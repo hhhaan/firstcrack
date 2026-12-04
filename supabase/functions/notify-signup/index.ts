@@ -25,7 +25,7 @@ serveWithSentry('notify-signup', async (req) => {
         return jsonResponse({ error: 'Method not allowed' }, 405);
     }
 
-    if (!verifySharedSecret(Deno.env.get('NOTIFY_SIGNUP_SECRET'), req.headers.get('x-webhook-secret'))) {
+    if (!verifySharedSecret(Deno.env.get('NOTIFY_ROAST_SECRET'), req.headers.get('x-webhook-secret'))) {
         console.error('[notify-signup] unauthorized');
         return jsonResponse({ error: 'Unauthorized' }, 401);
     }

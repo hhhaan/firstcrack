@@ -64,7 +64,7 @@ Hosted SMTP (2026-11-04): Resend `smtp.resend.com:465`, user `resend`, From `Fir
 | R2 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME` |
 | Channels | `ORDER_SYNC_CRON_SECRET`, `CAFE24_CLIENT_ID`, `CAFE24_CLIENT_SECRET`, `CAFE24_REDIRECT_URI`, `CAFE24_OAUTH_STATE_SECRET`, Shopify/Cafe24 webhook secrets |
 | Billing | `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET` |
-| Ops | `NOTIFY_SIGNUP_SECRET`, `NOTIFY_ROAST_SECRET` (same value as Vault `notify_roast_secret`; URL in Vault `notify_roast_url`) |
+| Ops | `NOTIFY_ROAST_SECRET` (also guards notify-signup; same value as Vault `notify_roast_secret`; URL in Vault `notify_roast_url`) |
 | Platform | `SUPABASE_SERVICE_ROLE_KEY` (server only) |
 
 Presign expiry: **300s** (`_shared/r2.ts`). Profile keys: `profiles/{uuid}/{uuid}(.bbp)?.tsv`.
