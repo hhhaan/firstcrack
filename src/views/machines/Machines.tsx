@@ -19,7 +19,7 @@ import { AddMachineModal } from '@widgets/add-machine-modal/ui/AddMachineModal';
 import { Activity, AlertCircle, Cpu, Flame, Pencil, Plus, Trash2, Wifi, WifiOff } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { disconnectMachineWithRoastGuard } from './lib/roastDisconnectConfirm';
+import { disconnectMachineWithRoastGuard, removeMachineWithDisconnect } from './lib/roastDisconnectConfirm';
 import { MachineConnectionDetails } from './ui/MachineConnectionDetails';
 
 export const Machines = ({
@@ -81,6 +81,24 @@ export const Machines = ({
     };
 
     const connectedMachine = machines.find(isThisMachineConnected);
+
+    const handleRemove = (machine: Machine) => {
+        const connected = isThisMachineConnected(machine);
+        const { phase, machineSnapshot } = useRoastingStore.getState();
+        void removeMachineWithDisconnect({
+            session: { phase, machineSnapshot },
+            machine: { id: machine.id, roasterKey: machine.roasterKey },
+            connected,
+            copy: {
+                title: t('machines.removeConfirmTitle'),
+                message: t(connected ? 'machines.removeConfirmConnected' : 'machines.removeConfirm'),
+                confirmLabel: t('common.delete'),
+                cancelLabel: t('common.cancel'),
+            },
+            disconnect: handleDisconnect,
+            remove: removeMachine,
+        });
+    };
 
     const isSelectedConnected = selected ? isThisMachineConnected(selected) : false;
 
@@ -214,7 +232,7 @@ export const Machines = ({
                                                     <Pencil size={15} strokeWidth={2} />
                                                 </IconButton>
                                                 <IconButton
-                                                    onClick={() => removeMachine(selected.id)}
+                                                    onClick={() => handleRemove(selected)}
                                                     variant="surface"
                                                     size="lg"
                                                     title={t('machines.removeMachine')}

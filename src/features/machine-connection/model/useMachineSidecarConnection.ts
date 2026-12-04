@@ -242,6 +242,7 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
                 },
             });
         }
+        return released;
     }, [sidecarStatus]);
 
     return {

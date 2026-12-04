@@ -169,26 +169,28 @@ export const useMachineFormActions = ({
             testConnectedRef.current = connected;
             if (status.connected) {
                 const temps = await sidecar.getTemperatures().catch(() => null);
-                if (selectedDef.protocol === 'phidget') {
-                    const validBt =
-                        typeof temps?.bt === 'number' && Number.isFinite(temps.bt) && temps.bt > 0 && temps.bt < 400;
-                    const validEt =
-                        assembled.typed.channel_et == null ||
-                        (typeof temps?.et === 'number' &&
-                            Number.isFinite(temps.et) &&
-                            temps.et >= 0 &&
-                            (temps.et_raw === undefined ||
-                                (typeof temps.et_raw === 'number' &&
-                                    Number.isFinite(temps.et_raw) &&
-                                    temps.et_raw >= 0)));
-                    if (!validBt || !validEt || temps?.stale || temps?.reconnecting || status.reconnecting) {
-                        throw new Error(t('addMachine.phidgetReadingFailed'));
-                    }
+                const isPhidget = selectedDef.protocol === 'phidget';
+                const validBt =
+                    typeof temps?.bt === 'number' &&
+                    Number.isFinite(temps.bt) &&
+                    (!isPhidget || (temps.bt > 0 && temps.bt < 400));
+                const validEt =
+                    !isPhidget ||
+                    assembled.typed.channel_et == null ||
+                    (typeof temps?.et === 'number' &&
+                        Number.isFinite(temps.et) &&
+                        temps.et >= 0 &&
+                        (temps.et_raw === undefined ||
+                            (typeof temps.et_raw === 'number' && Number.isFinite(temps.et_raw) && temps.et_raw >= 0)));
+                if (!validBt || !validEt || temps.stale || temps.reconnecting || status.reconnecting) {
+                    if (isPhidget) throw new Error(t('addMachine.phidgetReadingFailed'));
+                    // A wrong unit ID or address connects fine and fails on the first read; the sidecar words that.
+                    const after = await sidecar.getStatus().catch(() => null);
+                    throw new Error(after?.error ?? t('addMachine.readingFailed'));
                 }
                 setConnectionTest({
                     status: 'success',
-                    message:
-                        temps?.bt != null ? t('addMachine.connectedWithBt', { bt: temps.bt }) : t('common.connected'),
+                    message: t('addMachine.connectedWithBt', { bt: temps.bt }),
                 });
                 testConnectedRef.current = true;
             } else {

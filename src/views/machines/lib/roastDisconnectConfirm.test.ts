@@ -13,6 +13,7 @@ import {
     ROAST_DISCONNECT_OK,
     ROAST_DISCONNECT_TITLE,
     type RoastDisconnectSession,
+    removeMachineWithDisconnect,
 } from './roastDisconnectConfirm';
 
 const roastingMachine: DisconnectMachineRef = { id: 'm-roast', roasterKey: 'virtual' };
@@ -147,5 +148,64 @@ describe('disconnectMachineWithRoastGuard', () => {
 
         expect(ask).not.toHaveBeenCalled();
         expect(disconnect).toHaveBeenCalledOnce();
+    });
+});
+
+describe('removeMachineWithDisconnect', () => {
+    beforeEach(() => ask.mockReset());
+    const copy = { title: 't', message: 'm', confirmLabel: 'ok', cancelLabel: 'no' };
+    const run = (connected: boolean, disconnect = vi.fn().mockResolvedValue(true)) => {
+        const remove = vi.fn();
+        const done = removeMachineWithDisconnect({
+            session: { phase: 'idle', machineSnapshot: null },
+            machine: otherMachine,
+            connected,
+            copy,
+            disconnect,
+            remove,
+        });
+        return { done, remove, disconnect };
+    };
+
+    it('cancel keeps the machine and the connection', async () => {
+        ask.mockResolvedValue(false);
+        const { done, remove, disconnect } = run(true);
+        expect(await done).toBe(false);
+        expect(disconnect).not.toHaveBeenCalled();
+        expect(remove).not.toHaveBeenCalled();
+    });
+
+    it('disconnects a connected machine before removing it', async () => {
+        ask.mockResolvedValue(true);
+        const order: string[] = [];
+        const remove = vi.fn(() => order.push('remove'));
+        await removeMachineWithDisconnect({
+            session: { phase: 'idle', machineSnapshot: null },
+            machine: otherMachine,
+            connected: true,
+            copy,
+            disconnect: async () => {
+                order.push('disconnect');
+                return true;
+            },
+            remove,
+        });
+        expect(order).toEqual(['disconnect', 'remove']);
+        expect(remove).toHaveBeenCalledWith(otherMachine.id);
+    });
+
+    it('keeps the machine when the sidecar stays connected', async () => {
+        ask.mockResolvedValue(true);
+        const { done, remove } = run(true, vi.fn().mockResolvedValue(false));
+        expect(await done).toBe(false);
+        expect(remove).not.toHaveBeenCalled();
+    });
+
+    it('removes a machine that is not connected without disconnecting', async () => {
+        ask.mockResolvedValue(true);
+        const { done, remove, disconnect } = run(false);
+        expect(await done).toBe(true);
+        expect(disconnect).not.toHaveBeenCalled();
+        expect(remove).toHaveBeenCalledWith(otherMachine.id);
     });
 });

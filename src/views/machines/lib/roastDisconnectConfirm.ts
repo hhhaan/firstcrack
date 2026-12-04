@@ -48,17 +48,34 @@ const confirmRoastDisconnect = (): Promise<boolean> =>
 
 /**
  * @returns whether the connection was released. Cancel / dialog close returns false
- * and does not call `disconnect`.
+ * and does not call `disconnect`. A `disconnect` that resolves false (sidecar still connected) returns false.
  */
 export const disconnectMachineWithRoastGuard = async (args: {
     session: RoastDisconnectSession;
     machine: DisconnectMachineRef;
-    disconnect: () => Promise<void>;
+    disconnect: () => Promise<boolean | undefined>;
 }): Promise<boolean> => {
     if (isDisconnectingRoastingMachine(args.session, args.machine)) {
         const ok = await confirmRoastDisconnect();
         if (!ok) return false;
     }
-    await args.disconnect();
+    return (await args.disconnect()) !== false;
+};
+
+/**
+ * Removing asks once. A connected machine is disconnected first: once the row is gone the
+ * page has no Disconnect button for it. A cancelled or failed disconnect keeps the machine.
+ */
+export const removeMachineWithDisconnect = async (args: {
+    session: RoastDisconnectSession;
+    machine: DisconnectMachineRef;
+    connected: boolean;
+    copy: { title: string; message: string; confirmLabel: string; cancelLabel: string };
+    disconnect: () => Promise<boolean | undefined>;
+    remove: (id: string) => void;
+}): Promise<boolean> => {
+    if (!(await confirmDialog({ ...args.copy, tone: 'danger' }))) return false;
+    if (args.connected && !(await disconnectMachineWithRoastGuard(args))) return false;
+    args.remove(args.machine.id);
     return true;
 };
