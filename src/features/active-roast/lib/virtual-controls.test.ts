@@ -36,7 +36,7 @@ describe('virtualControlLinesAllowed', () => {
 describe('registeredNoteControlIds', () => {
     it('names the channels a machine already reads', () => {
         expect(registeredNoteControlIds('giesen_standard')).toEqual(['gas', 'airflow', 'drum']);
-        expect(registeredNoteControlIds('giesen_wxa')).toEqual(['gas', 'drum']);
+        expect(registeredNoteControlIds('giesen_wxa')).toEqual(['gas', 'airflow', 'drum']);
         expect(registeredNoteControlIds('phidget_tmp1101')).toEqual([]);
         expect(registeredNoteControlIds(null)).toEqual([]);
     });

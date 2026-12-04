@@ -189,6 +189,16 @@ class TestScalingAndEncoding:
         await a.control(heater=12.3)
         assert get_int(_written(a._plc)[2], 0) == 123
 
+    async def test_inverts_div_three_like_the_read_path(self):
+        """읽기는 div 0–9를 ÷10^div로 받는다. 쓰기가 div 1·2만 알면 div 3은 1000배 작게 나간다."""
+        a = S7Adapter(channels=GIESEN_CHANNELS, write_map={
+            "heater": {"db": 2, "offset": 14, "type": 0, "div": 3, "min": 0, "max": 30},
+        })
+        a._plc = MagicMock()
+        a._min_interval = 0.0
+        await a.control(heater=12.345)
+        assert get_int(_written(a._plc)[2], 0) == 12345
+
     async def test_writes_real_as_four_bytes(self):
         a = S7Adapter(channels=GIESEN_CHANNELS, write_map={
             "heater": {"db": 1001, "offset": 24, "type": 1, "div": 0, "min": 0, "max": 100},

@@ -90,11 +90,44 @@ def test_db2_giesen_write_map_targets_heater_setpoint(key: str) -> None:
     assert heater["value_offset"] == 1
     # 화력 쓰기 대상은 읽기 role과 겹치지 않아야 한다 (드럼은 DB2.18을 읽고 쓴다).
     roles = _role_map(ROASTER_REGISTRY[key]["default_params"]["channels"])
-    # WxA/WxA+는 fan 읽기 채널이 없다 (aset에 fan% 채널 부재) — 있는 role만 검사.
+    # 일부 기종은 fan 읽기 채널이 없다 — 있는 role만 검사.
     for role in ("heater", "fan", "drum"):
         if role not in roles:
             continue
         assert (roles[role]["db"], roles[role]["offset"]) != (heater["db"], heater["offset"])
+
+
+# Artisan Giesen/WxA*.aset [Sliders]: setDBint(2,16) Pa, setDBint(2,18) Hz. 채널 3(배기압)이 fan 읽기.
+# 풍량 상한 180은 Cropster 값(Artisan 350보다 보수적).
+WXA_AIRFLOW = {
+    "giesen_wxa": ((80, 180), (2, 52)),
+    "giesen_wxa_plus": ((80, 180), (4, 20)),
+    "giesen_wxa_coarse": ((70, 120), (2, 52)),
+}
+
+
+@pytest.mark.parametrize("key", WXA_AIRFLOW)
+def test_wxa_family_writes_airflow_and_drum_like_w1(key: str) -> None:
+    (pressure, fan_cell) = WXA_AIRFLOW[key]
+    entry = ROASTER_REGISTRY[key]
+    params = entry["default_params"]
+    assert entry["capabilities"] == ["heater", "fan", "drum"]
+    fan, drum = params["write_map"]["fan"], params["write_map"]["drum"]
+    assert (fan["db"], fan["offset"], fan["min"], fan["max"], fan["unit"]) == (2, 16, *pressure, "Pa")
+    assert fan["verify_readback"] is True
+    assert (drum["db"], drum["offset"], drum["min"], drum["max"], drum["unit"]) == (2, 18, 35, 60, "Hz")
+    roles = _role_map(params["channels"])
+    assert ((roles["fan"]["db"], roles["fan"]["offset"]), roles["fan"]["unit"]) == (fan_cell, "Pa")
+    assert "pressure" not in roles
+
+
+@pytest.mark.parametrize("key", WXA_AIRFLOW)
+def test_wxa_saved_heater_only_map_gains_airflow_and_drum(key: str) -> None:
+    from manager import _merge_connect_params
+
+    defaults = ROASTER_REGISTRY[key]["default_params"]
+    saved = {"heater": dict(defaults["write_map"]["heater"])}
+    assert _merge_connect_params(defaults, {"write_map": saved})["write_map"] == defaults["write_map"]
 
 
 def test_w1_and_w45a_w60a_expose_model_specific_artisan_controls() -> None:
@@ -108,7 +141,7 @@ def test_w1_and_w45a_w60a_expose_model_specific_artisan_controls() -> None:
     read_drum = _role_map(params["channels"])["drum"]
     assert (read_drum["db"], read_drum["offset"]) == (drum["db"], drum["offset"])
     for key in GIESEN_DB2_KEYS + ["giesen_w6a_pro"]:
-        if key not in {"giesen_w1", "giesen_w45a_w60a"}:
+        if key not in {"giesen_w1", "giesen_w45a_w60a", *WXA_AIRFLOW}:
             assert set(ROASTER_REGISTRY[key]["default_params"]["write_map"]) == {"heater"}, key
 
 

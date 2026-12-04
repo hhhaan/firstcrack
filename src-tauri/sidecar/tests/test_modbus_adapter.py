@@ -797,6 +797,140 @@ class TestControl:
         await adapter.control(heater=0, fan=5, drum=120)
         assert [c.args for c in client.write_register.await_args_list] == [(8, 0), (7, 10), (6, 90)]
 
+    async def test_nordic_plc_reads_bt_et_heater_and_refuses_writes(self):
+        """Artisan Nordic/PLC.aset: BT/ET on Delta units 5/6, heater % 4659 on unit 4.
+
+        Fan/drum (4608/4613) and every write stay off until a machine confirms them:
+        Artisan sliders and Cropster/Artisan curve names disagree on which is which.
+        """
+        from control_guard import ControlUnavailable
+        from roaster_registry import ROASTER_REGISTRY
+
+        params = ROASTER_REGISTRY["nordic_plc"]["default_params"]
+        assert "write_map" not in params
+        assert ROASTER_REGISTRY["nordic_plc"]["capabilities"] == ["heater"]
+        adapter = ModbusAdapter(**params)
+        client = AsyncMock()
+        client.connected = True
+        values = {(18176, 5): 2015, (18176, 6): 2400, (4659, 4): 55}
+
+        async def read(address, count=1, device_id=1):
+            return MockModbusResponse(registers=[values[(address, device_id)]])
+
+        client.read_holding_registers = AsyncMock(side_effect=read)
+        adapter._client = client
+
+        result = await adapter.read()
+        assert (result.bt, result.et, result.heater) == (201.5, 240.0, 55.0)
+        with pytest.raises(ControlUnavailable):
+            await adapter.control(heater=10)
+        client.write_register.assert_not_awaited()
+
+    @pytest.mark.parametrize(
+        ("version", "expected_et"), [([11], 230.5), ([10], -1.0), (None, -1.0)],
+    )
+    @patch("pymodbus.client.AsyncModbusTcpClient")
+    async def test_probatone_adds_et_only_on_beckhoff_v41(self, MockClient, version, expected_et):
+        """Cropster ProbatPlcSource: 12442 ≥ 11 → ET 12393 ÷100. Older or unreadable → BT only."""
+        from roaster_registry import ROASTER_REGISTRY
+
+        adapter = ModbusAdapter(**ROASTER_REGISTRY["probat_probatone"]["default_params"])
+        client = AsyncMock()
+        client.connected = True
+
+        async def read(address, count=1, device_id=1):
+            if address == 12442:
+                return MockModbusResponse(registers=version) if version else MagicMock(isError=lambda: True)
+            return MockModbusResponse(registers=[{12392: 20150, 12393: 23050}[address]])
+
+        client.read_holding_registers = AsyncMock(side_effect=read)
+        MockClient.return_value = client
+        with patch("adapters.modbus.asyncio.sleep", AsyncMock()):
+            await adapter.connect()
+        result = await adapter.read()
+        assert (result.bt, result.et) == (201.5, expected_et)
+
+    async def test_probatone_version_never_replaces_a_user_et_address(self):
+        from roaster_registry import ROASTER_REGISTRY
+
+        params = ROASTER_REGISTRY["probat_probatone"]["default_params"]
+        user_et = {"register": 7, "func": 3, "unit_id": 1, "float": False, "div": 0, "mode": "C"}
+        adapter = ModbusAdapter(**{**params, "modbus_registers": {**params["modbus_registers"], "ET": user_et}})
+        client = AsyncMock()
+        client.read_holding_registers = AsyncMock(return_value=MockModbusResponse(registers=[12]))
+        adapter._client = client
+        await adapter._apply_version_channels(params["version_channels"])
+        assert adapter._regs["ET"] == user_et
+
+    @patch("pymodbus.client.AsyncModbusTcpClient")
+    async def test_probatone_control_remote_mode_watchdog_and_heater(self, MockClient):
+        """Artisan Probat/Probatone.aset ON / Sampling / slider / OFF, in that order."""
+        from roaster_registry import ROASTER_REGISTRY
+
+        adapter = ModbusAdapter(**ROASTER_REGISTRY["probat_probatone_control"]["default_params"])
+        client = AsyncMock()
+        client.connected = True
+        ok = MagicMock(isError=lambda: False)
+        client.mask_write_register.return_value = ok
+        client.write_register.return_value = ok
+        values = {12392: 20150, 12390: 77}
+
+        async def read(address, count=1, device_id=1):
+            return MockModbusResponse(registers=[values[address]])
+
+        client.read_holding_registers = AsyncMock(side_effect=read)
+        client.close = MagicMock()
+        MockClient.return_value = client
+        calls = []
+        client.mask_write_register.side_effect = lambda **kw: calls.append(("mask", kw["address"], kw["and_mask"], kw["or_mask"])) or ok
+        client.write_register.side_effect = lambda reg, val, device_id: calls.append(("write", reg, val)) or ok
+
+        with patch("adapters.modbus.asyncio.sleep", AsyncMock()):
+            await adapter.connect()
+        result = await adapter.read()
+        await adapter.control(heater=42.5)
+        await adapter.disconnect()
+
+        assert result.bt == 201.5
+        assert calls == [
+            ("mask", 12288, 65532, 2),
+            ("write", 12289, 77),
+            ("write", 12290, 4250),
+            ("mask", 12318, 65531, 4),
+            ("mask", 12288, 65532, 3),
+        ]
+
+    @patch("pymodbus.client.AsyncModbusTcpClient")
+    async def test_probatone_control_connect_fails_when_remote_mode_is_refused(self, MockClient):
+        from roaster_registry import ROASTER_REGISTRY
+
+        adapter = ModbusAdapter(**ROASTER_REGISTRY["probat_probatone_control"]["default_params"])
+        client = AsyncMock()
+        client.connected = True
+        client.mask_write_register.return_value = MagicMock(isError=lambda: True)
+        MockClient.return_value = client
+
+        with patch("adapters.modbus.asyncio.sleep", AsyncMock()), pytest.raises(IOError):
+            await adapter.connect()
+
+    async def test_probatone_watchdog_failure_keeps_the_reading(self):
+        from roaster_registry import ROASTER_REGISTRY
+
+        adapter = ModbusAdapter(**ROASTER_REGISTRY["probat_probatone_control"]["default_params"])
+        client = AsyncMock()
+        client.connected = True
+
+        async def read(address, count=1, device_id=1):
+            if address == 12390:
+                return MagicMock(isError=lambda: True)
+            return MockModbusResponse(registers=[20150])
+
+        client.read_holding_registers = AsyncMock(side_effect=read)
+        adapter._client = client
+
+        assert (await adapter.read()).bt == 201.5
+        client.write_register.assert_not_awaited()
+
     async def test_diedrich_write_single_is_function_6(self):
         """Artisan writeSingle(1,6) / writeSingle(1,7). 0은 그대로, 범위 밖은 클램프."""
         from roaster_registry import ROASTER_REGISTRY

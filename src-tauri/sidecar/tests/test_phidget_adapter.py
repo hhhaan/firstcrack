@@ -222,6 +222,7 @@ class TestPhidgetConfiguration:
     @pytest.mark.parametrize("params", [
         {"channel_bt": -1}, {"channel_bt": 4}, {"channel_bt": 1.5}, {"channel_bt": True},
         {"bt_device_type": "TMP1200", "channel_bt": 1},
+        {"bt_device_type": "TMP1100", "channel_bt": 1},
         {"et_device_type": "TMP1202", "channel_et": 1},
         {"bt_device_type": "bad"}, {"bt_device_type": False},
         {"bt_serial_number": 0}, {"bt_serial_number": 2147483648}, {"bt_serial_number": True},
@@ -261,6 +262,14 @@ class TestPhidgetConfiguration:
         attached(sensor)
         attached(sensor)  # USB auto-reattach must reapply probe settings.
         assert sensor.setThermocoupleType.call_args_list == [mock.call(expected), mock.call(expected)]
+        sensor.setRTDType.assert_not_called()
+
+    def test_tmp1100_is_a_single_thermocouple_input_on_a_hub_port(self):
+        adapter = PhidgetAdapter(bt_device_type="TMP1100", channel_et=None, bt_hub_port=3, bt_thermocouple_type="J")
+        assert adapter._resolve_addresses({(88, 123, 3, 0), (89, 123, 3, 0)}) == {"bt": (88, 123, 3, 0)}
+        sensor = _identified_sensor((88, 123, 3, 0))
+        adapter._configure_sensor(sensor, "bt", (88, 123, 3, 0))
+        sensor.setThermocoupleType.assert_called_once_with(1)
         sensor.setRTDType.assert_not_called()
 
     @pytest.mark.parametrize("rtd,expected", [("PT100_3850", 1), ("PT1000_3850", 2),
@@ -677,3 +686,83 @@ class TestPhidgetBridge:
             assert (await adapter.read()).bt == 23.7
             await adapter.disconnect()
         assert adapter._resolve_addresses({(24, 999, 0, 2)}) == {"bt": (24, 123, 0, 2)}
+
+
+class TestPhidgetNetworkServer:
+    """Wi-Fi/Ethernet VINT hubs and Phidget Network Server: channels are remote, not USB."""
+
+    @pytest.mark.parametrize("params", [
+        {"server_host": "hub local"}, {"server_host": 5}, {"server_host": "a" * 254},
+        {"server_host": "hub.local", "server_port": 0}, {"server_host": "hub.local", "server_port": 65536},
+        {"server_host": "hub.local", "server_port": "5661"},
+    ])
+    def test_invalid_server_rejected_before_open(self, params):
+        with pytest.raises(ValueError):
+            PhidgetAdapter(**params)
+
+    def test_blank_host_stays_local_and_port_defaults(self):
+        assert PhidgetAdapter(server_host="  ")._server is None
+        assert PhidgetAdapter(server_host=" 192.168.0.40 ")._server == ("192.168.0.40", 5661)
+
+    def test_remote_sensor_opens_on_the_registered_server(self):
+        adapter = PhidgetAdapter(channel_et=None, server_host="hub.local")
+        address = (89, 123, 2, 0)
+        sensor = _identified_sensor(address)
+        with mock.patch("Phidget22.Devices.TemperatureSensor.TemperatureSensor", return_value=sensor):
+            adapter._make_sensor("bt", address)
+        sensor.setIsLocal.assert_called_once_with(False)
+        sensor.setIsRemote.assert_called_once_with(True)
+        sensor.setServerName.assert_called_once_with("first-crack-phidget")
+
+    def test_remote_discovery_keeps_only_remote_channels_and_waits_longer(self):
+        from Phidget22.ChannelClass import ChannelClass
+        channels = [TestPhidgetDiscovery.channel((89, 123, 0, 0)),
+                    TestPhidgetDiscovery.channel((89, 999, 0, 0), remote=True)]
+        for channel in channels:
+            channel.getChannelClass.return_value = ChannelClass.PHIDCHCLASS_TEMPERATURESENSOR
+        manager = mock.Mock()
+        manager.open.side_effect = lambda: [manager.setOnAttachHandler.call_args.args[0](manager, c) for c in channels]
+        cancel = mock.Mock()
+        cancel.wait.return_value = False
+        with mock.patch("Phidget22.Devices.Manager.Manager", return_value=manager):
+            addresses = PhidgetAdapter(server_host="hub.local")._discover(cancel)
+        assert addresses == {(89, 999, 0, 0)}
+        cancel.wait.assert_called_once_with(PhidgetAdapter._REMOTE_DISCOVERY_SECONDS)
+
+    async def test_connect_registers_server_and_disconnect_removes_it(self):
+        adapter = PhidgetAdapter(channel_et=None, server_host="hub.local", server_port=5662)
+        address = (89, 123, 0, 0)
+        with mock.patch("Phidget22.Net.Net") as net, \
+             mock.patch.object(adapter, "_discover", return_value={address}), \
+             mock.patch.object(adapter, "_make_sensor", return_value=_identified_sensor(address)):
+            await adapter.connect()
+            net.addServer.assert_called_once_with("first-crack-phidget", "hub.local", 5662, "", 0)
+            net.removeServer.reset_mock()
+            await adapter.disconnect()
+            net.removeServer.assert_called_once_with("first-crack-phidget")
+
+    async def test_failed_connect_unregisters_but_stale_attempt_does_not(self):
+        adapter = PhidgetAdapter(channel_et=None, server_host="hub.local")
+        with mock.patch("Phidget22.Net.Net") as net, \
+             mock.patch.object(adapter, "_discover", return_value=set()):
+            with pytest.raises(ConnectionError, match="hub.local:5661"):
+                await adapter.connect()
+            assert net.removeServer.call_count == 2  # stale cleanup before add, then failure cleanup
+
+        def bump_session(_cancel):
+            adapter._session += 1  # a newer session took over while this one discovered
+            return set()
+
+        with mock.patch("Phidget22.Net.Net") as net, \
+             mock.patch.object(adapter, "_discover", side_effect=bump_session):
+            with pytest.raises(ConnectionError):
+                await adapter.connect()
+            assert net.removeServer.call_count == 1  # only the pre-add cleanup
+
+    def test_local_adapter_never_touches_net(self):
+        with mock.patch("Phidget22.Net.Net") as net:
+            adapter = PhidgetAdapter()
+            adapter._add_server()
+            adapter._remove_server()
+        net.addServer.assert_not_called()
+        net.removeServer.assert_not_called()

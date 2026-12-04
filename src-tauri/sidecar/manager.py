@@ -241,6 +241,7 @@ def _validate_connect_params(protocol: str, params: dict[str, Any]) -> None:
 
 
 _MAP_KEYS = ("write_map", "channels")
+_REGISTRY_ONLY_KEYS = ("connect_writes", "disconnect_writes", "watchdog", "version_channels")
 
 
 def _has_real_map(value: Any) -> bool:
@@ -267,6 +268,11 @@ def _merge_connect_params(
         # 저장된 옛 기본 주소만 버린다. 직접 고친 주소는 그대로 쓴다.
         params = {k: v for k, v in params.items() if k not in ("bt_db", "bt_offset")}
     merged = {**defaults, **params}
+    # Trusted registry-only: saved or imported params cannot add PLC handshake writes.
+    for key in _REGISTRY_ONLY_KEYS:
+        merged.pop(key, None)
+        if key in defaults:
+            merged[key] = defaults[key]
     # Upgrade exact saved default heater maps; retain custom maps and other roles.
     default_heater = (defaults.get("write_map") or {}).get("heater", {})
     saved_map = params.get("write_map")

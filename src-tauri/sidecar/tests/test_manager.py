@@ -39,6 +39,16 @@ def test_supported_address_overrides_reject_invalid_channels(overrides):
         _merge_connect_params(defaults, overrides)
 
 
+def test_client_params_cannot_add_or_change_plc_handshake_writes():
+    spoof = {"connect_writes": [{"register": 1, "and": 0, "or": 1}], "watchdog": {"read": 1, "write": 2}}
+    plain = _merge_connect_params(ROASTER_REGISTRY["probat_probatone"]["default_params"], spoof)
+    assert "connect_writes" not in plain and "watchdog" not in plain
+    defaults = ROASTER_REGISTRY["probat_probatone_control"]["default_params"]
+    control = _merge_connect_params(defaults, spoof)
+    assert control["connect_writes"] == defaults["connect_writes"]
+    assert control["watchdog"] == defaults["watchdog"]
+
+
 def test_supported_address_override_adds_missing_channel_from_bt_template():
     defaults = ROASTER_REGISTRY["probat_probatone"]["default_params"]
     merged = _merge_connect_params(defaults, {"et_register": 3, "heater_register": 10})

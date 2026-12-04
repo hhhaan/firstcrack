@@ -9,10 +9,12 @@ from adapters.base import Reading
 from control_guard import ControlUnavailable
 
 _log = logging.getLogger(__name__)
-_CHANNEL_MAX = {"TMP1101": 3, "1048": 3, "1046": 3, "TMP1200": 0, "TMP1202": 0}
+_CHANNEL_MAX = {"TMP1100": 0, "TMP1101": 3, "1048": 3, "1046": 3, "TMP1200": 0, "TMP1202": 0}
 _RTD_TYPES = {"PT100_3850", "PT100_3920", "PT1000_3850", "PT1000_3920"}
 # Device ID, serial (hub serial for VINT), hub port, sensor channel.
 _Address = tuple[int, int, int, int]
+# One registration per process; the manager runs one adapter at a time.
+_SERVER_NAME = "first-crack-phidget"
 
 
 class _BridgeSampleUnavailable(ConnectionError):
@@ -20,13 +22,16 @@ class _BridgeSampleUnavailable(ConnectionError):
 
 
 class PhidgetAdapter:
-    """Local Phidget22 temperature channels; BT is required and ET is optional."""
+    """Phidget22 temperature channels, local (USB) or on one Phidget Network Server
+    (e.g. a Wi-Fi VINT hub); BT is required and ET is optional."""
 
     _ATTACH_TIMEOUT_MS = 5000
     # Allow three worst-case 1s intervals before treating the SDK cache as stalled.
     _BRIDGE_STALE_SECONDS = 3.0
     # shortcut: callbacks arriving after 1s need reconnect; extend discovery if slow hubs require it.
     _DISCOVERY_SECONDS = 1.0
+    # ponytail: unmeasured on a real hub; the server connects before channels attach. Raise if Wi-Fi hubs miss it.
+    _REMOTE_DISCOVERY_SECONDS = 3.0
 
     def __init__(
         self,
@@ -36,6 +41,18 @@ class PhidgetAdapter:
         serial_number: int | None = None,
         **params: Any,
     ) -> None:
+        host = params.get("server_host")
+        host = host.strip() if isinstance(host, str) else host
+        port = params.get("server_port")
+        if host in (None, ""):
+            host = None
+        elif not isinstance(host, str) or len(host) > 253 or any(ch.isspace() for ch in host):
+            raise ValueError("Phidget 네트워크 허브 주소가 올바르지 않습니다.")
+        if port is None:
+            port = 5661
+        if type(port) is not int or not 0 < port <= 65535:
+            raise ValueError("Phidget 네트워크 허브 포트는 1–65535 정수여야 합니다.")
+        self._server: tuple[str, int] | None = None if host is None else (host, port)
         self._roles: dict[str, dict[str, Any]] = {}
         for role, channel in (("bt", channel_bt), ("et", channel_et)):
             if channel is None and role == "et":
@@ -104,13 +121,14 @@ class PhidgetAdapter:
 
         addresses: set[_Address] = set()
         lock = threading.Lock()
+        remote = self._server is not None
 
         def attached(_manager: Any, channel: Any) -> None:
             try:
                 channel_class = channel.getChannelClass()
                 if (channel_class == ChannelClass.PHIDCHCLASS_TEMPERATURESENSOR or
                     (channel_class == ChannelClass.PHIDCHCLASS_VOLTAGERATIOINPUT and
-                     channel.getDeviceID() == DeviceID.PHIDID_1046)) and not channel.getIsRemote():
+                     channel.getDeviceID() == DeviceID.PHIDID_1046)) and channel.getIsRemote() == remote:
                     with lock:
                         addresses.add(self._address(channel))
             except Exception:
@@ -129,7 +147,7 @@ class PhidgetAdapter:
             manager.setOnDetachHandler(detached)
             manager.open()
             # Manager emits existing channels asynchronously; collect before selecting.
-            if cancel.wait(self._DISCOVERY_SECONDS):
+            if cancel.wait(self._REMOTE_DISCOVERY_SECONDS if remote else self._DISCOVERY_SECONDS):
                 raise ConnectionError("Phidget 연결 시도가 취소되었습니다.")
             with lock:
                 return addresses.copy()
@@ -150,7 +168,9 @@ class PhidgetAdapter:
                        and (config["serial"] is None or address[1] == config["serial"])
                        and (config["hub_port"] is None or address[2] == config["hub_port"])}
             if not matches:
-                raise ConnectionError(f"Phidget {role.upper()} {config['model']} 채널을 찾을 수 없습니다. Control Panel에서 모델·serial·hub port·채널을 확인하세요.")
+                where = (f"네트워크 허브 {self._server[0]}:{self._server[1]}의 주소·Network Server 설정과 "
+                         if self._server else "Control Panel에서 ")
+                raise ConnectionError(f"Phidget {role.upper()} {config['model']} 채널을 찾을 수 없습니다. {where}모델·serial·hub port·채널을 확인하세요.")
             if len(matches) != 1:
                 raise ConnectionError(f"Phidget {role.upper()}에 일치하는 장치가 여러 개입니다. serial과 hub port를 지정하세요.")
             resolved[role] = matches.pop()
@@ -189,7 +209,7 @@ class PhidgetAdapter:
             sensor.setDataInterval(interval)
             sensor.setVoltageRatioChangeTrigger(0)
             sensor.setBridgeEnabled(True)
-        elif config["model"] in ("1048", "TMP1101"):
+        elif config["model"] in ("1048", "TMP1100", "TMP1101"):
             sensor.setThermocoupleType(getattr(ThermocoupleType, f"THERMOCOUPLE_TYPE_{config['thermocouple_type']}"))
         else:
             sensor.setRTDType(getattr(RTDType, f"RTD_TYPE_{config['rtd_type']}"))
@@ -206,8 +226,11 @@ class PhidgetAdapter:
             if self._roles[role]["model"] not in ("1048", "1046"):
                 sensor.setHubPort(address[2])
             sensor.setChannel(address[3])
-            sensor.setIsLocal(True)
-            sensor.setIsRemote(False)
+            remote = self._server is not None
+            sensor.setIsLocal(not remote)
+            sensor.setIsRemote(remote)
+            if remote:
+                sensor.setServerName(_SERVER_NAME)
             sensor._fc_configuration_error = None
             sensor._fc_sensor_error = None
             sensor._fc_initializing = True
@@ -290,6 +313,24 @@ class PhidgetAdapter:
                     raise
                 cancel.wait(0.05)
 
+    def _add_server(self) -> None:
+        if self._server is None:
+            return
+        from Phidget22.Net import Net  # type: ignore[import]
+
+        self._remove_server()  # a failed attempt may have left it registered
+        Net.addServer(_SERVER_NAME, self._server[0], self._server[1], "", 0)
+
+    def _remove_server(self) -> None:
+        if self._server is None:
+            return
+        from Phidget22.Net import Net  # type: ignore[import]
+
+        try:
+            Net.removeServer(_SERVER_NAME)
+        except Exception:
+            pass  # not registered
+
     @staticmethod
     def _close_quietly(*sensors: Any) -> None:
         for sensor in sensors:
@@ -307,6 +348,7 @@ class PhidgetAdapter:
         def open_sensors() -> None:
             sensors: dict[str, Any] = {}
             try:
+                self._add_server()
                 addresses = self._resolve_addresses(self._discover(cancel))
                 for role, address in addresses.items():
                     if cancel.is_set():
@@ -329,6 +371,11 @@ class PhidgetAdapter:
                     self._connected = True
             except BaseException:
                 self._close_quietly(*sensors.values())
+                with self._state_lock:
+                    current = session == self._session
+                # A stale attempt (#208) must not drop the registration a newer session uses.
+                if current:
+                    self._remove_server()
                 raise
 
         try:
@@ -347,6 +394,7 @@ class PhidgetAdapter:
             self._sensor_bt = None
             self._sensor_et = None
         await asyncio.get_running_loop().run_in_executor(None, self._close_quietly, *sensors)
+        await asyncio.get_running_loop().run_in_executor(None, self._remove_server)
 
     @staticmethod
     def _bridge_ratio(sensor: Any) -> float:

@@ -1,6 +1,7 @@
 import {
     invalidPhidgetField,
     isPhidgetRtd,
+    isPhidgetSingleInput,
     PHIDGET_BRIDGE_GAINS,
     PHIDGET_BRIDGE_RTDS,
     PHIDGET_MODELS,
@@ -8,7 +9,7 @@ import {
     PHIDGET_THERMOCOUPLES,
 } from '@entities/machine';
 import { FormSelect } from '@shared/ui/FormSelect';
-import { labelCls, numberInputCls } from '@shared/ui/form-styles';
+import { inputCls, labelCls, numberInputCls } from '@shared/ui/form-styles';
 import { Switch } from '@shared/ui/Switch';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -74,14 +75,17 @@ const PhidgetProbeCard = ({ role, params, setParam }: Props & { role: Role }) =>
             label: t('addMachine.phidgetModel'),
             options: PHIDGET_MODELS.map((value) => ({
                 value,
-                label: `${value} (${isPhidgetRtd(value) ? '1× RTD' : value === '1046' ? '4× RTD' : '4× TC'})`,
+                label: `${value} (${isPhidgetRtd(value) ? '1× RTD' : value === '1046' ? '4× RTD' : value === 'TMP1100' ? '1× TC' : '4× TC'})`,
             })),
         };
         const addressFields: Field[] = [
             {
                 key: `channel_${role}`,
                 label: t('addMachine.phidgetChannel'),
-                options: (rtd ? ['0'] : ['0', '1', '2', '3']).map((value) => ({ value, label: value })),
+                options: (isPhidgetSingleInput(model) ? ['0'] : ['0', '1', '2', '3']).map((value) => ({
+                    value,
+                    label: value,
+                })),
             },
             { key: `${role}_serial_number`, label: t('addMachine.phidgetSerial'), max: 2147483647, min: 1 },
         ];
@@ -167,7 +171,10 @@ const PhidgetProbeCard = ({ role, params, setParam }: Props & { role: Role }) =>
                             aria-label={t('addMachine.phidgetEnableEt')}
                             checked={etEnabled}
                             onCheckedChange={(checked) =>
-                                setParam('channel_et', checked ? (isPhidgetRtd(params.et_device_type) ? '0' : '1') : '')
+                                setParam(
+                                    'channel_et',
+                                    checked ? (isPhidgetSingleInput(params.et_device_type) ? '0' : '1') : '',
+                                )
                             }
                         />
                     )}
@@ -199,6 +206,51 @@ const PhidgetProbeCard = ({ role, params, setParam }: Props & { role: Role }) =>
     return renderCard();
 };
 
+/** Wi-Fi/Ethernet VINT hub or Phidget Network Server. Blank host means USB. */
+const PhidgetServerFields = ({ params, setParam }: Props) => {
+    const { t } = useTranslation();
+    const id = useId();
+    return (
+        <div className="space-y-2">
+            <div className="grid grid-cols-[1fr_8rem] gap-3">
+                <div>
+                    <label htmlFor={`${id}-host`} className={labelCls}>
+                        {t('addMachine.phidgetServerHost')}
+                    </label>
+                    <input
+                        id={`${id}-host`}
+                        className={inputCls}
+                        type="text"
+                        value={params.server_host ?? ''}
+                        placeholder="192.168.0.40"
+                        autoCapitalize="off"
+                        spellCheck={false}
+                        onChange={(event) => setParam('server_host', event.target.value)}
+                    />
+                </div>
+                <div>
+                    <label htmlFor={`${id}-port`} className={labelCls}>
+                        {t('addMachine.phidgetServerPort')}
+                    </label>
+                    <input
+                        id={`${id}-port`}
+                        className={numberInputCls}
+                        type="number"
+                        min={1}
+                        max={65535}
+                        step={1}
+                        value={params.server_port ?? ''}
+                        placeholder="5661"
+                        disabled={!params.server_host?.trim()}
+                        onChange={(event) => setParam('server_port', event.target.value)}
+                    />
+                </div>
+            </div>
+            <p className="m-0 text-xs leading-relaxed text-muted">{t('addMachine.phidgetServerHint')}</p>
+        </div>
+    );
+};
+
 /** BT and ET cards side by side across both modal columns, so their tops line up. */
 export const PhidgetSettingsSection = ({ params, setParam }: Props) => {
     const { t } = useTranslation();
@@ -206,6 +258,7 @@ export const PhidgetSettingsSection = ({ params, setParam }: Props) => {
     const activeRoles = ROLES.filter((role) => role === 'bt' || etEnabled);
     return (
         <section className="col-span-2 space-y-3.5" aria-label={t('addMachine.connectionSettings')}>
+            <PhidgetServerFields params={params} setParam={setParam} />
             {activeRoles.some((role) => usesHubAddress(params[`${role}_device_type`])) && (
                 <p className="m-0 text-xs leading-relaxed text-muted">{t('addMachine.phidgetAddressHint')}</p>
             )}

@@ -33,14 +33,18 @@ def with_airflow_controls(
     return {
         **params,
         "channels": channels,
-        "write_map": {
-            **params["write_map"],
-            "fan": {"db": 2, "offset": 16, "area": 6, "type": 0, "div": 0,
-                    "min": pressure[0], "max": pressure[1], "unit": "Pa",
-                    "verify_readback": True},
-            "drum": {"db": 2, "offset": 18, "area": 6, "type": 0, "div": 0,
-                     "min": drum[0], "max": drum[1], "unit": "Hz"},
-        },
+        "write_map": {**params["write_map"], **airflow_write_map(pressure=pressure, drum=drum)},
+    }
+
+
+def airflow_write_map(*, pressure: tuple[int, int], drum: tuple[int, int]) -> dict[str, dict[str, Any]]:
+    """Artisan Giesen slider setDBint(2,16) airflow Pa and setDBint(2,18) drum Hz."""
+    return {
+        "fan": {"db": 2, "offset": 16, "area": 6, "type": 0, "div": 0,
+                "min": pressure[0], "max": pressure[1], "unit": "Pa",
+                "verify_readback": True},
+        "drum": {"db": 2, "offset": 18, "area": 6, "type": 0, "div": 0,
+                 "min": drum[0], "max": drum[1], "unit": "Hz"},
     }
 
 

@@ -43,6 +43,8 @@ describe('Phidget connection settings', () => {
             et_rtd_type: 'PT100_3850',
             et_bridge_gain: 1,
             et_data_interval: 100,
+            server_host: null,
+            server_port: null,
         });
         expect(initRoasterFormParams(bridge, typed)).toEqual(params);
         expect(initRoasterFormParams(bridge, { bt_bridge_type: 'wheatstone' }).bt_bridge_gain).toBe('1');
@@ -81,6 +83,22 @@ describe('Phidget connection settings', () => {
     ])('rejects invalid bridge %s = %s', (key, value) => {
         const bridge = ROASTER_REGISTRY.phidget_1046;
         expect(validateRoasterFormFields(bridge, { ...initRoasterFormParams(bridge), [key]: value })).not.toBeNull();
+    });
+
+    it('sends a network hub only when a host is set and validates its port', () => {
+        const usb = initRoasterFormParams(def);
+        expect(buildTypedConnectionParams(def, usb)).toMatchObject({ server_host: null, server_port: null });
+        const hub = { ...usb, server_host: ' 192.168.0.40 ', server_port: '5662' };
+        expect(validateRoasterFormFields(def, hub)).toBeNull();
+        expect(buildTypedConnectionParams(def, hub)).toMatchObject({ server_host: '192.168.0.40', server_port: 5662 });
+        expect(initRoasterFormParams(def, buildTypedConnectionParams(def, hub))).toMatchObject({
+            server_host: '192.168.0.40',
+            server_port: '5662',
+        });
+        expect(validateRoasterFormFields(def, { ...hub, server_port: '70000' })).toBe('Network Hub Port');
+        expect(validateRoasterFormFields(def, { ...hub, server_host: 'hub local' })).toBe('Network Hub Address');
+        // A stale port with no host stays USB.
+        expect(buildTypedConnectionParams(def, { ...usb, server_port: '5662' })).toMatchObject({ server_port: null });
     });
 
     it('resets circuit gain and removes VINT addressing when switching to 1046', () => {

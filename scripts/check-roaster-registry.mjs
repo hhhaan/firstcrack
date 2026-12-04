@@ -35,6 +35,10 @@ const PY_ONLY_PARAM_KEYS = new Set([
     'superseded_bt',
     'control_session',
     'temperature_unit_bit',
+    'connect_writes',
+    'disconnect_writes',
+    'watchdog',
+    'version_channels',
 ]);
 
 /** CLI status lines (biome noConsole allows warn/error only). */

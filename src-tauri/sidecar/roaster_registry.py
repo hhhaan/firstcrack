@@ -12,7 +12,7 @@ roaster_registry.py
   s7          → Giesen (W1A~W140A, WxA/WxA+), Probat G/UG (S7 모델), Bühler Roastmaster (read-only)
   kaleido     → Kaleido Network/Serial (kaleido.py 전용 드라이버)
   probat_ws   → Probat WebSocket 모델 (G_UG_WS, P_Series_III, Sample_Roaster)
-  modbus      → Probat Probatone, Diedrich CR/DR, Easyster, Proaster, Trinitas
+  modbus      → Probat Probatone, Diedrich CR/DR, Easyster, Proaster, Trinitas, Nordic
   phidget     → Diedrich Data Logging (id=34), Phidget 장착 범용 로스터
   center301   → Santoker R 시리즈 USB (Center 301 계측기 프로토콜, 읽기 전용)
   virtual     → 개발/테스트용 가상 머신
@@ -32,7 +32,7 @@ S7 div  필드: 0=스케일링 없음
 import platform
 from typing import Any
 
-from giesen_airflow import with_airflow_controls
+from giesen_airflow import airflow_write_map, with_airflow_controls
 
 # OS별 시리얼 포트 placeholder
 _comport_placeholder = {"Darwin": "/dev/cu.usbserial-XXXX", "Windows": "COM3"}.get(
@@ -170,6 +170,7 @@ PROTOCOL_FORM_FIELDS: dict[str, list[dict[str, Any]]] = {
             "type": "select",
             "required": True,
             "options": [
+                {"value": "TMP1100", "label": "TMP1100 (1x TC)"},
                 {"value": "TMP1101", "label": "TMP1101 (4x TC)"},
                 {"value": "TMP1200", "label": "TMP1200 (1x RTD)"},
                 {"value": "TMP1202", "label": "TMP1202 (1x RTD)"},
@@ -197,6 +198,8 @@ PROTOCOL_FORM_FIELDS: dict[str, list[dict[str, Any]]] = {
             "type": "number",
             "required": False,
         },
+        {"key": "server_host", "label": "Network Hub Address (optional)", "type": "text", "required": False},
+        {"key": "server_port", "label": "Network Hub Port", "type": "number", "required": False, "placeholder": "5661"},
         {"key": "bt_device_type", "label": "BT Model", "type": "select", "required": False},
         {"key": "bt_serial_number", "label": "BT Serial Number (optional)", "type": "number", "required": False},
         {"key": "bt_hub_port", "label": "BT Hub Port (optional)", "type": "number", "required": False},
@@ -273,6 +276,24 @@ _GIESEN_W6A_PRO_WRITE_MAP: dict[str, dict[str, Any]] = {
         "max": 100,
         "unit": "%",
     },
+}
+
+
+# Nordic: Delta 컨트롤러 PV(0x4700) ÷10, PLC unit 4 정수 %.
+_NORDIC_PV_READ: dict[str, Any] = {"register": 18176, "func": 3, "float": False, "div": 1, "mode": "C"}
+_NORDIC_PERCENT_READ: dict[str, Any] = {
+    "func": 3, "unit_id": 4, "float": False, "div": 0, "mode": "", "unit": "%",
+}
+_NORDIC_DELTA_SERIAL: dict[str, Any] = {
+    "mode": "ascii",
+    "host": "127.0.0.1",
+    "port": 502,
+    "comport": "",
+    "baudrate": 9600,
+    "bytesize": 7,
+    "parity": "E",
+    "stopbits": 1,
+    "interval": 1,
 }
 
 
@@ -1106,9 +1127,77 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
                 "ET": None,  # 비활성
             },
+            "version_channels": {
+                # Cropster ProbatPlcSource: 12442 ≥ 11 = Beckhoff v4.1 (Probatone 5/12/25), ET 12393 ÷100.
+                # v4.0(Beckhoff/Wago)은 ET가 없다. Artisan Probatone 7"의 ET 주소와 같다.
+                "register": 12442,
+                "unit_id": 1,
+                "min": 11,
+                "channels": {
+                    "ET": {"register": 12393, "func": 3, "unit_id": 1, "float": False, "div": 2, "mode": "C"},
+                },
+            },
         },
         "pid": None,
         "capabilities": [],
+    },
+    # Probatone 화력 쓰기. Artisan Probat/Probatone.aset 그대로:
+    # ON mwrite(1,12288,65532,2) / OFF mwrite(1,12288,65532,3) / Sampling read(1,12390)→writeSingle(1,12289)
+    # 화력 슬라이더 writeSingle(1,12290,{}×100);mwrite(1,12318,65531,4). PLC 없는 기종은 읽기 전용 프리셋을 쓴다.
+    "probat_probatone_control": {
+        "display_name": "Probat Probatone (control)",
+        "brand": "Probat",
+        "models": ["Probatone"],
+        "protocol": "modbus",
+        "default_params": {
+            "mode": "tcp",
+            "host": "127.0.0.1",
+            "port": 502,
+            "comport": "",
+            "baudrate": 115200,
+            "bytesize": 8,
+            "parity": "N",
+            "stopbits": 1,
+            "interval": 1,
+            "modbus_registers": {
+                "BT": {
+                    "register": 12392,
+                    "func": 3,
+                    "unit_id": 1,
+                    "float": False,
+                    "div": 2,
+                    "mode": "C",
+                },
+                "ET": None,
+            },
+            "version_channels": {
+                # Cropster ProbatPlcSource: 12442 ≥ 11 = Beckhoff v4.1 (Probatone 5/12/25), ET 12393 ÷100.
+                # v4.0(Beckhoff/Wago)은 ET가 없다. Artisan Probatone 7"의 ET 주소와 같다.
+                "register": 12442,
+                "unit_id": 1,
+                "min": 11,
+                "channels": {
+                    "ET": {"register": 12393, "func": 3, "unit_id": 1, "float": False, "div": 2, "mode": "C"},
+                },
+            },
+            "connect_writes": [{"register": 12288, "unit_id": 1, "and": 65532, "or": 2}],
+            "disconnect_writes": [{"register": 12288, "unit_id": 1, "and": 65532, "or": 3}],
+            "watchdog": {"read": 12390, "write": 12289, "unit_id": 1},
+            "write_map": {
+                "heater": {
+                    "register": 12290,
+                    "unit_id": 1,
+                    "single": True,
+                    "multiplier": 100,
+                    "min": 0,
+                    "max": 100,
+                    "unit": "%",
+                    "then_mask": {"register": 12318, "unit_id": 1, "and": 65531, "or": 4},
+                },
+            },
+        },
+        "pid": None,
+        "capabilities": ["heater"],
     },
     # Probatone 7'' — ET register가 Probatone과 다름 (12393, div=2)
     # BT: register=12392, ET: register=12393, func=3, div=2(÷100), unit_id=1
@@ -1316,6 +1405,67 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         },
         "pid": None,
         "capabilities": ["heater", "fan"],
+    },
+    # Nordic — 출처: Artisan Nordic/PLC.aset, DeltaDTA.aset, DeltaDTK.aset (2026-04-13).
+    # PLC: Modbus TCP. BT/ET는 Delta 컨트롤러 PV(unit 5/6, ÷10). 공기·드럼·화력 %는 unit 4에서
+    # 읽고(4608/4613/4659, aset quantifier 소스) 다른 레지스터에 쓴다(4648/4646/4651).
+    # 공기·드럼 슬라이더 하한 30. 실기 미검증.
+    "nordic_plc": {
+        "display_name": "Nordic PLC",
+        "brand": "Nordic",
+        "models": ["PLC"],
+        "protocol": "modbus",
+        "default_params": {
+            "mode": "tcp",
+            "host": "192.168.97.7",
+            "port": 8888,
+            "comport": "",
+            "baudrate": 115200,
+            "bytesize": 8,
+            "parity": "N",
+            "stopbits": 1,
+            "interval": 1,
+            "modbus_registers": {
+                "BT": {**_NORDIC_PV_READ, "unit_id": 5},
+                "ET": {**_NORDIC_PV_READ, "unit_id": 6},
+                "heater": {**_NORDIC_PERCENT_READ, "register": 4659},
+            },
+            # 읽기 전용: 팬 4608·드럼 4613 배정이 Artisan 조절 설정과 Cropster 상수·Artisan 곡선 이름에서 반대다.
+            # 쓰기 4651/4648/4646도 같은 묶음이라 실기 확인 전에는 붙이지 않는다.
+        },
+        "pid": None,
+        "capabilities": ["heater"],
+    },
+    # Delta DTA/DTK 온도 컨트롤러 2대(BT unit 2, ET unit 1). Modbus ASCII 9600 7E1, PV ÷10. 읽기만.
+    "nordic_delta_dta": {
+        "display_name": "Nordic Delta DTA",
+        "brand": "Nordic",
+        "models": ["Delta DTA"],
+        "protocol": "modbus",
+        "default_params": {
+            **_NORDIC_DELTA_SERIAL,
+            "modbus_registers": {
+                "BT": {**_NORDIC_PV_READ, "unit_id": 2},
+                "ET": {**_NORDIC_PV_READ, "unit_id": 1},
+            },
+        },
+        "pid": None,
+        "capabilities": [],
+    },
+    "nordic_delta_dtk": {
+        "display_name": "Nordic Delta DTK",
+        "brand": "Nordic",
+        "models": ["Delta DTK"],
+        "protocol": "modbus",
+        "default_params": {
+            **_NORDIC_DELTA_SERIAL,
+            "modbus_registers": {
+                "BT": {**_NORDIC_PV_READ, "register": 4096, "unit_id": 2},
+                "ET": {**_NORDIC_PV_READ, "register": 4096, "unit_id": 1},
+            },
+        },
+        "pid": None,
+        "capabilities": [],
     },
     # 4/6 Sensor Data Logging — id=34, Phidget 1048 사용. 쓰기 없음.
     "diedrich_phidget_4ch": {
@@ -2825,6 +2975,28 @@ for _key, _extras in (
 ):
     _params = ROASTER_REGISTRY[_key]["default_params"]
     ROASTER_REGISTRY[_key]["default_params"] = {**_params, "channels": [*_params["channels"], *_extras]}
+
+# WxA 계열도 W1A와 같은 풍량(DB2.16 Pa)·드럼(DB2.18 Hz) 슬라이더. 범위만 다르다.
+# 출처: Artisan Giesen/WxA*.aset [Sliders], Firescope WxA/WxA+ 드라이버.
+# aset 채널 3(배기압 Pa)이 W1A처럼 fan 읽기다.
+# 풍량 상한: Artisan 350, Cropster 180. 실기 확인 전에는 낮은 쪽을 쓴다.
+for _key, _pressure in (
+    ("giesen_wxa", (80, 180)),
+    ("giesen_wxa_plus", (80, 180)),
+    ("giesen_wxa_coarse", (70, 120)),
+):
+    _params = ROASTER_REGISTRY[_key]["default_params"]
+    ROASTER_REGISTRY[_key]["default_params"] = {
+        **_params,
+        "channels": [
+            {**{k: v for k, v in c.items() if k != "label"}, "role": "fan"} if c["role"] == "pressure"
+            else {**c, "unit": "Hz"} if c["role"] == "drum"
+            else c
+            for c in _params["channels"]
+        ],
+        "write_map": {**_params["write_map"], **airflow_write_map(pressure=_pressure, drum=(35, 60))},
+    }
+    ROASTER_REGISTRY[_key]["capabilities"] = ["heater", "fan", "drum"]
 
 def _virtual_giesen(source_key: str, *, display_name: str, models: list[str]) -> dict[str, Any]:
     """Screen stand-in. Same logical limits as the Giesen key, no PLC address."""

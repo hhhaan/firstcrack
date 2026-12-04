@@ -91,6 +91,10 @@ class ModbusAdapter:
         modbus_registers: dict[str, Any] | None = None,
         write_map: dict[str, dict[str, Any]] | None = None,
         temperature_unit_bit: dict[str, Any] | None = None,
+        connect_writes: list[dict[str, Any]] | None = None,
+        disconnect_writes: list[dict[str, Any]] | None = None,
+        watchdog: dict[str, Any] | None = None,
+        version_channels: dict[str, Any] | None = None,
         **_: Any,
     ) -> None:
         self._mode = mode.lower()
@@ -109,6 +113,14 @@ class ModbusAdapter:
         # 머신이 화씨를 쓰는지 알려 주는 비트. 연결할 때 한 번 읽는다.
         self._temperature_unit_bit = temperature_unit_bit
         self._device_fahrenheit = False
+        # Probatone 원격 모드: 연결 때 켜고 끊을 때 푼다. 감시 레지스터는 읽을 때마다 되돌려 보낸다.
+        # 근거: Artisan Probat/Probatone.aset ON·OFF·Sampling 동작.
+        self._connect_writes = connect_writes or []
+        self._disconnect_writes = disconnect_writes or []
+        self._watchdog = watchdog
+        # 연결 때 버전 레지스터를 읽어 그 버전에만 있는 읽기 채널을 붙인다 (Cropster ProbatPlcSource).
+        self._version_channels = version_channels
+        self._base_regs = self._regs
         self._validate_registers()
         self._extra_cursor = 0
         self._client: Any = None
@@ -240,10 +252,21 @@ class ModbusAdapter:
                 self._device_fahrenheit = await self._read_bit(self._temperature_unit_bit)
             except Exception as exc:
                 _log.warning("MODBUS temperature unit unavailable, assuming Celsius: %s", exc)
+        self._regs = self._base_regs
+        if self._version_channels:
+            await self._apply_version_channels(self._version_channels)
+        for spec in self._connect_writes:
+            # 원격 모드를 못 켜면 쓰기가 조용히 무시된다. 읽기 전용 프리셋을 쓰도록 연결을 실패시킨다.
+            await self._mask_write("connect", spec)
         _log.info("ModbusAdapter connected OK (mode=%s)", self._mode)
 
     async def disconnect(self) -> None:
         if self._client is not None:
+            for spec in self._disconnect_writes:
+                try:
+                    await self._mask_write("disconnect", spec)
+                except Exception as exc:
+                    _log.warning("MODBUS disconnect write 실패 (무시): %s", exc)
             client, self._client = self._client, None
             try:
                 # 불량 시리얼 포트에서 close()가 행하면 이후 모든 lock이 막힌다
@@ -418,6 +441,14 @@ class ModbusAdapter:
         heater = await self._read_feedback("heater", heater_cfg) if heater_cfg else None  # 레지스터 없음 = 채널 없음
         fan = await self._read_feedback("fan", fan_cfg) if fan_cfg else 0.0
         drum = await self._read_feedback("drum", drum_cfg) if drum_cfg else 0.0
+        if self._watchdog:
+            try:
+                await self._echo_watchdog(self._watchdog)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                # 응답이 끊기면 로스터가 원격 조작을 푼다. 읽기는 계속한다.
+                _log.warning("MODBUS watchdog echo 실패: %s", exc)
 
         extras = [
             (role, cfg)
@@ -491,6 +522,47 @@ class ModbusAdapter:
             raise IOError(f"MODBUS 쓰기 오류: role={role} register={register} → {result}")
         TRACE.record("rx", "modbus", f"write_registers register={register} role={role}")
 
+    async def _apply_version_channels(self, spec: dict[str, Any]) -> None:
+        """버전 값이 min 이상이면 없는 채널만 더한다. 못 읽으면 기본 채널만 쓴다."""
+        try:
+            result = await self._client.read_holding_registers(
+                spec["register"], count=1, device_id=spec.get("unit_id", 1)
+            )
+            if result.isError():
+                raise IOError(f"register={spec['register']} → {result}")
+            version = result.registers[0]
+        except Exception as exc:
+            _log.warning("MODBUS version register unavailable, using base channels: %s", exc)
+            return
+        _log.info("MODBUS PLC version register=%s value=%s", spec["register"], version)
+        if version >= spec["min"]:
+            # 사용자가 직접 넣은 주소(예: et_register)는 덮지 않는다.
+            added = {role: ch for role, ch in spec["channels"].items() if not self._base_regs.get(role)}
+            self._regs = {**self._base_regs, **added}
+
+    async def _mask_write(self, role: str, spec: dict[str, Any]) -> None:
+        """Artisan mwrite: function 22, (current AND and) OR or."""
+        register = spec["register"]
+        unit_id = spec.get("unit_id", 1)
+        TRACE.record(
+            "tx", "modbus",
+            f"mask_write_register register={register} unit={unit_id} role={role} and={spec['and']} or={spec['or']}",
+        )
+        result = await self._client.mask_write_register(
+            address=register, and_mask=spec["and"], or_mask=spec["or"], device_id=unit_id
+        )
+        if result.isError():
+            raise IOError(f"MODBUS mask 쓰기 오류: role={role} register={register} → {result}")
+        TRACE.record("rx", "modbus", f"mask_write_register register={register} role={role}")
+
+    async def _echo_watchdog(self, spec: dict[str, Any]) -> None:
+        """Artisan read(1,12390);writeSingle(1,12289,_): 로스터가 낸 값을 그대로 돌려준다."""
+        unit_id = spec.get("unit_id", 1)
+        result = await self._client.read_holding_registers(spec["read"], count=1, device_id=unit_id)
+        if result.isError():
+            raise IOError(f"MODBUS watchdog 읽기 오류: register={spec['read']} → {result}")
+        await self._write_single("watchdog", {"register": spec["write"], "unit_id": unit_id}, result.registers[0])
+
     async def _write_single(self, role: str, spec: dict[str, Any], value: float, *, multiplier: float = 1) -> None:
         """Artisan writeSingle: function 6, one holding register, rounded INT16."""
         register = spec["register"]
@@ -548,7 +620,9 @@ class ModbusAdapter:
             if not math.isfinite(value):
                 raise ValueError(f"쓰기 값이 유한하지 않음: role={role} value={value}")
             if spec.get("single") is True:
-                await self._write_single(role, spec, value)
+                await self._write_single(role, spec, value, multiplier=spec.get("multiplier", 1))
+                if spec.get("then_mask"):
+                    await self._mask_write(role, spec["then_mask"])
             else:
                 await self._write_float(role, spec, value)
 

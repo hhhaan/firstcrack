@@ -19,12 +19,12 @@ describe('devRoasterControl', () => {
         });
     });
 
-    it('keeps a coarse Giesen on heater and drum', () => {
+    it('gives a coarse Giesen heater, airflow, and drum', () => {
         vi.stubEnv('VITE_DEV_ROASTER', 'giesen_wxa_coarse');
         const control = devRoasterControl();
         expect(control?.limits.heater).toEqual({ min: 0, max: 100, unit: '%' });
         expect(control?.limits.drum).toEqual({ min: 0, max: 100, unit: '%' });
-        expect(control?.limits.fan).toBeUndefined();
+        expect(control?.limits.fan).toEqual({ min: 0, max: 100, unit: '%' });
     });
 
     it('ignores a read-only protocol and an unknown key', () => {

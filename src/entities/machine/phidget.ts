@@ -1,6 +1,6 @@
 import type { RoasterDef } from './types';
 
-export const PHIDGET_MODELS = ['TMP1101', 'TMP1200', 'TMP1202', '1048', '1046'] as const;
+export const PHIDGET_MODELS = ['TMP1100', 'TMP1101', 'TMP1200', 'TMP1202', '1048', '1046'] as const;
 export const PHIDGET_THERMOCOUPLES = ['K', 'J', 'E', 'T'] as const;
 export const PHIDGET_BRIDGE_GAINS = ['1', '8', '16', '32', '64', '128'] as const;
 export const PHIDGET_BRIDGE_TYPES = ['divider', 'wheatstone'] as const;
@@ -8,6 +8,8 @@ export const PHIDGET_BRIDGE_RTDS = ['PT100_3850', 'PT1000_3850'] as const;
 export const PHIDGET_BRIDGE_POLARITIES = ['normal', 'reversed'] as const;
 export const PHIDGET_RTDS = ['PT100_3850', 'PT100_3920', 'PT1000_3850', 'PT1000_3920'] as const;
 export const isPhidgetRtd = (model: string): boolean => model === 'TMP1200' || model === 'TMP1202';
+/** Boards with one probe input: channel 0 only. */
+export const isPhidgetSingleInput = (model: string): boolean => isPhidgetRtd(model) || model === 'TMP1100';
 
 export const initPhidgetParams = (def: RoasterDef, existing?: Record<string, unknown>): Record<string, string> => {
     const saved = { ...def.default_params, ...existing };
@@ -34,6 +36,8 @@ export const initPhidgetParams = (def: RoasterDef, existing?: Record<string, unk
         const channel = saved[`channel_${role}`];
         params[`channel_${role}`] = channel == null ? (role === 'bt' ? '0' : '') : String(channel);
     }
+    params.server_host = saved.server_host == null ? '' : String(saved.server_host);
+    params.server_port = saved.server_port == null ? '' : String(saved.server_port);
     return params;
 };
 
@@ -63,12 +67,19 @@ export const buildPhidgetParams = (params: Record<string, string>): Record<strin
             result[`${role}_data_interval`] = Number(params[`${role}_data_interval`]);
         }
     }
+    // Blank host = USB. The sidecar defaults the port to 5661.
+    const host = params.server_host?.trim();
+    result.server_host = host || null;
+    result.server_port = host && params.server_port?.trim() ? Number(params.server_port) : null;
     return result;
 };
 
 export const invalidPhidgetField = (params: Record<string, string>): string | null => {
     const integerInRange = (raw: string | undefined, min: number, max: number) =>
         Boolean(raw?.trim()) && Number.isInteger(Number(raw)) && Number(raw) >= min && Number(raw) <= max;
+    const host = params.server_host?.trim() ?? '';
+    if (/\s/.test(host) || host.length > 253) return 'Network Hub Address';
+    if (host && params.server_port?.trim() && !integerInRange(params.server_port, 1, 65535)) return 'Network Hub Port';
     for (const role of ['bt', 'et']) {
         if (role === 'et' && !params.channel_et?.trim()) continue;
         const label = role.toUpperCase();

@@ -743,7 +743,7 @@ class S7Adapter:
     ) -> int | float:
         """스레드에서 실행. clamp → div 역스케일 → value_offset → 인코딩 → db_write.
 
-        읽기의 역순이다(읽기는 ÷10/÷100, 쓰기는 ×10/×100).
+        읽기의 역순이다(읽기는 ÷10^div, 쓰기는 ×10^div).
         verify_readback 맵은 같은 셀을 새로 읽어 인코딩 바이트까지 확인한다.
         반환값은 PLC에 쓴 raw 값이며 실측 화력 확인은 아니다.
         """
@@ -771,7 +771,7 @@ class S7Adapter:
             or not math.isfinite(value_offset)
         ):
             raise ValueError(f"Invalid value_offset: role={role} value_offset={value_offset}")
-        scaled = value * (10.0 if div == 1 else 100.0 if div == 2 else 1.0) + value_offset
+        scaled = value * 10.0 ** div + value_offset
 
         raw: int | float
         if ch_type == 1:
