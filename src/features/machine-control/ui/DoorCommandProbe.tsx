@@ -1,5 +1,6 @@
 import { cn } from '@shared/lib/cn';
 import { isSidecarHttpError, sidecar } from '@shared/lib/sidecar';
+import { sidecarErrorText } from '@shared/lib/sidecarErrorText';
 import type { DoorProbeAction, DoorProbeResult } from '@shared/types/sidecar';
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
 import {
@@ -142,7 +143,9 @@ export const DoorCommandProbe = ({
             }
             setReceipts((current) => ({ ...current, [id]: { label, error: null, sent: action } }));
         } catch (caught) {
-            const error = isSidecarHttpError(caught) ? caught.message : t('machines.doorProbe.failed');
+            const error = isSidecarHttpError(caught)
+                ? sidecarErrorText(caught, t('machines.doorProbe.failed'))
+                : t('machines.doorProbe.failed');
             setReceipts((current) => ({ ...current, [id]: { label, error, sent: current[id]?.sent } }));
         } finally {
             inFlight.current = false;

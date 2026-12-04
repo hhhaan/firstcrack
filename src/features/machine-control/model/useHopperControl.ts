@@ -1,5 +1,6 @@
 import { i18n } from '@shared/i18n';
 import { SidecarHttpError, sidecar } from '@shared/lib/sidecar';
+import { sidecarErrorText } from '@shared/lib/sidecarErrorText';
 import type { DoorProbeResult } from '@shared/types/sidecar';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
@@ -116,9 +117,7 @@ export const useHopperControl = (input: {
                             })
                             .catch((error: unknown) => {
                                 if (gen === generation.current && !controller.signal.aborted)
-                                    setCloseError(
-                                        error instanceof Error ? error.message : i18n.t('machines.doorProbe.failed'),
-                                    );
+                                    setCloseError(sidecarErrorText(error, i18n.t('machines.doorProbe.failed')));
                             });
                     }, close.sec * 1000);
                 }

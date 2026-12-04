@@ -3,6 +3,7 @@ import { isSimulatorMachine, useMachines, useVisibleMachines } from '@entities/m
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { useMachineSidecarConnection } from '@features/machine-connection';
 import { cn } from '@shared/lib/cn';
+import { sidecarErrorText } from '@shared/lib/sidecarErrorText';
 import type { View } from '@shared/types/view';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
@@ -311,7 +312,7 @@ export const Machines = ({
                                     // TODO: 에러 메시지 하단에 "문의하기" 링크 추가 (예: 이메일 or 카카오 채널)
                                     <div className={cn(formErrorBoxCls, 'mb-4 flex items-center gap-2 px-3.5 py-2.5')}>
                                         <AlertCircle size={14} />
-                                        {sidecarStatus.error}
+                                        {sidecarErrorText(sidecarStatus.error, t('machines.connectErrorBody'))}
                                     </div>
                                 )}
 

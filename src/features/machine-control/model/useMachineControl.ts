@@ -2,6 +2,7 @@ import type { ControlCapability, SidecarStatus } from '@entities/machine';
 import { i18n } from '@shared/i18n';
 import { logger } from '@shared/lib/logger';
 import { sidecar, subscribeSidecarSettings } from '@shared/lib/sidecar';
+import { sidecarErrorText } from '@shared/lib/sidecarErrorText';
 import { useToastStore } from '@shared/store/toast';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { controlFeedback } from '../lib/controlFeedback';
@@ -76,7 +77,7 @@ export const useMachineControl = (
                     if (origins?.heater === 'replay') return;
                     useToastStore
                         .getState()
-                        .show(err instanceof Error ? err.message : i18n.t('machines.control.sendFailed'), 'error');
+                        .show(sidecarErrorText(err, i18n.t('machines.control.sendFailed')), 'error');
                 },
                 onSendingChange: setSending,
             }),

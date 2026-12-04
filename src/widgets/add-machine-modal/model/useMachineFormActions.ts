@@ -9,6 +9,7 @@ import {
 import { useAccountPlan } from '@shared/lib/features/useAccountPlan';
 import { logger } from '@shared/lib/logger';
 import { sidecar } from '@shared/lib/sidecar';
+import { sidecarErrorText } from '@shared/lib/sidecarErrorText';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { assembleConnectionParams } from './assembleConnectionParams';
@@ -196,7 +197,10 @@ export const useMachineFormActions = ({
             } else {
                 if (selectedDef.protocol === 'phidget')
                     throw new Error(status.error ?? t('addMachine.connectionFailed'));
-                setConnectionTest({ status: 'failed', message: status.error ?? t('addMachine.connectionFailed') });
+                setConnectionTest({
+                    status: 'failed',
+                    message: sidecarErrorText(status.error, t('addMachine.connectionFailed')),
+                });
             }
         } catch (e) {
             // 타임아웃 후에도 사이드카가 핸드셰이크를 쥐고 있으면 다음 시도가 락에 막힌다
@@ -205,7 +209,7 @@ export const useMachineFormActions = ({
             testConnectedRef.current = connected;
             setConnectionTest({
                 status: 'failed',
-                message: e instanceof Error ? e.message : t('addMachine.connectionFailed'),
+                message: sidecarErrorText(e, t('addMachine.connectionFailed')),
             });
         } finally {
             endMachineConnectAttempt(connected);

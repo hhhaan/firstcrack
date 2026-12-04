@@ -1,4 +1,5 @@
 import type { ControlCapability } from '@entities/machine';
+import { sidecarErrorText } from '@shared/lib/sidecarErrorText';
 import { Button } from '@shared/ui/Button';
 import { inputSmCls } from '@shared/ui/form-styles';
 import { useState } from 'react';
@@ -56,7 +57,7 @@ export const TemperatureSetpointControl = ({
             )}
             {mutation.isError && (
                 <p role="alert" className="m-0 text-xs text-danger">
-                    {mutation.error.message}
+                    {sidecarErrorText(mutation.error, t('machines.control.sendFailed'))}
                 </p>
             )}
         </form>

@@ -3,6 +3,7 @@ import { i18n } from '@shared/i18n';
 import { TURNAROUND_RISE_C } from '@shared/lib/batchTurnaround';
 import { logger } from '@shared/lib/logger';
 import { sidecar } from '@shared/lib/sidecar';
+import { sidecarErrorText } from '@shared/lib/sidecarErrorText';
 import { useToastStore } from '@shared/store/toast';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -56,7 +57,7 @@ const secondsSince = (epochMs: number | null) => (epochMs == null ? 0 : Math.max
 const reportError = (err: unknown, fallback: string) => {
     // PID 요청 실패는 화력 안전과 직결 — production에서도 관측한다 (#269)
     logger.capture(err, { feature: 'machine-control', action: 'pid', fallback });
-    useToastStore.getState().show(err instanceof Error ? err.message : fallback, 'error');
+    useToastStore.getState().show(sidecarErrorText(err, fallback), 'error');
 };
 
 /**

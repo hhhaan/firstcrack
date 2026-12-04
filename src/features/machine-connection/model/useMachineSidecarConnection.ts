@@ -7,6 +7,7 @@ import { useAccountPlan } from '@shared/lib/features/useAccountPlan';
 import { logger } from '@shared/lib/logger';
 import { sendOsNotification } from '@shared/lib/osNotification';
 import { isSidecarHttpError, sidecar } from '@shared/lib/sidecar';
+import { sidecarErrorText } from '@shared/lib/sidecarErrorText';
 import { useToastStore } from '@shared/store/toast';
 import { listen } from '@tauri-apps/api/event';
 import { useCallback, useEffect, useState } from 'react';
@@ -194,7 +195,10 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
                     level: 'error',
                     data: { roasterKey: machine.roasterKey, error: String(e) },
                 });
-                const validationMessage = isSidecarHttpError(e) && e.status === 400 && e.message ? e.message : null;
+                const validationMessage =
+                    isSidecarHttpError(e) && e.status === 400 && e.message
+                        ? sidecarErrorText(e, t('machines.connectErrorBody'))
+                        : null;
                 const detail = validationMessage ?? t('machines.connectErrorBody');
                 if (validationMessage) {
                     setSidecarStatus({
