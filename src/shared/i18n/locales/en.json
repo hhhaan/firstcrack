@@ -726,7 +726,11 @@
                 "description": "View the current app version and software details.",
                 "version": "App Version",
                 "versionDescription": "Currently installed app version.",
-                "check": "Check for updates"
+                "check": "Check for updates",
+                "license": "Software license",
+                "licenseSummary": "This app is licensed, not sold.",
+                "licenseDescription": "Use it only on devices you own or control, for your own roasting operations. Copying, modifying, redistributing, and reverse engineering or decompiling it (including with AI tools) are not allowed.",
+                "licenseTerms": "View Terms of Service"
             },
             "feedback": {
                 "label": "Feedback",
@@ -746,8 +750,8 @@
             "application": "Application"
         },
         "roastingImport": {
-            "browser": "Open the macOS desktop app to import local settings.",
-            "unsupported-os": "Local settings import is only available on macOS.",
+            "browser": "Open the macOS or Windows desktop app to import local settings.",
+            "unsupported-os": "Local settings import is only available on macOS and Windows.",
             "source": "Import from"
         },
         "artisan": {
@@ -757,7 +761,7 @@
                 "found": "Artisan settings found.",
                 "not-found": "No local Artisan settings to import.",
                 "needs-app-closed": "Quit Artisan completely, then search again.",
-                "unsupported": "Only native Artisan settings on macOS are currently supported.",
+                "unsupported": "Only native Artisan settings on macOS and Windows are currently supported.",
                 "unreadable": "Settings could not be read. Check file access and integrity."
             },
             "machineHint": "Import BT and ET temperature connections from generic Modbus.",
@@ -831,6 +835,9 @@
         "empty": "No machines yet",
         "addFirst": "Add your first machine",
         "removeMachine": "Remove machine",
+        "removeConfirmTitle": "Remove this machine?",
+        "removeConfirm": "Its connection settings will be deleted. This can't be undone.",
+        "removeConfirmConnected": "This machine is connected. It will be disconnected and its connection settings deleted. This can't be undone.",
         "editMachine": "Edit connection settings",
         "temperatureSetpoint": {
             "label": "Drum heat limit (SV)",
@@ -1006,6 +1013,7 @@
         "saveAndConnect": "Save & Connect",
         "failedToSave": "Failed to save",
         "phidgetReadingFailed": "No valid live temperature. Check BT and any enabled ET probe, then test again.",
+        "readingFailed": "Connected, but no temperature was read. Check the address settings, then test again.",
         "phidgetModel": "Model",
         "phidgetChannel": "Channel",
         "phidgetSerial": "Serial number (optional)",
@@ -1027,7 +1035,10 @@
         "phidgetDriverLink": "Phidget setup guide",
         "phidgetSetupNotice": "Your device and OS may need extra driver setup.",
         "phidgetAdvanced": "Advanced",
-        "phidgetSameInterval": "Use the same data interval for BT and ET on one 1046 board (8 ms steps)."
+        "phidgetSameInterval": "Use the same data interval for BT and ET on one 1046 board (8 ms steps).",
+        "phidgetServerHost": "Network hub address (optional)",
+        "phidgetServerPort": "Port",
+        "phidgetServerHint": "For a Wi-Fi or Ethernet VINT hub (e.g. HUB5000) or a computer running Phidget Network Server. Leave blank for USB. The hub's Network Server must be on (default port 5661)."
     },
     "dashboard": {
         "comparedToLastMonth": "vs. last month",
@@ -1254,8 +1265,8 @@
             "roastReady": "Roast Ready",
             "endRoast": "End Roast",
             "yellow": "Color Change",
-            "fcStart": "First Crack",
-            "fcEnd": "Second Crack",
+            "fcStart": "FC Start",
+            "fcEnd": "FC End",
             "markDrop": "Mark Drop",
             "inProgress": "{{phase}} in progress",
             "roastComplete": "Roast complete",

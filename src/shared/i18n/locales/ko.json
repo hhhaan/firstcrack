@@ -30,8 +30,8 @@
             "exitFullscreen": "전체 화면 종료",
             "charge": "로스팅 준비 / 투입",
             "yellow": "Yellow 기록",
-            "fcStart": "FC Start 기록",
-            "fcEnd": "FC End 기록",
+            "fcStart": "1차크랙 시작 기록",
+            "fcEnd": "1차크랙 종료 기록",
             "drop": "배출 기록",
             "saveRoastSummary": "로스트 요약 저장",
             "dismissRoastSummary": "로스트 요약 닫기 / 배출 취소",
@@ -55,8 +55,8 @@
     "roastEvent": {
         "charge": "투입",
         "yellow": "컬러 체인지",
-        "fcStart": "1차크랙",
-        "fcEnd": "2차크랙",
+        "fcStart": "1차크랙 시작",
+        "fcEnd": "1차크랙 종료",
         "firstCrack": "1차크랙",
         "drop": "배출",
         "markDrop": "배출",
@@ -726,7 +726,11 @@
                 "description": "현재 앱 버전과 소프트웨어 정보를 확인합니다.",
                 "version": "앱 버전",
                 "versionDescription": "현재 설치된 앱 버전입니다.",
-                "check": "업데이트 확인"
+                "check": "업데이트 확인",
+                "license": "소프트웨어 라이선스",
+                "licenseSummary": "이 앱은 판매가 아닌 사용 허락 대상입니다.",
+                "licenseDescription": "본인이 소유·관리하는 기기에서 자기 로스팅 업무용으로만 사용할 수 있습니다. 복제, 수정, 재배포, 리버스 엔지니어링·디컴파일(AI 도구 포함)은 금지됩니다.",
+                "licenseTerms": "이용약관 보기"
             },
             "feedback": {
                 "label": "피드백",
@@ -746,8 +750,8 @@
             "application": "애플리케이션"
         },
         "roastingImport": {
-            "browser": "로컬 설정을 가져오려면 macOS 데스크톱 앱을 여세요.",
-            "unsupported-os": "로컬 설정 가져오기는 macOS에서만 사용할 수 있습니다.",
+            "browser": "로컬 설정을 가져오려면 macOS 또는 Windows 데스크톱 앱을 여세요.",
+            "unsupported-os": "로컬 설정 가져오기는 macOS와 Windows에서만 사용할 수 있습니다.",
             "source": "가져올 앱"
         },
         "artisan": {
@@ -757,7 +761,7 @@
                 "found": "Artisan 설정을 찾았습니다.",
                 "not-found": "가져올 로컬 Artisan 설정이 없습니다.",
                 "needs-app-closed": "Artisan을 완전히 종료한 뒤 다시 검색하세요.",
-                "unsupported": "현재 macOS의 Artisan 기본 설정 파일만 지원합니다.",
+                "unsupported": "현재 macOS와 Windows의 Artisan 기본 설정만 지원합니다.",
                 "unreadable": "설정을 읽지 못했습니다. 파일 접근 권한과 상태를 확인하세요."
             },
             "machineHint": "일반 Modbus의 BT·ET 온도 연결을 가져옵니다.",
@@ -831,6 +835,9 @@
         "empty": "등록된 머신이 없습니다",
         "addFirst": "첫 머신 추가",
         "removeMachine": "머신 제거",
+        "removeConfirmTitle": "머신을 제거할까요?",
+        "removeConfirm": "연결 설정이 삭제됩니다. 되돌릴 수 없습니다.",
+        "removeConfirmConnected": "지금 연결된 머신입니다. 연결을 끊고 연결 설정을 삭제합니다. 되돌릴 수 없습니다.",
         "editMachine": "연결 설정 수정",
         "temperatureSetpoint": {
             "label": "드럼 온도 제한 (SV)",
@@ -1006,6 +1013,7 @@
         "saveAndConnect": "저장 후 연결",
         "failedToSave": "저장에 실패했습니다",
         "phidgetReadingFailed": "유효한 실시간 온도가 없습니다. BT와 사용 중인 ET 프로브를 확인한 뒤 다시 테스트하세요.",
+        "readingFailed": "연결은 됐지만 온도를 읽지 못했습니다. 주소 설정을 확인한 뒤 다시 테스트하세요.",
         "phidgetModel": "모델",
         "phidgetChannel": "채널",
         "phidgetSerial": "시리얼 번호 (선택)",
@@ -1027,7 +1035,10 @@
         "phidgetDriverLink": "Phidget 설치 안내",
         "phidgetSetupNotice": "기기와 OS에 따라 드라이버 설정이 필요할 수 있습니다.",
         "phidgetAdvanced": "고급",
-        "phidgetSameInterval": "같은 1046 보드의 BT·ET 측정 간격은 같게 맞추세요 (8ms 단위)."
+        "phidgetSameInterval": "같은 1046 보드의 BT·ET 측정 간격은 같게 맞추세요 (8ms 단위).",
+        "phidgetServerHost": "네트워크 허브 주소 (선택)",
+        "phidgetServerPort": "포트",
+        "phidgetServerHint": "Wi-Fi·이더넷 VINT 허브(예: HUB5000)나 Phidget Network Server를 켠 컴퓨터에 연결할 때 입력하세요. USB로 연결하면 비워 두세요. 허브의 Network Server가 켜져 있어야 합니다 (기본 포트 5661)."
     },
     "dashboard": {
         "comparedToLastMonth": "전월 대비",
@@ -1720,8 +1731,8 @@
         "actions": {
             "charge": "투입",
             "yellow": "컬러 체인지",
-            "fcStart": "1차크랙",
-            "fcEnd": "2차크랙",
+            "fcStart": "1차크랙 시작",
+            "fcEnd": "1차크랙 종료",
             "markDrop": "배출",
             "end": "로스팅 종료",
             "endRoast": "로스팅 종료",

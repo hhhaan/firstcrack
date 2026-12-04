@@ -726,7 +726,11 @@
                 "description": "現在のアプリバージョンとソフトウェア詳細を確認します。",
                 "version": "アプリバージョン",
                 "versionDescription": "現在インストールされているアプリのバージョンです。",
-                "check": "アップデートを確認"
+                "check": "アップデートを確認",
+                "license": "ソフトウェアライセンス",
+                "licenseSummary": "このアプリは販売ではなく使用許諾の対象です。",
+                "licenseDescription": "ご自身が所有・管理する端末で、自社の焙煎業務のためにのみ使用できます。複製、改変、再配布、リバースエンジニアリング・逆コンパイル（AI ツールの使用を含む）は禁止です。",
+                "licenseTerms": "利用規約を見る"
             },
             "feedback": {
                 "label": "フィードバック",
@@ -746,8 +750,8 @@
             "application": "アプリケーション"
         },
         "roastingImport": {
-            "browser": "ローカル設定を読み込むにはmacOSデスクトップアプリを開いてください。",
-            "unsupported-os": "ローカル設定の読み込みはmacOSでのみ利用できます。",
+            "browser": "ローカル設定を読み込むにはmacOSまたはWindowsのデスクトップアプリを開いてください。",
+            "unsupported-os": "ローカル設定の読み込みはmacOSとWindowsでのみ利用できます。",
             "source": "読み込み元"
         },
         "artisan": {
@@ -757,7 +761,7 @@
                 "found": "Artisan設定が見つかりました。",
                 "not-found": "読み込めるローカルArtisan設定がありません。",
                 "needs-app-closed": "Artisanを完全に終了してから再検索してください。",
-                "unsupported": "現在はmacOSのArtisan標準設定ファイルのみ対応しています。",
+                "unsupported": "現在はmacOSとWindowsのArtisan標準設定のみ対応しています。",
                 "unreadable": "設定を読み込めません。ファイルのアクセス権と状態を確認してください。"
             },
             "machineHint": "汎用ModbusのBT・ET温度接続を読み込みます。",
@@ -831,6 +835,9 @@
         "empty": "登録されたマシンがありません",
         "addFirst": "最初のマシンを追加",
         "removeMachine": "マシンを削除",
+        "removeConfirmTitle": "このマシンを削除しますか？",
+        "removeConfirm": "接続設定が削除されます。元に戻せません。",
+        "removeConfirmConnected": "現在接続中のマシンです。接続を切断し、接続設定を削除します。元に戻せません。",
         "editMachine": "接続設定を編集",
         "temperatureSetpoint": {
             "label": "ドラム温度上限 (SV)",
@@ -1006,6 +1013,7 @@
         "saveAndConnect": "保存して接続",
         "failedToSave": "保存に失敗しました",
         "phidgetReadingFailed": "有効なライブ温度がありません。BTと有効なETプローブを確認し、再テストしてください。",
+        "readingFailed": "接続しましたが温度を読み取れませんでした。アドレス設定を確認し、再テストしてください。",
         "phidgetModel": "モデル",
         "phidgetChannel": "チャンネル",
         "phidgetSerial": "シリアル番号（任意）",
@@ -1027,7 +1035,10 @@
         "phidgetDriverLink": "Phidgetのインストール案内",
         "phidgetSetupNotice": "機器とOSによってはドライバーの設定が必要です。",
         "phidgetAdvanced": "詳細",
-        "phidgetSameInterval": "同じ1046ボードのBT・ETは測定間隔を揃えてください（8ms単位）。"
+        "phidgetSameInterval": "同じ1046ボードのBT・ETは測定間隔を揃えてください（8ms単位）。",
+        "phidgetServerHost": "ネットワークハブのアドレス（任意）",
+        "phidgetServerPort": "ポート",
+        "phidgetServerHint": "Wi-Fi・イーサネットのVINTハブ（例: HUB5000）やPhidget Network Serverを起動したコンピューターに接続する場合に入力します。USB接続の場合は空欄のままにしてください。ハブのNetwork Serverを有効にしておく必要があります（既定ポート5661）。"
     },
     "dashboard": {
         "comparedToLastMonth": "前月比",
@@ -1254,8 +1265,8 @@
             "roastReady": "ロースト準備完了",
             "endRoast": "ロースト終了",
             "yellow": "カラーチェンジ",
-            "fcStart": "1ハゼ",
-            "fcEnd": "2ハゼ",
+            "fcStart": "1ハゼ開始",
+            "fcEnd": "1ハゼ終了",
             "markDrop": "ドロップ",
             "inProgress": "{{phase}} 進行中",
             "roastComplete": "ロースト完了",
