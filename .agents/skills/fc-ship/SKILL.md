@@ -38,13 +38,13 @@ On `FAILED`: open that job's log, fix the cause, commit, push, and run the waite
 
 `pnpm release` refuses any porcelain, including untracked files. Move `??` paths outside the repo, run the release, then move them back. Do that restore even when the command fails. Do not delete them.
 
-In zsh, `status` is read-only. Do not use it as a shell variable.
+In zsh, `status` is read-only and `path` is tied to `PATH` (reading into `path` empties `PATH`, then `pnpm`/`tail` are "command not found"). Do not use either as a shell variable.
 
 ```bash
 aside=$(mktemp -d)
-git status --porcelain | awk '/^\?\?/ {print substr($0, 4)}' | while IFS= read -r path; do
-  mkdir -p "$aside/$(dirname "$path")"
-  mv "$path" "$aside/$path"
+git status --porcelain | awk '/^\?\?/ {print substr($0, 4)}' | while IFS= read -r p; do
+  mkdir -p "$aside/$(dirname "$p")"
+  mv "$p" "$aside/$p"
 done
 pnpm release patch
 code=$?
