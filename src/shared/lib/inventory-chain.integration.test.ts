@@ -2,7 +2,6 @@
  * Multi-ledger chain integration: real event builders + in-memory ledger
  * mirroring production partial unique keys (no live Postgres required).
  */
-import { buildRoastStockEvents } from '@features/active-roast/lib/buildRoastStockEvents';
 import { buildBlendingEvents } from '@features/blend-roasted/lib/buildBlendingEvents';
 import { buildPackagingEvents } from '@features/package-product/lib/buildPackagingEvents';
 import { describe, expect, it } from 'vitest';
@@ -32,15 +31,8 @@ describe('inventory chain integration', () => {
         // green purchase 10kg
         applyBeanEvents(ledger, [{ bean_id: BEAN, delta_grams: 10_000, event_type: 'purchase', reference_id: null }]);
 
-        // roast save: green −5kg + bulk inbound 4.2kg measured
-        const green = buildRoastStockEvents({
-            userId: USER,
-            deductionGrams: 5000,
-            singleBeanId: BEAN,
-            blendId: null,
-            referenceId: sessionId,
-        });
-        applyBeanEvents(ledger, green);
+        // roast save (server save_roast_op): green −5kg + bulk inbound 4.2kg measured
+        applyBeanEvents(ledger, [{ bean_id: BEAN, delta_grams: -5000, event_type: 'roast', reference_id: sessionId }]);
         applyRoastedEvents(ledger, [
             {
                 bean_id: BEAN,

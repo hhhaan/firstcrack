@@ -4,12 +4,8 @@ import type { PlanBatchWithProgress } from '@shared/types/database.types';
 
 export type BatchTarget = { targetId: string; targetPlanId: string; batch?: PlanBatchWithProgress };
 
-export type DeductRoastStockInput = {
-    deductionGrams: number;
-    singleBeanId: string | null;
-    blendId: string | null;
-    referenceId: string;
-};
+/** The server reads grams and beans from the plan batch under its lock (#891). */
+export type DeductRoastStockInput = { referenceId: string };
 
 export type CompleteBatchFlowDeps = {
     /** Virtual recurring → real exception row (status preserved); real row → identity. */
@@ -37,17 +33,11 @@ export async function runCompleteBatchFlow(
     batch = target.batch ?? batch;
 
     if (deductStock) {
-        const deductionGrams = batchGreenNeededGramsFromBatch(batch);
         if (!batch.bean_id && !batch.blend_id) {
             deps.notify('schedule.completeBatch.deductStockDisabled');
-        } else if (deductionGrams > 0) {
+        } else if (batchGreenNeededGramsFromBatch(batch) > 0) {
             try {
-                await deps.deduct({
-                    deductionGrams,
-                    singleBeanId: batch.bean_id ?? null,
-                    blendId: batch.blend_id ?? null,
-                    referenceId: target.targetId,
-                });
+                await deps.deduct({ referenceId: target.targetId });
             } catch (deductErr) {
                 // C2: session path already deducted — completing is still correct
                 if (errorMessage(deductErr).includes('roast_already_deducted')) {

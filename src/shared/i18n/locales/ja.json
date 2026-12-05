@@ -2478,7 +2478,7 @@
         "requirements": {
             "title": "焙煎必要量",
             "loading": "計算中…",
-            "empty": "未処理の注文はありません — 焙煎の必要はありません。",
+            "empty": "焙煎の必要はありません — 未処理の注文は焙煎豆の在庫で足ります。",
             "bean": "豆",
             "green": "必要な生豆",
             "available": "利用可能"
@@ -2728,6 +2728,7 @@
             "available": "残量 {{kg}}kg",
             "insufficientHint": "帳簿残量超過 — 進行可能で残量が負数として記録されます",
             "actualOutput": "実測産出量",
+            "outputOverInput": "産出量は投入量の合計を超えられません",
             "submit": "ブレンドを記録",
             "note": "メモ（任意）"
         },

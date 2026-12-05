@@ -92,6 +92,21 @@ export const beanStockEventApi = {
         if (error) throw error;
     },
 
+    /**
+     * Complete-batch stock (#891): the server locks the plan batch, counts its linked sessions and
+     * deducts green for the remaining ones only, plus one estimated roasted inbound — one TX.
+     * Returns the green grams deducted (0 when every session is already saved).
+     * Raises `roast_already_deducted` when this batch was already deducted.
+     */
+    deductPlanBatchRemaining: async (batchId: string, shrinkFactor: number): Promise<number> => {
+        const { data, error } = await supabase.rpc('deduct_plan_batch_remaining', {
+            p_batch_id: batchId,
+            p_shrink_factor: shrinkFactor,
+        });
+        if (error) throw error;
+        return data;
+    },
+
     getStockSummary: async (beanId: string, horizonDays?: number): Promise<StockSummary> => {
         if (isOptimisticId(beanId)) return parseStockSummaryJson({});
         const horizon = horizonDays ?? (await inventoryStore.getHorizonDays());

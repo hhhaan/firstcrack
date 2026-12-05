@@ -2478,7 +2478,7 @@
         "requirements": {
             "title": "Roasting needs",
             "loading": "Calculating…",
-            "empty": "No unfulfilled orders — nothing to roast.",
+            "empty": "Nothing to roast — roasted stock covers the open orders.",
             "bean": "Bean",
             "green": "Green needed",
             "available": "Available"
@@ -2728,6 +2728,7 @@
             "available": "On hand {{kg}}kg",
             "insufficientHint": "Over book stock — you can still proceed; balance may go negative",
             "actualOutput": "Measured output (g)",
+            "outputOverInput": "Output cannot exceed the total input",
             "submit": "Record blend",
             "note": "Note (optional)"
         },

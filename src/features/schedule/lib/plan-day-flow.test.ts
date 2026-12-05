@@ -41,12 +41,7 @@ describe('runCompleteBatchFlow', () => {
         await runCompleteBatchFlow(deps, baseBatch(), true);
 
         expect(deps.ensureMaterialized).toHaveBeenCalledTimes(1);
-        expect(deps.deduct).toHaveBeenCalledWith({
-            deductionGrams: 5000, // 1 remaining session x 5kg
-            singleBeanId: 'bean-1',
-            blendId: null,
-            referenceId: 'real-1',
-        });
+        expect(deps.deduct).toHaveBeenCalledWith({ referenceId: 'real-1' });
         expect(deps.commitStatus).toHaveBeenCalledWith(
             expect.anything(),
             { targetId: 'real-1', targetPlanId: 'plan-9' },
@@ -64,12 +59,7 @@ describe('runCompleteBatchFlow', () => {
             ensureMaterialized: vi.fn().mockResolvedValue({ targetId: 'real', targetPlanId: 'plan', batch: latest }),
         });
         await runCompleteBatchFlow(deps, baseBatch(), true);
-        expect(deps.deduct).toHaveBeenCalledWith({
-            deductionGrams: 4000,
-            singleBeanId: 'new-bean',
-            blendId: null,
-            referenceId: 'real',
-        });
+        expect(deps.deduct).toHaveBeenCalledWith({ referenceId: 'real' });
         expect(deps.commitStatus).toHaveBeenCalledWith(latest, expect.anything(), 'done');
     });
 

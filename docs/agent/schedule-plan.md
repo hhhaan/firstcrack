@@ -60,8 +60,8 @@ Use recurrence-rule merge APIs (`recurrenceRuleApi` / `mergeRecurrenceRuleMaster
 
 `useScheduleDayView` → complete modal:
 
-1. Optional green deduct: `batchGreenNeededGramsFromBatch(batch)` = remaining sessions × size (`src/shared/lib/batch-stock.ts`)
-2. `useDeductRoastStock` with **`reference_id = plan_batch.id`**
+1. Optional green deduct when `batchGreenNeededGramsFromBatch(batch)` > 0 (`src/shared/lib/batch-stock.ts`)
+2. `useDeductPlanBatchStock` → `deduct_plan_batch_remaining(plan_batch.id)`: the server locks rule then batch (same order as `save_roast_op`), counts linked sessions, and writes green − and the roasted estimate for the rest in one TX (#891)
 3. Status transition to done
 4. If server returns `roast_already_deducted`, still allow complete (session path already took stock)
 

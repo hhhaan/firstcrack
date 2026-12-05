@@ -2478,7 +2478,7 @@
         "requirements": {
             "title": "烘焙需求",
             "loading": "计算中…",
-            "empty": "没有未完成的订单 — 无需烘焙。",
+            "empty": "无需烘焙 — 熟豆库存足以覆盖未完成的订单。",
             "bean": "咖啡豆",
             "green": "所需生豆",
             "available": "可用库存"
@@ -2728,6 +2728,7 @@
             "available": "库存 {{kg}}kg",
             "insufficientHint": "超出账面库存 — 仍可继续，余额可能记为负数",
             "actualOutput": "实测产出量",
+            "outputOverInput": "产出量不能超过投入总量",
             "submit": "记录拼配",
             "note": "备注（可选）"
         },

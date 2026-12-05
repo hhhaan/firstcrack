@@ -60,7 +60,8 @@ export const BlendRoastedModal = ({ open, onClose }: Props) => {
     }, [open]);
 
     const inputSum = useMemo(() => Object.values(inputs).reduce((a, b) => a + (b || 0), 0), [inputs]);
-    const canSubmit = !!blendId && !!selected && inputSum > 0 && outputGrams > 0 && !isPending;
+    const outputOverInput = outputGrams > inputSum;
+    const canSubmit = !!blendId && !!selected && inputSum > 0 && outputGrams > 0 && !outputOverInput && !isPending;
 
     if (!open) return null;
 
@@ -205,6 +206,11 @@ export const BlendRoastedModal = ({ open, onClose }: Props) => {
                                     g
                                 </span>
                             </div>
+                            {inputSum > 0 && outputOverInput && (
+                                <p role="alert" className="mt-1.5 text-[11px] font-medium text-danger">
+                                    {t('inventory.blending.outputOverInput')}
+                                </p>
+                            )}
                         </div>
 
                         <div>

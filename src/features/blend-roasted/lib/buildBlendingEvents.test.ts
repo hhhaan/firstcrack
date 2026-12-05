@@ -62,4 +62,13 @@ describe('buildBlendingEvents', () => {
             buildBlendingEvents({ ...base, inputs: [{ beanId: 'b1', grams: 100 }], outputGrams: 0 }),
         ).toThrow();
     });
+
+    it('rejects output above the input total (#897)', () => {
+        const inputs = [
+            { beanId: 'b1', grams: 3000 },
+            { beanId: 'b2', grams: 2000 },
+        ];
+        expect(() => buildBlendingEvents({ ...base, inputs, outputGrams: 5001 })).toThrow('output exceeds input');
+        expect(buildBlendingEvents({ ...base, inputs, outputGrams: 5000 })).toHaveLength(3);
+    });
 });

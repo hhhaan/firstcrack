@@ -16,7 +16,7 @@ Live roast logging (sidecar temps → log entries → local TSV) and durable sav
 
 | Layer | Paths |
 |-------|--------|
-| Feature lib/model | `src/features/active-roast/` (`model/useSaveRoast.ts`, `useDeductRoastStock.ts`, `useRoastLog.ts`, `lib/buildRoastStockEvents.ts`, `roastedInbound.ts`, `determine-stock-deduction.ts`, `serialize-roast-events.ts`, `tsv-writer.ts`) |
+| Feature lib/model | `src/features/active-roast/` (`model/useSaveRoast.ts`, `useDeductPlanBatchStock.ts`, `useRoastLog.ts`, `lib/roastedInbound.ts`, `determine-stock-deduction.ts`, `serialize-roast-events.ts`, `tsv-writer.ts`) |
 | View orchestration | `src/views/active-roast/` (`model/useRoastSaveFlow.ts`, `useRoastCompletionFlow.ts`, `useSidecarPolling.ts`, `ActiveRoast.tsx`) |
 | Batch model | `src/features/active-roast/model/status.ts` + `batch.ts` (prepared, running and latest completed batch; not persisted) |
 | Upload | `src/features/upload-roast-profile/` → `src/shared/lib/r2.ts` → EF `get-upload-url` |
@@ -141,12 +141,12 @@ The historical chain cannot bootstrap an empty database: placeholder migrations 
 
 | Effect | Mechanism | reference_id |
 |--------|-----------|--------------|
-| Green − | `roast` events / `insert_stock_events_batch` / inside `save_roast_op` | session id (or batch complete path uses plan_batch id) |
+| Green − | inside `save_roast_op` (batch complete: `deduct_plan_batch_remaining`) | session id (batch complete uses plan_batch id) |
 | Bulk + | `upsert_roasted_inbound` | session id (one inbound; upsert for measured correction) |
 | History remeasure | History `OutputWeightEditor` | same upsert |
 | History charge correction | `set_session_charge_weight` | rescales session-owned `roast` events to the new `weight_grams`. Minimum is 0, same as the summary (`null` is not used). 0 does not rewrite those events — a roast ledger row cannot be 0g — and drops the estimated roasted inbound. Batch-level deduct (`reference_id` = plan batch) is left alone. A positive weight's estimated inbound follows the new green weight |
 
-Blends: `buildRoastStockEvents` expands components before batch insert.
+Blends: the server splits components by `bean_id`, the last id takes the rounding rest.
 
 ### Saved-roast corrections
 

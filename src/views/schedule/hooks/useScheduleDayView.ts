@@ -1,7 +1,7 @@
 import { useBeanStockSummaries } from '@entities/bean-stock-event';
 import { useActiveWorkspace } from '@entities/organization';
 import { useDayBatches, useDayPlan } from '@entities/plan';
-import { type RoastPhase, useDeductRoastStock, useRoastingStore } from '@features/active-roast';
+import { type RoastPhase, useDeductPlanBatchStock, useRoastingStore } from '@features/active-roast';
 import { type EditScope, type NewBatchData, usePlanDayWrites } from '@features/schedule';
 import { getDateFnsLocale, i18n } from '@shared/i18n';
 import { batchGreenNeededGramsFromBatch, isBatchStockShort } from '@shared/lib/batch-stock';
@@ -46,7 +46,7 @@ export const useScheduleDayView = ({
     const [completingBatch, setCompletingBatch] = useState<PlanBatchWithProgress | null>(null);
     const [isCompleteModalOpen, setIsCompleteModalOpen] = useState(false);
 
-    const deductRoastStock = useDeductRoastStock();
+    const deductPlanBatchStock = useDeductPlanBatchStock();
     // Deduct throws while the workspace is loading — keep confirm disabled until ready.
     const { isWorkspaceReady } = useActiveWorkspace();
 
@@ -185,7 +185,7 @@ export const useScheduleDayView = ({
             if (!batch) return;
             try {
                 await writes.completeBatch(batch, deductStock, {
-                    deduct: deductRoastStock,
+                    deduct: deductPlanBatchStock,
                     notify: (key) => alert(i18n.t(key)),
                 });
             } catch (err) {
@@ -195,7 +195,7 @@ export const useScheduleDayView = ({
                 handleCompleteClose();
             }
         },
-        [completingBatch, writes.completeBatch, deductRoastStock, handleCompleteClose],
+        [completingBatch, writes.completeBatch, deductPlanBatchStock, handleCompleteClose],
     );
 
     const isRecurringStockShort = useCallback(

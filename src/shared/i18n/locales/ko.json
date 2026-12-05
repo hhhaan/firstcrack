@@ -2478,7 +2478,7 @@
         "requirements": {
             "title": "로스팅 필요량",
             "loading": "계산 중…",
-            "empty": "미출고 주문이 없어 로스팅할 물량이 없습니다.",
+            "empty": "로스팅할 물량이 없습니다. 미출고 주문은 원두 재고로 충분합니다.",
             "bean": "원두",
             "green": "필요 생두",
             "available": "보유"
@@ -2728,6 +2728,7 @@
             "available": "잔량 {{kg}}kg",
             "insufficientHint": "장부 잔량 초과 — 진행은 가능하며 잔량이 음수로 기록됩니다",
             "actualOutput": "실측 산출량",
+            "outputOverInput": "산출량이 투입 합계보다 클 수 없습니다",
             "submit": "블렌딩 기록",
             "note": "메모 (선택)"
         },

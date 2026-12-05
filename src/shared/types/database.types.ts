@@ -2411,6 +2411,10 @@ export type Database = {
                 Args: { p_expires_in?: string; p_token: string };
                 Returns: string;
             };
+            deduct_plan_batch_remaining: {
+                Args: { p_batch_id: string; p_shrink_factor: number };
+                Returns: number;
+            };
             delete_api_key: { Args: { p_id: string }; Returns: undefined };
             delete_roast_session: {
                 Args: { p_session_id: string };

@@ -18,6 +18,7 @@ All stock is the **SUM of append-only events**. There are no denormalized quanti
 | `product_stock_events` | bags (units) | product | `roast_inbound` + / `order_fulfillment` − / `order_cancel` + / `adjustment` ± / `write_off` − |
 
 - `roasted_stock_events.is_estimate`: when output weight is not measured, roast-level estimates inbound grams. Measured weight later **replaces** the same session row via `upsert_roasted_inbound` (the only intentional exception to pure append-only).
+- Batch estimate (`roast_inbound`, ref = `plan_batch.id`) covers only sessions that did not exist at batch complete. A session saved before it keeps its own inbound. A session created after it takes its share out of the batch row with a measured output (the last share deletes the row); a session estimate is not stacked on it (#894/#917, `20261205120000`).
 - Happy path: green `purchase` → roast green `roast` − + bulk `roast_inbound` + → packaging bulk − + product `roast_inbound` + → order `order_fulfillment` −.
 - Green pipeline `expected_inbound` was removed (`20260731000000`); physical inbound is `purchase` only (create + restock). `current` and `available` are the same event sum; `effective = available − reserved`.
 
@@ -36,8 +37,8 @@ All stock is the **SUM of append-only events**. There are no denormalized quanti
 | Action | Code | Event |
 |---|---|---|
 | Bean create / restock | `src/widgets/add-bean-modal/ui/useAddBeanSubmit.ts` | `purchase` (`reference_id` null) |
-| Roast save deduct | `src/views/active-roast/model/useRoastSaveFlow.ts` → `src/features/active-roast/model/useDeductRoastStock.ts` / server `save_roast_op` | `roast`, ref = session or batch id. Blends: `src/features/active-roast/lib/buildRoastStockEvents.ts` → `insert_stock_events_batch` RPC |
-| Schedule batch complete | `src/views/schedule/hooks/useScheduleDayView.ts` + `batchGreenNeededGramsFromBatch` (`src/shared/lib/batch-stock.ts`) | `roast`, ref = `plan_batch.id` (remaining sessions only) |
+| Roast save deduct | `src/views/active-roast/model/useRoastSaveFlow.ts` → server `save_roast_op` | `roast`, ref = session id. Blend split on the server |
+| Schedule batch complete | `src/views/schedule/hooks/useScheduleDayView.ts` → `src/features/active-roast/model/useDeductPlanBatchStock.ts` → `deduct_plan_batch_remaining` RPC | `roast` + estimated `roast_inbound`, ref = `plan_batch.id`. The server counts remaining sessions under the batch lock (#891) |
 | Manual adjust | `src/features/adjust-*` (product/roasted); bean adjust UI where present | `adjustment` / `write_off` |
 
 ### roasted_stock_events (bulk)
@@ -47,7 +48,7 @@ All stock is the **SUM of append-only events**. There are no denormalized quanti
 | Roast save auto inbound | `src/features/active-roast/model/useSaveRoast.ts` + `lib/roastedInbound.ts` → `upsert_roasted_inbound` | `roast_inbound`, ref = session.id; estimate if unweighed |
 | History output edit | `src/views/history/ui/OutputWeightEditor.tsx` → same RPC | estimate → measured upsert; server resolves bean/blend from session + plan batch |
 | Packaging | `src/features/package-product/model/usePackageProduct.ts` → `insert_packaging_op` | bulk `packaging` − + product `roast_inbound` + **one TX** |
-| Blending | `src/features/blend-roasted/model/useBlendRoasted.ts` → `insert_roasted_stock_events_batch` | `blend_consume` − (per component bean) + `blend_produce` +, shared op id |
+| Blending | `src/features/blend-roasted/model/useBlendRoasted.ts` → `insert_roasted_stock_events_batch` | `blend_consume` − (per component bean) + `blend_produce` +, shared op id. Output ≤ input sum; the RPC raises `blend_output_exceeds_input` (#897) |
 
 ### product_stock_events (finished goods)
 
@@ -99,7 +100,9 @@ Schedule "complete batch" deducts green with `reference_id = plan_batch.id`. A l
 - Session-level `roast` events do not block a later batch deduct. That is the C2 behavior. Do not put the block back.
 - Client: the durable save coordinator sends the submitted deduction intent to `save_roast_op` without a batch-deduction pre-read. The server checks `roast_deduction_blocked(session.id)` after inserting the linked session and skips green deduction if a batch event already exists. The session and roasted inbound still save atomically.
 
-Blend grams: `save_roast_op` and schedule deduct both order components by `bean_id` and give the rounding remainder to the last id. Reserved stock for a blend uses the same split (`allocate_blend_grams`). Single-origin reservation stays a truncated gram total.
+Roasting requirements (`get_roasting_requirements`) subtract roasted bulk per bean or blend before turning product shortfall into green grams; one pool is shared across its products in proportion to demand (#895).
+
+Blend grams: `save_roast_op` and `deduct_plan_batch_remaining` both order components by `bean_id` and give the rounding remainder to the last id. Reserved stock for a blend uses the same split (`allocate_blend_grams`). Single-origin reservation stays a truncated gram total.
 
 ---
 
@@ -133,7 +136,7 @@ Helpers: `ensureRoastedStock` / `ensureProductStock` (cache-first). Invalidation
 | entities | `src/entities/bean-stock-event/api.ts` | bean ledger + `hasRoastDeductionForReference` |
 | entities | `src/entities/roasted-stock-event/api.ts` | upsert inbound / batch insert / stock RPC wrap |
 | entities | `src/entities/product-stock-event/api.ts` | packaging op / stock RPC wrap |
-| features | `src/features/active-roast/model/useDeductRoastStock.ts`, `useSaveRoast.ts`, `lib/roastedInbound.ts` | green deduct / bulk inbound |
+| features | `src/features/active-roast/model/useDeductPlanBatchStock.ts`, `useSaveRoast.ts`, `lib/roastedInbound.ts` | batch complete deduct / bulk inbound |
 | features | `src/features/package-product/`, `src/features/blend-roasted/` | packaging / blend builders |
 | features | `src/features/fulfill-order/`, `src/features/cancel-order/` | product stock via order RPCs |
 | views | `src/views/active-roast/model/useRoastSaveFlow.ts` | save orchestration; F3 guard runs in `save_roast_op` |
