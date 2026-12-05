@@ -1655,6 +1655,46 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         "capabilities": ["heater", "fan", "drum"],
     },
     # -----------------------------------------------------------------------
+    # Coffeetool R — MODBUS TCP. 출처: Coffeetool/R.aset + Cropster 5.13.2 CoffeetoolPlcSource (일치).
+    # 전부 FLOAT32 2워드, low word 먼저. 0=버너 온도, 2=ET, 4=BT, 6=화력, 8=풍량, 10=드럼.
+    # 쓰기 writeWord(1,6|8|10,{}) 0–100%, 피드백은 같은 주소.
+    # 함정: aset 곡선 이름은 6="{1}"(Drum), 10="{3}"(Burner)로 뒤바뀌어 있다. 쓰기 주소와
+    # quantifier(Burner→6, Drum→10), Cropster(gas 6, drum 10)가 맞는 쪽이다.
+    # -----------------------------------------------------------------------
+    "coffeetool_r": {
+        "display_name": "Coffeetool R",
+        "brand": "Coffeetool",
+        "models": ["R"],
+        "protocol": "modbus",
+        "default_params": {
+            "mode": "tcp",
+            "host": "192.168.1.200",
+            "port": 502,
+            "comport": "COM5",
+            "baudrate": 115200,
+            "bytesize": 8,
+            "parity": "N",
+            "stopbits": 1,
+            "interval": 1,
+            "word_order": "little",
+            "modbus_registers": {
+                "BT": {"register": 4, "func": 3, "unit_id": 1, "float": True, "div": 0, "mode": "C"},
+                "ET": {"register": 2, "func": 3, "unit_id": 1, "float": True, "div": 0, "mode": "C"},
+                "heater": {"register": 6, "func": 3, "unit_id": 1, "float": True, "div": 0, "mode": "", "unit": "%"},
+                "fan": {"register": 8, "func": 3, "unit_id": 1, "float": True, "div": 0, "mode": "", "unit": "%"},
+                "drum": {"register": 10, "func": 3, "unit_id": 1, "float": True, "div": 0, "mode": "", "unit": "%"},
+                "burner_temp": {"label": "Burner Temp", "unit": "°C", "register": 0, "func": 3, "unit_id": 1, "float": True, "div": 0, "mode": "C"},
+            },
+            "write_map": {
+                "heater": {"register": 6, "unit_id": 1, "float": True, "min": 0, "max": 100, "unit": "%"},
+                "fan": {"register": 8, "unit_id": 1, "float": True, "min": 0, "max": 100, "unit": "%"},
+                "drum": {"register": 10, "unit_id": 1, "float": True, "min": 0, "max": 100, "unit": "%"},
+            },
+        },
+        "pid": None,
+        "capabilities": ["heater", "fan", "drum"],
+    },
+    # -----------------------------------------------------------------------
     # Easyster — MODBUS (2개 항목)
     # 출처: Easyster/*.aset
     # PID: 없음

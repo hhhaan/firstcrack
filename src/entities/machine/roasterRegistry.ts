@@ -790,6 +790,26 @@ const REGISTRY: Record<string, RegistryEntry> = {
             interval: 1,
         },
     },
+    // Coffeetool/R.aset (matches Cropster). Heat, air and drum control as float writes.
+    coffeetool_r: {
+        display_name: 'Coffeetool R',
+        brand: 'Coffeetool',
+        models: ['R'],
+        protocol: 'modbus',
+        capabilities: ['heater', 'fan', 'drum'],
+        pid: null,
+        default_params: {
+            mode: 'tcp',
+            host: '192.168.1.200',
+            port: 502,
+            comport: 'COM5',
+            baudrate: 115200,
+            bytesize: 8,
+            parity: 'N',
+            stopbits: 1,
+            interval: 1,
+        },
+    },
     // ── Easyster ──────────────────────────────────────────────────────────────
     easyster: {
         display_name: 'Easyster (Standard)',
@@ -1445,6 +1465,7 @@ const SUPPORTED_ADDRESS_DEFAULTS: Record<string, Record<string, number>> = {
     besca_bsc_automatic: { bt_register: 6, et_register: 7 },
     coffeetech_ghibli_usb: { bt_register: 0, et_register: 0 },
     coffeetech_ghibli_touch: { bt_register: 3, et_register: 1 },
+    coffeetool_r: { bt_register: 4, et_register: 2 },
     easyster: { bt_register: 1000, et_register: 1000 },
     easyster_smart: { bt_register: 3, et_register: 4 },
     proaster: { bt_register: 1000, et_register: 1000 },

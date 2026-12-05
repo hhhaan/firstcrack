@@ -160,6 +160,23 @@ def test_yoshan_float_holding() -> None:
     }
 
 
+def test_coffeetool_r_float_map() -> None:
+    """Coffeetool/R.aset + Cropster: floats, 0 burner temp, 2 ET, 4 BT, 6 heat, 8 air, 10 drum.
+
+    The aset curve names swap 6 and 10; writes and quantifiers put heat on 6 and drum on 10.
+    """
+    params = ROASTER_REGISTRY["coffeetool_r"]["default_params"]
+    regs = params["modbus_registers"]
+    assert (params["mode"], params["host"], params["word_order"]) == ("tcp", "192.168.1.200", "little")
+    reads = {role: spec["register"] for role, spec in regs.items()}
+    assert reads == {"BT": 4, "ET": 2, "heater": 6, "fan": 8, "drum": 10, "burner_temp": 0}
+    assert all(spec["float"] and spec["func"] == 3 and spec["unit_id"] == 1 for spec in regs.values())
+    assert params["write_map"] == {
+        role: {"register": reg, "unit_id": 1, "float": True, "min": 0, "max": 100, "unit": "%"}
+        for role, reg in (("heater", 6), ("fan", 8), ("drum", 10))
+    }
+
+
 def test_ozturk_oks_two_controllers() -> None:
     """Ozturk/OKS.aset: RTU 9600, BT = unit 1, ET = unit 2, both input reg 0, raw °C."""
     params = ROASTER_REGISTRY["ozturk_oks"]["default_params"]
