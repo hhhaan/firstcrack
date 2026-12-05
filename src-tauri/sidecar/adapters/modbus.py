@@ -13,6 +13,9 @@ import config
 
 _log = logging.getLogger(__name__)
 
+# Optional reads (airflow and other extras) stop after this many failures in a row, until reconnect.
+_EXTRA_MAX_FAILURES = 3
+
 
 def is_modbus_write_spec(spec: Any) -> bool:
     """주소가 있는 Modbus 쓰기인지.
@@ -123,6 +126,9 @@ class ModbusAdapter:
         self._base_regs = self._regs
         self._validate_registers()
         self._extra_cursor = 0
+        # Consecutive failures per optional channel. A channel the machine never answers (plain T2
+        # has no airflow unit) would cost every poll its full timeout and stretch the BT sampling.
+        self._extra_failures: dict[str, int] = {}
         self._client: Any = None
         # Artisan 기본값: TCP readRetries=0, serial_readRetries=1.
         # 우리도 동일하게 모드별 차등 — 500ms 폴링 사이클 안에 들어오도록.
@@ -253,6 +259,7 @@ class ModbusAdapter:
             except Exception as exc:
                 _log.warning("MODBUS temperature unit unavailable, assuming Celsius: %s", exc)
         self._regs = self._base_regs
+        self._extra_failures = {}
         if self._version_channels:
             await self._apply_version_channels(self._version_channels)
         for spec in self._connect_writes:
@@ -285,9 +292,10 @@ class ModbusAdapter:
         return bool((int(value) >> spec["bit"]) & 1)
 
     async def _read_channel(
-        self, cfg: dict[str, Any], *, preserve_precision: bool = False
+        self, cfg: dict[str, Any], *, preserve_precision: bool = False, retries: int | None = None
     ) -> float:
         """단일 채널(BT 또는 ET) 읽기. retry 포함."""
+        read_retries = self._read_retries if retries is None else retries
         register: int = cfg["register"]
         func: int = cfg["func"]
         unit_id: int = cfg["unit_id"]
@@ -306,7 +314,7 @@ class ModbusAdapter:
         count = 1 if func in (1, 2) else (2 if (is_float or is_bcd32) else 1)
 
         last_exc: Exception = RuntimeError("MODBUS 읽기 실패")
-        for attempt in range(self._read_retries + 1):
+        for attempt in range(read_retries + 1):
             try:
                 _log.debug(
                     "READ attempt %d: func=%d register=%d(0x%04X) count=%d unit=%d",
@@ -408,7 +416,7 @@ class ModbusAdapter:
                 _log.warning(
                     "MODBUS 읽기 실패 (attempt %d/%d): register=%d unit=%d — %s",
                     attempt + 1,
-                    self._read_retries + 1,
+                    read_retries + 1,
                     register,
                     unit_id,
                     exc,
@@ -462,15 +470,26 @@ class ModbusAdapter:
         for role, cfg in [*extras[start:], *extras[:start]]:
             value: float | None = None
             remaining = deadline - time.monotonic()
-            if remaining > 0:
+            failures = self._extra_failures.get(role, 0)
+            # ponytail: off until reconnect; a real channel that drops 3 in a row stays blank until then.
+            if remaining > 0 and failures < _EXTRA_MAX_FAILURES:
                 try:
+                    # Optional: one attempt. Its value only goes blank for this sample.
                     value = await asyncio.wait_for(
-                        self._read_channel(cfg, preserve_precision=True), remaining
+                        self._read_channel(cfg, preserve_precision=True, retries=0), remaining
                     )
+                    self._extra_failures[role] = 0
                 except asyncio.CancelledError:
                     raise
                 except Exception as exc:
-                    _log.warning("Optional MODBUS channel %s unavailable: %s", role, exc)
+                    self._extra_failures[role] = failures + 1
+                    if failures + 1 >= _EXTRA_MAX_FAILURES:
+                        _log.warning(
+                            "Optional MODBUS channel %s failed %d times in a row; not read until reconnect: %s",
+                            role, failures + 1, exc,
+                        )
+                    else:
+                        _log.warning("Optional MODBUS channel %s unavailable: %s", role, exc)
             values[role] = value
         extra_readings = [
             {

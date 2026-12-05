@@ -513,6 +513,62 @@ class TestRead:
             {"id": "extra_1", "label": "Pressure", "unit": "Pa", "value": None},
         ]
 
+    async def test_unanswered_extra_stops_after_three_failures_until_reconnect(self):
+        # Plain Trinitas T2 has no airflow unit: each unanswered read costs a full timeout.
+        regs = {
+            "BT": {"register": 10, "func": 3, "unit_id": 2},
+            "airflow": {"register": 106, "func": 3, "unit_id": 3, "unit": "%"},
+        }
+        adapter = ModbusAdapter(mode="tcp", modbus_registers=regs)
+        client = AsyncMock()
+        client.connected = True
+        client.connect = AsyncMock()
+        calls: list[int] = []
+
+        async def read(register, **_):
+            calls.append(register)
+            if register == 106:
+                raise IOError("no response")
+            return MockModbusResponse(registers=[200])
+
+        client.read_holding_registers = AsyncMock(side_effect=read)
+        adapter._client = client
+
+        for _ in range(5):
+            result = await adapter.read()
+            assert result.bt == 200.0
+            assert result.extra_readings[0]["value"] is None
+
+        # One attempt per poll (no retry), and none after the third failure.
+        assert calls.count(106) == 3
+
+        with patch("pymodbus.client.AsyncModbusTcpClient", return_value=client):
+            await adapter.connect()  # a reconnect reads it again
+        await adapter.read()
+        assert calls.count(106) == 4
+
+    async def test_extra_success_resets_failure_count(self):
+        regs = {
+            "BT": {"register": 10, "func": 3, "unit_id": 1},
+            "airflow": {"register": 106, "func": 3, "unit_id": 3, "unit": "%"},
+        }
+        adapter = ModbusAdapter(modbus_registers=regs)
+        client = AsyncMock()
+        client.connected = True
+        answers = iter([False, False, True, False, False, True])
+
+        async def read(register, **_):
+            if register == 106 and not next(answers):
+                raise IOError("glitch")
+            return MockModbusResponse(registers=[455 if register == 106 else 200])
+
+        client.read_holding_registers = AsyncMock(side_effect=read)
+        adapter._client = client
+
+        values = [(await adapter.read()).extra_readings[0]["value"] for _ in range(6)]
+
+        assert values == [None, None, 455.0, None, None, 455.0]
+
     @pytest.mark.parametrize("role", ["heater", "fan", "drum"])
     async def test_feedback_failure_keeps_temperatures(self, role):
         regs = {
@@ -760,7 +816,7 @@ class TestControl:
         await adapter.control(heater=200)
         assert list(client.write_registers.await_args.args[1]) == list(struct.unpack(">HH", struct.pack(">f", 392.0)))
 
-    @pytest.mark.parametrize("key,register,unit_id", [("trinitas_t2", 106, 3), ("trinitas_t7", 2, 3)])
+    @pytest.mark.parametrize("key,register,unit_id", [("trinitas_t2_air", 106, 3), ("trinitas_t7", 2, 3)])
     async def test_trinitas_airflow_is_an_extra_percent_reading(self, key, register, unit_id):
         """Artisan TRINITAS aset input3: FC3 ÷10. BT/ET stay on their own unit ids."""
         from roaster_registry import ROASTER_REGISTRY
@@ -783,6 +839,15 @@ class TestControl:
 
         assert (result.bt, result.heater) == (200.0, None)
         assert result.extra_readings == [{"id": "airflow", "label": "Airflow", "unit": "%", "value": 45.5}]
+
+    def test_plain_trinitas_t2_reads_only_temperatures(self):
+        """Plain T2 has no airflow unit. An unanswered read there stretched BT sampling to 3s."""
+        from roaster_registry import ROASTER_REGISTRY
+
+        t2 = ROASTER_REGISTRY["trinitas_t2"]["default_params"]["modbus_registers"]
+        air = ROASTER_REGISTRY["trinitas_t2_air"]["default_params"]["modbus_registers"]
+        assert set(t2) == {"BT", "ET"}
+        assert {role: air[role] for role in ("BT", "ET")} == t2
 
     async def test_easyster_smart_writes_heat_drum_and_damper(self):
         from roaster_registry import ROASTER_REGISTRY

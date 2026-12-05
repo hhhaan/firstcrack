@@ -359,6 +359,24 @@ def _trinitas_read(register: int, *, unit_id: int) -> dict[str, Any]:
     return {"register": register, "func": 3, "unit_id": unit_id, "float": False, "div": 1, "mode": "", "unit": "%"}
 
 
+# T2 serial settings and temperatures, shared by trinitas_t2 and trinitas_t2_air.
+_TRINITAS_T2_PARAMS: dict[str, Any] = {
+    "mode": "rtu",
+    "host": "127.0.0.1",
+    "port": 502,
+    "comport": "",
+    "baudrate": 9600,
+    "bytesize": 8,
+    "parity": "N",
+    "stopbits": 2,
+    "interval": 1,
+}
+_TRINITAS_T2_TEMPS: dict[str, Any] = {
+    "BT": {"register": 1000, "func": 4, "unit_id": 2, "float": False, "div": 0, "mode": "C"},
+    "ET": {"register": 1000, "func": 4, "unit_id": 1, "float": False, "div": 0, "mode": "C"},
+}
+
+
 # ---------------------------------------------------------------------------
 # 로스터 레지스트리
 # ---------------------------------------------------------------------------
@@ -1824,42 +1842,30 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
     # 출처: TRINITAS/*.aset. 읽기만(Artisan에도 쓰기 없음). 공식 문서: 풍량은 일부 T2·모든 T7, 가스는 일부 T7, 단위 %.
     # PID: 없음
     # -----------------------------------------------------------------------
-    # T2, T2_air, T2_legacy — func=4(Input), register=1000, unit_id로 BT/ET 구분
-    # Air·Legacy는 별도 모델이 아니라 컨트롤러 세대 차이라 한 키로 둔다. 풍량이 없는 T2는
-    # 추가 채널만 빈 값이 되고 BT·ET는 그대로다.
+    # T2, T2_legacy — func=4(Input), register=1000, unit_id로 BT/ET 구분
+    # Legacy는 별도 모델이 아니라 컨트롤러 세대 차이라 한 키로 둔다.
     # BT: unit_id=2 / ET: unit_id=1 (Easyster/Proaster와 unit_id 순서 반대!)
+    # 풍량은 T2 Air에만 있다. 없는 기계에 읽기를 보내면 응답 없는 요청이 매 틱 BT 주기를
+    # 3초로 늘린다(2026-12-05 고객 TSV). 그래서 풍량은 trinitas_t2_air에만 둔다.
     "trinitas_t2": {
         "display_name": "Trinitas T2",
         "brand": "Trinitas",
-        "models": ["T2", "T2 Air", "T2 Legacy"],
+        "models": ["T2", "T2 Legacy"],
+        "protocol": "modbus",
+        "default_params": {**_TRINITAS_T2_PARAMS, "modbus_registers": dict(_TRINITAS_T2_TEMPS)},
+        "pid": None,
+        "capabilities": [],
+    },
+    # T2 Air — T2와 같은 BT/ET에 풍량 하나.
+    "trinitas_t2_air": {
+        "display_name": "Trinitas T2 Air",
+        "brand": "Trinitas",
+        "models": ["T2 Air"],
         "protocol": "modbus",
         "default_params": {
-            "mode": "rtu",
-            "host": "127.0.0.1",
-            "port": 502,
-            "comport": "",
-            "baudrate": 9600,
-            "bytesize": 8,
-            "parity": "N",
-            "stopbits": 2,
-            "interval": 1,
+            **_TRINITAS_T2_PARAMS,
             "modbus_registers": {
-                "BT": {
-                    "register": 1000,
-                    "func": 4,
-                    "unit_id": 2,
-                    "float": False,
-                    "div": 0,
-                    "mode": "C",
-                },
-                "ET": {
-                    "register": 1000,
-                    "func": 4,
-                    "unit_id": 1,
-                    "float": False,
-                    "div": 0,
-                    "mode": "C",
-                },
+                **_TRINITAS_T2_TEMPS,
                 # T2_air.aset input3: register 106, FC3, unit 3, ÷10. 실기 미확인.
                 "airflow": {**_trinitas_read(106, unit_id=3), "label": "Airflow"},
             },
