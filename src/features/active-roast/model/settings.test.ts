@@ -645,6 +645,7 @@ describe('normalize — event buttons', () => {
             yellow: true,
             fcStart: true,
             fcEnd: true,
+            scStart: true,
             custom: [],
         });
     });
@@ -652,7 +653,7 @@ describe('normalize — event buttons', () => {
     it('keeps a hidden color-change button', () => {
         expect(
             normalizeRoastSettings({
-                eventButtons: { yellow: false, fcStart: true, fcEnd: true, custom: [] },
+                eventButtons: { yellow: false, fcStart: true, fcEnd: true, scStart: true, custom: [] },
             }).eventButtons.yellow,
         ).toBe(false);
     });

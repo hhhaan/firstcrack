@@ -654,7 +654,8 @@ describe('RoastTempChart interactions', () => {
     it.each([
         ['CC', 'Yellow'],
         ['FC', 'FC Start'],
-        ['SC', 'FC End'],
+        ['FCE', 'FC End'],
+        ['SC', 'SC Start'],
     ])('adds %s at the clicked time and closes the form', (label, event) => {
         const onAddNote = vi.fn();
         const onAddEvent = vi.fn();
@@ -721,7 +722,7 @@ describe('RoastTempChart interactions', () => {
                 ?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 90, clientY: 20 })),
         );
         const buttons = container.querySelectorAll<HTMLButtonElement>('[data-chart-note-event]');
-        expect(buttons).toHaveLength(3);
+        expect(buttons).toHaveLength(4);
         expect(container.querySelector('#chart-note-future-hint')).not.toBeNull();
         for (const button of buttons) {
             expect(button.disabled).toBe(true);

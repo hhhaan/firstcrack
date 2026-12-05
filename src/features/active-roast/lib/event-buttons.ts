@@ -18,6 +18,7 @@ export type RoastEventButtons = {
     yellow: boolean;
     fcStart: boolean;
     fcEnd: boolean;
+    scStart: boolean;
     custom: CustomRoastEvent[];
 };
 
@@ -25,6 +26,7 @@ export const DEFAULT_EVENT_BUTTONS: RoastEventButtons = {
     yellow: true,
     fcStart: true,
     fcEnd: true,
+    scStart: true,
     custom: [],
 };
 
@@ -35,6 +37,7 @@ const RESERVED_EVENT_NAMES = [
     'TP',
     'FC Start',
     'FC End',
+    'SC Start',
     'Drop',
     'End',
     'Note',
@@ -44,6 +47,7 @@ const RESERVED_EVENT_NAMES = [
     'Fan',
     'Drum',
     'Mark Drop',
+    'Second Crack',
     'First Crack',
     'End Roast',
     'Roast Ready',
@@ -62,7 +66,8 @@ const RESERVED_EVENT_NAMES = [
 const reservedKey = (name: string) => name.trim().toLocaleLowerCase();
 const RESERVED_KEYS = new Set(RESERVED_EVENT_NAMES.map(reservedKey));
 
-/** Log types that already have a meaning. Anything else is a user-named mark. */
+/** Log types that already have a meaning. Anything else is a user-named mark.
+ * ponytail: SC Start is left out on purpose so it saves, toggles and edits like a user-named mark. */
 const KNOWN_LOG_EVENTS = new Set([
     'Charge',
     'Yellow',
@@ -124,6 +129,7 @@ export const normalizeEventButtons = (raw: unknown): RoastEventButtons => {
         yellow: src.yellow !== false,
         fcStart: src.fcStart !== false,
         fcEnd: src.fcEnd !== false,
+        scStart: src.scStart !== false,
         custom,
     };
 };

@@ -1121,11 +1121,12 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
                             aria-label={t('activeRoast.noteEntry.events')}
                         >
                             <span className="truncate text-[11px] text-muted">{t('activeRoast.noteEntry.events')}</span>
-                            <div className="grid grid-cols-3 gap-1">
+                            <div className="grid grid-cols-4 gap-1">
                                 {[
                                     ['CC', 'Yellow'],
                                     ['FC', 'FC Start'],
-                                    ['SC', 'FC End'],
+                                    ['FCE', 'FC End'],
+                                    ['SC', 'SC Start'],
                                 ].map(([label, event]) => {
                                     const recorded = eventMarkers.some((marker) => marker.event === event);
                                     const description = recorded

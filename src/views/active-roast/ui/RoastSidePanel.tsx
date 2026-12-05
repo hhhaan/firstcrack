@@ -1,5 +1,5 @@
 import { PHASE_COLORS, SENSOR_COLORS } from '@features/active-roast/lib/colors';
-import { nextFcMark } from '@features/active-roast/lib/constants';
+import { fcButtonStage, nextFcMark } from '@features/active-roast/lib/constants';
 import { effectiveCustomShortcuts } from '@features/active-roast/lib/event-buttons';
 import {
     isReviewDeletableEvent,
@@ -269,6 +269,7 @@ export const RoastSidePanel = ({
     const curves = useCurveStyles();
     const eventButtons = useRoastSettings().eventButtons;
     const fcMark = nextFcMark(logEntries);
+    const fcStage = fcButtonStage(logEntries);
     const shortcutBindings = useShortcutStore((state) => state.bindings);
     const customShortcuts = effectiveCustomShortcuts(eventButtons.custom, Object.values(shortcutBindings).flat());
     const customShortcutById = new Map(eventButtons.custom.map((item, index) => [item.id, customShortcuts[index]]));
@@ -473,12 +474,26 @@ export const RoastSidePanel = ({
                         ...(eventButtons.fcStart || eventButtons.fcEnd
                             ? [
                                   {
-                                      label: roastEventLabel(fcMark.event),
+                                      // Start → End (half) → End (done) → clear: the third press drops both marks.
+                                      label: roastEventLabel(fcStage === 0 ? 'FC Start' : 'FC End'),
                                       event: fcMark.event,
+                                      stage: fcStage,
                                       shortcutId: 'fcStart' as const,
                                       pressKey: fcMark.pressKey,
                                       disabled: reviewing && reviewMarkToAdd(logEntries, fcMark.event) == null,
                                       onClick: () => requestMark(fcMark.event, fcMark.note, fcMark.pressKey),
+                                  },
+                              ]
+                            : []),
+                        ...(eventButtons.scStart
+                            ? [
+                                  {
+                                      label: roastEventLabel('SC Start'),
+                                      event: 'SC Start',
+                                      shortcutId: 'scStart' as const,
+                                      pressKey: 'Mark SC Start',
+                                      disabled: reviewing && reviewMarkToAdd(logEntries, 'SC Start') == null,
+                                      onClick: () => requestMark('SC Start', 'Second crack started', 'Mark SC Start'),
                                   },
                               ]
                             : []),

@@ -15,6 +15,8 @@ export type EventButtonDef = {
     color?: string;
     /** Extra gate on top of the panel-wide `disabled`. */
     disabled?: boolean;
+    /** Multi-step button (first crack): 1 half-marked, 2 done. Overrides the log/pressed state. */
+    stage?: 0 | 1 | 2;
 };
 
 export const EventButtons = ({
@@ -44,7 +46,17 @@ export const EventButtons = ({
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: isSidebar ? 8 : 10 }}>
             {buttons.map(
                 (
-                    { label, event, shortcutId, shortcutKeys, pressKey, onClick, color, disabled: buttonDisabled },
+                    {
+                        label,
+                        event,
+                        shortcutId,
+                        shortcutKeys,
+                        pressKey,
+                        onClick,
+                        color,
+                        disabled: buttonDisabled,
+                        stage,
+                    },
                     index,
                 ) => {
                     const spanRow = buttons.length % 2 === 1 && index === buttons.length - 1;
@@ -55,7 +67,9 @@ export const EventButtons = ({
                     const off = disabled || !!buttonDisabled;
                     const registered = event ? registeredEvents.has(event) : false;
                     const pressed = pressedButtons.has(pressKey);
-                    const fullResolved = registered || pressed;
+                    // A staged button shows its stage only; a pressed flash would read stage 1 as done.
+                    const fullResolved = stage != null ? stage === 2 : registered || pressed;
+                    const partial = stage === 1;
 
                     let background: string;
                     let textColor: string;
@@ -70,6 +84,13 @@ export const EventButtons = ({
                         border = 'none';
                         boxShadow = 'none';
                         shortcutColor = 'rgba(255,255,255,0.6)';
+                        fontWeight = 600;
+                    } else if (partial) {
+                        background = 'color-mix(in oklch, var(--color-primary) 20%, transparent)';
+                        textColor = 'var(--color-primary)';
+                        border = '1px solid var(--color-primary)';
+                        boxShadow = 'none';
+                        shortcutColor = 'var(--color-muted)';
                         fontWeight = 600;
                     } else {
                         background =
@@ -114,14 +135,14 @@ export const EventButtons = ({
                             }}
                             onMouseEnter={(e) => {
                                 if (off) return;
-                                if (isSidebar && color && !fullResolved) {
+                                if (isSidebar && color && !fullResolved && !partial) {
                                     e.currentTarget.style.background = `${color}30`;
                                     e.currentTarget.style.boxShadow = `inset 0 0 0 1px ${color}88`;
                                 }
                             }}
                             onMouseLeave={(e) => {
                                 if (off) return;
-                                if (isSidebar && color && !fullResolved) {
+                                if (isSidebar && color && !fullResolved && !partial) {
                                     e.currentTarget.style.background = `${color}18`;
                                     e.currentTarget.style.boxShadow = `inset 0 0 0 1px ${color}55`;
                                 }

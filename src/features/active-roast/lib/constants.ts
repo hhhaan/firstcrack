@@ -22,6 +22,12 @@ export const nextFcMark = (entries: readonly { event: string }[]): typeof FC_STA
     return has('FC Start') === has('FC End') ? FC_START_MARK : FC_END_MARK;
 };
 
+/** First-crack button look: 0 nothing, 1 FC Start only (half), 2 FC Start + FC End (done). An orphan FC End reads as 0. */
+export const fcButtonStage = (entries: readonly { event: string }[]): 0 | 1 | 2 => {
+    if (!entries.some((entry) => entry.event === 'FC Start')) return 0;
+    return entries.some((entry) => entry.event === 'FC End') ? 2 : 1;
+};
+
 export const isRemovableLogEvent = (event: string): boolean =>
     REMOVABLE_LOG_EVENTS.has(event) || isCustomRoastEvent(event);
 

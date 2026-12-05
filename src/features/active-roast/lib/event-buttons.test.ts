@@ -10,11 +10,12 @@ import {
 } from './event-buttons';
 
 describe('normalizeEventButtons', () => {
-    it('turns the three built-in buttons on when the field is missing', () => {
+    it('turns the built-in buttons on when the field is missing', () => {
         expect(normalizeEventButtons(undefined)).toEqual({
             yellow: true,
             fcStart: true,
             fcEnd: true,
+            scStart: true,
             custom: [],
         });
     });
@@ -25,6 +26,7 @@ describe('normalizeEventButtons', () => {
                 yellow: false,
                 fcStart: true,
                 fcEnd: false,
+                scStart: false,
                 custom: [
                     { id: 'a', name: '  아로마 ', enabled: true },
                     { id: 'b', name: 'Yellow', enabled: true },
@@ -32,12 +34,14 @@ describe('normalizeEventButtons', () => {
                     { id: 'a', name: '다른이름', enabled: true },
                     { id: 'd', name: '아로마', enabled: false },
                     { id: 'e', name: '배출', enabled: true },
+                    { id: 'f', name: 'SC Start', enabled: true },
                 ],
             }),
         ).toEqual({
             yellow: false,
             fcStart: true,
             fcEnd: false,
+            scStart: false,
             custom: [{ id: 'a', name: '아로마', enabled: true }],
         });
     });

@@ -154,6 +154,7 @@ describe('RoastSidePanel live readings (#358)', () => {
                     yellow: false,
                     fcStart: true,
                     fcEnd: false,
+                    scStart: false,
                     custom: [
                         { id: 'aroma', name: 'Aroma', enabled: true },
                         { id: 'off', name: 'Hidden', enabled: false },
@@ -166,12 +167,21 @@ describe('RoastSidePanel live readings (#358)', () => {
         expect(labels.some((label) => label.includes('Yellow'))).toBe(false);
         expect(labels.some((label) => label.includes('FC End'))).toBe(false);
         expect(labels.some((label) => label.includes('FC Start'))).toBe(true);
+        expect(labels.some((label) => label.includes('SC Start'))).toBe(false);
         expect(labels.some((label) => label.includes('Aroma'))).toBe(true);
         expect(labels.some((label) => label.includes('Hidden'))).toBe(false);
         expect(labels.some((label) => label.includes('Mark Drop'))).toBe(true);
         act(() => {
-            updateRoastSettings({ eventButtons: { yellow: true, fcStart: true, fcEnd: true, custom: [] } });
+            updateRoastSettings({
+                eventButtons: { yellow: true, fcStart: true, fcEnd: true, scStart: true, custom: [] },
+            });
         });
+    });
+
+    it('shows the second-crack button by default', () => {
+        renderPanel();
+        const labels = [...container.querySelectorAll('button')].map((button) => button.textContent ?? '');
+        expect(labels.some((label) => label.includes('SC Start'))).toBe(true);
     });
 
     it('BBP wait shows Charge, not Roast Ready', () => {

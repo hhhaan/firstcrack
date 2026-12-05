@@ -26,6 +26,8 @@ export const SHORTCUTS = [
     { id: 'yellow', defaultKeys: ['mod+1'], group: 'roast', editable: true },
     { id: 'fcStart', defaultKeys: ['mod+2'], group: 'roast', editable: true },
     { id: 'fcEnd', defaultKeys: ['mod+3'], group: 'roast', editable: true },
+    // Off the custom-event digit pool (mod+4…0); a shifted digit types a symbol on most layouts.
+    { id: 'scStart', defaultKeys: ['mod+shift+s'], group: 'roast', editable: true },
     { id: 'drop', defaultKeys: ['mod+shift+d'], group: 'roast', editable: true },
     { id: 'saveRoastSummary', defaultKeys: ['mod+s'], group: 'roast', editable: true },
     { id: 'dismissRoastSummary', defaultKeys: ['escape'], group: 'roast', editable: false },
@@ -66,7 +68,7 @@ const pressToken = (key: string): string | null => {
 };
 
 /** Defaults added after users could already bind the same chord. The older binding keeps it. */
-const YIELD_DEFAULT_TO_CUSTOM = new Set<ShortcutId>(['saveRoastSummary', 'returnToChargeWait']);
+const YIELD_DEFAULT_TO_CUSTOM = new Set<ShortcutId>(['saveRoastSummary', 'returnToChargeWait', 'scStart']);
 
 export function parseShortcutBindings(value: unknown): Partial<ShortcutBindings> {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return {};

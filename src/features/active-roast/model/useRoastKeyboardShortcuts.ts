@@ -150,6 +150,7 @@ export const useRoastKeyboardShortcuts = ({
     const yellowKeys = useShortcutKeys('yellow');
     const fcStartKeys = useShortcutKeys('fcStart');
     const fcEndKeys = useShortcutKeys('fcEnd');
+    const scStartKeys = useShortcutKeys('scStart');
     const dropKeys = useShortcutKeys('drop');
     const saveSummaryKeys = useShortcutKeys('saveRoastSummary');
     const dismissSummaryKeys = useShortcutKeys('dismissRoastSummary');
@@ -286,6 +287,16 @@ export const useRoastKeyboardShortcuts = ({
         (e) => {
             e.preventDefault();
             onMarkEvent('FC End', 'First crack ended', 'Mark FC End');
+        },
+        { enabled: canMarkEvents, preventDefault: true },
+        [canMarkEvents, onMarkEvent],
+    );
+
+    useBoundShortcut(
+        scStartKeys,
+        (e) => {
+            e.preventDefault();
+            onMarkEvent('SC Start', 'Second crack started', 'Mark SC Start');
         },
         { enabled: canMarkEvents, preventDefault: true },
         [canMarkEvents, onMarkEvent],

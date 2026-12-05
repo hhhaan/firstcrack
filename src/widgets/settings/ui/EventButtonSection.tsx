@@ -144,6 +144,12 @@ export function EventButtonSection() {
                         save({ ...buttons, fcStart: on, fcEnd: on });
                     }}
                 />
+                <SettingsCheckRow
+                    type="checkbox"
+                    checked={buttons.scStart}
+                    label={roastEventLabel('SC Start')}
+                    onChange={() => save({ ...buttons, scStart: !buttons.scStart })}
+                />
                 <SettingsCheckRow type="checkbox" checked disabled label={markDropLabel()} onChange={() => undefined} />
                 <div className="flex items-center gap-2 py-2">
                     <input
