@@ -16,6 +16,9 @@ mod window_chrome;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod roasting_import;
 mod cropster_workbook;
+// Proof of concept: release builds keep serving the compiled-in frontend.
+#[cfg(any(all(desktop, debug_assertions), test))]
+mod web_bundle;
 
 use tauri::RunEvent;
 #[cfg(desktop)]
@@ -553,7 +556,10 @@ fn spawn_and_watch_sidecar(app: &tauri::App) {
 pub fn run() {
     // context를 먼저 만들어 tauri.conf.json의 앱 버전(= 프론트 release와 같은 값)을
     // 읽는다. sentry::release_name!()은 crate 이름을 써서 roastery-agent@x가 된다.
-    let context = tauri::generate_context!();
+    #[cfg_attr(not(all(desktop, debug_assertions)), allow(unused_mut))]
+    let mut context = tauri::generate_context!();
+    #[cfg(all(desktop, debug_assertions))]
+    web_bundle::install(&mut context);
     let sentry_client = sentry_config::init(&context.package_info().version.to_string());
 
     let builder = tauri::Builder::default();
