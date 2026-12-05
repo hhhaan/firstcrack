@@ -23,6 +23,21 @@ const base = {
 };
 
 describe('waiting BBP display', () => {
+    it.each([undefined, 600])('keeps the BBP window as the axis floor when the reference is short: %s', (windowSec) => {
+        const view = resolveLiveChartView({
+            ...base,
+            bbpActive: true,
+            charged: false,
+            bbpTarget: [roastPt(0), roastPt(5)],
+            roastTarget: [roastPt(0), roastPt(16)],
+            bbpPoints: [bbpPt(0), bbpPt(70)],
+            windowSec,
+        });
+        expect(view.bbpRange).toEqual({ start: 0, end: 70 });
+        expect(view.targetPoints.map((p) => p.t)).toEqual([65, 70, 70, 86]);
+        expect(view.xMaxFixed).toBe(windowSec ?? 900);
+    });
+
     it('rolls the wait chart at the operator BBP window', () => {
         const view = resolveLiveChartView({
             ...base,
@@ -48,8 +63,8 @@ describe('waiting BBP display', () => {
         expect(view.targetPoints.map((p) => p.t)).toEqual([0, 90, 90, 150]);
         expect(view.bbpRange).toEqual({ start: 0, end: 90 });
         expect(view.xMin).toBe(0);
-        expect(view.xMaxFloor).toBe(150);
-        expect(view.xMaxFixed).toBe(150);
+        expect(view.xMaxFloor).toBe(900);
+        expect(view.xMaxFixed).toBe(900);
         expect(view.axisOrigin).toBe(0);
     });
 
@@ -69,7 +84,7 @@ describe('waiting BBP display', () => {
         expect(view.bbpRange).toEqual({ start: 0, end: 405 });
         expect(view.axisOrigin).toBe(0);
         expect(view.eventTimeOrigin).toBe(0);
-        expect(view.xMaxFixed).toBe(465);
+        expect(view.xMaxFixed).toBe(900);
         expect({ points, target }).toEqual(original);
     });
 
@@ -125,7 +140,7 @@ describe('waiting BBP display', () => {
             expect(view.targetPoints.map((p) => p.t)).toEqual([charge - 160, charge - 100, charge, charge + 60]);
             expect(view.bbpRange).toEqual({ start: 0, end: charge });
             expect(view.eventTimeOrigin).toBe(Math.max(0, latest - 900));
-            expect(view.xMaxFixed).toBe(charge + 60);
+            expect(view.xMaxFixed).toBe(Math.max(900, charge + 60));
         }
         expect(saved).toEqual(original);
     });
@@ -149,7 +164,7 @@ describe('waiting BBP display', () => {
     });
 
     it.each([0, 89, 90, 91, 600, 900, 960])(
-        'grows a saved BBP window without a roast reference at %s seconds',
+        'keeps the 15-minute axis for a saved BBP without a roast reference at %s seconds',
         (latest) => {
             const view = resolveLiveChartView({
                 ...base,
@@ -158,7 +173,7 @@ describe('waiting BBP display', () => {
                 roastTarget: [],
                 bbpPoints: [bbpPt(latest)],
             });
-            expect(view.xMaxFixed).toBe(Math.min(900, Math.max(90, latest)));
+            expect(view.xMaxFixed).toBe(900);
             expect(view.livePoints.map((p) => p.time)).toEqual([Math.min(900, latest)]);
             const charge = Math.min(900, Math.max(90, latest));
             expect(view.targetPoints.map((p) => p.t)).toEqual([charge - 90, charge]);
@@ -293,7 +308,7 @@ it('starts the charged chart at Charge when BBP is not joined', () => {
 it('keeps the reference roast on the wait chart when BBP is not joined into Charge', () => {
     const view = resolveLiveChartView({ ...base, bbpActive: true, charged: false, joinBbp: false });
     expect(view.xMin).toBe(0);
-    expect(view.xMaxFloor).toBe(150);
+    expect(view.xMaxFloor).toBe(900);
     expect(view.livePoints.map((point) => point.time)).toEqual([1, 60]);
     expect(view.targetPoints.map((point) => point.t)).toEqual([0, 90, 90, 150]);
 });

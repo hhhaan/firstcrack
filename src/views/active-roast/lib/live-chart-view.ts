@@ -108,7 +108,8 @@ export const resolveLiveChartView = (input: {
         ...referenceBbp.map((point) => ({ ...point, t: point.t - targetOrigin + referenceShift, ror: null })),
         ...referenceRoast,
     ].sort((a, b) => a.t - b.t);
-    const right = Math.max(windowSeconds, sampleExtent(targetPoints).max);
+    // The axis spans at least the operator's BBP window, however short the reference is.
+    const right = Math.max(maxWindow, sampleExtent(targetPoints).max);
     let bbpRange: LiveChartView['bbpRange'];
     if (hasReferenceBbp) bbpRange = { start: 0, end: windowSeconds };
     else if (liveEnd > liveStart) bbpRange = { start: liveStart, end: liveEnd };

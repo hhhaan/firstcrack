@@ -264,7 +264,7 @@ describe('displayed roast timeline interface', () => {
             events: [entry('marked', 300)],
         });
         await render();
-        expect(timeline().chart.maxTime).toBe(420);
+        expect(timeline().chart.maxTime).toBe(900);
         await act(() => timeline().chart.setZoomRange({ start: 300, end: 360 }));
         for (const latest of [361, 600, 900, 901, 1200]) {
             await act(() => useBbpStore.setState({ points: samples.filter((p) => p.t <= latest) }));
@@ -272,7 +272,7 @@ describe('displayed roast timeline interface', () => {
             const times = [300 - origin, 360 - origin];
             const charge = Math.min(900, latest);
             expect(timeline().chart.effectiveZoomRange).toEqual({ start: times[0], end: times[1] });
-            expect(timeline().chart.maxTime).toBe(charge + 60);
+            expect(timeline().chart.maxTime).toBe(Math.max(900, charge + 60));
             expect(timeline().chart.visibleControlXs).toEqual(times);
             expect(timeline().chart.visibleHeatPower).toEqual([30, 36]);
             expect(timeline().chart.visibleFanSpeed).toEqual([15, 18]);
