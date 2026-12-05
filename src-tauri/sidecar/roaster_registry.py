@@ -1059,12 +1059,14 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             "port": 80,
             "channel_nodes": {
                 "BT": "beanTemp",
-                "ET": "ambientTemp",
+                # ET = exhaust like Firescope and Cropster. Artisan G_UG_WebSockets.aset
+                # uses ambientTemp as ET, so it stays visible as an extra channel.
+                "ET": "exhaustAirTemp",
                 "heater": "burner",
                 "fan": "exhaustFan",
                 "drum": "drum",
                 "AT": "intakeAirTemp",
-                "exhaust_AT": "exhaustAirTemp",
+                "ambient_AT": "ambientTemp",
                 "cooling_AT": "coolingAirTemp",
             },
             # Artisan G_UG_WebSockets.aset / P_Series_III.aset slidercommands.

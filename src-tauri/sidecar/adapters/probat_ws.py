@@ -16,7 +16,7 @@ _log = logging.getLogger(__name__)
 
 _CORE_ROLES = {"BT", "ET", "heater", "fan", "drum"}
 # Other channel_nodes are Probat air temperatures; they ride along as extra readings.
-_EXTRA_LABELS = {"AT": "Intake air", "exhaust_AT": "Exhaust air", "cooling_AT": "Cooling air"}
+_EXTRA_LABELS = {"AT": "Intake air", "ambient_AT": "Ambient air", "cooling_AT": "Cooling air"}
 
 
 class ProbatWSAdapter:
@@ -30,7 +30,7 @@ class ProbatWSAdapter:
       응답: {"id":<same>,"data":{"beanTemp":210.3,"burner":75,...}}
 
     channel_nodes: roaster_registry의 "channel_nodes" 딕셔너리.
-      {"BT":"beanTemp","ET":"ambientTemp","heater":"burner","fan":"exhaustFan"}
+      {"BT":"beanTemp","ET":"exhaustAirTemp","heater":"burner","fan":"exhaustFan"}
     """
 
     _WS_PATH = "WebSocket"
