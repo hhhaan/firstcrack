@@ -174,14 +174,10 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      # Vitest defaults to one worker fewer than the CPU count: a single worker on a
-      # 2-vCPU runner. Workers spend most of their time in import and jsdom setup.
       - name: Vitest
         env:
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
-        run: |
-          echo "CPUs: $(nproc)"
-          pnpm test --shard="$SHARD" --maxWorkers="$(nproc)"
+        run: pnpm test --shard="$SHARD"
 
   # 모바일 cfg 게이트 회귀 방지 — 데스크톱 전용 코드(사이드카/업데이터)가
   # 게이트 없이 추가되면 여기서 잡힌다. 빌드/서명 없이 컴파일만 확인.
