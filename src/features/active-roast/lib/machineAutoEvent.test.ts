@@ -22,6 +22,15 @@ describe('Loring auto bit', () => {
         expect(push(detector, 'roasting', 0).event).toBe('drop');
     });
 
+    it('does not charge on a bit already high at the first read, only on a rise from 0', () => {
+        const detector = createMachineAutoDetector();
+        expect(push(detector, 'standby', 1)).toMatchObject({ event: null, suppressTemperatureCharge: true });
+        expect(push(detector, 'standby', null).event).toBeNull();
+        expect(push(detector, 'standby', 1).event).toBeNull();
+        expect(push(detector, 'standby', 0).event).toBeNull();
+        expect(push(detector, 'standby', 1).event).toBe('charge');
+    });
+
     it('does not drop on a low bit that was never high', () => {
         const detector = createMachineAutoDetector();
         expect(push(detector, 'roasting', 0)).toEqual({

@@ -29,10 +29,11 @@ export const autoStatusFromReadings = (readings: Reading[] | undefined): number 
 };
 
 /**
- * Artisan Smart Roast Auto alarms, on the bit we read:
- * standby and bit > 0 → Charge. After that bit has been on, the fall to 0 → Drop.
- * A missing or unread sample holds the last bit. Temperature detection is the fallback
- * while the bit is off or the channel is absent.
+ * Smart Roast Auto bit, edge-triggered like Cropster's Loring driver:
+ * standby and a rise from a read 0 → Charge. After that bit has been on, the fall to 0 → Drop.
+ * A bit already high on the first read (connected mid-roast) is no Charge: the real
+ * Charge time is unknown. A missing or unread sample holds the last bit. Temperature
+ * detection is the fallback while the bit is off or the channel is absent.
  */
 export const createMachineAutoDetector = () => {
     let last: number | null = null;
@@ -52,10 +53,11 @@ export const createMachineAutoDetector = () => {
             return { event: null, suppressTemperatureCharge: high, suppressTemperatureDrop: high };
         }
         const high = input.autoStatus > 0;
+        const rose = last !== null && last <= 0 && high;
         const fell = last !== null && last > 0 && !high;
         last = input.autoStatus;
         return {
-            event: input.phase === 'standby' && high ? 'charge' : input.phase === 'roasting' && fell ? 'drop' : null,
+            event: input.phase === 'standby' && rose ? 'charge' : input.phase === 'roasting' && fell ? 'drop' : null,
             suppressTemperatureCharge: high,
             suppressTemperatureDrop: high,
         };
