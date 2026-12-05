@@ -77,7 +77,7 @@ const RoasterModelList = ({ id, query, selectedKey, onSelect, columns = false }:
             {groups.length === 0 && <p className="px-3 py-3 text-sm text-muted">{t('addMachine.noRoasterResults')}</p>}
             <div className={cn(columns && 'columns-3 gap-6')}>
                 {groups.map(({ brand, items }) => (
-                    <div key={brand} className={cn(columns && 'mb-3 break-inside-avoid')}>
+                    <div key={brand} className={cn(columns && 'break-inside-avoid pb-3')}>
                         <div className={cn(capsLabelCls, 'bg-surface px-3 py-1', columns && 'rounded-md')}>{brand}</div>
                         {items.map(({ key, def }) => {
                             const lock = roasterLock(key, accountPlan);
