@@ -1,7 +1,7 @@
 import postgres from 'npm:postgres@3.4.9';
 import type { JsonRecord, Store } from './service.ts';
 
-function connection(url: string, role: 'firstcrack_mcp_issuer' | 'firstcrack_mcp_gateway') {
+export function connection(url: string, role: 'firstcrack_mcp_issuer' | 'firstcrack_mcp_gateway') {
     let parsed: URL;
     try {
         parsed = new URL(url);
@@ -27,6 +27,8 @@ function connection(url: string, role: 'firstcrack_mcp_issuer' | 'firstcrack_mcp
             pg_has_role(current_user, 'firstcrack_mcp_data', 'MEMBER') as data_owner,
             exists(select 1 from pg_roles where rolname = 'firstcrack_mcp_writer'
                 and pg_has_role(current_user, oid, 'MEMBER')) as writer_owner,
+            exists(select 1 from pg_roles where rolname = 'firstcrack_api_keys'
+                and pg_has_role(current_user, oid, 'MEMBER')) as api_keys_owner,
             pg_has_role(current_user, ${role === 'firstcrack_mcp_issuer' ? 'firstcrack_mcp_gateway' : 'firstcrack_mcp_issuer'}, 'MEMBER') as other_runtime,
             pg_has_role(current_user, 'service_role', 'MEMBER') as service_role,
             pg_has_role(current_user, 'authenticated', 'MEMBER') as native_role
@@ -38,6 +40,7 @@ function connection(url: string, role: 'firstcrack_mcp_issuer' | 'firstcrack_mcp
                 r.store_owner ||
                 r.data_owner ||
                 r.writer_owner ||
+                r.api_keys_owner ||
                 r.other_runtime ||
                 r.service_role ||
                 r.native_role

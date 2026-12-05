@@ -118,6 +118,18 @@ describe('captureEdgeException', () => {
         expect(sentEvent().exception?.values[0].value).toContain('r2.cloudflarestorage.com');
     });
 
+    it('scrubs Open API key values from the message and from unnamed extra values', async () => {
+        const key = `fcsk_live_${'A'.repeat(40)}b-_`;
+        await captureEdgeException(new Error(`rejected ${key} at gateway`), {
+            status: 500,
+            extra: { detail: `got ${key}` },
+        });
+
+        const body = fetchMock.mock.calls[0][1].body as string;
+        expect(body).not.toContain(key);
+        expect(sentEvent().exception?.values[0].value).toBe('rejected [redacted] at gateway');
+    });
+
     it('reads the message off Supabase-style plain error objects', async () => {
         await captureEdgeException({ message: 'duplicate key value', code: '23505' }, { status: 500 });
 
@@ -126,9 +138,7 @@ describe('captureEdgeException', () => {
 
     it('never throws when the transport fails', async () => {
         fetchMock.mockRejectedValue(new Error('network down'));
-        await expect(
-            captureEdgeException(new Error('boom'), { status: 500 }),
-        ).resolves.toBeUndefined();
+        await expect(captureEdgeException(new Error('boom'), { status: 500 })).resolves.toBeUndefined();
     });
 });
 

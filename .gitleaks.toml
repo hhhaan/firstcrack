@@ -1,0 +1,11 @@
+# gitleaks reads this file from the repo root. Keep the default rules and add ours.
+[extend]
+useDefault = true
+
+# First Crack Open API keys (supabase/migrations/20261203120000_open_api_keys.sql).
+# Test fixtures build key-shaped strings at runtime, so no literal key is committed.
+[[rules]]
+id = "first-crack-api-key"
+description = "First Crack Open API key"
+regex = '''fcsk_live_[A-Za-z0-9_-]{43}'''
+keywords = ["fcsk_live_"]

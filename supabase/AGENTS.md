@@ -20,6 +20,7 @@ Schema lives in `supabase/migrations/`. Privileged network and secret handling l
 | `get-download-url` | user JWT | R2 GET presign; key must match owned profile shape | `functions/get-download-url/index.ts` |
 | `firstcrack-mcp` | independent opaque MCP bearer; disabled by default, `verify_jwt=false` | Selected-workspace reads; inventory/production writes require new write scope and separate default-off gate. Migration/activation requires verification and approval | `functions/firstcrack-mcp/`, `_shared/mcp-oauth/`, `../docs/agent/firstcrack-mcp.md`, `../docs/agent/mcp-inventory-production.md` |
 | `firstcrack-oauth` | public S256 PKCE endpoints; internal consent/grant routes verify native first-party JWT; disabled by default, `verify_jwt=false` | Independent opaque access/rotating refresh tokens, private grants and user revocation; never exports native tokens | `functions/firstcrack-oauth/`, `_shared/mcp-oauth/` |
+| `firstcrack-api` | Open API key `fcsk_live_…` (SHA-256 only in DB); disabled by default (`FIRSTCRACK_API_ENABLED`), `verify_jwt=false`; GET only, `Origin` → 403 | Public read REST `/v1/*` via `private.api_key_hit` then `private.api_read` (gateway LOGIN `FIRSTCRACK_API_DATABASE_URL`); curves from R2 with a read-only token | `functions/firstcrack-api/` (`CONTRACT.md`, `README.md`), `_shared/mcp-oauth/postgres.ts` |
 | `channel-connect` | user JWT | Validate Naver/Shopify creds; store connection + secrets (service role) | `functions/channel-connect/` |
 | `channel-disconnect` | user JWT | Delete connection (orders kept) | `functions/channel-disconnect/` |
 | `channel-products` | user JWT | List a connection's platform catalog for SKU mapping (#131); secrets stay server-side, Naver returns `[]` | `functions/channel-products/` |
@@ -62,6 +63,7 @@ Hosted SMTP (2026-11-04): Resend `smtp.resend.com:465`, user `resend`, From `Fir
 | Area | Env names (typical) |
 |------|---------------------|
 | R2 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME` |
+| Open API | `FIRSTCRACK_API_ENABLED`, `FIRSTCRACK_API_DATABASE_URL`, `FIRSTCRACK_API_CURSOR_SECRET`, `FIRSTCRACK_API_R2_ACCESS_KEY_ID`, `FIRSTCRACK_API_R2_SECRET_ACCESS_KEY` |
 | Channels | `ORDER_SYNC_CRON_SECRET`, `CAFE24_CLIENT_ID`, `CAFE24_CLIENT_SECRET`, `CAFE24_REDIRECT_URI`, `CAFE24_OAUTH_STATE_SECRET`, Shopify/Cafe24 webhook secrets |
 | Billing | `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET` |
 | Ops | `NOTIFY_ROAST_SECRET` (also guards notify-signup; same value as Vault `notify_roast_secret`; URL in Vault `notify_roast_url`) |
