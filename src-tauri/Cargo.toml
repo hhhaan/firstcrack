@@ -85,8 +85,11 @@ objc2-foundation = { version = "0.3", default-features = false, features = [
 ] }
 
 [profile.release]
-lto = true
-codegen-units = 1
+# No cross-crate LTO, default codegen units: with a warm dependency cache a release
+# recompiles only this crate, and fat LTO re-optimized every dependency each time
+# (364s vs 62s on a 4-core Linux rebuild; binary 23.9MB -> 30.5MB). The Rust side is
+# window and sidecar supervision, not a hot path.
+lto = "off"
 # debug=1(line tables) + split-debuginfo="packed"로 심볼을 바이너리 밖(macOS .dSYM / Windows .pdb)으로
 # 뽑아낸 뒤 strip=true로 배포 바이너리에서 제거한다 — Sentry 업로드용 심볼은 별도 파일로 남는다.
 debug = 1
