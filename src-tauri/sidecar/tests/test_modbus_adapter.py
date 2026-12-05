@@ -99,7 +99,7 @@ class TestConnect:
 
         await adapter.connect()
 
-        MockClient.assert_called_once_with(host="192.168.1.100", port=502, timeout=pytest.approx(0.25))
+        MockClient.assert_called_once_with(host="192.168.1.100", port=502, retries=0, timeout=pytest.approx(0.25))
         instance.connect.assert_awaited_once()
 
     @patch("pymodbus.client.AsyncModbusSerialClient")
@@ -118,6 +118,8 @@ class TestConnect:
         assert kwargs["port"] == "/dev/ttyUSB0"
         assert kwargs["baudrate"] == 9600
         assert kwargs["framer"] == FramerType.RTU
+        # One request per attempt; app-level _read_retries owns retrying.
+        assert kwargs["retries"] == 0
 
     @patch("pymodbus.client.AsyncModbusSerialClient")
     async def test_ascii_connect_uses_ascii_framer(self, MockClient):
@@ -568,6 +570,32 @@ class TestRead:
         values = [(await adapter.read()).extra_readings[0]["value"] for _ in range(6)]
 
         assert values == [None, None, 455.0, None, None, 455.0]
+
+    async def test_extra_reads_stop_at_the_budget(self, monkeypatch):
+        """Optional reads only start while an unanswered one still ends inside the budget."""
+        import adapters.modbus as modbus
+
+        regs = {"BT": {"register": 10, "func": 3, "unit_id": 1}}
+        regs |= {f"extra_{i}": {"register": 20 + i, "func": 3, "unit_id": 9} for i in range(5)}
+        adapter = ModbusAdapter(mode="tcp", modbus_registers=regs)
+        client = AsyncMock()
+        client.connected = True
+        started: list[int] = []
+
+        async def read(register, **_):
+            if register >= 20:
+                started.append(register)
+                await asyncio.sleep(config.MODBUS_TCP_TIMEOUT)
+                raise IOError("no response")
+            return MockModbusResponse(registers=[200])
+
+        client.read_holding_registers = AsyncMock(side_effect=read)
+        adapter._client = client
+        monkeypatch.setattr(modbus, "_EXTRA_BUDGET_S", config.MODBUS_TCP_TIMEOUT * 2.5)
+
+        await adapter.read()
+
+        assert len(started) == 2  # the third would end past the budget
 
     @pytest.mark.parametrize("role", ["heater", "fan", "drum"])
     async def test_feedback_failure_keeps_temperatures(self, role):

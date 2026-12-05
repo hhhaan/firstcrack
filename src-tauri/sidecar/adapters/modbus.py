@@ -15,6 +15,9 @@ _log = logging.getLogger(__name__)
 
 # Optional reads (airflow and other extras) stop after this many failures in a row, until reconnect.
 _EXTRA_MAX_FAILURES = 3
+# Optional reads only start inside this window from the start of a read, so BT/ET keep a 1 s cadence.
+# A plain T2 that never answered its airflow read stretched every sample to 3 s (2026-12-05).
+_EXTRA_BUDGET_S = 0.5
 
 
 def is_modbus_write_spec(spec: Any) -> bool:
@@ -197,7 +200,11 @@ class ModbusAdapter:
 
         if self._mode == "tcp":
             self._client = AsyncModbusTcpClient(
-                host=self._host, port=self._port, timeout=config.MODBUS_TCP_TIMEOUT
+                host=self._host,
+                port=self._port,
+                # One request per attempt; _read_retries owns retrying (pymodbus default 3 hid 4×).
+                retries=0,
+                timeout=config.MODBUS_TCP_TIMEOUT,
             )
             _log.info(
                 "ModbusAdapter connecting: TCP %s:%d timeout=%.1fs",
@@ -228,6 +235,8 @@ class ModbusAdapter:
                 bytesize=self._bytesize,
                 parity=self._parity,
                 stopbits=self._stopbits,
+                # One request per attempt; _read_retries owns retrying (pymodbus default 3 hid 4×).
+                retries=0,
                 timeout=config.MODBUS_RTU_TIMEOUT,
             )
             _log.info(
@@ -442,7 +451,10 @@ class ModbusAdapter:
         heater_cfg = self._regs.get("heater")
         fan_cfg = self._regs.get("fan")
         drum_cfg = self._regs.get("drum")
-        deadline = time.monotonic() + config.READ_TIMEOUT * 0.95
+        started = time.monotonic()
+        deadline = started + config.READ_TIMEOUT * 0.95
+        extras_deadline = started + _EXTRA_BUDGET_S
+        request_timeout = config.MODBUS_RTU_TIMEOUT if self._mode in ("rtu", "ascii") else config.MODBUS_TCP_TIMEOUT
 
         bt = await self._read_channel(bt_cfg) if bt_cfg else -1.0
         et = await self._read_channel(et_cfg) if et_cfg else -1.0
@@ -471,8 +483,11 @@ class ModbusAdapter:
             value: float | None = None
             remaining = deadline - time.monotonic()
             failures = self._extra_failures.get(role, 0)
+            # Start only if an unanswered request still ends inside the budget. The rotating start
+            # gives skipped channels the first slot next time.
+            fits = extras_deadline - time.monotonic() >= request_timeout
             # ponytail: off until reconnect; a real channel that drops 3 in a row stays blank until then.
-            if remaining > 0 and failures < _EXTRA_MAX_FAILURES:
+            if remaining > 0 and fits and failures < _EXTRA_MAX_FAILURES:
                 try:
                     # Optional: one attempt. Its value only goes blank for this sample.
                     value = await asyncio.wait_for(

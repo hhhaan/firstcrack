@@ -69,6 +69,11 @@ uses `origin=replay`. Manual results include the connection epoch but do not req
 PID commands do not use this retry loop. Recovery acknowledges the command response,
 not physical heat or flame state; cancelled delivery can still have an in-flight PLC command.
 
+Slow sensor reads: search `event:slow_sensor_read`. When half of the last 20 successful reads
+outlast 1 s (`config.SLOW_READ_S`), the sidecar reports once per connection with the median read
+time and tag `unanswered_extras`. Reads succeed, so nothing else reports it; the frontend just
+sees wider sample spacing, and auto Charge and TP stop firing.
+
 ## Edge
 
 ```ts

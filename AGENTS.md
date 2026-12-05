@@ -78,6 +78,7 @@ Read before changing write paths:
 - src-tauri/sidecar/: main.py(aiohttp :9999) + manager.py + adapters/ (modbus,phidget,kaleido,probat_ws,s7,virtual)
 - registry dual SSoT (manual sync): `src-tauri/sidecar/roaster_registry.py` (connect + address maps) ↔ `src/entities/machine/roasterRegistry.ts` (UI form/display). Gate: `pnpm check:registry` (in `check:project`)
 - API doc: docs/sidecar-api.md
+- Preset channels: a registry key reads only channels every model under it has. A channel only some models have gets its own key (`trinitas_t2_air`). Optional reads stay inside the BT/ET poll; `tests/test_modbus_preset_timing.py` gates Modbus presets.
 - Phidget installation or packaging guidance: read `docs/phidget-driver-setup.md` for bundled libraries and macOS HID extension setup.
 
 ## Design

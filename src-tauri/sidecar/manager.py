@@ -12,6 +12,7 @@ import sentry_sdk
 
 import config
 from adapters import WRITABLE_PROTOCOLS, make_adapter
+from adapters.base import Reading
 from adapters.modbus import ModbusAdapter, is_modbus_write_spec
 from control_guard import COOLING_BIT_ROASTERS, DOOR_COMMAND_ROASTERS, ControlRangeError, ControlUnavailable, clamp_command, door_interlock
 from pid import PidGains
@@ -79,6 +80,10 @@ class ConnectCancelled(Exception):
     _error를 세우지 않는 것이 핵심이다. 취소를 연결 실패로 기록하면 UI에
     "연결 실패" 배너가 떠 사용자가 하지 않은 일에 대한 오답을 보게 된다.
     """
+
+
+class SlowSensorRead(RuntimeError):
+    """Reads succeed but keep outlasting the poll interval. Reported, never raised."""
 
 
 class SensorReadError(RuntimeError):
@@ -430,6 +435,8 @@ class RoasterManager:
         self._resetting: bool = False
         # once=True 캡처가 이미 나간 event. 성공/disconnect 때 비운다.
         self._hw_alerts_sent: set[str] = set()
+        # Seconds each successful adapter.read() took, for slow_sensor_read. Cleared with the link.
+        self._read_durations: deque[float] = deque(maxlen=config.SLOW_READ_WINDOW)
         # fill_open/discharge_open → monotonic time of the last write that may have reached the machine.
         # Kept across reconnects: a dropped link does not empty the drum. Cleared only for another machine.
         self._door_opens: dict[str, float] = {}
@@ -516,6 +523,32 @@ class RoasterManager:
         except Exception:
             _log.exception("_capture_hardware_error failed (event=%s)", event)
             pass
+
+    def _note_read_duration(self, seconds: float, reading: Reading) -> None:
+        """Report once per connection when reads keep outlasting the poll interval.
+
+        Slow reads stretch the sample spacing the frontend sees; auto Charge and TP then fail
+        without any read error (Trinitas T2, 2026-12-05).
+        """
+        self._read_durations.append(seconds)
+        window = self._read_durations
+        if "slow_sensor_read" in self._hw_alerts_sent or len(window) < config.SLOW_READ_WINDOW:
+            return
+        if sum(d > config.SLOW_READ_S for d in window) * 2 < len(window):
+            return
+        unanswered = sorted(
+            str(item.get("id")) for item in reading.extra_readings if item.get("value") is None
+        )
+        median = sorted(window)[len(window) // 2]
+        self._capture_hardware_error(
+            SlowSensorRead(
+                f"median sensor read {median:.2f}s over the last {len(window)} reads"
+                f" (unanswered optional channels: {', '.join(unanswered) or 'none'})"
+            ),
+            "slow_sensor_read",
+            once=True,
+            unanswered_extras=",".join(unanswered) or "none",
+        )
 
     async def _run_adapter_connect(self, adapter: Any) -> None:
         """adapter.connect() **한 줄만** 취소 가능한 태스크로 감싼다.
@@ -672,6 +705,7 @@ class RoasterManager:
         self._protocol = ""
         self._merged_params = {}
         self._hw_alerts_sent.clear()
+        self._read_durations.clear()
         self._reset_probe_filters()
         self._consecutive_errors = 0
         self._last_good = None
@@ -808,7 +842,9 @@ class RoasterManager:
         try:
             # 어댑터 hang 시 /temperatures가 무기한 pending 되지 않도록 전역 타임아웃 (H7).
             # 주의: executor 스레드에서 도는 동기 드라이버 자체는 중단되지 않는다.
+            read_started = time.monotonic()
             reading = await asyncio.wait_for(adapter.read(), timeout=config.READ_TIMEOUT)
+            read_seconds = time.monotonic() - read_started
             # 예외 없이 돌아온 센티넬/NaN도 실패로 승격 — 아래 except가 stale/재연결을 담당 (H1)
             _validate_bt(reading.bt)
             for role in ("heater", "fan", "drum"):
@@ -876,6 +912,7 @@ class RoasterManager:
                 level="info",
             )
         self._consecutive_errors = 0
+        self._note_read_duration(read_seconds, reading)
 
         # Cached polling replies must not give one acquisition extra EMA weight or consume warmup.
         # Warmup RoR is unknown (None), not 0: a 0 after a mid-roast reconnect reads as a RoR crash

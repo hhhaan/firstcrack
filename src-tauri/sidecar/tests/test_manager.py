@@ -1483,3 +1483,49 @@ class TestSafetyAfterReconnect:
         fake.control.assert_awaited_once_with(heater=0.0)
         assert manager._connected
         assert manager._last_applied == {"heater": 70.0}
+
+
+# ---------------------------------------------------------------------------
+# slow_sensor_read — reads that keep outlasting the poll interval
+# ---------------------------------------------------------------------------
+
+
+class SlowAdapter(FakeAdapter):
+    def __init__(self, delay: float, extras: list[dict] | None = None):
+        super().__init__(readings=[make_reading()])
+        self._delay = delay
+        self._extras = extras or []
+
+    async def read(self) -> Reading:
+        await asyncio.sleep(self._delay)
+        reading = make_reading()
+        reading.extra_readings = list(self._extras)
+        return reading
+
+
+class TestSlowSensorRead:
+    async def _run(self, manager, monkeypatch, delay: float, reads: int):
+        monkeypatch.setattr(config, "SLOW_READ_S", 0.01)
+        adapter = SlowAdapter(delay, extras=[{"id": "airflow", "label": "Airflow", "unit": "%", "value": None}])
+        with patch("manager.make_adapter", return_value=adapter):
+            await manager.connect("virtual", {})
+        # Stand in for the real capture's once-bookkeeping, without sending anything.
+        def sent(_exc, event, **_):
+            manager._hw_alerts_sent.add(event)
+
+        with patch.object(manager, "_capture_hardware_error", side_effect=sent) as capture:
+            for _ in range(reads):
+                await manager.read_temperatures()
+        return capture
+
+    async def test_reports_once_when_most_reads_are_slow(self, manager, monkeypatch):
+        capture = await self._run(manager, monkeypatch, delay=0.02, reads=config.SLOW_READ_WINDOW + 5)
+        capture.assert_called_once()
+        exc, event = capture.call_args.args
+        assert event == "slow_sensor_read"
+        assert "airflow" in str(exc)
+        assert capture.call_args.kwargs == {"once": True, "unanswered_extras": "airflow"}
+
+    async def test_fast_reads_are_not_reported(self, manager, monkeypatch):
+        capture = await self._run(manager, monkeypatch, delay=0.0, reads=config.SLOW_READ_WINDOW + 5)
+        capture.assert_not_called()

@@ -17,6 +17,10 @@ MEASUREMENT_ALGORITHM_VERSION = "ema-least-squares-v2"  # 계산 방식 변경 �
 # ── 장애 허용 ───────────────────────────────────────────────────────────
 # read 실패 시 이전 값을 유지하는 허용 횟수 (Artisan acceptable_errors=3)
 STALE_TOLERANCE_READS = 3
+# A read longer than the 1 s poll stretches every sample. When half of the last SLOW_READ_WINDOW
+# reads are slower than SLOW_READ_S, report once per connection (slow_sensor_read).
+SLOW_READ_S = 1.0
+SLOW_READ_WINDOW = 20
 # 자동 재연결 백오프(초). 소진 후에는 마지막 값 간격으로 무한 재시도.
 RECONNECT_BACKOFFS = [2.0, 5.0, 10.0]
 
