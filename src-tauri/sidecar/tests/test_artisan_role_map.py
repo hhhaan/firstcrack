@@ -160,6 +160,18 @@ def test_yoshan_float_holding() -> None:
     }
 
 
+def test_ozturk_oks_two_controllers() -> None:
+    """Ozturk/OKS.aset: RTU 9600, BT = unit 1, ET = unit 2, both input reg 0, raw °C."""
+    params = ROASTER_REGISTRY["ozturk_oks"]["default_params"]
+    regs = params["modbus_registers"]
+    assert (params["mode"], params["baudrate"], params["parity"]) == ("rtu", 9600, "N")
+    assert set(regs) == {"BT", "ET"}
+    assert (regs["BT"]["unit_id"], regs["ET"]["unit_id"]) == (1, 2)
+    for spec in regs.values():
+        assert (spec["register"], spec["func"], spec["float"], spec["div"], spec["mode"]) == (0, 4, False, 0, "C")
+    assert "write_map" not in params
+
+
 def test_neuhaus_input_registers() -> None:
     """Neoroast/RFB: input1=reg 2 BT, input2=reg 1 ET, code 4, ÷10. RFB is UDP."""
     for key in ("neuhaus_neoroast", "neuhaus_rfb"):

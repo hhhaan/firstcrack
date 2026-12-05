@@ -2865,6 +2865,25 @@ ROASTER_REGISTRY.update({
             "parity": "O",
         },
     ),
+    # Ozturk/OKS.aset — RTU 9600 8N1. 컨트롤러 두 대: BT = unit 1, ET = unit 2, 둘 다
+    # input register 0, 정수 °C(div 0). 읽기 전용: aset에 PID/slider/button 쓰기 없음.
+    "ozturk_oks": _factory_modbus(
+        display_name="Öztürk OKS",
+        brand="Öztürk",
+        models=["OKS"],
+        params={
+            **_modbus_net(
+                mode="rtu",
+                host="127.0.0.1",
+                registers={
+                    "BT": _mb(0, code=4),
+                    "ET": {**_mb(0, code=4), "unit_id": 2},
+                },
+            ),
+            "comport": "",
+            "baudrate": 9600,
+        },
+    ),
     # TT_Maestro_Avantgarde.aset — area 3 = MK, INT. idx0=BT, idx1=ET.
     "petroncini_maestro": _factory_s7(
         display_name="Petroncini TT Maestro",

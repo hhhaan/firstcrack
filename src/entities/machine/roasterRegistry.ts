@@ -1394,6 +1394,26 @@ const REGISTRY: Record<string, RegistryEntry> = {
             interval: 1,
         },
     },
+    // Ozturk/OKS.aset. Read only: BT on unit 1, ET on unit 2.
+    ozturk_oks: {
+        display_name: 'Öztürk OKS',
+        brand: 'Öztürk',
+        models: ['OKS'],
+        protocol: 'modbus',
+        capabilities: [],
+        pid: null,
+        default_params: {
+            mode: 'rtu',
+            host: '127.0.0.1',
+            port: 502,
+            comport: '',
+            baudrate: 9600,
+            bytesize: 8,
+            parity: 'N',
+            stopbits: 1,
+            interval: 1,
+        },
+    },
 };
 
 // BT/ET positions from sidecar roaster_registry.py; keep in sync with its read maps.
@@ -1456,6 +1476,7 @@ const SUPPORTED_ADDRESS_DEFAULTS: Record<string, Record<string, number>> = {
     yoshan_ys: { bt_register: 1, et_register: 3 },
     yoshan_br_by_dy: { bt_register: 0, et_register: 2 },
     yoshan_x: { bt_register: 4, et_register: 6 },
+    ozturk_oks: { bt_register: 0, et_register: 0 },
     giesen_sample: { bt_db: 3, bt_offset: 118, et_db: 3, et_offset: 114 },
     giesen_w30a: { bt_db: 3, bt_offset: 116, et_db: 3, et_offset: 112 },
     giesen_w45a_w60a: { bt_db: 3, bt_offset: 116, et_db: 3, et_offset: 112 },
