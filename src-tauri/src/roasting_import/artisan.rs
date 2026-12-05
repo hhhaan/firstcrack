@@ -637,9 +637,10 @@ mod tests {
         );
     }
 
-    #[cfg(not(target_os = "macos"))]
+    // Windows reads the registry since 1625aeb7, so only other platforms are unsupported.
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     #[test]
-    fn scanner_rejects_non_macos_platforms() {
+    fn scanner_rejects_unsupported_platforms() {
         assert_eq!(
             scan(Path::new("unused")),
             empty(Product::Artisan, "unsupported", Some("platform"))
