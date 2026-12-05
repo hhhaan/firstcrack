@@ -57,6 +57,53 @@ def _probe_tcp(host: str, port: int, timeout: float) -> None:
         pass
 
 
+# Channels are read in byte blocks, as Artisan's S7 optimizer and Cropster's Giesen driver do. By
+# default only touching bytes merge (Artisan min_blocks). A preset whose Artisan file sets
+# fetch_max_blocks reads one range per DB, gaps included, up to 100 bytes (Artisan max_blocks). A block that fails this many reads in a row is off until reconnect.
+# It must stay under config.STALE_TOLERANCE_READS: a block that takes BT down with it has to be
+# dropped before the manager gives up and reconnects, or it would loop.
+_BLOCK_MAX_FAILURES = 2
+# Artisan s7port.MAX_REGISTER_SEGMENT. Fits the smallest negotiated PDU (222 data bytes).
+_BLOCK_MAX_BYTES = 100
+
+_Block = tuple[int, int, int, int]  # area, db, first byte, byte count
+
+
+def _channel_span(ch: dict[str, Any]) -> tuple[int, int, int, int]:
+    """area, db, first byte, byte count of one read channel. Merkers have no DB."""
+    area = ch.get("area", 6)
+    return area, ch["db"] if area == 6 else 0, ch["offset"], 4 if ch.get("type", 0) == 1 else 2
+
+
+def plan_blocks(channels: list[dict[str, Any]], fetch_max_blocks: bool = False) -> dict[tuple[int, int, int], _Block]:
+    """Map each channel to the byte range that covers it and its neighbours in the same DB.
+
+    Only touching bytes merge, unless fetch_max_blocks: then the bytes between channels are read
+    too, as the preset's Artisan file does. A channel with no neighbour stays a single read.
+    """
+    groups: dict[tuple[int, int], set[tuple[int, int]]] = {}
+    for ch in channels:
+        area, db, offset, size = _channel_span(ch)
+        groups.setdefault((area, db), set()).add((offset, size))
+    plan: dict[tuple[int, int, int], _Block] = {}
+    for (area, db), spans in groups.items():
+        runs: list[list[tuple[int, int]]] = []
+        end = 0
+        for offset, size in sorted(spans):
+            apart = offset > end and not fetch_max_blocks
+            if not runs or apart or max(end, offset + size) - runs[-1][0][0] > _BLOCK_MAX_BYTES:
+                runs.append([])
+                end = offset + size
+            end = max(end, offset + size)
+            runs[-1].append((offset, size))
+        for run in runs:
+            if len(run) > 1:
+                first = run[0][0]
+                block = (area, db, first, max(offset + size for offset, size in run) - first)
+                plan.update({(area, db, offset): block for offset, _ in run})
+    return plan
+
+
 class S7Adapter:
     """
     Siemens S7 PLC 어댑터 (Giesen, Probat S7 모델).
@@ -89,6 +136,7 @@ class S7Adapter:
         channels: list[dict[str, Any]] | None = None,
         write_map: dict[str, dict[str, Any]] | None = None,
         control_session: dict[str, Any] | None = None,
+        fetch_max_blocks: bool = False,
         **_: Any,
     ) -> None:
         self._host = host
@@ -126,6 +174,10 @@ class S7Adapter:
             if channel.get("role") not in {"BT", "ET", "heater", "fan", "drum"}
         ]
         self._extra_cursor = 0
+        # Filled at connect(), like the channel cache. Empty = every channel on its own.
+        self._fetch_max_blocks = fetch_max_blocks is True
+        self._block_plan: dict[tuple[int, int, int], _Block] = {}
+        self._block_failures: dict[_Block, int] = {}
 
     def _validate_channels(self) -> None:
         if len(self._channels) > 128:
@@ -221,6 +273,7 @@ class S7Adapter:
         self._hp_ch = next((c for c in self._channels if c.get("role") == "heater"), None)
         self._fc_ch = next((c for c in self._channels if c.get("role") == "fan"), None)
         self._drum_ch = next((c for c in self._channels if c.get("role") == "drum"), None)
+        self._plan_blocks()
         _log.info("S7Adapter connected: %s:%d", self._host, self._port)
 
     async def disconnect(self) -> None:
@@ -327,6 +380,79 @@ class S7Adapter:
         """한 번의 db_read/db_write가 최악의 경우 잡아먹는 시간(초)."""
         return self._min_interval + config.S7_RECV_TIMEOUT_MS / 1000.0
 
+    def _plan_blocks(self) -> None:
+        self._block_plan = plan_blocks(self._channels, self._fetch_max_blocks)
+        self._block_failures = {}
+
+    def _read_bytes(
+        self, plc: Any, area: int, db: int, offset: int, size: int, role: str,
+        diagnostics: S7Diagnostics | None, attempt: int,
+    ) -> bytearray:
+        """One read on the wire, after the request spacing."""
+        self._throttle()
+        details = {"db": db, "offset": offset, "size": size, "attempt": attempt}
+        if area == 3:
+            from snap7.type import Area
+
+            TRACE.record("tx", "s7", f"read_area MK offset={offset} size={size} role={role}")
+            raw = (diagnostics.call("read", plc.read_area, Area.MK, 0, offset, size, details=details)
+                   if diagnostics else plc.read_area(Area.MK, 0, offset, size))
+            ba = bytearray(raw)
+            TRACE.record("rx", "s7", f"read_area MK offset={offset} role={role}", bytes(ba))
+        else:
+            TRACE.record("tx", "s7", f"db_read db={db} offset={offset} size={size} role={role}")
+            ba = bytearray(diagnostics.call("read", plc.db_read, db, offset, size, details=details)
+                           if diagnostics else plc.db_read(db, offset, size))
+            TRACE.record("rx", "s7", f"db_read db={db} offset={offset} role={role}", bytes(ba))
+        if len(ba) != size:
+            raise IOError(f"S7 읽기 응답 크기 불일치: {len(ba)} != {size}")
+        return ba
+
+    def _from_block(
+        self, ch: dict[str, Any], plc: Any, blocks: dict[_Block, Any], deadline: float | None,
+        diagnostics: S7Diagnostics | None,
+    ) -> bytearray | Exception | None:
+        """This channel's bytes out of its block, read once per read().
+
+        None: the channel has no block, or no budget is left to fetch it. An exception: the block
+        failed in this read().
+        """
+        area, db, offset, size = _channel_span(ch)
+        block = self._block_plan.get((area, db, offset))
+        if block is None or self._block_failures.get(block, 0) >= _BLOCK_MAX_FAILURES:
+            return None
+        if block not in blocks:
+            if deadline is not None and time.monotonic() + self._attempt_cost() > deadline:
+                return None
+            try:
+                blocks[block] = self._read_bytes(plc, area, block[1], block[2], block[3], "block", diagnostics, 1)
+            except Exception as exc:
+                TRACE.record("err", "s7", f"block db={block[1]} offset={block[2]} size={block[3]}: {exc}")
+                _log.warning(
+                    "S7 block read failed, reading its channels one by one: db=%d offset=%d size=%d — %s",
+                    block[1], block[2], block[3], exc,
+                )
+                blocks[block] = exc
+        got = blocks[block]
+        if isinstance(got, Exception):
+            return got
+        start = offset - block[2]
+        return got[start:start + size]
+
+    def _settle_blocks(self, blocks: dict[_Block, Any]) -> None:
+        """Count each block's result for this read(), whether the read itself went through or not."""
+        for block, got in blocks.items():
+            if not isinstance(got, Exception):
+                self._block_failures.pop(block, None)
+                continue
+            failures = self._block_failures[block] = self._block_failures.get(block, 0) + 1
+            if failures >= _BLOCK_MAX_FAILURES:
+                _log.warning(
+                    "S7 block db=%d offset=%d size=%d failed %d reads in a row; "
+                    "its channels are read one by one until reconnect",
+                    block[1], block[2], block[3], failures,
+                )
+
     def _read_channel_sync(
         self,
         ch: dict[str, Any],
@@ -335,6 +461,7 @@ class S7Adapter:
         *,
         preserve_precision: bool = False,
         diagnostics: S7Diagnostics | None = None,
+        blocks: dict[_Block, Any] | None = None,
     ) -> float:
         """스레드에서 실행. snap7 db_read → float 변환. retry 포함.
 
@@ -343,6 +470,10 @@ class S7Adapter:
 
         deadline(벽시계)이 주어지면 남은 예산이 1회분에 못 미칠 때 시도를 멈춘다.
         상한이 채널 수와 무관하게 고정되므로 6채널 머신이 추가돼도 예산이 안 깨진다.
+
+        blocks: this read()'s block results. With it, the first attempt takes the value from the
+        channel's block. A failed block uses up that first attempt when a retry is left, so a dead
+        PLC still costs the same number of requests as before.
         """
         from snap7.util.getters import get_real, get_int  # type: ignore[import]
 
@@ -355,11 +486,16 @@ class S7Adapter:
         compensation: float = ch.get("compensation", 0)
         size = 4 if ch_type == 1 else 2
 
+        planned = self._from_block(ch, plc, blocks, deadline, diagnostics) if blocks is not None else None
+        role = ch.get("role", "?")
         last_exc: Exception = RuntimeError("S7 읽기 실패")
         attempted = False
         per_attempt = self._attempt_cost()
         for attempt in range(self._read_retries + 1):
-            if deadline is not None and time.monotonic() + per_attempt > deadline:
+            from_block = attempt == 0 and (
+                isinstance(planned, bytearray) or (isinstance(planned, Exception) and self._read_retries > 0)
+            )
+            if not from_block and deadline is not None and time.monotonic() + per_attempt > deadline:
                 if attempted:
                     break  # retry 여유 없음 — 직전 실패를 그대로 올린다
                 if diagnostics is not None:
@@ -368,27 +504,15 @@ class S7Adapter:
                     f"S7 읽기 예산 소진: db={db} offset={offset} — PLC 응답 없음"
                 )
             attempted = True
-            self._throttle()
             try:
-                role = ch.get("role", "?")
-                details = {"db": db, "offset": offset, "size": size, "attempt": attempt + 1}
-                if area == 3:
-                    from snap7.type import Area
-
-                    TRACE.record("tx", "s7", f"read_area MK offset={offset} size={size} role={role}")
-                    raw = (diagnostics.call("read", plc.read_area, Area.MK, 0, offset, size, details=details)
-                           if diagnostics else plc.read_area(Area.MK, 0, offset, size))
-                    ba = bytearray(raw)
-                    TRACE.record("rx", "s7", f"read_area MK offset={offset} role={role}", bytes(ba))
+                if from_block:
+                    if isinstance(planned, Exception):
+                        raise planned
+                    ba = planned
                 else:
-                    TRACE.record("tx", "s7", f"db_read db={db} offset={offset} size={size} role={role}")
-                    ba = (diagnostics.call("read", plc.db_read, db, offset, size, details=details)
-                          if diagnostics else plc.db_read(db, offset, size))
-                    TRACE.record("rx", "s7", f"db_read db={db} offset={offset} role={role}", bytes(ba))
+                    ba = self._read_bytes(plc, area, db, offset, size, role, diagnostics, attempt + 1)
                 if diagnostics is not None:
                     diagnostics.update(stage="decode", db=db, offset=offset)
-                if len(ba) != size:
-                    raise IOError(f"S7 읽기 응답 크기 불일치: {len(ba)} != {size}")
                 value = float(get_real(ba, 0) if ch_type == 1 else get_int(ba, 0))
                 value /= 10.0 ** div
                 if temp_mode == "F":
@@ -434,6 +558,9 @@ class S7Adapter:
         ]:
             if not diagnostics.call("lock", self._io_lock.acquire, timeout=config.S7_IO_LOCK_TIMEOUT_S):
                 raise TimeoutError("S7 I/O 락 획득 실패 — 이전 요청이 아직 진행 중입니다.")
+            # Each block is requested when its first channel is read, so the order on the wire
+            # stays BT, ET, feedback, optional.
+            blocks: dict[_Block, Any] = {}
             try:
                 plc = self._plc
                 if plc is None:
@@ -443,11 +570,11 @@ class S7Adapter:
                 # 실제 판정은 아래 db_read 실패가 한다. (get_cpu_state는 왕복이라 제외)
                 if not plc.get_connected():
                     raise ConnectionError("S7 PLC가 연결되지 않음")
-                bt = self._read_channel_sync(self._bt_ch, plc, deadline, diagnostics=diagnostics) if self._bt_ch else -1.0
-                et = self._read_channel_sync(self._et_ch, plc, deadline, diagnostics=diagnostics) if self._et_ch else -1.0
-                hp = self._read_channel_sync(self._hp_ch, plc, deadline, diagnostics=diagnostics) if self._hp_ch else None
-                fc = self._read_channel_sync(self._fc_ch, plc, deadline, diagnostics=diagnostics) if self._fc_ch else 0.0
-                drum = self._read_channel_sync(self._drum_ch, plc, deadline, diagnostics=diagnostics) if self._drum_ch else 0.0
+                bt = self._read_channel_sync(self._bt_ch, plc, deadline, diagnostics=diagnostics, blocks=blocks) if self._bt_ch else -1.0
+                et = self._read_channel_sync(self._et_ch, plc, deadline, diagnostics=diagnostics, blocks=blocks) if self._et_ch else -1.0
+                hp = self._read_channel_sync(self._hp_ch, plc, deadline, diagnostics=diagnostics, blocks=blocks) if self._hp_ch else None
+                fc = self._read_channel_sync(self._fc_ch, plc, deadline, diagnostics=diagnostics, blocks=blocks) if self._fc_ch else 0.0
+                drum = self._read_channel_sync(self._drum_ch, plc, deadline, diagnostics=diagnostics, blocks=blocks) if self._drum_ch else 0.0
                 self._refresh_control_session(plc, deadline)
                 values: dict[str, float | None] = {}
                 start = (
@@ -466,7 +593,8 @@ class S7Adapter:
                     role = channel["role"]
                     try:
                         value = self._read_channel_sync(
-                            channel, plc, deadline, preserve_precision=True, diagnostics=diagnostics
+                            channel, plc, deadline, preserve_precision=True, diagnostics=diagnostics,
+                            blocks=blocks,
                         )
                     except Exception as exc:
                         value = None
@@ -483,6 +611,7 @@ class S7Adapter:
                 ]
                 return bt, et, hp, fc, drum, extra_readings
             finally:
+                self._settle_blocks(blocks)
                 self._io_lock.release()
 
         bt, et, hp, fc, drum, extra_readings = await diagnostics.run(_read_all)

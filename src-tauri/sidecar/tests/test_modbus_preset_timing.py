@@ -59,6 +59,7 @@ async def test_unanswered_optional_channels_keep_a_read_under_the_poll_interval(
         setattr(client, name, AsyncMock(side_effect=read))
     client.write_register = AsyncMock(return_value=MagicMock(isError=lambda: False))
     adapter._client = client
+    adapter._plan_blocks()  # connect() does this
 
     started = time.monotonic()
     await adapter.read()

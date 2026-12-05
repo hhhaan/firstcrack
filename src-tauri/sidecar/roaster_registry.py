@@ -3008,6 +3008,31 @@ for _key, _pressure in (
     }
     ROASTER_REGISTRY[_key]["capabilities"] = ["heater", "fan", "drum"]
 
+# Presets whose Artisan machine file sets fetch_max_blocks=true: the adapter reads one range per
+# DB / unit, gaps included. Every other preset merges only touching addresses (Artisan's default).
+# A key is listed only when every model under it has the flag on (giesen_wxa is not: its WxA IR and
+# WxA IR Env files have it off). imf_rm_auto is not: Artisan ships no RM_auto file to check.
+_ARTISAN_FETCH_MAX_BLOCKS = (
+    "giesen_wxa_plus",  # Giesen/WxA+.aset, WxA+_IR.aset, WxA+_IR_Env.aset
+    "giesen_wxa_coarse",  # Giesen/WxA_coarse.aset
+    "buhler_rm20_simatic",  # Bühler/RM_20_Simatic.aset
+    "buhler_rm20_simatic_legacy",  # Bühler/RM_20_Simatic_Legacy.aset
+    "buhler_rm20_playone",  # Bühler/RM_20_Playone.aset
+    "buhler_rm60_240",  # Bühler/RM_60-240.aset
+    "probat_gug_s7",  # Probat/G_UG.aset
+    "probat_gug_control_s7",  # Probat/G_UG_control.aset
+    "probat_probatone",  # Probat/Probatone.aset
+    "probat_probatone_control",  # Probat/Probatone.aset
+    "loring_smart_roast",  # Loring/Smart_Roast.aset
+    "loring_smart_roast_auto",  # Loring/Smart_Roast_Auto.aset
+    "imf_rm_control",  # IMF/RM_control.aset
+    "yoshan_ys",  # Yoshan/YS.aset
+)
+for _key in _ARTISAN_FETCH_MAX_BLOCKS:
+    # A copy: some presets share one default_params dict.
+    ROASTER_REGISTRY[_key]["default_params"] = {**ROASTER_REGISTRY[_key]["default_params"], "fetch_max_blocks": True}
+
+
 def _virtual_giesen(source_key: str, *, display_name: str, models: list[str]) -> dict[str, Any]:
     """Screen stand-in. Same logical limits as the Giesen key, no PLC address."""
     source = ROASTER_REGISTRY[source_key]

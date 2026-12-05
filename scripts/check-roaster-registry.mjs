@@ -39,6 +39,7 @@ const PY_ONLY_PARAM_KEYS = new Set([
     'disconnect_writes',
     'watchdog',
     'version_channels',
+    'fetch_max_blocks',
 ]);
 
 /** CLI status lines (biome noConsole allows warn/error only). */

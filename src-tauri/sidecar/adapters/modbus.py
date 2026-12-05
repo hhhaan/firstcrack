@@ -18,6 +18,60 @@ _EXTRA_MAX_FAILURES = 3
 # Optional reads only start inside this window from the start of a read, so BT/ET keep a 1 s cadence.
 # A plain T2 that never answered its airflow read stretched every sample to 3 s (2026-12-05).
 _EXTRA_BUDGET_S = 0.5
+# Channels are read in blocks, as Artisan's MODBUS optimizer does (on in 186 of 193 machine files).
+# By default only touching addresses merge (Artisan min_blocks). A preset whose Artisan file sets
+# fetch_max_blocks also reads the gaps, up to 100 registers per request (Artisan max_blocks). A block that fails this many reads in a row is off until reconnect. It must stay under
+# config.STALE_TOLERANCE_READS: a block that takes BT down with it (a late answer spoiling the next
+# request) has to be dropped before the manager gives up and reconnects, or it would loop.
+_BLOCK_MAX_FAILURES = 2
+# Artisan modbusport.MAX_REGISTER_SEGMENT. The protocol limit is 125.
+_BLOCK_MAX_REGISTERS = 100
+
+_Block = tuple[int, int, int, int]  # func, unit_id, first register, register count
+
+
+class _BlockFailed(IOError):
+    """An optional channel's block failed in this read(). The channel itself was not asked."""
+
+
+def _channel_span(cfg: dict[str, Any]) -> tuple[int, int, int, int]:
+    """func, unit_id, first register, register count of one read channel."""
+    func = cfg["func"]
+    words = 1 if func in (1, 2) else (2 if (cfg.get("float", False) or cfg.get("bcd", False)) else 1)
+    return func, cfg["unit_id"], cfg["register"], words
+
+
+def plan_blocks(regs: dict[str, Any], fetch_max_blocks: bool = False) -> dict[tuple[int, int, int], _Block]:
+    """Map each register channel to the block that covers it.
+
+    Only touching addresses merge, unless fetch_max_blocks: then gaps are read too, as the preset's
+    Artisan file does. Bit reads (func 1, 2) and channels with no neighbour stay single requests.
+    """
+    groups: dict[tuple[int, int], set[tuple[int, int]]] = {}
+    for cfg in regs.values():
+        if not cfg:
+            continue
+        func, unit_id, register, words = _channel_span(cfg)
+        if func in (3, 4):
+            groups.setdefault((func, unit_id), set()).add((register, words))
+    plan: dict[tuple[int, int, int], _Block] = {}
+    for (func, unit_id), spans in groups.items():
+        runs: list[list[tuple[int, int]]] = []
+        end = 0
+        for register, words in sorted(spans):
+            start = runs[-1][0][0] if runs else 0
+            apart = register > end and not fetch_max_blocks
+            if not runs or apart or max(end, register + words) - start > _BLOCK_MAX_REGISTERS:
+                runs.append([])
+                end = register + words
+            end = max(end, register + words)
+            runs[-1].append((register, words))
+        for run in runs:
+            if len(run) > 1:
+                first = run[0][0]
+                block = (func, unit_id, first, max(register + words for register, words in run) - first)
+                plan.update({(func, unit_id, register): block for register, _ in run})
+    return plan
 
 
 def is_modbus_write_spec(spec: Any) -> bool:
@@ -101,6 +155,7 @@ class ModbusAdapter:
         disconnect_writes: list[dict[str, Any]] | None = None,
         watchdog: dict[str, Any] | None = None,
         version_channels: dict[str, Any] | None = None,
+        fetch_max_blocks: bool = False,
         **_: Any,
     ) -> None:
         self._mode = mode.lower()
@@ -132,6 +187,10 @@ class ModbusAdapter:
         # Consecutive failures per optional channel. A channel the machine never answers (plain T2
         # has no airflow unit) would cost every poll its full timeout and stretch the BT sampling.
         self._extra_failures: dict[str, int] = {}
+        # Filled at connect(), once the version channels are known. Empty = every channel on its own.
+        self._fetch_max_blocks = fetch_max_blocks is True
+        self._block_plan: dict[tuple[int, int, int], _Block] = {}
+        self._block_failures: dict[_Block, int] = {}
         self._client: Any = None
         # Artisan 기본값: TCP readRetries=0, serial_readRetries=1.
         # 우리도 동일하게 모드별 차등 — 500ms 폴링 사이클 안에 들어오도록.
@@ -271,10 +330,83 @@ class ModbusAdapter:
         self._extra_failures = {}
         if self._version_channels:
             await self._apply_version_channels(self._version_channels)
+        self._plan_blocks()
         for spec in self._connect_writes:
             # 원격 모드를 못 켜면 쓰기가 조용히 무시된다. 읽기 전용 프리셋을 쓰도록 연결을 실패시킨다.
             await self._mask_write("connect", spec)
         _log.info("ModbusAdapter connected OK (mode=%s)", self._mode)
+
+    def _plan_blocks(self) -> None:
+        self._block_plan = plan_blocks(self._regs, self._fetch_max_blocks)
+        self._block_failures = {}
+
+    async def _request(self, func: int, register: int, count: int, unit_id: int) -> Any:
+        """One read request on the wire. Raises on an error response."""
+        TRACE.record(
+            "tx", "modbus",
+            f"func={func} register={register}(0x{register:04X}) count={count} unit={unit_id}",
+        )
+        if func == 1:
+            result = await self._client.read_coils(register, count=count, device_id=unit_id)
+        elif func == 2:
+            result = await self._client.read_discrete_inputs(register, count=count, device_id=unit_id)
+        elif func == 3:
+            result = await self._client.read_holding_registers(register, count=count, device_id=unit_id)
+        else:
+            result = await self._client.read_input_registers(register, count=count, device_id=unit_id)
+        if result.isError():
+            raise IOError(f"MODBUS 오류 응답: func={func} register={register} unit={unit_id} → {result}")
+        # A late answer to an earlier, longer request must not pass as this one.
+        if func in (3, 4) and len(result.registers) != count:
+            raise IOError(
+                f"MODBUS 응답 길이 불일치: register={register} unit={unit_id} "
+                f"{len(result.registers)} != {count}"
+            )
+        return result
+
+    async def _from_block(
+        self, func: int, unit_id: int, register: int, count: int, blocks: dict[_Block, Any]
+    ) -> list[int] | Exception | None:
+        """This channel's registers out of its block, read once per read().
+
+        None: the channel has no block. An exception: the block failed in this read().
+        """
+        block = self._block_plan.get((func, unit_id, register))
+        if block is None or self._block_failures.get(block, 0) >= _BLOCK_MAX_FAILURES:
+            return None
+        if block not in blocks:
+            try:
+                result = await self._request(func, block[2], block[3], unit_id)
+                TRACE.record("rx", "modbus", f"block register={block[2]} raw", list(result.registers))
+                blocks[block] = list(result.registers)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                TRACE.record("err", "modbus", f"block register={block[2]} count={block[3]}: {exc}")
+                _log.warning(
+                    "MODBUS block read failed, reading its channels one by one: register=%d count=%d unit=%d — %s",
+                    block[2], block[3], unit_id, exc,
+                )
+                blocks[block] = exc
+        got = blocks[block]
+        if isinstance(got, Exception):
+            return got
+        start = register - block[2]
+        return got[start:start + count]
+
+    def _settle_blocks(self, blocks: dict[_Block, Any]) -> None:
+        """Count each block's result for this read(), whether the read itself went through or not."""
+        for block, got in blocks.items():
+            if not isinstance(got, Exception):
+                self._block_failures.pop(block, None)
+                continue
+            failures = self._block_failures[block] = self._block_failures.get(block, 0) + 1
+            if failures >= _BLOCK_MAX_FAILURES:
+                _log.warning(
+                    "MODBUS block register=%d count=%d unit=%d failed %d reads in a row; "
+                    "its channels are read one by one until reconnect",
+                    block[2], block[3], block[1], failures,
+                )
 
     async def disconnect(self) -> None:
         if self._client is not None:
@@ -301,9 +433,20 @@ class ModbusAdapter:
         return bool((int(value) >> spec["bit"]) & 1)
 
     async def _read_channel(
-        self, cfg: dict[str, Any], *, preserve_precision: bool = False, retries: int | None = None
+        self,
+        cfg: dict[str, Any],
+        *,
+        preserve_precision: bool = False,
+        retries: int | None = None,
+        blocks: dict[_Block, Any] | None = None,
     ) -> float:
-        """단일 채널(BT 또는 ET) 읽기. retry 포함."""
+        """단일 채널(BT 또는 ET) 읽기. retry 포함.
+
+        blocks: this read()'s block results. With it, the first attempt takes the value from the
+        channel's block. A failed block uses up that first attempt, so a dead link still costs the
+        same number of requests as before. With no retry left (optional channels) the value is
+        skipped for this read(): one optional start never waits for two timeouts.
+        """
         read_retries = self._read_retries if retries is None else retries
         register: int = cfg["register"]
         func: int = cfg["func"]
@@ -322,6 +465,13 @@ class ModbusAdapter:
         is_bcd16 = cfg.get("bcd_as_int", False)
         count = 1 if func in (1, 2) else (2 if (is_float or is_bcd32) else 1)
 
+        planned = (
+            await self._from_block(func, unit_id, register, count, blocks)
+            if blocks is not None and func in (3, 4)
+            else None
+        )
+        if isinstance(planned, Exception) and read_retries == 0:
+            raise _BlockFailed(str(planned)) from planned
         last_exc: Exception = RuntimeError("MODBUS 읽기 실패")
         for attempt in range(read_retries + 1):
             try:
@@ -334,69 +484,51 @@ class ModbusAdapter:
                     count,
                     unit_id,
                 )
-                TRACE.record(
-                    "tx", "modbus",
-                    f"func={func} register={register}(0x{register:04X}) count={count} unit={unit_id}",
-                )
-                if func == 1:
-                    result = await self._client.read_coils(
-                        register, count=count, device_id=unit_id
-                    )
-                elif func == 2:
-                    result = await self._client.read_discrete_inputs(
-                        register, count=count, device_id=unit_id
-                    )
-                elif func == 3:
-                    result = await self._client.read_holding_registers(
-                        register, count=count, device_id=unit_id
-                    )
+                registers: list[int] = []
+                if attempt == 0 and isinstance(planned, list):
+                    registers = planned
+                elif attempt == 0 and isinstance(planned, Exception):
+                    raise planned
                 else:
-                    result = await self._client.read_input_registers(
-                        register, count=count, device_id=unit_id
-                    )
-
-                if result.isError():
-                    raise IOError(
-                        f"MODBUS 오류 응답: func={func} register={register} unit={unit_id} → {result}"
-                    )
-
-                # func=1/2: bit 반환
-                if func in (1, 2):
-                    TRACE.record("rx", "modbus", f"register={register} bits", list(result.bits[:count]))
-                    _log.debug("READ OK: bits=%s", result.bits)
-                    if not result.bits:
-                        raise IOError(f"MODBUS empty bit response at register {register}")
-                    value = float(result.bits[0])
-                else:
-                    TRACE.record("rx", "modbus", f"register={register} raw", list(result.registers))
-                    _log.debug("READ OK: registers=%s", result.registers)
+                    result = await self._request(func, register, count, unit_id)
+                    # func=1/2: bit 반환
+                    if func in (1, 2):
+                        TRACE.record("rx", "modbus", f"register={register} bits", list(result.bits[:count]))
+                        _log.debug("READ OK: bits=%s", result.bits)
+                        if not result.bits:
+                            raise IOError(f"MODBUS empty bit response at register {register}")
+                        value = float(result.bits[0])
+                    else:
+                        registers = list(result.registers)
+                        TRACE.record("rx", "modbus", f"register={register} raw", registers)
+                        _log.debug("READ OK: registers=%s", registers)
 
                 if func not in (1, 2) and is_float:
                     # word_order="little": [low_word, high_word] → 스왑 후 big-endian unpack
                     if word_order == "little":
                         raw = struct.pack(
-                            ">HH", result.registers[1], result.registers[0]
+                            ">HH", registers[1], registers[0]
                         )
                     else:
                         raw = struct.pack(
-                            ">HH", result.registers[0], result.registers[1]
+                            ">HH", registers[0], registers[1]
                         )
                     value = struct.unpack("<f" if byte_order == "little" else ">f", raw)[0]
                 elif func not in (1, 2):
                     if is_bcd32:
                         # 32-bit BCD: 2 registers (Artisan inputBCDs, Loring temp channels)
                         if word_order == "little":
-                            raw32 = (result.registers[1] << 16) | result.registers[0]
+                            raw32 = (registers[1] << 16) | registers[0]
                         else:
-                            raw32 = (result.registers[0] << 16) | result.registers[1]
+                            raw32 = (registers[0] << 16) | registers[1]
                         raw_int = _bcd_decode(raw32)
                     elif is_bcd16:
                         # 16-bit BCD: 1 register (Artisan inputBCDsAsInt, Loring drum %)
-                        raw_int = _bcd_decode(result.registers[0])
-                    elif is_signed and result.registers[0] >= 0x8000:
-                        raw_int = result.registers[0] - 0x10000
+                        raw_int = _bcd_decode(registers[0])
+                    elif is_signed and registers[0] >= 0x8000:
+                        raw_int = registers[0] - 0x10000
                     else:
-                        raw_int = result.registers[0]
+                        raw_int = registers[0]
 
                     value = float(raw_int)
 
@@ -432,10 +564,12 @@ class ModbusAdapter:
                 )
         raise last_exc
 
-    async def _read_feedback(self, role: str, cfg: dict[str, Any]) -> float | None:
+    async def _read_feedback(
+        self, role: str, cfg: dict[str, Any], blocks: dict[_Block, Any] | None = None
+    ) -> float | None:
         """화력·팬·드럼 읽기 실패는 이번 샘플의 그 값만 비운다. 이미 읽은 BT·ET를 버리지 않는다."""
         try:
-            return await self._read_channel(cfg)
+            return await self._read_channel(cfg, blocks=blocks)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -443,6 +577,15 @@ class ModbusAdapter:
             return None
 
     async def read(self) -> Reading:
+        blocks: dict[_Block, Any] = {}
+        try:
+            return await self._read_once(blocks)
+        finally:
+            self._settle_blocks(blocks)
+
+    async def _read_once(self, blocks: dict[_Block, Any]) -> Reading:
+        """blocks: filled as each block is requested, when its first channel is read. The order on
+        the wire stays BT, ET, feedback, optional."""
         if self._client is None or not self._client.connected:
             raise ConnectionError("MODBUS 클라이언트가 연결되지 않음")
 
@@ -456,11 +599,11 @@ class ModbusAdapter:
         extras_deadline = started + _EXTRA_BUDGET_S
         request_timeout = config.MODBUS_RTU_TIMEOUT if self._mode in ("rtu", "ascii") else config.MODBUS_TCP_TIMEOUT
 
-        bt = await self._read_channel(bt_cfg) if bt_cfg else -1.0
-        et = await self._read_channel(et_cfg) if et_cfg else -1.0
-        heater = await self._read_feedback("heater", heater_cfg) if heater_cfg else None  # 레지스터 없음 = 채널 없음
-        fan = await self._read_feedback("fan", fan_cfg) if fan_cfg else 0.0
-        drum = await self._read_feedback("drum", drum_cfg) if drum_cfg else 0.0
+        bt = await self._read_channel(bt_cfg, blocks=blocks) if bt_cfg else -1.0
+        et = await self._read_channel(et_cfg, blocks=blocks) if et_cfg else -1.0
+        heater = await self._read_feedback("heater", heater_cfg, blocks) if heater_cfg else None  # 레지스터 없음 = 채널 없음
+        fan = await self._read_feedback("fan", fan_cfg, blocks) if fan_cfg else 0.0
+        drum = await self._read_feedback("drum", drum_cfg, blocks) if drum_cfg else 0.0
         if self._watchdog:
             try:
                 await self._echo_watchdog(self._watchdog)
@@ -491,11 +634,13 @@ class ModbusAdapter:
                 try:
                     # Optional: one attempt. Its value only goes blank for this sample.
                     value = await asyncio.wait_for(
-                        self._read_channel(cfg, preserve_precision=True, retries=0), remaining
+                        self._read_channel(cfg, preserve_precision=True, retries=0, blocks=blocks), remaining
                     )
                     self._extra_failures[role] = 0
                 except asyncio.CancelledError:
                     raise
+                except _BlockFailed:
+                    pass  # the block is at fault, not this channel; _settle_blocks counts it
                 except Exception as exc:
                     self._extra_failures[role] = failures + 1
                     if failures + 1 >= _EXTRA_MAX_FAILURES:
