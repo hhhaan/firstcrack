@@ -222,6 +222,20 @@ export const roastSessionApi = {
         return { data: data || [], total: count ?? 0 };
     },
 
+    /** Newest completed roast with a curve, on `machineId` when given. */
+    latestCompleted: async (userId: string, machineId: string | null): Promise<RoastSessionWithRelations | null> => {
+        let query = supabase
+            .from('roast_sessions')
+            .select(SELECT_WITH_RELATIONS)
+            .eq('user_id', userId)
+            .eq('status', 'completed')
+            .not('tsv_path', 'is', null);
+        if (machineId) query = query.eq('machine_id', machineId);
+        const { data, error } = await query.order('roasted_at', { ascending: false }).limit(1).maybeSingle();
+        if (error) throw error;
+        return data;
+    },
+
     delete: async (id: string): Promise<void> => {
         const { error } = await supabase.rpc('delete_roast_session', { p_session_id: id });
         if (error) throw error;

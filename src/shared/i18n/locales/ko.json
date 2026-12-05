@@ -1967,6 +1967,7 @@
         },
         "reference": {
             "choose": "히스토리에서 선택",
+            "previousBatch": "직전 배치",
             "clear": "프로파일 배경으로 복귀",
             "failed": "로스팅 곡선을 불러오지 못했습니다.",
             "noCurve": "기록된 곡선 없음",

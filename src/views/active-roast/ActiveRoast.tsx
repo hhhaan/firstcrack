@@ -39,7 +39,7 @@ import { sidecar } from '@shared/lib/sidecar';
 import { useAuthStore } from '@shared/store/auth';
 import { Button } from '@shared/ui/Button';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { type HistoryReference, HistoryReferencePicker } from '@widgets/history-reference/ui/HistoryReferencePicker';
+import { HistoryReferencePicker } from '@widgets/history-reference/ui/HistoryReferencePicker';
 import { useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { useTranslation } from 'react-i18next';
@@ -75,6 +75,7 @@ import { getRoastPhaseColor, getRoastPhaseName } from './lib/roast-phase';
 import { useChartKeyboard } from './model/useChartKeyboard';
 import { useCommandRecording } from './model/useCommandRecording';
 import { useDisplayedRoastTimeline } from './model/useDisplayedRoastTimeline';
+import { useHistoryReferenceSelection } from './model/useHistoryReferenceSelection';
 import { useLiveChartFrame } from './model/useLiveChartFrame';
 import { useReferenceRoast } from './model/useReferenceRoast';
 import { useReviewCurveEdit } from './model/useReviewCurveEdit';
@@ -182,7 +183,12 @@ export const ActiveRoast = ({
     const user = useAuthStore((s) => s.user);
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
     const isStarter = useEffectivePlan() === 'starter';
-    const [historyReference, setHistoryReference] = useState<HistoryReference | null>(null);
+    const referenceSelection = useHistoryReferenceSelection({
+        workspaceOwnerId,
+        machineId: machineSnapshot?.machine_id ?? null,
+        charged,
+    });
+    const { historyReference, choose: chooseHistoryReference } = referenceSelection;
     const [referencePickerOpen, setReferencePickerOpen] = useState(false);
     const { data: userProfile } = useProfile(user?.id ?? '');
     const { mutate: updateProfile } = useUpdateProfile(user?.id ?? '');
@@ -952,13 +958,18 @@ export const ActiveRoast = ({
     const changeTargetProfile = useCallback(
         (id: string | null) => {
             void setUserSelectedTarget(id).then((applied) => {
-                if (applied) setHistoryReference(null);
+                if (applied) chooseHistoryReference(null);
             });
         },
-        [setUserSelectedTarget],
+        [setUserSelectedTarget, chooseHistoryReference],
     );
     const openReferencePicker = useCallback(() => setReferencePickerOpen(true), []);
-    const clearHistoryReference = useCallback(() => setHistoryReference(null), []);
+    const clearHistoryReference = useCallback(() => chooseHistoryReference(null), [chooseHistoryReference]);
+    const { previousBatch, followsPrevious, choosePrevious } = referenceSelection;
+    const previousBatchMenu = useMemo(
+        () => previousBatch && { name: previousBatch.name, selected: followsPrevious, onChoose: choosePrevious },
+        [previousBatch, followsPrevious, choosePrevious],
+    );
 
     return (
         <div
@@ -976,16 +987,21 @@ export const ActiveRoast = ({
                 fallbackBeanName={handoffBeanName}
                 onTargetProfileChange={changeTargetProfile}
                 onBeanChange={setSelectedBeanId}
-                historyReferenceName={reference?.name ?? null}
+                historyReferenceName={
+                    reference && followsPrevious
+                        ? `${t('activeRoast.reference.previousBatch')} · ${reference.name}`
+                        : (reference?.name ?? null)
+                }
                 historyReferenceFailed={historyReferenceFailed}
                 onChooseHistoryReference={openReferencePicker}
                 onClearHistoryReference={clearHistoryReference}
+                previousBatch={previousBatchMenu || null}
             />
             {referencePickerOpen && (
                 <HistoryReferencePicker
                     key={workspaceOwnerId}
                     ownerId={workspaceOwnerId}
-                    onSelect={setHistoryReference}
+                    onSelect={chooseHistoryReference}
                     onClose={() => setReferencePickerOpen(false)}
                 />
             )}

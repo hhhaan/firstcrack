@@ -125,6 +125,14 @@ export const useRoastSessionOptions = (userId: string) =>
         enabled: !!userId,
     });
 
+/** Refetches with the roast-session root, so a save moves it to the batch just saved. */
+export const useLatestCompletedRoast = (userId: string, machineId: string | null) =>
+    useQuery({
+        queryKey: roastSessionKeys.latestCompleted(userId, machineId),
+        queryFn: () => roastSessionApi.latestCompleted(userId, machineId),
+        enabled: !!userId,
+    });
+
 export const useRoastSession = (userId: string, id: string) =>
     useQuery({
         queryKey: roastSessionKeys.detail(userId, id),

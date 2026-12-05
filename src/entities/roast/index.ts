@@ -17,6 +17,7 @@ export {
     roastRecordSaveFailure,
     roastSessionKeys,
     useDeleteRoastSession,
+    useLatestCompletedRoast,
     useRefreshRoastSessions,
     useRoastSession,
     useRoastSessionFilterMeta,

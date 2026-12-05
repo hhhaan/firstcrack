@@ -1498,6 +1498,7 @@
         },
         "reference": {
             "choose": "从历史记录选择背景",
+            "previousBatch": "上一批次",
             "clear": "恢复曲线配置背景",
             "failed": "无法加载烘焙曲线。",
             "noCurve": "无记录曲线",

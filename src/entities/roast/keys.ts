@@ -11,4 +11,6 @@ export const roastSessionKeys = {
     completedMonthCount: (userId: string) => [...roastSessionRoot(userId), 'completed_month_count'] as const,
     filterMeta: (userId: string) => [...roastSessionRoot(userId), 'filter_meta'] as const,
     options: (userId: string) => [...roastSessionRoot(userId), 'options'] as const,
+    latestCompleted: (userId: string, machineId: string | null) =>
+        [...roastSessionRoot(userId), 'latest_completed', machineId] as const,
 };

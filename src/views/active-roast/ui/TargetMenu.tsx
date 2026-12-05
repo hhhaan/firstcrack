@@ -1,6 +1,6 @@
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
 import { Check, ChevronDown } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const itemCls =
@@ -10,6 +10,13 @@ const checkedCls = 'font-medium text-primary';
 const linkCls =
     'cursor-pointer border-none bg-transparent p-0 text-[13px] tracking-[0.14px] text-muted underline decoration-border underline-offset-[3px]';
 
+/** The newest saved batch on this machine, offered as the reference. */
+export type PreviousBatchMenu = {
+    name: string;
+    selected: boolean;
+    onChoose: () => void;
+};
+
 export const TargetMenu = ({
     profiles,
     targetProfileId,
@@ -17,6 +24,7 @@ export const TargetMenu = ({
     disabled = false,
     onProfileChange,
     onChooseHistory,
+    previousBatch = null,
 }: {
     profiles: { id: string; name: string }[];
     targetProfileId: string | null;
@@ -24,6 +32,7 @@ export const TargetMenu = ({
     disabled?: boolean;
     onProfileChange: (id: string | null) => void;
     onChooseHistory?: () => void;
+    previousBatch?: PreviousBatchMenu | null;
 }) => {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
@@ -62,30 +71,31 @@ export const TargetMenu = ({
                 className="w-80 overflow-hidden rounded-lg border border-black/15 bg-main-bg p-1 shadow-[0_2px_10px_rgba(0,0,0,0.06)]"
             >
                 <div className="max-h-56 overflow-x-hidden overflow-y-auto">
-                    <button
-                        type="button"
-                        className={`${itemCls} ${!historyReferenceName && !targetProfileId ? checkedCls : ''}`}
-                        aria-current={!historyReferenceName && !targetProfileId ? 'true' : undefined}
-                        onClick={() => choose(null)}
-                    >
-                        {!historyReferenceName && !targetProfileId && <MenuCheck />}
+                    <MenuItem checked={!historyReferenceName && !targetProfileId} onClick={() => choose(null)}>
                         {t('activeRoast.header.noTarget')}
-                    </button>
-                    {profiles.map((profile) => {
-                        const checked = !historyReferenceName && profile.id === targetProfileId;
-                        return (
-                            <button
-                                key={profile.id}
-                                type="button"
-                                className={`${itemCls} ${checked ? checkedCls : ''}`}
-                                aria-current={checked ? 'true' : undefined}
-                                onClick={() => choose(profile.id)}
-                            >
-                                {checked && <MenuCheck />}
-                                <span className="min-w-0 flex-1 truncate">{profile.name}</span>
-                            </button>
-                        );
-                    })}
+                    </MenuItem>
+                    {previousBatch && (
+                        <>
+                            <MenuItem checked={previousBatch.selected} onClick={() => run(previousBatch.onChoose)}>
+                                <span className="min-w-0 flex-1 truncate">
+                                    {t('activeRoast.reference.previousBatch')}
+                                </span>
+                                <span className="ml-2 min-w-0 shrink truncate text-xs font-normal text-muted tabular-nums">
+                                    {previousBatch.name}
+                                </span>
+                            </MenuItem>
+                            <div className="my-1 h-px bg-border-subtle" />
+                        </>
+                    )}
+                    {profiles.map((profile) => (
+                        <MenuItem
+                            key={profile.id}
+                            checked={!historyReferenceName && profile.id === targetProfileId}
+                            onClick={() => choose(profile.id)}
+                        >
+                            <span className="min-w-0 flex-1 truncate">{profile.name}</span>
+                        </MenuItem>
+                    ))}
                 </div>
                 {onChooseHistory && (
                     <div className="border-t border-border-subtle bg-main-bg px-2.5 py-1.5">
@@ -98,6 +108,18 @@ export const TargetMenu = ({
         </Popover>
     );
 };
+
+const MenuItem = ({ checked, onClick, children }: { checked: boolean; onClick: () => void; children: ReactNode }) => (
+    <button
+        type="button"
+        className={`${itemCls} ${checked ? checkedCls : ''}`}
+        aria-current={checked ? 'true' : undefined}
+        onClick={onClick}
+    >
+        {checked && <MenuCheck />}
+        {children}
+    </button>
+);
 
 const MenuCheck = () => (
     <Check size={11} strokeWidth={2.5} className="absolute left-2 text-primary" aria-hidden="true" />

@@ -18,7 +18,7 @@ import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type BeanSourceGroup, BeanSourceMenu } from './BeanSourceMenu';
 import { RoastTitleEditor } from './RoastTitleEditor';
-import { TargetMenu } from './TargetMenu';
+import { type PreviousBatchMenu, TargetMenu } from './TargetMenu';
 
 const joinDisplay = (parts: (string | null | undefined)[], sep = ' · ') => parts.filter(Boolean).join(sep);
 
@@ -46,6 +46,7 @@ export const RoastHeader = memo(function RoastHeader({
     historyReferenceFailed = false,
     onChooseHistoryReference,
     onClearHistoryReference,
+    previousBatch = null,
 }: {
     targetProfileId: string | null;
     selectedBeanId: string | null;
@@ -60,6 +61,7 @@ export const RoastHeader = memo(function RoastHeader({
     historyReferenceFailed?: boolean;
     onChooseHistoryReference?: () => void;
     onClearHistoryReference?: () => void;
+    previousBatch?: PreviousBatchMenu | null;
 }) {
     const { t } = useTranslation();
     const review = useRoastingStore(selectReviewSnapshot);
@@ -299,6 +301,7 @@ export const RoastHeader = memo(function RoastHeader({
                         historyReferenceName={historyReferenceName}
                         onProfileChange={handleProfileChange}
                         onChooseHistory={onChooseHistoryReference}
+                        previousBatch={previousBatch}
                     />
                     {historyReferenceFailed && (
                         <span role="alert" className="text-[13px] text-red-400">

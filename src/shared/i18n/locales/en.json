@@ -1498,6 +1498,7 @@
         },
         "reference": {
             "choose": "Choose a background roast",
+            "previousBatch": "Previous batch",
             "clear": "Use profile background",
             "failed": "Could not load the roast curve.",
             "noCurve": "No recorded curve",
