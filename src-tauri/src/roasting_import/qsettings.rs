@@ -42,8 +42,10 @@ pub(super) fn registry_value(kind: RegKind, bytes: &[u8]) -> Value {
 
 fn utf16le(bytes: &[u8]) -> String {
     let units: Vec<u16> = bytes
-        .chunks_exact(2)
-        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|&pair| u16::from_le_bytes(pair))
         .collect();
     let text = String::from_utf16_lossy(&units);
     // Registry strings end with one NUL; multi-strings with two.
@@ -131,8 +133,10 @@ impl Stream<'_> {
         let raw = self.bytes.get(self.at..end)?;
         self.at = end;
         let units: Vec<u16> = raw
-            .chunks_exact(2)
-            .map(|pair| u16::from_be_bytes([pair[0], pair[1]]))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&pair| u16::from_be_bytes(pair))
             .collect();
         Some(Value::String(String::from_utf16_lossy(&units)))
     }
