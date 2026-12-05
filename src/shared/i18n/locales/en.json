@@ -939,6 +939,7 @@
         "connectErrorTitle": "Connection error",
         "connectErrorBody": "A problem occurred while connecting. Check the sidecar status and network.",
         "pid": {
+            "faultFallback": "PID control stopped. Check the machine directly.",
             "onFailed": "Could not turn PID on.",
             "offFailed": "Could not turn PID off.",
             "svFailed": "Could not change the target temperature."
@@ -947,6 +948,7 @@
             "sendFailed": "Could not send the control command.",
             "deliveryUnconfirmed": "Could not confirm control command delivery."
         },
+        "disconnectRoastingConfirm": "A roast is in progress. Disconnect anyway?",
         "deviceValue": "Device {{value}}",
         "reheat": {
             "title": "Preheat and between-batch reheat",
@@ -1166,6 +1168,14 @@
         }
     },
     "activeRoast": {
+        "startBlocked": {
+            "title": "Can't start roasting",
+            "readOnly": "This account is read-only. Subscribe to start roasting.",
+            "trialQuota": "You've used all {{max}} trial roasts. Subscribe to continue.",
+            "monthlyQuota": "You've reached this month's roast limit ({{max}}). Upgrade your plan to continue.",
+            "notConnected": "No machine is connected.",
+            "notConnectedTitle": "Machine connection required"
+        },
         "monitor": {
             "title": "Roast monitor",
             "waiting": "Connecting",
@@ -1839,6 +1849,11 @@
         },
         "saveAsProfile": "Save as profile",
         "setReference": "Set as reference",
+        "xlsxSheets": {
+            "summary": "Batch summary",
+            "curves": "Curves",
+            "events": "Events"
+        },
         "exportXlsx": "Export",
         "exportConfirm": "Save to: {{path}}\nExport batch summaries, curves and events for {{count}} session(s) as XLSX?",
         "exportNoSessions": "No sessions to export.",
@@ -2756,6 +2771,7 @@
         "error": "Value unavailable"
     },
     "errors": {
+        "unknown": "An unknown error occurred.",
         "mutationFailed": "Something went wrong. Please try again.",
         "mutationFailedDetail": "Something went wrong: {{message}}",
         "insufficientProductStock": "Not enough product stock. Adjust stock on the Products tab in Inventory, then try again.",

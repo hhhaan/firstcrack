@@ -1,6 +1,8 @@
+import { i18n } from '@shared/i18n';
+import ko from '@shared/i18n/locales/ko.json';
 import type { TsvPoint } from '@shared/lib/tsv';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { buildRoastWorkbook, composeRoastWorkbook, type ExportBatch, WorkbookRowLimitError } from './workbook';
 
 const session = (patch: Partial<RoastSessionWithRelations> = {}) =>
@@ -52,6 +54,10 @@ const values = (data: ReturnType<typeof buildRoastWorkbook>[number]['data']) =>
     data.map((r) => r.map((c) => (c && typeof c === 'object' && 'value' in c ? c.value : c)));
 
 describe('roast XLSX workbook', () => {
+    beforeAll(async () => {
+        await i18n.init({ lng: 'ko', resources: { ko: { translation: ko } } });
+    });
+
     it('joins numeric batch summaries, every recorded curve sample and all event payloads by batch ID', () => {
         const sheets = buildRoastWorkbook([
             batch(),

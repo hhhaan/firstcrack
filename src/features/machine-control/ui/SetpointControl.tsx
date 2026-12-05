@@ -1,4 +1,5 @@
 import type { ControlLimit } from '@entities/machine';
+import { useTranslation } from 'react-i18next';
 import type { ControlRole } from '../lib/controlSender';
 
 const ROLE_LABEL: Record<ControlRole, string> = {
@@ -43,6 +44,7 @@ export const SetpointControl = ({
     onChange,
     onCommit,
 }: Props) => {
+    const { t } = useTranslation();
     const min = limit.min ?? 0;
     const max = limit.max ?? 100;
     const unit = limit.unit ?? '';
@@ -65,7 +67,9 @@ export const SetpointControl = ({
                 </span>
                 {/* 지시 중에는 머신 실측을 함께 보여준다 — 따라오고 있는지 눈으로 확인 */}
                 {pending && feedback != null && (
-                    <span className="font-inconsolata text-[12px] text-muted">기기 {Math.round(feedback)}</span>
+                    <span className="font-inconsolata text-[12px] text-muted">
+                        {t('machines.deviceValue', { value: Math.round(feedback) })}
+                    </span>
                 )}
             </div>
             <div className="relative flex min-h-0 w-full flex-1 justify-center">

@@ -1,3 +1,4 @@
+import { i18n } from '@shared/i18n';
 import { sessionRoastMetrics } from '@shared/lib/roast-delta';
 import { computeRoastWeights } from '@shared/lib/roastWeight';
 import { sessionBeanName } from '@shared/lib/sessionBeanName';
@@ -213,9 +214,9 @@ export const buildRoastWorkbook = (batches: ExportBatch[]): Sheet<Blob>[] => {
     }
 
     return [
-        { sheet: '배치 요약', data: summary },
-        { sheet: '곡선', data: curves },
-        { sheet: '이벤트', data: events },
+        { sheet: i18n.t('history.xlsxSheets.summary'), data: summary },
+        { sheet: i18n.t('history.xlsxSheets.curves'), data: curves },
+        { sheet: i18n.t('history.xlsxSheets.events'), data: events },
     ];
 };
 

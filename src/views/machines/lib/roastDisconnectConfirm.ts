@@ -1,12 +1,14 @@
 import type { MachineSnapshot } from '@entities/machine';
 import type { RoastPhase } from '@features/active-roast/model/status';
+import { i18n } from '@shared/i18n';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 
-/** Copy is fixed Korean, same as the roast-in-progress window-close dialog. */
-export const ROAST_DISCONNECT_MESSAGE = '로스팅 중입니다. 정말로 연결을 해제하시겠습니까?';
-export const ROAST_DISCONNECT_OK = '연결 해제';
-export const ROAST_DISCONNECT_CANCEL = '취소';
-export const ROAST_DISCONNECT_TITLE = '연결 해제';
+const roastDisconnectCopy = () => ({
+    title: i18n.t('machines.disconnect'),
+    message: i18n.t('machines.disconnectRoastingConfirm'),
+    confirmLabel: i18n.t('machines.disconnect'),
+    cancelLabel: i18n.t('common.cancel'),
+});
 
 export type RoastDisconnectSession = {
     phase: RoastPhase;
@@ -37,14 +39,7 @@ const isDisconnectingRoastingMachine = (session: RoastDisconnectSession, machine
     return true;
 };
 
-const confirmRoastDisconnect = (): Promise<boolean> =>
-    confirmDialog({
-        title: ROAST_DISCONNECT_TITLE,
-        message: ROAST_DISCONNECT_MESSAGE,
-        confirmLabel: ROAST_DISCONNECT_OK,
-        cancelLabel: ROAST_DISCONNECT_CANCEL,
-        tone: 'danger',
-    });
+const confirmRoastDisconnect = (): Promise<boolean> => confirmDialog({ ...roastDisconnectCopy(), tone: 'danger' });
 
 /**
  * @returns whether the connection was released. Cancel / dialog close returns false

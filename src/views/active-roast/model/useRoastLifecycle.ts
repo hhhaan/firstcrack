@@ -6,6 +6,7 @@ import type { TemperatureUnit } from '@features/active-roast/model/settings';
 import { useRoastSettings } from '@features/active-roast/model/settings';
 import { isChargedPhase, useRoastingStore } from '@features/active-roast/model/status';
 import { useBatchQuota } from '@features/active-roast/model/useBatchQuota';
+import { i18n } from '@shared/i18n';
 import { FEATURE, useFeature, useWriteAccess } from '@shared/lib/features';
 import { logger } from '@shared/lib/logger';
 import { sidecar } from '@shared/lib/sidecar';
@@ -76,8 +77,8 @@ export const useRoastLifecycle = (params: UseRoastLifecycleParams): UseRoastLife
 
     const warnReadOnly = useCallback(() => {
         if (!isTauri()) return;
-        void message('현재 계정은 조회 전용입니다. 로스팅을 시작하려면 구독이 필요합니다.', {
-            title: '로스팅 시작 불가',
+        void message(i18n.t('activeRoast.startBlocked.readOnly'), {
+            title: i18n.t('activeRoast.startBlocked.title'),
             kind: 'warning',
         });
     }, []);
@@ -87,9 +88,9 @@ export const useRoastLifecycle = (params: UseRoastLifecycleParams): UseRoastLife
         if (!quota.exceeded || !isTauri()) return;
         void message(
             quota.isTrial
-                ? `체험판 로스팅 한도(${quota.max}회)를 모두 사용했습니다. 계속하려면 구독이 필요합니다.`
-                : `이번 달 로스팅 한도(${quota.max}회)에 도달했습니다. 계속하려면 상위 플랜이 필요합니다.`,
-            { title: '로스팅 시작 불가', kind: 'warning' },
+                ? i18n.t('activeRoast.startBlocked.trialQuota', { max: quota.max })
+                : i18n.t('activeRoast.startBlocked.monthlyQuota', { max: quota.max }),
+            { title: i18n.t('activeRoast.startBlocked.title'), kind: 'warning' },
         );
     }, [quota.exceeded, quota.isTrial, quota.max]);
 
@@ -127,7 +128,10 @@ export const useRoastLifecycle = (params: UseRoastLifecycleParams): UseRoastLife
             rearmAutoChargeRef.current?.();
             setConnected(false);
             if (isTauri()) {
-                await message('머신이 연결되어 있지 않습니다.', { title: '머신 연결 필요', kind: 'warning' });
+                await message(i18n.t('activeRoast.startBlocked.notConnected'), {
+                    title: i18n.t('activeRoast.startBlocked.notConnectedTitle'),
+                    kind: 'warning',
+                });
             }
             return false;
         }

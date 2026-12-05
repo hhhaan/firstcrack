@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { i18n } from '@shared/i18n';
+import ko from '@shared/i18n/locales/ko.json';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { ask } = vi.hoisted(() => ({ ask: vi.fn() }));
 
@@ -8,10 +10,6 @@ vi.mock('@shared/ui/confirm-dialog/confirmDialog', () => ({ confirmDialog: ask }
 import {
     type DisconnectMachineRef,
     disconnectMachineWithRoastGuard,
-    ROAST_DISCONNECT_CANCEL,
-    ROAST_DISCONNECT_MESSAGE,
-    ROAST_DISCONNECT_OK,
-    ROAST_DISCONNECT_TITLE,
     type RoastDisconnectSession,
     removeMachineWithDisconnect,
 } from './roastDisconnectConfirm';
@@ -25,6 +23,10 @@ const roastingSession = (): RoastDisconnectSession => ({
 });
 
 describe('disconnectMachineWithRoastGuard', () => {
+    beforeAll(async () => {
+        await i18n.init({ lng: 'ko', resources: { ko: { translation: ko } } });
+    });
+
     beforeEach(() => {
         ask.mockReset();
     });
@@ -43,10 +45,10 @@ describe('disconnectMachineWithRoastGuard', () => {
 
         expect(disconnect).not.toHaveBeenCalled();
         expect(ask).toHaveBeenCalledWith({
-            title: ROAST_DISCONNECT_TITLE,
-            message: ROAST_DISCONNECT_MESSAGE,
-            confirmLabel: ROAST_DISCONNECT_OK,
-            cancelLabel: ROAST_DISCONNECT_CANCEL,
+            title: '연결 해제',
+            message: '로스팅 중입니다. 정말로 연결을 해제하시겠습니까?',
+            confirmLabel: '연결 해제',
+            cancelLabel: '취소',
             tone: 'danger',
         });
     });

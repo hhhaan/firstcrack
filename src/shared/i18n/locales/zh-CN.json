@@ -939,6 +939,7 @@
         "connectErrorTitle": "连接错误",
         "connectErrorBody": "连接时出现问题。请检查 sidecar 状态和网络。",
         "pid": {
+            "faultFallback": "PID 控制已停止。请直接在机器上检查。",
             "onFailed": "无法开启 PID。",
             "offFailed": "无法关闭 PID。",
             "svFailed": "无法更改目标温度。"
@@ -947,6 +948,7 @@
             "sendFailed": "无法发送控制命令。",
             "deliveryUnconfirmed": "无法确认控制命令已送达。"
         },
+        "disconnectRoastingConfirm": "正在烘焙。确定要断开连接吗？",
         "deviceValue": "设备 {{value}}",
         "reheat": {
             "title": "预热与批次间再加热",
@@ -1166,6 +1168,14 @@
         }
     },
     "activeRoast": {
+        "startBlocked": {
+            "title": "无法开始烘焙",
+            "readOnly": "当前账户为只读。开始烘焙需要订阅。",
+            "trialQuota": "试用烘焙次数（{{max}}次）已用完。继续使用需要订阅。",
+            "monthlyQuota": "本月烘焙次数已达上限（{{max}}次）。继续使用需要升级套餐。",
+            "notConnected": "未连接机器。",
+            "notConnectedTitle": "需要连接机器"
+        },
         "monitor": {
             "title": "烘焙监视器",
             "waiting": "连接中",
@@ -1811,6 +1821,11 @@
         },
         "saveAsProfile": "保存为曲线",
         "setReference": "设为基准",
+        "xlsxSheets": {
+            "summary": "批次摘要",
+            "curves": "曲线",
+            "events": "事件"
+        },
         "exportXlsx": "导出",
         "exportConfirm": "保存到：{{path}}\n将{{count}}条记录的批次摘要、曲线和事件导出为XLSX？",
         "exportNoSessions": "没有可导出的会话。",
@@ -2756,6 +2771,7 @@
         "error": "资产计算失败"
     },
     "errors": {
+        "unknown": "发生未知错误。",
         "mutationFailed": "操作失败，请稍后重试。",
         "mutationFailedDetail": "操作失败：{{message}}",
         "insufficientProductStock": "成品库存不足。请在库存管理的“成品”标签页调整库存后重试。",

@@ -1,4 +1,6 @@
+import { sidecarErrorText } from '@shared/lib/sidecarErrorText';
 import { Switch } from '@shared/ui/Switch';
+import { useTranslation } from 'react-i18next';
 import type { usePidControl } from '../model/usePidControl';
 
 const STATE_LABEL: Record<string, string> = {
@@ -29,6 +31,7 @@ interface Props {
  * PID를 지원하지 않는 머신(게인이나 heater 쓰기 맵이 없는 경우)에서는 렌더하지 않는다.
  */
 export const PidControlPanel = ({ pid, replayActive }: Props) => {
+    const { t } = useTranslation();
     if (!pid.supported) return null;
 
     return (
@@ -99,7 +102,11 @@ export const PidControlPanel = ({ pid, replayActive }: Props) => {
             )}
 
             {/* fault는 토스트로 흘려보내지 않는다 — 화력이 멈춘 이유는 계속 보여야 한다 */}
-            {pid.state === 'fault' && pid.error && <p className="text-[11px] leading-snug text-red-500">{pid.error}</p>}
+            {pid.state === 'fault' && pid.error && (
+                <p className="text-[11px] leading-snug text-red-500">
+                    {sidecarErrorText(pid.error, t('machines.pid.faultFallback'))}
+                </p>
+            )}
         </div>
     );
 };

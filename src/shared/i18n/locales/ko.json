@@ -939,6 +939,7 @@
         "connectErrorTitle": "연결 오류",
         "connectErrorBody": "로스터 연결 중 문제가 발생했습니다. 사이드카 상태와 네트워크를 확인해 주세요.",
         "pid": {
+            "faultFallback": "PID 제어가 중단되었습니다. 머신에서 직접 확인하세요.",
             "onFailed": "PID를 켜지 못했습니다.",
             "offFailed": "PID를 끄지 못했습니다.",
             "svFailed": "목표 온도를 바꾸지 못했습니다."
@@ -947,6 +948,7 @@
             "sendFailed": "제어 명령을 보내지 못했습니다.",
             "deliveryUnconfirmed": "제어 명령 전달을 확인하지 못했습니다."
         },
+        "disconnectRoastingConfirm": "로스팅 중입니다. 정말로 연결을 해제하시겠습니까?",
         "deviceValue": "기기 {{value}}",
         "reheat": {
             "title": "예열·배치 사이 재가열",
@@ -1424,6 +1426,11 @@
         },
         "saveAsProfile": "프로파일로 저장",
         "setReference": "기준",
+        "xlsxSheets": {
+            "summary": "배치 요약",
+            "curves": "곡선",
+            "events": "이벤트"
+        },
         "exportXlsx": "내보내기",
         "exportConfirm": "저장 위치: {{path}}\n{{count}}개 세션의 배치 요약·곡선·이벤트를 XLSX로 내보내시겠습니까?",
         "exportNoSessions": "내보낼 세션이 없습니다.",
@@ -1635,6 +1642,14 @@
         }
     },
     "activeRoast": {
+        "startBlocked": {
+            "title": "로스팅 시작 불가",
+            "readOnly": "현재 계정은 조회 전용입니다. 로스팅을 시작하려면 구독이 필요합니다.",
+            "trialQuota": "체험판 로스팅 한도({{max}}회)를 모두 사용했습니다. 계속하려면 구독이 필요합니다.",
+            "monthlyQuota": "이번 달 로스팅 한도({{max}}회)에 도달했습니다. 계속하려면 상위 플랜이 필요합니다.",
+            "notConnected": "머신이 연결되어 있지 않습니다.",
+            "notConnectedTitle": "머신 연결 필요"
+        },
         "monitor": {
             "title": "로스팅 모니터",
             "waiting": "연결 대기",
@@ -2756,6 +2771,7 @@
         "error": "자산 계산 실패"
     },
     "errors": {
+        "unknown": "알 수 없는 오류가 발생했습니다.",
         "mutationFailed": "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
         "mutationFailedDetail": "요청을 처리하지 못했습니다: {{message}}",
         "insufficientProductStock": "완제품 재고가 부족합니다. 재고관리 완제품 탭에서 재고를 보정한 뒤 다시 시도해 주세요.",
