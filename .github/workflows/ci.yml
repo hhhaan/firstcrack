@@ -144,16 +144,40 @@ jobs:
       - name: Bundle regression
         run: pnpm check:bundle
 
+  # Check-run named in scripts/check-release-ci.mjs. Collects the shards below so the
+  # release gate keeps one required name however many shards there are.
   test:
+    needs: vitest
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every Vitest shard
+        env:
+          SHARDS: ${{ needs.vitest.result }}
+        run: |
+          echo "vitest shards: $SHARDS"
+          test "$SHARDS" = success
+
+  # Most of a test file's time is module import and jsdom setup, not test bodies, so
+  # the suite splits by file. One runner took 3 to 6 minutes; a shard takes about 1.
+  vitest:
+    name: vitest (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup
 
       - name: Vitest
-        run: pnpm test
+        env:
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: pnpm test --shard="$SHARD"
 
   # 모바일 cfg 게이트 회귀 방지 — 데스크톱 전용 코드(사이드카/업데이터)가
   # 게이트 없이 추가되면 여기서 잡힌다. 빌드/서명 없이 컴파일만 확인.
