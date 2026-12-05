@@ -107,8 +107,11 @@ jobs:
 
   # Order: build → migrate → publish. Migrating first left prod schema ahead of
   # an app that never shipped whenever a 3-runner build failed (#342).
+  # Builds alongside ci-gate, not after it: `pnpm release` tags a version-bump commit
+  # whose parent was already green, so waiting for CI first only delayed the build by
+  # the length of the test job. Nothing reaches users until migrate, which needs both.
   build:
-    needs: [setup, ci-gate]
+    needs: setup
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
@@ -349,8 +352,9 @@ jobs:
             echo "VITE_SLACK_WEBHOOK_URL not set — skipping notification"
           fi
 
+  # First job with an effect outside CI. ci-gate is required here because build no longer waits for it.
   migrate:
-    needs: [setup, build]
+    needs: [setup, build, ci-gate]
     uses: ./.github/workflows/deploy-migrations.yml
     with:
       version: ${{ needs.setup.outputs.version }}
