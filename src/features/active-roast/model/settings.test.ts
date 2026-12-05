@@ -221,7 +221,7 @@ it('restores and bounds display smoothing while preserving the original default'
 
 it('validates direct number intervals and restores persisted choices', async () => {
     const defaults = {
-        tempLabelInterval: 50,
+        tempLabelInterval: 20,
         rorLabelInterval: 5,
         timeTickIntervalSec: 60,
         tempTicksC: [],
@@ -245,7 +245,7 @@ it('validates direct number intervals and restores persisted choices', async () 
                     ['tempTicksC', [Number.NaN]],
                 ]),
             ),
-        ).toMatchObject({ tempLabelInterval: 50, timeTickIntervalSec: 60, tempTicksC: [] });
+        ).toMatchObject({ tempLabelInterval: 20, timeTickIntervalSec: 60, tempTicksC: [] });
         expect(
             normalizeRoastSettings(
                 Object.fromEntries([
@@ -260,7 +260,7 @@ it('validates direct number intervals and restores persisted choices', async () 
         tempLabelInterval: 2.5,
         tempTicksC: [100, 180, 200],
     });
-    expect(normalizeRoastSettings({ tempLabelInterval: 250001 })).toMatchObject({ tempLabelInterval: 50 });
+    expect(normalizeRoastSettings({ tempLabelInterval: 250001 })).toMatchObject({ tempLabelInterval: 20 });
     expect(normalizeRoastSettings({ rorLabelInterval: Number.NaN }, previous).rorLabelInterval).toBe(8);
     expect(normalizeRoastSettings({ temperatureUnit: 'F', rorLabelInterval: 5 / 9 }).rorLabelInterval).toBeCloseTo(
         5 / 9,
@@ -273,7 +273,10 @@ it('validates direct number intervals and restores persisted choices', async () 
         timeRangeMin: 13,
         timeRangeCustom: false,
     });
-    expect(normalizeRoastSettings({}).horizontalGridMode).toBe('preset');
+    expect(normalizeRoastSettings({})).toMatchObject({
+        horizontalGridMode: 'preset',
+        horizontalGridPresetInterval: 10,
+    });
     expect(normalizeRoastSettings({ horizontalGridInterval: 15 })).toMatchObject({
         horizontalGridMode: 'custom',
         horizontalGridInterval: 15,
@@ -281,8 +284,8 @@ it('validates direct number intervals and restores persisted choices', async () 
     for (const interval of [1, 2, 3, 4, 5, 6, 8])
         expect(normalizeRoastSettings({ horizontalGridInterval: interval }).horizontalGridInterval).toBe(interval);
     expect(normalizeRoastSettings({ horizontalGridInterval: 0.1 }).horizontalGridInterval).toBe(1);
-    expect(normalizeRoastSettings({ horizontalGridPresetInterval: 1 }).horizontalGridPresetInterval).toBe(5);
-    expect(normalizeRoastSettings({ horizontalGridPresetInterval: 2 }).horizontalGridPresetInterval).toBe(5);
+    expect(normalizeRoastSettings({ horizontalGridPresetInterval: 1 }).horizontalGridPresetInterval).toBe(10);
+    expect(normalizeRoastSettings({ horizontalGridPresetInterval: 2 }).horizontalGridPresetInterval).toBe(10);
     expect(normalizeRoastSettings({ horizontalGridInterval: 250 }).horizontalGridInterval).toBe(100);
     expect(
         normalizeRoastSettings({ temperatureUnit: 'F', horizontalGridInterval: 0.1 }).horizontalGridInterval,

@@ -20,7 +20,8 @@ import { SettingsOptionRow, settingsOptionLabelCls } from '../SettingsOptionRow'
 import { SettingsSection } from '../SettingsSection';
 import { NumberInput } from './RoastSettingsFields';
 
-const HORIZONTAL_GRID_PRESETS = [5, 10] as const;
+// First entry is the default (DEFAULT_SETTINGS.horizontalGridPresetInterval).
+const HORIZONTAL_GRID_PRESETS = [10, 5] as const;
 const isPresetValue = (presets: readonly number[], value: string) => presets.includes(Number(value));
 
 type TickMode = 'interval' | 'list';

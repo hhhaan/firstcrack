@@ -144,7 +144,7 @@ const DEFAULT_SETTINGS: RoastSettings = {
     targetCurveTone: 'color',
     tempMinC: 130,
     tempMaxC: 240,
-    tempLabelInterval: 50,
+    tempLabelInterval: 20,
     timeTickPresetSec: 60,
     tempTickMode: 'interval',
     timeTickCustom: false,
@@ -155,7 +155,7 @@ const DEFAULT_SETTINGS: RoastSettings = {
     timeRangeCustom: false,
     timeRangeMin: TIME_RANGE_MIN_DEFAULT,
     horizontalGridInterval: 5,
-    horizontalGridPresetInterval: 5,
+    horizontalGridPresetInterval: 10,
     horizontalGridMode: 'preset',
     rorTickMode: 'interval',
     rorTicksC: [],
@@ -343,7 +343,7 @@ export const normalizeRoastSettings = (
     const horizontalGridPresetInterval = pickPreset(
         merged.horizontalGridPresetInterval,
         [5, 10],
-        previous?.horizontalGridPresetInterval ?? 5,
+        previous?.horizontalGridPresetInterval ?? DEFAULT_SETTINGS.horizontalGridPresetInterval,
     );
     const horizontalGridMode =
         rest.horizontalGridMode === 'preset' || rest.horizontalGridMode === 'custom'
@@ -363,6 +363,25 @@ export const normalizeRoastSettings = (
         legacyRorLabelCustom === true
             ? intervalOf(Number.isInteger(legacyRorLabelEvery) ? legacyRorLabelEvery : undefined, 100, 1)
             : pickPreset(legacyRorLabelPresetEvery, [1, 2, 5], 1);
+    const hasLegacyTempSpacing = [
+        legacyTempAxisMode,
+        legacyTempGridInterval,
+        legacyTempGridPresetInterval,
+        legacyTempLabelEvery,
+        legacyTempLabelPresetEvery,
+        legacyTempLabelCustom,
+    ].some((value) => value != null);
+    const hasLegacyRorSpacing = [
+        legacyGridInterval,
+        legacyGridPresetInterval,
+        legacyRorAxisMode,
+        legacyRorLabelEvery,
+        legacyRorLabelPresetEvery,
+        legacyRorLabelCustom,
+        rest.horizontalGridInterval,
+        rest.horizontalGridPresetInterval,
+        rest.horizontalGridMode,
+    ].some((value) => value != null);
     const rorSpacing = horizontalGridMode === 'custom' ? horizontalGridInterval : horizontalGridPresetInterval;
     return {
         ...merged,
@@ -370,7 +389,8 @@ export const normalizeRoastSettings = (
         tempLabelInterval: intervalOf(
             rest.tempLabelInterval,
             250000,
-            previous?.tempLabelInterval ?? tempSpacing * tempEvery,
+            previous?.tempLabelInterval ??
+                (hasLegacyTempSpacing ? tempSpacing * tempEvery : DEFAULT_SETTINGS.tempLabelInterval),
         ),
         tempTicksC,
         tempTickMode:
@@ -466,7 +486,8 @@ export const normalizeRoastSettings = (
         rorLabelInterval: normalizeDeltaInterval(
             rest.rorLabelInterval,
             merged.temperatureUnit,
-            previous?.rorLabelInterval ?? rorSpacing * rorEvery,
+            previous?.rorLabelInterval ??
+                (hasLegacyRorSpacing ? rorSpacing * rorEvery : DEFAULT_SETTINGS.rorLabelInterval),
             10000,
         ),
         yellowTempC,
