@@ -1,4 +1,3 @@
-import { ChevronDown, SidePanelClose, SidePanelOpen } from '@carbon/icons-react';
 import { useActiveWorkspace } from '@entities/organization';
 import { cn } from '@shared/lib/cn';
 import { useAuthStore } from '@shared/store/auth';
@@ -7,7 +6,7 @@ import { useThemeStore } from '@shared/store/theme';
 import type { View } from '@shared/types/view';
 import { MenuItem } from '@shared/ui/popover/MenuItem';
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
-import { Check, Settings } from 'lucide-react';
+import { Check, ChevronDown, PanelLeftClose, PanelLeftOpen, Settings } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useProfile } from '../../../entities/profile';
@@ -103,7 +102,7 @@ export const Sidebar = ({
                             rail ? 'invisible opacity-0' : collapsed && !isHeaderHovered ? 'opacity-0' : 'opacity-100',
                         )}
                     >
-                        {collapsed ? <SidePanelOpen size={18} /> : <SidePanelClose size={18} />}
+                        {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
                     </button>
                 </div>
             </div>

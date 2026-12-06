@@ -10,7 +10,6 @@ import { App } from './App';
 import { initI18n } from './shared/i18n';
 import { bindAuthQueryClient } from './shared/store/auth';
 import { ToastViewport } from './shared/ui/ToastViewport';
-import 'uplot/dist/uPlot.min.css';
 
 const queryClient = createAppQueryClient();
 bindAuthQueryClient(queryClient);
