@@ -1,11 +1,17 @@
-import { buildProtocolRoasterDef, initRoasterFormParams, ROASTER_REGISTRY, writeMapFormFlags } from '@entities/machine';
+import {
+    addressFormFieldsForProtocol,
+    buildProtocolRoasterDef,
+    initRoasterFormParams,
+    ROASTER_REGISTRY,
+    writeMapFormFlags,
+} from '@entities/machine';
 import { describe, expect, it } from 'vitest';
 import { assembleConnectionParams, persistConnectionParams } from './assembleConnectionParams';
 
 describe('read-only hardware presets', () => {
-    it('adds the Bullet R2 Pro using automatic USB detection', () => {
+    it('adds the Bullet R2 / R2 Pro using automatic USB detection', () => {
         const def = ROASTER_REGISTRY.aillio_r2;
-        expect(def.models).toEqual(['Bullet R2 Pro']);
+        expect(def.models).toEqual(['Bullet R2', 'Bullet R2 Pro']);
         expect(def.capabilities).toEqual([]);
         expect(def.pid).toBeNull();
         expect(assembleConnectionParams(def, initRoasterFormParams(def), false, false)).toEqual({
@@ -17,7 +23,7 @@ describe('read-only hardware presets', () => {
     it('adds and edits the RX5 Master with BLE auto detection or an explicit identity', () => {
         const def = ROASTER_REGISTRY.santoker_rx;
         const defaults = initRoasterFormParams(def);
-        expect(def.models).toEqual(['RX5 Master']);
+        expect(def.models).toEqual(['RX5 Master', 'Cube', 'Cube PID', 'Q Series Bluetooth', 'Q Series WiFi']);
         expect(def.capabilities).toEqual([]);
         expect(assembleConnectionParams(def, defaults, false, false)).toEqual({ ok: true, typed: { mode: 'ble' } });
         const params = { ...defaults, address: 'A1:B2:C3:D4:E5:F6' };
@@ -38,6 +44,41 @@ describe('read-only hardware presets', () => {
         expect(assembleConnectionParams(def, { ...params, host: '  ' }, false, false)).toEqual({
             ok: false,
             missing: 'IP Address',
+        });
+    });
+
+    it('Phidget + Modbus presets send only the board and serial settings, never a Modbus map', () => {
+        const def = ROASTER_REGISTRY.mill_city_phidget_delta_back;
+        expect(def.protocol).toBe('phidget_modbus');
+        expect(def.capabilities).toEqual([]);
+        expect(def.form_fields.map((f) => f.key)).toEqual([
+            'serial_number',
+            'comport',
+            'baudrate',
+            'bytesize',
+            'parity',
+            'stopbits',
+        ]);
+        expect(addressFormFieldsForProtocol(def.protocol)).toEqual([]);
+        const params = initRoasterFormParams(def, undefined, { includeAddressMap: true });
+        expect(assembleConnectionParams(def, params, true, false)).toEqual({ ok: false, missing: 'Serial Port' });
+        expect(assembleConnectionParams(def, { ...params, comport: '/dev/ttyUSB0' }, true, true)).toEqual({
+            ok: true,
+            typed: { comport: '/dev/ttyUSB0', baudrate: 19200, bytesize: 8, parity: 'N', stopbits: 2 },
+        });
+    });
+
+    it('Hive Data Dome uses the single-input 1051 on channel 0 without ET or a hub port', () => {
+        const def = ROASTER_REGISTRY.hive_data_dome;
+        const params = initRoasterFormParams(def);
+        const result = assembleConnectionParams(def, params, false, false);
+        expect(result).toMatchObject({
+            ok: true,
+            typed: { bt_device_type: '1051', channel_bt: 0, channel_et: null, bt_hub_port: null },
+        });
+        expect(assembleConnectionParams(def, { ...params, channel_bt: '1' }, false, false)).toEqual({
+            ok: false,
+            invalid: 'BT Channel',
         });
     });
 });

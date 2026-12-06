@@ -179,7 +179,8 @@ export const mapArtisanMachine = (
     const readInput = (number: number, temperature: 'required' | 'optional') => {
         const prefix = `Modbus/input${number}`;
         const read = (suffix: string, fallback: unknown) => value(`${prefix}${suffix}`, fallback);
-        const unit_id = finiteInteger(read('deviceId', 0), 0, 247);
+        // Unit 255 is the Modbus TCP "no unit" address; serial slaves stop at 247.
+        const unit_id = finiteInteger(read('deviceId', 0), 0, mode === 'tcp' || mode === 'udp' ? 255 : 247);
         if (unit_id === 0) return { prefix, spec: null };
         if (unit_id === null) {
             issue(`${prefix}deviceId`, 'invalid-value');

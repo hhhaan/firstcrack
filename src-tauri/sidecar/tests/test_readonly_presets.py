@@ -26,6 +26,8 @@ async def client(monkeypatch):
         ("santoker_rx", {"mode": "ble"}, "SantokerRXAdapter"),
         ("santoker_rx", {"mode": "ble", "address": "A1:B2:C3:D4:E5:F6"}, "SantokerRXAdapter"),
         ("santoker_rx", {"mode": "tcp", "host": "10.0.0.5", "port": 20001}, "SantokerRXAdapter"),
+        ("mill_city_phidget_delta_back", {"comport": "/dev/ttyUSB0"}, "PhidgetModbusAdapter"),
+        ("hive_data_dome", {}, "PhidgetAdapter"),
     ],
 )
 async def test_preset_connect_record_and_control_refusal(client, key, params, adapter_name):

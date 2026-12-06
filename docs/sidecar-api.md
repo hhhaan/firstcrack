@@ -334,7 +334,7 @@ Read-only hardware presets (real-machine validation pending):
 
 | Preset | Connection | Temperature channels |
 | --- | --- | --- |
-| `aillio_r2` — Aillio Bullet R2 Pro | USB auto-detection; no connection parameters. Set the machine to **USB for RoasTime**, close RoasTime/other roast software, and connect by USB. On Windows, install Aillio's WinUSB driver through RoasTime settings if needed. | BT = IBTS bean temperature; ET = exhaust air temperature, both °C. |
+| `aillio_r2` — Aillio Bullet R2 / R2 Pro | USB auto-detection; no connection parameters. Set the machine to **USB for RoasTime**, close RoasTime/other roast software, and connect by USB. On Windows, install Aillio's WinUSB driver through RoasTime settings if needed. | BT = IBTS bean temperature; ET = exhaust air temperature, both °C. |
 | `santoker_rx` — Santoker RX5 Master | `mode: "ble"` (default) discovers a unique matching Bluetooth LE device. If several match, set `address` to its Bluetooth MAC/UUID. Allow Bluetooth access on macOS. For WiFi, use `mode: "tcp"`, `host` (default `10.10.100.254`), and `port` (default `20001`). | BT = RX `F3`; ET = RX `F4`, decoded to °C. |
 
 Both presets expose BT/ET only, with empty capabilities and no PID or machine control.
@@ -918,7 +918,27 @@ These live in `roaster_registry.py`, are not returned by `GET /roasters`, and ha
 
 - `control_session` (S7): `{db, offset, bit, value, release?, active_bit?}`. The adapter writes the bit before the first control value and again on every read after that. A connection that only reads never writes it. With `active_bit`, a value is sent only after that bit turns on (up to `S7_CONTROL_SESSION_WAIT_S`); otherwise the command returns 409. With `release`, disconnect writes that value. Other bits of the byte are kept. Used by `probat_gug_control_s7` (DB200.116.0, active bit 1) and `giesen_w6a_pro` (DB1003.0.0 watchdog).
 - `requires_bit` (Modbus write spec): the register bit that must hold before the write. `imf_rm_auto` / `imf_rm_control` refuse the temperature setpoint (409) while register 51 bit 8 says manual.
-- `temperature_unit_bit` (Modbus): read once at connect. When set, Celsius channels and Celsius setpoints are converted. An unreadable bit keeps Celsius.
+- `temperature_unit_bit` (Modbus): read once at connect. When set, Celsius channels and Celsius setpoints are converted. An unreadable bit keeps Celsius. Shapes: `{register, unit_id, bit}` reads bit `bit` of a holding register (func 3, the default); `{func: 2, register, unit_id}` reads one discrete input. `fahrenheit_when` (0 or 1, default 1) is the bit value that means °F; Primo uses `{func: 2, register: 2065, unit_id: 1, fahrenheit_when: 0}` (1 = °C). A malformed spec fails the adapter construction.
+- Modbus scaling, one pair for both directions: `raw = value × multiplier + raw_offset`. (The write-spec fields below live in `write_map`, which `GET /roasters` does return in `default_params`; a client that rebuilds write specs must keep `raw_offset`, `int32` and `fc16_single`.)
+  - Write spec (`single` or `int32`): the user value is clamped to `min`/`max` first, then converted and rounded with Python `round()` (Artisan's slider `factor·x + offset`). A result outside UINT16 (`single`) or INT32 (`int32`) raises `ValueError`; nothing is wrapped. `multiplier` must be finite and nonzero (negative allowed); `raw_offset` finite. `float` specs take no `raw_offset` and keep ignoring `multiplier`. A spec that breaks these rules is not a write address, so the role is not writable.
+  - Read channel (`modbus_registers.<role>`): `value = (raw − raw_offset) / multiplier`, where raw is the decoded number after `div`. °F conversion and `compensation` come after. Invalid values fail the adapter construction.
+  - `control()` converts and range-checks every requested role before the first write.
+- `int32` (Modbus): a read channel (func 3/4) takes two registers as a 32-bit integer, INT32 with `signed`, otherwise UINT32, with the same `word_order`/`byte_order` rule as float; block planning counts two registers. A write spec with `int32: true` (instead of `single`/`float`, register ≤ 65534) is Artisan `writeLong`: FC16, two registers, signed INT32.
+- `fc16_single` (Modbus write spec, only with `single: true`): the value goes out as FC16 Write Multiple Registers with one register (Artisan `writem`) instead of FC6.
+- Modbus `unit_id` 255 is accepted on TCP/UDP read channels and the unit bit; serial modes keep 0–247. Generic func 2 read channels report 0 or 1 and are never read in blocks.
+- Phidget `device_type: "1051"`: legacy USB 1× thermocouple board. Only channel 0 (the TC input); channel 1 is the board's ambient chip and is not offered. No VINT hub port. A 1051 preset sends `channel_et: null` (`hive_data_dome`). The Add Machine form offers it as a single-input model.
+- Phidget `analog_channels` (read only, no UI yet): a list of optional analog inputs opened beside BT/ET. Each item has `kind` and exactly one of `role` (`heater`/`fan`/`drum`, filling that feedback field) or `id` (+ optional `label`, an extra reading). Optional `serial_number`, `hub_port` (0–5; the port's one input is channel 0), `channel` (0–7 on an InterfaceKit).
+  - `current_4_20`: Phidget 1132, % of `min_current`–`max_current` (default 4–20 mA), not clamped.
+  - `pressure_pa` / `pressure_percent`: `sensor` 1136, 1137 or 1138 (required). Pa, or % of `min_pressure`–`max_pressure` (default 0–2000 Pa).
+  - `diedrich_gas`: `gas_pressure` WC6, WC7, WC11 or VOLTAGE_DIVIDER (required, no default, as in Cropster). Default input 0.
+  - `diedrich_air`: two switch inputs, `air100_channel` (default 1) and `air0_channel` (default 3): 100, 50 or 0 %. No hub port.
+  - `/status` `read_units` publishes each `role` entry: `Pa` for `pressure_pa`, otherwise `%`. A malformed list fails the adapter construction.
+- `probat_ws` `ws_path`: URL path after `host:port` (Artisan `path`). Default `"WebSocket"`; `""` connects to `ws://host:port/` (`prisma_plc`). No whitespace.
+- `probat_ws` `channel_scales`: `{role: factor}` applied to a `channel_nodes` value as it is read, e.g. `{"BT": 0.1, "ET": 0.1}` for a PLC that sends tenths (Prisma PLC, Artisan `x/10`). Writes are not scaled.
+- `phidget_modbus` protocol: Phidget BT/ET plus Modbus RTU feedback on one machine (Mill City Roasters Phidget presets). Read only: never in `WRITABLE_PROTOCOLS`, so `/control` and `/pid/*` return 409 even with a forged `write_map`. Connect params are flat: the Phidget fields (`device_type`, `channel_bt`, `channel_et`, `serial_number`, …), the Modbus serial fields (`comport`, `baudrate`, `bytesize`, `parity`, `stopbits`, mode `rtu`) and `modbus_registers` from the registry. The Add Machine form shows only `serial_number` and the serial fields; it never sends a Modbus map, because a client `modbus_registers` replaces the registry map wholesale.
+  - `modbus_registers` may not hold BT. ET comes from either the Phidget (`channel_et`) or Modbus (`ET`, with `channel_et: null`), not both.
+  - Optional third probe: `channel_it` (+ `it_label`, `it_thermocouple_type`, `it_serial_number`) adds an extra reading `IT`.
+  - A Modbus failure keeps BT/ET: its channels go blank, one warning is logged, and Modbus reconnects in the background. A Phidget failure fails the read.
 - `superseded_bt` (S7): the previous default BT cell. A saved machine that still holds exactly this cell gets the current default; an edited address is kept.
 
 ## POST /door-probe — W45A/W60A and W30A PRO actuator commands

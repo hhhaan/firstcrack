@@ -40,6 +40,9 @@ const PY_ONLY_PARAM_KEYS = new Set([
     'watchdog',
     'version_channels',
     'fetch_max_blocks',
+    'analog_channels',
+    'channel_scales',
+    'ws_path',
 ]);
 
 /** CLI status lines (biome noConsole allows warn/error only). */

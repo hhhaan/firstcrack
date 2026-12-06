@@ -8,6 +8,7 @@ from adapters.phidget import PhidgetAdapter
 from adapters.center301 import Center301Adapter
 from adapters.aillio_r2 import AillioR2Adapter
 from adapters.santoker_rx import SantokerRXAdapter
+from adapters.phidget_modbus import PhidgetModbusAdapter
 from typing import Any
 
 _PROTOCOL_ADAPTER: dict[str, type] = {
@@ -20,6 +21,7 @@ _PROTOCOL_ADAPTER: dict[str, type] = {
     "center301": Center301Adapter,
     "aillio_r2": AillioR2Adapter,
     "santoker_rx": SantokerRXAdapter,
+    "phidget_modbus": PhidgetModbusAdapter,
 }
 
 # control()이 실제로 하드웨어에 쓰는 프로토콜. hasattr(adapter, "control")는

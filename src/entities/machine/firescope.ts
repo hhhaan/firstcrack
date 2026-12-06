@@ -196,7 +196,7 @@ export const mapFirescopeMachine = (raw: Record<string, unknown>): FirescopeMach
             const rawRead =
                 typeof sensor.read === 'string' ? Number(sensor.read.toUpperCase().replace('FC', '')) : sensor.read;
             const func = integer(rawRead, 3, 4);
-            const unit_id = integer(sensor.sensorId, 0, 247);
+            const unit_id = integer(sensor.sensorId, 0, mode === 'tcp' || mode === 'udp' ? 255 : 247);
             const div = integer(sensor.decimalPlace, 0, 9);
             const unit =
                 role === 'BT' || role === 'ET'

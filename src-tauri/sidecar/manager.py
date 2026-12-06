@@ -156,7 +156,7 @@ def _format_connection_error(
         return "websockets 라이브러리가 설치되지 않았습니다."
 
     # ── 시리얼 포트 (MODBUS RTU, Kaleido Serial, Center 301) ─────────────
-    if protocol == "center301" or (protocol in ("modbus", "kaleido") and params.get("mode", "").lower() in (
+    if protocol == "center301" or (protocol in ("modbus", "kaleido", "phidget_modbus") and params.get("mode", "").lower() in (
         "rtu",
         "ascii",
         "serial",
@@ -235,7 +235,7 @@ _EMPTY_MODBUS_SERIAL_MSG = (
 
 def _validate_connect_params(protocol: str, params: dict[str, Any]) -> None:
     """어댑터 생성 전에 Modbus RTU/ASCII 시리얼 포트를 검증한다 (#771-7)."""
-    if protocol != "modbus":
+    if protocol not in ("modbus", "phidget_modbus"):
         return
     mode = str(params.get("mode", "tcp")).lower()
     if mode not in ("rtu", "ascii"):
@@ -376,7 +376,11 @@ def _modbus_channel_from_template(template: Any, register: int) -> dict[str, Any
         "mode": "C",
     }
     if isinstance(template, dict):
-        for key in ("func", "unit_id", "float", "div", "mode", "bcd"):
+        # Every decode field: a Gemma-style INT32 BT gives a signed INT32 ET with the same scale.
+        for key in (
+            "func", "unit_id", "float", "div", "mode", "bcd", "bcd_as_int", "int32", "signed",
+            "word_order", "byte_order", "multiplier", "raw_offset",
+        ):
             if key in template:
                 channel[key] = template[key]
     channel["register"] = register
@@ -1012,17 +1016,32 @@ class RoasterManager:
                 role: spec for role, spec in self.write_limits().items()
                 if role in {"heater", "fan", "drum"} and isinstance(spec, dict)
             }
-        if self._protocol == "modbus":
+        analog = self._phidget_analog_channels() if self._protocol in ("phidget", "phidget_modbus") else {}
+        if self._protocol == "phidget":
+            return analog
+        modbus = self._protocol in ("modbus", "phidget_modbus")
+        if modbus:
             channels = self._merged_params.get("modbus_registers") or {}
         elif self._protocol == "s7":
             channels = {c.get("role"): c for c in self._merged_params.get("channels", []) if isinstance(c, dict)}
         else:
             return {}
         return {
-            role: channel for role, channel in channels.items()
-            if role in {"heater", "fan", "drum"} and isinstance(channel, dict)
-            and ("register" in channel if self._protocol == "modbus" else "db" in channel and "offset" in channel)
+            **analog,
+            **{
+                role: channel for role, channel in channels.items()
+                if role in {"heater", "fan", "drum"} and isinstance(channel, dict)
+                and ("register" in channel if modbus else "db" in channel and "offset" in channel)
+            },
         }
+
+    def _phidget_analog_channels(self) -> dict[str, dict[str, Any]]:
+        """Phidget analog inputs bound to a control role (heater/fan/drum). Unit: Pa for pressure_pa, else %."""
+        items = self._merged_params.get("analog_channels")
+        return {
+            item["role"]: {"kind": item.get("kind"), "unit": "Pa" if item.get("kind") == "pressure_pa" else "%"}
+            for item in items if isinstance(item, dict) and item.get("role") in {"heater", "fan", "drum"}
+        } if isinstance(items, list) else {}
 
     def read_units(self) -> dict[str, str]:
         """A present key declares feedback; an empty unit leaves its scale unspecified."""

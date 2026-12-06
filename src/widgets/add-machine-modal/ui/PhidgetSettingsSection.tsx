@@ -2,6 +2,7 @@ import {
     invalidPhidgetField,
     isPhidgetRtd,
     isPhidgetSingleInput,
+    isPhidgetUsb,
     PHIDGET_BRIDGE_GAINS,
     PHIDGET_BRIDGE_RTDS,
     PHIDGET_MODELS,
@@ -19,7 +20,7 @@ type Props = { params: Record<string, string>; setParam: (key: string, value: st
 type Field = { key: string; label: string; options?: { value: string; label: string }[]; min?: number; max?: number };
 
 const ROLES: Role[] = ['bt', 'et'];
-const usesHubAddress = (model: string | undefined) => model !== '1048' && model !== '1046';
+const usesHubAddress = (model: string | undefined) => !isPhidgetUsb(model ?? '');
 
 /** One probe's card. Keeps its own advanced-section open state. */
 const PhidgetProbeCard = ({ role, params, setParam }: Props & { role: Role }) => {
@@ -79,7 +80,7 @@ const PhidgetProbeCard = ({ role, params, setParam }: Props & { role: Role }) =>
             label: t('addMachine.phidgetModel'),
             options: PHIDGET_MODELS.map((value) => ({
                 value,
-                label: `${value} (${isPhidgetRtd(value) ? '1× RTD' : value === '1046' ? '4× RTD' : value === 'TMP1100' ? '1× TC' : '4× TC'})`,
+                label: `${value} (${isPhidgetRtd(value) ? '1× RTD' : value === '1046' ? '4× RTD' : isPhidgetSingleInput(value) ? '1× TC' : '4× TC'})`,
             })),
         };
         const addressFields: Field[] = [

@@ -1,5 +1,5 @@
 import type { Machine, RoasterFormField } from '@entities/machine';
-import { addressFormFieldsForProtocol, buildProtocolRoasterDef, isPhidgetRtd } from '@entities/machine';
+import { addressFormFieldsForProtocol, buildProtocolRoasterDef, isPhidgetRtd, isPhidgetUsb } from '@entities/machine';
 import { useTranslation } from 'react-i18next';
 
 const record = (value: unknown): Record<string, unknown> | null =>
@@ -66,7 +66,7 @@ export const MachineConnectionDetails = ({ machine }: { machine: Machine }) => {
                   const role = key.startsWith('et_') || key === 'channel_et' ? 'et' : 'bt';
                   if (role === 'et' && 'channel_et' in params && params.channel_et == null) return false;
                   const model = String(params[`${role}_device_type`] ?? params.device_type ?? 'TMP1101');
-                  if (key.endsWith('_hub_port') && (model === '1048' || model === '1046')) return false;
+                  if (key.endsWith('_hub_port') && isPhidgetUsb(model)) return false;
                   if (key.endsWith('_thermocouple_type') && (isPhidgetRtd(model) || model === '1046')) return false;
                   if (key.endsWith('_rtd_type') && !isPhidgetRtd(model) && model !== '1046') return false;
                   if (key.endsWith('_rtd_wire_setup') && !isPhidgetRtd(model)) return false;

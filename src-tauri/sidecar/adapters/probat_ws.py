@@ -31,9 +31,11 @@ class ProbatWSAdapter:
 
     channel_nodes: roaster_registry의 "channel_nodes" 딕셔너리.
       {"BT":"beanTemp","ET":"exhaustAirTemp","heater":"burner","fan":"exhaustFan"}
+    ws_path: URL path after the host (Artisan `path`). "" is a real value: ws://host:port/
+    channel_scales: optional factor per channel_nodes role, e.g. {"BT": 0.1} for a PLC that
+      sends tenths (Artisan BTfunction=x/10, as on Prisma PLC).
     """
 
-    _WS_PATH = "WebSocket"
     _REQUEST_TIMEOUT = 3.0
     _CONNECT_TIMEOUT = 5.0
 
@@ -43,10 +45,22 @@ class ProbatWSAdapter:
         port: int = 80,
         channel_nodes: dict[str, str] | None = None,
         write_map: dict[str, dict[str, Any]] | None = None,
+        ws_path: str = "WebSocket",
+        channel_scales: dict[str, float] | None = None,
         **_: Any,
     ) -> None:
+        if not isinstance(ws_path, str) or any(ch.isspace() for ch in ws_path):
+            raise ValueError("Probat WS path는 공백 없는 문자열이어야 합니다.")
+        scales = channel_scales or {}
+        if not isinstance(scales, dict) or not all(
+            isinstance(role, str) and type(factor) in (int, float) and math.isfinite(factor) and factor != 0
+            for role, factor in scales.items()
+        ):
+            raise ValueError("Probat WS channel_scales는 역할별 0이 아닌 숫자여야 합니다.")
         self._host = host
         self._port = port
+        self._path = ws_path.lstrip("/")
+        self._scales: dict[str, float] = {role: float(factor) for role, factor in scales.items()}
         self._channel_nodes: dict[str, str] = channel_nodes or {}
         self._write_map: dict[str, dict[str, Any]] = write_map or {}
         self._ws: Any = None
@@ -54,8 +68,8 @@ class ProbatWSAdapter:
 
     def _url(self) -> str:
         if self._port == 80:
-            return f"ws://{self._host}/{self._WS_PATH}"
-        return f"ws://{self._host}:{self._port}/{self._WS_PATH}"
+            return f"ws://{self._host}/{self._path}"
+        return f"ws://{self._host}:{self._port}/{self._path}"
 
     async def connect(self) -> None:
         import websockets  # type: ignore[import]
@@ -147,7 +161,7 @@ class ProbatWSAdapter:
                 node = nodes.get(role)
                 if node and node in data:
                     try:
-                        value = float(data[node])
+                        value = float(data[node]) * self._scales.get(role, 1.0)
                         return round(value, 1) if math.isfinite(value) else default
                     except (TypeError, ValueError):
                         _log.warning("Probat WS unparsable value for node=%s: %r", node, data[node])

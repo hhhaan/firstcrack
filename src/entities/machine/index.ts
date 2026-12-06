@@ -34,6 +34,7 @@ export {
     invalidPhidgetField,
     isPhidgetRtd,
     isPhidgetSingleInput,
+    isPhidgetUsb,
     PHIDGET_BRIDGE_GAINS,
     PHIDGET_BRIDGE_RTDS,
     PHIDGET_MODELS,

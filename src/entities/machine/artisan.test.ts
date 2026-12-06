@@ -188,6 +188,21 @@ describe('mapArtisanMachine', () => {
         });
     });
 
+    it('accepts unit 255 over TCP/UDP only, without importing writes', () => {
+        const at255 = { 'Device/id': 29, 'Modbus/input1deviceId': 255, 'Modbus/input1register': 5000 };
+        const tcp = mapArtisanMachine(
+            snapshot({ ...at255, 'Modbus/type': 3, 'Modbus/host': '192.0.2.4', 'Modbus/port': 502 }),
+            '4.2.0',
+        );
+        expect(tcp.issues).toEqual([]);
+        expect(tcp.draft?.connectionParams.modbus_registers).toMatchObject({ BT: { unit_id: 255 } });
+        expect(tcp.draft?.connectionParams).not.toHaveProperty('write_map');
+        expect(tcp.draft?.capabilities ?? []).toEqual([]);
+        const rtu = mapArtisanMachine(snapshot(at255), '4.2.0');
+        expect(rtu.draft).toBeNull();
+        expect(rtu.issues).toContainEqual({ field: 'Modbus/input1deviceId', code: 'invalid-value' });
+    });
+
     it.each([
         [{ 'Device/id': 1 }, 'Device/id', 'unsupported-device'],
         [{ 'Device/id': 29, 'Modbus/type': 2 }, 'Modbus/type', 'unsupported-transport'],

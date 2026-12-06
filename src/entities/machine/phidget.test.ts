@@ -85,6 +85,14 @@ describe('Phidget connection settings', () => {
         expect(validateRoasterFormFields(bridge, { ...initRoasterFormParams(bridge), [key]: value })).not.toBeNull();
     });
 
+    it('switching to the 1051 drops the VINT hub port and snaps the channel to 0', () => {
+        const params = { ...initRoasterFormParams(def), bt_device_type: 'TMP1101', bt_hub_port: '3', channel_bt: '2' };
+        const updated = updatePhidgetParam(params, 'bt_device_type', '1051');
+        expect(updated.bt_hub_port).toBe('');
+        expect(updated.channel_bt).toBe('0');
+        expect(validateRoasterFormFields(def, updated)).toBeNull();
+    });
+
     it('sends a network hub only when a host is set and validates its port', () => {
         const usb = initRoasterFormParams(def);
         expect(buildTypedConnectionParams(def, usb)).toMatchObject({ server_host: null, server_port: null });

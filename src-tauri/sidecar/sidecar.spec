@@ -29,6 +29,7 @@ hiddenimports += [
     'adapters.probat_ws',
     'adapters.aillio_r2',
     'adapters.santoker_rx',
+    'adapters.phidget_modbus',
 ]
 
 a = Analysis(

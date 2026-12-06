@@ -89,6 +89,8 @@ export const DriverSettingsSection = ({
     );
 
     const phidget = selectedDef?.protocol === 'phidget';
+    // Phidget+Modbus presets need the same Phidget22 driver for their temperature board.
+    const phidgetDriver = phidget || selectedDef?.protocol === 'phidget_modbus';
 
     return (
         <>
@@ -162,7 +164,7 @@ export const DriverSettingsSection = ({
 
             <div className="min-w-0 space-y-3.5">
                 {/* Driver settings: phidget notice */}
-                {phidget && (
+                {phidgetDriver && (
                     // mt-7 lines this up with the roaster select, like the address map.
                     <div className="mt-7 flex min-h-10 items-center gap-2 rounded-xl bg-surface px-3.5 py-2.5">
                         <Info size={14} className="shrink-0 text-muted" />

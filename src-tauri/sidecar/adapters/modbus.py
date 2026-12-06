@@ -34,11 +34,70 @@ class _BlockFailed(IOError):
     """An optional channel's block failed in this read(). The channel itself was not asked."""
 
 
+_INT32_MIN = -(2**31)
+_INT32_MAX = 2**31 - 1
+
+
+def _two_words(cfg: dict[str, Any]) -> bool:
+    """FLOAT32, BCD32 and INT32 take two registers."""
+    return bool(cfg.get("float", False) or cfg.get("bcd", False) or cfg.get("int32", False))
+
+
+def _channel_words(cfg: dict[str, Any]) -> int:
+    """Registers one read channel takes. A bit read (func 1, 2) is one request of count 1."""
+    return 1 if cfg["func"] in (1, 2) else (2 if _two_words(cfg) else 1)
+
+
 def _channel_span(cfg: dict[str, Any]) -> tuple[int, int, int, int]:
     """func, unit_id, first register, register count of one read channel."""
-    func = cfg["func"]
-    words = 1 if func in (1, 2) else (2 if (cfg.get("float", False) or cfg.get("bcd", False)) else 1)
-    return func, cfg["unit_id"], cfg["register"], words
+    return cfg["func"], cfg["unit_id"], cfg["register"], _channel_words(cfg)
+
+
+def _finite_number(value: Any) -> bool:
+    return not isinstance(value, bool) and isinstance(value, (int, float)) and math.isfinite(value)
+
+
+def _valid_scaling(spec: dict[str, Any]) -> bool:
+    """multiplier: finite, nonzero (negative allowed). raw_offset: finite. Both optional."""
+    if "multiplier" in spec and not (_finite_number(spec["multiplier"]) and spec["multiplier"] != 0):
+        return False
+    return "raw_offset" not in spec or _finite_number(spec["raw_offset"])
+
+
+def _unscale(value: float, cfg: dict[str, Any]) -> float:
+    """Read side of raw = value × multiplier + raw_offset: value = (raw − raw_offset) / multiplier.
+
+    raw here is the decoded number after div. Absent fields leave the value untouched.
+    """
+    if "multiplier" not in cfg and "raw_offset" not in cfg:
+        return value
+    return (value - cfg.get("raw_offset", 0)) / cfg.get("multiplier", 1)
+
+
+def _raw_command(role: str, spec: dict[str, Any], value: float, multiplier: float = 1) -> int:
+    """User value → register integer: clamp to min/max (user units), × multiplier + raw_offset, round.
+
+    Rounding is Python round(), as Artisan's slider and writeSingle/writeLong do. A result outside the
+    register type (UINT16 for single, INT32 for int32) is refused, never wrapped.
+    """
+    lo = spec.get("min")
+    hi = spec.get("max")
+    if lo is not None:
+        value = max(float(lo), value)
+    if hi is not None:
+        value = min(float(hi), value)
+    raw = value * multiplier
+    if "raw_offset" in spec:
+        raw += spec["raw_offset"]
+    if not math.isfinite(raw):
+        raise ValueError(f"쓰기 값이 유한하지 않음: role={role} value={raw}")
+    payload = int(round(raw))
+    if spec.get("int32") is True:
+        if not _INT32_MIN <= payload <= _INT32_MAX:
+            raise ValueError(f"INT32 쓰기 범위 밖: role={role} value={payload}")
+    elif not 0 <= payload <= 65535:
+        raise ValueError(f"INT16 쓰기 범위 밖: role={role} value={payload}")
+    return payload
 
 
 def plan_blocks(regs: dict[str, Any], fetch_max_blocks: bool = False) -> dict[tuple[int, int, int], _Block]:
@@ -78,17 +137,27 @@ def is_modbus_write_spec(spec: Any) -> bool:
     """주소가 있는 Modbus 쓰기인지.
 
     float 는 Artisan writeWord(FC16 FLOAT32, 레지스터 2개).
-    single 은 Artisan writeSingle(FC6 INT16, 레지스터 1개).
-    min/max만 있는 맵과 두 플래그가 같이 있는 맵은 주소가 아니다.
+    single 은 Artisan writeSingle(FC6 INT16, 레지스터 1개). fc16_single 이면 Artisan writem(FC16, 1개).
+    int32 는 Artisan writeLong(FC16 INT32, 레지스터 2개).
+    min/max만 있는 맵과 종류 플래그가 하나가 아닌 맵은 주소가 아니다.
+    잘못된 multiplier/raw_offset, float 의 raw_offset, single 이 아닌 fc16_single 도 주소가 아니다
+    (그 role은 쓸 수 없다 — 잘못 환산해 쓰는 것보다 낫다).
     """
     if not isinstance(spec, dict):
         return False
     register = spec.get("register")
     if isinstance(register, bool) or not isinstance(register, int):
         return False
-    single = spec.get("single") is True
-    floating = spec.get("float") is True
-    if single == floating:
+    single, floating, int32 = (spec.get(kind) is True for kind in ("single", "float", "int32"))
+    if single + floating + int32 != 1:
+        return False
+    fc16_single = spec.get("fc16_single", False)
+    if not isinstance(fc16_single, bool) or (fc16_single and not single):
+        return False
+    if floating:
+        if "raw_offset" in spec:
+            return False
+    elif not _valid_scaling(spec):
         return False
     return 0 <= register <= (65535 if single else 65534)
 
@@ -128,10 +197,13 @@ class ModbusAdapter:
     float=True  → 2레지스터 IEEE 32-bit float (Diedrich CR/DR)
     div=1  → ÷10, div=2 → ÷100
     mode="F" → °F → °C 변환 (Diedrich, Loring)
-    signed=True → 16-bit signed integer 해석
+    signed=True → 16-bit signed integer 해석 (int32와 함께면 INT32, 없으면 UINT32)
+    int32=True  → 2레지스터 32-bit 정수 (Artisan FloatsAsInt, Sweet Coffee Gemma)
+    multiplier / raw_offset → raw = 값 × multiplier + raw_offset 의 역: 값 = (raw − raw_offset) / multiplier.
+        raw는 div까지 적용한 값. 그 뒤에 mode °F 변환과 compensation. 쓰기 맵과 같은 두 숫자다.
 
     word_order="little" (기본) → Artisan wordorderLittle=True와 동일.
-                                  float 2레지스터를 [low, high] 순서로 해석.
+                                  float/int32 2레지스터를 [low, high] 순서로 해석.
     word_order="big"           → [high, low] 순서.
     """
 
@@ -207,6 +279,7 @@ class ModbusAdapter:
             raise ValueError("word_order and byte_order must be 'big' or 'little'")
         if sum(channel is not None for channel in self._regs.values()) > 128:
             raise ValueError("modbus_registers supports at most 128 channels")
+        self._validate_unit_bit()
         for role, channel in self._regs.items():
             if not isinstance(role, str) or not role or len(role) > 64:
                 raise ValueError("modbus channel id must be a non-empty string up to 64 characters")
@@ -214,10 +287,22 @@ class ModbusAdapter:
                 continue
             if not isinstance(channel, dict):
                 raise ValueError(f"modbus channel {role} must be an object")
-            for field, low, high in (("register", 0, 65535), ("func", 1, 4), ("unit_id", 0, 247), ("div", 0, 9)):
+            for field, low, high in (("register", 0, 65535), ("func", 1, 4), ("div", 0, 9)):
                 value = channel.get(field, 0 if field == "div" else None)
                 if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
                     raise ValueError(f"modbus channel {role}.{field} must be an integer from {low} to {high}")
+            if not self._valid_unit_id(channel.get("unit_id")):
+                raise ValueError(f"modbus channel {role}.unit_id must be an integer from 0 to 247 (255 on TCP/UDP)")
+            if "int32" in channel:
+                if not isinstance(channel["int32"], bool):
+                    raise ValueError(f"modbus channel {role}.int32 must be boolean")
+                if channel["int32"] and (
+                    channel["func"] not in (3, 4)
+                    or channel.get("float") or channel.get("bcd") or channel.get("bcd_as_int")
+                ):
+                    raise ValueError(f"modbus channel {role}.int32 needs func 3 or 4 and no float/bcd")
+            if not _valid_scaling(channel):
+                raise ValueError(f"modbus channel {role}.multiplier must be finite and nonzero, raw_offset finite")
             for field in ("word_order", "byte_order"):
                 if field in channel and channel[field] not in {"big", "little"}:
                     raise ValueError(f"modbus channel {role}.{field} must be 'big' or 'little'")
@@ -225,7 +310,7 @@ class ModbusAdapter:
                 channel["preserve_precision"], bool
             ):
                 raise ValueError(f"modbus channel {role}.preserve_precision must be boolean")
-            if (channel.get("float") or channel.get("bcd")) and channel["register"] == 65535:
+            if _two_words(channel) and channel["register"] == 65535:
                 raise ValueError(f"modbus channel {role}.register cannot fit two registers")
             compensation = channel.get("compensation", 0)
             if (
@@ -238,6 +323,35 @@ class ModbusAdapter:
             for field in ("label", "unit"):
                 if field in channel and (not isinstance(channel[field], str) or len(channel[field]) > 1024):
                     raise ValueError(f"modbus channel {role}.{field} must be a string up to 1024 characters")
+
+    def _valid_unit_id(self, unit_id: Any) -> bool:
+        """0–247. 255 too on TCP/UDP (Sweet Coffee Gemma); on a serial bus 248–255 are reserved."""
+        if isinstance(unit_id, bool) or not isinstance(unit_id, int):
+            return False
+        return 0 <= unit_id <= 247 or (unit_id == 255 and self._mode in ("tcp", "udp"))
+
+    def _validate_unit_bit(self) -> None:
+        """temperature_unit_bit: {register, unit_id, bit} of a holding register (func 3, default),
+        or {func: 2, register, unit_id} for a discrete input. fahrenheit_when: the bit value that
+        means °F (1 by default)."""
+        spec = self._temperature_unit_bit
+        if spec is None:
+            return
+        if not isinstance(spec, dict):
+            raise ValueError("temperature_unit_bit must be an object")
+        func = spec.get("func", 3)
+        register = spec.get("register")
+        if func not in (2, 3) or isinstance(func, bool):
+            raise ValueError("temperature_unit_bit.func must be 2 or 3")
+        if isinstance(register, bool) or not isinstance(register, int) or not 0 <= register <= 65535:
+            raise ValueError("temperature_unit_bit.register must be an integer from 0 to 65535")
+        if not self._valid_unit_id(spec.get("unit_id")):
+            raise ValueError("temperature_unit_bit.unit_id is not a valid unit id")
+        bit = spec.get("bit")
+        if func == 3 and (isinstance(bit, bool) or not isinstance(bit, int) or not 0 <= bit <= 15):
+            raise ValueError("temperature_unit_bit.bit must be an integer from 0 to 15")
+        if spec.get("fahrenheit_when", 1) not in (0, 1) or isinstance(spec.get("fahrenheit_when"), bool):
+            raise ValueError("temperature_unit_bit.fahrenheit_when must be 0 or 1")
 
     async def connect(self) -> None:
         from pymodbus.client import (  # type: ignore[import]
@@ -323,7 +437,8 @@ class ModbusAdapter:
         self._device_fahrenheit = False
         if self._temperature_unit_bit is not None:
             try:
-                self._device_fahrenheit = await self._read_bit(self._temperature_unit_bit)
+                bit = await self._read_bit(self._temperature_unit_bit)
+                self._device_fahrenheit = bit == (self._temperature_unit_bit.get("fahrenheit_when", 1) == 1)
             except Exception as exc:
                 _log.warning("MODBUS temperature unit unavailable, assuming Celsius: %s", exc)
         self._regs = self._base_regs
@@ -426,7 +541,12 @@ class ModbusAdapter:
                 _log.warning("MODBUS close 실패/타임아웃 (무시): %s", exc)
 
     async def _read_bit(self, spec: dict[str, Any]) -> bool:
-        """Holding register 한 개의 비트 하나."""
+        """Holding register 한 개의 비트 하나. func 2면 discrete input 하나 (bit 없음)."""
+        if spec.get("func") == 2:
+            value = await self._read_channel({
+                "register": spec["register"], "func": 2, "unit_id": spec["unit_id"], "mode": "",
+            })
+            return bool(value)
         value = await self._read_channel({
             "register": spec["register"], "func": 3, "unit_id": spec["unit_id"], "mode": "",
         })
@@ -463,7 +583,8 @@ class ModbusAdapter:
         # func=1/2(bit): count=1, func=3/4: float/bcd(32bit)→2, bcd16/int→1
         is_bcd32 = cfg.get("bcd", False)
         is_bcd16 = cfg.get("bcd_as_int", False)
-        count = 1 if func in (1, 2) else (2 if (is_float or is_bcd32) else 1)
+        is_int32 = cfg.get("int32", False)
+        count = _channel_words(cfg)
 
         planned = (
             await self._from_block(func, unit_id, register, count, blocks)
@@ -515,7 +636,16 @@ class ModbusAdapter:
                         )
                     value = struct.unpack("<f" if byte_order == "little" else ">f", raw)[0]
                 elif func not in (1, 2):
-                    if is_bcd32:
+                    if is_int32:
+                        # Same word/byte order rule as float: INT32 when signed, else UINT32.
+                        if word_order == "little":
+                            raw = struct.pack(">HH", registers[1], registers[0])
+                        else:
+                            raw = struct.pack(">HH", registers[0], registers[1])
+                        raw_int = struct.unpack(
+                            ("<" if byte_order == "little" else ">") + ("i" if is_signed else "I"), raw
+                        )[0]
+                    elif is_bcd32:
                         # 32-bit BCD: 2 registers (Artisan inputBCDs, Loring temp channels)
                         if word_order == "little":
                             raw32 = (registers[1] << 16) | registers[0]
@@ -533,6 +663,7 @@ class ModbusAdapter:
                     value = float(raw_int)
 
                 value /= 10.0 ** div
+                value = _unscale(value, cfg)
 
                 if temp_mode == "F":
                     value = (value - 32.0) * 5.0 / 9.0
@@ -546,7 +677,7 @@ class ModbusAdapter:
                 TRACE.record(
                     "info", "modbus",
                     f"decoded register={register} float={is_float} bcd32={is_bcd32} "
-                    f"bcd16={is_bcd16} signed={is_signed} div={div} mode={temp_mode} "
+                    f"bcd16={is_bcd16} int32={is_int32} signed={is_signed} div={div} mode={temp_mode} "
                     f"word_order={word_order} byte_order={byte_order}",
                     value,
                 )
@@ -671,13 +802,17 @@ class ModbusAdapter:
             extra_readings=extra_readings,
         )
 
-    def _float_registers(self, value: float, spec: dict[str, Any]) -> list[int]:
-        """Artisan writeWord: FLOAT32, 2 holding registers. 읽기 워드 순서의 역."""
+    def _word_pair(self, kind: str, value: float | int, spec: dict[str, Any]) -> list[int]:
+        """FLOAT32 ("f") or INT32 ("i") as 2 holding registers. 읽기 워드·바이트 순서의 역."""
         word_order = spec.get("word_order", self._word_order)
         byte_order = spec.get("byte_order", self._byte_order)
-        packed = struct.pack("<f" if byte_order == "little" else ">f", value)
+        packed = struct.pack(("<" if byte_order == "little" else ">") + kind, value)
         high, low = struct.unpack(">HH", packed)
         return [low, high] if word_order == "little" else [high, low]
+
+    def _float_registers(self, value: float, spec: dict[str, Any]) -> list[int]:
+        """Artisan writeWord: FLOAT32, 2 holding registers."""
+        return self._word_pair("f", value, spec)
 
     async def _write_float(self, role: str, spec: dict[str, Any], value: float) -> None:
         register = spec["register"]
@@ -744,17 +879,28 @@ class ModbusAdapter:
 
     async def _write_single(self, role: str, spec: dict[str, Any], value: float, *, multiplier: float = 1) -> None:
         """Artisan writeSingle: function 6, one holding register, rounded INT16."""
+        await self._write_raw(role, spec, _raw_command(role, spec, value, multiplier))
+
+    async def _write_raw(self, role: str, spec: dict[str, Any], payload: int) -> None:
+        """An integer already converted and range-checked by _raw_command.
+
+        single → FC6 (Artisan writeSingle); single + fc16_single → FC16 with one register (Artisan
+        writem); int32 → FC16 with two registers (Artisan writeLong).
+        """
         register = spec["register"]
         unit_id = spec.get("unit_id", 1)
-        lo = spec.get("min")
-        hi = spec.get("max")
-        if lo is not None:
-            value = max(float(lo), value)
-        if hi is not None:
-            value = min(float(hi), value)
-        payload = int(round(value * multiplier))
-        if not 0 <= payload <= 65535:
-            raise ValueError(f"INT16 쓰기 범위 밖: role={role} value={payload}")
+        if spec.get("int32") is True or spec.get("fc16_single") is True:
+            registers = self._word_pair("i", payload, spec) if spec.get("int32") is True else [payload]
+            TRACE.record(
+                "tx", "modbus",
+                f"write_registers register={register} unit={unit_id} role={role} value={payload}",
+                registers,
+            )
+            result = await self._client.write_registers(register, registers, device_id=unit_id)
+            if result.isError():
+                raise IOError(f"MODBUS 쓰기 오류: role={role} register={register} → {result}")
+            TRACE.record("rx", "modbus", f"write_registers register={register} role={role}")
+            return
         TRACE.record(
             "tx", "modbus",
             f"write_register register={register} unit={unit_id} role={role} value={payload}",
@@ -791,16 +937,22 @@ class ModbusAdapter:
             raise ControlUnavailable("이 머신은 제어 쓰기를 지원하지 않습니다.")
         if self._client is None or not self._client.connected:
             raise ConnectionError("MODBUS가 연결되지 않음")
+        # Every role's register value is converted and range-checked before the first write goes
+        # out: a refused fan value must not leave the heater value already sent.
+        payloads: dict[str, int] = {}
+        for role, spec, value in targets:
+            if not math.isfinite(value):
+                raise ValueError(f"쓰기 값이 유한하지 않음: role={role} value={value}")
+            if spec.get("float") is not True:
+                payloads[role] = _raw_command(role, spec, value, spec.get("multiplier", 1))
         for _role, spec, _value in targets:
             requires = spec.get("requires_bit")
             if requires and await self._read_bit(requires) is not requires["value"]:
                 raise ControlUnavailable(requires["message"])
         for role, spec, value in targets:
-            if not math.isfinite(value):
-                raise ValueError(f"쓰기 값이 유한하지 않음: role={role} value={value}")
-            if spec.get("single") is True:
-                await self._write_single(role, spec, value, multiplier=spec.get("multiplier", 1))
-                if spec.get("then_mask"):
+            if role in payloads:
+                await self._write_raw(role, spec, payloads[role])
+                if spec.get("single") is True and spec.get("then_mask"):
                     await self._mask_write(role, spec["then_mask"])
             else:
                 await self._write_float(role, spec, value)

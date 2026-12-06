@@ -9,7 +9,10 @@ from adapters.base import Reading
 from control_guard import ControlUnavailable
 
 _log = logging.getLogger(__name__)
-_CHANNEL_MAX = {"TMP1100": 0, "TMP1101": 3, "1048": 3, "1046": 3, "TMP1200": 0, "TMP1202": 0}
+# 1051 channel 1 is the board ambient chip (Artisan shows it as ET); like TMP1100 only the TC input is offered.
+_CHANNEL_MAX = {"TMP1100": 0, "TMP1101": 3, "1048": 3, "1046": 3, "1051": 0, "TMP1200": 0, "TMP1202": 0}
+# Legacy USB boards: addressed by serial and channel, never a VINT hub port.
+_USB_MODELS = ("1048", "1046", "1051")
 _RTD_TYPES = {"PT100_3850", "PT100_3920", "PT1000_3850", "PT1000_3920"}
 # Device ID, serial (hub serial for VINT), hub port, sensor channel.
 _Address = tuple[int, int, int, int]
@@ -19,6 +22,132 @@ _SERVER_NAME = "first-crack-phidget"
 
 class _BridgeSampleUnavailable(ConnectionError):
     pass
+
+
+# Optional analog inputs (read only). Numbers follow Cropster's Phidget sources; percentages and
+# pascals are whole numbers there (round half to even, which Python's round() also does).
+_ANALOG_ROLES = ("heater", "fan", "drum")
+_ANALOG_INPUT_MAX = 7  # InterfaceKit analog index; a VINT hub port in sensor mode is channel 0
+_PRESSURE_SENSORS = ("1136", "1137", "1138")
+# Diedrich gas pressure choice -> divisor of (sensor value - 196); VOLTAGE_DIVIDER is sensor/950.
+_DIEDRICH_GAS = {"WC6": 1.7, "WC7": 1.9, "WC11": 3.1, "VOLTAGE_DIVIDER": None}
+# kind -> (default input channels, unit). Diedrich defaults: gas ch0, Air100 ch1, Air0 ch3.
+_ANALOG_KINDS: dict[str, tuple[tuple[int, ...] | None, str]] = {
+    "current_4_20": (None, "%"),
+    "pressure_pa": (None, "Pa"),
+    "pressure_percent": (None, "%"),
+    "diedrich_gas": ((0,), "%"),
+    "diedrich_air": ((1, 3), "%"),
+}
+
+
+def current_percent(milliamps: float, min_ma: float = 4.0, max_ma: float = 20.0) -> float:
+    """Phidget 1132 sensor value (mA) to % of min–max current. Not clamped, as in Cropster."""
+    return float(round((milliamps - min_ma) / (max_ma - min_ma) * 100))
+
+
+def pressure_pa(kilopascals: float) -> float | None:
+    """1136/1137/1138 sensor value (kPa) to Pa; outside -25000 < Pa < 50000 is not a reading."""
+    pascals = float(round(kilopascals * 1000))
+    return pascals if -25000 < pascals < 50000 else None
+
+
+def pressure_percent(kilopascals: float, min_pa: float = 0.0, max_pa: float = 2000.0) -> float:
+    return float(round((kilopascals * 1000 - min_pa) / (max_pa - min_pa) * 100))
+
+
+def _ratio_sensor_value(ratio: float) -> int:
+    """Voltage ratio (0–1) on the legacy 0–1000 sensor-value scale."""
+    return round(ratio * 1000)
+
+
+def diedrich_gas(ratio: float, gas_pressure: str) -> float:
+    value = _ratio_sensor_value(ratio)
+    divisor = _DIEDRICH_GAS[gas_pressure]
+    if divisor is None:
+        return float(round(value / 950 * 100))
+    return float(round((value - 196) / divisor))
+
+
+def diedrich_air(air100_ratio: float, air0_ratio: float) -> float | None:
+    """Two switch inputs: Air100 only = 100, neither = 50, Air0 only = 0, both = no reading."""
+    air100 = _ratio_sensor_value(air100_ratio) > 500
+    air0 = _ratio_sensor_value(air0_ratio) > 500
+    if air100 and air0:
+        return None
+    return 100.0 if air100 else 0.0 if air0 else 50.0
+
+
+def _parse_analog_channels(raw: Any) -> list[dict[str, Any]]:
+    if raw is None:
+        return []
+    if not isinstance(raw, list):
+        raise ValueError("Phidget analog_channels는 목록이어야 합니다.")
+    configs: list[dict[str, Any]] = []
+    names: set[str] = set()
+    for item in raw:
+        if not isinstance(item, dict):
+            raise ValueError("Phidget analog_channels 항목은 객체여야 합니다.")
+        kind = item.get("kind")
+        if kind not in _ANALOG_KINDS:
+            raise ValueError(f"Phidget 아날로그 채널: 지원하지 않는 종류입니다 ({kind}).")
+        default_inputs, unit = _ANALOG_KINDS[kind]
+        role, reading_id = item.get("role"), item.get("id")
+        if (role is None) == (reading_id is None):
+            raise ValueError("Phidget 아날로그 채널: role과 id 중 하나만 지정하세요.")
+        if role is not None and role not in _ANALOG_ROLES:
+            raise ValueError("Phidget 아날로그 채널 role은 heater, fan, drum 중 하나여야 합니다.")
+        if reading_id is not None and (
+            not isinstance(reading_id, str) or not reading_id or reading_id.lower() in ("bt", "et", *_ANALOG_ROLES)
+        ):
+            raise ValueError("Phidget 아날로그 채널 id가 올바르지 않습니다.")
+        name = role or reading_id
+        if name in names:
+            raise ValueError(f"Phidget 아날로그 채널 {name}이(가) 중복됩니다.")
+        names.add(name)
+        label = item.get("label", reading_id)
+        if role is None and not isinstance(label, str):
+            raise ValueError("Phidget 아날로그 채널 label은 문자열이어야 합니다.")
+        serial, hub_port = item.get("serial_number"), item.get("hub_port")
+        if serial is not None and (type(serial) is not int or not 0 < serial <= 2147483647):
+            raise ValueError("Phidget 아날로그 채널: serial은 양의 정수여야 합니다.")
+        if hub_port is not None and (type(hub_port) is not int or not 0 <= hub_port <= 5):
+            raise ValueError("Phidget 아날로그 채널: hub port는 0–5 정수여야 합니다.")
+        if kind == "diedrich_air":
+            inputs = (item.get("air100_channel", default_inputs[0]), item.get("air0_channel", default_inputs[1]))
+            if hub_port is not None:
+                raise ValueError("Phidget Diedrich 풍량은 두 입력을 쓰므로 hub port를 지정할 수 없습니다.")
+        else:
+            channel = item.get("channel", 0 if hub_port is not None else default_inputs and default_inputs[0])
+            inputs = (channel,)
+        # A hub port in sensor mode exposes its one analog input as channel 0.
+        top = 0 if hub_port is not None else _ANALOG_INPUT_MAX
+        if any(type(c) is not int or not 0 <= c <= top for c in inputs) or len(set(inputs)) != len(inputs):
+            raise ValueError(f"Phidget 아날로그 채널 {name}: 입력 채널은 0–{top} 정수여야 합니다.")
+        config: dict[str, Any] = dict(kind=kind, role=role, id=reading_id, label=label, unit=unit,
+                                      inputs=inputs, serial=serial, hub_port=hub_port)
+        if kind == "current_4_20":
+            low, high = item.get("min_current", 4.0), item.get("max_current", 20.0)
+            config["range"] = (low, high)
+        elif kind in ("pressure_pa", "pressure_percent"):
+            sensor = item.get("sensor")
+            if sensor not in _PRESSURE_SENSORS:
+                raise ValueError("Phidget 차압 센서는 1136, 1137, 1138 중 하나여야 합니다.")
+            config["sensor"] = sensor
+            if kind == "pressure_percent":
+                config["range"] = (item.get("min_pressure", 0.0), item.get("max_pressure", 2000.0))
+        elif kind == "diedrich_gas":
+            gas_pressure = item.get("gas_pressure")
+            if gas_pressure not in _DIEDRICH_GAS:
+                raise ValueError("Phidget Diedrich 가스: gas_pressure는 WC6, WC7, WC11, VOLTAGE_DIVIDER 중 하나여야 합니다.")
+            config["gas_pressure"] = gas_pressure
+        bounds = config.get("range")
+        if bounds is not None and not (
+            all(type(v) in (int, float) and math.isfinite(v) for v in bounds) and bounds[0] < bounds[1]
+        ):
+            raise ValueError(f"Phidget 아날로그 채널 {name}: 최소값은 최대값보다 작은 숫자여야 합니다.")
+        configs.append(config)
+    return configs
 
 
 class PhidgetAdapter:
@@ -81,7 +210,7 @@ class PhidgetAdapter:
                 raise ValueError(f"Phidget {role.upper()}: serial은 양의 정수여야 합니다.")
             if hub_port is not None and (type(hub_port) is not int or not 0 <= hub_port <= 5):
                 raise ValueError(f"Phidget {role.upper()}: hub port는 0–5 정수여야 합니다.")
-            if model in ("1048", "1046") and hub_port is not None:
+            if model in _USB_MODELS and hub_port is not None:
                 raise ValueError(f"Phidget {role.upper()}: USB {model}에는 hub port를 지정하지 않습니다.")
             if not isinstance(tc, str) or tc not in {"K", "J", "E", "T"} or not isinstance(rtd, str) or rtd not in _RTD_TYPES:
                 raise ValueError(f"Phidget {role.upper()}: 지원하지 않는 프로브 종류입니다.")
@@ -102,9 +231,12 @@ class PhidgetAdapter:
                                      thermocouple_type=tc, rtd_type=rtd, rtd_wire_setup=wire,
                                      bridge_type=bridge_type, bridge_gain=bridge_gain,
                                      bridge_polarity=bridge_polarity, data_interval=data_interval)
+        self._analog_configs = _parse_analog_channels(params.get("analog_channels"))
         self._addresses: dict[str, _Address] = {}
         self._sensor_bt: Any = None
         self._sensor_et: Any = None
+        # Per analog config, one handle per input (None = could not be opened this session).
+        self._analog: list[tuple[dict[str, Any], list[Any]]] = []
         self._connected = False
         self._session = 0
         self._state_lock = threading.Lock()
@@ -209,7 +341,7 @@ class PhidgetAdapter:
             sensor.setDataInterval(interval)
             sensor.setVoltageRatioChangeTrigger(0)
             sensor.setBridgeEnabled(True)
-        elif config["model"] in ("1048", "TMP1100", "TMP1101"):
+        elif config["model"] in ("1048", "1051", "TMP1100", "TMP1101"):
             sensor.setThermocoupleType(getattr(ThermocoupleType, f"THERMOCOUPLE_TYPE_{config['thermocouple_type']}"))
         else:
             sensor.setRTDType(getattr(RTDType, f"RTD_TYPE_{config['rtd_type']}"))
@@ -223,7 +355,7 @@ class PhidgetAdapter:
         sensor = VoltageRatioInput() if bridge else TemperatureSensor()
         try:
             sensor.setDeviceSerialNumber(address[1])
-            if self._roles[role]["model"] not in ("1048", "1046"):
+            if self._roles[role]["model"] not in _USB_MODELS:
                 sensor.setHubPort(address[2])
             sensor.setChannel(address[3])
             remote = self._server is not None
@@ -291,6 +423,93 @@ class PhidgetAdapter:
             self._close_quietly(sensor)
             raise
 
+    def _open_analog(self, config: dict[str, Any], index: int) -> Any:
+        """Open one optional analog input without waiting for it.
+
+        The SDK attaches (and reattaches) the channel when it appears; the attach handler sets the
+        sensor type. Any failure leaves this input blank and never fails BT/ET.
+        """
+        from Phidget22.Devices.VoltageInput import VoltageInput  # type: ignore[import]
+        from Phidget22.Devices.VoltageRatioInput import VoltageRatioInput  # type: ignore[import]
+
+        kind = config["kind"]
+        handle = None
+        try:
+            handle = VoltageInput() if kind == "current_4_20" else VoltageRatioInput()
+            if config["serial"] is not None:
+                handle.setDeviceSerialNumber(config["serial"])
+            if config["hub_port"] is not None:
+                handle.setHubPort(config["hub_port"])
+                handle.setIsHubPortDevice(True)
+            handle.setChannel(index)
+            remote = self._server is not None
+            handle.setIsLocal(not remote)
+            handle.setIsRemote(remote)
+            if remote:
+                handle.setServerName(_SERVER_NAME)
+            handle._fc_configuration_error = None
+
+            def attached(channel: Any) -> None:
+                try:
+                    self._configure_analog(channel, config)
+                    channel._fc_configuration_error = None
+                except Exception as exc:
+                    channel._fc_configuration_error = exc
+
+            handle.setOnAttachHandler(attached)
+            handle.open()
+            return handle
+        except Exception:
+            _log.warning("Optional Phidget analog input %s ch%d unavailable", config["role"] or config["id"],
+                         index, exc_info=True)
+            self._close_quietly(handle)
+            return None
+
+    @staticmethod
+    def _configure_analog(channel: Any, config: dict[str, Any]) -> None:
+        kind = config["kind"]
+        if kind == "current_4_20":
+            from Phidget22.VoltageSensorType import VoltageSensorType  # type: ignore[import]
+
+            channel.setSensorType(VoltageSensorType.SENSOR_TYPE_1132)
+            channel.setSensorValueChangeTrigger(0)
+        elif kind in ("pressure_pa", "pressure_percent"):
+            from Phidget22.VoltageRatioSensorType import VoltageRatioSensorType  # type: ignore[import]
+
+            channel.setSensorType(getattr(VoltageRatioSensorType, f"SENSOR_TYPE_{config['sensor']}"))
+            channel.setSensorValueChangeTrigger(0)
+        else:
+            channel.setVoltageRatioChangeTrigger(0)
+
+    @staticmethod
+    def _analog_value(config: dict[str, Any], handles: list[Any]) -> float | None:
+        """Convert one optional analog config; any missing input or SDK error is a blank value."""
+        if any(handle is None for handle in handles):
+            return None
+        try:
+            for handle in handles:
+                if isinstance(handle._fc_configuration_error, Exception):
+                    raise handle._fc_configuration_error
+            kind = config["kind"]
+            if kind == "diedrich_air":
+                value = diedrich_air(float(handles[0].getVoltageRatio()), float(handles[1].getVoltageRatio()))
+            elif kind == "diedrich_gas":
+                value = diedrich_gas(float(handles[0].getVoltageRatio()), config["gas_pressure"])
+            else:
+                raw = float(handles[0].getSensorValue())
+                if not math.isfinite(raw):
+                    return None
+                if kind == "current_4_20":
+                    value = current_percent(raw, *config["range"])
+                elif kind == "pressure_pa":
+                    value = pressure_pa(raw)
+                else:
+                    value = pressure_percent(raw, *config["range"])
+        except Exception as exc:
+            _log.debug("Optional Phidget analog %s unavailable: %s", config["role"] or config["id"], exc)
+            return None
+        return value if value is None or math.isfinite(value) else None
+
     @staticmethod
     def _wait_for_temperature(sensor: Any, cancel: threading.Event, *, bridge: bool = False) -> None:
         from Phidget22.ErrorCode import ErrorCode  # type: ignore[import]
@@ -347,6 +566,7 @@ class PhidgetAdapter:
 
         def open_sensors() -> None:
             sensors: dict[str, Any] = {}
+            analog: list[tuple[dict[str, Any], list[Any]]] = []
             try:
                 self._add_server()
                 addresses = self._resolve_addresses(self._discover(cancel))
@@ -361,16 +581,21 @@ class PhidgetAdapter:
                     self._wait_for_temperature(sensor, cancel, bridge=self._roles[role]["model"] == "1046")
                     if self._roles[role]["model"] == "1046":
                         self._temperature(sensor, role)
+                for config in self._analog_configs:
+                    if cancel.is_set():
+                        raise ConnectionError("Phidget 연결 시도가 취소되었습니다.")
+                    analog.append((config, [self._open_analog(config, index) for index in config["inputs"]]))
                 # Bind in the executor: a cancelled await may never resume (#208).
                 with self._state_lock:
                     if session != self._session or cancel.is_set():
                         raise ConnectionError("Phidget 연결 시도가 취소되었습니다.")
                     self._sensor_bt = sensors["bt"]
                     self._sensor_et = sensors.get("et")
+                    self._analog = analog
                     self._addresses = addresses
                     self._connected = True
             except BaseException:
-                self._close_quietly(*sensors.values())
+                self._close_quietly(*sensors.values(), *(h for _, handles in analog for h in handles))
                 with self._state_lock:
                     current = session == self._session
                 # A stale attempt (#208) must not drop the registration a newer session uses.
@@ -390,9 +615,10 @@ class PhidgetAdapter:
             self._cancel.set()
             self._cancel = threading.Event()
             self._connected = False
-            sensors = (self._sensor_bt, self._sensor_et)
+            sensors = (self._sensor_bt, self._sensor_et, *(h for _, handles in self._analog for h in handles))
             self._sensor_bt = None
             self._sensor_et = None
+            self._analog = []
         await asyncio.get_running_loop().run_in_executor(None, self._close_quietly, *sensors)
         await asyncio.get_running_loop().run_in_executor(None, self._remove_server)
 
@@ -461,11 +687,11 @@ class PhidgetAdapter:
         return round((lower + upper) / 2, 1)
 
     async def read(self) -> Reading:
-        bt_sensor, et_sensor = self._sensor_bt, self._sensor_et
+        bt_sensor, et_sensor, analog = self._sensor_bt, self._sensor_et, self._analog
         if bt_sensor is None:
             raise ConnectionError("Phidget 센서가 연결되지 않음")
 
-        def read_temps() -> tuple[float, float, float, float | None]:
+        def read_temps() -> tuple[float, float, float, float | None, list[tuple[dict[str, Any], float | None]]]:
             if self._roles["bt"]["model"] == "1046":
                 with bt_sensor._fc_sample_lock:
                     bt = self._temperature(bt_sensor, "bt")
@@ -486,10 +712,20 @@ class PhidgetAdapter:
                     et_timestamp = time.monotonic()
             except Exception:
                 et = -1.0
-            return bt, et, timestamp, et_timestamp
+            # After BT: an optional input never delays or fails the temperatures.
+            values = [(config, self._analog_value(config, handles)) for config, handles in analog]
+            return bt, et, timestamp, et_timestamp, values
 
-        bt, et, timestamp, et_timestamp = await asyncio.get_running_loop().run_in_executor(None, read_temps)
-        return Reading(bt=bt, et=et, heater=None, fan=None, drum=None, timestamp=timestamp, et_timestamp=et_timestamp)
+        bt, et, timestamp, et_timestamp, values = await asyncio.get_running_loop().run_in_executor(None, read_temps)
+        if not analog:
+            return Reading(bt=bt, et=et, heater=None, fan=None, drum=None, timestamp=timestamp, et_timestamp=et_timestamp)
+        roles = {config["role"]: value for config, value in values if config["role"] is not None}
+        extras: list[dict[str, str | float | None]] = [
+            {"id": config["id"], "label": config["label"], "unit": config["unit"], "value": value}
+            for config, value in values if config["role"] is None
+        ]
+        return Reading(bt=bt, et=et, heater=roles.get("heater"), fan=roles.get("fan"), drum=roles.get("drum"),
+                       timestamp=timestamp, et_timestamp=et_timestamp, extra_readings=extras)
 
     async def control(self, heater: float | None = None, fan: float | None = None, drum: float | None = None) -> None:
         raise ControlUnavailable("이 머신은 제어 쓰기를 지원하지 않습니다.")

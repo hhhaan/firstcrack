@@ -1,6 +1,6 @@
 import type { RoasterDef } from './types';
 
-export const PHIDGET_MODELS = ['TMP1100', 'TMP1101', 'TMP1200', 'TMP1202', '1048', '1046'] as const;
+export const PHIDGET_MODELS = ['TMP1100', 'TMP1101', 'TMP1200', 'TMP1202', '1048', '1046', '1051'] as const;
 export const PHIDGET_THERMOCOUPLES = ['K', 'J', 'E', 'T'] as const;
 export const PHIDGET_BRIDGE_GAINS = ['1', '8', '16', '32', '64', '128'] as const;
 export const PHIDGET_BRIDGE_TYPES = ['divider', 'wheatstone'] as const;
@@ -9,7 +9,10 @@ export const PHIDGET_BRIDGE_POLARITIES = ['normal', 'reversed'] as const;
 export const PHIDGET_RTDS = ['PT100_3850', 'PT100_3920', 'PT1000_3850', 'PT1000_3920'] as const;
 export const isPhidgetRtd = (model: string): boolean => model === 'TMP1200' || model === 'TMP1202';
 /** Boards with one probe input: channel 0 only. */
-export const isPhidgetSingleInput = (model: string): boolean => isPhidgetRtd(model) || model === 'TMP1100';
+export const isPhidgetSingleInput = (model: string): boolean =>
+    isPhidgetRtd(model) || model === 'TMP1100' || model === '1051';
+/** Classic USB boards: no VINT hub port. */
+export const isPhidgetUsb = (model: string): boolean => model === '1048' || model === '1046' || model === '1051';
 
 export const initPhidgetParams = (def: RoasterDef, existing?: Record<string, unknown>): Record<string, string> => {
     const saved = { ...def.default_params, ...existing };
@@ -85,12 +88,12 @@ export const invalidPhidgetField = (params: Record<string, string>): string | nu
         const label = role.toUpperCase();
         const model = params[`${role}_device_type`];
         if (!PHIDGET_MODELS.some((value) => value === model)) return `${label} Model`;
-        if (!integerInRange(params[`channel_${role}`], 0, isPhidgetRtd(model) ? 0 : 3)) return `${label} Channel`;
+        if (!integerInRange(params[`channel_${role}`], 0, isPhidgetSingleInput(model) ? 0 : 3))
+            return `${label} Channel`;
         const serial = params[`${role}_serial_number`];
         if (serial?.trim() && !integerInRange(serial, 1, 2147483647)) return `${label} Serial Number`;
         const hub = params[`${role}_hub_port`];
-        if (model !== '1048' && model !== '1046' && hub?.trim() && !integerInRange(hub, 0, 5))
-            return `${label} Hub Port`;
+        if (!isPhidgetUsb(model) && hub?.trim() && !integerInRange(hub, 0, 5)) return `${label} Hub Port`;
         if (model === '1046') {
             if (!PHIDGET_BRIDGE_RTDS.some((value) => value === params[`${role}_rtd_type`])) return `${label} RTD Type`;
             if (
@@ -125,10 +128,10 @@ export const updatePhidgetParam = (
         const channel = Number(updated[`channel_${role}`]);
         if (
             updated[`channel_${role}`] !== '' &&
-            (!Number.isInteger(channel) || channel < 0 || channel > (isPhidgetRtd(value) ? 0 : 3))
+            (!Number.isInteger(channel) || channel < 0 || channel > (isPhidgetSingleInput(value) ? 0 : 3))
         )
             updated[`channel_${role}`] = '0';
-        if (value === '1048' || value === '1046') updated[`${role}_hub_port`] = '';
+        if (isPhidgetUsb(value)) updated[`${role}_hub_port`] = '';
         if (value !== params[key] && (value === '1046' || params[key] === '1046')) {
             updated[`${role}_rtd_type`] = value === '1046' ? 'PT100_3850' : 'PT1000_3850';
             updated[`${role}_bridge_gain`] = updated[`${role}_bridge_type`] === 'wheatstone' ? '1' : '8';

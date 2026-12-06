@@ -375,6 +375,28 @@ describe('mapFirescopeMachine', () => {
         expect(mapped.draft?.connectionParams).not.toHaveProperty('comport');
     });
 
+    it('accepts unit 255 over TCP only, without importing writes', () => {
+        const at255 = modbusMachine.connection.modbus.map((sensor) => ({ ...sensor, sensorId: 255 }));
+        const tcp = mapFirescopeMachine({
+            ...modbusMachine,
+            connection: {
+                ...modbusMachine.connection,
+                type: 'ethernet',
+                ethernet: { type: 'tcp', ip: '192.0.2.2', port: 502 },
+                modbus: at255,
+            },
+        });
+        expect(tcp.issues).toEqual([]);
+        expect(tcp.draft?.connectionParams.modbus_registers).toMatchObject({ BT: { unit_id: 255 } });
+        expect(tcp.draft?.connectionParams).not.toHaveProperty('write_map');
+        const rtu = mapFirescopeMachine({
+            ...modbusMachine,
+            connection: { ...modbusMachine.connection, modbus: at255 },
+        });
+        expect(rtu.draft).toBeNull();
+        expect(rtu.issues).toContainEqual({ field: 'connection.modbus[0].sensorId', code: 'invalid-value' });
+    });
+
     it.each(['ascii', 'udp'])('preserves Modbus %s framing', (mode) => {
         const connection =
             mode === 'ascii'
