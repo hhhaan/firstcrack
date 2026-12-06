@@ -9,10 +9,9 @@ import { useBoundShortcut } from '@shared/lib/useDoubleShortcut';
 import { useToastStore } from '@shared/store/toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRoastingStore } from './features/active-roast';
 import { useOAuthDeepLink } from './features/auth';
-import type { PlanBatchHandoff } from './shared/types/database.types';
 import './App.css';
 import { Spinner } from '@shared/ui/Spinner';
 import { useHotkeys } from 'react-hotkeys-hook';
@@ -22,6 +21,7 @@ import { useSidecarDeadListener } from './features/sidecar';
 import { UpdateCheckerProvider, UpdateDownloadBar, useUpdater } from './features/updater';
 import { useAuthStore } from './shared/store/auth';
 import { useShortcutKeys, useShortcutStore } from './shared/store/keyboard-shortcuts';
+import { useActiveView, useNavigationStore } from './shared/store/navigation';
 import { setSidebarCollapsed, useSidebarPreferences } from './shared/store/sidebar-preferences';
 import { useThemeStore } from './shared/store/theme';
 import type { View } from './shared/types/view';
@@ -32,7 +32,7 @@ import { ActiveRoastRuntime } from './views/active-roast/ActiveRoastRuntime';
 import { Beans } from './views/bean/Beans';
 import { Cupping } from './views/cupping/Cupping';
 import { Dashboard } from './views/dashboard/Dashboard';
-import { History, type HistoryFocus } from './views/history/History';
+import { History } from './views/history/History';
 import { Login } from './views/login/Login';
 import { Machines } from './views/machines/Machines';
 import { Orders } from './views/orders/Orders';
@@ -133,28 +133,8 @@ const AppShell = () => {
     const starter = useEffectivePlan() === 'starter';
     const qc = useQueryClient();
     const canUseProductionTools = useFeature(FEATURE.productionTools);
-    const [requestedView, setView] = useState<View>('dashboard');
-    const view =
-        canUseProductionTools || !['beans', 'schedule', 'pricing'].includes(requestedView)
-            ? requestedView
-            : 'dashboard';
-    const [roastSummaryRequest, setRoastSummaryRequest] = useState<{ ownerId: string; sessionId: string } | null>(null);
-    const clearRoastSummaryRequest = useCallback(() => setRoastSummaryRequest(null), []);
-    const [historyFocus, setHistoryFocus] = useState<HistoryFocus | null>(null);
-    const [profileReturnId, setProfileReturnId] = useState<string | null>(null);
-    const showView = (next: View) => {
-        setHistoryFocus(null);
-        setView(next);
-    };
-    const openHistoryBatch = (sessionId: string, profileId: string) => {
-        setProfileReturnId(profileId);
-        setHistoryFocus({ sessionId, profileId });
-        setView('history');
-    };
-    const returnToProfile = () => {
-        setHistoryFocus(null);
-        setView('profiles');
-    };
+    const view = useActiveView();
+    const { setView, requestRoastSummary } = useNavigationStore.getState();
     const [roastMount, setRoastMount] = useState(0);
     useEffect(() => {
         if (import.meta.env.VITE_E2E !== '1' && import.meta.env.VITE_E2E !== 'true') return;
@@ -170,8 +150,6 @@ const AppShell = () => {
     const [settingsTab, setSettingsTab] = useState<SettingsTabId>('general');
     const [settingsRoastGroup, setSettingsRoastGroup] = useState<RoastSettingsGroup | null>(null);
     const settingsReturnView = useRef<View>('dashboard');
-    const startBatch = useRoastingStore((s) => s.startBatch);
-    const completeBatch = useRoastingStore((s) => s.completeBatch);
 
     const openSettings = (tab: SettingsTabId = 'general', roastGroup: RoastSettingsGroup | null = null) => {
         if (view !== 'settings') settingsReturnView.current = view;
@@ -230,19 +208,6 @@ const AppShell = () => {
             logger.capture(err, { context: 'open compare plans' });
         });
     };
-
-    const handleStartBatch = useCallback(
-        (handoff: PlanBatchHandoff) => {
-            startBatch(handoff);
-            setView('roast');
-        },
-        [startBatch],
-    );
-
-    const handlePlanBatchComplete = useCallback(() => {
-        completeBatch();
-        setView('schedule');
-    }, [completeBatch]);
 
     if (loading || oauthPending)
         return (
@@ -309,18 +274,13 @@ const AppShell = () => {
                 <PendingRoastRecovery
                     starter={starter}
                     onStarterDiscard={(owner) => void qc.invalidateQueries({ queryKey: roastChargeKeys.all(owner) })}
-                    onReview={(ownerId, sessionId) => {
-                        setRoastSummaryRequest({ ownerId, sessionId });
-                        showView('roast');
-                    }}
+                    onReview={(ownerId, sessionId) => requestRoastSummary({ ownerId, sessionId })}
                 />
                 {shortcutsOpen && <KeyboardShortcutsModal />}
                 <ConfirmDialogHost />
                 <div className="flex min-h-0 flex-1 overflow-hidden">
                     {view !== 'settings' && (
                         <Sidebar
-                            activeView={view}
-                            onNavigate={showView}
                             collapsed={sidebarCollapsed}
                             onToggleCollapse={() => setSidebarCollapsed((current) => !current)}
                             onOpenSettings={(tab) => openSettings(tab as SettingsTabId)}
@@ -335,7 +295,7 @@ const AppShell = () => {
                         )}
                     >
                         {view !== 'settings' && canUseProductionTools && (
-                            <InventoryAlertBanner userId={workspaceOwnerId || user.id} onNavigate={showView} />
+                            <InventoryAlertBanner userId={workspaceOwnerId || user.id} />
                         )}
                         {view === 'settings' && (
                             <ViewErrorBoundary>
@@ -349,7 +309,7 @@ const AppShell = () => {
                         )}
                         {view === 'dashboard' && (
                             <ViewErrorBoundary>
-                                <Dashboard canUseProductionTools={canUseProductionTools} onNavigate={showView} />
+                                <Dashboard canUseProductionTools={canUseProductionTools} />
                             </ViewErrorBoundary>
                         )}
                         {/* 탭 전환 시 화면 상태를 유지한다. 수집·타이머는 화면 오류 경계 밖에서 계속 실행된다. */}
@@ -365,22 +325,12 @@ const AppShell = () => {
                         >
                             <ActiveRoastRuntime isActive={view === 'roast'} />
                             <ViewErrorBoundary>
-                                <ActiveRoast
-                                    key={roastMount}
-                                    isActive={view === 'roast'}
-                                    summaryRequest={roastSummaryRequest}
-                                    onSummaryRequestHandled={clearRoastSummaryRequest}
-                                    onShowMain={() => showView('roast')}
-                                    onPlanBatchComplete={handlePlanBatchComplete}
-                                />
+                                <ActiveRoast key={roastMount} isActive={view === 'roast'} />
                             </ViewErrorBoundary>
                         </div>
                         {view === 'history' && (
                             <ViewErrorBoundary>
-                                <History
-                                    focus={historyFocus}
-                                    onBackToProfile={historyFocus ? returnToProfile : undefined}
-                                />
+                                <History />
                             </ViewErrorBoundary>
                         )}
                         {view === 'cupping' && (
@@ -395,31 +345,27 @@ const AppShell = () => {
                         )}
                         {view === 'beans' && (
                             <ViewErrorBoundary>
-                                <Beans onNavigate={showView} onUpgrade={openComparePlans} />
+                                <Beans onUpgrade={openComparePlans} />
                             </ViewErrorBoundary>
                         )}
                         {view === 'pricing' && (
                             <ViewErrorBoundary>
-                                <Pricing onNavigate={showView} />
+                                <Pricing />
                             </ViewErrorBoundary>
                         )}
                         {view === 'profiles' && (
                             <ViewErrorBoundary>
-                                <Profiles
-                                    onNavigate={showView}
-                                    onOpenHistoryBatch={openHistoryBatch}
-                                    initialSelectedId={profileReturnId}
-                                />
+                                <Profiles />
                             </ViewErrorBoundary>
                         )}
                         <div style={{ display: view === 'machines' ? 'block' : 'none' }}>
                             <ViewErrorBoundary>
-                                <Machines isActive={view === 'machines'} onNavigate={showView} />
+                                <Machines isActive={view === 'machines'} />
                             </ViewErrorBoundary>
                         </div>
                         {view === 'schedule' && (
                             <ViewErrorBoundary>
-                                <Schedule onStartBatch={handleStartBatch} />
+                                <Schedule />
                             </ViewErrorBoundary>
                         )}
                     </main>

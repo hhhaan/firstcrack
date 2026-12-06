@@ -3,7 +3,6 @@ import { cn } from '@shared/lib/cn';
 import { useAuthStore } from '@shared/store/auth';
 import { formatShortcut, useShortcutKeys } from '@shared/store/keyboard-shortcuts';
 import { useThemeStore } from '@shared/store/theme';
-import type { View } from '@shared/types/view';
 import { MenuItem } from '@shared/ui/popover/MenuItem';
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
 import { Check, ChevronDown, PanelLeftClose, PanelLeftOpen, Settings } from 'lucide-react';
@@ -13,22 +12,13 @@ import { useProfile } from '../../../entities/profile';
 import { SidebarNav } from './SidebarNav';
 
 interface SidebarProps {
-    activeView: View;
-    onNavigate: (view: View) => void;
     collapsed: boolean;
     rail?: boolean;
     onToggleCollapse: () => void;
     onOpenSettings: (tab?: string) => void;
 }
 
-export const Sidebar = ({
-    activeView,
-    onNavigate,
-    collapsed,
-    rail = false,
-    onToggleCollapse,
-    onOpenSettings,
-}: SidebarProps) => {
+export const Sidebar = ({ collapsed, rail = false, onToggleCollapse, onOpenSettings }: SidebarProps) => {
     const { t } = useTranslation();
     const [isHeaderHovered, setIsHeaderHovered] = useState(false);
     const [wsOpen, setWsOpen] = useState(false);
@@ -192,13 +182,7 @@ export const Sidebar = ({
                 </Popover>
             </div>
 
-            <SidebarNav
-                activeView={activeView}
-                onNavigate={onNavigate}
-                collapsed={collapsed}
-                rail={rail}
-                edgePad={edgePad}
-            />
+            <SidebarNav collapsed={collapsed} rail={rail} edgePad={edgePad} />
 
             {/* Footer */}
             <div

@@ -29,15 +29,12 @@ it('keeps keyboard focus on the same toggle across collapse and expand', async (
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
-    const onNavigate = vi.fn();
     const onOpenSettings = vi.fn();
 
     function TestSidebar() {
         const [collapsed, setCollapsed] = useState(false);
         return createElement(Sidebar, {
-            activeView: 'dashboard',
             collapsed,
-            onNavigate,
             onOpenSettings,
             onToggleCollapse: () => setCollapsed((value) => !value),
         });

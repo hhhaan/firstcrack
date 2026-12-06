@@ -2,7 +2,7 @@ import { type InventoryAlert, useDismissInventoryAlert, useInventoryAlerts } fro
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { alertColor } from '@shared/lib/inventory-alert-styles';
 import { logger } from '@shared/lib/logger';
-import type { View } from '@shared/types/view';
+import { useNavigationStore } from '@shared/store/navigation';
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,7 +25,6 @@ const persistDismissed = (ids: Set<string>) => {
 
 interface InventoryAlertBannerProps {
     userId: string;
-    onNavigate: (view: View) => void;
 }
 
 const reasonLabelKey = (reason: InventoryAlert['reason']) => {
@@ -34,7 +33,7 @@ const reasonLabelKey = (reason: InventoryAlert['reason']) => {
     return 'dashboard.lowStock';
 };
 
-export const InventoryAlertBanner = ({ userId, onNavigate }: InventoryAlertBannerProps) => {
+export const InventoryAlertBanner = ({ userId }: InventoryAlertBannerProps) => {
     const { t } = useTranslation();
     const { data: alerts = EMPTY_ARRAY } = useInventoryAlerts(userId);
     const dismiss = useDismissInventoryAlert(userId);
@@ -79,7 +78,7 @@ export const InventoryAlertBanner = ({ userId, onNavigate }: InventoryAlertBanne
                             type="button"
                             onClick={() => {
                                 dismissAlert(item.id);
-                                onNavigate('beans');
+                                useNavigationStore.getState().showView('beans');
                             }}
                             className="flex-1 min-w-0 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
                         >

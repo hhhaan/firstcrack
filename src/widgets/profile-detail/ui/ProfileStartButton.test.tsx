@@ -2,6 +2,7 @@
 
 import type { ProfileSource } from '@entities/roast-profile';
 import { useRoastingStore } from '@features/active-roast/model/status';
+import { useNavigationStore } from '@shared/store/navigation';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -30,6 +31,7 @@ describe('ProfileStartButton', () => {
     let host: HTMLDivElement;
     const onNavigate = vi.fn();
     const render = (sources: { bean_id: string | null; blend_id: string | null }[]) => {
+        useNavigationStore.setState({ showView: onNavigate });
         host = document.createElement('div');
         document.body.appendChild(host);
         root = createRoot(host);
@@ -37,7 +39,6 @@ describe('ProfileStartButton', () => {
             root.render(
                 createElement(ProfileStartButton, {
                     profile: { id: 'p1', default_bean_id: null, default_blend_id: null, sources },
-                    onNavigate,
                 }),
             ),
         );
@@ -52,6 +53,7 @@ describe('ProfileStartButton', () => {
         inventory.history = [];
         inventory.historyReady = true;
         onNavigate.mockClear();
+        useNavigationStore.setState(useNavigationStore.getInitialState(), true);
         useRoastingStore.getState().reset();
     });
 

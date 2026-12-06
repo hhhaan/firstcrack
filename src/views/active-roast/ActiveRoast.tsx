@@ -36,6 +36,7 @@ import { FEATURE, STARTER_MAX_DOSE_GRAMS, useEffectivePlan, useFeature } from '@
 import { formatElapsed } from '@shared/lib/format';
 import { sidecar } from '@shared/lib/sidecar';
 import { useAuthStore } from '@shared/store/auth';
+import { useNavigationStore } from '@shared/store/navigation';
 import { Button } from '@shared/ui/Button';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { HistoryReferencePicker } from '@widgets/history-reference/ui/HistoryReferencePicker';
@@ -96,22 +97,12 @@ import { RoastSummaryModal, type RoastSummaryModalHandle } from './ui/RoastSumma
 
 interface ActiveRoastProps {
     isActive: boolean;
-    summaryRequest?: { ownerId: string; sessionId: string } | null;
-    onSummaryRequestHandled?: () => void;
-    onShowMain?: () => void;
-    onPlanBatchComplete?: () => void;
 }
 
 /** Chart-only preheat older than this module evaluation is not a saved Charge wait. */
 const chartOnlyPreheatBootMs = Date.now();
 
-export const ActiveRoast = ({
-    isActive,
-    summaryRequest,
-    onSummaryRequestHandled,
-    onShowMain,
-    onPlanBatchComplete,
-}: ActiveRoastProps) => {
+export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
     const { t, i18n } = useTranslation();
     const hasRawTemperature = useRoastingStore((state) => state.rawTemperature !== null);
     // ── 설정 ──────────────────────────────────────────────────────
@@ -395,6 +386,7 @@ export const ActiveRoast = ({
         onResetActiveRoast: lifecycle.resetActiveRoast,
         savedProfileId: () => (historyTargetRef.current ? null : undefined),
     });
+    const summaryRequest = useNavigationStore((state) => state.roastSummaryRequest);
     useEffect(() => {
         if (!summaryRequest) return;
         const completed = useRoastingStore.getState().completed;
@@ -407,8 +399,8 @@ export const ActiveRoast = ({
         ) {
             saveFlow.flow.reopenSummary();
         }
-        onSummaryRequestHandled?.();
-    }, [summaryRequest, isWorkspaceReady, workspaceOwnerId, saveFlow.flow.reopenSummary, onSummaryRequestHandled]);
+        useNavigationStore.getState().clearRoastSummaryRequest();
+    }, [summaryRequest, isWorkspaceReady, workspaceOwnerId, saveFlow.flow.reopenSummary]);
     const dropCancelable = useRoastingStore(selectDropCancelable);
 
     const applyDropRef = useRef<(onset?: { timeSec: number; bt: number }) => void>(() => {});
@@ -672,7 +664,7 @@ export const ActiveRoast = ({
             language: i18n.language,
         },
         onDrop: markDrop,
-        onShowMain: () => onShowMain?.(),
+        onShowMain: () => useNavigationStore.getState().showView('roast'),
     });
     useMenuBarMetrics(
         isActive ? { et: formatTemp(rawET, unit), bt: formatTemp(rawBT, unit), ror: displayRoR, time: timeStr } : null,
@@ -1183,7 +1175,8 @@ export const ActiveRoast = ({
                 }}
                 onGoToSchedule={() => {
                     saveFlow.flow.dismissContinue();
-                    onPlanBatchComplete?.();
+                    completeBatch();
+                    useNavigationStore.getState().showView('schedule');
                 }}
             />
 

@@ -20,6 +20,7 @@ import {
     sortSessions,
 } from '@shared/lib/sessionFilter';
 import { sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
+import { useNavigationStore } from '@shared/store/navigation';
 import { useToastStore } from '@shared/store/toast';
 import type { RoastProfile } from '@shared/types/database.types';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
@@ -55,17 +56,10 @@ const findById = <T extends { id: string }>(id: string | null, ...lists: T[][]):
     return null;
 };
 
-export type HistoryFocus = { sessionId: string; profileId: string };
-
-export const History = ({
-    focus = null,
-    onBackToProfile,
-}: {
-    focus?: HistoryFocus | null;
-    /** Set when this detail was opened from a profile. Back returns there. */
-    onBackToProfile?: () => void;
-}) => {
+export const History = () => {
     const { t } = useTranslation();
+    // Set when this detail was opened from a profile. Back returns there.
+    const focus = useNavigationStore((state) => state.historyFocus);
     const [selectedId, setSelectedId] = useState<string | null>(focus?.sessionId ?? null);
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
     const [deletingIds, setDeletingIds] = useState<string[]>([]);
@@ -388,12 +382,10 @@ export const History = ({
                     <HistorySessionDetail
                         session={selectedSession}
                         onBack={() => {
-                            if (focus && onBackToProfile) onBackToProfile();
+                            if (focus) useNavigationStore.getState().returnToProfile();
                             else setSelectedId(null);
                         }}
-                        backLabel={
-                            focus && onBackToProfile ? (focusProfile?.name ?? t('sidebar.nav.profiles')) : undefined
-                        }
+                        backLabel={focus ? (focusProfile?.name ?? t('sidebar.nav.profiles')) : undefined}
                         onSaveAsProfile={setPromoteSessionId}
                         isCurrentReference={isCurrentReference}
                         onSetReference={

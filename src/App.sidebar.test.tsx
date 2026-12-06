@@ -99,19 +99,23 @@ vi.mock('./views/pricing/Pricing', () => ({ Pricing: () => null }));
 vi.mock('./views/profiles/Profiles', () => ({ Profiles: () => null }));
 vi.mock('./views/schedule/Schedule', () => ({ Schedule: () => null }));
 vi.mock('./views/settings/Settings', () => ({ Settings: () => null }));
-vi.mock('./widgets/sidebar/ui/Sidebar', () => ({
-    Sidebar: ({ collapsed, onNavigate }: { collapsed: boolean; onNavigate: (view: string) => void }) =>
-        createElement(
-            'div',
-            { 'data-testid': 'app-sidebar', 'data-collapsed': String(collapsed) },
+vi.mock('./widgets/sidebar/ui/Sidebar', async () => {
+    const nav = (await import('./shared/store/navigation')).useNavigationStore;
+    return {
+        Sidebar: ({ collapsed }: { collapsed: boolean }) =>
             createElement(
-                'button',
-                { type: 'button', 'data-testid': 'nav-roast', onClick: () => onNavigate('roast') },
-                'roast',
+                'div',
+                { 'data-testid': 'app-sidebar', 'data-collapsed': String(collapsed) },
+                createElement(
+                    'button',
+                    { type: 'button', 'data-testid': 'nav-roast', onClick: () => nav.getState().showView('roast') },
+                    'roast',
+                ),
             ),
-        ),
-}));
+    };
+});
 
+import { useNavigationStore } from '@shared/store/navigation';
 import { setSidebarCollapsed } from '@shared/store/sidebar-preferences';
 import { useToastStore } from '@shared/store/toast';
 import { App } from './App';
@@ -137,6 +141,7 @@ describe('App sidebar collapse', () => {
         hooks.updateStatus = 'idle';
         hooks.updateProgress = 0;
         setSidebarCollapsed(false);
+        useNavigationStore.setState(useNavigationStore.getInitialState(), true);
         container = document.createElement('div');
         document.body.appendChild(container);
         root = createRoot(container);

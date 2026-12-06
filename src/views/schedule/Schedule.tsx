@@ -1,5 +1,4 @@
 import { useActiveWorkspace } from '@entities/organization';
-import type { PlanBatchHandoff } from '@shared/types/database.types';
 import { Button } from '@shared/ui/Button';
 import { IconButton } from '@shared/ui/IconButton';
 import { PageHeader } from '@shared/ui/PageHeader';
@@ -26,11 +25,7 @@ const ViewToggle = ({ view, onChange }: { view: ViewMode; onChange: (v: ViewMode
     );
 };
 
-interface ScheduleProps {
-    onStartBatch: (handoff: PlanBatchHandoff) => void;
-}
-
-export const Schedule = ({ onStartBatch }: ScheduleProps) => {
+export const Schedule = () => {
     const { workspaceOwnerId: userId } = useActiveWorkspace();
     const { view, setView, selectedDate, handleSelectDay, handleNav, navLabel, isTodaySelected, goToday } =
         useScheduleNav();
@@ -61,9 +56,7 @@ export const Schedule = ({ onStartBatch }: ScheduleProps) => {
                     </div>
                 </div>
 
-                {view === 'day' && (
-                    <ScheduleDayView selectedDate={selectedDate} userId={userId} onStartBatch={onStartBatch} />
-                )}
+                {view === 'day' && <ScheduleDayView selectedDate={selectedDate} userId={userId} />}
                 {view === 'week' && (
                     <WeekView selectedDate={selectedDate} userId={userId} onSelectDay={handleSelectDay} />
                 )}

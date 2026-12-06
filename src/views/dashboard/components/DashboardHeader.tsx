@@ -1,6 +1,6 @@
 import { useRoastingStore } from '@features/active-roast';
 import { useWeather } from '@shared/api/weather';
-import type { View } from '@shared/types/view';
+import { useNavigationStore } from '@shared/store/navigation';
 import { IconButton } from '@shared/ui/IconButton';
 import { PillButton } from '@shared/ui/PillButton';
 import { addMonths, isSameMonth, startOfMonth } from 'date-fns';
@@ -12,10 +12,9 @@ import { canGoToNextDashboardMonth, canGoToPreviousDashboardMonth } from '../lib
 interface DashboardHeaderProps {
     month: Date;
     onMonthChange: (month: Date) => void;
-    onNavigate: (view: View) => void;
 }
 
-export const DashboardHeader = ({ month, onMonthChange, onNavigate }: DashboardHeaderProps) => {
+export const DashboardHeader = ({ month, onMonthChange }: DashboardHeaderProps) => {
     const isRoasting = useRoastingStore((s) => s.phase === 'roasting');
     const weather = useWeather();
     const { t } = useTranslation();
@@ -79,7 +78,7 @@ export const DashboardHeader = ({ month, onMonthChange, onNavigate }: DashboardH
                         <ChevronRight size={14} strokeWidth={1.75} />
                     </IconButton>
                 </div>
-                <PillButton onClick={() => onNavigate('roast')}>
+                <PillButton onClick={() => useNavigationStore.getState().showView('roast')}>
                     <span
                         className={`w-1.75 h-1.75 rounded-full inline-block ${isRoasting ? 'bg-palette-green animate-pulse' : 'bg-current opacity-40'}`}
                     />

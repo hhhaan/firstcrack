@@ -7,7 +7,8 @@ import { getDateFnsLocale, i18n } from '@shared/i18n';
 import { batchGreenNeededGramsFromBatch, isBatchStockShort } from '@shared/lib/batch-stock';
 import { EMPTY_ARRAY, EMPTY_OBJECT } from '@shared/lib/empty';
 import { logger } from '@shared/lib/logger';
-import type { PlanBatchHandoff, PlanBatchWithProgress } from '@shared/types/database.types';
+import { useNavigationStore } from '@shared/store/navigation';
+import type { PlanBatchWithProgress } from '@shared/types/database.types';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { format } from 'date-fns';
 import { useCallback, useMemo, useState } from 'react';
@@ -27,15 +28,7 @@ export function isRoastBlockingScheduleStart(phase: RoastPhase): boolean {
  * green deduction is composed in from `features/active-roast` here because features
  * must not import features.
  */
-export const useScheduleDayView = ({
-    userId,
-    selectedDate,
-    onStartBatch,
-}: {
-    userId: string;
-    selectedDate: Date;
-    onStartBatch: (handoff: PlanBatchHandoff) => void;
-}) => {
+export const useScheduleDayView = ({ userId, selectedDate }: { userId: string; selectedDate: Date }) => {
     const dateKey = toDateKey(selectedDate);
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [editingBatch, setEditingBatch] = useState<PlanBatchWithProgress | null>(null);
@@ -160,13 +153,14 @@ export const useScheduleDayView = ({
                 return;
             }
             try {
-                onStartBatch(await writes.startBatch(batch));
+                useRoastingStore.getState().startBatch(await writes.startBatch(batch));
+                useNavigationStore.getState().showView('roast');
             } catch (err) {
                 logger.error('Failed to start batch:', err);
                 alert(`${i18n.t('schedule.error.startBatch')} ${unknownErrorMessage(err)}`);
             }
         },
-        [writes.startBatch, onStartBatch],
+        [writes.startBatch],
     );
 
     const handleCompleteClick = useCallback((batch: PlanBatchWithProgress) => {

@@ -16,7 +16,7 @@ import { generateProfileCurve } from '@shared/data/roast-profiles';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { logger } from '@shared/lib/logger';
 import type { TsvPoint } from '@shared/lib/tsv';
-import type { View } from '@shared/types/view';
+import { useNavigationStore } from '@shared/store/navigation';
 import { Badge } from '@shared/ui/Badge';
 import { Card } from '@shared/ui/Card';
 import { IconButton } from '@shared/ui/IconButton';
@@ -45,8 +45,6 @@ interface ProfileDetailProps {
     onEdit: () => void;
     onDuplicate: (profile: RoastProfileWithSource) => void;
     onDelete: (id: string) => void;
-    onNavigate: (view: View) => void;
-    onOpenHistoryBatch?: (sessionId: string, profileId: string) => void;
 }
 
 export const ProfileDetail = ({
@@ -59,8 +57,6 @@ export const ProfileDetail = ({
     onEdit,
     onDuplicate,
     onDelete,
-    onNavigate,
-    onOpenHistoryBatch,
 }: ProfileDetailProps) => {
     const { t } = useTranslation();
     const [moreOpen, setMoreOpen] = useState(false);
@@ -199,9 +195,7 @@ export const ProfileDetail = ({
                     sourceSessionId={selected.source_session_id}
                     previewSessionId={previewSessionId}
                     onPreviewSession={setPreviewSessionId}
-                    onOpenDetail={
-                        onOpenHistoryBatch ? (sessionId) => onOpenHistoryBatch(sessionId, selected.id) : undefined
-                    }
+                    onOpenDetail={(sessionId) => useNavigationStore.getState().openHistoryBatch(sessionId, selected.id)}
                 />
 
                 <ConsistencyCard profileId={selected.id} />
@@ -240,7 +234,7 @@ export const ProfileDetail = ({
             </div>
 
             <div className="mt-4 flex shrink-0 gap-2.5">
-                <ProfileStartButton profile={selected} onNavigate={onNavigate} />
+                <ProfileStartButton profile={selected} />
             </div>
         </Card>
     );

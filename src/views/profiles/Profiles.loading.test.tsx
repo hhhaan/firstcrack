@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { useNavigationStore } from '@shared/store/navigation';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -55,14 +56,16 @@ describe('Profiles loading', () => {
         profilesQuery.isLoading = true;
         profilesQuery.isError = false;
         profilesQuery.data = [];
+        useNavigationStore.setState(useNavigationStore.getInitialState(), true);
     });
 
-    const render = async (initialSelectedId?: string) => {
+    const render = async (profileReturnId: string | null = null) => {
+        useNavigationStore.setState({ profileReturnId });
         host = document.createElement('div');
         document.body.appendChild(host);
         root = createRoot(host);
         await act(async () => {
-            root.render(createElement(Profiles, { onNavigate: () => {}, initialSelectedId }));
+            root.render(createElement(Profiles));
         });
     };
 

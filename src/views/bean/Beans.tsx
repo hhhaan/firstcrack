@@ -12,9 +12,9 @@ import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { FEATURE, useFeature } from '@shared/lib/features';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
+import { useNavigationStore } from '@shared/store/navigation';
 import { useToastStore } from '@shared/store/toast';
 import type { Bean } from '@shared/types/database.types';
-import type { View } from '@shared/types/view';
 import { Card } from '@shared/ui/Card';
 import { CatalogVisibilityFilter } from '@shared/ui/CatalogVisibilityControls';
 import { Chip } from '@shared/ui/Chip';
@@ -41,11 +41,10 @@ import { type InventoryTab, InventoryTabBar } from './ui/InventoryTabBar';
 import { RoastedInventoryTab } from './ui/RoastedInventoryTab';
 
 type BeansProps = {
-    onNavigate?: (view: View) => void;
     onUpgrade?: () => void;
 };
 
-export const Beans = ({ onNavigate, onUpgrade }: BeansProps) => {
+export const Beans = ({ onUpgrade }: BeansProps) => {
     const { t, i18n } = useTranslation();
     const qc = useQueryClient();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
@@ -183,7 +182,7 @@ export const Beans = ({ onNavigate, onUpgrade }: BeansProps) => {
                 if (selected?.id) {
                     useRoastingStore.getState().setPendingBean(selected.id, selected.name);
                 }
-                onNavigate?.('roast');
+                useNavigationStore.getState().showView('roast');
             }}
             onDelete={(id) => {
                 deleteBean(id, {

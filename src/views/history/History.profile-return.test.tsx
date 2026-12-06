@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { useNavigationStore } from '@shared/store/navigation';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -80,25 +81,26 @@ describe('History opened from a profile', () => {
         host?.remove();
         detailProps.current = null;
         profiles.sourceSessionId = 's-current';
+        useNavigationStore.setState(useNavigationStore.getInitialState(), true);
     });
 
-    const render = async (onBackToProfile: () => void) => {
+    const render = async (returnToProfile: () => void) => {
+        useNavigationStore.setState({
+            view: 'history',
+            historyFocus: { sessionId: 's-current', profileId: 'p1' },
+            returnToProfile,
+        });
         host = document.createElement('div');
         document.body.appendChild(host);
         root = createRoot(host);
         await act(async () => {
-            root.render(
-                createElement(History, {
-                    focus: { sessionId: 's-current', profileId: 'p1' },
-                    onBackToProfile,
-                }),
-            );
+            root.render(createElement(History));
         });
     };
 
     it('marks the current reference and returns to the profile', async () => {
-        const onBackToProfile = vi.fn();
-        await render(onBackToProfile);
+        const returnToProfile = vi.fn();
+        await render(returnToProfile);
 
         expect(host.querySelector('[data-testid="history-table"]')).toBeNull();
         expect(detailProps.current?.isCurrentReference).toBe(true);
@@ -109,7 +111,7 @@ describe('History opened from a profile', () => {
             host.querySelector<HTMLButtonElement>('[data-testid="history-back"]')?.click();
         });
 
-        expect(onBackToProfile).toHaveBeenCalledOnce();
+        expect(returnToProfile).toHaveBeenCalledOnce();
         expect(host.querySelector('[data-testid="history-table"]')).toBeNull();
     });
 

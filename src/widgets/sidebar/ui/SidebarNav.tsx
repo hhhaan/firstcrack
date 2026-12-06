@@ -3,6 +3,7 @@ import { useActiveWorkspace } from '@entities/organization';
 import { cn } from '@shared/lib/cn';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { FEATURE, useFeature } from '@shared/lib/features';
+import { useActiveView, useNavigationStore } from '@shared/store/navigation';
 import { SIDEBAR_GROUPS, type SidebarNavId, useSidebarPreferences } from '@shared/store/sidebar-preferences';
 import type { View } from '@shared/types/view';
 import { Badge } from '@shared/ui/Badge';
@@ -42,15 +43,14 @@ const groupIdSets = SIDEBAR_GROUPS.map((group) => new Set<string>(group.ids));
 const navTestId = (id: View) => `nav-${id}`;
 
 type SidebarNavProps = {
-    activeView: View;
-    onNavigate: (view: View) => void;
     collapsed: boolean;
     rail: boolean;
     edgePad: string;
 };
 
-export const SidebarNav = ({ activeView, onNavigate, collapsed, rail, edgePad }: SidebarNavProps) => {
+export const SidebarNav = ({ collapsed, rail, edgePad }: SidebarNavProps) => {
     const { t } = useTranslation();
+    const activeView = useActiveView();
     const { order, hidden } = useSidebarPreferences();
     const { workspaceOwnerId } = useActiveWorkspace();
     const { data: inventoryAlerts = EMPTY_ARRAY } = useInventoryAlerts(workspaceOwnerId);
@@ -104,7 +104,7 @@ export const SidebarNav = ({ activeView, onNavigate, collapsed, rail, edgePad }:
                                         type="button"
                                         key={id}
                                         data-testid={navTestId(id)}
-                                        onClick={() => onNavigate(id)}
+                                        onClick={() => useNavigationStore.getState().showView(id)}
                                         aria-label={label}
                                         aria-current={isActive ? 'page' : undefined}
                                         title={collapsed ? label : undefined}

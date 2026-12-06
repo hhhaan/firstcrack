@@ -19,9 +19,9 @@ import { formatDuration } from '@shared/lib/format';
 import { logger } from '@shared/lib/logger';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
+import { useNavigationStore } from '@shared/store/navigation';
 import { useToastStore } from '@shared/store/toast';
 import type { RoastProfile, RoastSessionWithRelations } from '@shared/types/database.types';
-import type { View } from '@shared/types/view';
 import { Badge } from '@shared/ui/Badge';
 import { Card } from '@shared/ui/Card';
 import { CatalogVisibilityButton, CatalogVisibilityFilter } from '@shared/ui/CatalogVisibilityControls';
@@ -106,14 +106,7 @@ const referenceRoastRow = (
     session: RoastSessionWithRelations,
 ): RoastSessionWithRelations => ({ ...session, id: profile.id, batch_name: profile.name, roast_profiles: null });
 
-interface ProfilesProps {
-    onNavigate: (view: View) => void;
-    onOpenHistoryBatch?: (sessionId: string, profileId: string) => void;
-    /** Profile to select on mount. Set when returning from a batch detail. */
-    initialSelectedId?: string | null;
-}
-
-export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = null }: ProfilesProps) => {
+export const Profiles = () => {
     const { t } = useTranslation();
     const unit = useRoastSettings().temperatureUnit;
     const user = useAuthStore((s) => s.user);
@@ -126,7 +119,8 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
     const { data: userProfile } = useProfile(user?.id ?? '');
     const { mutate: updateProfile } = useUpdateProfile(user?.id ?? '');
 
-    const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
+    // The profile a batch detail was opened from is selected again on return.
+    const [selectedId, setSelectedId] = useState(() => useNavigationStore.getState().profileReturnId);
     const defaultId = userProfile?.default_roast_profile_id ?? null;
     const [comparison, setComparison] = useState<string[] | null>(null);
     const compareMode = comparison !== null;
@@ -269,8 +263,6 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
                 onEdit={() => setProfileModal('edit')}
                 onDuplicate={(profile) => void handleDuplicate(profile)}
                 onDelete={handleDelete}
-                onNavigate={onNavigate}
-                onOpenHistoryBatch={onOpenHistoryBatch}
             />
         );
     };

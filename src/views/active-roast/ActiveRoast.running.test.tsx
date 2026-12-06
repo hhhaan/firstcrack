@@ -13,6 +13,7 @@ import { profileKeys, roastChargeKeys } from '@shared/lib/query-keys';
 import { roastCurveKeys } from '@shared/lib/roast-curve';
 import { sidecar } from '@shared/lib/sidecar';
 import { _resetTsvWriterForTests, initSessionTsv } from '@shared/lib/tsv-writer';
+import { useNavigationStore } from '@shared/store/navigation';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as historyReferenceWidget from '@widgets/history-reference/ui/HistoryReferencePicker';
 import { act, type ComponentProps, createElement, Fragment } from 'react';
@@ -392,11 +393,11 @@ describe('ActiveRoast running clock (#627)', () => {
             seed({ prepared: { ...useRoastingStore.getState().prepared, workspaceOwnerId: 'owner' } });
             useRoastingStore.getState().drop({ rawBT: 200, unit: 'C', replayActive: false });
             const completed = useRoastingStore.getState().completed;
-            const handled = vi.fn();
-            mount(undefined, { summaryRequest: { ownerId, sessionId }, onSummaryRequestHandled: handled });
+            useNavigationStore.setState({ roastSummaryRequest: { ownerId, sessionId } });
+            mount();
             await flushMicrotasks();
             expect(Boolean(document.querySelector('[aria-labelledby="roast-summary-modal-title"]'))).toBe(opens);
-            expect(handled).toHaveBeenCalledOnce();
+            expect(useNavigationStore.getState().roastSummaryRequest).toBeNull();
             expect(useRoastingStore.getState().completed).toBe(completed);
             expect(host.querySelector('[data-testid="unsaved-roast-banner"]')).toBeNull();
         },

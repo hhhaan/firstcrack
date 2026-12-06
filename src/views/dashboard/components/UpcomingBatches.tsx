@@ -1,6 +1,6 @@
 import type { UpcomingBatch } from '@features/dashboard-summary';
 import { formatDateLocal } from '@shared/lib/rrule';
-import type { View } from '@shared/types/view';
+import { useNavigationStore } from '@shared/store/navigation';
 import { IconButton } from '@shared/ui/IconButton';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -8,10 +8,9 @@ import { useTranslation } from 'react-i18next';
 interface UpcomingBatchesProps {
     data: UpcomingBatch[];
     loading: boolean;
-    onNavigate: (view: View) => void;
 }
 
-export const UpcomingBatches = ({ data, loading, onNavigate }: UpcomingBatchesProps) => {
+export const UpcomingBatches = ({ data, loading }: UpcomingBatchesProps) => {
     const { t } = useTranslation();
 
     return (
@@ -19,7 +18,7 @@ export const UpcomingBatches = ({ data, loading, onNavigate }: UpcomingBatchesPr
             <div className="flex items-center justify-between mb-3.5">
                 <h2 className="text-sm font-medium text-primary tracking-[0.15px]">{t('dashboard.upcomingBatches')}</h2>
                 <IconButton
-                    onClick={() => onNavigate('schedule')}
+                    onClick={() => useNavigationStore.getState().showView('schedule')}
                     aria-label={t('dashboard.upcomingBatches')}
                     size="sm"
                 >

@@ -4,7 +4,7 @@ import { useRoastingStore } from '@features/active-roast/model/status';
 import { useMachineSidecarConnection } from '@features/machine-connection';
 import { cn } from '@shared/lib/cn';
 import { sidecarErrorText } from '@shared/lib/sidecarErrorText';
-import type { View } from '@shared/types/view';
+import { useNavigationStore } from '@shared/store/navigation';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
@@ -23,13 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { disconnectMachineWithRoastGuard, removeMachineWithDisconnect } from './lib/roastDisconnectConfirm';
 import { MachineConnectionDetails } from './ui/MachineConnectionDetails';
 
-export const Machines = ({
-    isActive = false,
-    onNavigate,
-}: {
-    isActive?: boolean;
-    onNavigate?: (view: View) => void;
-}) => {
+export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
     const { t } = useTranslation();
     const removeMachine = useMachines((state) => state.removeMachine);
     const machines = useVisibleMachines();
@@ -356,8 +350,12 @@ export const Machines = ({
                                             )}
                                         </Button>
                                     )}
-                                    {isSelectedConnected && onNavigate && (
-                                        <Button onClick={() => onNavigate('roast')} shape="rect" className="flex-1">
+                                    {isSelectedConnected && (
+                                        <Button
+                                            onClick={() => useNavigationStore.getState().showView('roast')}
+                                            shape="rect"
+                                            className="flex-1"
+                                        >
                                             <Flame size={15} strokeWidth={2} />
                                             {t('machines.startRoasting')}
                                         </Button>

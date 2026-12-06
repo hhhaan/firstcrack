@@ -11,7 +11,7 @@ import {
 } from '@entities/roast-profile';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
-import type { View } from '@shared/types/view';
+import { useNavigationStore } from '@shared/store/navigation';
 import { Button } from '@shared/ui/Button';
 import { MenuItem } from '@shared/ui/popover/MenuItem';
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
@@ -20,10 +20,8 @@ import { useTranslation } from 'react-i18next';
 
 export const ProfileStartButton = ({
     profile,
-    onNavigate,
 }: {
     profile: Pick<RoastProfileWithSource, 'id' | 'sources' | 'default_bean_id' | 'default_blend_id'>;
-    onNavigate: (view: View) => void;
 }) => {
     const { t } = useTranslation();
     const { workspaceOwnerId } = useActiveWorkspace();
@@ -38,7 +36,7 @@ export const ProfileStartButton = ({
     const start = (source?: RoastSourceCandidate) => {
         useRoastingStore.getState().setPendingProfile(profile.id, source);
         setOpen(false);
-        onNavigate('roast');
+        useNavigationStore.getState().showView('roast');
     };
 
     return (

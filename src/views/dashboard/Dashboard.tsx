@@ -1,7 +1,6 @@
 import { useActiveWorkspace } from '@entities/organization';
 import { useDashboard, useDashboardMonth } from '@features/dashboard-summary';
 import { useCoffeeFutures } from '@shared/api/coffee-futures';
-import type { View } from '@shared/types/view';
 import { Card } from '@shared/ui/Card';
 import { PageLayout } from '@shared/ui/PageLayout';
 import { isSameMonth, startOfMonth } from 'date-fns';
@@ -13,11 +12,10 @@ import { RecentSessionsTable } from './components/RecentSessionsTable';
 import { UpcomingBatches } from './components/UpcomingBatches';
 
 interface DashboardProps {
-    onNavigate: (view: View) => void;
     canUseProductionTools?: boolean;
 }
 
-export const Dashboard = ({ onNavigate, canUseProductionTools = true }: DashboardProps) => {
+export const Dashboard = ({ canUseProductionTools = true }: DashboardProps) => {
     const { workspaceOwnerId: userId } = useActiveWorkspace();
     const [month, setMonth] = useState(() => startOfMonth(new Date()));
     const db = useDashboard(userId);
@@ -28,7 +26,7 @@ export const Dashboard = ({ onNavigate, canUseProductionTools = true }: Dashboar
 
     return (
         <PageLayout>
-            <DashboardHeader month={month} onMonthChange={setMonth} onNavigate={onNavigate} />
+            <DashboardHeader month={month} onMonthChange={setMonth} />
 
             <KpiSection
                 month={month}
@@ -45,11 +43,11 @@ export const Dashboard = ({ onNavigate, canUseProductionTools = true }: Dashboar
                 onRefreshCoffeeFutures={coffee.refetch}
             />
 
-            <RecentSessionsTable data={db.recentSessions} loading={db.loading} onNavigate={onNavigate} />
+            <RecentSessionsTable data={db.recentSessions} loading={db.loading} />
 
             {canUseProductionTools && (
                 <Card padding="none" className="mt-8 grid overflow-hidden lg:grid-cols-2">
-                    <UpcomingBatches data={db.upcomingBatches} loading={db.loading} onNavigate={onNavigate} />
+                    <UpcomingBatches data={db.upcomingBatches} loading={db.loading} />
                     <InventoryAlerts data={db.inventoryAlerts} loading={db.loading} />
                 </Card>
             )}

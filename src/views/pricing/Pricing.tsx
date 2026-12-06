@@ -1,4 +1,4 @@
-import type { View } from '@shared/types/view';
+import { useNavigationStore } from '@shared/store/navigation';
 import { PageHeader } from '@shared/ui/PageHeader';
 import { PageLayout } from '@shared/ui/PageLayout';
 import { CostBreakdown } from '@widgets/cost-calculator/ui/CostBreakdown';
@@ -7,7 +7,7 @@ import { SourcePanel } from '@widgets/cost-calculator/ui/SourcePanel';
 import { useTranslation } from 'react-i18next';
 import { usePricingCalculator } from './model/usePricingCalculator';
 
-export const Pricing = ({ onNavigate }: { onNavigate?: (view: View) => void }) => {
+export const Pricing = () => {
     const { t } = useTranslation();
     const calc = usePricingCalculator();
 
@@ -42,7 +42,7 @@ export const Pricing = ({ onNavigate }: { onNavigate?: (view: View) => void }) =
                         greenCostPerKg={calc.greenCostPerKg}
                         onGreenCostChange={calc.handleGreenCostChange}
                         missingBeanCost={calc.missingBeanCost}
-                        onGoToBeans={() => onNavigate?.('beans')}
+                        onGoToBeans={() => useNavigationStore.getState().showView('beans')}
                         blendSource={calc.blendSource}
                         onBlendSourceChange={calc.handleBlendSourceChange}
                         selectedBlendId={calc.selectedBlendId}

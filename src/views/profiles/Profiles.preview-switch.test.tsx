@@ -86,7 +86,7 @@ describe('Profiles preview switch', () => {
         document.body.appendChild(host);
         root = createRoot(host);
         await act(async () => {
-            root.render(createElement(Profiles, { onNavigate: () => {} }));
+            root.render(createElement(Profiles));
         });
 
         const cardFor = (name: string) =>
@@ -111,7 +111,7 @@ describe('Profiles preview switch', () => {
         document.body.appendChild(host);
         root = createRoot(host);
         await act(async () => {
-            root.render(createElement(Profiles, { onNavigate: () => {} }));
+            root.render(createElement(Profiles));
         });
 
         const click = async (node: Element | null | undefined) => {

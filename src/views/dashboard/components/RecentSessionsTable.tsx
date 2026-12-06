@@ -3,7 +3,7 @@ import type { DashboardRecentSession } from '@features/dashboard-summary';
 import { formatDuration } from '@shared/lib/format';
 import { levelBg, levelColor } from '@shared/lib/roast-level-styles';
 import { sessionBeanName } from '@shared/lib/sessionBeanName';
-import type { View } from '@shared/types/view';
+import { useNavigationStore } from '@shared/store/navigation';
 import { Badge } from '@shared/ui/Badge';
 import { Card } from '@shared/ui/Card';
 import { LinkButton } from '@shared/ui/LinkButton';
@@ -14,10 +14,9 @@ import { formatDate, formatWeight } from '../lib/format';
 interface RecentSessionsTableProps {
     data: DashboardRecentSession[];
     loading: boolean;
-    onNavigate: (view: View) => void;
 }
 
-export const RecentSessionsTable = ({ data, loading, onNavigate }: RecentSessionsTableProps) => {
+export const RecentSessionsTable = ({ data, loading }: RecentSessionsTableProps) => {
     const { t } = useTranslation();
     const unit = useRoastSettings().temperatureUnit;
 
@@ -25,7 +24,7 @@ export const RecentSessionsTable = ({ data, loading, onNavigate }: RecentSession
         <Card as="section" padding="none" className="overflow-hidden">
             <div className="flex items-center justify-between border-b border-divider px-6 py-5 lg:px-8">
                 <h2 className="text-sm font-medium text-primary tracking-[0.15px]">{t('dashboard.recentSessions')}</h2>
-                <LinkButton onClick={() => onNavigate('history')}>
+                <LinkButton onClick={() => useNavigationStore.getState().showView('history')}>
                     {t('dashboard.viewAll')} <ChevronRight size={13} strokeWidth={2} />
                 </LinkButton>
             </div>

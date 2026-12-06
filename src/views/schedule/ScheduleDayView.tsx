@@ -1,4 +1,3 @@
-import type { PlanBatchHandoff } from '@shared/types/database.types';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { AddBatchModal } from '@widgets/add-batch-modal';
@@ -11,18 +10,10 @@ import { BatchCardSkeleton } from './BatchCardSkeleton';
 import { useScheduleDayView } from './hooks/useScheduleDayView';
 import { getRecurrenceLabel, toDateKey } from './lib';
 
-export const ScheduleDayView = ({
-    selectedDate,
-    userId,
-    onStartBatch,
-}: {
-    selectedDate: Date;
-    userId: string;
-    onStartBatch: (handoff: PlanBatchHandoff) => void;
-}) => {
+export const ScheduleDayView = ({ selectedDate, userId }: { selectedDate: Date; userId: string }) => {
     const { t } = useTranslation();
     const dateKey = toDateKey(selectedDate);
-    const hooks = useScheduleDayView({ userId, selectedDate, onStartBatch });
+    const hooks = useScheduleDayView({ userId, selectedDate });
 
     const scopeBatchLabel = hooks.scopeBatch
         ? `${hooks.scopeBatch.bean_name} / ${hooks.scopeBatch.batch_size_kg}kg`
