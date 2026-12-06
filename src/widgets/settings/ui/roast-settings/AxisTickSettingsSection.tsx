@@ -1,6 +1,8 @@
 import {
     fromDisplayRoR,
     fromDisplayTempDelta,
+    parseRorTicks,
+    parseTemperatureTicks,
     rorUnitLabel,
     type TemperatureUnit,
     toDisplayRoR,
@@ -9,7 +11,6 @@ import {
     updateRoastSettings,
     useRoastSettings,
 } from '@features/active-roast';
-import { parseRorTicks, parseTemperatureTicks } from '@features/active-roast/lib/temperature';
 import { cn } from '@shared/lib/cn';
 import { inputSmCls } from '@shared/ui/form-styles';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/ui/select/Select';

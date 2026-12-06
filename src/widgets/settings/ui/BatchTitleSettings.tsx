@@ -1,4 +1,4 @@
-import { updateRoastSettings, useRoastSettings } from '@features/active-roast/model/settings';
+import { updateRoastSettings, useRoastSettings } from '@features/active-roast';
 import type { BatchTitleNumbering } from '@shared/types/roast';
 import { useTranslation } from 'react-i18next';
 import { SettingsCheckRow } from './SettingsOptionRow';

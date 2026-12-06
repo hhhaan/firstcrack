@@ -1,6 +1,6 @@
 import type { RoastSettings } from '@features/active-roast';
 import { updateRoastSettings, useRoastSettings } from '@features/active-roast';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NumericFormat } from 'react-number-format';
 import { SettingsCheckRow } from '../SettingsOptionRow';
@@ -54,11 +54,8 @@ export const NumberInput = ({
     step?: number;
     disabled?: boolean;
 }) => {
-    const [local, setLocal] = useState(() => String(value));
-
-    useEffect(() => {
-        setLocal(String(value));
-    }, [value]);
+    // null = show the stored value; a string = what the user is typing.
+    const [draft, setDraft] = useState<string | null>(null);
 
     const clamp = (n: number) => {
         if (min !== undefined && n < min) return min;
@@ -71,32 +68,29 @@ export const NumberInput = ({
             <NumericFormat
                 id={id}
                 aria-label={ariaLabel}
-                value={local}
+                value={draft ?? String(value)}
                 valueIsNumericString
                 allowNegative
                 decimalScale={integer ? 0 : undefined}
                 disabled={disabled}
-                onValueChange={(values) => {
-                    if (disabled) return;
-                    setLocal(values.value);
+                onValueChange={(values, { source }) => {
+                    // NumericFormat also reports `value` prop changes; only typing starts a draft.
+                    if (disabled || source !== 'event') return;
+                    setDraft(values.value);
                     if (integer || values.floatValue === undefined) return;
                     onChange(clamp(values.floatValue));
                 }}
                 onBlur={(event) => {
                     if (disabled) return;
                     const typed = event.currentTarget.value;
+                    setDraft(null);
                     if (!integer) {
-                        if (typed === '') {
-                            const fallback = min ?? 0;
-                            setLocal(String(fallback));
-                            onChange(fallback);
-                        }
+                        if (typed === '') onChange(min ?? 0);
                         return;
                     }
                     const parsed = Number(typed);
                     const stepped = Number.isFinite(parsed) ? Math.round(parsed / step) * step : Number.NaN;
                     const next = Number.isFinite(stepped) ? clamp(stepped) : (min ?? value);
-                    setLocal(String(next));
                     if (next !== value) onChange(next);
                 }}
                 className="w-14 bg-transparent text-[13px] font-medium text-primary text-right outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"

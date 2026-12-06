@@ -3,9 +3,11 @@ import {
     type EventNameError,
     effectiveCustomShortcuts,
     eventNameError,
+    getRoastSettings,
     nextCustomEventShortcut,
-} from '@features/active-roast/lib/event-buttons';
-import { getRoastSettings, updateRoastSettings, useRoastSettings } from '@features/active-roast/model/settings';
+    updateRoastSettings,
+    useRoastSettings,
+} from '@features/active-roast';
 import { markDropLabel, roastEventLabel } from '@shared/i18n/roast-event-label';
 import { cn } from '@shared/lib/cn';
 import { useShortcutCapture } from '@shared/lib/useShortcutCapture';
@@ -40,6 +42,15 @@ export function EventButtonSection() {
     const [error, setError] = useState<EventNameError | null>(null);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [shortcutError, setShortcutError] = useState<Exclude<ShortcutBindingResult, undefined> | null>(null);
+    // The global shortcut dialog takes over key capture, so opening it drops any row being edited.
+    const [prevDialogOpen, setPrevDialogOpen] = useState(dialogOpen);
+    if (dialogOpen !== prevDialogOpen) {
+        setPrevDialogOpen(dialogOpen);
+        if (dialogOpen) {
+            setEditingId(null);
+            setShortcutError(null);
+        }
+    }
     const atLimit = buttons.custom.length >= CUSTOM_EVENT_LIMIT;
     const takenGlobals = Object.values(bindings).flat();
     const liveShortcuts = effectiveCustomShortcuts(buttons.custom, takenGlobals);
@@ -75,12 +86,6 @@ export function EventButtonSection() {
         setDraft('');
         setError(null);
     };
-
-    useEffect(() => {
-        if (!dialogOpen) return;
-        setEditingId(null);
-        setShortcutError(null);
-    }, [dialogOpen]);
 
     const shortcutDraft = useShortcutCapture({
         active: editingId !== null && !dialogOpen,

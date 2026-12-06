@@ -15,11 +15,10 @@ import {
     useCurveStyles,
     useRoastSettings,
 } from '@features/active-roast';
-import { useThemeStore } from '@shared/store/theme';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/ui/select/Select';
 import { RotateCcw } from 'lucide-react';
-import { useLayoutEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CurveStyleColorInput } from './CurveStyleColorInput';
 import { SettingsSection } from './SettingsSection';
@@ -51,19 +50,6 @@ const readThemeHexForChannels = (): Record<CurveChannel, string> => {
         map[channel] = readThemeHex(CSS_CURVE_TOKENS[channel].current);
     }
     return map as Record<CurveChannel, string>;
-};
-
-/**
- * `useThemeStore.setTheme` calls `applyThemeToDOM` before updating `resolvedTheme`.
- * Re-read token hex in layout effect so the picker fallback always matches the class on `<html>`.
- */
-const useThemeHexForChannels = (resolvedTheme: string) => {
-    const [themeHexByChannel, setThemeHexByChannel] = useState(readThemeHexForChannels);
-    useLayoutEffect(() => {
-        void resolvedTheme;
-        setThemeHexByChannel(readThemeHexForChannels());
-    }, [resolvedTheme]);
-    return themeHexByChannel;
 };
 
 const WidthInput = ({ value, label, onCommit }: { value: number; label: string; onCommit: (v: number) => void }) => {
@@ -133,8 +119,8 @@ export const CurveStyleSection = () => {
     const tk = (key: string) => t(`settings.tabs.roast.${key}`);
     const { curveStyles, targetCurveTone } = useRoastSettings();
     const curves = useCurveStyles();
-    const resolvedTheme = useThemeStore((state) => state.resolvedTheme);
-    const themeHexByChannel = useThemeHexForChannels(resolvedTheme);
+    // Light-only CSS: curve tokens never change at runtime, so read them once per mount.
+    const [themeHexByChannel] = useState(readThemeHexForChannels);
 
     return (
         <SettingsSection group="display">

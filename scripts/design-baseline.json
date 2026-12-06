@@ -59,8 +59,7 @@
         "src/views/login/ui/GoogleSignInButton.tsx": 4,
         "src/views/profiles/Profiles.tsx": 1,
         "src/widgets/inventory-alert-banner/ui/InventoryAlertBanner.tsx": 1,
-        "src/widgets/settings/ui/CurveStyleSection.tsx": 1,
-        "src/widgets/settings/ui/GeneralSettingsTab.tsx": 13
+        "src/widgets/settings/ui/CurveStyleSection.tsx": 1
     },
     "raw-button": {
         "src/App.tsx": 3,
@@ -118,7 +117,6 @@
         "src/widgets/session-compare/ui/CompareSidePanel.tsx": 1,
         "src/widgets/settings/ui/CurveStyleSection.tsx": 1,
         "src/widgets/settings/ui/EventButtonSection.tsx": 1,
-        "src/widgets/settings/ui/GeneralSettingsTab.tsx": 1,
         "src/widgets/settings/ui/SettingsSidebar.tsx": 2,
         "src/widgets/sidebar/ui/Sidebar.tsx": 4,
         "src/widgets/sidebar/ui/SidebarNav.tsx": 1,

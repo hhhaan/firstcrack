@@ -1,5 +1,10 @@
 // @vitest-environment jsdom
 import { EMPTY_MACHINE_SNAPSHOT, type Machine, useMachines, VIRTUAL_ID } from '@entities/machine';
+import {
+    DEFAULT_MANUAL_CONTROLS,
+    type ManualControlSetting,
+    newVirtualControl,
+} from '@features/active-roast/lib/manual-controls';
 import { getRoastSettings, updateRoastSettings } from '@features/active-roast/model/settings';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { sidecar } from '@shared/lib/sidecar';
@@ -7,7 +12,7 @@ import type { SidecarStatus } from '@shared/types/sidecar';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ManualControlSection } from './ManualControlSection';
 
 vi.mock('@shared/lib/settings-store', () => ({
@@ -146,6 +151,89 @@ it.each([null, 'current'])('uses connected virtual machine before opening Roast,
         false,
     );
     expect(getRoastSettings().manualControlsByMachine.current).toBeUndefined();
+});
+
+describe('added control fields', () => {
+    const steam: ManualControlSetting = { ...newVirtualControl('Steam'), min: 0, max: 100 };
+    const field = (label: string) => {
+        const el = host.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);
+        if (!el) throw new Error(`Missing ${label}`);
+        return el;
+    };
+    const minField = () => field('Steam settings.tabs.roast.manualControlMin');
+    const nameField = () =>
+        host.querySelector<HTMLInputElement>('input[aria-label$=" settings.tabs.roast.manualControlName"]');
+    const valueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    const type = (el: HTMLInputElement, text: string) =>
+        act(() => {
+            el.focus();
+            valueSetter?.call(el, text);
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+    const stored = () => getRoastSettings().manualControlsByMachine.current?.find((row) => row.id === steam.id);
+    const store = (row: Partial<ManualControlSetting>) =>
+        act(() =>
+            updateRoastSettings({
+                manualControlsByMachine: { current: [...DEFAULT_MANUAL_CONTROLS, { ...steam, ...row }] },
+            }),
+        );
+
+    beforeEach(() => {
+        updateRoastSettings({ manualControlsByMachine: { current: [...DEFAULT_MANUAL_CONTROLS, steam] } });
+    });
+
+    it('saves a valid bound on blur', async () => {
+        await renderSection();
+        type(minField(), '20');
+        act(() => minField().blur());
+        expect(stored()?.min).toBe(20);
+        expect(minField().value).toBe('20');
+    });
+
+    it('reverts a bound that crosses the other one', async () => {
+        await renderSection();
+        type(minField(), '150');
+        act(() => minField().blur());
+        expect(stored()?.min).toBe(0);
+        expect(minField().value).toBe('0');
+    });
+
+    it('keeps typed text while focused and follows outside changes after blur', async () => {
+        await renderSection();
+        type(minField(), '3');
+        store({ min: 7 });
+        expect(minField().value).toBe('3');
+        act(() => minField().blur());
+        expect(stored()?.min).toBe(3);
+        store({ min: 9 });
+        expect(minField().value).toBe('9');
+    });
+
+    it('saves a trimmed name and reverts a blank or taken one', async () => {
+        await renderSection();
+        const name = () => {
+            const el = nameField();
+            if (!el) throw new Error('Missing name field');
+            return el;
+        };
+        type(name(), '  Vent ');
+        act(() => name().blur());
+        expect(stored()?.label).toBe('Vent');
+        expect(name().value).toBe('Vent');
+
+        type(name(), '   ');
+        act(() => name().blur());
+        expect(stored()?.label).toBe('Vent');
+        expect(name().value).toBe('Vent');
+
+        type(name(), 'activeRoast.noteEntry.gas');
+        act(() => name().blur());
+        expect(stored()?.label).toBe('Vent');
+        expect(name().value).toBe('Vent');
+
+        store({ label: 'Damper' });
+        expect(name().value).toBe('Damper');
+    });
 });
 
 it('does not match another registered machine by model when connection identity is missing', async () => {

@@ -129,21 +129,6 @@
             "count": 1
         }
     },
-    "src/widgets/settings/ui/CurveStyleSection.tsx": {
-        "react-hooks/set-state-in-effect": {
-            "count": 1
-        }
-    },
-    "src/widgets/settings/ui/EventButtonSection.tsx": {
-        "react-hooks/set-state-in-effect": {
-            "count": 1
-        }
-    },
-    "src/widgets/settings/ui/roast-settings/RoastSettingsFields.tsx": {
-        "react-hooks/set-state-in-effect": {
-            "count": 1
-        }
-    },
     "src/widgets/sidebar/ui/Sidebar.tsx": {
         "no-restricted-globals": {
             "count": 1

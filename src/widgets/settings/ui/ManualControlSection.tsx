@@ -9,13 +9,14 @@ import {
     type ManualControlSetting,
     manualControlsFor,
     newVirtualControl,
+    updateRoastSettings,
+    useRoastingStore,
+    useRoastSettings,
     VIRTUAL_CONTROL_LIMIT,
     type VirtualControlNameError,
     virtualControlNameError,
-} from '@features/active-roast/lib/manual-controls';
-import { updateRoastSettings, useRoastSettings } from '@features/active-roast/model/settings';
-import { useRoastingStore } from '@features/active-roast/model/status';
-import { useSidecarStatus } from '@features/machine-control/api/useSidecarStatus';
+} from '@features/active-roast';
+import { useSidecarStatus } from '@features/machine-control';
 import { cn } from '@shared/lib/cn';
 import { sanitizeDecimal } from '@shared/lib/format';
 import { Button } from '@shared/ui/Button';
@@ -23,7 +24,7 @@ import { checkboxCls, formErrorCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/ui/select/Select';
 import { Trash2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SettingsCheckRow } from './SettingsOptionRow';
 import { SettingsSection } from './SettingsSection';
@@ -50,27 +51,22 @@ function RangeBoundInput({
     ariaLabel: string;
     onCommit: (next: number) => boolean;
 }) {
-    const [text, setText] = useState(() => String(value));
-    const focused = useRef(false);
-
-    useEffect(() => {
-        if (!focused.current) setText(String(value));
-    }, [value]);
+    // null = show the stored value; a string = what the user is typing.
+    const [draft, setDraft] = useState<string | null>(null);
 
     return (
         <input
-            value={text}
+            value={draft ?? String(value)}
             inputMode="decimal"
             aria-label={ariaLabel}
             className={`${fieldCls} w-16 px-2 text-right`}
-            onFocus={() => {
-                focused.current = true;
-            }}
-            onChange={(event) => setText(rangeDraft(event.target.value))}
+            onChange={(event) => setDraft(rangeDraft(event.target.value))}
             onBlur={() => {
-                focused.current = false;
-                const parsed = Number(text);
-                if (!Number.isFinite(parsed) || parsed === value || !onCommit(parsed)) setText(String(value));
+                if (draft !== null) {
+                    const parsed = Number(draft);
+                    if (Number.isFinite(parsed) && parsed !== value) onCommit(parsed);
+                }
+                setDraft(null);
             }}
         />
     );
@@ -85,27 +81,20 @@ function LabelInput({
     ariaLabel: string;
     onCommit: (next: string) => boolean;
 }) {
-    const [text, setText] = useState(value);
-    const focused = useRef(false);
-
-    useEffect(() => {
-        if (!focused.current) setText(value);
-    }, [value]);
+    // null = show the stored value; a string = what the user is typing.
+    const [draft, setDraft] = useState<string | null>(null);
 
     return (
         <input
-            value={text}
+            value={draft ?? value}
             maxLength={MANUAL_CONTROL_LABEL_MAX}
             aria-label={ariaLabel}
             className={fieldCls}
-            onFocus={() => {
-                focused.current = true;
-            }}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => setDraft(event.target.value)}
             onBlur={() => {
-                focused.current = false;
-                const next = text.trim();
-                if (!next || next === value || !onCommit(next)) setText(value);
+                const next = draft?.trim();
+                if (next && next !== value) onCommit(next);
+                setDraft(null);
             }}
         />
     );

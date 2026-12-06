@@ -19,7 +19,28 @@ export {
     TARGET_CURVE_TONES,
     type TargetCurveTone,
 } from './lib/curve-style';
+export {
+    CUSTOM_EVENT_LIMIT,
+    type EventNameError,
+    effectiveCustomShortcuts,
+    eventNameError,
+    nextCustomEventShortcut,
+} from './lib/event-buttons';
 export { firescopeTemperatureUnit, mapFirescopeGraphSettings } from './lib/firescope-settings';
+export {
+    isBuiltinManualControlId,
+    isVirtualControlId,
+    MANUAL_CONTROL_IDS,
+    MANUAL_CONTROL_LABEL_MAX,
+    MANUAL_CONTROL_RANGE_LIMIT,
+    MANUAL_CONTROL_UNIT_MAX,
+    type ManualControlSetting,
+    manualControlsFor,
+    newVirtualControl,
+    VIRTUAL_CONTROL_LIMIT,
+    type VirtualControlNameError,
+    virtualControlNameError,
+} from './lib/manual-controls';
 export type { PhaseSegment } from './lib/phases';
 export { computePhaseSegments } from './lib/phases';
 export type { ObservationQuality, SensorObservation } from './lib/sensorObservation';
@@ -29,6 +50,8 @@ export {
     fromDisplayRoR,
     fromDisplayTemp,
     fromDisplayTempDelta,
+    parseRorTicks,
+    parseTemperatureTicks,
     rorUnitLabel,
     tempUnitLabel,
     toDisplayRoR,
@@ -58,6 +81,7 @@ export {
     FONT_SLIDER_MAX,
     FONT_SLIDER_MIN,
     fontScaleToSlider,
+    getRoastSettings,
     importArtisanGraphSettings,
     importCropsterGraphSettings,
     importFirescopeGraphSettings,
