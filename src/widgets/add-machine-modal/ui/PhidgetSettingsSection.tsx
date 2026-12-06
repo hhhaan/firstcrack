@@ -26,6 +26,9 @@ const PhidgetProbeCard = ({ role, params, setParam }: Props & { role: Role }) =>
     const { t } = useTranslation();
     const id = useId();
     const etEnabled = Boolean(params.channel_et?.trim());
+    // ET off keeps its fields on screen, disabled, so the card never collapses and reflows.
+    const disabled = role === 'et' && !etEnabled;
+    const etDefaultChannel = isPhidgetSingleInput(params.et_device_type) ? '0' : '1';
     // Gain and interval sit in a closed section; open it when a saved value would block saving.
     const [advancedOpen, setAdvancedOpen] = useState(() => {
         const invalid = invalidPhidgetField(params);
@@ -40,7 +43,8 @@ const PhidgetProbeCard = ({ role, params, setParam }: Props & { role: Role }) =>
             {field.options ? (
                 <FormSelect
                     id={`${id}-${field.key}`}
-                    value={params[field.key] ?? ''}
+                    value={params[field.key] || (disabled && field.key === 'channel_et' ? etDefaultChannel : '')}
+                    disabled={disabled}
                     onChange={(event) => setParam(field.key, event.target.value)}
                 >
                     {field.options.map((option) => (
@@ -59,6 +63,7 @@ const PhidgetProbeCard = ({ role, params, setParam }: Props & { role: Role }) =>
                     step={1}
                     value={params[field.key] ?? ''}
                     placeholder={t('addMachine.phidgetAutomatic')}
+                    disabled={disabled}
                     onChange={(event) => setParam(field.key, event.target.value)}
                 />
             )}
@@ -69,7 +74,6 @@ const PhidgetProbeCard = ({ role, params, setParam }: Props & { role: Role }) =>
         const model = params[`${role}_device_type`];
         const rtd = isPhidgetRtd(model);
         const bridge = model === '1046';
-        const enabled = role === 'bt' || etEnabled;
         const modelField: Field = {
             key: `${role}_device_type`,
             label: t('addMachine.phidgetModel'),
@@ -158,7 +162,7 @@ const PhidgetProbeCard = ({ role, params, setParam }: Props & { role: Role }) =>
         return (
             <fieldset
                 aria-label={role.toUpperCase()}
-                className="m-0 min-w-0 space-y-3 rounded-xl border border-border bg-surface/40 p-4"
+                className={`m-0 min-w-0 space-y-3 rounded-xl border border-border bg-surface/40 p-4 ${disabled ? '[&>:not(:first-child)]:pointer-events-none [&>:not(:first-child)]:opacity-50' : ''}`}
             >
                 <div className="flex min-h-5 items-center gap-2">
                     <span className="text-sm font-semibold text-primary">{role.toUpperCase()}</span>
@@ -170,35 +174,28 @@ const PhidgetProbeCard = ({ role, params, setParam }: Props & { role: Role }) =>
                             className="ml-auto"
                             aria-label={t('addMachine.phidgetEnableEt')}
                             checked={etEnabled}
-                            onCheckedChange={(checked) =>
-                                setParam(
-                                    'channel_et',
-                                    checked ? (isPhidgetSingleInput(params.et_device_type) ? '0' : '1') : '',
-                                )
-                            }
+                            onCheckedChange={(checked) => setParam('channel_et', checked ? etDefaultChannel : '')}
                         />
                     )}
                 </div>
-                {enabled && (
-                    <>
-                        {renderField(modelField)}
-                        <div className="grid grid-cols-2 items-end gap-3">{addressFields.map(renderField)}</div>
-                        {[...hubFields, ...probeFields].map(renderField)}
-                        {bridge && (
-                            <details
-                                open={advancedOpen}
-                                onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
-                                className="border-t border-border pt-3"
-                            >
-                                <summary className="cursor-pointer text-xs font-medium text-secondary">
-                                    {t('addMachine.phidgetAdvanced')} · {t('addMachine.phidgetBridgeGain')} ×
-                                    {params[`${role}_bridge_gain`]} · {params[`${role}_data_interval`]} ms
-                                </summary>
-                                <div className="mt-3 space-y-3">{advancedFields.map(renderField)}</div>
-                            </details>
-                        )}
-                    </>
-                )}
+                <>
+                    {renderField(modelField)}
+                    <div className="grid grid-cols-2 items-end gap-3">{addressFields.map(renderField)}</div>
+                    {[...hubFields, ...probeFields].map(renderField)}
+                    {bridge && (
+                        <details
+                            open={advancedOpen}
+                            onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
+                            className="border-t border-border pt-3"
+                        >
+                            <summary className="cursor-pointer text-xs font-medium text-secondary">
+                                {t('addMachine.phidgetAdvanced')} · {t('addMachine.phidgetBridgeGain')} ×
+                                {params[`${role}_bridge_gain`]} · {params[`${role}_data_interval`]} ms
+                            </summary>
+                            <div className="mt-3 space-y-3">{advancedFields.map(renderField)}</div>
+                        </details>
+                    )}
+                </>
             </fieldset>
         );
     };

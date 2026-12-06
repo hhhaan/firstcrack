@@ -63,7 +63,15 @@ it('shows applicable TC/RTD/address fields and explicitly disables ET with its s
             (group) => group.getAttribute('aria-label') === 'ET',
         );
         expect(et?.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('false');
-        expect(et?.querySelectorAll('label')).toHaveLength(0);
+        // Off keeps the fields on screen, disabled, so the card does not collapse.
+        const etLabels = Array.from(et?.querySelectorAll('label') ?? []);
+        expect(etLabels.length).toBeGreaterThan(0);
+        expect(
+            etLabels.every(
+                (label) =>
+                    label.control?.hasAttribute('disabled') || (label.control as HTMLInputElement | null)?.disabled,
+            ),
+        ).toBe(true);
         expect(container.textContent).toContain('addMachine.phidgetAddressHint');
         expect(container.textContent).toContain('addMachine.phidgetRtd');
         expect(container.textContent).toContain('addMachine.phidgetWires');
