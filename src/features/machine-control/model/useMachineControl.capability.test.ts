@@ -197,6 +197,106 @@ describe('useMachineControl capability 조회 (#269 회귀)', () => {
         act(() => root.unmount());
     });
 
+    // Giesen W60A safe-off: the sidecar reads heater back (DB2.48). Feedback 0 ends the retry; a stuck burner keeps it.
+    it.each([
+        ['되읽기 화력이 0이 되면 화력 0 쓰기를 확인으로 본다', 0, false],
+        ['되읽기 화력이 0에 안 내려오면 미반영으로 센다', 5, true],
+    ] as const)('%s', async (_name, heaterFeedback, unacknowledged) => {
+        getStatus.mockResolvedValue({ connected: true, read_units: { heater: '%' }, control: CONTROL } as Awaited<
+            ReturnType<typeof sidecar.getStatus>
+        >);
+        const root = createRoot(document.createElement('div'));
+        let latest!: ReturnType<typeof useMachineControl>;
+        const Probe = ({ feedback }: { feedback: MachineFeedback }) => {
+            latest = useMachineControl(true, feedback);
+            return null;
+        };
+        const poll = (heater: number) =>
+            act(async () => root.render(createElement(Probe, { feedback: { heater, fan: null, drum: null } })));
+        await poll(40);
+        await act(async () => {
+            latest.setValue('heater', 0);
+            await latest.commitNow().catch(() => null);
+        });
+        for (let i = 0; i < 12; i += 1) await poll(heaterFeedback);
+        expect(latest.safeOffUnacknowledged).toBe(unacknowledged);
+        act(() => root.unmount());
+    });
+
+    // Heater min above 0 (Caparaó 5%): the app still sends 0, the sidecar clamps it to 5 and reports 5 applied.
+    it.each([
+        ['최솟값 기기에서 되읽기가 최솟값이면 화력 끄기를 확인으로 본다', { heater: '%' }, 5, false],
+        ['최솟값 기기에서 되읽기가 최솟값보다 높으면 미반영으로 센다', { heater: '%' }, 20, true],
+        ['되읽기 없는 최솟값 기기는 최솟값으로 바뀐 쓰기 성공을 확인으로 본다', {}, null, false],
+    ] as const)('%s', async (_name, readUnits, heaterFeedback, unacknowledged) => {
+        getStatus.mockResolvedValue({
+            connected: true,
+            read_units: readUnits,
+            control: { writable: true, limits: { heater: { min: 5, max: 100 } } },
+        } as Awaited<ReturnType<typeof sidecar.getStatus>>);
+        setControl.mockImplementation(async (cmd) => ({
+            ok: true,
+            applied: { ...cmd, heater: Math.max(5, cmd.heater ?? 5) },
+        }));
+        const root = createRoot(document.createElement('div'));
+        let latest!: ReturnType<typeof useMachineControl>;
+        const Probe = ({ feedback }: { feedback: MachineFeedback }) => {
+            latest = useMachineControl(true, feedback);
+            return null;
+        };
+        const poll = (heater: number | null) =>
+            act(async () => root.render(createElement(Probe, { feedback: { heater, fan: null, drum: null } })));
+        await poll(heaterFeedback == null ? null : 40);
+        await act(async () => {
+            latest.setValue('heater', 0);
+            await latest.commitNow().catch(() => null);
+        });
+        for (let i = 0; i < 12; i += 1) await poll(heaterFeedback);
+        expect(latest.safeOffUnacknowledged).toBe(unacknowledged);
+        act(() => root.unmount());
+    });
+
+    it('되읽기 없는 기기는 배출 직전 화력 쓰기의 늦은 응답을 끄기 확인으로 보지 않는다', async () => {
+        getStatus.mockResolvedValue({
+            connected: true,
+            read_units: {},
+            control: { writable: true, limits: { heater: { min: 5, max: 100 } } },
+        } as Awaited<ReturnType<typeof sidecar.getStatus>>);
+        let finishForty: () => void = () => {};
+        setControl
+            .mockImplementationOnce(
+                (cmd) =>
+                    new Promise((resolve) => {
+                        finishForty = () => resolve({ ok: true, applied: cmd });
+                    }),
+            )
+            .mockRejectedValue(new Error('write failed'));
+        const root = createRoot(document.createElement('div'));
+        let latest!: ReturnType<typeof useMachineControl>;
+        const Probe = () => {
+            latest = useMachineControl(true, { heater: null, fan: null, drum: null });
+            return null;
+        };
+        const poll = () => act(async () => root.render(createElement(Probe)));
+        await poll();
+        let fortySent!: Promise<unknown>;
+        await act(async () => {
+            latest.setValue('heater', 40);
+            fortySent = latest.commitNow().catch(() => null);
+        });
+        await act(async () => {
+            latest.setValue('heater', 0);
+            const zeroSent = latest.commitNow().catch(() => null);
+            finishForty();
+            await fortySent;
+            await zeroSent;
+        });
+        for (let i = 0; i < 12; i += 1) await poll();
+        expect(setControl).toHaveBeenCalledWith({ heater: 0 });
+        expect(latest.safeOffUnacknowledged).toBe(true);
+        act(() => root.unmount());
+    });
+
     it('최신 onCommitted를 sender 재생성 없이 사용한다', async () => {
         getStatus.mockResolvedValue({ control: CONTROL } as Awaited<ReturnType<typeof sidecar.getStatus>>);
         const first = vi.fn();

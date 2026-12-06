@@ -121,6 +121,34 @@ class TestControlWrite:
         db, offset, payload = _written(adapter._plc)
         assert (db, offset, len(payload), get_int(payload, 0)) == (2, 18, 2, logical)
 
+    async def test_w45a_w60a_heater_zero_reaches_plc_as_one(self, adapter):
+        """W60A 안전 정지 고정: 화력 0은 범위 안(최솟값 0)이라 그대로 남고,
+        PLC DB2.14에는 value_offset 1을 더한 1(Giesen 0%)이 들어간다.
+        피드백은 실제 출력 DB2.48, 설정값 칸 DB2.14는 1을 빼서 0으로 읽힌다."""
+        from control_guard import clamp_command
+        from manager import RoasterManager
+
+        defaults = ROASTER_REGISTRY["giesen_w45a_w60a"]["default_params"]
+        heater_spec = defaults["write_map"]["heater"]
+        assert (heater_spec["min"], heater_spec["max"], heater_spec["value_offset"]) == (0, 100, 1)
+        assert clamp_command({"heater": 0}, defaults["write_map"]) == {"heater": 0}
+
+        adapter._write_map = defaults["write_map"]
+        adapter._channels = defaults["channels"]
+        manager = RoasterManager()
+        manager._adapter = adapter
+        manager._protocol = "s7"
+        manager._connected = True
+        manager._merged_params = defaults
+        assert await manager.control(heater=0) == {"heater": 0}
+        adapter._plc.db_write.assert_called_once()
+        db, offset, payload = _written(adapter._plc)
+        assert (db, offset, len(payload), get_int(payload, 0)) == (2, 14, 2, 1)
+
+        feedback = next(ch for ch in defaults["channels"] if ch["role"] == "heater")
+        assert (feedback["db"], feedback["offset"]) == (2, 48)
+        assert await adapter.read_raw_channel("heater_setpoint") == 0.0
+
     async def test_raises_when_plc_none(self, adapter):
         plc = adapter._plc
         adapter._plc = None
