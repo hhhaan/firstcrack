@@ -1,4 +1,7 @@
-/** Cupping form snapshot. Keep in sync with src/entities/cupping/lib/form.ts */
+/**
+ * Cupping form rules. The desktop app re-exports this file from src/entities/cupping/lib/form.ts,
+ * so it must stay free of Deno-only imports.
+ */
 
 export const FORM_SCHEMA_V = 1 as const;
 export const MAX_FORM_FIELDS = 16;
