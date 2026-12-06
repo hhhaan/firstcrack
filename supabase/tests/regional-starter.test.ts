@@ -23,6 +23,7 @@ await db.exec(mcp.slice(mcpStart, mcp.indexOf('END $$;', mcpStart) + 'END $$;'.l
 await apply('../migrations/20261104150333_trial_event_access.sql');
 await apply('../migrations/20261106150000_trial_event_batch_cap.sql');
 await apply('../migrations/20261130040000_regional_starter_entitlement.sql');
+await apply('../migrations/20261206120000_regional_starter_trial.sql');
 
 const org = '3b6494cb-8248-47d1-a5f2-65ff7ca9b8a8';
 const oldOrg = 'f0ef6666-e89c-4a50-8808-78ff4b4d3a1d';
@@ -138,10 +139,12 @@ await assert.rejects(
     () => event(next, 'starter', 'active', 'wrong-period', { interval: 'year' }),
     /Invalid Polar event/,
 );
-assert.equal(await event(next, 'starter', 'trialing', 'trial-starter'), 'applied');
-assert.equal(await planOf(next), 'trial');
 assert.equal(await event(next, 'starter', 'active', 'expired', { start: stamp(-500), end: stamp(-200) }), 'applied');
 assert.equal(await planOf(next), 'trial');
+// The 14-day checkout trial is Starter itself: same entitlement and quota, keyed on the trial period.
+assert.equal(await event(next, 'starter', 'trialing', 'starter-next'), 'applied');
+assert.equal(await planOf(next), 'starter', 'a trialing Starter subscription is entitled');
+assert.equal(await scalar('SELECT denial_code FROM private.starter_charge_usage($1)', [next]), null);
 assert.equal(await event(next, 'starter', 'active', 'starter-next'), 'applied');
 assert.equal(await planOf(next), 'starter');
 
