@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
     mutateAsync: vi.fn(),
     invalidateQueries: vi.fn(),
     profile: {
-        display_name: '한승헌',
+        display_name: '한승헌' as string | null,
         business_name: null as string | null,
         business_registration_number: null as string | null,
     },
@@ -38,6 +38,7 @@ vi.mock('@shared/store/auth', () => ({
 
 vi.mock('@tanstack/react-query', () => ({
     useQueryClient: () => ({ invalidateQueries: mocks.invalidateQueries }),
+    useQuery: () => ({ data: null, isPending: false }),
 }));
 
 vi.mock('@tauri-apps/plugin-opener', () => ({ openUrl: vi.fn() }));
@@ -74,8 +75,9 @@ describe('AccountSettingsTab display name', () => {
         mocks.profile.display_name = '한승헌';
         mocks.profile.business_name = null;
         mocks.profile.business_registration_number = null;
-        act(() => root.render(createElement(AccountSettingsTab, { onClose: () => {} })));
     });
+
+    const renderTab = () => act(() => root.render(createElement(AccountSettingsTab, { onClose: () => {} })));
 
     afterEach(() => {
         act(() => root.unmount());
@@ -83,6 +85,7 @@ describe('AccountSettingsTab display name', () => {
     });
 
     it('rejects an empty or whitespace-only display name', async () => {
+        renderTab();
         expect(displayNameInput().value).toBe('한승헌');
         expect(saveButton().disabled).toBe(false);
         expect(container.textContent).not.toContain('settings.tabs.account.displayNameRequired');
@@ -103,11 +106,37 @@ describe('AccountSettingsTab display name', () => {
     });
 
     it('saves a trimmed non-empty display name', async () => {
+        renderTab();
         act(() => setInputValue(displayNameInput(), '  Ada Lovelace  '));
         expect(saveButton().disabled).toBe(false);
         expect(container.textContent).not.toContain('settings.tabs.account.displayNameRequired');
 
         await act(async () => saveButton().click());
         expect(mocks.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ display_name: 'Ada Lovelace' }));
+        expect(displayNameInput().value).toBe('Ada Lovelace');
+        expect(container.textContent).toContain('settings.tabs.account.saved');
+    });
+
+    it('shows the required error before any edit when the stored name is empty', () => {
+        mocks.profile.display_name = null;
+        renderTab();
+        expect(displayNameInput().value).toBe('');
+        expect(saveButton().disabled).toBe(true);
+        expect(container.textContent).toContain('settings.tabs.account.displayNameRequired');
+    });
+
+    it('saves blank business fields as null', async () => {
+        mocks.profile.business_name = 'Old Roastery';
+        renderTab();
+        const businessNameInput = container.querySelector('#account-business-name') as HTMLInputElement;
+        expect(businessNameInput.value).toBe('Old Roastery');
+        act(() => setInputValue(businessNameInput, '   '));
+
+        await act(async () => saveButton().click());
+        expect(mocks.mutateAsync).toHaveBeenCalledWith({
+            display_name: '한승헌' as string | null,
+            business_name: null,
+            business_registration_number: null,
+        });
     });
 });

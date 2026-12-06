@@ -95,6 +95,7 @@ server data→ReactQuery | settings→TauriStore(LazyStore) | CRUD lists→Zusta
 - Store: single settings.json, key=`domain.field`, singleton LazyStore, high-freq writes debounce 200ms+save(), localStorage fallback
 - Zustand persist: key prefix=`fc_`, exclude fields→partialize, rehydrate→merge
 - Zustand pure: src/shared/store/*.ts | entities/<slice>/model.ts | NO persist: auth, roast session, sensors
+- Form draft with several fields validated before one Save/Submit → react-hook-form + `zodResolver`, zod schema in the slice's `lib/` (example: `widgets/add-bean-modal`). Reset on open by remounting with `key`. Forms of one or two fields and instant-apply controls (settings toggles, single inline cells, machine setpoints) stay local state.
 
 ## Fetch
 ReactQuery+axios | NO useEffect fetch

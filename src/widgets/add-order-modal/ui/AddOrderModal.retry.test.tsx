@@ -17,7 +17,14 @@ vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQue
 vi.mock('@entities/organization', () => ({ useActiveWorkspace: () => ({ workspaceOwnerId: 'user-1' }) }));
 vi.mock('@entities/product', () => ({ useProducts: () => ({ data: [] }) }));
 vi.mock('@entities/order', () => ({ useCreateOrder: () => ({ mutateAsync, isPending: false }) }));
-vi.mock('../lib/schema', () => ({ canSubmitOrderLines: () => true, parseOrderLineQuantity: () => 1 }));
+// No products are loaded, so force the draft valid: this test pins the submit/retry path, not validation.
+vi.mock('../lib/schema', async () => {
+    const { z } = await import('zod');
+    return {
+        buildOrderFormSchema: () => z.object({ buyer: z.string(), lines: z.array(z.any()) }),
+        parseOrderLineQuantity: () => 1,
+    };
+});
 
 const submittedIds = () =>
     mutateAsync.mock.calls.map(([vars]) => (vars as { order: { platform_order_id: string } }).order.platform_order_id);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canSubmitOrderLines, orderLineQuantitySchema, parseOrderLineQuantity } from './schema';
+import { buildOrderFormSchema, canSubmitOrderLines, orderLineQuantitySchema, parseOrderLineQuantity } from './schema';
 
 describe('orderLineQuantitySchema', () => {
     it('accepts positive integers', () => {
@@ -62,5 +62,25 @@ describe('canSubmitOrderLines', () => {
 
     it('rejects when no product is selected', () => {
         expect(canSubmitOrderLines([{ productId: '', quantity: '1' }])).toBe(false);
+    });
+});
+
+describe('buildOrderFormSchema', () => {
+    const schema = buildOrderFormSchema((key) => key);
+
+    it('reports a zero quantity on the line field the modal reads', () => {
+        const result = schema.safeParse({ buyer: '', lines: [{ productId: 'p1', quantity: '0' }] });
+        expect(result.success).toBe(false);
+        expect(result.error?.issues).toContainEqual(
+            expect.objectContaining({ path: ['lines', 0, 'quantity'], message: 'orders.order.quantityMin' }),
+        );
+    });
+
+    it('rejects the default draft with no product picked', () => {
+        expect(schema.safeParse({ buyer: '', lines: [{ productId: '', quantity: '1' }] }).success).toBe(false);
+    });
+
+    it('accepts a picked product with quantity >= 1', () => {
+        expect(schema.safeParse({ buyer: '', lines: [{ productId: 'p1', quantity: '2' }] }).success).toBe(true);
     });
 });

@@ -5,6 +5,7 @@ import {
     useSalesChannels,
     useStartCafe24OAuth,
 } from '@entities/sales-channel';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
 import { formErrorBoxCls, inputCls, labelCls } from '@shared/ui/form-styles';
@@ -14,8 +15,10 @@ import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { Info } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type FormEvent, useCallback, useMemo, useState } from 'react';
+import { type FieldErrors, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { buildConnectChannelSchema, type ConnectChannelForm, emptyConnectChannelForm } from '../lib/schema';
 import { useCafe24OAuthWait } from '../model/useCafe24OAuthWait';
 
 type Props = {
@@ -24,7 +27,16 @@ type Props = {
     onClose: () => void;
 };
 
+/**
+ * Body mounts only while open, keyed by platform: closing or switching platform
+ * remounts it, which clears the form, the error and the Cafe24 OAuth wait.
+ */
 export const ConnectChannelModal = ({ open, platform, onClose }: Props) => {
+    if (!open || !platform) return null;
+    return <ConnectChannelModalBody key={platform} platform={platform} onClose={onClose} />;
+};
+
+const ConnectChannelModalBody = ({ platform, onClose }: { platform: ChannelPlatform; onClose: () => void }) => {
     const { t } = useTranslation();
     // Connections are workspace-owned rows (RLS: has_workspace_access(user_id)) — key by
     // the workspace owner so the list, the cache and the OAuth poll all read the same rows.
@@ -32,89 +44,58 @@ export const ConnectChannelModal = ({ open, platform, onClose }: Props) => {
     const connect = useConnectChannel(userId);
     const startCafe24 = useStartCafe24OAuth();
     const { data: channelData, refetch } = useSalesChannels(userId);
-    const [displayName, setDisplayName] = useState('');
-    const [clientId, setClientId] = useState('');
-    const [clientSecret, setClientSecret] = useState('');
-    const [shop, setShop] = useState('');
-    const [accessToken, setAccessToken] = useState('');
-    const [webhookSecret, setWebhookSecret] = useState('');
-    const [mallId, setMallId] = useState('');
     const [error, setError] = useState<string | null>(null);
+
+    const schema = useMemo(() => buildConnectChannelSchema(platform, t), [platform, t]);
+    // Secrets stay in this in-memory form only: no persistence, no devtools.
+    const { register, handleSubmit, control } = useForm<ConnectChannelForm>({
+        resolver: zodResolver(schema),
+        defaultValues: emptyConnectChannelForm,
+    });
+    const mallId = useWatch({ control, name: 'mallId' });
 
     const channels = useMemo(() => channelData ?? [], [channelData]);
     const refetchChannels = useCallback(() => {
         void refetch();
     }, [refetch]);
     const oauthWait = useCafe24OAuthWait({
-        enabled: open && platform === 'cafe24',
+        enabled: platform === 'cafe24',
         mallId,
         channels,
         refetchChannels,
         onConnected: onClose,
     });
     const cafe24Waiting = oauthWait.waiting;
-    const { stop: stopOauthWait } = oauthWait;
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: reset when platform changes while open
-    useEffect(() => {
-        if (!open) return;
-        setDisplayName('');
-        setClientId('');
-        setClientSecret('');
-        setShop('');
-        setAccessToken('');
-        setWebhookSecret('');
-        setMallId('');
-        setError(null);
-        stopOauthWait();
-    }, [open, platform, stopOauthWait]);
-
-    if (!open || !platform) return null;
-
-    const submit = async () => {
-        setError(null);
-        stopOauthWait();
-        if (!isWorkspaceReady || !userId) {
-            setError(t('orders.channel.errWorkspaceLoading'));
-            return;
-        }
+    const onValid = async (values: ConnectChannelForm) => {
+        // Checked in onFormSubmit; repeated so TS narrows userId.
+        if (!userId) return;
+        const displayName = values.displayName || undefined;
         try {
             if (platform === 'naver') {
-                if (!clientId.trim() || !clientSecret.trim()) {
-                    setError(t('orders.channel.errRequired'));
-                    return;
-                }
                 await connect.mutateAsync({
                     platform,
-                    credentials: { client_id: clientId.trim(), client_secret: clientSecret.trim() },
-                    displayName: displayName.trim() || undefined,
+                    credentials: { client_id: values.clientId, client_secret: values.clientSecret },
+                    displayName,
                     workspaceOwnerId: userId,
                 });
                 onClose();
             } else if (platform === 'shopify') {
-                if (!shop.trim() || !accessToken.trim()) {
-                    setError(t('orders.channel.errRequired'));
-                    return;
-                }
                 await connect.mutateAsync({
                     platform,
                     credentials: {
-                        shop: shop.trim(),
-                        access_token: accessToken.trim(),
-                        webhook_secret: webhookSecret.trim() || undefined,
+                        shop: values.shop,
+                        access_token: values.accessToken,
+                        webhook_secret: values.webhookSecret || undefined,
                     },
-                    displayName: displayName.trim() || undefined,
+                    displayName,
                     workspaceOwnerId: userId,
                 });
                 onClose();
             } else {
-                if (!mallId.trim()) {
-                    setError(t('orders.channel.errRequired'));
-                    return;
-                }
                 const { authorizeUrl } = await startCafe24.mutateAsync({
-                    mallId: mallId.trim(),
-                    displayName: displayName.trim() || undefined,
+                    mallId: values.mallId,
+                    displayName,
                     workspaceOwnerId: userId,
                 });
                 oauthWait.start();
@@ -124,6 +105,23 @@ export const ConnectChannelModal = ({ open, platform, onClose }: Props) => {
             oauthWait.stop();
             setError(e instanceof Error ? e.message : String(e));
         }
+    };
+
+    const onInvalid = (errors: FieldErrors<ConnectChannelForm>) => {
+        const first = Object.values(errors).find((fieldError) => fieldError.message);
+        setError(first?.message ?? t('orders.channel.errRequired'));
+    };
+
+    // The workspace check runs before field validation, as it did before the form refactor.
+    const onFormSubmit = (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        setError(null);
+        oauthWait.stop();
+        if (!isWorkspaceReady || !userId) {
+            setError(t('orders.channel.errWorkspaceLoading'));
+            return;
+        }
+        void handleSubmit(onValid, onInvalid)(e);
     };
 
     const errorText = error ?? (oauthWait.timedOut ? t('orders.channel.oauthWaitTimeout') : null);
@@ -147,7 +145,7 @@ export const ConnectChannelModal = ({ open, platform, onClose }: Props) => {
                     subtitle={
                         <div className="mt-2">
                             <Badge tone="soft" size="sm">
-                                {platform ? t(`orders.channel.platform.${platform}`, { defaultValue: platform }) : null}
+                                {t(`orders.channel.platform.${platform}`, { defaultValue: platform })}
                             </Badge>
                         </div>
                     }
@@ -157,132 +155,127 @@ export const ConnectChannelModal = ({ open, platform, onClose }: Props) => {
                 />
             </div>
 
-            <ModalScrollBody contentClassName="p-8 space-y-4">
-                <div className="flex gap-2.5 rounded-xl bg-surface-warm-solid px-3.5 py-3">
-                    <Info size={14} strokeWidth={2} className="mt-0.5 shrink-0 text-muted" />
-                    <p className="text-xs leading-relaxed text-muted tracking-[0.14px]">
-                        {t(`orders.channel.help.${platform}`)}
-                    </p>
-                </div>
+            <ModalScrollBody contentClassName="p-8">
+                <form onSubmit={onFormSubmit} className="space-y-4">
+                    <div className="flex gap-2.5 rounded-xl bg-surface-warm-solid px-3.5 py-3">
+                        <Info size={14} strokeWidth={2} className="mt-0.5 shrink-0 text-muted" />
+                        <p className="text-xs leading-relaxed text-muted tracking-[0.14px]">
+                            {t(`orders.channel.help.${platform}`)}
+                        </p>
+                    </div>
 
-                <div>
-                    <label className={labelCls} htmlFor="channel-display-name">
-                        {t('orders.channel.displayName')}
-                    </label>
-                    <input
-                        id="channel-display-name"
-                        className={inputCls}
-                        value={displayName}
-                        onChange={(e) => setDisplayName(e.target.value)}
-                        placeholder={t('orders.channel.displayNamePh')}
-                        disabled={cafe24Waiting}
-                    />
-                </div>
-
-                {platform === 'naver' && (
-                    <>
-                        <div>
-                            <label className={labelCls} htmlFor="channel-client-id">
-                                {t('orders.channel.clientId')}
-                            </label>
-                            <input
-                                id="channel-client-id"
-                                className={inputCls}
-                                value={clientId}
-                                onChange={(e) => setClientId(e.target.value)}
-                                autoComplete="off"
-                            />
-                        </div>
-                        <div>
-                            <label className={labelCls} htmlFor="channel-client-secret">
-                                {t('orders.channel.clientSecret')}
-                            </label>
-                            <input
-                                id="channel-client-secret"
-                                className={inputCls}
-                                type="password"
-                                value={clientSecret}
-                                onChange={(e) => setClientSecret(e.target.value)}
-                                autoComplete="off"
-                            />
-                        </div>
-                    </>
-                )}
-
-                {platform === 'shopify' && (
-                    <>
-                        <div>
-                            <label className={labelCls} htmlFor="channel-shop-domain">
-                                {t('orders.channel.shopDomain')}
-                            </label>
-                            <input
-                                id="channel-shop-domain"
-                                className={inputCls}
-                                value={shop}
-                                onChange={(e) => setShop(e.target.value)}
-                                placeholder="mystore.myshopify.com"
-                                autoComplete="off"
-                            />
-                        </div>
-                        <div>
-                            <label className={labelCls} htmlFor="channel-access-token">
-                                {t('orders.channel.accessToken')}
-                            </label>
-                            <input
-                                id="channel-access-token"
-                                className={inputCls}
-                                type="password"
-                                value={accessToken}
-                                onChange={(e) => setAccessToken(e.target.value)}
-                                autoComplete="off"
-                            />
-                        </div>
-                        <div>
-                            <label className={labelCls} htmlFor="channel-webhook-secret">
-                                {t('orders.channel.webhookSecret')}
-                            </label>
-                            <input
-                                id="channel-webhook-secret"
-                                className={inputCls}
-                                type="password"
-                                value={webhookSecret}
-                                onChange={(e) => setWebhookSecret(e.target.value)}
-                                autoComplete="off"
-                            />
-                            <p className="mt-1.5 text-[11px] leading-relaxed text-muted tracking-[0.14px]">
-                                {t('orders.channel.webhookSecretHelp')}
-                            </p>
-                        </div>
-                    </>
-                )}
-
-                {platform === 'cafe24' && (
                     <div>
-                        <label className={labelCls} htmlFor="channel-mall-id">
-                            {t('orders.channel.mallId')}
+                        <label className={labelCls} htmlFor="channel-display-name">
+                            {t('orders.channel.displayName')}
                         </label>
                         <input
-                            id="channel-mall-id"
+                            id="channel-display-name"
                             className={inputCls}
-                            value={mallId}
-                            onChange={(e) => setMallId(e.target.value)}
-                            placeholder="yourmall"
-                            autoComplete="off"
+                            {...register('displayName')}
+                            placeholder={t('orders.channel.displayNamePh')}
                             disabled={cafe24Waiting}
                         />
                     </div>
-                )}
 
-                {errorText ? <p className={formErrorBoxCls}>{errorText}</p> : null}
+                    {platform === 'naver' && (
+                        <>
+                            <div>
+                                <label className={labelCls} htmlFor="channel-client-id">
+                                    {t('orders.channel.clientId')}
+                                </label>
+                                <input
+                                    id="channel-client-id"
+                                    className={inputCls}
+                                    {...register('clientId')}
+                                    autoComplete="off"
+                                />
+                            </div>
+                            <div>
+                                <label className={labelCls} htmlFor="channel-client-secret">
+                                    {t('orders.channel.clientSecret')}
+                                </label>
+                                <input
+                                    id="channel-client-secret"
+                                    className={inputCls}
+                                    type="password"
+                                    {...register('clientSecret')}
+                                    autoComplete="off"
+                                />
+                            </div>
+                        </>
+                    )}
 
-                <div className="!mt-8 flex gap-3">
-                    <Button onClick={onClose} variant="secondary" className="flex-1">
-                        {t('common.cancel')}
-                    </Button>
-                    <Button disabled={pending} onClick={() => void submit()} className="flex-1">
-                        {ctaLabel}
-                    </Button>
-                </div>
+                    {platform === 'shopify' && (
+                        <>
+                            <div>
+                                <label className={labelCls} htmlFor="channel-shop-domain">
+                                    {t('orders.channel.shopDomain')}
+                                </label>
+                                <input
+                                    id="channel-shop-domain"
+                                    className={inputCls}
+                                    {...register('shop')}
+                                    placeholder="mystore.myshopify.com"
+                                    autoComplete="off"
+                                />
+                            </div>
+                            <div>
+                                <label className={labelCls} htmlFor="channel-access-token">
+                                    {t('orders.channel.accessToken')}
+                                </label>
+                                <input
+                                    id="channel-access-token"
+                                    className={inputCls}
+                                    type="password"
+                                    {...register('accessToken')}
+                                    autoComplete="off"
+                                />
+                            </div>
+                            <div>
+                                <label className={labelCls} htmlFor="channel-webhook-secret">
+                                    {t('orders.channel.webhookSecret')}
+                                </label>
+                                <input
+                                    id="channel-webhook-secret"
+                                    className={inputCls}
+                                    type="password"
+                                    {...register('webhookSecret')}
+                                    autoComplete="off"
+                                />
+                                <p className="mt-1.5 text-[11px] leading-relaxed text-muted tracking-[0.14px]">
+                                    {t('orders.channel.webhookSecretHelp')}
+                                </p>
+                            </div>
+                        </>
+                    )}
+
+                    {platform === 'cafe24' && (
+                        <div>
+                            <label className={labelCls} htmlFor="channel-mall-id">
+                                {t('orders.channel.mallId')}
+                            </label>
+                            <input
+                                id="channel-mall-id"
+                                className={inputCls}
+                                {...register('mallId')}
+                                placeholder="yourmall"
+                                autoComplete="off"
+                                disabled={cafe24Waiting}
+                            />
+                        </div>
+                    )}
+
+                    {errorText ? <p className={formErrorBoxCls}>{errorText}</p> : null}
+
+                    <div className="!mt-8 flex gap-3">
+                        <Button onClick={onClose} variant="secondary" className="flex-1">
+                            {t('common.cancel')}
+                        </Button>
+                        <Button type="submit" disabled={pending} className="flex-1">
+                            {ctaLabel}
+                        </Button>
+                    </div>
+                </form>
             </ModalScrollBody>
         </ModalShell>
     );

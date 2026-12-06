@@ -119,32 +119,12 @@
             "count": 1
         }
     },
-    "src/widgets/add-order-modal/ui/AddOrderModal.tsx": {
-        "react-hooks/set-state-in-effect": {
-            "count": 1
-        }
-    },
-    "src/widgets/add-product-modal/ui/AddProductModal.tsx": {
-        "react-hooks/set-state-in-effect": {
-            "count": 1
-        }
-    },
     "src/widgets/complete-batch-modal/ui/CompleteBatchModal.tsx": {
         "react-hooks/set-state-in-effect": {
             "count": 1
         }
     },
-    "src/widgets/connect-channel-modal/ui/ConnectChannelModal.tsx": {
-        "react-hooks/set-state-in-effect": {
-            "count": 1
-        }
-    },
     "src/widgets/profile-detail/ui/ProfileDetail.tsx": {
-        "react-hooks/set-state-in-effect": {
-            "count": 1
-        }
-    },
-    "src/widgets/settings/ui/AccountSettingsTab.tsx": {
         "react-hooks/set-state-in-effect": {
             "count": 1
         }

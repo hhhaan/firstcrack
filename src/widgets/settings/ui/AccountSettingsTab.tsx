@@ -1,116 +1,25 @@
-import { normalizeDisplayName, useProfile, useUpdateProfile } from '@entities/profile';
-import { cn } from '@shared/lib/cn';
-import { locationStore, parseLocationString } from '@shared/lib/locationStore';
-import { logger } from '@shared/lib/logger';
-import { weatherKeys } from '@shared/lib/query-keys';
+import { useProfile } from '@entities/profile';
+import { useWeatherCoords } from '@shared/api/weather';
 import { useAuthStore } from '@shared/store/auth';
 import { Button } from '@shared/ui/Button';
-import { formErrorCls, inputCls } from '@shared/ui/form-styles';
-import { PillButton } from '@shared/ui/PillButton';
-import { SurfaceButton } from '@shared/ui/SurfaceButton';
-import { useQueryClient } from '@tanstack/react-query';
-import { openUrl } from '@tauri-apps/plugin-opener';
-import { ExternalLink, LogOut, UserRound } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Skeleton } from '@shared/ui/Skeleton';
+import { LogOut, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { AccountProfileForm } from './AccountProfileForm';
 import { SettingsSection } from './SettingsSection';
 
 type AccountSettingsTabProps = {
     onClose: () => void;
 };
 
-const valueCls = cn(inputCls, 'min-w-0 rounded-lg py-2 text-[13px] leading-5 placeholder:text-muted outline-none');
-
-function FieldRow({
-    label,
-    htmlFor,
-    children,
-    trailing,
-}: {
-    label: string;
-    htmlFor: string;
-    children: ReactNode;
-    trailing?: ReactNode;
-}) {
-    return (
-        <div className="grid min-w-0 content-start gap-2">
-            <label htmlFor={htmlFor} className="text-sm text-primary">
-                {label}
-            </label>
-            {children}
-            {trailing}
-        </div>
-    );
-}
-
 export function AccountSettingsTab({ onClose }: AccountSettingsTabProps) {
     const { t } = useTranslation();
     const tk = (key: string) => t(`settings.tabs.account.${key}`);
-    const qc = useQueryClient();
     const user = useAuthStore((s) => s.user);
     const signOut = useAuthStore((s) => s.signOut);
     const { data: profile } = useProfile(user?.id ?? '');
-    const updateProfile = useUpdateProfile(user?.id ?? '');
-
-    const [displayName, setDisplayName] = useState('');
-    const [displayNameTouched, setDisplayNameTouched] = useState(false);
-    const [businessName, setBusinessName] = useState('');
-    const [businessRegNumber, setBusinessRegNumber] = useState('');
-    const [location, setLocation] = useState('');
-    const [profileSaveStatus, setProfileSaveStatus] = useState<'idle' | 'saved' | 'error'>('idle');
-    const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-    useEffect(() => {
-        if (!profile) return;
-        if (profile.display_name) setDisplayName(profile.display_name);
-        if (profile.business_name) setBusinessName(profile.business_name);
-        if (profile.business_registration_number) setBusinessRegNumber(profile.business_registration_number);
-    }, [profile]);
-
-    useEffect(() => {
-        locationStore
-            .get()
-            .then((loc) => {
-                if (loc) setLocation(`${loc.lat}, ${loc.lng}`);
-            })
-            .catch((e) => logger.capture(e, { context: 'settings load location' }));
-    }, []);
-
-    useEffect(
-        () => () => {
-            if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-        },
-        [],
-    );
-
-    const trimmedDisplayName = normalizeDisplayName(displayName);
-    const storedDisplayName = normalizeDisplayName(profile?.display_name ?? '');
-    const displayNameError =
-        !trimmedDisplayName && (displayNameTouched || (profile !== undefined && !storedDisplayName))
-            ? tk('displayNameRequired')
-            : undefined;
-
-    const handleSaveProfile = async () => {
-        if (!user || !trimmedDisplayName) return;
-        try {
-            const coords = parseLocationString(location);
-            await Promise.all([
-                updateProfile.mutateAsync({
-                    display_name: trimmedDisplayName,
-                    business_name: businessName.trim() || null,
-                    business_registration_number: businessRegNumber.trim() || null,
-                }),
-                coords ? locationStore.set(coords) : Promise.resolve(),
-            ]);
-            if (coords) void qc.invalidateQueries({ queryKey: weatherKeys.coords });
-            setProfileSaveStatus('saved');
-        } catch (e) {
-            logger.capture(e, { context: 'settings save profile' });
-            setProfileSaveStatus('error');
-        }
-        if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-        saveTimerRef.current = setTimeout(() => setProfileSaveStatus('idle'), 2500);
-    };
+    // Same cache as the weather widget; a failed read leaves the location empty instead of hiding the form.
+    const savedCoords = useWeatherCoords();
 
     const empty = '—';
 
@@ -119,92 +28,21 @@ export function AccountSettingsTab({ onClose }: AccountSettingsTabProps) {
             <SettingsSection>
                 <SettingsSection.Header icon={<UserRound size={16} strokeWidth={1.8} />} title={tk('profile')} />
                 <SettingsSection.Body className="gap-5 p-5">
-                    <FieldRow label={tk('displayName')} htmlFor="account-display-name">
-                        <input
-                            id="account-display-name"
-                            value={displayName}
-                            required
-                            placeholder={tk('displayNamePlaceholder')}
-                            aria-invalid={Boolean(displayNameError)}
-                            aria-describedby={displayNameError ? 'account-display-name-error' : undefined}
-                            onChange={(event) => {
-                                setDisplayNameTouched(true);
-                                setDisplayName(event.target.value);
+                    {user && profile !== undefined && !savedCoords.isPending ? (
+                        <AccountProfileForm
+                            key={user.id}
+                            userId={user.id}
+                            email={user.email || empty}
+                            defaultValues={{
+                                displayName: profile?.display_name ?? '',
+                                businessName: profile?.business_name ?? '',
+                                businessRegNumber: profile?.business_registration_number ?? '',
+                                location: savedCoords.data ? `${savedCoords.data.lat}, ${savedCoords.data.lng}` : '',
                             }}
-                            className={valueCls}
                         />
-                        {displayNameError ? (
-                            <p id="account-display-name-error" className={formErrorCls}>
-                                {displayNameError}
-                            </p>
-                        ) : null}
-                    </FieldRow>
-                    <div className="grid gap-5 @[480px]:grid-cols-2">
-                        <FieldRow label={tk('businessName')} htmlFor="account-business-name">
-                            <input
-                                id="account-business-name"
-                                value={businessName}
-                                placeholder={tk('businessNamePlaceholder')}
-                                onChange={(event) => setBusinessName(event.target.value)}
-                                className={valueCls}
-                            />
-                        </FieldRow>
-                        <FieldRow label={tk('businessRegNumber')} htmlFor="account-business-reg">
-                            <input
-                                id="account-business-reg"
-                                value={businessRegNumber}
-                                inputMode="numeric"
-                                placeholder={tk('businessRegNumberPlaceholder')}
-                                onChange={(event) => setBusinessRegNumber(event.target.value)}
-                                className={`${valueCls} tabular-nums tracking-[0.02em]`}
-                            />
-                        </FieldRow>
-                    </div>
-                    <FieldRow label={tk('email')} htmlFor="account-email">
-                        <input
-                            id="account-email"
-                            value={user?.email || empty}
-                            readOnly
-                            className={cn(valueCls, 'border-border-subtle bg-surface/50 text-secondary shadow-none')}
-                        />
-                    </FieldRow>
-                    <FieldRow
-                        label={tk('location')}
-                        htmlFor="account-location"
-                        trailing={
-                            <SurfaceButton
-                                onClick={() => openUrl('https://maps.google.com')}
-                                icon={<ExternalLink size={13} aria-hidden />}
-                                className="max-w-full justify-self-start text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                            >
-                                {tk('copyFromGoogleMaps')}
-                            </SurfaceButton>
-                        }
-                    >
-                        <input
-                            id="account-location"
-                            value={location}
-                            placeholder={tk('locationPlaceholder')}
-                            onChange={(event) => setLocation(event.target.value)}
-                            className={`${valueCls} tabular-nums`}
-                        />
-                    </FieldRow>
-                    <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border-subtle pt-4">
-                        {profileSaveStatus === 'saved' && (
-                            <span className="text-[13px] font-medium text-success">{tk('saved')}</span>
-                        )}
-                        {profileSaveStatus === 'error' && (
-                            <span className="text-[13px] font-medium text-danger">{tk('saveFailed')}</span>
-                        )}
-                        <PillButton
-                            type="button"
-                            onClick={handleSaveProfile}
-                            disabled={updateProfile.isPending || !trimmedDisplayName}
-                            className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                            {updateProfile.isPending ? tk('saving') : tk('saveChanges')}
-                        </PillButton>
-                    </div>
+                    ) : (
+                        <Skeleton height={160} />
+                    )}
                 </SettingsSection.Body>
             </SettingsSection>
 

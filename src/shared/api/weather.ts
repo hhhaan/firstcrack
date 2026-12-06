@@ -26,12 +26,15 @@ const fetchOpenMeteo = async (lat: number, lng: number): Promise<WeatherData> =>
 /** Unset location is empty, not a query error — QueryCache.onError reports throws to Sentry. */
 export const fetchWeatherCoords = async () => (await locationStore.get()) ?? null;
 
-export const useWeather = () => {
-    const coords = useQuery({
+export const useWeatherCoords = () =>
+    useQuery({
         queryKey: weatherKeys.coords,
         queryFn: fetchWeatherCoords,
         staleTime: Infinity,
     });
+
+export const useWeather = () => {
+    const coords = useWeatherCoords();
 
     const weather = useQuery({
         queryKey: weatherKeys.current(coords.data?.lat, coords.data?.lng),

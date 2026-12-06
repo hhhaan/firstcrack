@@ -10,8 +10,26 @@ export function parseOrderLineQuantity(raw: string): number | null {
     return result.success ? result.data : null;
 }
 
+/** Every line needs qty ≥ 1 and at least one line needs a product. Blank-product rows are dropped on submit. */
+const buildOrderLinesSchema = (quantityMessage?: string) =>
+    z
+        .array(
+            z.object({
+                productId: z.string(),
+                quantity: z.string().refine((raw) => parseOrderLineQuantity(raw) !== null, quantityMessage),
+            }),
+        )
+        .refine((lines) => lines.some((l) => l.productId));
+
 /** Submit only when every line has qty ≥ 1 and at least one product is picked. */
 export function canSubmitOrderLines(lines: OrderLineDraft[]): boolean {
-    if (lines.some((l) => parseOrderLineQuantity(l.quantity) === null)) return false;
-    return lines.some((l) => l.productId);
+    return buildOrderLinesSchema().safeParse(lines).success;
 }
+
+export const buildOrderFormSchema = (t: (key: string) => string) =>
+    z.object({
+        buyer: z.string(),
+        lines: buildOrderLinesSchema(t('orders.order.quantityMin')),
+    });
+
+export type OrderForm = z.infer<ReturnType<typeof buildOrderFormSchema>>;

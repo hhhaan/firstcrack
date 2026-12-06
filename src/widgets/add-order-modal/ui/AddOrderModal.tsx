@@ -1,6 +1,7 @@
 import { useCreateOrder } from '@entities/order';
 import { useActiveWorkspace } from '@entities/organization';
-import { useProducts } from '@entities/product';
+import { type Product, useProducts } from '@entities/product';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { cn } from '@shared/lib/cn';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { resolveMutationErrorText } from '@shared/lib/mutationErrorMessage';
@@ -16,46 +17,32 @@ import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { canSubmitOrderLines, type OrderLineDraft, parseOrderLineQuantity } from '../lib/schema';
+import { buildOrderFormSchema, type OrderForm, type OrderLineDraft, parseOrderLineQuantity } from '../lib/schema';
 
 type Props = { open: boolean; onClose: () => void };
 
-type LineDraft = OrderLineDraft & { key: string };
-
-const emptyLine = (): LineDraft => ({ key: crypto.randomUUID(), productId: '', quantity: '1' });
+const emptyLine = (): OrderLineDraft => ({ productId: '', quantity: '1' });
 
 // One id per open: a retry after a lost response hits unique(user_id, platform, platform_order_id)
 // instead of creating a second order.
 const newPlatformOrderId = () => `manual-${crypto.randomUUID()}`;
 
+/** Data and the mutation live here so a pending save survives close/reopen; the draft remounts on every open. */
 export const AddOrderModal = ({ open, onClose }: Props) => {
-    const { t } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
     const { data: products = EMPTY_ARRAY } = useProducts(userId);
     const createOrder = useCreateOrder(userId);
     const qc = useQueryClient();
 
-    const [buyer, setBuyer] = useState('');
-    const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine()]);
-    const [platformOrderId, setPlatformOrderId] = useState(newPlatformOrderId);
-
-    useEffect(() => {
-        if (!open) return;
-        setBuyer('');
-        setLines([emptyLine()]);
-        setPlatformOrderId(newPlatformOrderId());
-    }, [open]);
-
     if (!open) return null;
 
-    const valid = canSubmitOrderLines(lines);
-
-    const onSubmit = async () => {
-        if (!valid || createOrder.isPending) return;
+    const submit = async (values: OrderForm, platformOrderId: string) => {
+        if (createOrder.isPending) return;
         const now = new Date().toISOString();
-        const parsedLines = lines.flatMap((l, i) => {
+        const parsedLines = values.lines.flatMap((l, i) => {
             const quantity = parseOrderLineQuantity(l.quantity);
             if (!l.productId || quantity === null) return [];
             const p = products.find((x) => x.id === l.productId);
@@ -76,7 +63,7 @@ export const AddOrderModal = ({ open, onClose }: Props) => {
                     platform_order_id: platformOrderId,
                     status: 'paid',
                     ordered_at: now,
-                    buyer_name: buyer.trim() || null,
+                    buyer_name: values.buyer.trim() || null,
                 },
                 lines: parsedLines,
             });
@@ -89,8 +76,34 @@ export const AddOrderModal = ({ open, onClose }: Props) => {
         onClose();
     };
 
-    const setLine = (idx: number, patch: Partial<OrderLineDraft>) =>
-        setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
+    return <AddOrderForm products={products} pending={createOrder.isPending} onSubmit={submit} onClose={onClose} />;
+};
+
+type FormProps = {
+    products: Product[];
+    pending: boolean;
+    onSubmit: (values: OrderForm, platformOrderId: string) => Promise<void>;
+    onClose: () => void;
+};
+
+const AddOrderForm = ({ products, pending, onSubmit, onClose }: FormProps) => {
+    const { t } = useTranslation();
+    const orderFormSchema = useMemo(() => buildOrderFormSchema(t), [t]);
+    const [platformOrderId] = useState(newPlatformOrderId);
+
+    const {
+        register,
+        handleSubmit,
+        control,
+        formState: { errors, isValid },
+    } = useForm<OrderForm>({
+        resolver: zodResolver(orderFormSchema),
+        mode: 'onChange',
+        defaultValues: { buyer: '', lines: [emptyLine()] },
+    });
+    const { fields, append, remove } = useFieldArray({ control, name: 'lines' });
+
+    const activeProducts = products.filter((p) => p.is_active);
 
     return (
         <ModalShell onClose={onClose} labelledBy="add-order-modal-title" contentClassName={modalPanel.formSm}>
@@ -104,94 +117,103 @@ export const AddOrderModal = ({ open, onClose }: Props) => {
                 />
             </div>
 
-            <ModalScrollBody contentClassName="p-8 space-y-5">
-                <div>
-                    <label className={labelCls}>{t('orders.order.buyer')}</label>
-                    <input value={buyer} onChange={(e) => setBuyer(e.target.value)} className={inputCls} />
-                </div>
+            <form
+                onSubmit={handleSubmit((values) => onSubmit(values, platformOrderId))}
+                className="flex min-h-0 flex-1 flex-col overflow-hidden"
+            >
+                <ModalScrollBody contentClassName="p-8 space-y-5">
+                    <div>
+                        <label className={labelCls}>{t('orders.order.buyer')}</label>
+                        <input {...register('buyer')} className={inputCls} />
+                    </div>
 
-                <div>
-                    <label className={labelCls}>{t('orders.order.lines')}</label>
-                    <div className="space-y-2">
-                        {lines.map((l, idx) => {
-                            const qtyInvalid = parseOrderLineQuantity(l.quantity) === null;
-                            const qtyErrorId = `add-order-qty-error-${l.key}`;
-                            return (
-                                <div key={l.key} className="space-y-1">
-                                    <div className="flex w-full items-center gap-2">
-                                        <FormSelect
-                                            value={l.productId}
-                                            onChange={(e) => setLine(idx, { productId: e.target.value })}
-                                            wrapperClassName="min-w-0 flex-1 basis-0"
-                                        >
-                                            <option value="">{t('orders.order.selectProduct')}</option>
-                                            {products
-                                                .filter((p) => p.is_active)
-                                                .map((p) => (
-                                                    <option key={p.id} value={p.id}>
-                                                        {p.name}
-                                                    </option>
-                                                ))}
-                                        </FormSelect>
-                                        <input
-                                            type="number"
-                                            min={1}
-                                            step={1}
-                                            inputMode="numeric"
-                                            value={l.quantity}
-                                            onChange={(e) => setLine(idx, { quantity: e.target.value })}
-                                            className={cn(
-                                                inputCls,
-                                                'w-20 shrink-0 text-center tabular-nums',
-                                                '[appearance:textfield]',
-                                                '[&::-webkit-inner-spin-button]:appearance-none',
-                                                '[&::-webkit-outer-spin-button]:appearance-none',
-                                                qtyInvalid && 'border-danger',
+                    <div>
+                        <label className={labelCls}>{t('orders.order.lines')}</label>
+                        <div className="space-y-2">
+                            {fields.map((field, idx) => {
+                                const qtyError = errors.lines?.[idx]?.quantity?.message;
+                                const qtyErrorId = `add-order-qty-error-${field.id}`;
+                                return (
+                                    <div key={field.id} className="space-y-1">
+                                        <div className="flex w-full items-center gap-2">
+                                            <Controller
+                                                control={control}
+                                                name={`lines.${idx}.productId`}
+                                                render={({ field: productField }) => (
+                                                    <FormSelect
+                                                        ref={productField.ref}
+                                                        name={productField.name}
+                                                        value={productField.value}
+                                                        onChange={(e) => productField.onChange(e.target.value)}
+                                                        onBlur={productField.onBlur}
+                                                        wrapperClassName="min-w-0 flex-1 basis-0"
+                                                    >
+                                                        <option value="">{t('orders.order.selectProduct')}</option>
+                                                        {activeProducts.map((p) => (
+                                                            <option key={p.id} value={p.id}>
+                                                                {p.name}
+                                                            </option>
+                                                        ))}
+                                                    </FormSelect>
+                                                )}
+                                            />
+                                            <input
+                                                type="number"
+                                                min={1}
+                                                step={1}
+                                                inputMode="numeric"
+                                                {...register(`lines.${idx}.quantity`)}
+                                                className={cn(
+                                                    inputCls,
+                                                    'w-20 shrink-0 text-center tabular-nums',
+                                                    '[appearance:textfield]',
+                                                    '[&::-webkit-inner-spin-button]:appearance-none',
+                                                    '[&::-webkit-outer-spin-button]:appearance-none',
+                                                    qtyError && 'border-danger',
+                                                )}
+                                                aria-invalid={!!qtyError}
+                                                aria-describedby={qtyError ? qtyErrorId : undefined}
+                                                aria-label={t('orders.order.quantity')}
+                                            />
+                                            {fields.length > 1 && (
+                                                <IconButton
+                                                    onClick={() => remove(idx)}
+                                                    variant="surface"
+                                                    size="lg"
+                                                    tone="danger"
+                                                    aria-label={t('common.delete')}
+                                                >
+                                                    <Trash2 size={16} />
+                                                </IconButton>
                                             )}
-                                            aria-invalid={qtyInvalid}
-                                            aria-describedby={qtyInvalid ? qtyErrorId : undefined}
-                                            aria-label={t('orders.order.quantity')}
-                                        />
-                                        {lines.length > 1 && (
-                                            <IconButton
-                                                onClick={() =>
-                                                    setLines((prev) => prev.filter((row) => row.key !== l.key))
-                                                }
-                                                variant="surface"
-                                                size="lg"
-                                                tone="danger"
-                                                aria-label={t('common.delete')}
-                                            >
-                                                <Trash2 size={16} />
-                                            </IconButton>
+                                        </div>
+                                        {qtyError && (
+                                            <p id={qtyErrorId} className={formErrorCls}>
+                                                {qtyError}
+                                            </p>
                                         )}
                                     </div>
-                                    {qtyInvalid && (
-                                        <p id={qtyErrorId} className={formErrorCls}>
-                                            {t('orders.order.quantityMin')}
-                                        </p>
-                                    )}
-                                </div>
-                            );
-                        })}
+                                );
+                            })}
+                        </div>
+                        <LinkButton
+                            onClick={() => append(emptyLine(), { shouldFocus: false })}
+                            variant="underline"
+                            className="mt-3"
+                        >
+                            {t('orders.order.addLine')}
+                        </LinkButton>
                     </div>
-                    <LinkButton
-                        onClick={() => setLines((prev) => [...prev, emptyLine()])}
-                        variant="underline"
-                        className="mt-3"
-                    >
-                        {t('orders.order.addLine')}
-                    </LinkButton>
-                </div>
-            </ModalScrollBody>
+                </ModalScrollBody>
 
-            <ModalFooter
-                onCancel={onClose}
-                cancelLabel={t('common.cancel')}
-                onPrimary={onSubmit}
-                primaryDisabled={!valid || createOrder.isPending}
-                primaryLabel={t('common.add')}
-            />
+                <ModalFooter
+                    onCancel={onClose}
+                    cancelLabel={t('common.cancel')}
+                    primaryType="submit"
+                    primaryDisabled={!isValid || pending}
+                    primaryLabel={t('common.add')}
+                />
+            </form>
         </ModalShell>
     );
 };
