@@ -6,9 +6,14 @@
  * Checked: top-level keys, per-key protocol, pid null-ness, capabilities,
  * default_params connect keys (address/write-map bodies stay Python-only),
  * and per-protocol form-field key lists.
+ * Values: display_name, brand, models, pid gains (both objects), every shared
+ * default_params value, and each SUPPORTED_ADDRESS_DEFAULTS field against the
+ * Python read map it overrides on connect (manager._merge_connect_params).
  *
  * Python side is imported and JSON-dumped via the sidecar venv python (falls
- * back to python3), so it is exact. Only the TS side is text-scanned.
+ * back to python3), so it is exact. The TS side is text-scanned for the key
+ * checks; for values, the REGISTRY / SUPPORTED_ADDRESS_DEFAULTS literals are
+ * sliced out and evaluated in an empty vm context (pure literals only).
  *
  * Usage: node scripts/check-roaster-registry.mjs
  * Wired as: pnpm check:registry (verify:all / verify:push)
@@ -17,6 +22,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SIDECAR_DIR = join(root, 'src-tauri/sidecar');
@@ -214,8 +220,75 @@ function loadTs() {
         form.set(key, formFieldKeys(body, text));
         formRequired.set(key, formFieldRequired(body, text));
     }
-    return { registry, form, formRequired };
+
+    const addressBlock = sliceBlock(text, /const SUPPORTED_ADDRESS_DEFAULTS(?::[^=]+)?\s*=\s*\{/);
+    return {
+        registry,
+        form,
+        formRequired,
+        values: evalLiteral(registryBlock, 'REGISTRY'),
+        addressDefaults: evalLiteral(addressBlock, 'SUPPORTED_ADDRESS_DEFAULTS'),
+    };
 }
+
+/** Evaluate an object-literal body with no globals; any identifier/spread reference throws. */
+function evalLiteral(body, name) {
+    try {
+        return vm.runInNewContext(`({${body}})`, Object.create(null), { timeout: 1000 });
+    } catch (e) {
+        throw new Error(`TS ${name} block is not a pure literal (cannot compare values): ${e.message}`);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Value helpers
+// ---------------------------------------------------------------------------
+
+/**
+ * Key-order-insensitive canonical JSON. Python True/None/1.0 already arrive as
+ * true/null/1 through json.dumps → JSON.parse, so no further coercion is needed.
+ */
+function canon(v) {
+    if (Array.isArray(v)) return `[${v.map(canon).join(',')}]`;
+    if (v && typeof v === 'object') {
+        return `{${Object.keys(v)
+            .sort()
+            .map((k) => `${JSON.stringify(k)}:${canon(v[k])}`)
+            .join(',')}}`;
+    }
+    return JSON.stringify(v ?? null);
+}
+
+/** Form-field prefix → Python read-map role (mirrors manager._merge_connect_params). */
+const ADDRESS_ROLES = { bt: 'BT', et: 'ET', heater: 'heater', fan: 'fan', drum: 'drum' };
+
+/**
+ * Python value(s) a SUPPORTED_ADDRESS_DEFAULTS field overrides, per protocol
+ * (field names from addressMap.ts supportedAddressFieldsForProtocol).
+ * Returns null when the protocol has no supported address fields (skip),
+ * undefined for a field name that protocol does not accept, [] when Python has
+ * no channel for that role.
+ */
+function pyAddressValues(protocol, params, field) {
+    if (protocol === 'modbus') {
+        const m = /^(bt|et|heater|fan|drum)_register$/.exec(field);
+        if (!m) return undefined;
+        const ch = params.modbus_registers?.[ADDRESS_ROLES[m[1]]];
+        return ch && typeof ch === 'object' ? [ch.register] : [];
+    }
+    if (protocol === 's7') {
+        const m = /^(bt|et|heater|fan|drum)_(db|offset)$/.exec(field);
+        if (!m) return undefined;
+        const role = ADDRESS_ROLES[m[1]];
+        // The manager overwrites every channel with that role, so all must agree.
+        return (Array.isArray(params.channels) ? params.channels : [])
+            .filter((ch) => ch && typeof ch === 'object' && ch.role === role)
+            .map((ch) => ch[m[2]]);
+    }
+    return null;
+}
+
+const show = (v) => (v === undefined ? '<missing>' : canon(v));
 
 // ---------------------------------------------------------------------------
 // Compare
@@ -238,6 +311,9 @@ function main() {
     const pyKeys = new Set(Object.keys(py.registry));
     const tsKeys = new Set(ts.registry.keys());
     const failures = [];
+    let presetsCompared = 0;
+    let valuesCompared = 0;
+    let addressCompared = 0;
 
     log(`roaster keys: py=${pyKeys.size} ts=${tsKeys.size}`);
     const { onlyA: onlyPy, onlyB: onlyTs } = diffSets(pyKeys, tsKeys);
@@ -273,7 +349,61 @@ function main() {
                 `${key}: default_params keys py=[${pyParams.join(',')}] ts=[${[...t.paramKeys].sort(localeSort).join(',')}]`,
             );
         }
+
+        // Values: one line per mismatch — key, field, py, ts.
+        const tv = ts.values[key] ?? {};
+        presetsCompared++;
+        for (const field of ['display_name', 'brand', 'models']) {
+            valuesCompared++;
+            if (canon(p[field]) !== canon(tv[field])) {
+                failures.push(`${key}: ${field} py=${show(p[field])} ts=${show(tv[field])}`);
+            }
+        }
+        if (p.pid != null && tv.pid != null) {
+            valuesCompared++;
+            if (canon(p.pid) !== canon(tv.pid)) failures.push(`${key}: pid py=${show(p.pid)} ts=${show(tv.pid)}`);
+        }
+        const pyDefaults = p.default_params ?? {};
+        const tsDefaults = tv.default_params ?? {};
+        for (const field of Object.keys(pyDefaults).sort(localeSort)) {
+            if (PY_ONLY_PARAM_KEYS.has(field) || !Object.hasOwn(tsDefaults, field)) continue;
+            valuesCompared++;
+            if (canon(pyDefaults[field]) !== canon(tsDefaults[field])) {
+                failures.push(
+                    `${key}: default_params.${field} py=${show(pyDefaults[field])} ts=${show(tsDefaults[field])}`,
+                );
+            }
+        }
     }
+
+    // SUPPORTED_ADDRESS_DEFAULTS is merged into TS default_params and sent as a connect override.
+    for (const key of Object.keys(ts.addressDefaults).sort(localeSort)) {
+        const p = py.registry[key];
+        if (!p) {
+            failures.push(`SUPPORTED_ADDRESS_DEFAULTS.${key}: preset not in Python registry`);
+            continue;
+        }
+        for (const [field, tsValue] of Object.entries(ts.addressDefaults[key])) {
+            const pyValues = pyAddressValues(p.protocol, p.default_params ?? {}, field);
+            if (pyValues === null) continue; // protocol has no supported address fields (e.g. phidget_modbus)
+            if (pyValues === undefined) {
+                failures.push(
+                    `SUPPORTED_ADDRESS_DEFAULTS.${key}.${field}: not a supported address field for protocol ${p.protocol} (ts=${show(tsValue)})`,
+                );
+                continue;
+            }
+            addressCompared++;
+            if (pyValues.length === 0) {
+                failures.push(`SUPPORTED_ADDRESS_DEFAULTS.${key}.${field}: py=<missing channel> ts=${show(tsValue)}`);
+            } else if (pyValues.some((v) => canon(v) !== canon(tsValue))) {
+                const pyShown = pyValues.length === 1 ? show(pyValues[0]) : `[${pyValues.map(show).join(',')}]`;
+                failures.push(`SUPPORTED_ADDRESS_DEFAULTS.${key}.${field}: py=${pyShown} ts=${show(tsValue)}`);
+            }
+        }
+    }
+    log(
+        `values compared: presets=${presetsCompared} fields=${valuesCompared} supported-address fields=${addressCompared}`,
+    );
 
     const pyProtoKeys = new Set(Object.keys(py.form));
     const tsProtoKeys = new Set(ts.form.keys());
