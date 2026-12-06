@@ -7,6 +7,7 @@ import {
     type PendingRoastSave,
 } from '@features/active-roast/model/pendingRoastSave';
 import { useRoastingStore } from '@features/active-roast/model/status';
+import { logger } from '@shared/lib/logger';
 import type { PlanBatchHandoff, PlanBatchWithProgress } from '@shared/types/database.types';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -179,6 +180,32 @@ afterEach(() => {
 });
 
 describe('roast save identity and Continue lifecycle', () => {
+    it('leaves a shared save failure report to the coordinator while showing the error', async () => {
+        const h = renderFlow({ sessionId: 's-a' });
+        act(() => h.api.confirmEndRoast({ ...summary, sessionId: 's-a' }));
+        const failure = { code: '42703', message: 'missing column' };
+        mocks.resumeSave.mockRejectedValueOnce(failure);
+        vi.mocked(logger.capture).mockClear();
+        await act(async () => h.api.handleSave(form));
+        expect(logger.capture).not.toHaveBeenCalled();
+        expect(mocks.message).toHaveBeenCalled();
+    });
+    it('reports a summary checkpoint failure before entering the shared save', async () => {
+        const h = renderFlow({ sessionId: 's-a' });
+        act(() => h.api.confirmEndRoast({ ...summary, sessionId: 's-a' }));
+        const failure = new Error('storage quota exceeded');
+        vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+            throw failure;
+        });
+        vi.mocked(logger.capture).mockClear();
+        await act(async () => h.api.handleSave(form));
+        expect(mocks.resumeSave).not.toHaveBeenCalled();
+        expect(logger.capture).toHaveBeenCalledExactlyOnceWith(failure, {
+            feature: 'roast-save',
+            context: 'roastSummary save',
+        });
+        expect(mocks.message).toHaveBeenCalled();
+    });
     it('keeps numbering for an edited header through a profile change, checkpoint and save', async () => {
         const state = useRoastingStore.getState();
         state.prepareWorkspace('workspace-a');

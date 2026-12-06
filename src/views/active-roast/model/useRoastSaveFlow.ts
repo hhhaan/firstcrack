@@ -162,6 +162,7 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
             submitting.current = true;
             setPreparing(true);
             const epoch = flowEpoch.current;
+            let sharedSaveOwnsFailure = false;
             try {
                 const frozen = flow.summaryData;
                 const completed = useRoastingStore.getState().completed;
@@ -225,7 +226,9 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
                 writePendingRoastSave(pending);
 
                 const saveStarted = Date.now();
+                sharedSaveOwnsFailure = true;
                 const saveResult = await resumeSave(pending);
+                sharedSaveOwnsFailure = false;
                 logger.debug('roast-save-stage', { stage: 'resume-save', ms: Date.now() - saveStarted });
                 if (saveResult.savedSession.batch_name)
                     useRoastingStore
@@ -299,7 +302,8 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
                 }
                 onResetActiveRoast();
             } catch (err) {
-                logger.capture(err, { context: 'roastSummary save' });
+                if (!sharedSaveOwnsFailure)
+                    logger.capture(err, { feature: 'roast-save', context: 'roastSummary save' });
                 const detail = formatRoastSaveError(err);
                 await message(i18n.t('activeRoast.dialogs.saveFailedMsg', { error: detail }), {
                     title: i18n.t('activeRoast.dialogs.saveFailedTitle'),

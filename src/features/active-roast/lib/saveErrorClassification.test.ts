@@ -2,6 +2,7 @@ import { BatchLimitError } from '@shared/lib/features';
 import { describe, expect, it } from 'vitest';
 import {
     formatRoastSaveError,
+    isExpectedSaveRefusal,
     isFixablePlanBatchIdError,
     isPermanentSaveError,
     pgErrorCode,
@@ -58,5 +59,22 @@ describe('formatRoastSaveError', () => {
             '[object Object]',
         );
         expect(String({ code: '22P02', message: 'invalid input syntax for type uuid' })).toBe('[object Object]');
+    });
+});
+
+describe('isExpectedSaveRefusal', () => {
+    it.each(['22P02', '22003', '23503', '23514', '42703'])(
+        'keeps %s reportable independently of retry policy',
+        (code) => {
+            expect(isExpectedSaveRefusal({ code, message: 'database failure' })).toBe(false);
+        },
+    );
+    it('filters only known plan and schedule refusals', () => {
+        expect(isExpectedSaveRefusal(new BatchLimitError(100, 100, 'starter_batch_cap'))).toBe(true);
+        expect(isExpectedSaveRefusal({ code: 'unresolvable_plan_batch_id' })).toBe(true);
+        expect(isExpectedSaveRefusal({ message: 'invalid plan_batch_id' })).toBe(true);
+        expect(isExpectedSaveRefusal({ code: '23503', message: 'foreign key failure: invalid plan_batch_id' })).toBe(
+            false,
+        );
     });
 });

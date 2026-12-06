@@ -7,6 +7,7 @@ import {
     writePendingRoastSave,
 } from '@features/active-roast/model/pendingRoastSave';
 import { useRoastingStore } from '@features/active-roast/model/status';
+import { logger } from '@shared/lib/logger';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -94,6 +95,7 @@ const mount = async (item: PendingRoastSave) => {
 beforeEach(() => {
     localStorage.clear();
     vi.resetAllMocks();
+    vi.spyOn(logger, 'capture').mockImplementation(() => {});
     useRoastingStore.setState(useRoastingStore.getInitialState(), true);
     mocks.workspaceOwnerId = 'owner';
     mocks.workspaceReady = true;
@@ -118,10 +120,76 @@ beforeEach(() => {
 afterEach(() => {
     act(() => root.unmount());
     host.remove();
+    vi.restoreAllMocks();
     localStorage.clear();
 });
 
 describe('PendingRoastRecovery safety', () => {
+    it.each(['42703', '23503'])('reports standalone automatic recovery %s once', async (code) => {
+        const failure = { code, message: 'database failure' };
+        mocks.find.mockRejectedValue(failure);
+        await mount(pending());
+        expect(logger.capture).toHaveBeenCalledExactlyOnceWith(failure, { feature: 'roast-save' });
+        expect(readPendingRoastSave('owner', ID)?.error).toBe('database failure');
+    });
+    it.each(['42703', '23503'])('reports standalone manual recovery %s once', async (code) => {
+        const failure = { code, message: 'database failure' };
+        mocks.find.mockRejectedValue(failure);
+        await mount(pending({ submitted: false }));
+        expect(logger.capture).not.toHaveBeenCalled();
+        await act(async () => button('retry').click());
+        expect(logger.capture).toHaveBeenCalledExactlyOnceWith(failure, { feature: 'roast-save' });
+        expect(document.body.textContent).toContain('database failure');
+    });
+    it('reports once when automatic recovery observes an already running live save', async () => {
+        const item = pending();
+        const failure = { code: '42703', message: 'missing column' };
+        let reject!: (error: unknown) => void;
+        mocks.find.mockImplementation(
+            () =>
+                new Promise((_resolve, fail) => {
+                    reject = fail;
+                }),
+        );
+        const live = mocks.resume(item);
+        const outcome = Promise.allSettled([live]);
+        await mount(item);
+        expect(mocks.resume).toHaveBeenCalledTimes(2);
+        expect(mocks.resume.mock.results[1].value).toBe(live);
+        await act(async () => {
+            reject(failure);
+            await outcome;
+        });
+        expect(mocks.find).toHaveBeenCalledTimes(1);
+        expect(logger.capture).toHaveBeenCalledExactlyOnceWith(failure, { feature: 'roast-save' });
+    });
+    it('reports a recovery UI failure after the shared save succeeds', async () => {
+        mocks.find.mockResolvedValue({ id: ID, user_id: 'owner', status: 'completed', plan_batch_id: null });
+        const failure = new Error('review failed');
+        const saveSucceeded = useRoastingStore.getState().saveSucceeded;
+        useRoastingStore.setState({
+            saveSucceeded: () => {
+                throw failure;
+            },
+        });
+        try {
+            writePendingRoastSave(pending());
+            await act(async () => root.render(<PendingRoastRecovery onReview={mocks.review} />));
+            expect(logger.capture).toHaveBeenCalledExactlyOnceWith(failure, { feature: 'pending-roast-recovery' });
+        } finally {
+            useRoastingStore.setState({ saveSucceeded });
+        }
+    });
+    it('reports a manual checkpoint failure outside the shared save', async () => {
+        await mount(pending({ submitted: false }));
+        const failure = new Error('storage quota exceeded');
+        vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+            throw failure;
+        });
+        await act(async () => button('retry').click());
+        expect(mocks.resume).not.toHaveBeenCalled();
+        expect(logger.capture).toHaveBeenCalledExactlyOnceWith(failure, { feature: 'pending-roast-recovery' });
+    });
     it('disables edits, retry and discard while automatic recovery is active', async () => {
         let release = () => {};
         mocks.access.mockImplementation(

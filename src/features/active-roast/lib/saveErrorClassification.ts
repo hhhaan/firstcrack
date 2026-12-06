@@ -29,6 +29,12 @@ export const isFixablePlanBatchIdError = (err: unknown): boolean => {
     return errorMessage(err).toLowerCase().includes('invalid plan_batch_id');
 };
 
+/** Expected domain refusals only; deterministic SQL errors can still need investigation. */
+export const isExpectedSaveRefusal = (err: unknown): boolean =>
+    err instanceof BatchLimitError ||
+    pgErrorCode(err) === 'unresolvable_plan_batch_id' ||
+    errorMessage(err).toLowerCase() === 'invalid plan_batch_id';
+
 /** Human-readable save failure — PostgREST errors are plain objects, not Error. */
 export const formatRoastSaveError = (err: unknown): string => {
     if (err instanceof BatchLimitError) {

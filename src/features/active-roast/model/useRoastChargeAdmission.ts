@@ -61,7 +61,10 @@ export function useRoastChargeAdmission(preparation?: {
     const [refusal, setRefusal] = useState<{ scope: string; code: BatchGateCode } | null>(null);
     const eligible =
         limited && writable && waiting && now < endsAt && (!starter || (doseReady && grant?.plan === plan));
+    const reserveRpc = starter ? 'reserve_starter_roast_charge' : 'reserve_roast_charge';
     const { mutateAsync: reserve } = useMutation({
+        mutationKey: ['roast-charge', reserveRpc],
+        meta: { feature: 'roast-charge', rpc: reserveRpc },
         mutationFn: async ({
             owner,
             id,

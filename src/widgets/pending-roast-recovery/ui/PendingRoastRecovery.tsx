@@ -22,6 +22,7 @@ import { useUploadRoastProfile } from '@features/upload-roast-profile';
 import { cn } from '@shared/lib/cn';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatElapsed } from '@shared/lib/format';
+import { logger } from '@shared/lib/logger';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import { Button } from '@shared/ui/Button';
@@ -88,16 +89,21 @@ export const PendingRoastRecovery = ({
     const recover = useCallback(
         async (pending: PendingRoastSave) => {
             const result = await resumeSave(pending);
-            const store = useRoastingStore.getState();
-            if (result.savedSession.batch_name) {
-                store.replaceReviewTitle(
-                    pending.params.sessionId ?? '',
-                    pending.params.userId,
-                    result.savedSession.batch_name,
-                );
+            try {
+                const store = useRoastingStore.getState();
+                if (result.savedSession.batch_name) {
+                    store.replaceReviewTitle(
+                        pending.params.sessionId ?? '',
+                        pending.params.userId,
+                        result.savedSession.batch_name,
+                    );
+                }
+                store.saveSucceeded(pending.params.userId, pending.params.sessionId);
+                return result;
+            } catch (err) {
+                logger.capture(err, { feature: 'pending-roast-recovery' });
+                throw err;
             }
-            store.saveSucceeded(pending.params.userId, pending.params.sessionId);
-            return result;
         },
         [resumeSave],
     );
@@ -460,6 +466,7 @@ const RecoveryItem = ({
         running.current = true;
         setBusy(true);
         setError('');
+        let recoveryStarted = false;
         try {
             const next =
                 pending.db === 'saved'
@@ -470,8 +477,10 @@ const RecoveryItem = ({
                       }
                     : { ...draft, submitted: true, needsAttention: false, error: undefined };
             writePendingRoastSave(next);
+            recoveryStarted = true;
             await retry(next);
         } catch (err) {
+            if (!recoveryStarted) logger.capture(err, { feature: 'pending-roast-recovery' });
             setError(formatRoastSaveError(err));
         } finally {
             running.current = false;

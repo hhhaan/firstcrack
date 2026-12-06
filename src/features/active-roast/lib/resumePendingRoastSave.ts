@@ -7,7 +7,7 @@ import type { PlanBatchHandoff, RoastSession } from '@shared/types/database.type
 import { BaseDirectory, exists } from '@tauri-apps/plugin-fs';
 import { clearPendingRoastSave, type PendingRoastSave, writePendingRoastSave } from '../model/pendingRoastSave';
 import type { SaveRoastParams, SaveRoastResult, SyncRoastCurve } from '../model/save-roast-types';
-import { isFixablePlanBatchIdError, isPermanentSaveError } from './saveErrorClassification';
+import { isExpectedSaveRefusal, isFixablePlanBatchIdError, isPermanentSaveError } from './saveErrorClassification';
 import type { ResolveForRoastFn } from './startNextFromContinue';
 import { toPlanBatchHandoff } from './toPlanBatchHandoff';
 
@@ -57,10 +57,15 @@ export function resumePendingRoastSave(deps: ResumePendingRoastSaveDeps): Promis
     if (discarding.has(key)) return Promise.reject(new Error('This roast is being discarded.'));
     const running = active.get(key);
     if (running) return running;
-    const work = resume(deps).finally(() => {
-        active.delete(key);
-        changed();
-    });
+    const work = resume(deps)
+        .catch((err) => {
+            if (!isExpectedSaveRefusal(err)) logger.capture(err, { feature: 'roast-save' });
+            throw err;
+        })
+        .finally(() => {
+            active.delete(key);
+            changed();
+        });
     active.set(key, work);
     changed();
     return work;

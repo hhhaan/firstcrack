@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
     reserveStarter: vi.fn(),
     enqueue: vi.fn(),
     release: vi.fn(),
+    report: vi.fn(),
 }));
 vi.mock('./pendingRoastCharges', () => ({ enqueueRoastCharge: mocks.enqueue }));
 vi.mock('@entities/organization', () => ({
@@ -46,7 +47,11 @@ vi.mock('@entities/roast-charge', () => ({
 const cleanup: Array<() => void> = [];
 function mount(preparation?: { machineId: string | null; weightGrams: number | null }) {
     const root = createRoot(document.createElement('div'));
-    const qc = new QueryClient();
+    const qc = new QueryClient({
+        mutationCache: new MutationCache({
+            onError: (error, _variables, _result, mutation) => mocks.report(error, mutation.meta),
+        }),
+    });
     let value: ReturnType<typeof useRoastChargeAdmission>;
     function Probe() {
         value = useRoastChargeAdmission(preparation);
@@ -87,6 +92,35 @@ afterEach(() => {
 });
 
 describe('trial batch preflight', () => {
+    it.each(['trial-event', 'starter'])(
+        'keeps each reservation RPC tag after switching from %s mid-request',
+        async (initialPlan) => {
+            mocks.plan = initialPlan;
+            const previousRpc = initialPlan === 'starter' ? 'reserve_starter_roast_charge' : 'reserve_roast_charge';
+            const nextRpc = initialPlan === 'starter' ? 'reserve_roast_charge' : 'reserve_starter_roast_charge';
+            const previousApi = initialPlan === 'starter' ? mocks.reserveStarter : mocks.reserve;
+            const nextApi = initialPlan === 'starter' ? mocks.reserve : mocks.reserveStarter;
+            let reject!: (error: unknown) => void;
+            previousApi.mockImplementationOnce(
+                () =>
+                    new Promise((_resolve, fail) => {
+                        reject = fail;
+                    }),
+            );
+            const h = mount({ machineId: 'physical', weightGrams: 1_200 });
+            await act(async () => {});
+            const nextFailure = { code: '42703', message: 'missing column' };
+            nextApi.mockRejectedValueOnce(nextFailure);
+            mocks.plan = initialPlan === 'starter' ? 'trial-event' : 'starter';
+            await act(async () => h.render());
+            const previousFailure = { code: '23503', message: 'foreign key failure' };
+            await act(async () => reject(previousFailure));
+            expect(mocks.report.mock.calls).toEqual([
+                [nextFailure, { feature: 'roast-charge', rpc: nextRpc }],
+                [previousFailure, { feature: 'roast-charge', rpc: previousRpc }],
+            ]);
+        },
+    );
     it.each(['online', 'timer'])('recovers an exhausted reservation on %s with the same UUID', async (trigger) => {
         vi.useFakeTimers();
         mocks.reserve.mockRejectedValue(trigger === 'online' ? new TypeError('Failed to fetch') : { status: 503 });

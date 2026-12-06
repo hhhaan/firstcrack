@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beanStockEventApi } from '@entities/bean-stock-event';
 import { roastSessionKeys } from '@entities/roast';
+import { BatchLimitError } from '@shared/lib/features';
 import { logger } from '@shared/lib/logger';
 import { dashboardKeys, inventoryQueryRoots, roastedStockKeys } from '@shared/lib/query-keys';
 import type { PlanBatchHandoff, PlanBatchWithProgress, RoastSession } from '@shared/types/database.types';
@@ -81,6 +82,55 @@ beforeEach(() => {
     vi.spyOn(beanStockEventApi, 'computeInventoryAlerts').mockResolvedValue(undefined);
 });
 describe('shared durable save coordinator', () => {
+    it.each(['42703', '23503'])(
+        'reports %s once for a shared failed operation and again for a later retry',
+        async (code) => {
+            const capture = vi.spyOn(logger, 'capture').mockImplementation(() => {});
+            const gate = deferred();
+            const failure = Object.assign(new Error('database failure'), { code });
+            const d = deps({ ensureAccess: () => gate.promise });
+            const work = resumePendingRoastSave(d);
+            expect(resumePendingRoastSave(d)).toBe(work);
+            const outcomes = Promise.allSettled([work, resumePendingRoastSave(d)]);
+            gate.reject(failure);
+            expect((await outcomes).map((result) => result.status)).toEqual(['rejected', 'rejected']);
+            expect(capture).toHaveBeenCalledExactlyOnceWith(failure, { feature: 'roast-save' });
+            expect(readPendingRoastSave('owner', ID)?.needsAttention).toBe(code === '23503');
+            await expect(resumePendingRoastSave(d)).rejects.toBe(failure);
+            expect(capture).toHaveBeenCalledTimes(2);
+        },
+    );
+    it('does not report known domain refusals', async () => {
+        const capture = vi.spyOn(logger, 'capture').mockImplementation(() => {});
+        for (const failure of [
+            new BatchLimitError(100, 100, 'starter_batch_cap'),
+            { code: 'unresolvable_plan_batch_id' },
+        ]) {
+            await expect(
+                resumePendingRoastSave(
+                    deps({
+                        ensureAccess: async () => {
+                            throw failure;
+                        },
+                    }),
+                ),
+            ).rejects.toBe(failure);
+        }
+        expect(capture).not.toHaveBeenCalled();
+    });
+    it('leaves post-save reports to the stage that owns them', async () => {
+        const capture = vi.spyOn(logger, 'capture').mockImplementation(() => {});
+        const failure = new Error('upload failure');
+        const d = deps({
+            syncRoastCurve: async () => {
+                logger.capture(failure, { feature: 'upload-roast-profile' });
+                throw failure;
+            },
+        });
+        expect((await resumePendingRoastSave(d)).syncPending).toBe(true);
+        expect(capture).toHaveBeenCalledExactlyOnceWith(failure, { feature: 'upload-roast-profile' });
+        expect(readPendingRoastSave('owner', ID)?.db).toBe('saved');
+    });
     it.each([false, true])('uploads captured preheat with its roast (live persistence: %s)', async (recording) => {
         const bbpCapture = {
             sessionId: ID,
