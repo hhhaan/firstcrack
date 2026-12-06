@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ControlOrigin } from '../lib/controlSender';
-import { carryReplayEventIds, remapReplayIndex, resolveReplayPlan } from '../lib/heater-events';
+import { remapReplayIndex, resolveReplayPlan } from '../lib/heater-events';
 import { deliverHeaterCommand } from '../lib/heaterDelivery';
 import { lastValidAgeHeld, type ObservationQuality } from '../lib/observation';
 import {
@@ -11,6 +11,12 @@ import {
     type ReplayEvent,
     type ReplayPoint,
 } from '../lib/replay';
+import {
+    type ReplayPendingWrite,
+    type ReplayStopReason,
+    replaySessionTransitions,
+    replayStopCause,
+} from '../lib/replaySession';
 import { useReplayStopDiagnostics } from './useReplayStopDiagnostics';
 
 export interface ReplayControlInputs {
@@ -99,48 +105,7 @@ export interface ReplayControlInputs {
     heaterStep?: number | null;
 }
 
-/** 재생 중지 사유 — 'finished'는 배치 종료라 UI에 표시하지 않는다 */
-export type ReplayStopReason =
-    | 'disconnected'
-    | 'pid'
-    | 'unwritable'
-    | 'finished'
-    | 'manual'
-    | 'profileChanged'
-    | 'timingGap'
-    | 'dischargeAttempted'
-    | 'writeFailed';
-
-const replayStopCause = ({
-    sidecarConnected,
-    pidEngaged,
-    heaterWritable,
-    roastFinished,
-}: {
-    sidecarConnected: boolean;
-    pidEngaged: boolean;
-    heaterWritable: boolean;
-    roastFinished: boolean;
-}): ReplayStopReason | null => {
-    if (!sidecarConnected) return 'disconnected';
-    if (pidEngaged) return 'pid';
-    if (!heaterWritable) return 'unwritable';
-    if (roastFinished) return 'finished';
-    return null;
-};
-
-/**
- * 연속 렌더 사이 elapsed가 이만큼 **초과** 뛰면 JS가 멈췄던 것으로 본다 (#313).
- * elapsed는 호스트 시계에서 유도되지만 갱신은 webview 타이머·폴링이 하므로, 창
- * 최소화·App Nap·슬립으로 webview가 스로틀되면 멈췄다가 복귀 때 한 번에 점프한다.
- * 그동안 실기는 마지막 화력으로 계속 돌았고 UI만 Replay On이었다 — fail-closed로
- * 멈추고 사람이 확인 후 다시 켠다. 정상 틱은 1초(지터 2초), 최대 폴링 주기 1초.
- * ponytail: sidecar heartbeat로 판정을 옮기면(#308) 이 감지는 그쪽 책임이 된다.
- */
-const SAMPLE_GAP_LIMIT_S = 5;
-
-/** NaN !== NaN, so a bad elapsed or timestamp must not schedule another render. */
-const sameNumber = (left: number, right: number) => left === right || (Number.isNaN(left) && Number.isNaN(right));
+export type { ReplayStopReason };
 
 /**
  * Render-phase plan updates compare these keys, not array identity.
@@ -288,12 +253,7 @@ export const useReplayControl = ({
     const deliveryController = useRef<AbortController | null>(null);
     const writeGenRef = useRef(0);
     const [safeOffNonce, setSafeOffNonce] = useState(0);
-    const [pendingWrite, setPendingWrite] = useState<{
-        heater: number | undefined;
-        nextIndex: number;
-        oldEvents: ReplayEvent[];
-        id?: string;
-    } | null>(null);
+    const [pendingWrite, setPendingWrite] = useState<ReplayPendingWrite | null>(null);
     const [labeledEvents, setLabeledEvents] = useState<ReplayEvent[] | null>(null);
     const [prevRawEvents, setPrevRawEvents] = useState<ReplayEvent[] | null>(null);
     const labeledEventsRef = useRef<ReplayEvent[] | null>(null);
@@ -328,25 +288,58 @@ export const useReplayControl = ({
     );
 
     const [previousConnectionEpoch, setPreviousConnectionEpoch] = useState(connectionEpoch);
-    if (connectionEpoch !== previousConnectionEpoch) {
+    const [previousSessionId, setPreviousSessionId] = useState(sessionId);
+    // Each entry reads this pass's snapshot; the blocks below apply them in this order.
+    const transitions = replaySessionTransitions(
+        {
+            active,
+            writing,
+            index,
+            pendingWrite,
+            labeledEvents,
+            prevRawEvents,
+            prevConnectionEpoch: previousConnectionEpoch,
+            prevSessionId: previousSessionId,
+            prevRoasting,
+            prevElapsed,
+        },
+        {
+            connectionEpoch,
+            sessionId,
+            roasting,
+            elapsed,
+            observationQuality,
+            reconnecting,
+            stopCause,
+            roastFinished,
+            dropBehavior,
+            sourceChanged,
+            rawEvents,
+            hasPlan: rawPlan != null,
+            armOnCharge,
+            armAfterWaitPid,
+            referenceMachineMismatch,
+        },
+    );
+
+    if (transitions.connection) {
         setPreviousConnectionEpoch(connectionEpoch);
         // A new connection invalidates old deliveries; reconnecting holds Replay without switching it off.
         // eslint-disable-next-line react-hooks/refs -- connection replacement invalidates the pending owner immediately
         bumpWriteGenOnRenderStop();
-        if (writing) setWriting(false);
+        if (transitions.connection.clearWriting) setWriting(false);
     }
 
-    const [previousSessionId, setPreviousSessionId] = useState(sessionId);
-    if (sessionId !== previousSessionId) {
+    if (transitions.session) {
         setPreviousSessionId(sessionId);
         // eslint-disable-next-line react-hooks/refs -- invalidate the previous live batch before effects run
         bumpWriteGenOnRenderStop();
-        if (writing) setWriting(false);
+        if (transitions.session.clearWriting) setWriting(false);
         setIndex(0);
     }
 
     // Hold cancels queued Replay writes too; an already-sent response cannot consume the held event.
-    if (active && writing && (observationQuality !== 'valid' || reconnecting)) {
+    if (transitions.hold) {
         // eslint-disable-next-line react-hooks/refs -- monotonic invalidation; extra StrictMode bump is fail-closed
         bumpWriteGenOnRenderStop();
         setWriting(false);
@@ -354,14 +347,13 @@ export const useReplayControl = ({
 
     // PID 등은 렌더에서 stopCause가 먼저 보인다. effect가 세대를 올리기 전에 도착한
     // 응답이 index·사유를 덮지 않게 이 커밋에서 무효화한다.
-    const stoppingForCause = active && stopCause != null;
-    if (stoppingForCause) {
+    if (transitions.stop) {
         // eslint-disable-next-line react-hooks/refs -- monotonic invalidation; extra StrictMode bump is fail-closed
         bumpWriteGenOnRenderStop();
-        if (writing) setWriting(false);
+        if (transitions.stop.clearWriting) setWriting(false);
         setActive(false);
-        setStopReason(stopCause);
-        if (roastFinished && dropBehavior === 'zero') {
+        setStopReason(transitions.stop.reason);
+        if (transitions.stop.safeOff) {
             setSafeOffNonce((n) => n + 1);
             setSafeOffEpoch(connectionEpoch);
         }
@@ -369,39 +361,25 @@ export const useReplayControl = ({
 
     // 레퍼런스/프로파일 오버라이드가 바뀌면 진행 중인 재생은 무효.
     // 배치 편집은 ACK된 행만 소비로 보고, 행 id로 이어간다(가변 t/heater가 식별자가 아님).
-    if (sourceChanged) {
+    if (transitions.source) {
         setIndex(0);
         setWriting(false);
-        const nextLabeled = rawEvents ? carryReplayEventIds(rawEvents, null) : null;
-        setLabeledEvents(nextLabeled);
+        setLabeledEvents(transitions.source.labeledEvents);
         setPrevRawEvents(rawEvents);
         // eslint-disable-next-line react-hooks/refs -- monotonic invalidation; extra StrictMode bump is fail-closed
         bumpWriteGenOnRenderStop();
-        if (active) {
+        if (transitions.source.stopActive) {
             setActive(false);
             setStopReason('profileChanged');
         }
-    } else if (rawEvents !== prevRawEvents) {
-        const nextLabeled = rawEvents ? carryReplayEventIds(rawEvents, labeledEvents) : null;
-        const acked = index;
-        const inFlight = nextLabeled?.[index];
-        const sameInFlightRow = inFlight != null && (pendingWrite?.id == null || inFlight.id === pendingWrite.id);
-        // Catch-up writes the last eligible heater; that is not events[index].heater.
-        const catchup = pendingWrite != null && pendingWrite.nextIndex > acked + 1;
-        const stillWriting =
-            writing && pendingWrite != null && sameInFlightRow && (catchup || inFlight.heater === pendingWrite.heater);
-        if (writing && !stillWriting) {
+    } else if (transitions.edit) {
+        if (transitions.edit.invalidate) {
             // eslint-disable-next-line react-hooks/refs -- monotonic invalidation; extra StrictMode bump is fail-closed
             bumpWriteGenOnRenderStop();
             setWriting(false);
         }
-        if (labeledEvents && nextLabeled) {
-            setIndex(remapReplayIndex(labeledEvents, acked, nextLabeled));
-        } else {
-            const len = nextLabeled?.length ?? 0;
-            if (index > len) setIndex(len);
-        }
-        setLabeledEvents(nextLabeled);
+        if (transitions.edit.index != null) setIndex(transitions.edit.index);
+        setLabeledEvents(transitions.edit.labeledEvents);
         setPrevRawEvents(rawEvents);
     }
     const plan = useMemo(
@@ -413,7 +391,7 @@ export const useReplayControl = ({
     // 인덱스가 "모든 이벤트 재생 완료"로 새어나온다. 이전 배치의 중지 사유도 함께
     // 지운다 — 새 배치 패널에 지난 'pid'/'manual' 안내가 남으면 안 된다.
     // reconnect 중에는 phase가 유지되므로(#233) 순간 끊김으로는 오리셋되지 않는다.
-    if (roasting !== prevRoasting) {
+    if (transitions.batchEdge) {
         setPrevRoasting(roasting);
         setIndex(0);
         setStopReason(null);
@@ -424,15 +402,8 @@ export const useReplayControl = ({
         // eslint-disable-next-line react-hooks/refs -- monotonic invalidation; extra StrictMode bump is fail-closed
         bumpWriteGenOnRenderStop();
         // 이번 배치 편집본은 배치가 끝나면 버린다. Charge(false→true)에서는 유지.
-        if (prevRoasting && !roasting) setBatchEvents(null);
-        const arm =
-            !prevRoasting &&
-            roasting &&
-            (armOnCharge || armAfterWaitPid) &&
-            !roastFinished &&
-            rawPlan != null &&
-            !referenceMachineMismatch;
-        if (arm) setActive(true);
+        if (transitions.batchEdge.endsBatch) setBatchEvents(null);
+        if (transitions.batchEdge.arm) setActive(true);
     }
 
     useEffect(() => {
@@ -442,9 +413,9 @@ export const useReplayControl = ({
     // 타이밍 갭 판정 (#313) — 렌더 중인 이유는 profileChanged와 같다: 복귀 커밋에서
     // 아래 판정 effect가 stale active로 밀린 이벤트를 한 번 더 쓰는 것을 막는다.
     // 복귀 후 catch-up write는 하지 않는다 — 그동안의 실기 상태를 모른다.
-    if (!sameNumber(elapsed, prevElapsed)) {
+    if (transitions.elapsedMoved) {
         setPrevElapsed(elapsed);
-        if (active && roasting && stopCause == null && elapsed - prevElapsed > SAMPLE_GAP_LIMIT_S) {
+        if (transitions.elapsedMoved.timingGap) {
             // eslint-disable-next-line react-hooks/refs -- monotonic invalidation; extra StrictMode bump is fail-closed
             bumpWriteGenOnRenderStop();
             setWriting(false);
