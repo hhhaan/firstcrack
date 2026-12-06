@@ -184,10 +184,7 @@ export const DriverSettingsSection = ({
                 {/* Driver settings: address map */}
                 {addressFields.length > 0 && (
                     // mt-7 = label row above the roaster select, so this box lines up with that field.
-                    <details
-                        open={showAddressMap}
-                        className="group mt-7 min-w-0 rounded-xl border border-border bg-main-bg"
-                    >
+                    <details open className="group mt-7 min-w-0 rounded-xl border border-border bg-main-bg">
                         <summary className="flex h-[38px] cursor-pointer list-none items-center justify-between px-3.5 text-sm font-medium text-primary [&::-webkit-details-marker]:hidden">
                             {t(showAddressMap ? 'addMachine.addressMap' : 'addMachine.supportedAddressMap')}
                             <ChevronDown

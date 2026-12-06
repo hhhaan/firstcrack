@@ -44,7 +44,11 @@ export const AddMachineModal = ({ open, onClose, onAdd, editing, onEdit }: AddMa
             </div>
 
             {/* Left: roaster and connection. Right: sensor addresses (Phidget: ET). */}
-            <ModalScrollBody contentClassName="grid grid-cols-2 items-start gap-6 gap-x-14 px-7 pb-6">
+            {/* key: picking a model swaps list for form; remount so the list's scroll offset doesn't carry over. */}
+            <ModalScrollBody
+                key={!form.selectedDef && !form.isCustom ? 'picker' : 'form'}
+                contentClassName="grid grid-cols-2 items-start gap-6 gap-x-14 px-7 pb-6"
+            >
                 {!form.selectedDef && !form.isCustom ? (
                     <RoasterModelPicker selectRoaster={form.selectRoaster} className="col-span-2" />
                 ) : (
