@@ -151,7 +151,7 @@ _Avoid_: Recorded heat set. A target temperature curve.
 _Avoid_: Recorded time and BT as simultaneous requirements. Elapsed time from TP as a synonym for elapsed time from Charge.
 
 **Waiting period**:
-대기 구간. From Drop, a restored wait or an interrupted roast until the next Charge. Its bottom evidence follows one rule for the Hopper-open action, Between-batch reheat, the between-batch Charge-temperature alarm and the automatic Charge hold: readings in the first minute never count, and that minute must pass on both the host clock and the sidecar read clock, counted from the first reading received in the period. Each reading counts once, and only BT above 0°C and below 400°C counts. The bottom is the lowest BT two consecutive readings reached; a rise is a reading 5°C above it. Each user decides which readings it admits, when it acts, and when the evidence starts over: a replaced connection starts it over for the hopper, reheat and the Charge hold, while the alarm keeps its bottom.
+대기 구간. From Drop, a restored wait or an interrupted roast until the next Charge. Its bottom evidence follows one rule for the Hopper-open action, Between-batch reheat, the between-batch Charge-temperature alarm and the automatic Charge hold: readings in the first minute never count, and that minute must pass on both the host clock and the sidecar read clock, counted from the first reading received in the period. Each reading counts once, and only BT above 0°C and below 400°C counts. The bottom is the lowest BT two consecutive readings reached; a rise is a reading 5°C above it. Each user decides which readings it admits, when it acts, and when the evidence starts over: a replaced connection starts it over for the hopper, reheat and the Charge hold, while the alarm keeps its bottom. For the hopper and reheat a replaced connection is a new sidecar connection epoch; while reconnecting they only stop admitting readings. The Charge hold starts over on any link loss, reconnect or change of machine.
 _Avoid_: Cooling of the discharged coffee. The BBP recorded on a reference batch.
 
 **Hopper-open action**:
@@ -163,7 +163,7 @@ _Avoid_: Detected bean entry. Confirmed door movement. A heater setpoint.
 _Avoid_: PID. Automatic Charge. A heat setpoint that holds BT.
 
 **Interrupted roast**:
-중단된 로스팅. A Charge with no Drop or End behind it when the app starts again, or when the operator disconnects mid-roast: beans may still be in the drum. A local marker written at Charge and cleared at Drop, End or reset detects it. No confirmation is asked. Until the next Charge, automatic hopper opening and between-batch reheat do not run; the manual hopper button works. Automatic Charge starts in the same hold as after a Drop.
+중단된 로스팅. A Charge with no Drop or End behind it when the app starts again, or when the operator disconnects mid-roast: beans may still be in the drum. A local marker written at Charge and cleared at Drop, End or reset detects it. No confirmation is asked. Until the next Charge, neither automatic hopper opening nor reheat runs, the preheat reheat included; the manual hopper button and manual heat work. Automatic Charge starts in the same hold as after a Drop.
 _Avoid_: Roast recovery. The roast itself is not restored.
 
 **Door interlock**:

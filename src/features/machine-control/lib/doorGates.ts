@@ -1,7 +1,7 @@
 import { TURNAROUND_RISE_C, type WaitEvidence, waitFloorPassed } from '@shared/lib/batchTurnaround';
 import type { ObservationQuality } from './observation';
 
-/** Whether a door may open on this render. Physical confirmation (the one-second hold) and delivery stay in the hook. */
+/** Whether a door may open on this render, and the one-second hold's rules. Each door's hold record and delivery stay in the hook. */
 
 const finite = (value: number | null | undefined): value is number => value != null && Number.isFinite(value);
 
@@ -29,6 +29,26 @@ export const readingFresh = (r: DoorReading): boolean =>
     finite(r.nowMs) &&
     r.nowMs >= r.lastValidReceivedAtMs &&
     r.nowMs - r.lastValidReceivedAtMs <= r.pollIntervalMs * 1.5;
+
+/**
+ * How a new valid reading continues a door action's one-second hold. Both clocks must move forward
+ * and neither may skip more than `gapMs`; anything else starts the hold over. Shared by the hopper
+ * and discharge doors. `device` is the sidecar read clock in seconds, `receipt` the host clock in ms.
+ */
+export const dwellStep = (
+    last: { device: number; receipt: number } | null,
+    device: number,
+    receipt: number,
+    gapMs: number,
+): 'same' | 'reset' | 'start' | 'extend' => {
+    if (!last) return 'start';
+    if (last.device === device && last.receipt === receipt) return 'same';
+    if (device <= last.device || receipt <= last.receipt) return 'reset';
+    return (device - last.device) * 1000 > gapMs || receipt - last.receipt > gapMs ? 'start' : 'extend';
+};
+/** The hold has lasted a second on both clocks. */
+export const dwellHeld = (firstDevice: number, firstReceipt: number, device: number, receipt: number) =>
+    device - firstDevice >= 1 && receipt - firstReceipt >= 1000;
 
 /** BT a probe can physically report. Anything else is a fault, not a temperature. */
 export const btPlausible = (bt: number | null): bt is number => finite(bt) && bt >= 0 && bt <= 400;

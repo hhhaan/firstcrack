@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ControlCommand, ControlOrigin, ControlRole } from '../lib/controlSender';
 import { createGasOffDiagnostics, type GasOffDiagnosticContext } from '../lib/gasOffDiagnostics';
 import { heaterFitsBounds, numericHeaterStep, resolveHeaterBounds } from '../lib/heater-events';
-import type { ObservationQuality } from '../lib/observation';
+import { type ObservationQuality, PROPOSED_OBSERVATION_STALE_LIMIT_MS } from '../lib/observation';
 import { actualTurningPoint, type DischargeAssist, type ReplayPoint, supportsDischargeOpen } from '../lib/replay';
 import { type DoorKind, resolveDoorTarget, useDoorTargetStore } from './doorTargets';
 import { type DischargeDelivery, useDoorAutomation } from './useDoorAutomation';
@@ -17,6 +17,11 @@ import { type ReplayStopReason, useReplayControl } from './useReplayControl';
 
 export interface MachineControlCompositionInput {
     hopperWaitId?: string | null;
+    /**
+     * Interrupted roast: beans may still be in the drum. Until the next Charge neither the automatic
+     * hopper nor reheat runs. The manual hopper button and manual heat still work.
+     */
+    interruptedRoast?: boolean;
     hopperOpenAllowed?: boolean;
     prepareFillCharge?: () => (() => void) | null;
     fillClose?: { enabled: boolean; sec: number };
@@ -88,7 +93,8 @@ export interface MachineControlCompositionInput {
  * Replay stop cancels unsent Replay heater writes and does not restart.
  */
 export const useMachineControlComposition = ({
-    hopperWaitId,
+    hopperWaitId: currentHopperWaitId,
+    interruptedRoast = false,
     hopperOpenAllowed = false,
     prepareFillCharge,
     fillClose,
@@ -132,6 +138,8 @@ export const useMachineControlComposition = ({
     diagnostics,
 }: MachineControlCompositionInput) => {
     const replayEntitled = useFeature(FEATURE.machineReplay);
+    // The one place an interrupted roast holds the automatic actions of this wait.
+    const hopperWaitId = interruptedRoast ? null : currentHopperWaitId;
     const controlEntitled = useFeature(FEATURE.machineControl);
     const gasOffDiagnostics = useMemo(() => createGasOffDiagnostics(), []);
     const heaterUnitRef = useRef('%');
@@ -215,7 +223,7 @@ export const useMachineControlComposition = ({
             dischargeOpenSupported &&
             hopperOpenAllowed &&
             !reconnecting &&
-            (!pidActive || (waitPidActive && (pidRuntime.state === 'running' || pidRuntime.state === 'holding'))),
+            (!pidActive || waitPidRunning),
         connectionEpoch: retryEpoch,
         prepareCharge: prepareFillCharge,
         fillClose,
@@ -358,7 +366,7 @@ export const useMachineControlComposition = ({
     // Sent on the Replay lane: no manual retry resends it, and a queued write can be cancelled.
     const writeReheat = useCallback((value: number) => writeHeater(value, 'replay'), [writeHeater]);
     const reheat = useReheatControl({
-        enabled: controlEntitled && (reheatSettings?.enabled ?? false),
+        enabled: controlEntitled && !interruptedRoast && (reheatSettings?.enabled ?? false),
         heater: reheatHeater,
         targetBt: reheatSettings?.targetBt ?? null,
         writable:
@@ -377,7 +385,8 @@ export const useMachineControlComposition = ({
             observationQuality === 'valid' &&
             lastValidReceivedAtMs != null &&
             nowMs != null &&
-            nowMs - lastValidReceivedAtMs <= 5_000,
+            // Same reading age as the automatic hopper admits.
+            nowMs - lastValidReceivedAtMs <= PROPOSED_OBSERVATION_STALE_LIMIT_MS,
         btReceivedAtMs: lastValidReceivedAtMs,
         btDeviceTimestamp: lastValidDeviceTimestamp,
         connectionEpoch: retryEpoch,

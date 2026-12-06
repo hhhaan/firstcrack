@@ -992,4 +992,40 @@ describe('useMachineControlComposition', () => {
         await act(async () => vi.advanceTimersByTimeAsync(10000));
         expect(logger.capture).not.toHaveBeenCalled();
     });
+
+    it('an interrupted roast holds the preheat reheat until the next Charge', async () => {
+        getStatus.mockResolvedValue(verifiedHeaterStatus);
+        const crossReheatBt = async (interruptedRoast: boolean) => {
+            const input: MachineControlCompositionInput = {
+                ...base(),
+                roasting: false,
+                preheating: true,
+                elapsed: 0,
+                replayPoints: null,
+                interruptedRoast,
+                reheat: { enabled: true, heater: 70, targetBt: 200 },
+                pollIntervalMs: 1000,
+            };
+            const at = (sec: number, liveBt: number) => ({
+                ...input,
+                liveBt,
+                lastValidReceivedAtMs: sec * 1000,
+                lastValidDeviceTimestamp: sec,
+                nowMs: sec * 1000,
+            });
+            const hook = await renderComposition(at(1, 190));
+            await hook.rerender(at(2, 195));
+            await hook.rerender(at(3, 201));
+            return hook;
+        };
+
+        const held = await crossReheatBt(true);
+        expect(setControl).not.toHaveBeenCalled();
+        expect(held.get().reheat.status).toBeNull();
+        await held.unmount();
+
+        const free = await crossReheatBt(false);
+        expect(setControl).toHaveBeenCalledExactlyOnceWith({ heater: 70 });
+        await free.unmount();
+    });
 });

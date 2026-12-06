@@ -1288,6 +1288,32 @@ describe('BT discharge replay', () => {
             if (stop !== 'unmount') h.unmount();
         },
     );
+
+    it('an unset connection epoch adopts the first one without the switch going off and on', async () => {
+        const options = inputs('door-arm-unset-epoch');
+        const h = await renderRoast({ ...options, connectionEpoch: undefined });
+        expect(options.writeDischargeOpen).not.toHaveBeenCalled();
+        await h.rerender(sample(options, 10_500));
+        await h.rerender(sample(options, 11_000));
+        expect(options.writeDischargeOpen).not.toHaveBeenCalled();
+        await h.rerender(sample(options, 11_500));
+        expect(options.writeDischargeOpen).toHaveBeenCalledOnce();
+        h.unmount();
+    });
+
+    it('a new Charge on a replaced connection arms without the switch going off and on', async () => {
+        const first = inputs('door-arm-first-session');
+        const h = await renderRoast(first);
+        await h.rerender(sample(first, 10_500, { connectionEpoch: 8 }));
+        expect(h.get().dischargeStatus).toBe('reconnected');
+        const second = { ...inputs('door-arm-second-session'), connectionEpoch: 8 };
+        await followSinceCharge(second);
+        await h.rerender(second);
+        await confirm(h, second);
+        expect(first.writeDischargeOpen).not.toHaveBeenCalled();
+        expect(second.writeDischargeOpen).toHaveBeenCalledOnce();
+        h.unmount();
+    });
 });
 
 describe('optional pre-Charge hopper replay', () => {
@@ -1692,5 +1718,61 @@ describe('optional pre-Charge hopper replay', () => {
         for (const n of [9, 10]) await remount.rerender(next(nextWait, n));
         expect(writeFillOpen).toHaveBeenCalledOnce();
         await remount.unmount();
+    });
+
+    it('re-checks the hold at dispatch: a stalled UI or a broken hold refuses, a newer reading keeps it', async () => {
+        const guards: Array<() => boolean> = [];
+        const writeFillOpen = vi.fn((_signal: AbortSignal, guard: () => boolean) => {
+            guards.push(guard);
+            return new Promise<DoorProbeResult | null>(() => {});
+        });
+        const input = await settled({ writeFillOpen });
+        const h = await renderDoors(input);
+        await h.rerender(next(input, 2));
+        expect(writeFillOpen).toHaveBeenCalledOnce();
+        const guard = guards[0];
+        expect(guard()).toBe(true);
+        // A newer valid reading extends the same hold.
+        await h.rerender(next(input, 3));
+        expect(guard()).toBe(true);
+        // The UI stalls past 1.5 polling intervals since the hold was last judged.
+        const clock = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1_600);
+        expect(guard()).toBe(false);
+        clock.mockRestore();
+        expect(guard()).toBe(true);
+        await h.rerender({ ...next(input, 4), observationQuality: 'spike' });
+        expect(guard()).toBe(false);
+        await h.rerender(next(input, 5));
+        expect(guard()).toBe(false);
+        expect(writeFillOpen).toHaveBeenCalledOnce();
+        await h.unmount();
+    });
+
+    it('an unset connection epoch adopts the first one without the switch going off and on', async () => {
+        const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
+        const input = await settled({ writeFillOpen });
+        const h = await renderDoors({ ...input, connectionEpoch: undefined });
+        await h.rerender({ ...next(input, 2), connectionEpoch: undefined });
+        await h.rerender({ ...next(input, 3), connectionEpoch: undefined });
+        expect(writeFillOpen).not.toHaveBeenCalled();
+        await h.rerender(next(input, 4));
+        expect(writeFillOpen).not.toHaveBeenCalled();
+        await h.rerender(next(input, 5));
+        expect(writeFillOpen).toHaveBeenCalledOnce();
+        await h.unmount();
+    });
+
+    it('a new wait on a replaced connection arms without the switch going off and on', async () => {
+        const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
+        const first = await settled({ writeFillOpen });
+        const h = await renderDoors({ ...first, liveBt: 179 });
+        await h.rerender({ ...next(first, 2), connectionEpoch: 2, liveBt: 179 });
+        expect(h.get().fillStatus).toBe('reconnected');
+        const second = await settled({ writeFillOpen, connectionEpoch: 2 });
+        await h.rerender(next(second, 3));
+        expect(writeFillOpen).not.toHaveBeenCalled();
+        await h.rerender(next(second, 4));
+        expect(writeFillOpen).toHaveBeenCalledOnce();
+        await h.unmount();
     });
 });

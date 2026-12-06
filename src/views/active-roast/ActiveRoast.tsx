@@ -27,14 +27,13 @@ import { useRoastChargeAdmission } from '@features/active-roast/model/useRoastCh
 import { useRoastLog } from '@features/active-roast/model/useRoastLog';
 import { useRoastMonitorBridge } from '@features/active-roast/model/useRoastMonitorBridge';
 import { ActiveRoastOnboarding } from '@features/active-roast/ui/ActiveRoastOnboarding';
-import { type DischargeDelivery, MachineControlPanel, useMachineControlComposition } from '@features/machine-control';
+import { MachineControlPanel, useMachineControlComposition } from '@features/machine-control';
 import type { ReplayStopReason } from '@features/machine-control/model/useReplayControl';
 import { useWeather } from '@shared/api/weather';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { subscribeExplicitMachineDisconnect } from '@shared/lib/explicitMachineDisconnect';
 import { FEATURE, STARTER_MAX_DOSE_GRAMS, useEffectivePlan, useFeature } from '@shared/lib/features';
 import { formatElapsed } from '@shared/lib/format';
-import { logger } from '@shared/lib/logger';
 import { sidecar } from '@shared/lib/sidecar';
 import { useAuthStore } from '@shared/store/auth';
 import { Button } from '@shared/ui/Button';
@@ -72,6 +71,7 @@ import { prepareDoorCharge } from './lib/door-charge';
 import { applyExplicitDisconnectReset } from './lib/explicit-disconnect-reset';
 import { useLeadingLock } from './lib/leading-gate';
 import { getRoastPhaseColor, getRoastPhaseName } from './lib/roast-phase';
+import { useBatchEnd } from './model/useBatchEnd';
 import { useChartKeyboard } from './model/useChartKeyboard';
 import { useCommandRecording } from './model/useCommandRecording';
 import { useDisplayedRoastTimeline } from './model/useDisplayedRoastTimeline';
@@ -322,9 +322,7 @@ export const ActiveRoast = ({
     const { tempMinC: bbpTempMinC, tempMaxC: bbpTempMaxC } = timeline.temperatureBand;
 
     // Drop clears the live clock to 0. 0 is a real duration, so the ended screen must keep its own log.
-    const devEntries = reviewing ? curveEntries : logEntries;
-    const devElapsed = reviewing ? curveElapsed : elapsed;
-    const liveDev = useMemo(() => calcDevTime(devEntries, devElapsed), [devEntries, devElapsed]);
+    const liveDev = useMemo(() => calcDevTime(curveEntries, curveElapsed), [curveEntries, curveElapsed]);
     const { devTimeOnly, dtrPct, roastDurationSec } = liveDev;
 
     // 라이프사이클과 하위 훅 사이 순환 의존성을 refs로 분리
@@ -468,24 +466,14 @@ export const ActiveRoast = ({
         autoYellowEnabled: roastSettings.autoYellowEnabled,
     });
 
-    const applyDrop = useCallback(
-        (onset?: { timeSec: number; bt: number }) => {
-            return lifecycle.finishDrop({
-                livePoints,
-                onset,
-                commitSummary: saveFlow.confirmEndRoast,
-                holdAutoChargeUntilRecovery,
-            });
-        },
-        [lifecycle, livePoints, saveFlow, holdAutoChargeUntilRecovery],
-    );
-    useLayoutEffect(() => {
-        applyDropRef.current = applyDrop;
-    }, [applyDrop]);
-
-    const markDrop = useCallback(() => {
-        applyDrop();
-    }, [applyDrop]);
+    const batchEnd = useBatchEnd({
+        lifecycle,
+        livePoints,
+        saveFlow,
+        detection: { holdAutoChargeUntilRecovery, holdAutoDrop, releaseAutoDropHold },
+        dropRef: applyDropRef,
+    });
+    const { markDrop, onDischargeDelivery } = batchEnd;
 
     const fillClose = useMemo(
         () => ({ enabled: roastSettings.fillCloseEnabled, sec: roastSettings.fillCloseSec }),
@@ -723,6 +711,7 @@ export const ActiveRoast = ({
         isActive,
         showEndRoastModal: saveFlow.flow.endRoastModal,
         showSummaryModal: saveFlow.flow.summaryModal,
+        showContinueModal: saveFlow.flow.continueModal,
         minTime: chart.minTime,
         maxTime: chart.maxTime,
         zoomRange: chart.effectiveZoomRange,
@@ -759,12 +748,6 @@ export const ActiveRoast = ({
         saveFlow.flow.openEndRoast();
     }, [charged, saveFlow.flow.summaryData, saveFlow.flow.reopenSummary, saveFlow.flow.openEndRoast]);
 
-    const confirmEndRoast = useCallback(() => {
-        lifecycle.confirmEndRoast(saveFlow.confirmEndRoast);
-        // End mid-roast empties the drum like a Drop: the BT fall must not read as the next Charge.
-        holdAutoChargeUntilRecovery();
-    }, [lifecycle, saveFlow, holdAutoChargeUntilRecovery]);
-
     const { recordDropWaitEvent, onHeaterCommitted, onControlApplied } = useCommandRecording({
         unit,
         rawBT,
@@ -785,21 +768,6 @@ export const ActiveRoast = ({
         recordDropWaitEvent,
     });
 
-    const holdAutoDropRef = useRef(holdAutoDrop);
-    const releaseAutoDropHoldRef = useRef(releaseAutoDropHold);
-    useLayoutEffect(() => {
-        holdAutoDropRef.current = holdAutoDrop;
-        releaseAutoDropHoldRef.current = releaseAutoDropHold;
-    }, [holdAutoDrop, releaseAutoDropHold]);
-    const onDischargeDelivery = useCallback((event: DischargeDelivery) => {
-        if (event.phase === 'started') {
-            holdAutoDropRef.current();
-            return;
-        }
-        releaseAutoDropHoldRef.current();
-        if (event.accepted) applyDropRef.current({ timeSec: event.timeSec, bt: event.bt });
-    }, []);
-
     const setDoorAuto = useCallback((door: 'fill' | 'discharge', enabled: boolean) => {
         updateRoastSettings(door === 'fill' ? { autoFillOpen: enabled } : { autoDischargeOpen: enabled });
     }, []);
@@ -812,9 +780,8 @@ export const ActiveRoast = ({
     }, []);
     const hopperWaitSessionId = useRoastingStore((state) => state.completed?.snapshot.sessionId ?? 'first');
     const machineControl = useMachineControlComposition({
-        // After a cut-off roast the drum may still hold beans: no automatic hopper wait until the next Charge.
-        hopperWaitId:
-            workspaceOwnerId && !interruptedRoast ? `${workspaceOwnerId}:${user?.id}:${hopperWaitSessionId}` : null,
+        hopperWaitId: workspaceOwnerId ? `${workspaceOwnerId}:${user?.id}:${hopperWaitSessionId}` : null,
+        interruptedRoast: interruptedRoast !== null,
         hopperOpenAllowed: hopperOpenAllowed && chargeAdmission.ready && !reviewing,
         prepareFillCharge,
         fillClose,
@@ -897,17 +864,10 @@ export const ActiveRoast = ({
         replayStopRef.current = machineControl.replay.stop;
     }, [machineControl.replay.active, machineControl.replay.stop]);
 
-    const handleCancelDrop = useCallback(() => {
-        const sessionId = saveFlow.flow.summaryData?.sessionId;
-        const restore = useRoastingStore.getState().completed?.restore;
-        if (!sessionId || restore?.sessionId !== sessionId) return;
-        if (!lifecycle.cancelDrop(sessionId)) {
-            logger.capture(new Error('Roast summary Drop cancellation failed'));
-            return;
-        }
-        machineControl.replay.restore(restore?.replayActive ?? false);
-        saveFlow.flow.closeSummary();
-    }, [lifecycle, machineControl.replay, saveFlow.flow]);
+    const handleCancelDrop = useCallback(
+        () => batchEnd.cancelDrop(machineControl.replay),
+        [batchEnd.cancelDrop, machineControl.replay],
+    );
     useLayoutEffect(() => {
         handleCancelDropRef.current = handleCancelDrop;
     }, [handleCancelDrop]);
@@ -1189,7 +1149,7 @@ export const ActiveRoast = ({
                 open={saveFlow.flow.endRoastModal}
                 timeStr={timeStr}
                 onClose={saveFlow.flow.closeEndRoast}
-                onConfirm={confirmEndRoast}
+                onConfirm={batchEnd.end}
             />
             <RoastSummaryModal
                 ref={summaryModalRef}

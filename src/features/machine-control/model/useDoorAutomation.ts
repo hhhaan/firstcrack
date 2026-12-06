@@ -2,7 +2,7 @@ import { newWaitEvidence, noteWaitReading, type WaitEvidence, waitFloorPassed } 
 import { isSidecarHttpError } from '@shared/lib/sidecar';
 import type { DoorProbeResult } from '@shared/types/sidecar';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { dischargeOpenDue, hopperOpenDue } from '../lib/doorGates';
+import { dischargeOpenDue, dwellHeld, dwellStep, hopperOpenDue } from '../lib/doorGates';
 import { lastValidAgeHeld, type ObservationQuality, PROPOSED_OBSERVATION_STALE_LIMIT_MS } from '../lib/observation';
 import { type DischargeAssist, PRE_DROP_CONFIRM_SAMPLES, preDropLeadDue } from '../lib/replay';
 import {
@@ -48,24 +48,16 @@ const DISCHARGE_FLOOR_SEC = 180;
 const dischargeDeviceStarts = new Map<string, { before: number | null; start: number | null }>();
 
 /**
- * How a new valid reading continues a door action's one-second hold. Both clocks must move forward
- * and neither may skip more than `gapMs`; anything else starts the hold over. Shared by the hopper
- * and discharge doors. `device` is the sidecar read clock in seconds, `receipt` the host clock in ms.
+ * Door automation runs only on the connection it was armed on. Arming happens when the switch turns
+ * on or `key` (the attempt's wait or Charge session) changes. A replacement link needs the switch
+ * turned off and on. An unset epoch adopts the first one. `epoch` is the one it was armed on.
  */
-export const dwellStep = (
-    last: { device: number; receipt: number } | null,
-    device: number,
-    receipt: number,
-    gapMs: number,
-): 'same' | 'reset' | 'start' | 'extend' => {
-    if (!last) return 'start';
-    if (last.device === device && last.receipt === receipt) return 'same';
-    if (device <= last.device || receipt <= last.receipt) return 'reset';
-    return (device - last.device) * 1000 > gapMs || receipt - last.receipt > gapMs ? 'start' : 'extend';
+const useConnectionArm = (key: string | null, connectionEpoch: number | undefined) => {
+    const [arm, setArm] = useState({ key, epoch: connectionEpoch });
+    if (arm.key !== key || (arm.epoch == null && connectionEpoch != null)) setArm({ key, epoch: connectionEpoch });
+    const armed = key != null && arm.key === key && connectionEpoch != null && arm.epoch === connectionEpoch;
+    return { armed, epoch: arm.epoch };
 };
-/** The hold has lasted a second on both clocks. */
-export const dwellHeld = (firstDevice: number, firstReceipt: number, device: number, receipt: number) =>
-    device - firstDevice >= 1 && receipt - firstReceipt >= 1000;
 
 type DoorAutomationInputs = {
     hopperWaitId?: string | null;
@@ -134,24 +126,11 @@ export const useDoorAutomation = ({
     const lastValidAgeHold = lastValidAgeHeld(lastValidReceivedAtMs, nowMs);
     const hasFill = fillTargetBt != null && Number.isFinite(fillTargetBt);
     const hasDischarge = dischargeTargetBt != null && Number.isFinite(dischargeTargetBt);
-    // Door automation runs only on the connection it was armed on. Arming happens when the switch
-    // turns on, on a new Charge wait (hopper), or on a new Charge (discharge). A replacement link
-    // mid-wait or mid-roast needs the switch turned off and on. An unset epoch adopts the first one.
-    const fillArmKey = hasFill ? (hopperWaitId ?? '') : null;
-    const [fillArm, setFillArm] = useState({ key: fillArmKey, epoch: connectionEpoch });
-    if (fillArm.key !== fillArmKey || (fillArm.epoch == null && connectionEpoch != null))
-        setFillArm({ key: fillArmKey, epoch: connectionEpoch });
-    const fillArmed =
-        hasFill && fillArm.key === fillArmKey && connectionEpoch != null && fillArm.epoch === connectionEpoch;
-    const dischargeArmKey = hasDischarge ? (sessionId ?? '') : null;
-    const [dischargeArm, setDischargeArm] = useState({ key: dischargeArmKey, epoch: connectionEpoch });
-    if (dischargeArm.key !== dischargeArmKey || (dischargeArm.epoch == null && connectionEpoch != null))
-        setDischargeArm({ key: dischargeArmKey, epoch: connectionEpoch });
-    const dischargeArmed =
-        hasDischarge &&
-        dischargeArm.key === dischargeArmKey &&
-        connectionEpoch != null &&
-        dischargeArm.epoch === connectionEpoch;
+    // The hopper arms per Charge wait, the discharge per Charge.
+    const fillArm = useConnectionArm(hasFill ? (hopperWaitId ?? '') : null, connectionEpoch);
+    const fillArmed = fillArm.armed;
+    const dischargeArm = useConnectionArm(hasDischarge ? (sessionId ?? '') : null, connectionEpoch);
+    const dischargeArmed = dischargeArm.armed;
 
     // Each door has its own generation: a heat stop or the other door must not cancel its delivery.
     const fillGenRef = useRef(0);
@@ -716,8 +695,12 @@ export const useDoorAutomation = ({
                     !controller.signal.aborted &&
                     latest &&
                     currentDwell === dwell &&
-                    currentDwell.lastDeviceTimestamp - currentDwell.firstDeviceTimestamp >= 1 &&
-                    currentDwell.lastReceivedAtMs - currentDwell.firstReceivedAtMs >= 1_000 &&
+                    dwellHeld(
+                        currentDwell.firstDeviceTimestamp,
+                        currentDwell.firstReceivedAtMs,
+                        currentDwell.lastDeviceTimestamp,
+                        currentDwell.lastReceivedAtMs,
+                    ) &&
                     ageMs <= maxObservationGapMs
                 ) {
                     dispatchObservation = {
