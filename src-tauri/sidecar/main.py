@@ -35,6 +35,7 @@ from typing import Any
 from aiohttp import web
 
 import control_guard
+import door_shadow
 import pid_runner
 from manager import RoasterManager
 
@@ -347,6 +348,20 @@ async def handle_door_probe(request: web.Request) -> web.Response:
     return web.json_response(result)
 
 
+async def handle_door_shadow(request: web.Request) -> web.Response:
+    """The frontend's facts for the sidecar's shadow door judgment. Writes nothing to the machine."""
+    try:
+        body = await request.json()
+    except Exception:
+        return web.Response(status=400, text="invalid json")
+    manager: RoasterManager = request.app["manager"]
+    try:
+        manager.set_door_shadow(door_shadow.parse_context(body))
+    except control_guard.ControlRangeError as exc:
+        return web.json_response({"error": str(exc)}, status=400)
+    return web.json_response({"ok": True})
+
+
 def _pid_error_response(
     exc: Exception,
     manager: RoasterManager,
@@ -634,6 +649,7 @@ def create_app() -> web.Application:
     app.router.add_post("/control", handle_control)
     app.router.add_post("/temperature-setpoint", handle_temperature_setpoint)
     app.router.add_post("/door-probe", handle_door_probe)
+    app.router.add_post("/door-shadow", handle_door_shadow)
     app.router.add_post("/pid/on", handle_pid_on)
     app.router.add_post("/pid/off", handle_pid_off)
     app.router.add_post("/pid/sv", handle_pid_sv)

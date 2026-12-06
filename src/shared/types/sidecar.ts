@@ -47,6 +47,17 @@ export type DoorProbeAction =
     | 'stirrer_on'
     | 'stirrer_off';
 
+/** One door's facts for POST /door-shadow. `age_s` is seconds since the wait or the Charge started. */
+type DoorShadowDoor = { id: string; target_bt: number | null; enabled: boolean; age_s: number };
+
+/** POST /door-shadow. What only the frontend knows, for the sidecar's shadow door judgment. It commands nothing. */
+export interface DoorShadowContext {
+    connection_epoch: number;
+    poll_interval_ms: number;
+    fill: DoorShadowDoor | null;
+    discharge: (DoorShadowDoor & { after_tp: boolean }) | null;
+}
+
 /** POST /door-probe. Writes follow Artisan without readback; unobserved fields are null. */
 export interface DoorProbeResult {
     action: DoorProbeAction;

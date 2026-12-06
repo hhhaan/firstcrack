@@ -1776,3 +1776,59 @@ describe('optional pre-Charge hopper replay', () => {
         await h.unmount();
     });
 });
+
+describe('door shadow facts', () => {
+    const armed: Partial<Inputs> = {
+        sessionId: 'shadow-facts-1',
+        auditOwnerId: '10000000-0000-4000-8000-000000000001',
+        auditActorId: '10000000-0000-4000-8000-000000000002',
+        connectionEpoch: 7,
+        dischargeOpenSupported: true,
+        dischargeTargetBt: 205,
+        writeDischargeOpen: vi.fn(async () => doorResponse()),
+        nowMs: 10_000,
+        pollIntervalMs: 500,
+    };
+
+    it('a roast carries the discharge switch, its target and the actual-TP fact', async () => {
+        const h = await renderDoors(armed);
+        expect(h.get().shadow).toEqual({
+            fill: null,
+            discharge: { id: 'shadow-facts-1', targetBt: 205, enabled: true, afterTp: false },
+        });
+        await h.jump({ ...armed, confirmedTurningPoint: {} });
+        expect(h.get().shadow?.discharge?.afterTp).toBe(true);
+        // Switch off: the roast is still named, with nothing to open.
+        await h.jump({ ...armed, dischargeTargetBt: null });
+        expect(h.get().shadow?.discharge).toMatchObject({ targetBt: null, enabled: false });
+        await h.unmount();
+    });
+
+    it('a Charge wait carries the hopper switch and when the wait started', async () => {
+        const waiting: Partial<Inputs> = {
+            ...armed,
+            roasting: false,
+            sessionId: null,
+            dischargeTargetBt: null,
+            hopperWaitId: 'shadow-wait-1',
+            hopperOpenAllowed: true,
+            fillTargetBt: 200,
+            writeFillOpen: vi.fn(async () => null),
+        };
+        const h = await renderDoors(waiting);
+        expect(h.get().shadow).toEqual({
+            fill: { id: 'shadow-wait-1', targetBt: 200, enabled: true, sinceMs: 10_000 },
+            discharge: null,
+        });
+        // A manual hopper command ends automatic opening for this wait.
+        await act(async () => h.get().cancelHopperWait());
+        expect(h.get().shadow?.fill?.enabled).toBe(false);
+        await h.unmount();
+    });
+
+    it('a machine without door commands has no facts', async () => {
+        const h = await renderDoors({ ...armed, dischargeOpenSupported: false });
+        expect(h.get().shadow).toBeNull();
+        await h.unmount();
+    });
+});

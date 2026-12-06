@@ -3,6 +3,7 @@ import { isSidecarHttpError } from '@shared/lib/sidecar';
 import type { DoorProbeResult } from '@shared/types/sidecar';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { dischargeOpenDue, dwellHeld, dwellStep, hopperOpenDue } from '../lib/doorGates';
+import type { DoorShadowFacts } from '../lib/doorShadow';
 import { lastValidAgeHeld, type ObservationQuality, PROPOSED_OBSERVATION_STALE_LIMIT_MS } from '../lib/observation';
 import { type DischargeAssist, PRE_DROP_CONFIRM_SAMPLES, preDropLeadDue } from '../lib/replay';
 import {
@@ -833,5 +834,39 @@ export const useDoorAutomation = ({
                         ? 'floor'
                         : 'ready';
 
-    return { fillStatus, dischargeStatus, cancelHopperWait, dischargeWriting, dischargeSending };
+    // For the sidecar's shadow judgment only. Nothing in this hook reads it back.
+    const shadow: DoorShadowFacts | null = dischargeOpenSupported
+        ? {
+              fill:
+                  !roasting && hopperWaitId && hopperWait
+                      ? {
+                            id: hopperWaitId,
+                            targetBt: hasFill ? fillTargetBt : null,
+                            enabled:
+                                fillArmed &&
+                                hopperOpenAllowed &&
+                                !cancelledHopperWaits.has(hopperWaitId) &&
+                                !!writeFillOpen,
+                            sinceMs: hopperWait.sinceMs,
+                        }
+                      : null,
+              discharge:
+                  roasting && sessionId
+                      ? {
+                            id: sessionId,
+                            targetBt: hasDischarge ? dischargeTargetBt : null,
+                            enabled:
+                                dischargeArmed &&
+                                !roastFinished &&
+                                sidecarConnected &&
+                                !!writeDischargeOpen &&
+                                !!auditOwnerId &&
+                                !!auditActorId,
+                            afterTp: afterTurningPoint,
+                        }
+                      : null,
+          }
+        : null;
+
+    return { fillStatus, dischargeStatus, cancelHopperWait, dischargeWriting, dischargeSending, shadow };
 };

@@ -1,7 +1,10 @@
 import { TURNAROUND_RISE_C, type WaitEvidence, waitFloorPassed } from '@shared/lib/batchTurnaround';
 import type { ObservationQuality } from './observation';
 
-/** Whether a door may open on this render, and the one-second hold's rules. Each door's hold record and delivery stay in the hook. */
+/**
+ * Whether a door may open on this render, and the one-second hold's rules. Each door's hold record and delivery stay in the hook.
+ * The sidecar's door shadow (`src-tauri/sidecar/door_shadow.py`) mirrors these rules on its read clock. Change both together.
+ */
 
 const finite = (value: number | null | undefined): value is number => value != null && Number.isFinite(value);
 

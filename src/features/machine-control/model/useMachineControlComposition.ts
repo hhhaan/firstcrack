@@ -9,6 +9,7 @@ import { type ObservationQuality, PROPOSED_OBSERVATION_STALE_LIMIT_MS } from '..
 import { actualTurningPoint, type DischargeAssist, type ReplayPoint, supportsDischargeOpen } from '../lib/replay';
 import { type DoorKind, resolveDoorTarget, useDoorTargetStore } from './doorTargets';
 import { type DischargeDelivery, useDoorAutomation } from './useDoorAutomation';
+import { useDoorShadow } from './useDoorShadow';
 import { useHopperControl } from './useHopperControl';
 import { type MachineFeedback, useMachineControl } from './useMachineControl';
 import { usePidControl } from './usePidControl';
@@ -306,6 +307,14 @@ export const useMachineControlComposition = ({
         writePreDropOutputs: dischargeOpenSupported ? writePreDropOutputs : undefined,
         writeDischargeClose: dischargeOpenSupported ? writeDischargeClose : undefined,
         dischargeAssist,
+    });
+    // The sidecar judges the same opens beside this and writes nothing; it only reports the comparison.
+    useDoorShadow({
+        facts: doorAutomation.shadow,
+        connectionEpoch: retryEpoch,
+        pollIntervalMs,
+        nowMs,
+        elapsed,
     });
     const replay = useReplayControl({
         sessionId: diagnostics?.sessionId ?? null,

@@ -69,6 +69,12 @@ uses `origin=replay`. Manual results include the connection epoch but do not req
 PID commands do not use this retry loop. Recovery acknowledges the command response,
 not physical heat or flame state; cancelled delivery can still have an in-flight PLC command.
 
+Door shadow: search `event:door_shadow`. The sidecar judges the automatic hopper and discharge
+opens beside the frontend and writes nothing; once per wait or roast it records how its decision
+compares with the frontend's automatic open. `outcome:match` is info and is evidence, not noise;
+`apart`, `shadow_only` and `actual_only` are warnings. Context `door_shadow` carries `delta_ms`,
+the target, the shadow's BT and the reason it had not decided. These are message events, not failures.
+
 Slow sensor reads: search `event:slow_sensor_read`. When half of the last 20 successful reads
 outlast 1 s (`config.SLOW_READ_S`), the sidecar reports once per connection with the median read
 time and tag `unanswered_extras`. Reads succeed, so nothing else reports it; the frontend just

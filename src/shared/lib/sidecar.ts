@@ -2,6 +2,7 @@ import { i18n } from '@shared/i18n';
 import type {
     DoorProbeAction,
     DoorProbeResult,
+    DoorShadowContext,
     NetworkHost,
     PidRuntime,
     PidUntil,
@@ -323,6 +324,15 @@ export const sidecar = {
             throw error;
         }
     },
+
+    /** Facts for the sidecar's shadow door judgment. Not a command; a failure is the caller's to drop, unreported. */
+    doorShadow: (context: DoorShadowContext) =>
+        request<{ ok: boolean }>(
+            '/door-shadow',
+            { method: 'POST', body: JSON.stringify(context) },
+            DEFAULT_TIMEOUT_MS,
+            false,
+        ),
 
     setTemperatureSetpoint: (sv: number, connectionEpoch: number) =>
         request<{ ok: boolean; sv: number }>('/temperature-setpoint', {

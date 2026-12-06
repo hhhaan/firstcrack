@@ -971,3 +971,31 @@ On successful delivery, `wrote` is the requested command code and `command_befor
 Like Artisan, an individual I/O error does not skip subsequent command tokens in the same session. FC reports the failure as HTTP 502 after attempting the remaining tokens, including the final zero. A connection/session change or lock acquisition timeout aborts the request immediately; remaining commands are never transferred to a replacement connection. Controls are not retried or reconnected automatically by this path.
 
 The parity scope is the eight button command sequences, not full application or wire timing. FC retains its monotonic clock, 500ms receive timeout, bounded lock wait, session fencing and its own polling schedule. These safeguards and actual hardware behavior are not claimed identical to Artisan.
+
+## POST /door-shadow — facts for the shadow door judgment
+
+The sidecar judges the two automatic door opens itself, beside the frontend, and writes nothing (`door_shadow.py`). The frontend still decides and sends every open through `/door-probe`. This endpoint only supplies what the frontend alone knows. It performs no machine I/O and adds no reads: the shadow sees each reading `/temperatures` (or the PID tick) already takes.
+
+```json
+{
+  "connection_epoch": 7,
+  "poll_interval_ms": 500,
+  "fill": { "id": "<wait id>", "target_bt": 200, "enabled": true, "age_s": 12.5 },
+  "discharge": { "id": "<session id>", "target_bt": 215, "enabled": true, "after_tp": false, "age_s": 30 }
+}
+```
+
+All four keys are required. `fill` is the Charge wait and `discharge` the live roast; each is `null` when there is none. `enabled` is every frontend-only gate at once (switch armed on this connection, roast state, writable door). `age_s` is seconds since the wait or the Charge started at the moment of sending, so the sidecar places that start on its own clock. `target_bt` may be `null` (switch off); the hopper's bottom is still tracked. A malformed body is 400. The response is `{ "ok": true }`. Each post replaces the previous facts.
+
+The shadow applies the door rules on the sidecar read clock alone: the hopper after the wait's first 60 seconds, a bottom below the target that two consecutive readings reached, and BT back at the target and 5°C above that bottom; the discharge after actual TP, 180 seconds since Charge, PID off and BT at or above the target. Either must hold for one second across readings no further apart than 1.5 polling intervals. A stale, failed or repeated read restarts the hold, and readings from another connection epoch than the posted one are ignored. PID ownership and the epoch are the sidecar's own. It does not apply the frontend's raw-BT spike filter or its receipt-clock checks.
+
+One comparison is recorded per wait or roast, as a log line and a Sentry message (`event:door_shadow`, tags `action` and `outcome`):
+
+| outcome | meaning |
+| --- | --- |
+| `match` | The frontend's automatic open arrived within two polling intervals of the shadow decision. `delta_ms` = arrival minus the shadow's reading. |
+| `apart` | Both decided, further apart than that. |
+| `shadow_only` | The shadow decided and the wait or roast ended with no automatic open. |
+| `actual_only` | An automatic open arrived and the shadow had not decided. `reason` is what held it back (`floor`, `fall`, `rise`, `tp`, `pid`, `off`, `below`, `bt`, `spent`, `no_reading`, or `no_context` when no facts were posted). |
+
+The arrival is counted before the door command's own checks, so a refused automatic open is still compared. Manual buttons are never compared. A sidecar restart loses the facts until the frontend next posts a change.

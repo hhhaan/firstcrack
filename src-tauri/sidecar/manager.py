@@ -17,6 +17,7 @@ from adapters.modbus import ModbusAdapter
 from control_guard import ControlRangeError, ControlUnavailable, clamp_command, door_interlock
 from pid import PidGains
 from pid_runner import STOP_HOLD, STOP_ZERO, UNTIL_DROP, PidRunner, PvSample
+import door_shadow
 import machine_capability
 from roaster_registry import ROASTER_REGISTRY
 from giesen_airflow import reconcile_airflow_override_units, upgrade_saved_airflow_maps
@@ -447,6 +448,8 @@ class RoasterManager:
         self._door_opens: dict[str, float] = {}
         self._door_machine: tuple[str, Any] | None = None
         self._door_clock: Callable[[], float] = time.monotonic
+        # Judges the automatic door opens beside the frontend and writes nothing.
+        self._door_shadow = door_shadow.DoorShadow()
 
     def _capture_hardware_error(
         self,
@@ -877,6 +880,7 @@ class RoasterManager:
                     message=f"stale read ({self._consecutive_errors}/{config.STALE_TOLERANCE_READS}): {exc}",
                     level="warning",
                 )
+                self._shadow_reading(None)
                 return {
                     **self._last_good,
                     "stale": True,
@@ -904,6 +908,7 @@ class RoasterManager:
             self._capture_hardware_error(exc, event)
             if self._reconnect_task is None or self._reconnect_task.done():
                 self._reconnect_task = asyncio.create_task(self._reconnect_loop())
+            self._shadow_reading(None)
             return self._null_payload(reconnecting=True)
 
         if self._adapter is not adapter:
@@ -978,6 +983,7 @@ class RoasterManager:
         extra_readings = _serialize_extra_readings(reading.extra_readings)
         if extra_readings:
             payload["extra_readings"] = extra_readings
+        self._shadow_reading(None if reconnecting else reading)
         self._last_good = payload
         self._last_good_ts = time.monotonic()
         return payload
@@ -1397,6 +1403,9 @@ class RoasterManager:
                 "door probe action must be read, fill_open, fill_close, "
                 "discharge_open, discharge_close, cooling_on, cooling_off, stirrer_on, or stirrer_off"
             )
+        if automatic:
+            # Compared after this call yields: recording the comparison must not delay the write.
+            asyncio.get_running_loop().call_soon(self._shadow_actual, action, self._door_clock())
         adapter = self._adapter
         epoch = self._connection_epoch
         stale = "문 명령의 연결 또는 PID 상태가 변경되었습니다."
@@ -1458,6 +1467,65 @@ class RoasterManager:
         result["action"] = action
         self._record_door_probe(action, result)
         return result
+
+    # ── Door shadow: judges beside the frontend, never writes ──────────────
+
+    def set_door_shadow(self, context: door_shadow.Context) -> None:
+        """The frontend's facts for the shadow judgment. No machine I/O."""
+        for report in self._door_shadow.set_context(context, self._door_clock()):
+            self._record_door_shadow(report)
+
+    def _shadow_reading(self, reading: Reading | None) -> None:
+        """Feed the shadow one read; None is a read that is not a new valid reading."""
+        try:
+            if reading is None:
+                self._door_shadow.interrupt()
+                return
+            pid = "off"
+            if self._pid is not None and self._pid.state_name != "off":
+                pid = "wait" if self._pid.runs_until_charge else "roast"
+            for action in self._door_shadow.observe(
+                reading.timestamp, reading.bt, epoch=self._connection_epoch, pid=pid
+            ):
+                _log.info("door shadow would open action=%s bt=%.1f", action, reading.bt)
+        except Exception as exc:
+            self._drop_door_shadow(exc)
+
+    def _shadow_actual(self, action: str, arrived: float) -> None:
+        try:
+            report = self._door_shadow.note_actual(action, arrived)
+            if report is not None:
+                self._record_door_shadow(report)
+        except Exception as exc:
+            self._drop_door_shadow(exc)
+
+    def _drop_door_shadow(self, exc: Exception) -> None:
+        """A shadow fault must never reach the read or door path. Its facts go; the next post restores them."""
+        self._door_shadow = door_shadow.DoorShadow()
+        try:
+            _log.warning("door shadow failed (%s)", type(exc).__name__, exc_info=True)
+            sentry_sdk.capture_exception(exc)
+        except Exception:
+            # Reporting is the last thing that could still raise into the read path.
+            pass
+
+    def _record_door_shadow(self, report: dict[str, Any]) -> None:
+        """One comparison per wait or roast. A match is evidence too, so every outcome is recorded."""
+        outcome = report["outcome"]
+        level = "info" if outcome == "match" else "warning"
+        _log.log(logging.INFO if level == "info" else logging.WARNING, "door shadow %s", report)
+        try:
+            with sentry_sdk.new_scope() as scope:
+                scope.set_tag("roaster", self._roaster_key)
+                scope.set_tag("protocol", self._protocol)
+                scope.set_tag("event", "door_shadow")
+                scope.set_tag("action", report["action"])
+                scope.set_tag("outcome", outcome)
+                scope.set_context("door_shadow", report)
+                scope.fingerprint = ["door-shadow", report["action"], outcome]
+                scope.capture_message("door shadow", level=level)
+        except Exception:
+            _log.exception("door shadow sentry record failed")
 
     def _record_door_probe(self, action: str, result: dict[str, Any]) -> None:
         """버튼 결과. 문 이동 여부는 넣지 않는다."""
