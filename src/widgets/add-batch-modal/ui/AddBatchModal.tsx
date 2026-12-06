@@ -7,10 +7,10 @@ import { useVisibleMachines } from '@entities/machine';
 import { useActiveWorkspace } from '@entities/organization';
 import { useProfile } from '@entities/profile';
 import { useRoastProfiles } from '@entities/roast-profile/queries';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { getDateFnsLocale } from '@shared/i18n';
 import { EMPTY_ARRAY, EMPTY_OBJECT } from '@shared/lib/empty';
 import { isOptimisticId } from '@shared/lib/optimistic-id';
-import type { RecurrenceInterval } from '@shared/lib/rrule';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
@@ -21,12 +21,14 @@ import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { format } from 'date-fns';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { type PathValue, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { deriveBatchQuantities } from '../lib/batch-quantities';
 import { buildNewBatchPayload } from '../lib/build-new-batch-payload';
-import type { BatchType, EditScope, NewBatchData } from '../lib/types';
-import { DEFAULT_BATCH_SIZE } from '../lib/types';
+import { initialBatchFormValues } from '../lib/initial-values';
+import { type BatchFormValues, batchFormSchema, batchSizeOrDefault } from '../lib/schema';
+import type { EditScope, NewBatchData } from '../lib/types';
 import { BatchFormHeader } from './BatchFormHeader';
 import { BatchQuantityFields } from './BatchQuantityFields';
 import { BatchRecurrenceFields } from './BatchRecurrenceFields';
@@ -34,7 +36,6 @@ import { BatchSourceFields } from './BatchSourceFields';
 import { BatchStockPanel } from './BatchStockPanel';
 import { BatchTypeTabs } from './BatchTypeTabs';
 import { SelectMenuGroup } from './SearchableSelect';
-import { useBatchFormReset } from './useBatchFormReset';
 import { useBatchStockChecks } from './useBatchStockChecks';
 
 export type { EditScope, NewBatchData } from '../lib/types';
@@ -49,15 +50,18 @@ interface AddBatchModalProps {
     onSaved?: () => void;
 }
 
-export const AddBatchModal = ({
-    open,
+/** Each open, and each other batch or day, starts a fresh draft; a refetch of the same batch keeps the draft. */
+export const AddBatchModal = ({ open, ...props }: AddBatchModalProps) =>
+    open ? <AddBatchForm key={`${props.editingBatch?.id ?? ''}|${props.currentDateKey ?? ''}`} {...props} /> : null;
+
+const AddBatchForm = ({
     onClose,
     onSave,
     editingBatch,
     editScope,
     currentDateKey,
     onSaved,
-}: AddBatchModalProps) => {
+}: Omit<AddBatchModalProps, 'open'>) => {
     const { workspaceOwnerId: userId } = useActiveWorkspace();
     const authUserId = useAuthStore((state) => state.user?.id ?? '');
     const { hidden: hiddenBeans } = useCatalogVisibility(authUserId, userId, 'beans');
@@ -75,41 +79,42 @@ export const AddBatchModal = ({
     const isDateDisabled = editScope === 'all';
     const isRruleVisible = !isEdit || editScope === 'from_this' || editScope === 'all';
 
-    const [saving, setSaving] = useState(false);
     const [sourceAttempted, setSourceAttempted] = useState(false);
-    const [date, setDate] = useState<Date | undefined>();
-    const [recurringInterval, setRecurringInterval] = useState<RecurrenceInterval | null>(null);
-    const [machineId, setMachineId] = useState('');
-    const [batchType, setBatchType] = useState<BatchType>('Single Origin');
-    const [profileId, setProfileId] = useState('');
-    const [beanId, setBeanId] = useState('');
-    const [blendId, setBlendId] = useState<string | null>(null);
-    const [targetRoasted, setTargetRoasted] = useState('');
-    const [batchSize, setBatchSize] = useState('');
-    const [yieldPct, setYieldPct] = useState('');
-    const [notes, setNotes] = useState('');
-
-    useBatchFormReset({
-        open,
-        editingBatch: editingBatch ?? null,
-        currentDateKey,
-        machines,
-        setDate,
-        setRecurringInterval,
-        setMachineId,
-        setBatchType,
-        setProfileId,
-        setBeanId,
-        setBlendId,
-        setTargetRoasted,
-        setBatchSize,
-        setYieldPct,
-        setNotes,
-        setSourceAttempted,
+    const form = useForm<BatchFormValues>({
+        resolver: zodResolver(batchFormSchema),
+        defaultValues: initialBatchFormValues(editingBatch ?? null, currentDateKey, machines),
     });
+    const { setValue, getValues, register } = form;
+    const {
+        date,
+        recurringInterval,
+        machineId,
+        batchType,
+        profileId,
+        beanId,
+        blendId,
+        targetRoasted,
+        batchSize,
+        yieldPct,
+    } = form.watch();
+
+    const set =
+        <K extends keyof BatchFormValues>(key: K) =>
+        (value: BatchFormValues[K]) =>
+            setValue(key, value as PathValue<BatchFormValues, K>);
+    // Counter inputs hand over either the new text or an updater of the previous text.
+    const setCounter =
+        (key: 'targetRoasted' | 'batchSize' | 'yieldPct') => (value: string | ((prev: string) => string)) =>
+            setValue(key, typeof value === 'function' ? value(getValues(key)) : value);
+
+    // Machines can load after the form opens: fill the first one only while none is chosen.
+    const firstMachineId = machines[0]?.id;
+    useEffect(() => {
+        if (firstMachineId && !getValues('machineId')) setValue('machineId', firstMachineId);
+    }, [firstMachineId, getValues, setValue]);
 
     const targetNum = parseFloat(targetRoasted) || 0;
-    const batchSizeNum = parseFloat(batchSize) || DEFAULT_BATCH_SIZE;
+    const batchSizeNum = batchSizeOrDefault(batchSize);
     const yieldNum = parseFloat(yieldPct) || 82;
     const { batchCount, greenNeededKg, plannedGrams } = deriveBatchQuantities(targetNum, batchSizeNum, yieldNum);
 
@@ -136,7 +141,7 @@ export const AddBatchModal = ({
     });
 
     const handleProfileSelect = (id: string) => {
-        setProfileId(id);
+        setValue('profileId', id);
         if (!id) return;
         const selected = profiles.find((p) => p.id === id);
         // An archived default is not filled in: the picker would keep showing it as the saved value.
@@ -147,11 +152,11 @@ export const AddBatchModal = ({
             !isOptimisticId(defaultBeanId) &&
             !beans.find((b) => b.id === defaultBeanId)?.archived_at
         ) {
-            setBatchType('Single Origin');
-            setBeanId(defaultBeanId);
+            setValue('batchType', 'Single Origin');
+            setValue('beanId', defaultBeanId);
         } else if (defaultBlendId && !blends.find((b) => b.id === defaultBlendId)?.archived_at) {
-            setBatchType('Pre-roast Blend');
-            setBlendId(defaultBlendId);
+            setValue('batchType', 'Pre-roast Blend');
+            setValue('blendId', defaultBlendId);
         }
     };
 
@@ -159,51 +164,53 @@ export const AddBatchModal = ({
     const originalDateKey = editingBatch?.scheduled_date ?? currentDateKey;
     const dateChanged = isEdit && !!originalDateKey && newDateKey !== originalDateKey;
     const hasSource = batchType === 'Single Origin' ? Boolean(selectedBean) : Boolean(selectedBlend);
-    const canSubmit = date !== undefined && !!machineId && targetNum > 0 && batchSizeNum > 0 && !saving;
+    const { isSubmitting } = form.formState;
+    // Read synchronously from the values: the resolver's isValid settles a tick late.
+    const canSubmit = batchFormSchema.safeParse(form.getValues()).success && !isSubmitting;
 
-    const handleSubmit = async () => {
-        if (!hasSource) {
-            setSourceAttempted(true);
-            return;
-        }
-        if (!canSubmit || !date || !onSave) return;
+    const save = form.handleSubmit(async (values) => {
+        if (!values.date || !onSave) return;
 
         const isBlendType = batchType === 'Pre-roast Blend' || batchType === 'Post-roast Blend';
         const effectiveStockKg = (stockSummary?.effectiveGrams ?? 0) / 1000;
 
-        setSaving(true);
-        try {
-            await onSave(
-                buildNewBatchPayload({
-                    date,
-                    machineId,
-                    machineName: selectedMachine?.name ?? selectedMachine?.displayName ?? machineId,
-                    batchType,
-                    profileId: profileId || null,
-                    profileName: selectedProfile?.name ?? '',
-                    beanId: beanId || null,
-                    blendId: blendId || null,
-                    beanName: isBlendType ? (selectedBlend?.name ?? '') : (selectedBean?.name ?? ''),
-                    targetRoasted: targetNum,
-                    batchSize: batchSizeNum,
-                    yieldPct: yieldNum,
-                    batchCount,
-                    greenNeeded: greenNeededKg,
-                    greenLot: selectedBean ? `${selectedBean.name} (${effectiveStockKg.toFixed(0)}kg)` : '',
-                    notes,
-                    recurringInterval: recurringInterval ?? undefined,
-                }),
-            );
-            onSaved?.();
-            onClose();
-        } finally {
-            setSaving(false);
+        await onSave(
+            buildNewBatchPayload({
+                date: values.date,
+                machineId,
+                machineName: selectedMachine?.name ?? selectedMachine?.displayName ?? machineId,
+                batchType,
+                profileId: profileId || null,
+                profileName: selectedProfile?.name ?? '',
+                beanId: beanId || null,
+                blendId: blendId || null,
+                beanName: isBlendType ? (selectedBlend?.name ?? '') : (selectedBean?.name ?? ''),
+                targetRoasted: targetNum,
+                batchSize: batchSizeNum,
+                yieldPct: yieldNum,
+                batchCount,
+                greenNeeded: greenNeededKg,
+                greenLot: selectedBean ? `${selectedBean.name} (${effectiveStockKg.toFixed(0)}kg)` : '',
+                notes: values.notes,
+                recurringInterval: recurringInterval ?? undefined,
+            }),
+        );
+        onSaved?.();
+        onClose();
+    });
+
+    const handleSubmit = () => {
+        if (!hasSource) {
+            setSourceAttempted(true);
+            return;
         }
+        if (!canSubmit) return;
+        void save();
     };
 
     const handleBeanSelect = (id: string) => {
         if (isOptimisticId(id)) return;
-        setBeanId(id);
+        setValue('beanId', id);
     };
 
     const beanItems = useMemo(
@@ -227,8 +234,6 @@ export const AddBatchModal = ({
                 .map((p) => ({ ...p })),
         [profiles, defaultProfileId, profileId, hiddenProfiles],
     );
-
-    if (!open) return null;
 
     return (
         <ModalShell
@@ -258,11 +263,11 @@ export const AddBatchModal = ({
                             dateChanged={dateChanged}
                             machineId={machineId}
                             machines={machines}
-                            onDateChange={setDate}
-                            onMachineSelect={setMachineId}
+                            onDateChange={set('date')}
+                            onMachineSelect={set('machineId')}
                         />
 
-                        <BatchTypeTabs batchType={batchType} onBatchTypeChange={setBatchType} />
+                        <BatchTypeTabs batchType={batchType} onBatchTypeChange={set('batchType')} />
 
                         <BatchSourceFields
                             batchType={batchType}
@@ -278,7 +283,7 @@ export const AddBatchModal = ({
                             stockChecks={stockChecks}
                             onProfileSelect={handleProfileSelect}
                             onBeanSelect={handleBeanSelect}
-                            onBlendSelect={setBlendId}
+                            onBlendSelect={set('blendId')}
                             sourceInvalid={sourceAttempted && !hasSource}
                         />
                     </div>
@@ -292,9 +297,9 @@ export const AddBatchModal = ({
                             batchCount={batchCount}
                             greenNeeded={greenNeededKg}
                             yieldNum={yieldNum}
-                            onTargetRoastedChange={setTargetRoasted}
-                            onBatchSizeChange={setBatchSize}
-                            onYieldPctChange={setYieldPct}
+                            onTargetRoastedChange={setCounter('targetRoasted')}
+                            onBatchSizeChange={setCounter('batchSize')}
+                            onYieldPctChange={setCounter('yieldPct')}
                         />
 
                         <BatchStockPanel
@@ -309,7 +314,7 @@ export const AddBatchModal = ({
                             <BatchRecurrenceFields
                                 recurringInterval={recurringInterval}
                                 recurringHorizonShort={stockChecks.recurringHorizonShort}
-                                onRecurringIntervalChange={setRecurringInterval}
+                                onRecurringIntervalChange={set('recurringInterval')}
                             />
                         )}
 
@@ -319,8 +324,7 @@ export const AddBatchModal = ({
                                 className={`${filledInputCls} resize-none`}
                                 rows={3}
                                 placeholder={t('addBatchModal.notesPlaceholder')}
-                                value={notes}
-                                onChange={(e) => setNotes(e.target.value)}
+                                {...register('notes')}
                             />
                         </div>
                     </div>
@@ -341,7 +345,7 @@ export const AddBatchModal = ({
                             {t('addBatchModal.cancel')}
                         </Button>
                         <Button onClick={handleSubmit} disabled={!canSubmit} shape="rect" className="min-w-32">
-                            {saving
+                            {isSubmitting
                                 ? t('addBatchModal.saving')
                                 : isEdit
                                   ? t('addBatchModal.save')

@@ -49,7 +49,6 @@ vi.mock('@entities/machine', () => ({
 }));
 vi.mock('@entities/profile', () => ({ useProfile: () => ({}) }));
 vi.mock('@entities/roast-profile/queries', () => ({ useRoastProfiles: () => ({ data: [] }) }));
-vi.mock('./useBatchFormReset', () => ({ useBatchFormReset: vi.fn() }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('./BatchSourceFields', () => ({
     BatchSourceFields: (props: Parameters<typeof BatchSourceFields>[0]) => {
