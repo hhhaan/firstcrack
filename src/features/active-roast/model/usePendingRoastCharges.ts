@@ -14,6 +14,7 @@ import {
 export function usePendingRoastCharges(owner: string, ready: boolean) {
     const qc = useQueryClient();
     const { mutateAsync: record } = useMutation({
+        meta: { feature: 'roast-charge', rpc: 'record_roast_charge' },
         mutationFn: (item: PendingRoastCharge) => roastChargeApi.record(item.owner, item.id, item.chargedAt),
         retry: retryUnlessClientRefusal,
         onSuccess: (_data, item) => acknowledgeRoastCharge(item),

@@ -132,6 +132,14 @@ class TestBeforeSend:
         }
         assert sentry_config.before_send(event, {}) is None
 
+    def test_drops_pymodbus_library_logs(self):
+        """FC-3E: pymodbus.logging ERROR on an unanswered channel is not a separate bug."""
+        event = {
+            "logger": "pymodbus.logging",
+            "message": "No response received after 3 retries, continue with next request",
+        }
+        assert sentry_config.before_send(event, {}) is None
+
     def test_keeps_manager_classified_disconnect(self):
         event = {"logger": "manager", "message": "읽기 실패: BT out of range (0.0)"}
         assert sentry_config.before_send(event, {}) is not None

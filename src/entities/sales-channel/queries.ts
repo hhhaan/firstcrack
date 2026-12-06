@@ -46,7 +46,7 @@ export const useConnectChannel = (userId: string) => {
             workspaceOwnerId?: string;
         }) => salesChannelApi.connect(platform, credentials, displayName, workspaceOwnerId),
         // ConnectChannelModal renders the failure inline.
-        meta: { silentError: true },
+        meta: { silentError: true, feature: 'sales-channel' },
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: salesChannelKeys.all(userId) });
         },
@@ -65,13 +65,14 @@ export const useStartCafe24OAuth = () =>
             workspaceOwnerId?: string;
         }) => salesChannelApi.startCafe24OAuth(mallId, displayName, workspaceOwnerId),
         // ConnectChannelModal renders the failure inline.
-        meta: { silentError: true },
+        meta: { silentError: true, feature: 'sales-channel' },
     });
 
 export const useDisconnectChannel = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (connectionId: string) => salesChannelApi.disconnect(connectionId),
+        meta: { feature: 'sales-channel' },
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: salesChannelKeys.all(userId) });
         },
@@ -85,7 +86,7 @@ export const useSyncOrders = (userId: string) => {
         mutationFn: (connectionId?: string) => salesChannelApi.syncNow(connectionId, userId),
         // ChannelsTab toasts the sync result itself (partial success carries a count the generic
         // bridge cannot express); letting the global bridge fire too would stack two toasts.
-        meta: { silentError: true },
+        meta: { silentError: true, feature: 'sales-channel' },
         onSuccess: () => {
             invalidateAfterSyncOrders(qc, userId);
         },
@@ -97,6 +98,7 @@ export const useSetAutoFulfill = (userId: string) => {
     return useMutation({
         mutationFn: ({ connectionId, enabled }: { connectionId: string; enabled: boolean }) =>
             salesChannelApi.setAutoFulfill(connectionId, enabled),
+        meta: { feature: 'sales-channel', table: 'sales_channel_connections' },
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: salesChannelKeys.all(userId) });
         },

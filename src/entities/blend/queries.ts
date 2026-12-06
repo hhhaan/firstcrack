@@ -29,6 +29,7 @@ export const useCreateBlend = (userId: string) => {
     return useMutation({
         mutationFn: ({ fields, components }: { fields: BlendFields; components: BlendComponentInput[] }) =>
             blendApi.create(userId, fields, components),
+        meta: { feature: 'blend', rpc: 'save_blend' },
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: blendKeys.all(userId) });
         },
@@ -47,6 +48,7 @@ export const useUpdateBlend = (userId: string) => {
             fields: BlendFields;
             components: BlendComponentInput[];
         }) => blendApi.update(id, userId, fields, components),
+        meta: { feature: 'blend', rpc: 'save_blend' },
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: blendKeys.all(userId) });
         },
@@ -57,6 +59,7 @@ export const useDeleteBlend = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: blendApi.delete,
+        meta: { feature: 'blend', rpc: 'remove_blend' },
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: blendKeys.all(userId) });
         },
@@ -67,6 +70,7 @@ export const useRestoreBlend = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: blendApi.restore,
+        meta: { feature: 'blend', rpc: 'restore_blend' },
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: blendKeys.all(userId) });
             // restore_blend may have restored component beans too.

@@ -89,6 +89,7 @@ export const syncRoastProfile = async ({
 export const useUploadRoastProfile = () => {
     const qc = useQueryClient();
     return useMutation({
+        meta: { feature: 'upload-roast-profile', table: 'roast_sessions' },
         mutationFn: syncRoastProfile,
         retry: shouldRetry,
         retryDelay: (attemptIndex) => 1000 * (attemptIndex + 1),

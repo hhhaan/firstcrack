@@ -22,6 +22,7 @@ export const useDismissInventoryAlert = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: inventoryAlertApi.dismiss,
+        meta: { feature: 'inventory', table: 'inventory_alerts' },
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: inventoryAlertKeys.list(userId) });
         },

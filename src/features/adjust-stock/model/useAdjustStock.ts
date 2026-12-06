@@ -36,6 +36,7 @@ export const useAdjustStock = () => {
     const opIds = useRef(createPayloadOpIdSlot());
 
     return useMutation({
+        meta: { feature: 'inventory' },
         mutationFn: async (p: AdjustStockInput) => {
             if (!isWorkspaceReady || !workspaceOwnerId) throw new Error('Workspace is still loading');
             const referenceId = opIds.current.idFor(JSON.stringify([workspaceOwnerId, p]));

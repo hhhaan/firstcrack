@@ -44,6 +44,7 @@ export const usePackageProduct = () => {
     const opIds = useRef(createPayloadOpIdSlot());
 
     const mutation = useMutation({
+        meta: { feature: 'inventory', rpc: 'insert_packaging_op' },
         mutationFn: async ({ productId, units, note }: PackageProductParams) => {
             if (!isWorkspaceReady || !workspaceOwnerId) throw new Error('Workspace is still loading');
 

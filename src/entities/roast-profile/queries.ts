@@ -74,6 +74,7 @@ export const useCreateRoastProfile = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: roastProfileApi.create,
+        meta: { feature: 'profiles', table: 'roast_profiles' },
         onSuccess: (created) => {
             applyCreatedRoastProfileCache(qc, userId, created);
         },
@@ -84,6 +85,7 @@ export const useUpdateRoastProfile = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: roastProfileApi.update,
+        meta: { feature: 'profiles', table: 'roast_profiles' },
         onSuccess: (updated) => {
             applyUpdatedRoastProfileCache(qc, userId, updated);
         },
@@ -118,7 +120,7 @@ export const useSetProfileReference = (userId: string) => {
             sourceSession: RoastProfileWithSource['source_session'];
         }) => roastProfileApi.setReferenceSession(id, sourceSessionId),
         // The row shows profiles.detail.referenceFailed. MutationCache still reports the failure.
-        meta: { silentError: true, feature: 'profiles' },
+        meta: { silentError: true, feature: 'profiles', table: 'roast_profiles' },
         onSuccess: (updated, { sourceSession }) => {
             applyReferenceSessionCache(qc, userId, updated, sourceSession);
         },
@@ -136,6 +138,7 @@ export const useDeleteRoastProfile = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: roastProfileApi.delete,
+        meta: { feature: 'profiles', table: 'roast_profiles' },
         onSuccess: (_, id) => {
             void qc.invalidateQueries({ queryKey: roastProfileKeys.all(userId) });
             qc.removeQueries({ queryKey: roastProfileKeys.detail(id) });

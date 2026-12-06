@@ -127,6 +127,7 @@ export const useCreatePlanBatch = (planId: string, userId: string, date: string)
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (batch: PlanBatchInsert) => planBatchApi.create(batch),
+        meta: { feature: 'plan-batch', table: 'roast_plan_batches' },
         onMutate: async (batch) => {
             await qc.cancelQueries({ queryKey: planKeys.dayBatches(userId, date) });
             const now = new Date().toISOString();
@@ -187,6 +188,7 @@ export const useCreateRecurringBatches = (userId: string, currentPlanId?: string
             const rruleStr = buildRRule(interval);
             return planBatchApi.createRecurring(baseBatch, rruleStr, dtstart, userId);
         },
+        meta: { feature: 'plan-batch', table: 'recurrence_rules' },
         onMutate: async ({ baseBatch, interval, dtstart }) => {
             const rruleStr = buildRRule(interval);
             const dtstartDate = format(dtstart, 'yyyy-MM-dd');
@@ -251,6 +253,7 @@ export const useDeleteSingleBatch = (scheduleContext?: { userId: string; date: s
             id: string;
             meta?: { recurrenceRuleId?: string; originalDate?: string; planId?: string };
         }) => planBatchApi.deleteSingle(id, meta),
+        meta: { feature: 'plan-batch', table: 'roast_plan_batches' },
         onMutate: async ({ id }) => {
             if (!scheduleContext) return {};
 
@@ -275,6 +278,7 @@ export const useDeleteFromThis = () => {
     return useMutation({
         mutationFn: ({ ruleId, fromDate }: { ruleId: string; fromDate: string }) =>
             planBatchApi.deleteFromThis(ruleId, fromDate),
+        meta: { feature: 'plan-batch', table: 'recurrence_rules' },
         onSettled: () => {
             invalidatePlanScope(qc);
         },
@@ -285,6 +289,7 @@ export const useDeleteAllBatches = () => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (ruleId: string) => planBatchApi.deleteAll(ruleId),
+        meta: { feature: 'plan-batch', table: 'recurrence_rules' },
         onSettled: () => {
             invalidatePlanScope(qc);
         },
@@ -303,6 +308,7 @@ export const useUpdateSingleBatch = () => {
             patch: PlanBatchUpdate;
             meta?: { recurrenceRuleId?: string; originalDate?: string };
         }) => planBatchApi.updateSingle(id, patch, meta),
+        meta: { feature: 'plan-batch', table: 'roast_plan_batches' },
         onSettled: () => {
             invalidatePlanScope(qc);
         },
@@ -321,6 +327,7 @@ export const useUpdateFromThis = () => {
             fromDate: string;
             patch: RecurrenceRuleMasterPatch & { userId: string };
         }) => planBatchApi.updateFromThis(ruleId, fromDate, patch),
+        meta: { feature: 'plan-batch', rpc: 'split_recurrence_rule' },
         onSettled: () => {
             invalidatePlanScope(qc);
         },
@@ -332,6 +339,7 @@ export const useUpdateAllBatches = () => {
     return useMutation({
         mutationFn: ({ ruleId, patch }: { ruleId: string; patch: RecurrenceRuleMasterPatch }) =>
             planBatchApi.updateAll(ruleId, patch),
+        meta: { feature: 'plan-batch', table: 'recurrence_rules' },
         onSettled: () => {
             invalidatePlanScope(qc);
         },

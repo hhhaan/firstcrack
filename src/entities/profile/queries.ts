@@ -28,6 +28,7 @@ export const useUpdateProfile = (userId: string) => {
         mutationKey,
         scope: { id: `profile:${userId}` },
         mutationFn: (patch: ProfilePatch) => profileApi.update(userId, patch),
+        meta: { feature: 'profile', table: 'profiles' },
         onMutate: async (patch) => {
             await qc.cancelQueries({ queryKey, exact: true });
             let groups = editGroups.get(qc);

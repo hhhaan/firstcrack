@@ -34,7 +34,7 @@ export const useCreateOrgInvite = () => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (token: string) => organizationApi.createInvite(token),
-        meta: inlineErrorMeta,
+        meta: { ...inlineErrorMeta, feature: 'organization', rpc: 'create_org_invite' },
         onSuccess: () => invalidateOrganizationQueries(qc),
     });
 };
@@ -43,7 +43,7 @@ export const useRedeemOrgInvite = () => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (token: string) => organizationApi.redeemInvite(token),
-        meta: inlineErrorMeta,
+        meta: { ...inlineErrorMeta, feature: 'organization', rpc: 'redeem_org_invite' },
         onSuccess: () => invalidateOrganizationQueries(qc),
     });
 };
@@ -53,7 +53,7 @@ export const useRemoveOrgMember = () => {
     return useMutation({
         mutationFn: ({ orgId, memberId }: { orgId: string; memberId: string }) =>
             organizationApi.removeMember(orgId, memberId),
-        meta: inlineErrorMeta,
+        meta: { ...inlineErrorMeta, feature: 'organization', rpc: 'remove_org_member' },
         onSuccess: () => invalidateOrganizationQueries(qc),
     });
 };
@@ -62,7 +62,7 @@ export const useRevokeOrgInvite = () => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (inviteId: string) => organizationApi.revokeInvite(inviteId),
-        meta: inlineErrorMeta,
+        meta: { ...inlineErrorMeta, feature: 'organization', rpc: 'revoke_org_invite' },
         onSuccess: () => invalidateOrganizationQueries(qc),
     });
 };

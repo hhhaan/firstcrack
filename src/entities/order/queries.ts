@@ -62,7 +62,7 @@ export const useSetOrderLineProduct = (userId: string) => {
     return useMutation({
         mutationFn: ({ lineId, productId }: { lineId: string; productId: string }) =>
             orderApi.setLineProduct(lineId, productId),
-        meta: { silentError: true },
+        meta: { silentError: true, feature: 'orders', table: 'order_lines' },
         onSuccess: () => {
             invalidateAfterCreateOrder(qc, userId);
         },
@@ -79,6 +79,7 @@ export const useCreateOrder = (userId: string) => {
             order: OrderInsert;
             lines: Omit<OrderLineInsert, 'order_id' | 'user_id'>[];
         }) => orderApi.create(order, lines),
+        meta: { feature: 'orders', rpc: 'create_order' },
         onSuccess: () => {
             invalidateAfterCreateOrder(qc, userId);
         },

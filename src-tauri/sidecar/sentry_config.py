@@ -145,10 +145,12 @@ def _hint_exception(hint: Mapping[str, Any] | None) -> BaseException | None:
 
 
 def before_send(event: dict[str, Any], hint: Mapping[str, Any] | None) -> dict[str, Any] | None:
-    # snap7.common ERROR 로그는 PLC recv timeout의 라이브러리 내부 기록이다.
+    # snap7.common / pymodbus ERROR 로그는 라이브러리 내부 기록이다 (PLC recv timeout, 무응답 재시도).
     # manager가 같은 사고를 분류해 capture_exception하므로 여기서 한 번 더 이슈를 만들지 않는다.
     logger_name = str(event.get("logger") or "")
-    if logger_name.startswith("snap7"):
+    # pymodbus ERROR 로그도 같은 이유로 버린다 (FC-3E: 응답 없는 채널 하나가 폴링 틱마다 이슈가 됐다).
+    # 실제 연결·읽기 실패는 manager가 분류해 capture한다.
+    if logger_name.startswith(("snap7", "pymodbus")):
         return None
     if not is_actionable(_hint_exception(hint)):
         return None

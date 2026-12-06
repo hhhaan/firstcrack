@@ -42,6 +42,7 @@ export const useCreateBean = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: beanApi.create,
+        meta: { feature: 'beans', table: 'beans' },
         onMutate: async (newBean) => {
             await qc.cancelQueries({ queryKey: beanKeys.all(userId) });
             const prev = qc.getQueryData<Bean[]>(beanKeys.all(userId));
@@ -70,6 +71,7 @@ export const useUpdateBean = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: beanApi.update,
+        meta: { feature: 'beans', table: 'beans' },
         onMutate: async ({ id, ...patch }) => {
             await qc.cancelQueries({ queryKey: beanKeys.all(userId) });
             const prevList = qc.getQueryData<Bean[]>(beanKeys.all(userId));
@@ -93,6 +95,7 @@ export const useDeleteBean = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: beanApi.delete,
+        meta: { feature: 'beans', rpc: 'remove_bean' },
         // The outcome is unknown until the server answers, so hide the bean as archived first.
         // An archived row stays cached: past roasts and ledgers still look its name up.
         onMutate: async (id) => {

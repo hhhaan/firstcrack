@@ -246,6 +246,7 @@ export const useDeleteRoastSession = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: roastSessionApi.delete,
+        meta: { feature: 'history-qc', rpc: 'delete_roast_session' },
         onMutate: (id) => beginOptimisticRoastSessionDelete(qc, userId, id),
         onError: (_err, _id, context) => {
             revertOptimisticRoastSessionEdit(qc, userId, context);
@@ -322,6 +323,7 @@ export const useSetOutputWeight = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: roastSessionApi.setOutputWeight,
+        meta: { feature: 'history-qc', rpc: 'correct_session_output_weight' },
         onMutate: async ({ sessionId, outputGrams }) => {
             return beginOptimisticRoastSessionEdit(qc, userId, (row) =>
                 row.id === sessionId ? { ...row, output_weight_grams: outputGrams } : row,

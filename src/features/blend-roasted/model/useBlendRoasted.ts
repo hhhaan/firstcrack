@@ -14,6 +14,7 @@ export const useBlendRoasted = () => {
     const opSession = useRef(createActionOpIdSession());
 
     const mutation = useMutation({
+        meta: { feature: 'inventory', rpc: 'insert_roasted_stock_events_batch' },
         mutationFn: async (p: BlendRoastedParams) => {
             if (!isWorkspaceReady || !workspaceOwnerId) throw new Error('Workspace is still loading');
             const events = buildBlendingEvents({

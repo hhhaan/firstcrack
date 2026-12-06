@@ -17,6 +17,7 @@ const useOrderStatusMutation = (action: Action) => {
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
 
     return useMutation({
+        meta: { feature: 'orders', rpc: `${action}_order` },
         mutationFn: async (orderId: string) => {
             if (!isWorkspaceReady || !workspaceOwnerId) throw new Error('Workspace is still loading');
             await orderApi[action](orderId);
@@ -35,6 +36,7 @@ const useBulkOrderStatusMutation = (action: Action) => {
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
 
     return useMutation({
+        meta: { feature: 'orders', rpc: `${action}_order` },
         mutationFn: async (orderIds: string[]) => {
             if (!isWorkspaceReady || !workspaceOwnerId) throw new Error('Workspace is still loading');
             let firstError: unknown = null;

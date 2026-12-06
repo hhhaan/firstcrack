@@ -19,6 +19,7 @@ export const useCreateProduct = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (product: ProductInsert) => productApi.create(product),
+        meta: { feature: 'products', table: 'products' },
         onSuccess: () => qc.invalidateQueries({ queryKey: productKeys.all(userId) }),
     });
 };
@@ -27,6 +28,7 @@ export const useUpdateProduct = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: ({ id, patch }: { id: string; patch: ProductUpdate }) => productApi.update(id, patch),
+        meta: { feature: 'products', table: 'products' },
         onSuccess: (updated: Product) => {
             qc.setQueryData<Product[]>(productKeys.all(userId), (prev) =>
                 prev?.map((p) => (p.id === updated.id ? updated : p)),
@@ -39,6 +41,7 @@ export const useDeleteProduct = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: productApi.delete,
+        meta: { feature: 'products', rpc: 'remove_product' },
         onSuccess: (result, id) => {
             void qc.invalidateQueries({ queryKey: productKeys.all(userId) });
             // An archived product keeps its balance and shows in the archived view.
@@ -65,7 +68,7 @@ export const useUpsertProductChannelSku = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (row: ProductChannelSkuInsert) => productChannelSkuApi.upsert(row),
-        meta: { silentError: true },
+        meta: { silentError: true, feature: 'products', table: 'product_channel_skus' },
         onSuccess: () => qc.invalidateQueries({ queryKey: productKeys.channelSkus(userId) }),
     });
 };
@@ -74,6 +77,7 @@ export const useDeleteProductChannelSku = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: productChannelSkuApi.delete,
+        meta: { feature: 'products', table: 'product_channel_skus' },
         onSuccess: () => qc.invalidateQueries({ queryKey: productKeys.channelSkus(userId) }),
     });
 };

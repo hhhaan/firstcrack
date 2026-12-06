@@ -173,7 +173,6 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
                         level: 'error',
                         data: { roasterKey: machine.roasterKey, protocol: machine.protocol, error: status.error },
                     });
-                    Sentry.captureMessage(`로스터 연결 실패: ${machine.name} — ${status.error}`, 'warning');
                     sendOsNotification(
                         t('machines.connectFailedTitle'),
                         t('machines.connectFailedBody', { name: machine.name }),

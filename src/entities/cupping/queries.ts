@@ -219,6 +219,7 @@ export const useCreateCuppingEvent = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (input: Omit<CreateEventInput, 'userId'>) => cuppingApi.createEvent({ ...input, userId }),
+        meta: { feature: 'cupping', table: 'cupping_events' },
         onMutate: async (input) => {
             await qc.cancelQueries({ queryKey: cuppingKeys.events(userId) });
             const prev = qc.getQueryData<CuppingEventSummary[]>(cuppingKeys.events(userId));
@@ -274,6 +275,7 @@ export const useEndCuppingEvent = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (eventId: string) => cuppingApi.endEvent(eventId),
+        meta: { feature: 'cupping', table: 'cupping_events' },
         onMutate: async (eventId) => {
             await qc.cancelQueries({ queryKey: cuppingKeys.events(userId) });
             await qc.cancelQueries({ queryKey: cuppingKeys.event(eventId) });
@@ -301,6 +303,7 @@ export const useDeleteCuppingEvent = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: cuppingApi.deleteEvent,
+        meta: { feature: 'cupping', table: 'cupping_events' },
         onMutate: async (eventId) => {
             await qc.cancelQueries({ queryKey: cuppingKeys.events(userId) });
             await qc.cancelQueries({ queryKey: cuppingKeys.samples(eventId) });
@@ -332,6 +335,7 @@ export const useAddCuppingSamples = (userId: string, eventId: string) => {
     return useMutation({
         mutationFn: (items: { label: string; roastSessionId?: string | null }[]) =>
             cuppingApi.addSamplesBatch(userId, eventId, items),
+        meta: { feature: 'cupping', table: 'cupping_samples' },
         onMutate: async (items) => {
             await qc.cancelQueries({ queryKey: cuppingKeys.samples(eventId) });
             await qc.cancelQueries({ queryKey: cuppingKeys.events(userId) });
@@ -383,6 +387,7 @@ export const useUpdateCuppingSample = (eventId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (input: Omit<UpdateSampleInput, 'eventId'>) => cuppingApi.updateSample({ ...input, eventId }),
+        meta: { feature: 'cupping', table: 'cupping_samples' },
         onMutate: async (input) => {
             await qc.cancelQueries({ queryKey: cuppingKeys.samples(eventId) });
             const prevSamples = qc.getQueryData<CuppingSampleWithMeta[]>(cuppingKeys.samples(eventId));
@@ -429,6 +434,7 @@ export const useDeleteCuppingSample = (userId: string, eventId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: cuppingApi.deleteSample,
+        meta: { feature: 'cupping', table: 'cupping_samples' },
         onMutate: async (sampleId) => {
             await qc.cancelQueries({ queryKey: cuppingKeys.samples(eventId) });
             await qc.cancelQueries({ queryKey: cuppingKeys.events(userId) });
@@ -484,6 +490,7 @@ export const useCreateEventInvite = (userId: string, eventId: string) => {
     return useMutation({
         mutationFn: (input?: Omit<CreateInviteForEventInput, 'userId' | 'eventId'>) =>
             cuppingApi.createInviteForEvent({ ...input, userId, eventId }),
+        meta: { feature: 'cupping', table: 'cupping_invites' },
         onMutate: async (input) => {
             await qc.cancelQueries({ queryKey: cuppingKeys.invite(eventId) });
             await qc.cancelQueries({ queryKey: cuppingKeys.events(userId) });
@@ -531,6 +538,7 @@ export const useRevokeCuppingInvite = (eventId: string, userId?: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: cuppingApi.revokeInvite,
+        meta: { feature: 'cupping', table: 'cupping_invites' },
         onMutate: async () => {
             await qc.cancelQueries({ queryKey: cuppingKeys.invite(eventId) });
             if (userId) await qc.cancelQueries({ queryKey: cuppingKeys.events(userId) });
@@ -563,6 +571,7 @@ export const useCreateCuppingFormTemplate = (userId: string) => {
     return useMutation({
         mutationFn: (input: Omit<CreateFormTemplateInput, 'userId'>) =>
             cuppingApi.createFormTemplate({ ...input, userId }),
+        meta: { feature: 'cupping', table: 'cupping_form_templates' },
         onSuccess: (row) => {
             qc.setQueryData<CuppingFormTemplate[]>(cuppingKeys.forms(userId), (old = []) => [row, ...old]);
         },
@@ -573,6 +582,7 @@ export const useUpdateCuppingFormTemplate = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (input: UpdateFormTemplateInput) => cuppingApi.updateFormTemplate(input),
+        meta: { feature: 'cupping', table: 'cupping_form_templates' },
         onSuccess: (row) => {
             qc.setQueryData<CuppingFormTemplate[]>(cuppingKeys.forms(userId), (old = []) =>
                 old.map((t) => (t.id === row.id ? row : t)),
@@ -585,6 +595,7 @@ export const useDeleteCuppingFormTemplate = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: cuppingApi.deleteFormTemplate,
+        meta: { feature: 'cupping', table: 'cupping_form_templates' },
         onSuccess: (_void, id) => {
             qc.setQueryData<CuppingFormTemplate[]>(cuppingKeys.forms(userId), (old = []) =>
                 old.filter((t) => t.id !== id),
