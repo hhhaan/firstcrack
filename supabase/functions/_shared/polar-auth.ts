@@ -1,17 +1,6 @@
+import { timingSafeEqual, toBase64 } from './webhook-auth.ts';
+
 const te = new TextEncoder();
-function timingSafeEqual(a: string, b: string): boolean {
-    const x = te.encode(a),
-        y = te.encode(b);
-    if (x.length !== y.length) return false;
-    let diff = 0;
-    for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
-    return diff === 0;
-}
-function toBase64(bytes: Uint8Array): string {
-    let value = '';
-    for (const byte of bytes) value += String.fromCodePoint(byte);
-    return btoa(value);
-}
 
 /** Standard Webhooks: HMAC of id.timestamp.raw-body, base64-decoded whsec key. */
 export async function verifyPolarStandardSignature(

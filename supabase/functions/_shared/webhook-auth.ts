@@ -8,7 +8,7 @@ async function hmacSha256(secret: string, body: string): Promise<Uint8Array> {
     return new Uint8Array(await crypto.subtle.sign('HMAC', key, te.encode(body)));
 }
 
-function timingSafeEqual(a: string, b: string): boolean {
+export function timingSafeEqual(a: string, b: string): boolean {
     const ab = te.encode(a);
     const bb = te.encode(b);
     if (ab.length !== bb.length) return false;
@@ -22,7 +22,7 @@ const toHex = (bytes: Uint8Array): string =>
         .map((b) => b.toString(16).padStart(2, '0'))
         .join('');
 
-function toBase64(bytes: Uint8Array): string {
+export function toBase64(bytes: Uint8Array): string {
     let bin = '';
     for (const b of bytes) bin += String.fromCharCode(b);
     return btoa(bin);
