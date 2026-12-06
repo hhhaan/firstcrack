@@ -6,6 +6,9 @@ import logging
 from typing import Any
 from pymodbus.framer import FramerType
 from adapters.base import Reading
+from adapters.block_plan import BLOCK_MAX_FAILURES as _BLOCK_MAX_FAILURES  # noqa: F401  (tests import it here)
+from adapters.block_plan import Block, BlockReads
+from adapters.block_plan import plan_blocks as _merge_spans
 from control_guard import ControlUnavailable
 from protocol_trace import TRACE
 
@@ -20,14 +23,12 @@ _EXTRA_MAX_FAILURES = 3
 _EXTRA_BUDGET_S = 0.5
 # Channels are read in blocks, as Artisan's MODBUS optimizer does (on in 186 of 193 machine files).
 # By default only touching addresses merge (Artisan min_blocks). A preset whose Artisan file sets
-# fetch_max_blocks also reads the gaps, up to 100 registers per request (Artisan max_blocks). A block that fails this many reads in a row is off until reconnect. It must stay under
-# config.STALE_TOLERANCE_READS: a block that takes BT down with it (a late answer spoiling the next
-# request) has to be dropped before the manager gives up and reconnects, or it would loop.
-_BLOCK_MAX_FAILURES = 2
+# fetch_max_blocks also reads the gaps, up to 100 registers per request (Artisan max_blocks).
+# Merging and failure counting live in adapters.block_plan, shared with S7.
 # Artisan modbusport.MAX_REGISTER_SEGMENT. The protocol limit is 125.
 _BLOCK_MAX_REGISTERS = 100
 
-_Block = tuple[int, int, int, int]  # func, unit_id, first register, register count
+_Block = Block  # func, unit_id, first register, register count
 
 
 class _BlockFailed(IOError):
@@ -113,24 +114,7 @@ def plan_blocks(regs: dict[str, Any], fetch_max_blocks: bool = False) -> dict[tu
         func, unit_id, register, words = _channel_span(cfg)
         if func in (3, 4):
             groups.setdefault((func, unit_id), set()).add((register, words))
-    plan: dict[tuple[int, int, int], _Block] = {}
-    for (func, unit_id), spans in groups.items():
-        runs: list[list[tuple[int, int]]] = []
-        end = 0
-        for register, words in sorted(spans):
-            start = runs[-1][0][0] if runs else 0
-            apart = register > end and not fetch_max_blocks
-            if not runs or apart or max(end, register + words) - start > _BLOCK_MAX_REGISTERS:
-                runs.append([])
-                end = register + words
-            end = max(end, register + words)
-            runs[-1].append((register, words))
-        for run in runs:
-            if len(run) > 1:
-                first = run[0][0]
-                block = (func, unit_id, first, max(register + words for register, words in run) - first)
-                plan.update({(func, unit_id, register): block for register, _ in run})
-    return plan
+    return _merge_spans(groups, _BLOCK_MAX_REGISTERS, fetch_max_blocks)
 
 
 def is_modbus_write_spec(spec: Any) -> bool:
@@ -261,8 +245,7 @@ class ModbusAdapter:
         self._extra_failures: dict[str, int] = {}
         # Filled at connect(), once the version channels are known. Empty = every channel on its own.
         self._fetch_max_blocks = fetch_max_blocks is True
-        self._block_plan: dict[tuple[int, int, int], _Block] = {}
-        self._block_failures: dict[_Block, int] = {}
+        self._block_reads = BlockReads()
         self._client: Any = None
         # Artisan 기본값: TCP readRetries=0, serial_readRetries=1.
         # 우리도 동일하게 모드별 차등 — 500ms 폴링 사이클 안에 들어오도록.
@@ -452,8 +435,7 @@ class ModbusAdapter:
         _log.info("ModbusAdapter connected OK (mode=%s)", self._mode)
 
     def _plan_blocks(self) -> None:
-        self._block_plan = plan_blocks(self._regs, self._fetch_max_blocks)
-        self._block_failures = {}
+        self._block_reads.replan(plan_blocks(self._regs, self._fetch_max_blocks))
 
     async def _request(self, func: int, register: int, count: int, unit_id: int) -> Any:
         """One read request on the wire. Raises on an error response."""
@@ -486,8 +468,8 @@ class ModbusAdapter:
 
         None: the channel has no block. An exception: the block failed in this read().
         """
-        block = self._block_plan.get((func, unit_id, register))
-        if block is None or self._block_failures.get(block, 0) >= _BLOCK_MAX_FAILURES:
+        block = self._block_reads.block_for((func, unit_id, register))
+        if block is None:
             return None
         if block not in blocks:
             try:
@@ -503,25 +485,16 @@ class ModbusAdapter:
                     block[2], block[3], unit_id, exc,
                 )
                 blocks[block] = exc
-        got = blocks[block]
-        if isinstance(got, Exception):
-            return got
-        start = register - block[2]
-        return got[start:start + count]
+        return BlockReads.part(blocks[block], block, register, count)
 
     def _settle_blocks(self, blocks: dict[_Block, Any]) -> None:
         """Count each block's result for this read(), whether the read itself went through or not."""
-        for block, got in blocks.items():
-            if not isinstance(got, Exception):
-                self._block_failures.pop(block, None)
-                continue
-            failures = self._block_failures[block] = self._block_failures.get(block, 0) + 1
-            if failures >= _BLOCK_MAX_FAILURES:
-                _log.warning(
-                    "MODBUS block register=%d count=%d unit=%d failed %d reads in a row; "
-                    "its channels are read one by one until reconnect",
-                    block[2], block[3], block[1], failures,
-                )
+        for block, failures in self._block_reads.settle(blocks):
+            _log.warning(
+                "MODBUS block register=%d count=%d unit=%d failed %d reads in a row; "
+                "its channels are read one by one until reconnect",
+                block[2], block[3], block[1], failures,
+            )
 
     async def disconnect(self) -> None:
         if self._client is not None:

@@ -11,12 +11,13 @@ from collections.abc import Callable
 import sentry_sdk
 
 import config
-from adapters import WRITABLE_PROTOCOLS, make_adapter
+from adapters import make_adapter
 from adapters.base import Reading
-from adapters.modbus import ModbusAdapter, is_modbus_write_spec
-from control_guard import COOLING_BIT_ROASTERS, DOOR_COMMAND_ROASTERS, ControlRangeError, ControlUnavailable, clamp_command, door_interlock
+from adapters.modbus import ModbusAdapter
+from control_guard import ControlRangeError, ControlUnavailable, clamp_command, door_interlock
 from pid import PidGains
 from pid_runner import STOP_HOLD, STOP_ZERO, UNTIL_DROP, PidRunner, PvSample
+import machine_capability
 from roaster_registry import ROASTER_REGISTRY
 from giesen_airflow import reconcile_airflow_override_units, upgrade_saved_airflow_maps
 
@@ -990,94 +991,26 @@ class RoasterManager:
         return round(value, 1) if role == "drum" else int(round(value))
 
     def _published_control(self, role: str, value: float | None) -> float | None:
-        """읽기 전용 가상 머신은 화력·에어·드럼 샘플을 만들지 않는다.
-
-        샘플이 있으면 우클릭으로 기록한 값이 컨트롤 그래프에 올라가지 않는다.
-        """
-        # 읽기 전용 가상 머신은 칼럼 범위만 같고, 제어 샘플은 없다.
-        if self._roaster_key == "virtual_readonly" or (
-            self._protocol == "virtual" and role not in self.write_limits()
-        ):
+        if not machine_capability.publishes_control(self._protocol, self._roaster_key, self._merged_params, role):
             return None
         return value
 
     def read_channels(self) -> dict[str, dict[str, Any]]:
-        """Discover feedback independently of command write permissions."""
-        if self._protocol == "probat_ws":
-            return {
-                role: {"node": node}
-                for role, node in (self._merged_params.get("channel_nodes") or {}).items()
-                if role in {"heater", "fan", "drum"} and isinstance(node, str) and node
-            }
-        if self._protocol == "kaleido":
-            return {role: {"unit": "%"} for role in ("heater", "fan", "drum")}
-        if self._protocol == "virtual":
-            return {} if self._roaster_key == "virtual_readonly" else {
-                role: spec for role, spec in self.write_limits().items()
-                if role in {"heater", "fan", "drum"} and isinstance(spec, dict)
-            }
-        analog = self._phidget_analog_channels() if self._protocol in ("phidget", "phidget_modbus") else {}
-        if self._protocol == "phidget":
-            return analog
-        modbus = self._protocol in ("modbus", "phidget_modbus")
-        if modbus:
-            channels = self._merged_params.get("modbus_registers") or {}
-        elif self._protocol == "s7":
-            channels = {c.get("role"): c for c in self._merged_params.get("channels", []) if isinstance(c, dict)}
-        else:
-            return {}
-        return {
-            **analog,
-            **{
-                role: channel for role, channel in channels.items()
-                if role in {"heater", "fan", "drum"} and isinstance(channel, dict)
-                and ("register" in channel if modbus else "db" in channel and "offset" in channel)
-            },
-        }
-
-    def _phidget_analog_channels(self) -> dict[str, dict[str, Any]]:
-        """Phidget analog inputs bound to a control role (heater/fan/drum). Unit: Pa for pressure_pa, else %."""
-        items = self._merged_params.get("analog_channels")
-        return {
-            item["role"]: {"kind": item.get("kind"), "unit": "Pa" if item.get("kind") == "pressure_pa" else "%"}
-            for item in items if isinstance(item, dict) and item.get("role") in {"heater", "fan", "drum"}
-        } if isinstance(items, list) else {}
+        return machine_capability.read_channels(self._protocol, self._roaster_key, self._merged_params)
 
     def read_units(self) -> dict[str, str]:
-        """A present key declares feedback; an empty unit leaves its scale unspecified."""
-        return {
-            role: channel["unit"] if channel.get("unit") in ("%", "Pa", "Hz", "RPM") else ""
-            for role, channel in self.read_channels().items()
-        }
+        return machine_capability.read_units(self._protocol, self._roaster_key, self._merged_params)
 
     def last_applied(self) -> dict[str, float]:
         """이 연결에서 마지막으로 쓴 role별 값. 쓴 적 없으면 빈 dict."""
         return dict(self._last_applied)
 
     def write_limits(self) -> dict[str, dict[str, Any]]:
-        """쓰기 가능한 role → spec(min/max/unit). 빈 dict면 이 머신은 제어 불가.
-
-        어댑터가 아니라 병합된 연결 파라미터에서 읽는다 — 쓰기 가능 여부는
-        레지스트리가 정하는 사실이고, 어댑터마다 속성을 노출할 필요가 없다.
-        probat_ws는 node가 있는 항목만 주소다. min/max만 있는 맵은 쓰기가 아니다.
-        """
-        raw = dict(self._merged_params.get("write_map") or {})
-        if self._protocol == "probat_ws":
-            return {
-                role: spec
-                for role, spec in raw.items()
-                if isinstance(spec, dict) and isinstance(spec.get("node"), str) and spec["node"]
-            }
-        if self._protocol == "modbus":
-            # min/max만 있는 클라이언트 맵은 주소가 아니다.
-            return {role: spec for role, spec in raw.items() if is_modbus_write_spec(spec)}
-        return raw
+        """쓰기 가능한 role → spec. 어댑터가 아니라 병합된 연결 파라미터에서 유도한다."""
+        return machine_capability.write_limits(self._protocol, self._merged_params)
 
     def _control_writable(self) -> bool:
-        """실제로 하드웨어에 쓸 수 있는지. write_map ∩ WRITABLE_PROTOCOLS."""
-        if self._roaster_key == "virtual_readonly":
-            return False
-        return bool(self.write_limits()) and self._protocol in WRITABLE_PROTOCOLS
+        return machine_capability.control_writable(self._protocol, self._roaster_key, self._merged_params)
 
     async def control(
         self,
@@ -1106,7 +1039,7 @@ class RoasterManager:
             raise ControlUnavailable("로스터 초기화 중입니다.")
         if not self._connected or adapter is None:
             raise ControlUnavailable("머신이 연결되지 않았습니다.")
-        if self._protocol not in WRITABLE_PROTOCOLS:
+        if not machine_capability.protocol_writable(self._protocol):
             raise ControlUnavailable("이 머신은 제어 쓰기를 지원하지 않습니다.")
 
         write_map = self.write_limits()
@@ -1492,16 +1425,10 @@ class RoasterManager:
                 self._door_opens[action] = self._door_clock()
         if expected_epoch is not None and (expected_epoch != epoch or action not in ("discharge_open", "fill_open", "fill_close") or not link_current()):
             raise ControlUnavailable(stale)
-        giesen = self._roaster_key in DOOR_COMMAND_ROASTERS and self._protocol == "s7"
-        simulator = self._roaster_key == "virtual" and self._protocol == "virtual"
-        # W1·W6·W15·W30A: 쿨링팬·교반기 비트만. 문 명령과 read는 거절한다.
-        bit_only = (
-            self._roaster_key in COOLING_BIT_ROASTERS and self._protocol == "s7"
-            and (action in cooling or action in stirrer)
-        )
+        supported, bit_only = machine_capability.door_action_support(self._protocol, self._roaster_key, action)
         variant = {"bit_only": True} if bit_only else {}
         if (
-            not (giesen or simulator or bit_only)
+            not supported
             or not self._connected
             or adapter is None
             or not hasattr(adapter, "door_probe")

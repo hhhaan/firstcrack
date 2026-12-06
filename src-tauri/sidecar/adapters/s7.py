@@ -9,6 +9,9 @@ from typing import Any
 
 import config
 from adapters.base import Reading
+from adapters.block_plan import BLOCK_MAX_FAILURES as _BLOCK_MAX_FAILURES  # noqa: F401  (tests import it here)
+from adapters.block_plan import Block, BlockReads
+from adapters.block_plan import plan_blocks as _merge_spans
 from adapters.s7_diagnostics import S7Diagnostics
 from control_guard import ControlUnavailable
 from protocol_trace import TRACE
@@ -59,14 +62,12 @@ def _probe_tcp(host: str, port: int, timeout: float) -> None:
 
 # Channels are read in byte blocks, as Artisan's S7 optimizer and Cropster's Giesen driver do. By
 # default only touching bytes merge (Artisan min_blocks). A preset whose Artisan file sets
-# fetch_max_blocks reads one range per DB, gaps included, up to 100 bytes (Artisan max_blocks). A block that fails this many reads in a row is off until reconnect.
-# It must stay under config.STALE_TOLERANCE_READS: a block that takes BT down with it has to be
-# dropped before the manager gives up and reconnects, or it would loop.
-_BLOCK_MAX_FAILURES = 2
+# fetch_max_blocks reads one range per DB, gaps included, up to 100 bytes (Artisan max_blocks).
+# Merging and failure counting live in adapters.block_plan, shared with Modbus.
 # Artisan s7port.MAX_REGISTER_SEGMENT. Fits the smallest negotiated PDU (222 data bytes).
 _BLOCK_MAX_BYTES = 100
 
-_Block = tuple[int, int, int, int]  # area, db, first byte, byte count
+_Block = Block  # area, db, first byte, byte count
 
 
 def _channel_span(ch: dict[str, Any]) -> tuple[int, int, int, int]:
@@ -85,23 +86,7 @@ def plan_blocks(channels: list[dict[str, Any]], fetch_max_blocks: bool = False) 
     for ch in channels:
         area, db, offset, size = _channel_span(ch)
         groups.setdefault((area, db), set()).add((offset, size))
-    plan: dict[tuple[int, int, int], _Block] = {}
-    for (area, db), spans in groups.items():
-        runs: list[list[tuple[int, int]]] = []
-        end = 0
-        for offset, size in sorted(spans):
-            apart = offset > end and not fetch_max_blocks
-            if not runs or apart or max(end, offset + size) - runs[-1][0][0] > _BLOCK_MAX_BYTES:
-                runs.append([])
-                end = offset + size
-            end = max(end, offset + size)
-            runs[-1].append((offset, size))
-        for run in runs:
-            if len(run) > 1:
-                first = run[0][0]
-                block = (area, db, first, max(offset + size for offset, size in run) - first)
-                plan.update({(area, db, offset): block for offset, _ in run})
-    return plan
+    return _merge_spans(groups, _BLOCK_MAX_BYTES, fetch_max_blocks)
 
 
 class S7Adapter:
@@ -176,8 +161,7 @@ class S7Adapter:
         self._extra_cursor = 0
         # Filled at connect(), like the channel cache. Empty = every channel on its own.
         self._fetch_max_blocks = fetch_max_blocks is True
-        self._block_plan: dict[tuple[int, int, int], _Block] = {}
-        self._block_failures: dict[_Block, int] = {}
+        self._block_reads = BlockReads()
 
     def _validate_channels(self) -> None:
         if len(self._channels) > 128:
@@ -381,8 +365,7 @@ class S7Adapter:
         return self._min_interval + config.S7_RECV_TIMEOUT_MS / 1000.0
 
     def _plan_blocks(self) -> None:
-        self._block_plan = plan_blocks(self._channels, self._fetch_max_blocks)
-        self._block_failures = {}
+        self._block_reads.replan(plan_blocks(self._channels, self._fetch_max_blocks))
 
     def _read_bytes(
         self, plc: Any, area: int, db: int, offset: int, size: int, role: str,
@@ -418,8 +401,8 @@ class S7Adapter:
         failed in this read().
         """
         area, db, offset, size = _channel_span(ch)
-        block = self._block_plan.get((area, db, offset))
-        if block is None or self._block_failures.get(block, 0) >= _BLOCK_MAX_FAILURES:
+        block = self._block_reads.block_for((area, db, offset))
+        if block is None:
             return None
         if block not in blocks:
             if deadline is not None and time.monotonic() + self._attempt_cost() > deadline:
@@ -433,25 +416,16 @@ class S7Adapter:
                     block[1], block[2], block[3], exc,
                 )
                 blocks[block] = exc
-        got = blocks[block]
-        if isinstance(got, Exception):
-            return got
-        start = offset - block[2]
-        return got[start:start + size]
+        return BlockReads.part(blocks[block], block, offset, size)
 
     def _settle_blocks(self, blocks: dict[_Block, Any]) -> None:
         """Count each block's result for this read(), whether the read itself went through or not."""
-        for block, got in blocks.items():
-            if not isinstance(got, Exception):
-                self._block_failures.pop(block, None)
-                continue
-            failures = self._block_failures[block] = self._block_failures.get(block, 0) + 1
-            if failures >= _BLOCK_MAX_FAILURES:
-                _log.warning(
-                    "S7 block db=%d offset=%d size=%d failed %d reads in a row; "
-                    "its channels are read one by one until reconnect",
-                    block[1], block[2], block[3], failures,
-                )
+        for block, failures in self._block_reads.settle(blocks):
+            _log.warning(
+                "S7 block db=%d offset=%d size=%d failed %d reads in a row; "
+                "its channels are read one by one until reconnect",
+                block[1], block[2], block[3], failures,
+            )
 
     def _read_channel_sync(
         self,
