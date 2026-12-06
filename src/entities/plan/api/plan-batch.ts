@@ -6,7 +6,7 @@ import type {
     RecurrenceRule,
     RecurrenceRuleInsert,
 } from '@shared/types/database.types';
-import { format } from 'date-fns';
+import { format, subDays } from 'date-fns';
 import { listForDateRange } from './list-for-date-range';
 import { materializePlanBatch, persistModifiedException } from './materialize';
 import { mergeRecurrenceRuleMaster, type RecurrenceRuleMasterPatch, recurrenceRuleApi } from './recurrence-rule';
@@ -106,9 +106,7 @@ export const planBatchApi = {
      */
     deleteFromThis: async (ruleId: string, fromDate: string): Promise<void> => {
         // Set until to the day before fromDate, effectively truncating
-        const untilDate = new Date(fromDate);
-        untilDate.setDate(untilDate.getDate() - 1);
-        const untilStr = format(untilDate, 'yyyy-MM-dd');
+        const untilStr = format(subDays(new Date(fromDate), 1), 'yyyy-MM-dd');
 
         const { error } = await supabase.from('recurrence_rules').update({ until: untilStr }).eq('id', ruleId);
         if (error) throw error;

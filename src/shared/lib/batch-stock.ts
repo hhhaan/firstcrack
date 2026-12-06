@@ -6,6 +6,7 @@ import {
     type StockSummaryValues,
 } from '@shared/lib/stock-calc';
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
+import { addDays, endOfDay, startOfDay } from 'date-fns';
 
 export const batchGreenNeededGramsFromBatch = (batch: PlanBatchWithProgress): number =>
     batchGreenNeededGrams(batch.batch_count, batch.completed_sessions, Number(batch.batch_size_kg));
@@ -32,11 +33,8 @@ export const recurringHorizonGreenNeededGrams = (
 ): number => {
     if (batchSizeKg <= 0 || batchCount <= 0) return 0;
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const horizon = new Date(today);
-    horizon.setDate(horizon.getDate() + STOCK_HORIZON_DAYS);
-    horizon.setHours(23, 59, 59, 999);
+    const today = startOfDay(new Date());
+    const horizon = endOfDay(addDays(today, STOCK_HORIZON_DAYS));
 
     const rruleStr = buildRRule(interval);
     const instances = expandRRuleInRange(rruleStr, dtstart, today, horizon);

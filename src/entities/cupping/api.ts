@@ -8,6 +8,7 @@ import type {
     CuppingSample,
     Json,
 } from '@shared/types/database.types';
+import { addDays } from 'date-fns';
 import { type CuppingFormSchema, PRESET_FORMS, parseFormSchema } from './lib/form';
 import { cuppingInviteUrl, cuppingPublicBaseUrl, generateCuppingToken } from './lib/token';
 
@@ -564,8 +565,7 @@ export const cuppingApi = {
         if (existing) return existing;
 
         const token = generateCuppingToken();
-        const expiresAt = new Date();
-        expiresAt.setDate(expiresAt.getDate() + expiresInDays);
+        const expiresAt = addDays(new Date(), expiresInDays);
 
         const { data, error } = await supabase
             .from('cupping_invites')

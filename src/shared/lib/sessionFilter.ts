@@ -1,6 +1,7 @@
 import { sessionRoastMetrics } from '@shared/lib/roast-delta';
 import { sessionBeanName } from '@shared/lib/sessionBeanName';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
+import { format } from 'date-fns';
 
 export type SessionSortKey = 'date' | 'bean' | 'duration' | 'drop' | 'level' | 'profile' | 'weight';
 
@@ -26,7 +27,7 @@ const qMatch = (s: RoastSessionWithRelations, q: string): boolean => {
 };
 
 /** Local calendar month key `YYYY-MM` (not the UTC slice of the ISO string). */
-export const localYearMonth = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+export const localYearMonth = (d: Date): string => format(d, 'yyyy-MM');
 
 /** YYYY-MM range check on ISO roasted_at. Empty bounds = unbounded. */
 export const ymInRange = (iso: string | null, fromYM: string, toYM: string): boolean => {

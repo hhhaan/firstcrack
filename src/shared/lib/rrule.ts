@@ -1,3 +1,4 @@
+import { format } from 'date-fns';
 import { Frequency, RRule } from 'rrule';
 
 /**
@@ -169,10 +170,7 @@ export function mergeRecurrenceExceptions(
  * Format a Date to yyyy-MM-dd in local timezone.
  */
 export function formatDateLocal(d: Date): string {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
+    return format(d, 'yyyy-MM-dd');
 }
 
 /** Parse an RRULE string back to a RecurrenceInterval label (UI pre-fill). */

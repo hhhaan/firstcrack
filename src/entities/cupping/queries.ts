@@ -1,5 +1,6 @@
 import type { CuppingEvent, CuppingFormTemplate, CuppingSample, Json } from '@shared/types/database.types';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { addDays } from 'date-fns';
 import {
     type CreateEventInput,
     type CreateFormTemplateInput,
@@ -501,8 +502,7 @@ export const useCreateEventInvite = (userId: string, eventId: string) => {
             const tempId = `opt_${crypto.randomUUID()}`;
             const token = generateCuppingToken();
             const now = new Date();
-            const expires = new Date(now);
-            expires.setDate(expires.getDate() + (input?.expiresInDays ?? 7));
+            const expires = addDays(now, input?.expiresInDays ?? 7);
             const base = cuppingPublicBaseUrl();
             const optimistic: CreateInviteResult = {
                 id: tempId,
