@@ -45,6 +45,22 @@ const SERIAL_FORM_FIELDS: RoasterDef['form_fields'] = [
 ];
 
 export const PROTOCOL_FORM_FIELDS: Record<string, RoasterDef['form_fields']> = {
+    aillio_r2: [],
+    santoker_rx: [
+        {
+            key: 'mode',
+            label: 'Connection',
+            type: 'select',
+            required: true,
+            options: [
+                { value: 'ble', label: 'Bluetooth LE' },
+                { value: 'tcp', label: 'WiFi (TCP/IP)' },
+            ],
+        },
+        { key: 'address', label: 'Bluetooth Address / UUID (optional)', type: 'text', required: false },
+        { key: 'host', label: 'IP Address', type: 'text', required: true, placeholder: '10.10.100.254' },
+        { key: 'port', label: 'Port', type: 'number', required: false, placeholder: '20001' },
+    ],
     s7: [
         { key: 'host', label: 'PLC IP Address', type: 'text', required: true, placeholder: '192.168.1.100' },
         { key: 'port', label: 'Port', type: 'number', required: false, placeholder: '102' },
@@ -561,7 +577,25 @@ const REGISTRY: Record<string, RegistryEntry> = {
             interval: 1,
         },
     },
+    aillio_r2: {
+        display_name: 'Aillio Bullet R2 Pro (USB)',
+        brand: 'Aillio',
+        models: ['Bullet R2 Pro'],
+        protocol: 'aillio_r2',
+        capabilities: [],
+        pid: null,
+        default_params: {},
+    },
     // ── Santoker ──────────────────────────────────────────────────────────────
+    santoker_rx: {
+        display_name: 'Santoker RX5 Master (Bluetooth / WiFi)',
+        brand: 'Santoker',
+        models: ['RX5 Master'],
+        protocol: 'santoker_rx',
+        capabilities: [],
+        pid: null,
+        default_params: { mode: 'ble', address: '', host: '10.10.100.254', port: 20001 },
+    },
     // Center 301 serial, read-only BT/ET. Real-machine connection unverified.
     santoker_r_usb: {
         display_name: 'Santoker R Series USB',

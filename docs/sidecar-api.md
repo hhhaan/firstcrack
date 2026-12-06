@@ -330,6 +330,17 @@ Connection failure behavior:
 - adapter 연결 중 예외가 발생해도 HTTP status는 현재 `200`이다.
 - 이 경우 `SidecarStatus.connected`가 `false`가 되고 `error`에 실패 이유가 들어간다.
 
+Read-only hardware presets (real-machine validation pending):
+
+| Preset | Connection | Temperature channels |
+| --- | --- | --- |
+| `aillio_r2` — Aillio Bullet R2 Pro | USB auto-detection; no connection parameters. Set the machine to **USB for RoasTime**, close RoasTime/other roast software, and connect by USB. On Windows, install Aillio's WinUSB driver through RoasTime settings if needed. | BT = IBTS bean temperature; ET = exhaust air temperature, both °C. |
+| `santoker_rx` — Santoker RX5 Master | `mode: "ble"` (default) discovers a unique matching Bluetooth LE device. If several match, set `address` to its Bluetooth MAC/UUID. Allow Bluetooth access on macOS. For WiFi, use `mode: "tcp"`, `host` (default `10.10.100.254`), and `port` (default `20001`). | BT = RX `F3`; ET = RX `F4`, decoded to °C. |
+
+Both presets expose BT/ET only, with empty capabilities and no PID or machine control.
+Use the machine panel for heater, fan, and drum changes. Connection settings are available
+under the Aillio and Santoker brands in Add Machine.
+
 ### POST /disconnect
 
 현재 연결을 해제한다.

@@ -56,6 +56,10 @@ class TestScrubbing:
         [
             ("connect failed host=10.0.0.2 attempt=3", "connect failed host=[redacted] attempt=3"),
             ("comport=/dev/tty.usbserial-1420 busy", "comport=[redacted] busy"),
+            ("address=A1:B2:C3:D4:E5:F6 unavailable", "address=[redacted] unavailable"),
+            ("BLE device A1:B2:C3:D4:E5:F6 lost", "BLE device [redacted] lost"),
+            ("Device 12345678-1234-1234-1234-123456789abc not found", "Device [redacted] not found"),
+            ("machine_id 12345678-1234-1234-1234-123456789abc", "machine_id 12345678-1234-1234-1234-123456789abc"),
             ("Authorization: Bearer abc.def", "Authorization: [redacted]"),
             ("SIDECAR_TOKEN=deadbeefcafe", "SIDECAR_TOKEN=[redacted]"),
             ("GET https://api.dev/v1?key=v failed", "GET https://api.dev/v1?[redacted] failed"),
@@ -74,6 +78,7 @@ class TestScrubbing:
             "password": "[redacted]",
             "nested": {"comport": "[redacted]"},
         }
+        assert sentry_config.scrub({"address": "A1:B2:C3:D4:E5:F6"}) == {"address": "[redacted]"}
 
     def test_scrub_depth_ceiling(self):
         deep = {"a": {"b": {"c": {"d": {"e": {"f": "leaf"}}}}}}

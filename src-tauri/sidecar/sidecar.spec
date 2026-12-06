@@ -6,7 +6,7 @@ binaries = []
 hiddenimports = []
 
 for pkg in ('aiohttp', 'multidict', 'yarl', 'aiosignal', 'frozenlist',
-            'bleak', 'pymodbus', 'websockets', 'Phidget22'):
+            'bleak', 'pymodbus', 'websockets', 'Phidget22', 'usb', 'libusb_package'):
     d, b, h = collect_all(pkg)
     datas += d; binaries += b; hiddenimports += h
 
@@ -27,6 +27,8 @@ hiddenimports += [
     'adapters.kaleido',
     'adapters.kaleido_link',
     'adapters.probat_ws',
+    'adapters.aillio_r2',
+    'adapters.santoker_rx',
 ]
 
 a = Analysis(

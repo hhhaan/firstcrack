@@ -36,6 +36,13 @@ describe('isRoasterFieldVisible', () => {
         expect(isRoasterFieldVisible('host', undefined)).toBe(true);
         expect(isRoasterFieldVisible('comport', '')).toBe(true);
     });
+
+    it('Bluetooth hides WiFi settings and WiFi hides the Bluetooth identity', () => {
+        expect(isRoasterFieldVisible('host', 'ble')).toBe(false);
+        expect(isRoasterFieldVisible('port', 'ble')).toBe(false);
+        expect(isRoasterFieldVisible('address', 'ble')).toBe(true);
+        expect(isRoasterFieldVisible('address', 'tcp')).toBe(false);
+    });
 });
 
 describe('writeMapFormFlags', () => {

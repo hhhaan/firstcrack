@@ -38,19 +38,24 @@ _TRUTHY = frozenset({"1", "true"})
 _SEMVER = re.compile(r"\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.\-]+)?")
 
 _SENSITIVE_KEY = re.compile(r"password|token|secret|authorization|cookie", re.I)
-_REDACTED_KEYS = frozenset({"host", "port", "comport", "serial", "path", "query_string"})
+_REDACTED_KEYS = frozenset({"host", "port", "comport", "serial", "address", "path", "query_string"})
 
 # URL 쿼리는 통째로. 문자열/JSON 구분자에서 멈춰야 뒤따르는 본문이 함께 잘리지 않는다.
 _URL_QUERY = re.compile(r"(https?://[^\s?]+)\?[^\s\"'<>)\]},;]*", re.I)
 # `key=value` / `"key": "value"` 형태. Bearer/Basic 접두는 값에 포함해 함께 지운다.
 # 키 앞을 고정하지 않아 `SIDECAR_TOKEN=…`처럼 접두사가 붙은 형태도 잡힌다.
 _SENSITIVE_ASSIGNMENT = re.compile(
-    r"(password|token|secret|authorization|cookie|host|port|comport|serial|path)"
+    r"(password|token|secret|authorization|cookie|host|port|comport|serial|address|path)"
     r"([\"']?\s*[=:]\s*[\"']?)(?:(?:bearer|basic|token)\s+)?[^\s\"',;)}\]&]+",
     re.I,
 )
 # 사용자 홈 아래 경로는 계정명이 그대로 PII다.
 _HOME_PATH = re.compile(r"(?:/Users/|/home/|[A-Za-z]:\\Users\\)[^\s\"',;)}\]]+")
+_DEVICE_UUID = re.compile(
+    r"(\b(?:address|device)(?: with)?(?: address)?\s+[\"']?)"
+    r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b",
+    re.I,
+)
 _IP_ENDPOINT = re.compile(
     r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?"
     r"|\[[0-9a-fA-F:]+\](?::\d+)?"
@@ -94,6 +99,7 @@ def scrub_text(value: str) -> str:
     value = _URL_QUERY.sub(rf"\1?{REDACTED}", value)
     value = _SENSITIVE_ASSIGNMENT.sub(rf"\1\2{REDACTED}", value)
     value = _HOME_PATH.sub(REDACTED, value)
+    value = _DEVICE_UUID.sub(rf"\1{REDACTED}", value)
     return _IP_ENDPOINT.sub(REDACTED, value)
 
 

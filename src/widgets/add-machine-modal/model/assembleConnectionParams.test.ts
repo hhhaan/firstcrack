@@ -2,6 +2,46 @@ import { buildProtocolRoasterDef, initRoasterFormParams, ROASTER_REGISTRY, write
 import { describe, expect, it } from 'vitest';
 import { assembleConnectionParams, persistConnectionParams } from './assembleConnectionParams';
 
+describe('read-only hardware presets', () => {
+    it('adds the Bullet R2 Pro using automatic USB detection', () => {
+        const def = ROASTER_REGISTRY.aillio_r2;
+        expect(def.models).toEqual(['Bullet R2 Pro']);
+        expect(def.capabilities).toEqual([]);
+        expect(def.pid).toBeNull();
+        expect(assembleConnectionParams(def, initRoasterFormParams(def), false, false)).toEqual({
+            ok: true,
+            typed: {},
+        });
+    });
+
+    it('adds and edits the RX5 Master with BLE auto detection or an explicit identity', () => {
+        const def = ROASTER_REGISTRY.santoker_rx;
+        const defaults = initRoasterFormParams(def);
+        expect(def.models).toEqual(['RX5 Master']);
+        expect(def.capabilities).toEqual([]);
+        expect(assembleConnectionParams(def, defaults, false, false)).toEqual({ ok: true, typed: { mode: 'ble' } });
+        const params = { ...defaults, address: 'A1:B2:C3:D4:E5:F6' };
+        expect(assembleConnectionParams(def, params, false, false)).toEqual({
+            ok: true,
+            typed: { mode: 'ble', address: params.address },
+        });
+        expect(initRoasterFormParams(def, { mode: 'ble', address: params.address })).toEqual(params);
+    });
+
+    it('persists only WiFi fields and requires its host', () => {
+        const def = ROASTER_REGISTRY.santoker_rx;
+        const params = { ...initRoasterFormParams(def), mode: 'tcp', address: 'previous-ble-device' };
+        expect(assembleConnectionParams(def, params, false, false)).toEqual({
+            ok: true,
+            typed: { mode: 'tcp', host: '10.10.100.254', port: 20001 },
+        });
+        expect(assembleConnectionParams(def, { ...params, host: '  ' }, false, false)).toEqual({
+            ok: false,
+            missing: 'IP Address',
+        });
+    });
+});
+
 describe('persistConnectionParams', () => {
     it('strips write_map when includeWriteMap is false', () => {
         expect(persistConnectionParams({ host: '10.0.0.1', write_map: { heater: { db: 2 } } }, false)).toEqual({

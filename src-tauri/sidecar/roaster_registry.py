@@ -18,7 +18,9 @@ roaster_registry.py
   virtual     → 개발/테스트용 가상 머신
   mqtt        → ROEST (100/200/P3000). 미지원, 추후 MqttAdapter 추가 시 여기에 항목 추가.
   opcua       → 산업용 대형 로스터 일부. 미지원.
-  usb_hid     → Aillio R1/R2. 제외 결정.
+  aillio_r2   → Aillio Bullet R2 Pro USB (읽기 전용)
+  usb_hid     → Aillio R1. 제외 결정.
+  santoker_rx → Santoker RX5 Master Bluetooth LE / WiFi TCP (읽기 전용)
   async_serial → Hottop. 제외 결정.
   modbus      → Loring Smart Roast (S7/S15/S35/S70/S135). BCD 인코딩, °F 읽기 후 변환 필요.
 
@@ -67,6 +69,22 @@ _MODBUS_SERIAL_FORM_FIELDS: list[dict[str, Any]] = [
 ]
 
 PROTOCOL_FORM_FIELDS: dict[str, list[dict[str, Any]]] = {
+    "aillio_r2": [],
+    "santoker_rx": [
+        {
+            "key": "mode",
+            "label": "Connection",
+            "type": "select",
+            "required": True,
+            "options": [
+                {"value": "ble", "label": "Bluetooth LE"},
+                {"value": "tcp", "label": "WiFi (TCP/IP)"},
+            ],
+        },
+        {"key": "address", "label": "Bluetooth Address / UUID (optional)", "type": "text", "required": False},
+        {"key": "host", "label": "IP Address", "type": "text", "required": True, "placeholder": "10.10.100.254"},
+        {"key": "port", "label": "Port", "type": "number", "required": False, "placeholder": "20001"},
+    ],
     "s7": [
         {
             "key": "host",
@@ -1285,11 +1303,31 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         "capabilities": ["heater", "fan", "drum"],
     },
     # -----------------------------------------------------------------------
+    # Aillio Bullet R2 Pro — USB for RoasTime, read-only BT/ET.
+    # -----------------------------------------------------------------------
+    "aillio_r2": {
+        "display_name": "Aillio Bullet R2 Pro (USB)",
+        "brand": "Aillio",
+        "models": ["Bullet R2 Pro"],
+        "protocol": "aillio_r2",
+        "default_params": {},
+        "pid": None,
+        "capabilities": [],
+    },
+    # Santoker RX5 Master — Bluetooth LE / WiFi TCP, read-only BT/ET.
+    "santoker_rx": {
+        "display_name": "Santoker RX5 Master (Bluetooth / WiFi)",
+        "brand": "Santoker",
+        "models": ["RX5 Master"],
+        "protocol": "santoker_rx",
+        "default_params": {"mode": "ble", "address": "", "host": "10.10.100.254", "port": 20001},
+        "pid": None,
+        "capabilities": [],
+    },
     # Santoker R 시리즈 USB — center301.py (Artisan id=9 CENTER301)
     # 출처: Santoker/R_Series_USB.aset (v4.2.0) — 9600 8N1, timeout 0.4, Delay 2000
     # 읽기 전용(BT/ET). 화력·팬·드럼 피드백 없음. 실기 미확인 (WS-3/R3 포함).
     # 같은 R 시리즈라도 Fuji PXR/PXF 장착 기기는 Custom Modbus로 연결한다.
-    # -----------------------------------------------------------------------
     "santoker_r_usb": {
         "display_name": "Santoker R Series USB",
         "brand": "Santoker",
