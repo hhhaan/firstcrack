@@ -12,7 +12,7 @@ import { type DischargeDelivery, useDoorAutomation } from './useDoorAutomation';
 import { useHopperControl } from './useHopperControl';
 import { type MachineFeedback, useMachineControl } from './useMachineControl';
 import { usePidControl } from './usePidControl';
-import { useReheatControl } from './useReheatControl';
+import { type ReheatTrigger, useReheatControl } from './useReheatControl';
 import { type ReplayStopReason, useReplayControl } from './useReplayControl';
 
 export interface MachineControlCompositionInput {
@@ -51,8 +51,13 @@ export interface MachineControlCompositionInput {
     doorAuto?: { fill: boolean; discharge: boolean };
     onDoorAutoChange?: (door: DoorKind, enabled: boolean) => void;
     /** Reheat: one fixed heat at a BT crossed upward in preheat, or on the rise after Drop (persisted settings). */
-    reheat?: { enabled: boolean; heater: number | null; targetBt: number | null };
-    onReheatChange?: (patch: { enabled?: boolean; heater?: number | null; targetBt?: number | null }) => void;
+    reheat?: { enabled: boolean; heater: number | null; targetBt: number | null; trigger?: ReheatTrigger };
+    onReheatChange?: (patch: {
+        enabled?: boolean;
+        heater?: number | null;
+        targetBt?: number | null;
+        trigger?: ReheatTrigger;
+    }) => void;
     /** Raw sensor BT. `observationQuality` must validate this stream, not the display EMA. */
     liveBt: number | null;
     elapsed: number;
@@ -361,6 +366,7 @@ export const useMachineControlComposition = ({
         enabled: controlEntitled && (reheatSettings?.enabled ?? false),
         heater: reheatHeater,
         targetBt: reheatSettings?.targetBt ?? null,
+        trigger: reheatSettings?.trigger ?? 'rise',
         writable:
             controlEntitled &&
             sidecarConnected &&
@@ -446,12 +452,14 @@ export const useMachineControlComposition = ({
             enabled: reheatSettings?.enabled ?? false,
             heater: reheatSettings?.heater ?? null,
             targetBt: reheatSettings?.targetBt ?? null,
+            trigger: reheatSettings?.trigger ?? 'rise',
             valid: reheatHeater != null,
             bounds: heaterBounds,
             status: reheat.status,
             setEnabled: (enabled: boolean) => onReheatChange?.({ enabled }),
             setHeater: (heater: number | null) => onReheatChange?.({ heater }),
             setTargetBt: (targetBt: number | null) => onReheatChange?.({ targetBt }),
+            setTrigger: (trigger: ReheatTrigger) => onReheatChange?.({ trigger }),
         },
     };
 };

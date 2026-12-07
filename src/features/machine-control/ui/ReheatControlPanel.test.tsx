@@ -32,6 +32,8 @@ const mount = async (language: keyof typeof resources, unit: 'C' | 'F' = 'C', ov
         setEnabled: vi.fn(),
         setHeater: vi.fn(),
         setTargetBt: vi.fn(),
+        trigger: 'rise',
+        setTrigger: vi.fn(),
         ...over,
     };
     const host = document.createElement('div');

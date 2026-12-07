@@ -568,3 +568,70 @@ describe('between-batch reheat', () => {
         });
     });
 });
+
+describe('reheat on the fall after the peak', () => {
+    /** Drop, the bottom after the first minute, then a rise to a 205 peak. */
+    const toPeak = async (over: Partial<Input> = {}) => {
+        const h = await setup({ targetBt: 195, trigger: 'fall', ...over });
+        await h.drop();
+        await h.read(1, 170);
+        for (const [i, bt] of [150, 150, 150, 160, 180, 200, 205, 205].entries()) await h.read(61 + i, bt);
+        return h;
+    };
+    const readAll = async (h: Awaited<ReturnType<typeof setup>>, from: number, temps: number[]) => {
+        for (const [i, bt] of temps.entries()) await h.read(from + i, bt);
+    };
+
+    it('does not write on the way up and writes once when BT comes back down', async () => {
+        const h = await toPeak();
+        expect(h.writeHeater).not.toHaveBeenCalled();
+        expect(h.get().status).toBe('peak');
+        await h.render({ nowMs: 400_000 });
+        expect(h.get().status).toBe('peak');
+        await readAll(h, 80, [200, 196, 195]);
+        expect(h.writeHeater).not.toHaveBeenCalled();
+        await readAll(h, 83, [194, 190, 196, 190, 189]);
+        expect(h.writeHeater).toHaveBeenCalledTimes(1);
+        expect(h.writeHeater).toHaveBeenCalledWith(70);
+        h.unmount();
+    });
+
+    it('ignores a single low reading near the peak', async () => {
+        const h = await toPeak();
+        await readAll(h, 80, [204, 190, 204, 203]);
+        expect(h.writeHeater).not.toHaveBeenCalled();
+        h.unmount();
+    });
+
+    it('never writes when the peak stays below the reheat BT, spike included', async () => {
+        const h = await toPeak({ targetBt: 220 });
+        await readAll(h, 80, [230, 204, 200, 180, 160]);
+        expect(h.writeHeater).not.toHaveBeenCalled();
+        h.unmount();
+    });
+
+    it('never writes while BT only rises or without a reheat BT', async () => {
+        const rising = await toPeak();
+        await readAll(rising, 80, [210, 215, 220]);
+        expect(rising.writeHeater).not.toHaveBeenCalled();
+        rising.unmount();
+        const empty = await toPeak({ targetBt: null });
+        await readAll(empty, 80, [190, 180, 170]);
+        expect(empty.writeHeater).not.toHaveBeenCalled();
+        expect(empty.get().status).toBeNull();
+        empty.unmount();
+    });
+
+    it('drops the seen peak on a reconnect and after a manual heat change', async () => {
+        const reconnected = await toPeak();
+        await reconnected.render({ connectionEpoch: 2 });
+        await readAll(reconnected, 80, [200, 194, 190, 185]);
+        expect(reconnected.writeHeater).not.toHaveBeenCalled();
+        reconnected.unmount();
+        const manual = await toPeak();
+        await act(async () => manual.get().stop());
+        await readAll(manual, 80, [200, 194, 190, 185]);
+        expect(manual.writeHeater).not.toHaveBeenCalled();
+        manual.unmount();
+    });
+});

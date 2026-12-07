@@ -951,11 +951,18 @@
         "disconnectRoastingConfirm": "A roast is in progress. Disconnect anyway?",
         "deviceValue": "Device {{value}}",
         "reheat": {
+            "trigger": "When to reheat",
+            "rise": "Rising",
+            "fall": "Falling",
+            "fallTargetBt": "BT that sets the heat on the fall after the peak",
+            "fallHint": "Applies when BT comes down to it after the peak",
+            "fallNeedsBt": "Falling needs a reheat BT",
             "title": "Preheat and between-batch reheat",
             "targetBt": "BT trigger on the rise (optional)",
             "heat": "Gas to apply once",
             "noHeat": "Enter a heat value",
             "status": {
+                "peak": "Waiting for BT to peak and fall",
                 "preheat": "Preheat · waiting for trigger BT",
                 "preheatNoBt": "Preheat needs a trigger BT",
                 "trough": "Awaiting BT rebound",

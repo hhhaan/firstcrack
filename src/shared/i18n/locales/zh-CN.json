@@ -951,11 +951,18 @@
         "disconnectRoastingConfirm": "正在烘焙。确定要断开连接吗？",
         "deviceValue": "设备 {{value}}",
         "reheat": {
+            "trigger": "重新点火时机",
+            "rise": "上升中",
+            "fall": "下降中",
+            "fallTargetBt": "峰值后下降时设定火力的 BT",
+            "fallHint": "BT 过峰后降到该值时应用",
+            "fallNeedsBt": "下降模式需要执行 BT",
             "title": "预热与批次间再加热",
             "targetBt": "BT 回升时的火力触发温度（可选）",
             "heat": "应用一次的火力",
             "noHeat": "请输入火力",
             "status": {
+                "peak": "等待 BT 过峰后下降",
                 "preheat": "预热 · 等待触发BT",
                 "preheatNoBt": "预热需设置触发BT",
                 "trough": "等待 BT 回升",

@@ -951,11 +951,18 @@
         "disconnectRoastingConfirm": "로스팅 중입니다. 정말로 연결을 해제하시겠습니까?",
         "deviceValue": "기기 {{value}}",
         "reheat": {
+            "trigger": "점화 시점",
+            "rise": "상승 중",
+            "fall": "하강 중",
+            "fallTargetBt": "정점 뒤 하강 시 화력 실행 BT",
+            "fallHint": "정점 뒤 BT가 내려오며 닿을 때 적용",
+            "fallNeedsBt": "하강 중은 실행 BT가 필요합니다",
             "title": "예열·배치 사이 재가열",
             "targetBt": "재상승 시 화력 실행 BT (선택)",
             "heat": "한 번 적용할 화력",
             "noHeat": "화력을 입력하세요",
             "status": {
+                "peak": "BT 정점 후 하강 대기",
                 "preheat": "예열 · 실행 BT 도달 대기",
                 "preheatNoBt": "예열은 실행 BT 입력 시 동작",
                 "trough": "BT 재상승 대기",

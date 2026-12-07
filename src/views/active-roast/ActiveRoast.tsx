@@ -94,6 +94,8 @@ import { RoastHeader } from './ui/RoastHeader';
 import { RoastSidePanel } from './ui/RoastSidePanel';
 import { RoastSummaryModal, type RoastSummaryModalHandle } from './ui/RoastSummaryModal';
 
+type MachineControlProps = Parameters<typeof useMachineControlComposition>[0];
+
 interface ActiveRoastProps {
     isActive: boolean;
     summaryRequest?: { ownerId: string; sessionId: string } | null;
@@ -803,11 +805,12 @@ export const ActiveRoast = ({
     const setDoorAuto = useCallback((door: 'fill' | 'discharge', enabled: boolean) => {
         updateRoastSettings(door === 'fill' ? { autoFillOpen: enabled } : { autoDischargeOpen: enabled });
     }, []);
-    const setReheat = useCallback((patch: { enabled?: boolean; heater?: number | null; targetBt?: number | null }) => {
+    const setReheat = useCallback((patch: Parameters<NonNullable<MachineControlProps['onReheatChange']>>[0]) => {
         updateRoastSettings({
             ...(patch.enabled !== undefined ? { reheatEnabled: patch.enabled } : {}),
             ...(patch.heater !== undefined ? { reheatHeater: patch.heater } : {}),
             ...(patch.targetBt !== undefined ? { reheatTargetBtC: patch.targetBt } : {}),
+            ...(patch.trigger !== undefined ? { reheatTrigger: patch.trigger } : {}),
         });
     }, []);
     const hopperWaitSessionId = useRoastingStore((state) => state.completed?.snapshot.sessionId ?? 'first');
@@ -848,6 +851,7 @@ export const ActiveRoast = ({
             enabled: roastSettings.reheatEnabled,
             heater: roastSettings.reheatHeater,
             targetBt: roastSettings.reheatTargetBtC,
+            trigger: roastSettings.reheatTrigger,
         },
         onReheatChange: setReheat,
         liveBt: replayBt,

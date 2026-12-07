@@ -951,11 +951,18 @@
         "disconnectRoastingConfirm": "ロースティング中です。本当に接続を解除しますか？",
         "deviceValue": "機器 {{value}}",
         "reheat": {
+            "trigger": "再加熱のタイミング",
+            "rise": "上昇中",
+            "fall": "下降中",
+            "fallTargetBt": "ピーク後の下降で火力を設定するBT",
+            "fallHint": "ピーク後にBTが下がって到達したら適用",
+            "fallNeedsBt": "下降中は実行BTが必要です",
             "title": "予熱・バッチ間再加熱",
             "targetBt": "再上昇時の火力適用BT（任意）",
             "heat": "一度適用する火力",
             "noHeat": "火力を入力してください",
             "status": {
+                "peak": "BTのピーク後の下降を待機",
                 "preheat": "予熱 · 実行BT到達待ち",
                 "preheatNoBt": "予熱は実行BT入力時のみ動作",
                 "trough": "BTの再上昇待ち",

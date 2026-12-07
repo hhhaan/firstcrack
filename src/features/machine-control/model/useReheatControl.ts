@@ -1,7 +1,10 @@
 import { clearWaitBottom, newWaitEvidence, noteWaitReading, type WaitEvidence } from '@shared/lib/batchTurnaround';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+export type ReheatTrigger = 'rise' | 'fall';
+
 export type ReheatStatus =
+    | 'peak'
     | 'preheat'
     | 'preheatNoBt'
     | 'trough'
@@ -17,6 +20,14 @@ type Phase = 'idle' | 'preheat' | 'trough' | 'sending' | 'applied' | 'stopped' |
 /** After this long without a write the panel says so. Nothing is written on a timer. */
 export const REHEAT_UNCONFIRMED_AFTER_MS = 180_000;
 
+/**
+ * Fall trigger, on top of the bottom evidence: whether the rise was confirmed, the highest BT two
+ * consecutive readings both reached since then, and the reading before the last one.
+ */
+type FallEvidence = { risen: boolean; peak: number | null; older: number | null };
+
+const noFallEvidence = (): FallEvidence => ({ risen: false, peak: null, older: null });
+
 /** Preheat has no bottom: only the last reading, to see an upward crossing. */
 const noPreheatReading = () => ({ bt: null as number | null, at: Number.NEGATIVE_INFINITY });
 
@@ -29,11 +40,16 @@ const noPreheatReading = () => ({ bt: null as number | null, at: Number.NEGATIVE
  * The hopper opens at its own target; this only reheats. One write per wait, never retried,
  * never repeated after a manual heat change, and never on a timer: without a confirmed rise it
  * does not write. Heat stays as set when the target passes without Charge.
+ *
+ * `trigger: 'fall'` waits past that rise: the write happens when BT, having peaked above the reheat
+ * BT, comes back down to it for two readings. Without a reheat BT or a seen peak it never writes.
+ * Preheat is the same in both.
  */
 export const useReheatControl = ({
     enabled,
     heater,
     targetBt,
+    trigger = 'rise',
     writable,
     roasting,
     preheating,
@@ -54,6 +70,8 @@ export const useReheatControl = ({
     heater: number | null;
     /** BT (°C) on the rise at which that heat is set. null = as soon as the rise is confirmed. */
     targetBt: number | null;
+    /** Which side of the between-batch BT curve the reheat BT is on. */
+    trigger?: ReheatTrigger;
     /** Heater writable now: connected, not reconnecting, no PID, no Replay, entitled. */
     writable: boolean;
     roasting: boolean;
@@ -83,7 +101,7 @@ export const useReheatControl = ({
     /** When this wait started. null = no clock, so nothing is judged. */
     const [sinceMs, setSinceMs] = useState<number | null>(null);
     /** Between batches: this wait's bottom evidence, and the connection it came from. */
-    const evidence = useRef<{ wait: WaitEvidence; epoch: number | undefined } | null>(null);
+    const evidence = useRef<{ wait: WaitEvidence; epoch: number | undefined; fall: FallEvidence } | null>(null);
     const preheatReading = useRef(noPreheatReading());
     const generation = useRef(0);
 
@@ -137,8 +155,9 @@ export const useReheatControl = ({
         evidence.current = {
             wait: sameWait ? clearWaitBottom(noted, btReceivedAtMs) : noted,
             epoch: connectionEpoch,
+            fall: noFallEvidence(),
         };
-    }, [phase, sinceMs, connectionEpoch, targetBt, heater, enabled, writable, btValid]);
+    }, [phase, sinceMs, connectionEpoch, targetBt, trigger, heater, enabled, writable, btValid]);
 
     // A write still queued must not outlive the switch or the heater's owner.
     if (phase === 'sending' && (!enabled || !writable)) setPhase('stopped');
@@ -171,18 +190,41 @@ export const useReheatControl = ({
                 receivedAtMs: btReceivedAtMs,
                 deviceTimestamp: btDeviceTimestamp,
             });
-            evidence.current = { ...evidence.current, wait };
-            if (!eligible || wait.seen === before.seen) return;
-            // A crossing before the safe rebound never fires late; empty BT keeps the confirmed-rise rule.
+            if (wait.seen === before.seen) {
+                evidence.current = { ...evidence.current, wait };
+                return;
+            }
             const previousBt = before.seen.last;
-            triggered =
-                targetBt == null
-                    ? wait.seen.rises >= 2
-                    : wait.seen.rises > 0 &&
-                      wait.seen.min < targetBt &&
-                      previousBt != null &&
-                      previousBt < targetBt &&
-                      liveBt >= targetBt;
+            const { older, ...fall } = evidence.current.fall;
+            const risen = fall.risen || wait.seen.rises >= 2;
+            // Two readings must both reach a height for it to be the peak, so one spike is not one.
+            const peak =
+                risen && previousBt != null
+                    ? Math.max(fall.peak ?? Number.NEGATIVE_INFINITY, Math.min(previousBt, liveBt))
+                    : fall.peak;
+            evidence.current = { ...evidence.current, wait, fall: { risen, peak, older: previousBt } };
+            if (!eligible) return;
+            // A crossing before the safe rebound never fires late; empty BT keeps the confirmed-rise rule.
+            if (trigger === 'fall') {
+                triggered =
+                    targetBt != null &&
+                    peak != null &&
+                    peak > targetBt &&
+                    older != null &&
+                    older > targetBt &&
+                    previousBt != null &&
+                    previousBt <= targetBt &&
+                    liveBt <= targetBt;
+            } else {
+                triggered =
+                    targetBt == null
+                        ? wait.seen.rises >= 2
+                        : wait.seen.rises > 0 &&
+                          wait.seen.min < targetBt &&
+                          previousBt != null &&
+                          previousBt < targetBt &&
+                          liveBt >= targetBt;
+            }
         }
         if (!triggered || heater == null) return;
         const gen = ++generation.current;
@@ -206,6 +248,7 @@ export const useReheatControl = ({
         btDeviceTimestamp,
         heater,
         targetBt,
+        trigger,
         writeHeater,
         beforeWrite,
     ]);
@@ -223,12 +266,15 @@ export const useReheatControl = ({
           ? targetBt == null
               ? 'preheatNoBt'
               : 'preheat'
-          : phase === 'trough' || phase === 'sending'
-            ? sinceMs != null && nowMs != null && nowMs - sinceMs >= REHEAT_UNCONFIRMED_AFTER_MS
-                ? targetBt == null
-                    ? 'unconfirmed'
-                    : 'belowTarget'
-                : 'trough'
+          : (phase === 'trough' || phase === 'sending') && !(trigger === 'fall' && targetBt == null)
+            ? // The fall wait routinely outlasts the rise's limit and can still write, so it never reads as given up.
+              trigger === 'fall'
+                ? 'peak'
+                : sinceMs != null && nowMs != null && nowMs - sinceMs >= REHEAT_UNCONFIRMED_AFTER_MS
+                  ? targetBt == null
+                      ? 'unconfirmed'
+                      : 'belowTarget'
+                  : 'trough'
             : phase === 'applied'
               ? !roasting && fillTargetBt != null && liveBt != null && liveBt >= fillTargetBt
                   ? 'targetReached'

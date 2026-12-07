@@ -147,6 +147,8 @@ export type RoastSettings = {
     reheatHeater: number | null;
     /** BT (°C) on that rise at which the heat is set. null = as soon as the rise is confirmed. */
     reheatTargetBtC: number | null;
+    /** Reheat BT is met on the way up (`rise`) or on the way down after the peak (`fall`). */
+    reheatTrigger: 'rise' | 'fall';
     /**
      * Minutes after Charge before auto Drop may fire.
      * The detector fires only once elapsed exceeds this value (`elapsed > minutes * 60`).

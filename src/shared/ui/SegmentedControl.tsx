@@ -10,6 +10,7 @@ type SegmentedControlProps<T extends string> = {
     variant?: 'pill' | 'underline';
     /** Pill only: stretch to the container and share the width equally. */
     fill?: boolean;
+    disabled?: boolean;
     className?: string;
     'aria-label'?: string;
 };
@@ -32,12 +33,14 @@ export const SegmentedControl = <T extends string>({
     options,
     variant = 'pill',
     fill = false,
+    disabled,
     className,
     'aria-label': ariaLabel,
 }: SegmentedControlProps<T>) => (
     <ToggleGroup
         value={value}
         onValueChange={onValueChange}
+        disabled={disabled}
         aria-label={ariaLabel}
         className={cn(rootClass[variant], variant === 'pill' && (fill ? 'flex' : 'inline-flex'), className)}
     >

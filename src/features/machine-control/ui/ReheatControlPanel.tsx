@@ -1,4 +1,5 @@
 import { fromDisplayTemp, toDisplayTemp } from '@shared/lib/temperature';
+import { SegmentedControl } from '@shared/ui/SegmentedControl';
 import { Switch } from '@shared/ui/Switch';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +7,7 @@ import { BT_DECIMALS, isOneDecimalDraft } from '../lib/heater-events';
 import type { MachineControlComposition } from '../model/useMachineControlComposition';
 
 const STATUS_CLASS: Record<string, string> = {
+    peak: 'text-amber-500',
     preheat: 'text-amber-500',
     trough: 'text-amber-500',
     unconfirmed: 'text-amber-500',
@@ -86,7 +88,14 @@ export const ReheatControlPanel = ({
     const descriptionId = useId();
     const displayBt =
         reheat.targetBt == null ? null : Number(toDisplayTemp(reheat.targetBt, unit).toFixed(BT_DECIMALS));
-    const hint = !reheat.valid ? t('machines.reheat.noHeat') : displayBt == null ? t('machines.reheat.emptyBt') : null;
+    const fall = reheat.trigger === 'fall';
+    const hint = !reheat.valid
+        ? t('machines.reheat.noHeat')
+        : displayBt == null
+          ? t(fall ? 'machines.reheat.fallNeedsBt' : 'machines.reheat.emptyBt')
+          : fall
+            ? t('machines.reheat.fallHint')
+            : null;
     return (
         <div className="flex shrink-0 flex-col gap-2">
             <label
@@ -105,9 +114,20 @@ export const ReheatControlPanel = ({
             </label>
             {reheat.enabled && (
                 <>
+                    <SegmentedControl
+                        fill
+                        aria-label={t('machines.reheat.trigger')}
+                        value={reheat.trigger}
+                        disabled={disabled}
+                        onValueChange={reheat.setTrigger}
+                        options={[
+                            { value: 'rise', label: t('machines.reheat.rise') },
+                            { value: 'fall', label: t('machines.reheat.fall') },
+                        ]}
+                    />
                     <ReheatInput
                         caption={t('machines.reheat.btCaption')}
-                        label={t('machines.reheat.targetBt')}
+                        label={t(fall ? 'machines.reheat.fallTargetBt' : 'machines.reheat.targetBt')}
                         value={displayBt}
                         suffix={`°${unit}`}
                         disabled={disabled}
