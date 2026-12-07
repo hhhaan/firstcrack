@@ -45,10 +45,32 @@ _comport_placeholder = {"Darwin": "/dev/cu.usbserial-XXXX", "Windows": "COM3"}.g
 
 # ---------------------------------------------------------------------------
 # 프로토콜별 프론트엔드 폼 필드 정의
-# GET /roasters 응답에 포함 → AddMachineModal 동적 렌더링
+# 이 파일이 프리셋의 유일한 원본이다. 앱은 `pnpm gen:registry`가 만든
+# src/entities/machine/roasterRegistry.generated.json을 읽는다 (주소·쓰기 맵은 제외).
 # ---------------------------------------------------------------------------
 
-# 시리얼 공통 폼 필드 (kaleido/modbus 공유) — TS SERIAL_FORM_FIELDS와 미러.
+
+def _options(*values: str) -> list[dict[str, str]]:
+    return [{"value": v, "label": v} for v in values]
+
+
+_PARITY_OPTIONS = [
+    {"value": "N", "label": "None (N)"},
+    {"value": "E", "label": "Even (E)"},
+    {"value": "O", "label": "Odd (O)"},
+    {"value": "M", "label": "Mark (M)"},
+    {"value": "S", "label": "Space (S)"},
+]
+_BRIDGE_TYPE_OPTIONS = [
+    {"value": "divider", "label": "1 kΩ voltage divider"},
+    {"value": "wheatstone", "label": "Wheatstone bridge"},
+]
+_BRIDGE_POLARITY_OPTIONS = [
+    {"value": "normal", "label": "Normal"},
+    {"value": "reversed", "label": "Reversed"},
+]
+
+# 시리얼 공통 폼 필드 (kaleido/modbus 공유)
 _SERIAL_FORM_FIELDS: list[dict[str, Any]] = [
     {
         "key": "comport",
@@ -57,10 +79,16 @@ _SERIAL_FORM_FIELDS: list[dict[str, Any]] = [
         "required": False,
         "placeholder": _comport_placeholder,
     },
-    {"key": "baudrate", "label": "Baud Rate", "type": "number", "required": False},
-    {"key": "bytesize", "label": "Byte Size", "type": "number", "required": False},
-    {"key": "parity", "label": "Parity", "type": "select", "required": False},
-    {"key": "stopbits", "label": "Stop Bits", "type": "number", "required": False},
+    {
+        "key": "baudrate",
+        "label": "Baud Rate",
+        "type": "number",
+        "required": False,
+        "options": _options("1200", "2400", "4800", "9600", "19200", "38400", "57600", "115200", "230400"),
+    },
+    {"key": "bytesize", "label": "Byte Size", "type": "number", "required": False, "options": _options("5", "6", "7", "8")},
+    {"key": "parity", "label": "Parity", "type": "select", "required": False, "options": _PARITY_OPTIONS},
+    {"key": "stopbits", "label": "Stop Bits", "type": "number", "required": False, "options": _options("1", "1.5", "2")},
 ]
 
 # Modbus RTU/ASCII — comport required (#771-7); kaleido keeps optional serial fields.
@@ -179,7 +207,7 @@ PROTOCOL_FORM_FIELDS: dict[str, list[dict[str, Any]]] = {
             "required": False,
             "placeholder": "127.0.0.1",
         },
-        {"key": "port", "label": "Port", "type": "number", "required": False},
+        {"key": "port", "label": "Port", "type": "number", "required": False, "placeholder": "502"},
         *_MODBUS_SERIAL_FORM_FIELDS,
     ],
     "phidget": [
@@ -226,8 +254,20 @@ PROTOCOL_FORM_FIELDS: dict[str, list[dict[str, Any]]] = {
         {"key": "bt_thermocouple_type", "label": "BT Thermocouple Type", "type": "select", "required": False},
         {"key": "bt_rtd_type", "label": "BT RTD Type", "type": "select", "required": False},
         {"key": "bt_rtd_wire_setup", "label": "BT RTD Wires", "type": "number", "required": False},
-        {"key": "bt_bridge_type", "label": "BT RTD Circuit", "type": "select", "required": False},
-        {"key": "bt_bridge_polarity", "label": "BT Bridge Polarity", "type": "select", "required": False},
+        {
+            "key": "bt_bridge_type",
+            "label": "BT RTD Circuit",
+            "type": "select",
+            "required": False,
+            "options": _BRIDGE_TYPE_OPTIONS,
+        },
+        {
+            "key": "bt_bridge_polarity",
+            "label": "BT Bridge Polarity",
+            "type": "select",
+            "required": False,
+            "options": _BRIDGE_POLARITY_OPTIONS,
+        },
         {"key": "bt_bridge_gain", "label": "BT Bridge Gain", "type": "number", "required": False},
         {"key": "bt_data_interval", "label": "BT Data Interval (ms)", "type": "number", "required": False},
         {"key": "et_device_type", "label": "ET Model", "type": "select", "required": False},
@@ -236,8 +276,20 @@ PROTOCOL_FORM_FIELDS: dict[str, list[dict[str, Any]]] = {
         {"key": "et_thermocouple_type", "label": "ET Thermocouple Type", "type": "select", "required": False},
         {"key": "et_rtd_type", "label": "ET RTD Type", "type": "select", "required": False},
         {"key": "et_rtd_wire_setup", "label": "ET RTD Wires", "type": "number", "required": False},
-        {"key": "et_bridge_type", "label": "ET RTD Circuit", "type": "select", "required": False},
-        {"key": "et_bridge_polarity", "label": "ET Bridge Polarity", "type": "select", "required": False},
+        {
+            "key": "et_bridge_type",
+            "label": "ET RTD Circuit",
+            "type": "select",
+            "required": False,
+            "options": _BRIDGE_TYPE_OPTIONS,
+        },
+        {
+            "key": "et_bridge_polarity",
+            "label": "ET Bridge Polarity",
+            "type": "select",
+            "required": False,
+            "options": _BRIDGE_POLARITY_OPTIONS,
+        },
         {"key": "et_bridge_gain", "label": "ET Bridge Gain", "type": "number", "required": False},
         {"key": "et_data_interval", "label": "ET Data Interval (ms)", "type": "number", "required": False},
     ],

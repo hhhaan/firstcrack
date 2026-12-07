@@ -116,7 +116,8 @@
             "!**/coverage",
             "!**/src-tauri",
             "!**/node_modules",
-            "!**/.claude"
+            "!**/.claude",
+            "!**/roasterRegistry.generated.json"
         ]
     }
 }
