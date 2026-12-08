@@ -22,7 +22,7 @@ export type CompareSessionItem = {
 
 export const CompareSessionTable = ({ items }: { items: CompareSessionItem[] }) => {
     const { t } = useTranslation();
-    const { temperatureUnit: unit, totalBatchPrefix } = useRoastSettings();
+    const { temperatureUnit: unit, totalBatchPrefix, batchTitleDaily } = useRoastSettings();
 
     return (
         <section aria-labelledby="compare-metrics-title">
@@ -89,7 +89,11 @@ export const CompareSessionTable = ({ items }: { items: CompareSessionItem[] }) 
                                                 </div>
                                                 <div className="truncate text-[11px] text-secondary">
                                                     {[
-                                                        sessionBatchNumberLabel(session, totalBatchPrefix),
+                                                        sessionBatchNumberLabel(
+                                                            session,
+                                                            totalBatchPrefix,
+                                                            batchTitleDaily,
+                                                        ),
                                                         formatDateShort(session.roasted_at),
                                                         session.roast_profiles?.name,
                                                     ]

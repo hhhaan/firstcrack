@@ -30,3 +30,17 @@ it('keeps the preview suffix within the title length limit', () => {
     expect(title).toHaveLength(120);
     expect(title.endsWith(' #3 · PR12')).toBe(true);
 });
+
+it('appends the daily mark only when it is on', () => {
+    const numbers = {
+        profile_batch_number: 3,
+        total_batch_number: 12,
+        day_batch_number: 17,
+        day_profile_batch_number: 3,
+    };
+    expect(automaticBatchTitle({ name: 'Lot' }, 'profile', numbers, 'PR', true)).toBe('Lot #3 · D17-3');
+    expect(
+        automaticBatchTitle({ name: 'Lot' }, 'none', { ...numbers, day_profile_batch_number: null }, 'PR', true),
+    ).toBe('Lot D17');
+    expect(automaticBatchTitle({ name: 'Lot' }, 'profile', numbers)).toBe('Lot #3');
+});

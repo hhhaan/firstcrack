@@ -1193,7 +1193,9 @@
             "profile": "プロファイル累計",
             "total": "全体累計",
             "none": "番号なし",
-            "prefix": "全体番号の接頭辞"
+            "prefix": "全体番号の接頭辞",
+            "daily": "当日番号も表示",
+            "dailyDescription": "D17-3は当日17番目のバッチで、このプロファイルでは3番目という意味です。"
         },
         "noteEntry": {
             "events": "イベント",
@@ -2044,6 +2046,10 @@
             "currentReference": "現在の基準",
             "untitledBatch": "タイトルなしのバッチ",
             "setReference": "基準に設定",
+            "referenceHistory": "基準の変更履歴",
+            "restoreReference": "もう一度基準に",
+            "originalReference": "最初の基準",
+            "missingBatch": "一覧にないバッチ",
             "referenceFailed": "基準カーブを変更できませんでした。"
         }
     },

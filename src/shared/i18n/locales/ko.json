@@ -1667,7 +1667,9 @@
             "profile": "프로파일 누적",
             "total": "전체 누적",
             "none": "번호 없음",
-            "prefix": "전체 번호 접두어"
+            "prefix": "전체 번호 접두어",
+            "daily": "당일 번호 함께 표시",
+            "dailyDescription": "D17-3은 그날 17번째 배치이고, 이 프로파일로는 3번째라는 뜻입니다."
         },
         "noteEntry": {
             "events": "이벤트",
@@ -2044,6 +2046,10 @@
             "currentReference": "현재 기준",
             "untitledBatch": "제목 없는 배치",
             "setReference": "기준으로 설정",
+            "referenceHistory": "기준 변경 이력",
+            "restoreReference": "다시 기준으로",
+            "originalReference": "처음 기준",
+            "missingBatch": "목록에 없는 배치",
             "referenceFailed": "기준 곡선을 바꾸지 못했습니다."
         }
     },

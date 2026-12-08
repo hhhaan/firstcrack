@@ -14,6 +14,7 @@ vi.mock('@entities/roast-profile', async () => ({
     ...(await vi.importActual<typeof import('@entities/roast-profile/lib/resolve-source-session')>(
         '@entities/roast-profile/lib/resolve-source-session',
     )),
+    useRoastDayCounters: () => undefined,
     useRoastProfiles: () => ({ data: profileMock.profiles, batchCounters: { total: 12 } }),
 }));
 

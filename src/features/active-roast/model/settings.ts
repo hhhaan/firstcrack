@@ -100,6 +100,7 @@ const DEFAULT_SETTINGS: RoastSettings = {
     batchTitleSource: 'bean',
     batchTitleNumbering: 'profile',
     totalBatchPrefix: DEFAULT_TOTAL_BATCH_PREFIX,
+    batchTitleDaily: false,
     pollIntervalMs: 1000,
     rorSpanSec: 30,
     btSmoothing: 0,
@@ -444,6 +445,7 @@ export const normalizeRoastSettings = (
                 ? merged.batchTitleNumbering
                 : 'profile',
         totalBatchPrefix: normalizeTotalBatchPrefix(merged.totalBatchPrefix),
+        batchTitleDaily: asBool(merged.batchTitleDaily, DEFAULT_SETTINGS.batchTitleDaily),
         // curveStyles: invalid per-field values fall back to channel defaults (see normalizeCurveStyles), not prior settings.
         curveStyles: normalizeCurveStyles(merged.curveStyles),
         targetCurveTone: isTargetCurveTone(merged.targetCurveTone)

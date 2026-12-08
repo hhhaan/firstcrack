@@ -27,6 +27,7 @@ import { useAuthStore } from '@shared/store/auth';
 import type { Bean, PlanBatchHandoff, RoastSession } from '@shared/types/database.types';
 import type { LogEntry } from '@shared/types/roast';
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
+import { format } from 'date-fns';
 import { useCallback, useMemo, useState } from 'react';
 import { splitBatchBbp } from '../lib/batch-timeline';
 import { resumePendingRoastSave } from '../lib/resumePendingRoastSave';
@@ -158,6 +159,9 @@ export async function saveRoastCore(deps: SaveRoastDeps, params: SaveRoastParams
         profile_id: payloadParams.targetProfileId,
         batch_title_numbering: payloadParams.batchTitleNumbering ?? 'none',
         batch_title_prefix: normalizeTotalBatchPrefix(payloadParams.totalBatchPrefix),
+        batch_title_daily: payloadParams.batchTitleDaily ?? false,
+        // Local date of the roast, not of the save: a recovered save keeps yesterday's day.
+        roast_day: roastedAt ? format(new Date(roastedAt), 'yyyy-MM-dd') : null,
         tsv_path: null,
         bbp_tsv_path: null,
         bbp_seconds: bbpSummary?.seconds ?? null,

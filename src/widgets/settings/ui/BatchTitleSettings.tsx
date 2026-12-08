@@ -8,7 +8,7 @@ const modes: BatchTitleNumbering[] = ['profile', 'total', 'none'];
 
 export const BatchTitleSettings = () => {
     const { t } = useTranslation();
-    const { batchTitleNumbering } = useRoastSettings();
+    const { batchTitleNumbering, batchTitleDaily } = useRoastSettings();
     return (
         <SettingsSection group="general">
             <SettingsSection.Header
@@ -26,6 +26,14 @@ export const BatchTitleSettings = () => {
                         onChange={() => updateRoastSettings({ batchTitleNumbering: mode })}
                     />
                 ))}
+                <div className="w-full border-t border-border-subtle pt-4">
+                    <SettingsCheckRow
+                        checked={batchTitleDaily}
+                        label={t('activeRoast.batchTitleSettings.daily')}
+                        description={t('activeRoast.batchTitleSettings.dailyDescription')}
+                        onChange={() => updateRoastSettings({ batchTitleDaily: !batchTitleDaily })}
+                    />
+                </div>
                 {/* 접두어 입력은 숨김. 기본값은 PR. 복구 시 주석 해제.
                 <label className="grid min-w-40 gap-1 text-xs text-secondary">
                     {t('activeRoast.batchTitleSettings.prefix')}

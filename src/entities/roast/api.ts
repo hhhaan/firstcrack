@@ -17,7 +17,13 @@ export type RoastSessionInsert = Omit<
     | 'batch_name'
     | 'profile_batch_number'
     | 'total_batch_number'
+    | 'roast_day'
+    | 'day_batch_number'
+    | 'day_profile_batch_number'
 > & {
+    /** Roaster's local date (yyyy-MM-dd). null → no daily numbers. */
+    roast_day?: string | null;
+    batch_title_daily?: boolean;
     /** Client session uuid — save_roast_op idempotency key. Omit → server generates. */
     id?: string;
     batch_name?: string | null;
@@ -29,7 +35,16 @@ export type RoastSessionInsert = Omit<
 type RoastSessionUpdate = { id: string } & Partial<
     Omit<
         RoastSession,
-        'id' | 'created_at' | 'updated_at' | 'user_id' | 'profile_id' | 'profile_batch_number' | 'total_batch_number'
+        | 'id'
+        | 'created_at'
+        | 'updated_at'
+        | 'user_id'
+        | 'profile_id'
+        | 'profile_batch_number'
+        | 'total_batch_number'
+        | 'roast_day'
+        | 'day_batch_number'
+        | 'day_profile_batch_number'
     >
 >;
 
