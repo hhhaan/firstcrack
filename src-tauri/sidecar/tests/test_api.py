@@ -21,7 +21,7 @@ async def client(monkeypatch):
         yield c
     # Cancel any background task left by tests
     manager = app["manager"]
-    for task in (manager._reconnect_task, manager._pid_task, manager._connect_task):
+    for task in (manager._reconnect_task, manager._connect_task):
         if task is not None and not task.done():
             task.cancel()
             try:
@@ -265,131 +265,6 @@ class TestControlEndpoint:
         control = (await (await client.get("/status")).json())["control"]
         assert control["writable"] is False
         assert control["limits"] == {}
-        assert control["pid"]["supported"] is False
-
-
-# ---------------------------------------------------------------------------
-# POST /pid/*
-# ---------------------------------------------------------------------------
-
-class TestPidEndpoints:
-    async def _connect_virtual(self, client, fake):
-        with patch("manager.make_adapter", return_value=fake):
-            await client.post("/connect", json={"roaster": "virtual"})
-
-    async def test_pid_on_while_disconnected_returns_409(self, client):
-        resp = await client.post("/pid/on", json={"sv": 200})
-        assert resp.status == 409
-
-    async def test_pid_on_starts_and_reports_state(self, client):
-        fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(5)])
-        await self._connect_virtual(client, fake)
-        resp = await client.post("/pid/on", json={"sv": 200})
-        assert resp.status == 200
-        pid = (await resp.json())["pid"]
-        assert pid["state"] == "running"
-        assert pid["sv"] == 200.0
-
-    async def test_pid_on_rejects_sv_out_of_range(self, client):
-        fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(5)])
-        await self._connect_virtual(client, fake)
-        resp = await client.post("/pid/on", json={"sv": 900})
-        assert resp.status == 400
-
-    async def test_pid_on_non_object_body_returns_400(self, client):
-        resp = await client.post("/pid/on", data=b'"hot"', headers={"Content-Type": "application/json"})
-        assert resp.status == 400
-
-    async def test_pid_on_rejects_non_numeric_sv(self, client):
-        fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(5)])
-        await self._connect_virtual(client, fake)
-        assert (await client.post("/pid/on", json={"sv": "hot"})).status == 400
-
-    async def test_pid_on_unsupported_machine_returns_409(self, client):
-        """probat_ws는 수동 쓰기를 지원해도 PID 게인은 없다."""
-        fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(5)])
-        with patch("manager.make_adapter", return_value=fake):
-            await client.post("/connect", json={"roaster": "probat_ws"})
-        assert (await client.post("/pid/on", json={"sv": 200})).status == 409
-
-    async def test_pid_off_is_idempotent(self, client):
-        fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(5)])
-        await self._connect_virtual(client, fake)
-        assert (await client.post("/pid/off", json={})).status == 200
-        await client.post("/pid/on", json={"sv": 200})
-        assert (await client.post("/pid/off", json={"mode": "zero"})).status == 200
-        assert (await client.post("/pid/off", json={"mode": "zero"})).status == 200
-
-    async def test_pid_off_rejects_unknown_mode(self, client):
-        fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(5)])
-        await self._connect_virtual(client, fake)
-        assert (await client.post("/pid/off", json={"mode": "explode"})).status == 400
-
-    async def test_pid_on_rejects_unknown_until(self, client):
-        fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(5)])
-        await self._connect_virtual(client, fake)
-        assert (await client.post("/pid/on", json={"sv": 200, "until": "end"})).status == 400
-        assert client.app["manager"].pid_state() is None
-
-    @pytest.mark.parametrize("age", [-1, "7", True, None])
-    async def test_pid_off_charge_rejects_bad_age(self, client, age):
-        fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(5)])
-        await self._connect_virtual(client, fake)
-        await client.post("/pid/on", json={"sv": 200, "until": "charge"})
-        resp = await client.post("/pid/off", json={"mode": "charge", "charge_age_s": age})
-        assert resp.status == 400
-        assert client.app["manager"].pid_state()["state"] == "running"
-
-    async def test_pid_off_charge_releases_wait_pid(self, client):
-        fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(5)])
-        await self._connect_virtual(client, fake)
-        await client.post("/pid/on", json={"sv": 200, "until": "charge"})
-        resp = await client.post("/pid/off", json={"mode": "charge", "charge_age_s": 7.4})
-        assert resp.status == 200
-        assert (await resp.json())["pid"]["state"] == "off"
-        assert fake.control_calls[-1]["heater"] == 50.0
-
-    async def test_pid_sv_before_start_returns_409(self, client):
-        fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(5)])
-        await self._connect_virtual(client, fake)
-        assert (await client.post("/pid/sv", json={"sv": 210})).status == 409
-
-    async def test_pid_sv_updates_target(self, client):
-        fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(5)])
-        await self._connect_virtual(client, fake)
-        await client.post("/pid/on", json={"sv": 200})
-        resp = await client.post("/pid/sv", json={"sv": 215})
-        assert resp.status == 200
-        assert (await resp.json())["pid"]["sv"] == 215.0
-
-    async def test_temperatures_includes_pid_block_once_started(self, client):
-        fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(10)])
-        await self._connect_virtual(client, fake)
-        assert "pid" not in await (await client.get("/temperatures")).json()
-        await client.post("/pid/on", json={"sv": 200})
-        data = await (await client.get("/temperatures")).json()
-        assert data["pid"]["state"] == "running"
-        assert data["pid"]["until"] == "drop"
-        await client.post("/pid/on", json={"sv": 200, "until": "charge"})
-        data = await (await client.get("/temperatures")).json()
-        assert data["pid"]["until"] == "charge"
-
-    async def test_status_reports_pid_capability_for_virtual(self, client):
-        fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(5)])
-        await self._connect_virtual(client, fake)
-        pid = (await (await client.get("/status")).json())["control"]["pid"]
-        assert pid["supported"] is True
-        assert pid["sv_min"] < pid["sv_max"]
-
-    async def test_disconnect_cancels_pid_task(self, client):
-        fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(10)])
-        await self._connect_virtual(client, fake)
-        await client.post("/pid/on", json={"sv": 200})
-        manager = client.app["manager"]
-        assert manager._pid_task is not None
-        await client.post("/disconnect")
-        assert manager._pid_task is None
-        assert manager.pid_state() is None
 
 
 # ---------------------------------------------------------------------------

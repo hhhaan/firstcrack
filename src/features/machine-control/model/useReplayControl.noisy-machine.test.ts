@@ -24,14 +24,10 @@ vi.mock('@shared/lib/sidecar', () => ({
     sidecar: {
         getStatus: vi.fn(),
         setControl: vi.fn(),
-        pidOn: vi.fn(),
-        pidOff: vi.fn(),
-        pidSetSv: vi.fn(),
     },
 }));
 vi.mock('@shared/lib/logger', () => ({ logger: { capture: vi.fn() } }));
 
-import type { PidRuntime } from '@entities/machine';
 import { sidecar } from '@shared/lib/sidecar';
 import type { ReplayPoint } from '../lib/replay';
 import type { MachineFeedback } from './useMachineControl';
@@ -63,18 +59,6 @@ const COARSE_POINTS: ReplayPoint[] = [
     { t: 600, bt: 205, heaterSet: 4 },
 ];
 
-const runningPid = {
-    state: 'running',
-    until: 'drop',
-    sv: null,
-    duty: null,
-    pv: null,
-    p: 0,
-    i: 0,
-    d: 0,
-    error: null,
-} as PidRuntime;
-
 /** Production composition — the same hook ActiveRoast mounts above the panel. */
 const renderRig = async (
     opts: { heaterMax?: number; points?: ReplayPoint[]; dropBehavior?: 'hold' | 'zero'; strict?: boolean } = {},
@@ -96,7 +80,6 @@ const renderRig = async (
         elapsed: number;
         liveBt: number;
         confirmedTurningPoint: { fallback?: boolean } | null;
-        pidEngaged: boolean;
         roastFinished: boolean;
         dropBehavior: 'hold' | 'zero';
         roasting: boolean;
@@ -107,10 +90,8 @@ const renderRig = async (
             sidecarConnected: true,
             reconnecting: false,
             liveData: inputs.feedback,
-            pidRuntime: inputs.pidEngaged ? runningPid : null,
             roastFinished: inputs.roastFinished,
             pidDropBehavior: inputs.dropBehavior,
-            chargeOriginMs: null,
             replayPoints: inputs.points,
             replayMachineMismatch: false,
             replayDropTime: null,
@@ -131,7 +112,6 @@ const renderRig = async (
         elapsed,
         liveBt: 180,
         confirmedTurningPoint: null,
-        pidEngaged: false,
         roastFinished: false,
         dropBehavior: opts.dropBehavior ?? 'hold',
         roasting: true,
@@ -536,7 +516,7 @@ describe('중단 시 미전송 Replay heater 취소 (#368 R03)', () => {
         rig.unmount();
     });
 
-    it('취소 결과가 manual/PID 사유를 writeFailed로 바꾸지 않는다', async () => {
+    it('취소 결과가 manual 사유를 writeFailed로 바꾸지 않는다', async () => {
         const rig = await renderRig();
         const pending = deferControl();
 
@@ -555,23 +535,6 @@ describe('중단 시 미전송 Replay heater 취소 (#368 R03)', () => {
         expect(rig.get().replay.stopReason).toBe('manual');
         expect(pending.some((p) => p.cmd.heater === 60)).toBe(false);
 
-        const pidRig = await renderRig();
-        const pidPending = deferControl();
-        await act(async () => {
-            pidRig.get().mc.setValue('fan', 80);
-            void pidRig.get().mc.commitNow();
-        });
-        await pidRig.toggle();
-        await pidRig.update({ pidEngaged: true });
-        expect(pidRig.get().replay.stopReason).toBe('pid');
-
-        pidPending[0].resolve({ ok: true, applied: { fan: 80 } });
-        await act(async () => {
-            await Promise.resolve();
-        });
-        expect(pidRig.get().replay.stopReason).toBe('pid');
-        expect(pidPending.some((p) => p.cmd.heater === 60)).toBe(false);
-        pidRig.unmount();
         rig.unmount();
     });
 

@@ -18,9 +18,6 @@ vi.mock('@shared/lib/sidecar', () => ({
     sidecar: {
         getStatus: vi.fn(),
         setControl: vi.fn(),
-        pidOn: vi.fn(),
-        pidOff: vi.fn(),
-        pidSetSv: vi.fn(),
         doorProbe: vi.fn(),
     },
 }));
@@ -42,8 +39,6 @@ import { type MachineControlCompositionInput, useMachineControlComposition } fro
 import {
     applyControl,
     baseMachineControlInput as base,
-    offPidResponse,
-    pidRuntime as runtime,
     writableHeaterStatus,
 } from './useMachineControlComposition.fixtures';
 
@@ -51,7 +46,6 @@ import {
 
 const getStatus = vi.mocked(sidecar.getStatus);
 const setControl = vi.mocked(sidecar.setControl);
-const pidOff = vi.mocked(sidecar.pidOff);
 
 const verifiedHeaterStatus = {
     ...writableHeaterStatus,
@@ -108,10 +102,8 @@ describe('useMachineControlComposition heater ownership', () => {
         getStatus.mockReset();
         vi.mocked(sidecar.doorProbe).mockReset();
         setControl.mockReset();
-        pidOff.mockReset();
         getStatus.mockResolvedValue(writableHeaterStatus);
         setControl.mockImplementation(applyControl);
-        pidOff.mockResolvedValue(offPidResponse);
         useDoorTargetStore.setState({ fill: null, discharge: null });
     });
     afterEach(() => {
@@ -143,21 +135,6 @@ describe('useMachineControlComposition heater ownership', () => {
             await hook.rerender(preheatAt(input, 3, 201));
             expect(hook.get().reheat.status).toBe('stopped');
             expect(setControl).not.toHaveBeenCalled();
-            await hook.unmount();
-        });
-
-        it.each([
-            { name: 'a running roast PID', pid: runtime('running') },
-            { name: 'a faulted roast PID', pid: runtime('fault') },
-            { name: 'a running wait PID', pid: runtime('running', 'charge') },
-            { name: 'a holding wait PID', pid: runtime('holding', 'charge') },
-        ])('does not write while $name holds the heater', async ({ pid }) => {
-            getStatus.mockResolvedValue(verifiedHeaterStatus);
-            const input = preheatInput({ pidRuntime: pid });
-            const hook = await renderComposition(preheatAt(input, 1, 190));
-            await hook.rerender(preheatAt(input, 2, 195));
-            await hook.rerender(preheatAt(input, 3, 201));
-            expect(heaterWrites()).toEqual([]);
             await hook.unmount();
         });
 
@@ -223,38 +200,7 @@ describe('useMachineControlComposition heater ownership', () => {
         });
     });
 
-    describe('a faulted roast PID still holds the heater', () => {
-        it('Replay does not start', async () => {
-            const input = { ...base(), pidRuntime: runtime('fault') };
-            const hook = await renderComposition(input);
-            await act(async () => hook.get().replay.toggle());
-            await hook.rerender(input);
-            expect(hook.get().replay.active).toBe(false);
-            expect(heaterWrites()).toEqual([]);
-            await hook.unmount();
-        });
-
-        it('a failed manual heater write is not retried', async () => {
-            getStatus.mockResolvedValue(verifiedHeaterStatus);
-            setControl.mockRejectedValueOnce(new Error('readback mismatch'));
-            const hook = await renderComposition({ ...base(), pidRuntime: runtime('fault') });
-            await act(async () => {
-                hook.get().changeManual('heater', 50);
-                hook.get().commitManual();
-            });
-            await act(async () => vi.advanceTimersByTimeAsync(2000));
-            expect(setControl).toHaveBeenCalledExactlyOnceWith({ heater: 50 });
-            await hook.unmount();
-        });
-    });
-
-    it.each([
-        { name: 'no PID', pid: null, opens: true },
-        { name: 'a running wait PID', pid: runtime('running', 'charge'), opens: true },
-        { name: 'a holding wait PID', pid: runtime('holding', 'charge'), opens: true },
-        { name: 'a faulted wait PID', pid: runtime('fault', 'charge'), opens: false },
-        { name: 'a running roast PID', pid: runtime('running'), opens: false },
-    ])('the automatic hopper opens under $name: $opens', async ({ name, pid, opens }) => {
+    it('the automatic hopper opens after the wait', async () => {
         getStatus.mockResolvedValue(verifiedHeaterStatus);
         vi.mocked(sidecar.doorProbe).mockImplementation(async (action, options) => {
             options?.beforeDispatch?.();
@@ -264,13 +210,11 @@ describe('useMachineControlComposition heater ownership', () => {
             ...base(),
             roasting: false,
             elapsed: 0,
-            // An attempted wait stays consumed for the module's lifetime: one wait per case.
-            hopperWaitId: `pid-gated-wait:${name}`,
+            hopperWaitId: 'hopper-wait',
             hopperOpenAllowed: true,
             prepareFillCharge: () => () => {},
             doorAuto: { fill: true, discharge: false },
             referenceChargeBtC: 180,
-            pidRuntime: pid,
             pollIntervalMs: 1000,
         };
         const at = (ms: number, liveBt = 180) => ({
@@ -288,7 +232,7 @@ describe('useMachineControlComposition heater ownership', () => {
         await hook.rerender(at(2000));
         await act(async () => vi.advanceTimersByTimeAsync(0));
         const fillOpens = vi.mocked(sidecar.doorProbe).mock.calls.filter(([action]) => action === 'fill_open');
-        expect(fillOpens).toHaveLength(opens ? 1 : 0);
+        expect(fillOpens).toHaveLength(1);
         await hook.unmount();
     });
 });

@@ -448,9 +448,9 @@
                 "eventMarkerLine": "Vertical line",
                 "eventMarkerLineDescription": "Vertical line on the temperature chart and the control chart",
                 "pidDropBehavior": "Heat handling on drop",
-                "pidDropBehaviorDescription": "Burner output when PID or Replay disengages at Drop",
+                "pidDropBehaviorDescription": "Burner output when Replay stops at Drop",
                 "pidDropHold": "Hold current heat",
-                "pidDropHoldDescription": "Keeps the burner as is for a preheated next batch. Faults and over-temp still cut heat to zero.",
+                "pidDropHoldDescription": "Keeps the burner as is for a preheated next batch.",
                 "pidDropZero": "Cut heat to zero",
                 "pidDropZeroDescription": "Turns the burner off immediately at drop",
                 "axisTicks": "Ticks and grid",
@@ -917,7 +917,6 @@
                     "discharge": {
                         "tp": "Waiting for TP",
                         "floor": "3 min wait",
-                        "pid": "PID is on",
                         "ready": "Watching",
                         "sent": "Open sent",
                         "failed": "Open failed",
@@ -938,12 +937,6 @@
         "connectFailedBody": "Cannot connect to \"{{name}}\". Check the connection settings and network.",
         "connectErrorTitle": "Connection error",
         "connectErrorBody": "A problem occurred while connecting. Check the sidecar status and network.",
-        "pid": {
-            "faultFallback": "PID control stopped. Check the machine directly.",
-            "onFailed": "Could not turn PID on.",
-            "offFailed": "Could not turn PID off.",
-            "svFailed": "Could not change the target temperature."
-        },
         "control": {
             "sendFailed": "Could not send the control command.",
             "deliveryUnconfirmed": "Could not confirm control command delivery."

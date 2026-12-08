@@ -5,7 +5,6 @@ import type { ReplayEvent } from './replay';
 /** 재생 중지 사유 — 'finished'는 배치 종료라 UI에 표시하지 않는다 */
 export type ReplayStopReason =
     | 'disconnected'
-    | 'pid'
     | 'unwritable'
     | 'finished'
     | 'manual'
@@ -15,17 +14,14 @@ export type ReplayStopReason =
 
 export const replayStopCause = ({
     sidecarConnected,
-    pidEngaged,
     heaterWritable,
     roastFinished,
 }: {
     sidecarConnected: boolean;
-    pidEngaged: boolean;
     heaterWritable: boolean;
     roastFinished: boolean;
 }): ReplayStopReason | null => {
     if (!sidecarConnected) return 'disconnected';
-    if (pidEngaged) return 'pid';
     if (!heaterWritable) return 'unwritable';
     if (roastFinished) return 'finished';
     return null;
@@ -83,7 +79,6 @@ export interface ReplaySessionInputs {
     rawEvents: ReplayEvent[] | null;
     hasPlan: boolean;
     armOnCharge: boolean;
-    armAfterWaitPid: boolean;
     referenceMachineMismatch: boolean;
 }
 
@@ -166,7 +161,7 @@ export const replaySessionTransitions = (
                   arm:
                       !prevRoasting &&
                       roasting &&
-                      (inputs.armOnCharge || inputs.armAfterWaitPid) &&
+                      inputs.armOnCharge &&
                       !inputs.roastFinished &&
                       inputs.hasPlan &&
                       !inputs.referenceMachineMismatch,

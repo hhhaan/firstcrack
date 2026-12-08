@@ -7,8 +7,6 @@ import { type MachineControlComposition, useMachineControlComposition } from '..
 import {
     applyControl,
     baseMachineControlInput as baseInput,
-    offPidResponse,
-    pidRuntime as runtime,
     writableHeaterStatus,
 } from '../model/useMachineControlComposition.fixtures';
 import { MachineControlPanel } from './MachineControlPanel';
@@ -31,7 +29,7 @@ vi.mock('react-i18next', () => ({
 vi.mock('@shared/lib/sidecar', () => ({
     subscribeSidecarSettings: vi.fn(() => () => {}),
     isSidecarHttpError: () => false,
-    sidecar: { getStatus: vi.fn(), setControl: vi.fn(), pidOff: vi.fn(), doorProbe: vi.fn() },
+    sidecar: { getStatus: vi.fn(), setControl: vi.fn(), doorProbe: vi.fn() },
 }));
 vi.mock('@shared/lib/logger', () => ({ logger: { capture: vi.fn() } }));
 vi.mock('@shared/store/toast', () => ({ useToastStore: { getState: () => ({ show: vi.fn() }) } }));
@@ -42,17 +40,10 @@ import { sidecar } from '@shared/lib/sidecar';
 
 const getStatus = vi.mocked(sidecar.getStatus);
 const setControl = vi.mocked(sidecar.setControl);
-const pidOff = vi.mocked(sidecar.pidOff);
 
 const panelModel = (
     over: {
         writable?: boolean;
-        pidActive?: boolean;
-        pidState?: string;
-        pidEngaged?: boolean;
-        pidStartable?: boolean;
-        pidSupported?: boolean;
-        pidError?: string | null;
         replayActive?: boolean;
         heaterUnit?: string;
         fan?: boolean;
@@ -71,23 +62,6 @@ const panelModel = (
             },
             desired: { heater: 40 },
             sending: false,
-        },
-        pid: {
-            supported: over.pidSupported ?? true,
-            state: over.pidState ?? 'off',
-            engaged: over.pidEngaged ?? false,
-            startable: over.pidStartable ?? false,
-            busy: false,
-            sv: 200,
-            svMin: 50,
-            svMax: 250,
-            duty: 40,
-            pv: 180,
-            error: over.pidError ?? null,
-            turnOn: vi.fn(),
-            turnOff: vi.fn(),
-            previewSv: vi.fn(),
-            commitSv: vi.fn(),
         },
         replay: {
             active: over.replayActive ?? false,
@@ -109,7 +83,6 @@ const panelModel = (
             confirmedTurningPoint: null,
             stopReason: null,
         },
-        pidActive: over.pidActive ?? false,
         changeManual: over.changeManual ?? vi.fn(),
         commitManual: over.commitManual ?? vi.fn(),
         reheat: {
@@ -164,19 +137,10 @@ const press = (el: Element) => {
 };
 
 describe('isMachineControlPanelShown', () => {
-    it('keeps an active PID on screen when the plan or the link would hide the sliders', () => {
-        expect(
-            isMachineControlPanelShown({ pidActive: true, entitled: false, writable: false, hasChannel: false }),
-        ).toBe(true);
-        expect(isMachineControlPanelShown({ pidActive: false, entitled: true, writable: true, hasChannel: true })).toBe(
-            true,
-        );
-        expect(
-            isMachineControlPanelShown({ pidActive: false, entitled: false, writable: true, hasChannel: true }),
-        ).toBe(false);
-        expect(
-            isMachineControlPanelShown({ pidActive: false, entitled: true, writable: false, hasChannel: true }),
-        ).toBe(false);
+    it('shows the panel only when the plan and the link allow the sliders', () => {
+        expect(isMachineControlPanelShown({ entitled: true, writable: true, hasChannel: true })).toBe(true);
+        expect(isMachineControlPanelShown({ entitled: false, writable: true, hasChannel: true })).toBe(false);
+        expect(isMachineControlPanelShown({ entitled: true, writable: false, hasChannel: true })).toBe(false);
     });
 });
 
@@ -225,68 +189,30 @@ describe('MachineControlPanel display', () => {
         enabled.unmount();
     });
 
-    it('hides the panel when the operator cannot write and PID is off', () => {
+    it('hides the panel when the operator cannot write', () => {
         flags.entitled = false;
-        const { host, unmount } = renderPanel(panelModel({ writable: true, pidActive: false }));
+        const { host, unmount } = renderPanel(panelModel({ writable: true }));
         expect(host.textContent).toBe('');
         unmount();
     });
 
-    it('shows a PID fault when the plan is not entitled, and keeps it after folding', () => {
-        flags.entitled = false;
-        const changeManual = vi.fn();
-        const { host, unmount } = renderPanel(
-            panelModel({
-                writable: false,
-                pidActive: true,
-                pidState: 'fault',
-                pidError: 'BT sensor lost',
-                changeManual,
-            }),
-        );
-        expect(host.textContent).toContain('BT sensor lost');
-        expect(host.textContent).toContain('Fault');
-
-        const plus = host.querySelector('[aria-label="Heater plus 5"]') as HTMLButtonElement;
-        expect(plus.disabled).toBe(true);
-        press(plus);
-        expect(changeManual).not.toHaveBeenCalled();
-
-        act(() => (host.querySelector('[aria-label="Collapse machine control"]') as HTMLButtonElement).click());
-        expect(host.querySelector('[aria-label="PID fault"]')).not.toBeNull();
-        expect(host.querySelector('[aria-hidden="true"]')).not.toBeNull();
-        expect(host.textContent).toContain('BT sensor lost');
-
-        act(() => (host.querySelector('[aria-label="Expand machine control"]') as HTMLButtonElement).click());
-        expect(host.querySelector('[aria-hidden="false"]')).not.toBeNull();
-        expect(host.textContent).toContain('BT sensor lost');
-        unmount();
-    });
-
-    it('hides the PID entry, keeps a running PID for shutdown, and offers Reheat where heat is writable', () => {
-        const waiting = renderPanel(panelModel({ pidStartable: true }));
-        expect(waiting.host.textContent).not.toContain('Auto Heat');
+    it('offers Reheat where heat is writable', () => {
+        const waiting = renderPanel(panelModel());
         expect(waiting.host.textContent).toContain('machines.reheat.label');
         waiting.unmount();
 
-        const handover = renderPanel(
-            panelModel({ pidStartable: false, pidActive: true, pidState: 'running', pidEngaged: true }),
-        );
-        expect(handover.host.textContent).toContain('Auto Heat');
-        handover.unmount();
-
-        const unwritable = renderPanel(panelModel({ pidStartable: true, writable: false }));
+        const unwritable = renderPanel(panelModel({ writable: false }));
         expect(unwritable.host.textContent).not.toContain('machines.reheat.label');
         unwritable.unmount();
 
         flags.entitled = false;
-        const notEntitled = renderPanel(panelModel({ pidStartable: true }));
+        const notEntitled = renderPanel(panelModel());
         expect(notEntitled.host.textContent).not.toContain('machines.reheat.label');
         notEntitled.unmount();
     });
 
     it('stores the reheat BT in °C whatever unit it is typed in, and clears it when emptied', () => {
-        const model = panelModel({ pidStartable: true });
+        const model = panelModel();
         Object.assign(model.reheat, { enabled: true, targetBt: 100 });
         const { host, unmount } = renderPanel(model, false, false, 'F');
         const input = host.querySelector('[aria-label="machines.reheat.targetBt"]') as HTMLInputElement;
@@ -433,21 +359,19 @@ describe('MachineControlPanel fold keeps the control hook', () => {
         flags.plan = 'pro_plus';
         getStatus.mockReset();
         setControl.mockReset();
-        pidOff.mockReset();
         getStatus.mockResolvedValue(writableHeaterStatus);
         setControl.mockImplementation(applyControl);
-        pidOff.mockResolvedValue(offPidResponse);
     });
     afterEach(() => {
         vi.useRealTimers();
     });
 
-    it('collapsing does not stop Replay or skip Drop safe-off', async () => {
+    it('collapsing does not stop Replay', async () => {
         const host = document.createElement('div');
         document.body.appendChild(host);
         const root = createRoot(host);
         const modelRef: { current: MachineControlComposition | null } = { current: null };
-        let input = baseInput();
+        const input = baseInput();
         const Harness = () => {
             const model = useMachineControlComposition(input);
             modelRef.current = model;
@@ -475,17 +399,6 @@ describe('MachineControlPanel fold keeps the control hook', () => {
         expect(modelRef.current?.replay.active).toBe(true);
         expect(host.querySelector('[aria-label="activeRoast.replay.tp.collapsedWaiting"]')).not.toBeNull();
         expect(setControl.mock.calls.length).toBe(before);
-
-        input = { ...baseInput(), pidRuntime: runtime('running'), roastFinished: true };
-        await act(async () => {
-            root.render(createElement(Harness));
-        });
-        await act(async () => {
-            await vi.advanceTimersByTimeAsync(0);
-        });
-        expect(pidOff).toHaveBeenCalledWith('hold');
-        expect(host.querySelector('[aria-hidden="true"]')).not.toBeNull();
-        expect(host.textContent).toContain('Running');
 
         act(() => root.unmount());
         host.remove();

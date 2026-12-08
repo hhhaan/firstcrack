@@ -57,7 +57,7 @@ capture into the completed snapshot, together with the existing frozen roast cur
 clock and logs. Next BBP collection or Charge cannot replace that snapshot's capture.
 Drop cancel restores the same capture as well as the roast; it does not finalize a new BBP.
 
-The graph projects the captured BBP at negative Charge-relative times. Replay, PID,
+The graph projects the captured BBP at negative Charge-relative times. Replay,
 phase calculations and the roast TSV remain roast-only. On save/checkpoint the BBP
 summary comes from the completed capture; the global finalized summary is only a
 compatibility fallback for snapshots without a capture. Optional `bbpCapture` in v2

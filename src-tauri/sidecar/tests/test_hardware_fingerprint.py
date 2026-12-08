@@ -52,5 +52,5 @@ def test_scrub_hardware_exception_scrubs_chained_cause():
 
 def test_distinct_hardware_fingerprints():
     control = _hardware_sentry_fingerprint("control_write_failed", {})
-    pid = _hardware_sentry_fingerprint("pid_on_failed", {})
-    assert control != pid
+    door = _hardware_sentry_fingerprint("door_probe", {})
+    assert control != door

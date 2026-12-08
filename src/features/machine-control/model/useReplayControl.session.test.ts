@@ -27,7 +27,6 @@ const BASE: Omit<ReplayControlInputs, 'writeHeater' | 'cancelUnsentHeater'> = {
     roasting: true,
     confirmedTurningPoint: null,
     heaterWritable: true,
-    pidEngaged: false,
     roastFinished: false,
     sidecarConnected: true,
     safeOffUnacknowledged: false,
@@ -65,7 +64,7 @@ const renderReplay = async (initial: Partial<ReplayControlInputs> = {}) => {
 };
 
 describe('Replay arm on Charge', () => {
-    it.each([{ armOnCharge: true }, { armAfterWaitPid: true }])(
+    it.each([{ armOnCharge: true }])(
         'arms on the Charge edge with a lookback elapsed and does not stop for a timing gap: %j',
         async (arm) => {
             const h = await renderReplay({ ...arm, roasting: false, elapsed: 0 });
@@ -103,12 +102,12 @@ describe('Replay arm on Charge', () => {
         h.unmount();
     });
 
-    it('arms with PID engaged in the Charge render, then stops for pid in the next pass', async () => {
-        const h = await renderReplay({ armOnCharge: true, roasting: false, pidEngaged: true });
+    it('arms while heat is unwritable in the Charge render, then stops in the next pass', async () => {
+        const h = await renderReplay({ armOnCharge: true, roasting: false, heaterWritable: false });
         h.cancelUnsentHeater.mockClear();
-        await h.render({ armOnCharge: true, roasting: true, pidEngaged: true });
+        await h.render({ armOnCharge: true, roasting: true, heaterWritable: false });
         expect(h.get().active).toBe(false);
-        expect(h.get().stopReason).toBe('pid');
+        expect(h.get().stopReason).toBe('unwritable');
         expect(h.writeHeater).not.toHaveBeenCalled();
         // Charge edge bump, then the stop-cause bump once arming lands.
         expect(h.cancelUnsentHeater).toHaveBeenCalledTimes(2);
@@ -177,9 +176,9 @@ describe('Replay timing gap boundaries', () => {
         const h = await renderReplay();
         await act(async () => h.get().toggle());
         h.cancelUnsentHeater.mockClear();
-        await h.render({ elapsed: 30, pidEngaged: true });
+        await h.render({ elapsed: 30, heaterWritable: false });
         expect(h.get().active).toBe(false);
-        expect(h.get().stopReason).toBe('pid');
+        expect(h.get().stopReason).toBe('unwritable');
         expect(h.cancelUnsentHeater).toHaveBeenCalledTimes(1);
         h.unmount();
     });

@@ -70,7 +70,7 @@ const ReheatInput = ({
     );
 };
 
-/** Between-batch reheat: switch, BT and heat, in the slot the hidden PID entry used. */
+/** Between-batch reheat: switch, BT and heat. */
 export const ReheatControlPanel = ({
     reheat,
     unit,

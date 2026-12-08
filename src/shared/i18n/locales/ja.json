@@ -448,9 +448,9 @@
                 "eventMarkerLine": "垂直線",
                 "eventMarkerLineDescription": "温度チャートとコントロールチャートにそれぞれ垂直線",
                 "pidDropBehavior": "排出時の火力処理",
-                "pidDropBehaviorDescription": "自動火力制御（PID・Replay）が排出時に解除されるとき、バーナー出力をどうするか",
+                "pidDropBehaviorDescription": "排出時に Replay が解除されるとき、バーナー出力をどうするか",
                 "pidDropHold": "現在の火力を維持",
-                "pidDropHoldDescription": "バーナーをそのままにし、次のバッチを温まったドラムから始めます。異常停止・過熱時は設定に関係なく火力を0にします。",
+                "pidDropHoldDescription": "バーナーをそのままにし、次のバッチを温まったドラムから始めます。",
                 "pidDropZero": "火力を0にする",
                 "pidDropZeroDescription": "排出と同時にバーナーを止めます",
                 "axisTicks": "目盛り・補助線",
@@ -917,7 +917,6 @@
                     "discharge": {
                         "tp": "TP待ち",
                         "floor": "3分待ち",
-                        "pid": "PID 作動中",
                         "ready": "監視中",
                         "sent": "開く命令を送信",
                         "failed": "開けませんでした",
@@ -938,12 +937,6 @@
         "connectFailedBody": "「{{name}}」に接続できません。接続情報とネットワークを確認してください。",
         "connectErrorTitle": "接続エラー",
         "connectErrorBody": "接続中に問題が発生しました。サイドカーの状態とネットワークを確認してください。",
-        "pid": {
-            "faultFallback": "PID制御が停止しました。マシンで直接確認してください。",
-            "onFailed": "PIDをオンにできませんでした。",
-            "offFailed": "PIDをオフにできませんでした。",
-            "svFailed": "目標温度を変更できませんでした。"
-        },
         "control": {
             "sendFailed": "制御コマンドを送信できませんでした。",
             "deliveryUnconfirmed": "制御コマンドの配信を確認できませんでした。"

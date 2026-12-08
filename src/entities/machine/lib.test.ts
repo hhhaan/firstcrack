@@ -82,7 +82,6 @@ const machine = (overrides: Partial<Machine> = {}): Machine => ({
     protocol: 's7',
     connectionParams: {},
     capabilities: [],
-    pid: null,
     createdAt: '2024-01-01T00:00:00.000Z',
     ...overrides,
 });

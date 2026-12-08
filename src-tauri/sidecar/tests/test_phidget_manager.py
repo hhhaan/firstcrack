@@ -129,7 +129,6 @@ async def test_repeated_bridge_sample_does_not_advance_filters_or_warmup(manager
             sensor.getVoltageRatio.return_value = ratio
             sensor.setOnVoltageRatioChangeHandler.call_args.args[0](sensor, ratio)
         fresh = await manager.read_temperatures()
-        pid_bt = manager._bt_pid_ema
         remaining = manager._ror_warmup
         for _ in range(3):
             clock.now += 0.5
@@ -138,7 +137,6 @@ async def test_repeated_bridge_sample_does_not_advance_filters_or_warmup(manager
                 key: fresh[key] for key in ("bt", "et", "ror", "ror_et", "timestamp")
             }
             assert manager._ror_warmup == remaining
-            assert manager._bt_pid_ema == pid_bt
             assert len(manager._ror_window) == 2
             assert len(manager._et_ror_window) == 2
     finally:

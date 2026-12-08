@@ -884,7 +884,7 @@ class ModbusAdapter:
         TRACE.record("rx", "modbus", f"write_register register={register} role={role}")
 
     async def set_temperature_setpoint(self, value: float, spec: dict[str, Any]) -> None:
-        """External machine SV, independent of heater duty and software PID."""
+        """External machine SV, independent of heater duty."""
         if not spec or not is_modbus_write_spec(spec) or not spec.get("single"):
             raise ControlUnavailable("이 머신은 온도 제한 설정을 지원하지 않습니다.")
         if self._client is None or not self._client.connected:

@@ -133,7 +133,6 @@ def test_buhler_registry_matches_artisan_aset(key: str, aset_name: str) -> None:
 
     assert entry["protocol"] == "s7"
     assert entry["capabilities"] == []
-    assert entry["pid"] is None
     assert params["host"] == artisan["host"]
     assert params["port"] == artisan["port"]
     assert params["rack"] == artisan["rack"]

@@ -160,7 +160,6 @@ export const mapCropsterMachine = (source: CropsterSettingsSnapshot): CropsterMa
                   protocol: 'modbus',
                   connectionParams,
                   capabilities: [],
-                  pid: null,
                   importSource: { product: 'Cropster', sourceId: 'default' },
               },
         typeof mode === 'string' ? mode : '',

@@ -75,7 +75,6 @@ test('imports Cropster default-folder machine and graph settings without connect
     expect(machine.state.machines).toHaveLength(1);
     expect(machine.state.machines[0]).toMatchObject({
         importSource: { product: 'Cropster', sourceId: 'default' },
-        pid: null,
         capabilities: [],
         connectionParams: {
             mode: 'tcp',

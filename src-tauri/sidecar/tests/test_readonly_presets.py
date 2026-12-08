@@ -35,9 +35,9 @@ async def test_preset_connect_record_and_control_refusal(client, key, params, ad
     protocol = preset["protocol"]
     assert _PROTOCOL_ADAPTER[protocol].__name__ == adapter_name
     assert protocol not in WRITABLE_PROTOCOLS
-    assert preset["capabilities"] == [] and preset["pid"] is None
+    assert preset["capabilities"] == []
     fake = FakeAdapter(readings=[make_reading(bt=180, et=210)])
-    # A forged write map must not enable manual, Replay, or PID writes.
+    # A forged write map must not enable manual or Replay writes.
     write_map = {"heater": {"register": 1, "min": 0, "max": 100}}
     with patch("manager.make_adapter", return_value=fake) as factory:
         response = await client.post("/connect", json={"roaster": key, "machine_id": "m1", **params, "write_map": write_map})
@@ -45,14 +45,12 @@ async def test_preset_connect_record_and_control_refusal(client, key, params, ad
     status = await response.json()
     assert status["connected"] and status["machine_id"] == "m1"
     assert status["control"]["writable"] is False
-    assert status["control"]["pid"]["supported"] is False
     assert factory.call_args.args[0] == protocol
     for name, value in params.items():
         assert factory.call_args.args[1][name] == value
     readings = await (await client.get("/temperatures")).json()
     assert readings["bt_raw"] == 180 and readings["et_raw"] == 210
     assert (await client.post("/control", json={"heater": 50})).status == 409
-    assert (await client.post("/pid/on", json={"sv": 180})).status == 409
     assert not fake.control_calls
 
 
