@@ -4772,17 +4772,20 @@
           {
             "id": "airflow_setpoint",
             "label": "Airflow setpoint",
-            "unit": "Pa"
+            "unit": "Pa",
+            "record_only": true
           },
           {
             "id": "temperature_setpoint",
             "label": "Air temperature setpoint",
-            "unit": "°C"
+            "unit": "°C",
+            "record_only": true
           },
           {
             "id": "heater_setpoint",
             "label": "Machine gas setpoint",
-            "unit": "%"
+            "unit": "%",
+            "record_only": true
           }
         ]
       }
@@ -4828,17 +4831,20 @@
           {
             "id": "airflow_setpoint",
             "label": "Airflow setpoint",
-            "unit": "Pa"
+            "unit": "Pa",
+            "record_only": true
           },
           {
             "id": "temperature_setpoint",
             "label": "Air temperature setpoint",
-            "unit": "°C"
+            "unit": "°C",
+            "record_only": true
           },
           {
             "id": "heater_setpoint",
             "label": "Machine gas setpoint",
-            "unit": "%"
+            "unit": "%",
+            "record_only": true
           }
         ]
       }
@@ -4883,17 +4889,20 @@
           {
             "id": "airflow_setpoint",
             "label": "Airflow setpoint",
-            "unit": "Pa"
+            "unit": "Pa",
+            "record_only": true
           },
           {
             "id": "temperature_setpoint",
             "label": "Air temperature setpoint",
-            "unit": "°C"
+            "unit": "°C",
+            "record_only": true
           },
           {
             "id": "heater_setpoint",
             "label": "Machine gas setpoint",
-            "unit": "%"
+            "unit": "%",
+            "record_only": true
           }
         ]
       }

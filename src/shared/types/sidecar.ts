@@ -155,6 +155,8 @@ export interface ExtraSensorReading {
     label: string;
     unit: string;
     value: number | null;
+    /** Saved with the roast, left off the roast screen's readout strip (Giesen setpoints). */
+    record_only?: boolean;
 }
 
 export interface TemperatureReading {

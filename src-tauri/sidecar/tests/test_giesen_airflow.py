@@ -47,6 +47,7 @@ async def test_reads_artisan_channels_with_distinct_pressure_percent_and_setpoin
         "fan_output": (73, "%"), "airflow_setpoint": (120, "Pa"),
         "temperature_setpoint": (210, "°C"), "heater_setpoint": (40, "%"),
     }
+    assert [e["id"] for e in reading.extra_readings if not e.get("record_only")] == ["fan_output"]
     assert {(c.args[0], c.args[1]) for c in plc.db_read.call_args_list} == set(memory)
 
 

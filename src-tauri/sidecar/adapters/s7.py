@@ -580,6 +580,7 @@ class S7Adapter:
                         "label": channel.get("label") or channel["role"],
                         "unit": channel.get("unit", ""),
                         "value": values.get(channel["role"]),
+                        **({"record_only": True} if channel.get("record_only") else {}),
                     }
                     for channel in self._extra_channels
                 ]

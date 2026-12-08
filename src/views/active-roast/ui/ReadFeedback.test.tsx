@@ -74,6 +74,21 @@ it('shows read-only extra sensors without control feedback metadata', () => {
     expect(container.querySelector('button, input')).toBeNull();
 });
 
+it('leaves record-only readings off the strip', () => {
+    if (!state.liveData) throw new Error('Missing fixture');
+    state.liveData.processing = undefined;
+    state.liveData.extra_readings = [
+        { id: 'pressure', label: 'Airflow pressure', unit: 'Pa', value: 111 },
+        { id: 'airflow_setpoint', label: 'Airflow setpoint', unit: 'Pa', value: 110, record_only: true },
+    ];
+    render();
+    expect([...container.querySelectorAll('dt')].map((node) => node.textContent)).toEqual(['Airflow pressure']);
+    // A new object: the store hands out a fresh reading per sample, and the strip memoizes on it.
+    state.liveData = { ...state.liveData, extra_readings: [state.liveData.extra_readings[1]] };
+    render();
+    expect(container.textContent).toBe('');
+});
+
 it('explains the Loring auto bit instead of showing auto_status', () => {
     if (!state.liveData) throw new Error('Missing fixture');
     state.liveData.processing = undefined;

@@ -29,6 +29,8 @@ def with_airflow_controls(
             "role": role, "db": 2, "offset": offset, "area": 6, "type": 0,
             "div": 0, "label": label, "unit": unit,
             **({"compensation": compensation} if compensation else {}),
+            # Setpoints repeat what the sliders show. Kept in the recording, left off the roast screen strip.
+            **({"record_only": True} if role.endswith("_setpoint") else {}),
         })
     return {
         **params,

@@ -5066,6 +5066,8 @@ def _giesen_extra(role: str, label: str, unit: str, db: int, offset: int, type_:
     return {
         "role": role, "label": label, "unit": unit, "db": db, "offset": offset, "area": 6, "type": type_, "div": 0,
         **({"compensation": compensation} if compensation else {}),
+        # Setpoints repeat what the sliders and measured values already show. Kept in the recording only.
+        **({"record_only": True} if role.endswith("_setpoint") else {}),
     }
 
 

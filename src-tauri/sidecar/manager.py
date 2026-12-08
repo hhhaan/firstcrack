@@ -108,9 +108,9 @@ def _validate_bt(bt: float) -> None:
 
 
 def _serialize_extra_readings(
-    readings: list[dict[str, str | float | None]],
-) -> list[dict[str, str | float | None]]:
-    result: list[dict[str, str | float | None]] = []
+    readings: list[dict[str, str | float | bool | None]],
+) -> list[dict[str, str | float | bool | None]]:
+    result: list[dict[str, str | float | bool | None]] = []
     for reading in readings:
         reading_id = reading.get("id")
         label = reading.get("label")
@@ -126,7 +126,11 @@ def _serialize_extra_readings(
             value = None
         else:
             value = float(value)
-        result.append({"id": reading_id, "label": label, "unit": unit, "value": value})
+        result.append({
+            "id": reading_id, "label": label, "unit": unit, "value": value,
+            # Recorded with the sample; the roast screen's readout strip leaves it out.
+            **({"record_only": True} if reading.get("record_only") is True else {}),
+        })
     return result
 
 

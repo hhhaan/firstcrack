@@ -20,7 +20,7 @@ export function ReadFeedback() {
     const connected = useRoastingStore((state) => state.sidecarConnected);
     const units: ReadUnits = live?.processing?.read_units ?? {};
     const roles = (['heater', 'fan', 'drum'] as const).filter((role) => units[role] !== undefined);
-    const extras = live?.extra_readings ?? [];
+    const extras = live?.extra_readings?.filter((reading) => !reading.record_only) ?? [];
     if (!connected || !live || (roles.length === 0 && extras.length === 0)) return null;
     const autoStatus = live.extra_readings?.find((reading) => reading.id === 'auto_status');
     const extraText = (reading: ExtraSensorReading) => {
