@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPercentUnit, percentTicks, showLiveFollow, snapPercent, stepPercent } from './snapPercent';
+import { isPercentUnit, percentTicks, scaleTrackHeight, showLiveFollow, snapPercent, stepPercent } from './snapPercent';
 
 describe('snapPercent', () => {
     it('5% 단위로 반올림한다', () => {
@@ -60,5 +60,18 @@ describe('showLiveFollow', () => {
         expect(showLiveFollow(70, 70, 1)).toBe(false);
         expect(showLiveFollow(undefined, 65, 1)).toBe(false);
         expect(showLiveFollow(70, null, 1)).toBe(false);
+    });
+});
+
+describe('scaleTrackHeight', () => {
+    const height = (min: number, max: number) => scaleTrackHeight(percentTicks(min, max), min, max);
+    it('keeps 0–100 at full height and shrinks shorter ranges', () => {
+        expect(height(0, 100)).toBe(380);
+        expect(height(80, 150)).toBe(266); // Giesen airflow Pa
+        expect(height(36, 49)).toBe(160); // Giesen W6A drum Hz: floor, not 55px
+    });
+    it('spreads same-side ticks that sit close together', () => {
+        // 49 and 55 both sit right, 6 apart: 32px between them over 51 units → 272, above the 194 density height.
+        expect(height(49, 100)).toBe(272);
     });
 });

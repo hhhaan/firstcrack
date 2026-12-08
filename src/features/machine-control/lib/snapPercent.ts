@@ -20,6 +20,29 @@ export const percentTicks = (min: number, max: number, step = PERCENT_SNAP): num
     return ticks;
 };
 
+/** Full 0–100 scale height. Shorter ranges keep this density and shrink. */
+const SCALE_MAX_PX = 380;
+const SCALE_MIN_PX = 160;
+/** Tick buttons are 28px tall; two on the same side need this much between centers. */
+const SAME_SIDE_GAP_PX = 32;
+
+/**
+ * Track height for a tick set. Tens sit left, the rest right (HeaterScale).
+ * Same density as 0–100 in 380px, but never so short that same-side ticks overlap.
+ */
+export const scaleTrackHeight = (ticks: number[], min: number, max: number): number => {
+    const span = max - min;
+    if (!(span > 0)) return SCALE_MIN_PX;
+    let gap = Number.POSITIVE_INFINITY;
+    for (const side of [true, false]) {
+        const values = ticks.filter((tick) => (tick % 10 === 0) === side);
+        for (let i = 1; i < values.length; i++) gap = Math.min(gap, values[i] - values[i - 1]);
+    }
+    const dense = (span / 100) * SCALE_MAX_PX;
+    const clear = Number.isFinite(gap) ? (SAME_SIDE_GAP_PX / gap) * span : 0;
+    return Math.round(Math.min(SCALE_MAX_PX, Math.max(SCALE_MIN_PX, dense, clear)));
+};
+
 /** 지시가 남아 있고 실측이 수렴 오차를 넘을 때만 라이브 라인·기기 n */
 export const showLiveFollow = (desired: number | undefined, feedback: number | null, tolerance: number): boolean =>
     desired != null && feedback != null && Math.abs(desired - feedback) > tolerance;

@@ -3,7 +3,7 @@ import { cn } from '@shared/lib/cn';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CONVERGE_TOLERANCE, type ControlRole } from '../lib/controlSender';
-import { percentTicks, showLiveFollow, stepPercent } from '../lib/snapPercent';
+import { percentTicks, scaleTrackHeight, showLiveFollow, stepPercent } from '../lib/snapPercent';
 import { useHoldRepeat } from '../lib/useHoldRepeat';
 import { channelScaleLabel } from './ChannelChip';
 
@@ -214,7 +214,7 @@ export const HeaterScale = ({
                 </button>
             </div>
 
-            <div className="relative my-4 h-[420px] shrink-0">
+            <div className="relative my-4 shrink-0" style={{ height: scaleTrackHeight(ticks, min, max) }}>
                 <div className="pointer-events-none absolute inset-y-0 left-1/2 w-2.5 -translate-x-1/2 overflow-hidden rounded-full bg-surface-elevated">
                     <div className={cn('absolute inset-x-0 bottom-0', tone.fill)} style={{ height: `${fillPct}%` }} />
                 </div>
