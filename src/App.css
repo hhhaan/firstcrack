@@ -84,7 +84,7 @@
 @theme {
     --font-display: "Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     --font-body: "Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-mono: monospace;
+    --font-mono: "SUIT", "Inter", system-ui, sans-serif;
     --font-inconsolata: "Inconsolata", monospace;
     --font-heading: "FC Title 30", var(--font-display);
     --font-list-name: "FC List Name 14", "FC List Name Hangul", var(--font-body);
