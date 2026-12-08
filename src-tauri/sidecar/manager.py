@@ -13,7 +13,6 @@ import sentry_sdk
 import config
 from adapters import make_adapter
 from adapters.base import Reading
-from adapters.modbus import ModbusAdapter
 from control_guard import ControlRangeError, ControlUnavailable, clamp_command, door_interlock
 from pid import PidGains
 from pid_runner import STOP_HOLD, STOP_ZERO, UNTIL_DROP, PidRunner, PvSample
@@ -1115,8 +1114,8 @@ class RoasterManager:
             spec = ROASTER_REGISTRY.get(self._roaster_key, {}).get("temperature_setpoint_control")
             if (
                 not self._connected or self._resetting or self._connection_epoch != expected_epoch
-                or not request_current() or not isinstance(self._adapter, ModbusAdapter)
-                or not spec
+                or not request_current() or not spec
+                or not callable(getattr(self._adapter, "set_temperature_setpoint", None))
             ):
                 raise ControlUnavailable("온도 제한을 설정할 연결이 변경되었거나 지원하지 않습니다.")
             if not math.isfinite(sv) or not spec["min"] <= sv <= spec["max"]:
@@ -1371,7 +1370,8 @@ class RoasterManager:
                 "pid": self.pid_capability(),
                 **({"temperature_setpoint": {
                     key: reg["temperature_setpoint_control"][key]
-                    for key in ("min", "max", "unit")
+                    for key in ("min", "max", "unit", "label")
+                    if key in reg["temperature_setpoint_control"]
                 }} if reg.get("temperature_setpoint_control") else {}),
             },
             "uptime": uptime,

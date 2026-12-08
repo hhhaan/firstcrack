@@ -83,7 +83,8 @@ export interface ControlCapability {
     writable: boolean;
     limits: Partial<Record<'heater' | 'fan' | 'drum', ControlLimit>>;
     /** Manual external machine SV; never heater duty, Replay, Drop, or software PID. */
-    temperature_setpoint?: { min: number; max: number; unit: 'C' };
+    /** label: machine's own name for the SV (registry, English). Absent → the generic locale label. */
+    temperature_setpoint?: { min: number; max: number; unit: 'C'; label?: string };
     pid?: PidCapability;
 }
 

@@ -30,7 +30,7 @@ export const TemperatureSetpointControl = ({
             }}
         >
             <label className="flex flex-col gap-1 text-xs text-secondary">
-                {t('machines.temperatureSetpoint.label')} (°C)
+                {limit.label ?? t('machines.temperatureSetpoint.label')} (°C)
                 <input
                     type="number"
                     min={limit.min}

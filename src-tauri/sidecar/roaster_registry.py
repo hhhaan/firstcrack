@@ -5044,15 +5044,24 @@ ROASTER_REGISTRY.update({
 # Apply after constructing variants: WPE/WPG must not inherit W1 control ranges.
 # Source: Artisan 16455e39e1f6964f5578391afd8ff0cab830b2f1,
 # src/includes/Machines/Giesen/{W1A,W1E,W45A,W60A}.aset [S7]/[Sliders].
+# giesen_standard: W6A/W6E 80–150 Pa, 36–51 Hz; W15A 80–150 Pa, 34–49 Hz. One key, so drum is the overlap.
 for _key, _pressure, _drum in (
     ("giesen_w1", (80, 150), (35, 60)),
+    ("giesen_standard", (80, 150), (36, 49)),
     ("giesen_w45a_w60a", (100, 170), (40, 55)),
 ):
     ROASTER_REGISTRY[_key]["default_params"] = with_airflow_controls(
         ROASTER_REGISTRY[_key]["default_params"], pressure=_pressure, drum=_drum,
     )
 
-# 나머지 Giesen: 배기압과 설정값을 읽기만 한다 (aset +S7 34/56/78). W1·W45A/W60A는 위에서 이미 갖는다.
+# W6A/W6E/W15A air temperature SV: Artisan slider setDBint(2,10,{}), 0–250 °C on all three .aset files.
+# Registry-only like the Modbus SVs: saved connection params cannot change it. Not part of heater/Replay/PID.
+ROASTER_REGISTRY["giesen_standard"]["temperature_setpoint_control"] = {
+    "db": 2, "offset": 10, "area": 6, "type": 0, "div": 0,
+    "min": 0, "max": 250, "unit": "C", "label": "Air temperature setpoint",
+}
+
+# 나머지 Giesen: 배기압과 설정값을 읽기만 한다 (aset +S7 34/56/78). W1·W6A/W6E/W15A·W45A/W60A는 위에서 이미 갖는다.
 def _giesen_extra(role: str, label: str, unit: str, db: int, offset: int, type_: int = 0, compensation: int = 0) -> dict[str, Any]:
     return {
         "role": role, "label": label, "unit": unit, "db": db, "offset": offset, "area": 6, "type": type_, "div": 0,
@@ -5071,7 +5080,7 @@ def _giesen_db2_extras(pressure_db: int, pressure_offset: int, heater_unit: str 
 
 for _key, _extras in (
     *((k, _giesen_db2_extras(2, 52)) for k in (
-        "giesen_standard", "giesen_w15e", "giesen_w30a", "giesen_w30a_pro", "giesen_sample",
+        "giesen_w15e", "giesen_w30a", "giesen_w30a_pro", "giesen_sample",
         "giesen_w140a_v1", "giesen_w140a_v2", "giesen_wxa",
     )),
     ("giesen_wxa_coarse", _giesen_db2_extras(2, 52, heater_unit="step")),

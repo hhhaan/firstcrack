@@ -586,11 +586,12 @@ Notes:
 - **쓰기는 `write_map`이 있는 로스터에서만 일어난다.** `write_map`은 레지스트리
   `default_params` 안에 있고, 읽기용 `channels`와 별도로 정의한다. Giesen 화력은
   피드백 DB2.48(읽기 전용)과 duty 세트포인트 DB2.14(쓰기 대상)가 다르다.
-  W1A/W1E 및 클래식 W45A/W60A 드럼은 DB2.18을 읽고 쓴다.
+  W1A/W1E, W6A/W6E/W15A 및 클래식 W45A/W60A 드럼은 DB2.18을 읽고 쓴다.
 - `write_map`에 없는 role 요청은 `400`, 쓰기 맵이 없는 로스터는 `409`를 반환한다.
   현재 쓰기 맵이 있는 것은 Giesen S7 계열(db2 계열 `DB2.14`, W6A PRO `DB1001.42`)의
-  `heater`, `giesen_w1` 및 클래식 `giesen_w45a_w60a`의 `fan`/`drum`, 가상 머신이다.
+  `heater`, `giesen_w1`·`giesen_standard`·클래식 `giesen_w45a_w60a`의 `fan`/`drum`, 가상 머신이다.
   W1A/W1E는 배기압 80~150 Pa, 드럼 35~60 Hz이고 W45A/W60A는 100~170 Pa, 40~55 Hz다.
+  `giesen_standard`(W6A/W6E/W15A)는 80~150 Pa, 드럼은 W6A/W6E 36~51 Hz와 W15A 34~49 Hz의 겹치는 범위 36~49 Hz다.
   배기압 명령은 DB2.16 INT, 드럼 명령은 DB2.18 INT이며 두 명령 모두 값 오프셋은 0이다.
   배기압은 `verify_readback=true`로 DB2.16 설정값을 확인한다. DB2.52 실제 압력이 따라오는 속도는 재시도 기준이 아니다.
   드럼은 Artisan 방식대로 DB2.18에 한 번 쓰며 추가 readback 검증·자동 재시도를 적용하지 않는다.
@@ -598,7 +599,7 @@ Notes:
   드럼의 `applied`는 전달한 명령값이며 실제 회전수 도달을 뜻하지 않는다. 별도 실측 회전수 채널은 확인되지 않았다.
   `/status.control.limits`가 이 범위와 단위를 제공한다. 범위는 Artisan의 Sliders 기준이며
   Quantifiers 상한이나 PRO 모델의 범위와 구분한다.
-  두 프리셋의 기본 `fan` 읽기는 DB2.52의 실제 압력(Pa)이고 `drum` 단위는 Hz다.
+  세 프리셋의 기본 `fan` 읽기는 DB2.52의 실제 압력(Pa)이고 `drum` 단위는 Hz다.
   팬 모터 출력 DB2.54(%)는 `extra_readings` 배열의 `id=fan_output` 항목으로 별도 제공한다.
   추가 읽기는 배기압 설정 DB2.16(`airflow_setpoint`, Pa), 온도 설정 DB2.10
   (`temperature_setpoint`, °C), 기기 화력 설정 DB2.14(`heater_setpoint`, raw−1 %)이다.
@@ -610,8 +611,8 @@ Notes:
   DB2.54 기본 INT 읽기는 %로 표시하며, 알 수 없는 주소·스케일에는 Pa를 상속하지 않는다.
   주소 변경이 없는 커스텀 채널의 명시 단위와 보정값은 보존한다.
   다른 Giesen 키의 쓰기 맵은 heater만 유지한다. 팬·드럼 Replay는 지원하지 않는다.
-  DB2.10 온도 SP 쓰기, 장비 ON/OFF 및 AUTO 인계는 이 드럼·배기 제어 변경에 포함하지 않는다.
-  근거: [Artisan 16455e39e1f6의 W1A/W1E/W45A/W60A 설정](https://github.com/artisan-roaster-scope/artisan/tree/16455e39e1f6964f5578391afd8ff0cab830b2f1/src/includes/Machines/Giesen).
+  `giesen_standard`만 DB2.10 공기 온도 SP 쓰기가 있다(아래 Giesen W6A 절). 장비 ON/OFF 및 AUTO 인계는 포함하지 않는다.
+  근거: [Artisan 16455e39e1f6의 W1A/W1E/W45A/W60A 설정] (W6A/W6E/W15A는 Artisan master의 같은 폴더)(https://github.com/artisan-roaster-scope/artisan/tree/16455e39e1f6964f5578391afd8ff0cab830b2f1/src/includes/Machines/Giesen).
   주소·단위·허용 범위와 PLC 전송은 모의 장비로 검증하며 실제 로스터 동작 검증은 별도다.
 - Probat `probat_gug_control_s7`는 heater(DB200.80, 0–100%), fan(DB200.64, 25–100%),
   drum(DB200.72, 25–60 RPM)을 지원한다. `probat_gug_s7`는 읽기 전용이다.
@@ -655,6 +656,16 @@ USB SV는 Gas가 아닌 **드럼 온도 제한**이다. 빈 입력란에 값을 
 - 형식·범위 오류 400, 미지원·미연결·연결 세대 불일치 409, 기기 전송 실패 502. 주소·배율·범위는 신뢰된 레지스트리에서만 가져오며 저장된 연결값으로 덮어쓸 수 없다. 앱 자동 재시도나 인터넷 오프라인 대기는 없다. 응답은 프로토콜 확인이며 물리 동작 확인은 아니다.
 
 Artisan 설정 가져오기의 추가 채널·FLOAT 제한은 유지한다. 이 연결은 기기 목록의 Ghibli preset으로 선택한다. 실기기·펌웨어 검증은 미실시다.
+
+### Giesen W6A / W6E / W15A · POST /temperature-setpoint
+
+`giesen_standard`의 공기 온도 설정(SET AIR TEMP)이다. Artisan `Giesen/W6A.aset`·`W6E.aset`·`W15A.aset`의
+슬라이더 `setDBint(2,10,{})`와 같다: S7 DB2.10 INT, 배율·오프셋 없음, 0–250 °C.
+
+- `/status.control.temperature_setpoint`: `{min:0,max:250,unit:"C",label:"Air temperature setpoint"}`. `label`이 있으면 앱은 그 이름을 쓴다.
+- 요청·응답·오류 코드는 Ghibli와 같다. DB2.10에 한 번 쓰며 readback 확인·자동 재시도는 없다. 원격 허용 비트가 있는 프리셋이면 화력과 같은 제어 세션을 연다.
+- 화력·Replay·Drop·소프트웨어 PID는 이 값을 쓰지 않는다. DB2.10은 Artisan의 PID SV 레지스터이기도 하다. 수동 화력(DB2.14 raw ≥ 1) 중 기기가 이 값을 어떻게 쓰는지는 실기 미확인이다.
+- 같은 셀의 읽기는 `extra_readings`의 `temperature_setpoint`다. W1·W30A·W45A/W60A 등 다른 Giesen 키에는 쓰기가 없다.
 
 ### POST /pid/on · /pid/off · /pid/sv
 

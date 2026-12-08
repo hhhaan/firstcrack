@@ -112,3 +112,47 @@ async def test_write_failure_reports_once_without_retry(client):
     assert adapter._client.write_register.await_count == 1
     assert manager._capture_hardware_error.call_count == 1
     assert manager._capture_hardware_error.call_args.args[1] == "temperature_setpoint_write_failed"
+
+
+def connect_giesen_w6a(manager):
+    from adapters.s7 import S7Adapter
+
+    key = "giesen_standard"
+    params = ROASTER_REGISTRY[key]["default_params"]
+    adapter = S7Adapter(**params)
+    adapter._plc = MagicMock()
+    adapter._plc.get_connected.return_value = True
+    adapter._min_interval = 0
+    manager._adapter, manager._roaster_key, manager._protocol = adapter, key, "s7"
+    manager._connected = True
+    manager._merged_params = dict(params)
+    return adapter
+
+
+async def test_giesen_w6a_air_sv_writes_db2_10_only(client):
+    # Artisan Giesen/W6A.aset, W6E.aset, W15A.aset: slider setDBint(2,10,{}), 0–250.
+    manager = client.app["manager"]
+    adapter = connect_giesen_w6a(manager)
+    status = await (await client.get("/status")).json()
+    assert status["control"]["temperature_setpoint"] == {
+        "min": 0, "max": 250, "unit": "C", "label": "Air temperature setpoint",
+    }
+
+    response = await client.post("/temperature-setpoint", json={"sv": 215, "connection_epoch": manager._connection_epoch})
+    assert response.status == 200
+    assert await response.json() == {"ok": True, "sv": 215}
+    adapter._plc.db_write.assert_called_once_with(2, 10, bytearray(b"\x00\xd7"))
+    assert manager.last_applied() == {}
+
+    response = await client.post("/temperature-setpoint", json={"sv": 251, "connection_epoch": manager._connection_epoch})
+    assert response.status == 400
+    assert adapter._plc.db_write.call_count == 1
+
+
+async def test_giesen_air_sv_is_only_on_the_w6a_key(client):
+    manager = client.app["manager"]
+    adapter = connect_giesen_w6a(manager)
+    manager._roaster_key = "giesen_w30a"
+    response = await client.post("/temperature-setpoint", json={"sv": 200, "connection_epoch": manager._connection_epoch})
+    assert response.status == 409
+    adapter._plc.db_write.assert_not_called()

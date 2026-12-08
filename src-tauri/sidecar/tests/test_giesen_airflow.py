@@ -188,7 +188,16 @@ async def test_http_flat_fan_overrides_publish_matching_feedback_units(client, k
 
 
 def test_other_models_do_not_inherit_w1_ranges():
-    for key in ("giesen_sample", "giesen_standard"):
-        params = ROASTER_REGISTRY[key]["default_params"]
-        assert set(params["write_map"]) == {"heater"}
-        assert next(c for c in params["channels"] if c["role"] == "fan")["offset"] == 54
+    params = ROASTER_REGISTRY["giesen_sample"]["default_params"]
+    assert set(params["write_map"]) == {"heater"}
+    assert next(c for c in params["channels"] if c["role"] == "fan")["offset"] == 54
+
+
+def test_w6a_key_writes_airflow_and_drum_within_every_model_range():
+    # W6A.aset / W6E.aset: 80–150 Pa, 36–51 Hz. W15A.aset: 80–150 Pa, 34–49 Hz. Shared key → overlap.
+    write_map = ROASTER_REGISTRY["giesen_standard"]["default_params"]["write_map"]
+    assert {r: (s["offset"], s["min"], s["max"], s["unit"]) for r, s in write_map.items() if r != "heater"} == {
+        "fan": (16, 80, 150, "Pa"), "drum": (18, 36, 49, "Hz"),
+    }
+    # Variants copied from giesen_standard keep their own maps.
+    assert set(ROASTER_REGISTRY["giesen_w30a"]["default_params"]["write_map"]) == {"heater"}

@@ -141,7 +141,7 @@ def test_w1_and_w45a_w60a_expose_model_specific_artisan_controls() -> None:
     read_drum = _role_map(params["channels"])["drum"]
     assert (read_drum["db"], read_drum["offset"]) == (drum["db"], drum["offset"])
     for key in GIESEN_DB2_KEYS + ["giesen_w6a_pro"]:
-        if key not in {"giesen_w1", "giesen_w45a_w60a", *WXA_AIRFLOW}:
+        if key not in {"giesen_w1", "giesen_standard", "giesen_w45a_w60a", *WXA_AIRFLOW}:
             assert set(ROASTER_REGISTRY[key]["default_params"]["write_map"]) == {"heater"}, key
 
 
