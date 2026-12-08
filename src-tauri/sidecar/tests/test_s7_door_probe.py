@@ -454,56 +454,6 @@ class TestDoorProbeRoute:
         assert (await response.json())["wrote"] == command
         adapter._plc.write_area.assert_called_once()
 
-    @pytest.mark.parametrize("action", ["fill_open", "fill_close", "discharge_open"])
-    @pytest.mark.parametrize("state,until", [("off", "drop"), ("running", "charge"), ("holding", "charge"), ("running", "drop"), ("fault", "charge")])
-    async def test_replay_door_pid_ownership(self, client, action, state, until):
-        manager = client.server.app["manager"]
-        adapter = _adapter({})
-        manager._adapter = adapter
-        manager._connected = True
-        manager._protocol = "s7"
-        manager._roaster_key = "giesen_w45a_w60a"
-        manager._connection_epoch = 2
-        manager._pid = SimpleNamespace(
-            state=lambda: {"state": state, "until": until},
-            runs_until_charge=until == "charge" and state in ("running", "holding"),
-        )
-        response = await client.post("/door-probe", json={"action": action, "connection_epoch": 2})
-        allowed = state == "off" or (action != "discharge_open" and state in ("running", "holding") and until == "charge")
-        assert response.status == (200 if allowed else 409)
-        assert adapter._plc.write_area.call_count == int(allowed)
-        manager._pid = None
-
-    async def test_replay_hopper_checks_pid_again_under_io_lock(self, client):
-        manager = client.server.app["manager"]
-        adapter = _adapter({})
-        manager._adapter = adapter
-        manager._connected = True
-        manager._protocol = "s7"
-        manager._roaster_key = "giesen_w45a_w60a"
-        manager._connection_epoch = 2
-        waiting = threading.Event()
-        release = threading.Event()
-
-        class DelayedLock:
-            def acquire(self, **_kwargs):
-                waiting.set()
-                release.wait(2)
-                return True
-
-            def release(self):
-                pass
-
-        adapter._io_lock = DelayedLock()
-        pending = asyncio.create_task(client.post("/door-probe", json={"action": "fill_open", "connection_epoch": 2}))
-        await asyncio.to_thread(waiting.wait, 2)
-        manager._pid = SimpleNamespace(state=lambda: {"state": "running"}, runs_until_charge=False)
-        release.set()
-        response = await pending
-        assert response.status == 409
-        adapter._plc.write_area.assert_not_called()
-        manager._pid = None
-
     async def test_returns_the_probe(self, client):
         seen: dict[str, str] = {}
 
@@ -840,11 +790,11 @@ class TestDoorInterlockRoute:
 
         def write(*args):
             store(*args)
-            manager._pid = SimpleNamespace(state=lambda: {"state": "running"}, runs_until_charge=False)
+            manager._resetting = True
 
         adapter._plc.write_area.side_effect = write
         assert (await client.post("/door-probe", json={"action": "discharge_open", "connection_epoch": 2, "automatic": True})).status == 409
-        manager._pid = None
+        manager._resetting = False
         adapter._plc.write_area.side_effect = store
         clock[0] = 1001.0
         response = await client.post("/door-probe", json={"action": "fill_open", "connection_epoch": 2, "automatic": True})

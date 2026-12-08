@@ -21,7 +21,6 @@ const legacyW60: Machine = {
         write_map: { heater: { db: 2, offset: 16, min: 1, max: 100 } },
     },
     capabilities: ['heater', 'fan', 'drum'],
-    pid: { Kp: 18, Ki: 0.01, Kd: 3 },
     createdAt: '2026-09-01T00:00:00.000Z',
 };
 
@@ -149,7 +148,6 @@ describe('machine imports', () => {
         protocol: 'modbus',
         connectionParams: { modbus_type: 'rtu', port: '/dev/tty.example' },
         capabilities: [],
-        pid: null,
     };
 
     it('persists a batch together and restores it on reload', async () => {

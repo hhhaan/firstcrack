@@ -68,7 +68,7 @@ samples/events and the higher-frequency auto-Charge lookback. Partition before
 rounding: BBP samples/events are strictly before Charge, equality belongs to roast.
 The optional `# bbp_charge_offset_sec` TSV metadata retains the actual boundary when
 there is an observation gap; old files fall back to their own duration as before.
-Recorded duration remains the observed sample span. Replay and PID still consume
+Recorded duration remains the observed sample span. Replay still consumes
 the ordinary roast reference and Charge clock only; display transformations never
 enter machine control.
 

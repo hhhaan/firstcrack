@@ -470,7 +470,6 @@ export const useSidecarPolling = ({
                     return;
                 }
                 useRoastingStore.getState().updateLiveData({ ...data, bt });
-                useRoastingStore.getState().setPid(data.pid ?? null);
                 applyConnection(classifySidecarConnection({ kind: 'live', dataReconnecting: data.reconnecting }));
                 observationTick = tick({ bt });
                 if (bt === null) return;

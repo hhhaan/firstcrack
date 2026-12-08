@@ -379,7 +379,6 @@ test('upgrades a legacy Firescope machine with feedback channels without replaci
                                 },
                             },
                             capabilities: [],
-                            pid: null,
                             createdAt: '2025-01-01T00:00:00.000Z',
                             importSource: { product: 'Firescope', sourceId: 42 },
                         },

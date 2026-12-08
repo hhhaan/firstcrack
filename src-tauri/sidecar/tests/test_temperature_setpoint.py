@@ -69,7 +69,6 @@ async def test_explicit_sv_uses_trusted_registry_without_heater_state(client):
     assert await response.json() == {"ok": True, "sv": 210.5}
     adapter._client.write_register.assert_awaited_once_with(5, 2105, device_id=12)
     assert manager.last_applied() == {}
-    assert manager.pid_capability()["supported"] is False
 
     response = await client.post("/control", json={"heater": 0})
     assert response.status == 409

@@ -52,7 +52,6 @@ const mount = async (props: { replay?: Replay; unit?: 'C' | 'F'; heaterUnit?: st
                     { i18n },
                     props.folded
                         ? createElement(CollapsedControlStatus, {
-                              pidState: 'off',
                               replay: next.replay ?? baseReplay(),
                           })
                         : createElement(ReplayControlPanel, {

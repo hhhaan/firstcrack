@@ -16,7 +16,7 @@ interface Props {
     /** 머신이 실제로 보고하는 현재값 (폴링 결과) */
     feedback: number | null;
     disabled: boolean;
-    /** 왜 잠겼는지 (예: PID가 잡고 있음, 머신 미지원). 없으면 표시하지 않는다. */
+    /** 왜 잠겼는지 (예: Replay가 잡고 있음, 머신 미지원). 없으면 표시하지 않는다. */
     lockedNote?: string;
     /** 머신에 이 채널이 없음 — 값 대신 대시, fader는 disabled. */
     unsupported?: boolean;

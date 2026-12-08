@@ -19,7 +19,6 @@ const machine: Machine = {
     protocol: 'modbus',
     connectionParams: {},
     capabilities: [],
-    pid: null,
     createdAt: '',
 };
 

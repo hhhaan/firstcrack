@@ -10,9 +10,6 @@ bleak==3.0.2
 # MODBUS (adapters/modbus.py)
 pymodbus==3.14.0
 
-# PID filters
-# (numpy/scipy removed - using pure python implementation in manager.py)
-
 # WebSocket (kaleido.py)
 websockets==16.1.1
 

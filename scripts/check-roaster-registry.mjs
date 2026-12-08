@@ -3,7 +3,7 @@
  * Compares between:
  *   - src-tauri/sidecar/roaster_registry.py  (connect path)
  *   - src/entities/machine/roasterRegistry.ts (UI mirror)
- * Checked: top-level keys, per-key protocol, pid null-ness, capabilities,
+ * Checked: top-level keys, per-key protocol, capabilities,
  * default_params connect keys (address/write-map bodies stay Python-only),
  * and per-protocol form-field key lists.
  *
@@ -28,8 +28,6 @@ const PY_ONLY_PARAM_KEYS = new Set([
     'channels',
     'modbus_registers',
     'channel_nodes',
-    'pid_db',
-    'pid_sv_register',
     'word_order',
     'path',
     'superseded_bt',
@@ -201,11 +199,10 @@ function loadTs() {
     const registry = new Map();
     for (const [key, body] of tsEntries(registryBlock)) {
         const protocol = /\bprotocol:\s*'([a-z0-9_]+)'/.exec(body)?.[1] ?? null;
-        const pidNull = /\bpid:\s*null/.test(body) ? true : /\bpid:\s*\{/.test(body) ? false : null;
         const capsBody = sliceBlock(body, /\bcapabilities:\s*\[/, '[', ']');
         const capabilities = [...capsBody.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
         const paramsBody = sliceBlock(body, /\bdefault_params:\s*\{/);
-        registry.set(key, { protocol, pidNull, capabilities, paramKeys: objectTopKeys(paramsBody) });
+        registry.set(key, { protocol, capabilities, paramKeys: objectTopKeys(paramsBody) });
     }
 
     const form = new Map();
@@ -251,10 +248,6 @@ function main() {
 
         if (p.protocol !== t.protocol) {
             failures.push(`${key}: protocol py=${p.protocol} ts=${t.protocol}`);
-        }
-        const pyPidNull = p.pid == null;
-        if (pyPidNull !== t.pidNull) {
-            failures.push(`${key}: pid py=${pyPidNull ? 'null' : 'object'} ts=${t.pidNull ? 'null' : 'object'}`);
         }
         if (!eq(p.capabilities ?? [], t.capabilities)) {
             failures.push(

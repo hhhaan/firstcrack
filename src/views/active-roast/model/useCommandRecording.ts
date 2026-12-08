@@ -74,9 +74,6 @@ export const useCommandRecording = ({
     const onHeaterCommitted = useCallback(
         (value: number, heaterUnit: string) => {
             if (!Number.isFinite(value) || roastEnded) return;
-            // PID가 화력을 잡는 동안은 Heater 라벨을 남기지 않는다. FAULT는 사람이 다시 잡으므로 남긴다.
-            const pidState = useRoastingStore.getState().pid?.state;
-            if (pidState === 'running' || pidState === 'holding') return;
             if (bbpActive) {
                 const events = useBbpStore.getState().events;
                 if (isRepeatHeaterCommit(events, value)) return;

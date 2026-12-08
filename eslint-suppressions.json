@@ -44,11 +44,6 @@
             "count": 2
         }
     },
-    "src/features/machine-control/model/usePidControl.ts": {
-        "react-hooks/set-state-in-effect": {
-            "count": 3
-        }
-    },
     "src/features/machine-control/model/useReplayControl.ts": {
         "react-hooks/set-state-in-effect": {
             "count": 3

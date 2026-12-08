@@ -25,7 +25,7 @@ import {
 import { SettingsSection } from '../SettingsSection';
 import { NumberInput } from './RoastSettingsFields';
 
-// PID 미사용. 나중에 넣을 때 주석 해제.
+// Drop 화력 처리 설정은 숨겨 둔다(기본 hold). 보일 때 주석 해제.
 // const pidDropBehaviorOptions: { value: PidDropBehavior; labelKey: string; descKey: string }[] = [
 //     {
 //         value: 'hold',
@@ -219,7 +219,7 @@ export const AutomationSettingsSections = () => {
                 </SettingsSection.Body>
             </SettingsSection>
 
-            {/* PID 미사용. 나중에 넣을 때 주석 해제.
+            {/* Drop 화력 처리 설정은 숨겨 둔다(기본 hold). 보일 때 주석 해제.
 <SettingsSection group="automation">
     <SettingsSection.Header title={tk('pidDropBehavior')} description={tk('pidDropBehaviorDescription')} />
     <SettingsSection.Body className="grid gap-1.5">

@@ -448,9 +448,9 @@
                 "eventMarkerLine": "垂直线",
                 "eventMarkerLineDescription": "温度图和控制图各有一条垂直线",
                 "pidDropBehavior": "下豆时火力处理",
-                "pidDropBehaviorDescription": "自动火力控制（PID·Replay）在下豆时解除后，燃烧器输出如何处理",
+                "pidDropBehaviorDescription": "下豆时 Replay 解除后，燃烧器输出如何处理",
                 "pidDropHold": "保持当前火力",
-                "pidDropHoldDescription": "保持燃烧器不变，下一批可从已预热的滚筒开始。故障与超温时仍会强制降为 0。",
+                "pidDropHoldDescription": "保持燃烧器不变，下一批可从已预热的滚筒开始。",
                 "pidDropZero": "火力归零",
                 "pidDropZeroDescription": "下豆时立即关闭燃烧器",
                 "axisTicks": "刻度与网格",
@@ -917,7 +917,6 @@
                     "discharge": {
                         "tp": "等待回温点",
                         "floor": "等待 3 分钟",
-                        "pid": "PID 运行中",
                         "ready": "监控中",
                         "sent": "已发送打开",
                         "failed": "打开失败",
@@ -938,12 +937,6 @@
         "connectFailedBody": "无法连接到“{{name}}”。请检查连接信息和网络状态。",
         "connectErrorTitle": "连接错误",
         "connectErrorBody": "连接时出现问题。请检查 sidecar 状态和网络。",
-        "pid": {
-            "faultFallback": "PID 控制已停止。请直接在机器上检查。",
-            "onFailed": "无法开启 PID。",
-            "offFailed": "无法关闭 PID。",
-            "svFailed": "无法更改目标温度。"
-        },
         "control": {
             "sendFailed": "无法发送控制命令。",
             "deliveryUnconfirmed": "无法确认控制命令已送达。"

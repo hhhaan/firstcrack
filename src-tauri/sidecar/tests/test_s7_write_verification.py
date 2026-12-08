@@ -114,7 +114,7 @@ async def test_unreadable_command_is_checked_again_without_blind_resend(verified
     assert plc.db_read.call_count == 3
 
 
-@pytest.mark.parametrize("boundary", ["manual", "connection", "pid", "reset"])
+@pytest.mark.parametrize("boundary", ["manual", "connection", "reset"])
 async def test_retry_cannot_override_an_intervening_owner(verified, boundary):
     manager, adapter, plc, registers = verified
     plc.db_write.side_effect = None
@@ -125,9 +125,6 @@ async def test_retry_cannot_override_an_intervening_owner(verified, boundary):
         await manager.control(heater=20)
     elif boundary == "connection":
         manager._connection_epoch += 1
-    elif boundary == "pid":
-        manager._pid = MagicMock()
-        manager._pid.state.return_value = {"state": "running"}
     else:
         manager._resetting = True
     sent = plc.db_write.call_count
