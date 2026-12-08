@@ -51,7 +51,7 @@
 @theme {
     --font-display: "Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     --font-body: "Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-mono: monospace;
+    --font-mono: "SUIT", "Inter", system-ui, sans-serif;
     --font-inconsolata: "Inconsolata", monospace;
 
     --color-main-bg: #ffffff;

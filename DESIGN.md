@@ -230,7 +230,7 @@ Tailwind 참조: `shadow-(--shadow-inset)`, `shadow-(--shadow-ring)`.
 |---|---|
 | `--font-display` | `"Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif` |
 | `--font-body` | `"Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif` |
-| `--font-mono` | `monospace` |
+| `--font-mono` | `"SUIT", "Inter", system-ui, sans-serif` (OS 고정폭 대신 번들 폰트. SUIT에 없는 `Σ`·`−`는 Inter) |
 | `--font-inconsolata` | `"Inconsolata", monospace` |
 
 - **영문:** `html[lang='en']` → SUIT 제외: `"Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif`
