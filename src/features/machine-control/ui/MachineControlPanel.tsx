@@ -12,7 +12,6 @@ import { CollapsedControlStatus } from './CollapsedControlStatus';
 import { DoorCommandProbe } from './DoorCommandProbe';
 import { HeaterEventsEditor } from './HeaterEventsEditor';
 import { MachineControlChannels } from './MachineControlChannels';
-import { PidControlPanel } from './PidControlPanel';
 import { ReheatControlPanel } from './ReheatControlPanel';
 import { ReplayControlPanel } from './ReplayControlPanel';
 import { TemperatureSetpointControl } from './TemperatureSetpointControl';
@@ -34,10 +33,10 @@ interface Props {
 }
 
 /**
- * 머신 제어 묶음 — 접힘·편집창과 채널·PID·Replay 표시.
+ * 머신 제어 묶음 — 접힘·편집창과 채널·Replay 표시.
  *
  * 제어 수명은 useMachineControlComposition이다. 이 패널이 null을 반환하거나
- * 접혀도 PID/Replay 훅은 언마운트되지 않는다. 패널을 그릴지는
+ * 접혀도 Replay 훅은 언마운트되지 않는다. 패널을 그릴지는
  * isMachineControlPanelShown이고, 전송 허용은 model이다.
  */
 export const MachineControlPanel = ({
@@ -54,7 +53,7 @@ export const MachineControlPanel = ({
     'use memo';
     const entitled = useFeature(FEATURE.machineControl);
     const replayEntitled = useFeature(FEATURE.machineReplay);
-    const { machine, pid, replay, pidActive, changeManual, commitManual } = model;
+    const { machine, replay, changeManual, commitManual } = model;
     const { writable, limits, desired, sending } = machine;
     const temperatureSetpoint = machine.connectionStatus?.control?.temperature_setpoint;
     const temperatureSetpointConnected = Boolean(
@@ -76,7 +75,6 @@ export const MachineControlPanel = ({
         [hasFeedback, heater, fan, drum, fanControlUnit, fanReadUnit],
     );
     const panelVisible = isMachineControlPanelShown({
-        pidActive,
         entitled,
         writable: writable || temperatureSetpointConnected,
         hasChannel: hasChannel || temperatureSetpoint != null,
@@ -92,9 +90,6 @@ export const MachineControlPanel = ({
     );
     if (!panelVisible) return null;
 
-    // PID가 화력을 잡고 있는 동안 heater 슬라이더를 열어 두면, 조작해도 다음 tick(1초)에
-    // PID가 덮어써서 "슬라이더가 말을 안 듣는" 상태가 된다. 소유권을 명확히 한다.
-    const pidHoldsHeater = pid.engaged;
     return (
         <div
             className={
@@ -118,10 +113,10 @@ export const MachineControlPanel = ({
                 >
                     {collapsed ? <ChevronLeft size={14} strokeWidth={2} /> : <ChevronRight size={14} strokeWidth={2} />}
                 </button>
-                {collapsed && <CollapsedControlStatus pidState={pid.state} replay={replay} />}
+                {collapsed && <CollapsedControlStatus replay={replay} />}
             </div>
 
-            {/* 접혀도 트리 유지 — 표시 전환이 PID/Replay 패널을 언마운트하지 않는다 */}
+            {/* 접혀도 트리 유지 — 표시 전환이 Replay 패널을 언마운트하지 않는다 */}
             <div className={collapsed ? 'hidden' : 'flex min-h-0 flex-1 flex-col gap-4'} aria-hidden={collapsed}>
                 <DoorCommandProbe
                     key={`${machine.connectionStatus?.roaster}:${machine.connectionStatus?.machine_id}:${machine.connectionStatus?.connection_epoch}`}
@@ -152,7 +147,6 @@ export const MachineControlPanel = ({
                         liveData={channelFeedback}
                         writable={entitled && writable && !commandsLocked}
                         sending={sending}
-                        pidHoldsHeater={pidHoldsHeater}
                         replayActive={replay.active}
                         onChange={changeManual}
                         onCommit={commitManual}
@@ -187,9 +181,6 @@ export const MachineControlPanel = ({
                         }}
                     />
                 )}
-                {/* PID entry stays hidden; a running or looping PID still shows so it can be turned off. */}
-                {/* 대기 PID 진입은 숨김(재가열이 대신함). 돌고 있는 PID는 끌 수 있게 보인다. loop 코드는 보존 */}
-                {(pidActive || pid.loop) && <PidControlPanel pid={pid} replayActive={replay.active} />}
                 {entitled && writable && limits.heater != null && (
                     <ReheatControlPanel reheat={model.reheat} unit={temperatureUnit} disabled={commandsLocked} />
                 )}

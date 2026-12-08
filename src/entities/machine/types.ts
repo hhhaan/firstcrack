@@ -2,10 +2,6 @@ export type {
     ControlCapability,
     ControlLimit,
     NetworkHost,
-    PidCapability,
-    PidRuntime,
-    PidState,
-    PidUntil,
     RoasterDef,
     RoasterFormField,
     RoastersResponse,
@@ -25,7 +21,6 @@ export interface Machine {
     protocol: string;
     connectionParams: Record<string, unknown>;
     capabilities: string[];
-    pid: { Kp: number; Ki: number; Kd: number } | null;
     createdAt: string;
     importSource?: { product: 'Firescope' | 'Artisan' | 'Cropster'; sourceId: string | number };
 }

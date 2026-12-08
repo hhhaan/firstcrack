@@ -51,7 +51,6 @@ const BASE: Omit<Inputs, 'writeHeater' | 'cancelUnsentHeater'> = {
     roasting: true,
     confirmedTurningPoint: null,
     heaterWritable: true,
-    pidEngaged: false,
     roastFinished: false,
     sidecarConnected: true,
     safeOffUnacknowledged: false,
@@ -307,7 +306,7 @@ describe('BT discharge replay', () => {
         remounted.unmount();
     });
 
-    it.each(['switch off', 'quality', 'below_threshold', 'connection', 'pid', 'unmount', 'stalled_clock'] as const)(
+    it.each(['switch off', 'quality', 'below_threshold', 'connection', 'unmount', 'stalled_clock'] as const)(
         'records cancellation without sending if intent persistence waits across %s',
         async (boundary) => {
             let finishIntent!: () => void;
@@ -331,7 +330,6 @@ describe('BT discharge replay', () => {
                 await h.rerender(sample(options, 12_500));
             }
             if (boundary === 'connection') await h.rerender(sample(options, 11_250, { connectionEpoch: 8 }));
-            if (boundary === 'pid') await h.rerender(sample(options, 11_250, { pidEngaged: true }));
             if (boundary === 'unmount') h.unmount();
             if (boundary === 'stalled_clock')
                 clock = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1_000);
@@ -560,7 +558,7 @@ describe('BT discharge replay', () => {
         h.unmount();
     });
 
-    it.each(['switch off/on', 'pid', 'disconnect', 'threshold', 'session', 'connection', 'TP', 'Drop'] as const)(
+    it.each(['switch off/on', 'disconnect', 'threshold', 'session', 'connection', 'TP', 'Drop'] as const)(
         'cannot backdate confirmation with a cached observation after %s',
         async (boundary) => {
             let options = inputs(`door-boundary-${boundary}`);
@@ -569,7 +567,6 @@ describe('BT discharge replay', () => {
             options = { ...options, nowMs: 10_700 };
             await h.rerender(options);
             if (boundary === 'switch off/on') await h.rerender({ ...options, dischargeTargetBt: null });
-            if (boundary === 'pid') await h.rerender({ ...options, pidEngaged: true });
             if (boundary === 'disconnect') await h.rerender({ ...options, sidecarConnected: false });
             if (boundary === 'threshold') {
                 options = { ...options, dischargeTargetBt: 204 };
@@ -1091,7 +1088,6 @@ describe('BT discharge replay', () => {
         { connectionEpoch: undefined },
         { liveBt: 204.9 },
         { dischargeTargetBt: null },
-        { pidEngaged: true },
         { roastFinished: true },
         { sidecarConnected: false },
         { roasting: false },
@@ -1438,30 +1434,6 @@ describe('optional pre-Charge hopper replay', () => {
         for (const n of [12, 13]) await remount.rerender({ ...next(input, n), connectionEpoch: 2 });
         expect(writeFillOpen).toHaveBeenCalledOnce();
         await remount.unmount();
-    });
-    it('a wait PID does not block the hopper, and heat starts once the PID is released at Charge', async () => {
-        const writeFillOpen = vi.fn(async (_signal: AbortSignal, guard: () => boolean) =>
-            guard() ? ({ wrote: 1 } as DoorProbeResult) : null,
-        );
-        const input = await settled({ writeFillOpen, armOnCharge: true, pidEngaged: true });
-        const h = await renderDoors(input);
-        await h.rerender(next(input, 2));
-        expect(writeFillOpen).toHaveBeenCalledOnce();
-        // The composition keeps Replay out of roasting while the wait PID owns the heater.
-        await h.rerender({ ...next(input, 3), hopperOpenAllowed: false, sessionId: 'pid-filled' });
-        expect(h.get().active).toBe(false);
-        expect(h.writeHeater).not.toHaveBeenCalled();
-        await h.rerender({
-            ...next(input, 4),
-            hopperOpenAllowed: false,
-            sessionId: 'pid-filled',
-            roasting: true,
-            pidEngaged: false,
-        });
-        expect(h.get().active).toBe(true);
-        expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(80);
-        expect(writeFillOpen).toHaveBeenCalledOnce();
-        await h.unmount();
     });
     it('never opens on a BT that has not fallen below the target, however long the wait', async () => {
         const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);

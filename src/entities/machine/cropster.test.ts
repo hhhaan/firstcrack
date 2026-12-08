@@ -55,7 +55,6 @@ describe('Cropster machine import', () => {
         expect(result.issues).toEqual([]);
         expect(result.draft).toMatchObject({
             protocol: 'modbus',
-            pid: null,
             capabilities: [],
             importSource: { product: 'Cropster', sourceId: 'default' },
             connectionParams: {

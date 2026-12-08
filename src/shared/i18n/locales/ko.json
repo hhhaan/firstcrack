@@ -448,9 +448,9 @@
                 "eventMarkerLine": "세로선",
                 "eventMarkerLineDescription": "온도·컨트롤 차트에 표시하는 이벤트 세로선",
                 "pidDropBehavior": "배출 시 화력 처리",
-                "pidDropBehaviorDescription": "배출 시 PID·Replay가 꺼질 때 화력 처리",
+                "pidDropBehaviorDescription": "배출 시 Replay가 꺼질 때 화력 처리",
                 "pidDropHold": "현재 화력 유지",
-                "pidDropHoldDescription": "다음 배치를 위해 화력을 유지합니다. 이상·과열 시에는 0으로 내립니다.",
+                "pidDropHoldDescription": "다음 배치를 위해 화력을 유지합니다.",
                 "pidDropZero": "화력 0으로",
                 "pidDropZeroDescription": "배출 즉시 버너를 끕니다",
                 "axisTicks": "눈금·보조선",
@@ -917,7 +917,6 @@
                     "discharge": {
                         "tp": "TP 대기",
                         "floor": "3분 대기",
-                        "pid": "PID 켜짐",
                         "ready": "목표 감시 중",
                         "sent": "열기 전송됨",
                         "failed": "열기 실패",
@@ -938,12 +937,6 @@
         "connectFailedBody": "「{{name}}」로스터에 연결할 수 없습니다. 연결 정보와 네트워크 상태를 확인해 주세요.",
         "connectErrorTitle": "연결 오류",
         "connectErrorBody": "로스터 연결 중 문제가 발생했습니다. 사이드카 상태와 네트워크를 확인해 주세요.",
-        "pid": {
-            "faultFallback": "PID 제어가 중단되었습니다. 머신에서 직접 확인하세요.",
-            "onFailed": "PID를 켜지 못했습니다.",
-            "offFailed": "PID를 끄지 못했습니다.",
-            "svFailed": "목표 온도를 바꾸지 못했습니다."
-        },
         "control": {
             "sendFailed": "제어 명령을 보내지 못했습니다.",
             "deliveryUnconfirmed": "제어 명령 전달을 확인하지 못했습니다."

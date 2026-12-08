@@ -1497,7 +1497,6 @@ it.each([
         expect(after.sidecarError).toBe(before.sidecarError);
         expect(after.sidecarConnected).toBe(before.sidecarConnected);
         expect(after.livePoints).toEqual(before.livePoints);
-        expect(after.pid).toBe(before.pid);
         expect(after.observation).toBe(before.observation);
         expect(after.displayObservation).toBe(before.displayObservation);
         expect(mocks.enqueueTsvRow).toHaveBeenCalledTimes(tsvWrites);

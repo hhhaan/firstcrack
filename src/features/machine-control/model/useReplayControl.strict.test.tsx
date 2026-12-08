@@ -25,7 +25,6 @@ const BASE: Omit<ReplayControlInputs, 'writeHeater' | 'cancelUnsentHeater'> = {
     roasting: true,
     confirmedTurningPoint: null,
     heaterWritable: true,
-    pidEngaged: false,
     roastFinished: false,
     sidecarConnected: true,
     safeOffUnacknowledged: false,

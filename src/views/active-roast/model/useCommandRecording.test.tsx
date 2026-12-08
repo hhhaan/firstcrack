@@ -82,10 +82,7 @@ describe('command recording', () => {
         expect(markEvent).toHaveBeenCalledTimes(1);
     });
 
-    it('records nothing while PID holds the heat or after the roast ended', () => {
-        useRoastingStore.setState({ pid: { state: 'running' } as never });
-        render().onHeaterCommitted(45, '%');
-        useRoastingStore.setState({ pid: null as never });
+    it('records nothing after the roast ended', () => {
         render({ roastEnded: true }).onHeaterCommitted(45, '%');
         expect(markEvent).not.toHaveBeenCalled();
     });

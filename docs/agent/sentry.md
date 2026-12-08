@@ -66,7 +66,7 @@ SDK dedupe and group by outcome. The original request/hardware error is not capt
 Ordinary first-attempt successes and cancellations before any failed response are not reported.
 Verified manual heater writes share the bounded delivery helper and carry `origin=manual`; Replay
 uses `origin=replay`. Manual results include the connection epoch but do not require a roast session.
-PID commands do not use this retry loop. Recovery acknowledges the command response,
+Recovery acknowledges the command response,
 not physical heat or flame state; cancelled delivery can still have an in-flight PLC command.
 
 Slow sensor reads: search `event:slow_sensor_read`. When half of the last 20 successful reads

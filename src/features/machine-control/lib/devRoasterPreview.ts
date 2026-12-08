@@ -20,9 +20,5 @@ export function devRoasterControl(): ControlCapability | null {
     }
     if (Object.keys(limits).length === 0) return null;
 
-    return {
-        writable: true,
-        limits,
-        ...(def.pid && limits.heater ? { pid: { supported: true, sv_min: 50, sv_max: 250 } } : {}),
-    };
+    return { writable: true, limits };
 }

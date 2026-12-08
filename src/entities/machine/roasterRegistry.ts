@@ -221,7 +221,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['가상 머신'],
         protocol: 'virtual',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 4, Ki: 0.3, Kd: 2 },
         default_params: { mode: 'C' },
     },
     virtual_readonly: {
@@ -230,7 +229,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['읽기 전용'],
         protocol: 'virtual',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: { mode: 'C' },
     },
     virtual_giesen_w1: {
@@ -239,7 +237,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['W1A'],
         protocol: 'virtual',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 20, Ki: 0.01, Kd: 3 },
         default_params: { mode: 'C' },
     },
     virtual_giesen_w45a_w60a: {
@@ -248,7 +245,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['W45A', 'W60A'],
         protocol: 'virtual',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 20, Ki: 0.01, Kd: 3 },
         default_params: { mode: 'C' },
     },
     // ── Custom (address maps supplied by client connectionParams) ─────────────
@@ -258,7 +254,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Custom'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '127.0.0.1',
@@ -277,7 +272,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Custom'],
         protocol: 's7',
         capabilities: [],
-        pid: null,
         default_params: { host: '192.168.1.100', port: 102, rack: 0, slot: 0 },
     },
     custom_phidget: {
@@ -286,7 +280,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Custom'],
         protocol: 'phidget',
         capabilities: [],
-        pid: null,
         default_params: { device_type: 'TMP1101', channel_bt: 0, channel_et: 1 },
     },
     custom_kaleido: {
@@ -295,7 +288,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Custom'],
         protocol: 'kaleido',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 15, Ki: 0.07, Kd: 0.06 },
         default_params: {
             mode: 'TCP',
             host: '127.0.0.1',
@@ -314,7 +306,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Custom'],
         protocol: 'probat_ws',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: { host: '127.0.0.1', port: 80 },
     },
     // ── Giesen ────────────────────────────────────────────────────────────────
@@ -324,7 +315,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['W1A', 'W1E'],
         protocol: 's7',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 20, Ki: 0.01, Kd: 3 },
         default_params: { host: '172.30.30.30', port: 102, rack: 0, slot: 0 },
     },
     giesen_standard: {
@@ -333,7 +323,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['W6A', 'W6E', 'W15A'],
         protocol: 's7',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 20, Ki: 0.01, Kd: 3 },
         default_params: { host: '172.30.30.50', port: 102, rack: 0, slot: 0 },
     },
     giesen_w15e: {
@@ -342,7 +331,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['W15E'],
         protocol: 's7',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 20, Ki: 0.01, Kd: 3 },
         default_params: { host: '172.30.30.50', port: 102, rack: 0, slot: 0 },
     },
     giesen_w30a_pro: {
@@ -351,7 +339,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['W30A PRO'],
         protocol: 's7',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 20, Ki: 0.01, Kd: 3 },
         default_params: { host: '172.30.30.70', port: 102, rack: 0, slot: 0 },
     },
     giesen_w140a_v2: {
@@ -360,7 +347,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['W140A v2'],
         protocol: 's7',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 20, Ki: 0.01, Kd: 3 },
         default_params: { host: '172.30.30.110', port: 102, rack: 0, slot: 0 },
     },
     giesen_w6a_pro: {
@@ -369,7 +355,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['W6A PRO'],
         protocol: 's7',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 20, Ki: 0.01, Kd: 3 },
         default_params: { host: '172.30.30.50', port: 102, rack: 0, slot: 0 },
     },
     giesen_wxa: {
@@ -378,7 +363,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['WxA', 'WxA IR', 'WxA IR Env'],
         protocol: 's7',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 20, Ki: 0.01, Kd: 3 },
         default_params: { host: '192.168.2.180', port: 102, rack: 0, slot: 0 },
     },
     giesen_wxa_plus: {
@@ -387,7 +371,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['WxA+', 'WxA+ IR', 'WxA+ IR Env'],
         protocol: 's7',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 20, Ki: 0.01, Kd: 3 },
         default_params: { host: '192.168.2.180', port: 102, rack: 0, slot: 0 },
     },
     // host만 다른 파생 모델 — 레지스터 맵은 Python 쪽 _giesen_variant가 공유한다
@@ -397,7 +380,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Sample WPE', 'Sample WPG'],
         protocol: 's7',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 20, Ki: 0.01, Kd: 3 },
         default_params: { host: '172.30.30.10', port: 102, rack: 0, slot: 0 },
     },
     giesen_w30a: {
@@ -406,7 +388,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['W30A'],
         protocol: 's7',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 20, Ki: 0.01, Kd: 3 },
         default_params: { host: '172.30.30.70', port: 102, rack: 0, slot: 0 },
     },
     giesen_w45a_w60a: {
@@ -415,7 +396,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['W45A', 'W60A'],
         protocol: 's7',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 20, Ki: 0.01, Kd: 3 },
         default_params: { host: '172.30.30.90', port: 102, rack: 0, slot: 0 },
     },
     giesen_w140a_v1: {
@@ -424,7 +404,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['W140A v1'],
         protocol: 's7',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 20, Ki: 0.01, Kd: 3 },
         default_params: { host: '172.30.30.110', port: 102, rack: 0, slot: 0 },
     },
     giesen_wxa_coarse: {
@@ -433,7 +412,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['WxA coarse'],
         protocol: 's7',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 20, Ki: 0.01, Kd: 3 },
         default_params: { host: '192.168.3.230', port: 102, rack: 0, slot: 0 },
     },
     // ── Bühler (S7 read-only) ─────────────────────────────────────────────────
@@ -443,7 +421,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['RM20 Simatic'],
         protocol: 's7',
         capabilities: [],
-        pid: null,
         default_params: { host: '192.168.1.10', port: 102, rack: 0, slot: 1 },
     },
     buhler_rm20_simatic_legacy: {
@@ -452,7 +429,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['RM20 Simatic Legacy'],
         protocol: 's7',
         capabilities: [],
-        pid: null,
         default_params: { host: '192.168.1.10', port: 102, rack: 0, slot: 1 },
     },
     buhler_rm20_playone: {
@@ -461,7 +437,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['RM20 Playone'],
         protocol: 's7',
         capabilities: [],
-        pid: null,
         default_params: { host: '192.168.1.10', port: 102, rack: 0, slot: 1 },
     },
     buhler_rm60_240: {
@@ -470,7 +445,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['RM60', 'RM120', 'RM240'],
         protocol: 's7',
         capabilities: [],
-        pid: null,
         default_params: { host: '192.168.1.10', port: 102, rack: 0, slot: 1 },
     },
     // ── Probat ────────────────────────────────────────────────────────────────
@@ -480,7 +454,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['G Series', 'UG Series'],
         protocol: 's7',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: { host: '10.32.176.124', port: 102, rack: 0, slot: 0 },
     },
     probat_gug_control_s7: {
@@ -489,7 +462,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['G_UG_control'],
         protocol: 's7',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: { host: '10.32.176.124', port: 102, rack: 0, slot: 0 },
     },
     probat_ws: {
@@ -498,7 +470,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['G_UG WebSockets', 'P Series III'],
         protocol: 'probat_ws',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: { host: '127.0.0.1', port: 80 },
     },
     probat_sample_ws: {
@@ -507,7 +478,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Sample Roaster'],
         protocol: 'probat_ws',
         capabilities: ['heater'],
-        pid: null,
         default_params: { host: '127.0.0.1', port: 80 },
     },
     probat_probatone: {
@@ -516,7 +486,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Probatone'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '127.0.0.1',
@@ -535,7 +504,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Probatone'],
         protocol: 'modbus',
         capabilities: ['heater'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '127.0.0.1',
@@ -554,7 +522,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Probatone 7"'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '127.0.0.1',
@@ -574,7 +541,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['M2', 'M6', 'M10', 'M15', 'M30', 'Network', 'Serial'],
         protocol: 'kaleido',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 15, Ki: 0.07, Kd: 0.06 },
         default_params: {
             mode: 'TCP',
             host: '127.0.0.1',
@@ -593,7 +559,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Bullet R2', 'Bullet R2 Pro'],
         protocol: 'aillio_r2',
         capabilities: [],
-        pid: null,
         default_params: {},
     },
     // ── Santoker ──────────────────────────────────────────────────────────────
@@ -603,7 +568,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['RX5 Master', 'Cube', 'Cube PID', 'Q Series Bluetooth', 'Q Series WiFi'],
         protocol: 'santoker_rx',
         capabilities: [],
-        pid: null,
         default_params: { mode: 'ble', address: '', host: '10.10.100.254', port: 20001 },
     },
     // Center 301 serial, read-only BT/ET. Real-machine connection unverified.
@@ -613,7 +577,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['R Series', 'WS-3', 'R3'],
         protocol: 'center301',
         capabilities: [],
-        pid: null,
         default_params: {
             comport: '',
             baudrate: 9600,
@@ -630,7 +593,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['CR'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.251.202',
@@ -649,7 +611,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['DR'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.251.202',
@@ -668,7 +629,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['PLC'],
         protocol: 'modbus',
         capabilities: ['heater'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.97.7',
@@ -687,7 +647,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Delta DTA'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'ascii',
             host: '127.0.0.1',
@@ -706,7 +665,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Delta DTK'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'ascii',
             host: '127.0.0.1',
@@ -725,7 +683,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['4 Sensor Data Logging'],
         protocol: 'phidget',
         capabilities: [],
-        pid: null,
         default_params: { device_type: '1048', channel_bt: 0, channel_et: 1, serial_number: null },
     },
     diedrich_phidget_6ch: {
@@ -734,7 +691,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['6 Sensor Data Logging', '6 Sensor Data Logging Pre-2018'],
         protocol: 'phidget',
         capabilities: [],
-        pid: null,
         default_params: { device_type: '1048', channel_bt: 0, channel_et: 1, serial_number: null },
     },
     // Besca BSC manual v1/v2 and automatic/full-automatic: temperature logging.
@@ -744,7 +700,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['BSC 15 Manual USB v1'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '10.0.0.9',
@@ -763,7 +718,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['BSC 15 Manual USB v2 (Touch)'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '10.0.0.9',
@@ -782,7 +736,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['BSC 15 Automatic / Full Automatic'],
         protocol: 'modbus',
         capabilities: ['heater', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '10.0.0.9',
@@ -802,7 +755,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Bee'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '10.0.0.9',
@@ -822,7 +774,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Ghibli 15 USB'],
         protocol: 'modbus',
         capabilities: ['fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -841,7 +792,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Ghibli 15 Touch'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.1.27',
@@ -861,7 +811,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['R'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.1.200',
@@ -881,7 +830,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['2Temp', '3Temp', 'AirPressure'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -900,7 +848,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Smart'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.0.2',
@@ -920,7 +867,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['2Temp', '3Temp', 'AirPressure'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -939,7 +885,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['THCR-01A'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -959,7 +904,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['T2', 'T2 Legacy'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -978,7 +922,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['T2 Air'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -997,7 +940,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['T7', 'T7 Gas', 'T7 Legacy'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -1017,7 +959,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Smart Electric'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             comport: '',
@@ -1034,7 +975,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Hanyoung Nux'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             comport: '',
@@ -1051,7 +991,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Autonics'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             comport: '',
@@ -1068,7 +1007,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Smart Gas', 'Smart Gas Control'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.10.220',
@@ -1083,7 +1021,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['TMP1101'],
         protocol: 'phidget',
         capabilities: [],
-        pid: null,
         default_params: { device_type: 'TMP1101', channel_bt: 0, channel_et: 1, serial_number: null },
     },
     phidget_tmp1200: {
@@ -1092,7 +1029,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['TMP1200'],
         protocol: 'phidget',
         capabilities: [],
-        pid: null,
         default_params: { device_type: 'TMP1200', channel_bt: 0, channel_et: null, serial_number: null },
     },
     phidget_tmp1202: {
@@ -1101,7 +1037,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['TMP1202'],
         protocol: 'phidget',
         capabilities: [],
-        pid: null,
         default_params: { device_type: 'TMP1202', channel_bt: 0, channel_et: null, serial_number: null },
     },
     phidget_1048: {
@@ -1110,7 +1045,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['1048'],
         protocol: 'phidget',
         capabilities: [],
-        pid: null,
         default_params: { device_type: '1048', channel_bt: 0, channel_et: 1, serial_number: null },
     },
     phidget_1046: {
@@ -1119,7 +1053,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['1046'],
         protocol: 'phidget',
         capabilities: [],
-        pid: null,
         default_params: { device_type: '1046', channel_bt: 0, channel_et: 1, serial_number: null },
     },
     // ── Loring ────────────────────────────────────────────────────────────────
@@ -1129,7 +1062,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['S7', 'S15', 'S35', 'S70', 'S135', 'Smart Roast'],
         protocol: 'modbus',
         capabilities: ['heater'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.1.199',
@@ -1148,7 +1080,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['S7 Auto', 'S15 Auto', 'S35 Auto', 'S70 Auto', 'S135 Auto', 'Smart Roast Auto'],
         protocol: 'modbus',
         capabilities: ['heater'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.1.199',
@@ -1168,7 +1099,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['TKM-SX', 'Cafemino'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.137.90',
@@ -1188,7 +1118,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['TKM-SX Control'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.137.90',
@@ -1208,7 +1137,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Hybrid'],
         protocol: 'modbus',
         capabilities: ['heater'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.0.210',
@@ -1227,7 +1155,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Shoproaster'],
         protocol: 'modbus',
         capabilities: ['heater'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.0.210',
@@ -1247,7 +1174,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['iRm Series Mitsubishi'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 36, Ki: 0.02, Kd: 5.4 },
         default_params: {
             mode: 'tcp',
             host: '10.100.0.15',
@@ -1266,7 +1192,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['iRm Series Omron'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: { Kp: 36, Ki: 0.02, Kd: 5.4 },
         default_params: {
             mode: 'tcp',
             host: '10.100.0.15',
@@ -1286,7 +1211,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['RM'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.2.32',
@@ -1305,7 +1229,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['RM Auto'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.2.32',
@@ -1324,7 +1247,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['RM Control'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.2.32',
@@ -1343,7 +1265,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['RM Legacy'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.2.32',
@@ -1362,7 +1283,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['TT ASEM'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.5.11',
@@ -1381,7 +1301,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['TT Maestro'],
         protocol: 's7',
         capabilities: [],
-        pid: null,
         default_params: { host: '192.168.100.1', port: 102, rack: 0, slot: 1 },
     },
     petroncini_maestro_i06: {
@@ -1390,7 +1309,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['TT Maestro i06'],
         protocol: 's7',
         capabilities: [],
-        pid: null,
         default_params: { host: '192.168.100.1', port: 102, rack: 0, slot: 1 },
     },
     petroncini_traditional: {
@@ -1399,7 +1317,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['TT Traditional'],
         protocol: 's7',
         capabilities: [],
-        pid: null,
         default_params: { host: '192.168.100.1', port: 102, rack: 0, slot: 1 },
     },
     neuhaus_neoroast: {
@@ -1408,7 +1325,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Neoroast'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.5.89',
@@ -1427,7 +1343,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['RFB'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'udp',
             host: '192.168.111.99',
@@ -1447,7 +1362,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['YS'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.0.20',
@@ -1466,7 +1380,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['BR', 'BY', 'DY'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -1485,7 +1398,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['X', 'EC-500'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -1505,7 +1417,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['OKS'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -1525,7 +1436,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Gold Plus'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.0.20',
@@ -1545,7 +1455,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['EVO'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -1565,7 +1474,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Pro'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -1585,7 +1493,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['8xxN'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -1605,7 +1512,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Essential', 'Autonics Control'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan'],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -1625,7 +1531,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Prime Line'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.5.11',
@@ -1645,7 +1550,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Caloratto 2.0', 'Masteratto 2.0', 'Speciatto 2.0', 'Stratto 2.0', 'Stratto Lab'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.5.11',
@@ -1665,7 +1569,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['SR5 Automatic', 'SR15 Automatic', 'SR25 Automatic', 'SR60 Automatic'],
         protocol: 'modbus',
         capabilities: ['heater'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '10.0.0.100',
@@ -1685,7 +1588,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['SR3 Manual'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -1705,7 +1607,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['SR3 Manual Delta'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -1725,7 +1626,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Series C'],
         protocol: 'modbus',
         capabilities: ['fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.1.42',
@@ -1745,7 +1645,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Series C V2'],
         protocol: 's7',
         capabilities: ['fan', 'drum'],
-        pid: null,
         default_params: { host: '192.168.1.100', port: 102, rack: 0, slot: 0 },
     },
     // Fabrica/Roasters.aset (matches Cropster). Read only.
@@ -1755,7 +1654,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Roasters'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'ascii',
             host: '127.0.0.1',
@@ -1775,7 +1673,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['GKPX'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -1795,7 +1692,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['PLC'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.100.20',
@@ -1815,7 +1711,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['USB', 'USB Inlet'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'ascii',
             host: '127.0.0.1',
@@ -1835,7 +1730,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['PLC'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -1855,7 +1749,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['PLC'],
         protocol: 's7',
         capabilities: [],
-        pid: null,
         default_params: { host: '192.168.1.100', port: 102, rack: 0, slot: 0 },
     },
     // Mill City Digital Control Panel *_C.aset (matches Cropster). Read only.
@@ -1865,7 +1758,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Digital Control Panel 1000', 'Digital Control Panel 1200'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -1885,7 +1777,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Digital Control Panel 1000', 'Digital Control Panel 1200'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -1905,7 +1796,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Standard Control Panel (Delta)'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -1925,7 +1815,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Standard Control Panel (Delta)'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -1945,7 +1834,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Standard Control Panel (Fotek)'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -1965,7 +1853,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Standard Control Panel (Fotek)'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -1985,7 +1872,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['PLC'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '127.0.0.1',
@@ -2005,7 +1891,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['PLC'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '127.0.0.1',
@@ -2025,7 +1910,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['SRM'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '10.0.0.100',
@@ -2045,7 +1929,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Watlow EZ-ZONE'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2065,7 +1948,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Eurotherm EPC3008'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2085,7 +1967,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['YM'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2105,7 +1986,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Roaster'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2125,7 +2005,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Cube X'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.0.1',
@@ -2145,7 +2024,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['R'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.2.10',
@@ -2165,7 +2043,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Roaster'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2185,7 +2062,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['BK'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2205,7 +2081,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Caloratto Legacy', 'Masteratto Legacy'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.0.10',
@@ -2225,7 +2100,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['CMS-1'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2245,7 +2119,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['CMS-6-30'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2265,7 +2138,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['FZ94'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2285,7 +2157,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['FZ94 EVO'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.1.2',
@@ -2305,7 +2176,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Craft'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2325,7 +2195,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Craft Air'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2345,7 +2214,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['DR', 'DW'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'ascii',
             host: '127.0.0.1',
@@ -2365,7 +2233,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['DMR5-A'],
         protocol: 'modbus',
         capabilities: ['fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.3.159',
@@ -2385,7 +2252,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['DMR15-A'],
         protocol: 'modbus',
         capabilities: ['fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.3.159',
@@ -2405,7 +2271,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['FRA Advanced'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2425,7 +2290,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['FRA Improved'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2445,7 +2309,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['GR 2xEMKO'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2465,7 +2328,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['GR Automatic'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2485,7 +2347,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['GR Delta'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'ascii',
             host: '127.0.0.1',
@@ -2505,7 +2366,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['GR Legacy'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2525,7 +2385,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['GR Manual'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2545,7 +2404,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['HGS', 'HSR'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2565,7 +2423,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Fortis'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2585,7 +2442,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Supreme Manual'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2605,7 +2461,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Extension MODBUS'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2625,7 +2480,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['N Series'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2645,7 +2499,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['MR'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'ascii',
             host: '127.0.0.1',
@@ -2665,7 +2518,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Roaster'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'ascii',
             host: '127.0.0.1',
@@ -2685,7 +2537,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['ORO'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2705,7 +2556,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['ORO PXF'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2725,7 +2575,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Roast 2.0'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2745,7 +2594,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Autonics'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2765,7 +2613,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['PLC'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2785,7 +2632,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Xr'],
         protocol: 'modbus',
         capabilities: ['heater'],
-        pid: null,
         default_params: {
             mode: 'ascii',
             host: '127.0.0.1',
@@ -2805,7 +2651,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['USB'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2825,7 +2670,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Ignis'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2845,7 +2689,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['R/RV Automatic'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2865,7 +2708,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['R/RV Manual'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2885,7 +2727,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['CRMA'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.1.5',
@@ -2905,7 +2746,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Roasters'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2925,7 +2765,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['EL'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2945,7 +2784,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['1xPXR'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2965,7 +2803,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['2xPXF'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -2985,7 +2822,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['2xPXR'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3005,7 +2841,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Roaster'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3025,7 +2860,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Roaster PXF'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3045,7 +2879,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['SUSA'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3065,7 +2898,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['SRM legacy'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '10.0.0.10',
@@ -3085,7 +2917,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['USB'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3105,7 +2936,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Ozstar'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.2.180',
@@ -3125,7 +2955,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['RTU'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3145,7 +2974,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['PID'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3165,7 +2993,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['WB', 'WS Fuji'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3185,7 +3012,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['WK'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3205,7 +3031,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['PLC'],
         protocol: 's7',
         capabilities: [],
-        pid: null,
         default_params: {
             host: '192.168.112.232',
             port: 102,
@@ -3220,7 +3045,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Supreme Automatic'],
         protocol: 's7',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             host: '192.168.0.5',
             port: 102,
@@ -3235,7 +3059,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Phidget'],
         protocol: 'phidget',
         capabilities: [],
-        pid: null,
         default_params: {
             device_type: '1048',
             channel_bt: 0,
@@ -3250,7 +3073,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['TGX'],
         protocol: 'phidget',
         capabilities: [],
-        pid: null,
         default_params: {
             device_type: '1048',
             channel_bt: 0,
@@ -3265,7 +3087,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Genius'],
         protocol: 'phidget',
         capabilities: [],
-        pid: null,
         default_params: {
             device_type: '1048',
             channel_bt: 0,
@@ -3280,7 +3101,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Phidget'],
         protocol: 'phidget',
         capabilities: [],
-        pid: null,
         default_params: {
             device_type: '1048',
             channel_bt: 0,
@@ -3295,7 +3115,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['VINT TMP1200 2xRTD'],
         protocol: 'phidget',
         capabilities: [],
-        pid: null,
         default_params: {
             device_type: 'TMP1200',
             channel_bt: 0,
@@ -3310,7 +3129,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Roaster 2in1'],
         protocol: 'center301',
         capabilities: [],
-        pid: null,
         default_params: {
             comport: '',
             baudrate: 9600,
@@ -3328,7 +3146,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['WS 2in1'],
         protocol: 'center301',
         capabilities: [],
-        pid: null,
         default_params: {
             comport: '',
             baudrate: 9600,
@@ -3345,7 +3162,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Standard Control Panel (Fotek)'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3365,7 +3181,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Standard Control Panel (Fotek)'],
         protocol: 'modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3385,7 +3200,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['SR5 Manual'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan'],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3404,7 +3218,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['SR5 Manual Delta'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan'],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3423,7 +3236,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['SR15 Manual Delta'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan'],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3442,7 +3254,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['SR3 Manual Delta+ EBM-Papst'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3461,7 +3272,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['SR3 Manual Delta+ Honeywell'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3480,7 +3290,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['SR5 Manual Delta+ EBM-Papst'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3499,7 +3308,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['SR5 Manual Delta+ Honeywell'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3518,7 +3326,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Gold Plus II Control', 'Gold Plus II Control Auto'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.0.20',
@@ -3537,7 +3344,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['A Series'],
         protocol: 'modbus',
         capabilities: ['heater'],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3556,7 +3362,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Gemma 2IND'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.103.200',
@@ -3575,7 +3380,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Gemma 6-8IND'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.103.200',
@@ -3594,7 +3398,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Gemma 26-30IND'],
         protocol: 'modbus',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             mode: 'tcp',
             host: '192.168.103.200',
@@ -3613,7 +3416,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Phidget & Delta controls (port on the back)'],
         protocol: 'phidget_modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3638,7 +3440,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Phidget & Shihlin controls (port on the back)'],
         protocol: 'phidget_modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3663,7 +3464,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Phidget & Delta controls (port on the right) C'],
         protocol: 'phidget_modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3686,7 +3486,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Phidget & Delta controls (port on the right) F'],
         protocol: 'phidget_modbus',
         capabilities: [],
-        pid: null,
         default_params: {
             mode: 'rtu',
             host: '127.0.0.1',
@@ -3709,7 +3508,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['Data Dome'],
         protocol: 'phidget',
         capabilities: [],
-        pid: null,
         default_params: {
             device_type: '1051',
             channel_bt: 0,
@@ -3723,7 +3521,6 @@ const REGISTRY: Record<string, RegistryEntry> = {
         models: ['PLC'],
         protocol: 'probat_ws',
         capabilities: ['heater', 'fan', 'drum'],
-        pid: null,
         default_params: {
             host: '192.168.4.1',
             port: 8080,

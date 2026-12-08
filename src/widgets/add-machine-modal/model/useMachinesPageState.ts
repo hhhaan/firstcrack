@@ -62,7 +62,6 @@ export const useMachinesPageState = ({ sidecarStatus, setSidecarStatus, setTemps
                 protocol: def.protocol,
                 connectionParams: params,
                 capabilities: def.capabilities,
-                pid: def.pid,
             });
         },
         [addMachine, accountPlan, plan, realMachineCount],

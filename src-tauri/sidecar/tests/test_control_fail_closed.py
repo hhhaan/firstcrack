@@ -43,7 +43,7 @@ async def client(monkeypatch):
     async with TestClient(TestServer(app)) as c:
         yield c
     manager = app["manager"]
-    for task in (manager._reconnect_task, manager._pid_task, manager._connect_task):
+    for task in (manager._reconnect_task, manager._connect_task):
         if task is not None and not task.done():
             task.cancel()
             try:
@@ -208,7 +208,6 @@ def test_ghibli_exposes_only_preset_writes(manager, variant, roles):
     control = manager.status()["control"]
     assert control["writable"] is (variant == "touch")
     assert set(control["limits"]) == roles
-    assert control["pid"]["supported"] is False
     assert {"fan", "drum"} <= set(manager.read_units())
     assert ("heater" in manager.read_units()) is (variant == "touch")
     assert ("temperature_setpoint" in control) is (variant == "usb")
@@ -228,7 +227,7 @@ def test_probat_gug_control_s7_write_map(role, offset, minimum, maximum, unit, f
 
 
 class TestWritableHonorsProtocol:
-    """write_map만 있으면 kaleido PID/제어 UI가 열리는 구멍 (#270 B1)."""
+    """write_map만 있으면 kaleido 제어 UI가 열리는 구멍 (#270 B1)."""
 
     def test_registry_write_maps_only_on_writable_protocols(self):
         protocols = {
@@ -240,7 +239,6 @@ class TestWritableHonorsProtocol:
 
     @pytest.mark.parametrize("roaster", ("kaleido", "custom_kaleido"))
     def test_kaleido_client_write_map_not_writable(self, manager, roaster):
-        assert ROASTER_REGISTRY[roaster]["pid"]
         manager._connected = True
         manager._protocol = "kaleido"
         manager._roaster_key = roaster
@@ -249,8 +247,6 @@ class TestWritableHonorsProtocol:
         control = manager.status()["control"]
         assert "heater" in manager.write_limits()
         assert control["writable"] is False
-        assert control["pid"]["supported"] is False
-        assert manager.pid_capability()["supported"] is False
 
     @pytest.mark.parametrize("roaster", ("kaleido", "custom_kaleido"))
     async def test_kaleido_client_write_map_http_not_writable(self, client, roaster):
@@ -266,10 +262,6 @@ class TestWritableHonorsProtocol:
 
             control = (await (await client.get("/status")).json())["control"]
             assert control["writable"] is False
-            assert control["pid"]["supported"] is False
-
-            pid = await client.post("/pid/on", json={"sv": 200})
-            assert pid.status == 409
 
 
 class TestS7ControlAcknowledgement:
@@ -415,16 +407,6 @@ class TestResetRoast:
         await adapter.connect()
         _bind_virtual(manager, adapter)
 
-        stopped: list[tuple[str, str, bool]] = []
-
-        class _Pid:
-            runs_until_charge = False
-
-            async def stop(self, reason: str = "user", *, mode: str = "hold") -> None:
-                stopped.append((reason, mode, manager._connected))
-
-        manager._pid = _Pid()
-
         async def boom() -> None:
             raise ConnectionError("Connection refused")
 
@@ -437,8 +419,6 @@ class TestResetRoast:
         assert manager.status()["connected"] is False
         assert manager._reconnecting()
         assert manager.status()["reconnecting"] is True
-        assert manager._pid is None
-        assert stopped == [("reset", "zero", True)]
 
     async def test_reset_reconnect_fail_loop_retries_connect(self, manager, monkeypatch):
         import config
@@ -514,8 +494,6 @@ class TestResetRoast:
 
             with pytest.raises(ControlUnavailable, match="초기화"):
                 await manager.control(heater=50)
-            with pytest.raises(ControlUnavailable, match="초기화"):
-                await manager._pid_write_duty(40.0)
         finally:
             gate.set()
             await reset_task

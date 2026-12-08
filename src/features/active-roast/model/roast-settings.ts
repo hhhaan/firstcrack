@@ -13,10 +13,9 @@ export type FontScalePct = number;
 /** line = verticals on temp+control with top labels | tempLine = temp verticals + top labels | callout = short leader from the BT point */
 export type EventMarkerStyle = 'line' | 'tempLine' | 'callout';
 /**
- * DROP 시 PID가 풀릴 때 화력 처리.
- * 'hold' — 머신이 보고하는 현재 duty를 유지 (연속 배치 재승온 시간 절약)
+ * DROP 시 Replay가 꺼질 때 화력 처리.
+ * 'hold' — 마지막 화력을 유지 (연속 배치 재승온 시간 절약)
  * 'zero' — 히터 0
- * 과열·쓰기 실패 등 이상 정지는 이 설정과 무관하게 항상 0을 시도한다.
  */
 export type PidDropBehavior = 'hold' | 'zero';
 

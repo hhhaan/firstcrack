@@ -224,12 +224,12 @@ describe('HeaterScale A′ (#436)', () => {
     });
 
     it('disabled면 탭·±5가 나가지 않는다', () => {
-        const { container, onChange, onCommit, unmount } = renderScale({ disabled: true, lockedNote: 'PID' });
+        const { container, onChange, onCommit, unmount } = renderScale({ disabled: true, lockedNote: 'Replay' });
         act(() => (container.querySelector('[data-tick="50"]') as HTMLButtonElement).click());
         act(() => (container.querySelector('[data-step="5"]') as HTMLButtonElement).click());
         expect(onChange).not.toHaveBeenCalled();
         expect(onCommit).not.toHaveBeenCalled();
-        expect(container.textContent).toContain('PID');
+        expect(container.textContent).toContain('Replay');
         unmount();
     });
 

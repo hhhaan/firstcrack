@@ -326,7 +326,6 @@ export const mapFirescopeMachine = (raw: Record<string, unknown>): FirescopeMach
                   capabilities: READ_ROLES.filter(
                       (role): role is FeedbackRole => role !== 'BT' && role !== 'ET' && mapped.has(role),
                   ),
-                  pid: null,
                   ...(sourceId !== null ? { importSource: { product: 'Firescope' as const, sourceId } } : {}),
               },
     );

@@ -31,7 +31,6 @@ const VIRTUAL_MACHINE: Machine = {
     protocol: 'virtual',
     connectionParams: {},
     capabilities: [],
-    pid: null,
     createdAt: '2024-01-01T00:00:00.000Z',
 };
 
@@ -45,7 +44,6 @@ const VIRTUAL_READONLY_MACHINE: Machine = {
     protocol: 'virtual',
     connectionParams: {},
     capabilities: ['heater', 'fan', 'drum'],
-    pid: null,
     createdAt: '2024-01-01T00:00:00.000Z',
 };
 
@@ -59,7 +57,6 @@ const VIRTUAL_GIESEN_W1_MACHINE: Machine = {
     protocol: 'virtual',
     connectionParams: {},
     capabilities: ['heater', 'fan', 'drum'],
-    pid: { Kp: 20, Ki: 0.01, Kd: 3 },
     createdAt: '2024-01-01T00:00:00.000Z',
 };
 
@@ -73,7 +70,6 @@ const VIRTUAL_GIESEN_W45_MACHINE: Machine = {
     protocol: 'virtual',
     connectionParams: {},
     capabilities: ['heater', 'fan', 'drum'],
-    pid: { Kp: 20, Ki: 0.01, Kd: 3 },
     createdAt: '2024-01-01T00:00:00.000Z',
 };
 

@@ -143,14 +143,12 @@ async def test_new_command_during_preflight_prevents_old_resend(machine):
     plc.db_write.assert_called_once()
 
 
-async def test_pid_heat_and_another_role_do_not_take_ownership_of_airflow(machine):
+async def test_heat_and_another_role_do_not_take_ownership_of_airflow(machine):
     manager, plc, registers = machine
     plc.db_write.side_effect = TimeoutError("write lost")
     with pytest.raises(TimeoutError):
         await manager.control(fan=120)
     plc.db_write.side_effect = lambda db, offset, data: registers.update({(db, offset): bytearray(data)})
-    manager._pid = MagicMock()
-    manager._pid.state.return_value = {"state": "running"}
     await manager.control(heater=40, drum=50)
     assert await manager.control(fan=120, retry_epoch=0) == {"fan": 120}
 

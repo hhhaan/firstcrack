@@ -627,7 +627,7 @@ class S7Adapter:
 
     async def read_raw_channel(self, role: str) -> float | None:
         """읽기 채널 하나만 조회. heater 피드백(Giesen DB2.48)처럼 Reading에 담기지 않는
-        값을 PID engage/release 시점에 확인하는 용도. 미연결/미매핑이면 None."""
+        값을 확인하는 용도. 미연결/미매핑이면 None."""
         ch = next((c for c in self._channels if c.get("role") == role), None)
         if ch is None or self._plc is None:
             return None

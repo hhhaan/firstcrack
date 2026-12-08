@@ -95,7 +95,6 @@ const machine = {
     protocol: 'virtual',
     connectionParams: {},
     capabilities: [],
-    pid: null,
     createdAt: '2026-01-01',
 } satisfies Machine;
 
