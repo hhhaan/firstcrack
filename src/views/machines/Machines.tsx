@@ -255,28 +255,6 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
                                                 value: isSelectedConnected && temps?.et != null ? `${temps.et}°C` : '—',
                                                 sub: 'ET',
                                             },
-                                            ...(isSelectedConnected ? (temps?.extra_readings ?? []) : []).map(
-                                                (reading) => ({
-                                                    key: reading.id,
-                                                    label:
-                                                        reading.id === 'auto_status'
-                                                            ? t('machines.loringAuto.label')
-                                                            : reading.label,
-                                                    value:
-                                                        reading.id === 'auto_status'
-                                                            ? reading.value == null
-                                                                ? '—'
-                                                                : t(
-                                                                      reading.value > 0
-                                                                          ? 'machines.loringAuto.on'
-                                                                          : 'machines.loringAuto.off',
-                                                                  )
-                                                            : reading.value != null
-                                                              ? `${reading.value}${reading.unit ? ` ${reading.unit}` : ''}`
-                                                              : '—',
-                                                    sub: reading.id === 'auto_status' ? '' : reading.id,
-                                                }),
-                                            ),
                                         ].map((s) => (
                                             <div key={s.key} className="bg-surface px-4 py-3.5 rounded-lg">
                                                 <div className={cn(capsLabelCls, 'mb-1.5')}>{s.label}</div>
@@ -289,6 +267,33 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
                                             </div>
                                         ))}
                                     </div>
+                                    {isSelectedConnected && temps?.extra_readings?.length ? (
+                                        <dl className="m-0 mt-3.5 grid grid-cols-2 gap-x-8 rounded-lg bg-surface px-4 py-2">
+                                            {temps.extra_readings.map((reading) => (
+                                                <div
+                                                    key={reading.id}
+                                                    className="flex items-baseline justify-between gap-3 py-1.5"
+                                                >
+                                                    <dt className="truncate text-sm text-muted">
+                                                        {reading.id === 'auto_status'
+                                                            ? t('machines.loringAuto.label')
+                                                            : reading.label}
+                                                    </dt>
+                                                    <dd className="m-0 whitespace-nowrap text-sm font-medium text-primary tabular-nums">
+                                                        {reading.value == null
+                                                            ? '—'
+                                                            : reading.id === 'auto_status'
+                                                              ? t(
+                                                                    reading.value > 0
+                                                                        ? 'machines.loringAuto.on'
+                                                                        : 'machines.loringAuto.off',
+                                                                )
+                                                              : `${reading.value}${reading.unit ? ` ${reading.unit}` : ''}`}
+                                                    </dd>
+                                                </div>
+                                            ))}
+                                        </dl>
+                                    ) : null}
                                     {isSelectedConnected &&
                                     temps?.extra_readings?.some((reading) => reading.id === 'auto_status') ? (
                                         <p className="mt-3 mb-0 text-xs leading-5 text-muted">
