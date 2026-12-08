@@ -45,7 +45,7 @@ export function SettingsSidebar({
         onTabChange(id);
     };
     return (
-        <aside className="flex w-[170px] shrink-0 flex-col overflow-y-auto bg-transparent px-4 pt-3 pb-5 sm:w-[200px] lg:w-[224px]">
+        <aside className="flex w-[170px] shrink-0 flex-col overflow-y-auto bg-transparent *:shrink-0 px-4 pt-3 pb-5 sm:w-[200px] lg:w-[224px]">
             <div className="mb-4 flex items-center gap-1.5 px-1">
                 <IconButton onClick={onClose} aria-label={t('settings.close')} title={t('settings.close')}>
                     <ArrowLeft size={16} strokeWidth={1.5} />
