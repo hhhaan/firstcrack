@@ -4751,7 +4751,96 @@
         "Kd": 3
       },
       "default_params": {
-        "mode": "C"
+        "mode": "C",
+        "read_channels": {
+          "heater": {
+            "unit": "%"
+          },
+          "fan": {
+            "unit": "Pa"
+          },
+          "drum": {
+            "unit": "Hz"
+          }
+        },
+        "extra_channels": [
+          {
+            "id": "fan_output",
+            "label": "Fan output",
+            "unit": "%"
+          },
+          {
+            "id": "airflow_setpoint",
+            "label": "Airflow setpoint",
+            "unit": "Pa"
+          },
+          {
+            "id": "temperature_setpoint",
+            "label": "Air temperature setpoint",
+            "unit": "°C"
+          },
+          {
+            "id": "heater_setpoint",
+            "label": "Machine gas setpoint",
+            "unit": "%"
+          }
+        ]
+      }
+    },
+    "virtual_giesen_standard": {
+      "display_name": "가상 머신 (Giesen W6A / W6E / W15A)",
+      "brand": "Internal",
+      "models": [
+        "W6A",
+        "W6E",
+        "W15A"
+      ],
+      "protocol": "virtual",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "pid": {
+        "Kp": 20,
+        "Ki": 0.01,
+        "Kd": 3
+      },
+      "default_params": {
+        "mode": "C",
+        "read_channels": {
+          "heater": {
+            "unit": "%"
+          },
+          "fan": {
+            "unit": "Pa"
+          },
+          "drum": {
+            "unit": "Hz"
+          }
+        },
+        "extra_channels": [
+          {
+            "id": "fan_output",
+            "label": "Fan output",
+            "unit": "%"
+          },
+          {
+            "id": "airflow_setpoint",
+            "label": "Airflow setpoint",
+            "unit": "Pa"
+          },
+          {
+            "id": "temperature_setpoint",
+            "label": "Air temperature setpoint",
+            "unit": "°C"
+          },
+          {
+            "id": "heater_setpoint",
+            "label": "Machine gas setpoint",
+            "unit": "%"
+          }
+        ]
       }
     },
     "virtual_giesen_w45a_w60a": {
@@ -4773,7 +4862,40 @@
         "Kd": 3
       },
       "default_params": {
-        "mode": "C"
+        "mode": "C",
+        "read_channels": {
+          "heater": {
+            "unit": "%"
+          },
+          "fan": {
+            "unit": "Pa"
+          },
+          "drum": {
+            "unit": "Hz"
+          }
+        },
+        "extra_channels": [
+          {
+            "id": "fan_output",
+            "label": "Fan output",
+            "unit": "%"
+          },
+          {
+            "id": "airflow_setpoint",
+            "label": "Airflow setpoint",
+            "unit": "Pa"
+          },
+          {
+            "id": "temperature_setpoint",
+            "label": "Air temperature setpoint",
+            "unit": "°C"
+          },
+          {
+            "id": "heater_setpoint",
+            "label": "Machine gas setpoint",
+            "unit": "%"
+          }
+        ]
       }
     }
   },

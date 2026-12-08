@@ -5163,7 +5163,26 @@ def _virtual_giesen(source_key: str, *, display_name: str, models: list[str]) ->
                 for role, spec in write.items()
                 if role in {"heater", "fan", "drum"}
             },
+            # Feedback the real machine reads, with its units.
+            "read_channels": {
+                c["role"]: {"unit": c.get("unit", "")}
+                for c in source["default_params"]["channels"]
+                if c["role"] in {"heater", "fan", "drum"}
+            },
+            # The other readouts the real machine shows beside Heat / Fan / Drum (pressure, setpoints).
+            "extra_channels": [
+                {
+                    "id": c["role"], "label": c.get("label") or c["role"], "unit": c.get("unit", ""),
+                    **({"record_only": True} if c.get("record_only") else {}),
+                }
+                for c in source["default_params"]["channels"]
+                if c["role"] not in {"BT", "ET", "heater", "fan", "drum"}
+            ],
         },
+        # Same air temperature SV field as the real key (limits and label only, no PLC address).
+        **({"temperature_setpoint_control": {
+            k: source["temperature_setpoint_control"][k] for k in ("min", "max", "unit", "label")
+        }} if "temperature_setpoint_control" in source else {}),
         "pid": dict(source["pid"]),
         "capabilities": ["heater", "fan", "drum"],
     }
@@ -5171,6 +5190,9 @@ def _virtual_giesen(source_key: str, *, display_name: str, models: list[str]) ->
 
 ROASTER_REGISTRY["virtual_giesen_w1"] = _virtual_giesen(
     "giesen_w1", display_name="가상 머신 (Giesen W1A)", models=["W1A"],
+)
+ROASTER_REGISTRY["virtual_giesen_standard"] = _virtual_giesen(
+    "giesen_standard", display_name="가상 머신 (Giesen W6A / W6E / W15A)", models=["W6A", "W6E", "W15A"],
 )
 ROASTER_REGISTRY["virtual_giesen_w45a_w60a"] = _virtual_giesen(
     "giesen_w45a_w60a",

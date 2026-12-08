@@ -47,9 +47,9 @@ export const supportsDischargeOpen = (roaster: string | null | undefined): boole
 /** Classic Giesen with a cooling fan and stirrer but no doors. Mirrors COOLING_BIT_ROASTERS in control_guard.py. */
 const COOLING_BIT_ROASTERS = new Set(['giesen_w1', 'giesen_standard', 'giesen_w15e', 'giesen_w30a']);
 
-/** Cooling fan and stirrer buttons. */
+/** Cooling fan and stirrer buttons. A classic Giesen's virtual stand-in (virtual_giesen_standard) shows them too. */
 export const supportsCoolingControls = (roaster: string | null | undefined): boolean =>
-    supportsDischargeOpen(roaster) || (roaster != null && COOLING_BIT_ROASTERS.has(roaster));
+    supportsDischargeOpen(roaster) || (roaster != null && COOLING_BIT_ROASTERS.has(roaster.replace(/^virtual_/, '')));
 
 /** Lead (stirrer + cooler) and door close switch separately. */
 export type DischargeAssist = {

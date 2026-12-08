@@ -136,6 +136,15 @@ def test_w30a_cooling_bits_only(action):
     assert cap.door_action_support("s7", "giesen_w30a", action) == (True, True)
 
 
+@pytest.mark.parametrize("key", ["virtual_giesen_w1", "virtual_giesen_standard"])
+def test_classic_giesen_virtual_takes_cooling_bits_and_no_doors(key):
+    for action in _BIT_ACTIONS:
+        assert cap.door_action_support("virtual", key, action) == (True, False)
+    for action in _DOOR_ACTIONS:
+        assert cap.door_action_support("virtual", key, action) == (False, False)
+    assert cap.door_action_support("virtual", "virtual_giesen_w45a_w60a", "cooling_on") == (False, False)
+
+
 @pytest.mark.parametrize("action", _DOOR_ACTIONS)
 def test_w30a_rejects_door_commands(action):
     assert cap.door_action_support("s7", "giesen_w30a", action) == (False, False)

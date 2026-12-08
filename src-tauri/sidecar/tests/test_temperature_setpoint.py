@@ -156,3 +156,18 @@ async def test_giesen_air_sv_is_only_on_the_w6a_key(client):
     response = await client.post("/temperature-setpoint", json={"sv": 200, "connection_epoch": manager._connection_epoch})
     assert response.status == 409
     adapter._plc.db_write.assert_not_called()
+
+
+async def test_w6a_simulator_has_the_same_air_sv_field(client):
+    manager = client.app["manager"]
+    assert (await client.post("/connect", json={"roaster": "virtual_giesen_standard"})).status == 200
+    status = await (await client.get("/status")).json()
+    assert status["control"]["temperature_setpoint"] == {
+        "min": 0, "max": 250, "unit": "C", "label": "Air temperature setpoint",
+    }
+    response = await client.post("/temperature-setpoint", json={"sv": 215, "connection_epoch": manager._connection_epoch})
+    assert response.status == 200
+    reading = await (await client.get("/temperatures")).json()
+    assert next(r for r in reading["extra_readings"] if r["id"] == "temperature_setpoint")["value"] == 215
+    response = await client.post("/temperature-setpoint", json={"sv": 251, "connection_epoch": manager._connection_epoch})
+    assert response.status == 400
