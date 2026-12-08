@@ -1,7 +1,6 @@
-import type { PidRuntime } from '@entities/machine';
 import { FEATURE, useFeature } from '@shared/lib/features';
 import { sidecar } from '@shared/lib/sidecar';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { ControlCommand, ControlOrigin, ControlRole } from '../lib/controlSender';
 import { createGasOffDiagnostics, type GasOffDiagnosticContext } from '../lib/gasOffDiagnostics';
 import { heaterFitsBounds, numericHeaterStep, resolveHeaterBounds } from '../lib/heater-events';
@@ -11,7 +10,6 @@ import { type DoorKind, resolveDoorTarget, useDoorTargetStore } from './doorTarg
 import { type DischargeDelivery, useDoorAutomation } from './useDoorAutomation';
 import { useHopperControl } from './useHopperControl';
 import { type MachineFeedback, useMachineControl } from './useMachineControl';
-import { usePidControl } from './usePidControl';
 import { useReheatControl } from './useReheatControl';
 import { type ReplayStopReason, useReplayControl } from './useReplayControl';
 
@@ -31,12 +29,10 @@ export interface MachineControlCompositionInput {
     /** 사이드카 재연결 대기 — 실측 동결 중이라 이탈 카운트를 멈춘다 (#307) */
     reconnecting: boolean;
     liveData: MachineFeedback;
-    pidRuntime: PidRuntime | null;
-    /** 배출·로스팅 종료 — PID 자동 해제 신호 */
+    /** 배출·로스팅 종료 */
     roastFinished: boolean;
+    /** Heat handling when Replay stops at Drop. */
     pidDropBehavior: 'hold' | 'zero';
-    /** Charge origin (epoch ms). null before the first Charge */
-    chargeOriginMs: number | null;
     /** 타겟 프로파일 커브 — Replay Assist 레퍼런스 (#300). 없으면 Replay 숨김 */
     replayPoints: ReplayPoint[] | null;
     /** 레퍼런스가 다른 기종 기록 — Replay 차단 (같은 기기만 재생) */
@@ -46,7 +42,7 @@ export interface MachineControlCompositionInput {
     referenceTpTime?: number | null;
     /** 프로파일 heater_events jsonb (#435) */
     replayHeaterEvents?: unknown;
-    /** Reference profile Charge BT (°C). Default PID target until the user sets one. */
+    /** Reference profile Charge BT (°C). Default hopper target on the door card. */
     referenceChargeBtC?: number | null;
     /** Reference Drop BT (°C). Default discharge target on the door card. */
     referenceDropBtC?: number | null;
@@ -64,7 +60,7 @@ export interface MachineControlCompositionInput {
     roasting: boolean;
     /** Machine phase is preheating (before a Charge). Reheat may set its heat on the way up. */
     preheating?: boolean;
-    /** Settings: start Replay when Charge begins. Off still starts it when the Charge releases a wait PID. */
+    /** Settings: start Replay when Charge begins. */
     replayOnCharge?: boolean;
     /** Assembled at this boundary from flat roast settings. Off runs neither lead nor close. */
     dischargeAssist: DischargeAssist;
@@ -88,7 +84,7 @@ export interface MachineControlCompositionInput {
 }
 
 /**
- * Manual setpoint, PID, Replay, and the door automation share one lifetime.
+ * Manual setpoint, Replay, and the door automation share one lifetime.
  * Display (collapse, entitlement, empty panel) must not mount or unmount this hook.
  * Replay stop cancels unsent Replay heater writes and does not restart.
  */
@@ -103,10 +99,8 @@ export const useMachineControlComposition = ({
     sidecarConnected,
     reconnecting,
     liveData,
-    pidRuntime,
     roastFinished,
     pidDropBehavior,
-    chargeOriginMs,
     replayPoints,
     replayMachineMismatch,
     replayDropTime,
@@ -150,22 +144,13 @@ export const useMachineControlComposition = ({
         },
         [onCommitted, onHeaterCommitted],
     );
-    const pidActive = (pidRuntime?.state ?? 'off') !== 'off';
-    const waitPidActive = pidActive && pidRuntime?.until === 'charge';
-    const replayRoasting = roasting && !waitPidActive;
-    // 대기 PID는 Charge에서 그 순간의 duty를 남긴다. 프로파일 계획이 있으면 Replay가 넘겨받아
-    // 시작 화력이 배치마다 달라지지 않게 한다. FAULT는 안전 정지라 넘기지 않는다.
-    const [chargedFromWaitPid, setChargedFromWaitPid] = useState(false);
-    const waitPidRunning = waitPidActive && (pidRuntime?.state === 'running' || pidRuntime?.state === 'holding');
-    if (roasting && waitPidRunning && !chargedFromWaitPid) setChargedFromWaitPid(true);
-    if (!roasting && chargedFromWaitPid) setChargedFromWaitPid(false);
     const machine = useMachineControl(
         sidecarConnected,
         liveData,
         handleCommitted,
         onApplied,
         gasOffDiagnostics,
-        !pidActive && !roastFinished && !reconnecting,
+        !roastFinished && !reconnecting,
         reconnecting,
     );
     useEffect(() => {
@@ -187,20 +172,6 @@ export const useMachineControlComposition = ({
         heaterUnitRef.current = machine.limits.heater?.unit ?? '%';
     }, [machine.limits.heater?.unit]);
 
-    // PID lifetime includes DROP safe-off. It stays mounted when the panel is hidden (#269).
-    const pid = usePidControl({
-        sidecarConnected,
-        capability: machine.pidCapability,
-        runtime: pidRuntime,
-        roastFinished,
-        roasting,
-        chargeOriginMs,
-        dropBehavior: pidDropBehavior,
-        liveBt,
-        defaultSvC: referenceChargeBtC ?? null,
-        startAllowed: controlEntitled && machine.writable && machine.limits.heater != null && !reconnecting,
-    });
-
     // Replay writes only through setValue + commitNow. A drag preview is not a send.
     const writeHeater = useCallback(
         async (value: number, origin: ControlOrigin = 'replay') => {
@@ -217,13 +188,7 @@ export const useMachineControlComposition = ({
     const dischargeOpenSupported = supportsDischargeOpen(machine.connectionStatus?.roaster);
     const hopper = useHopperControl({
         waitId: hopperWaitId,
-        allowed:
-            controlEntitled &&
-            machine.writable &&
-            dischargeOpenSupported &&
-            hopperOpenAllowed &&
-            !reconnecting &&
-            (!pidActive || waitPidRunning),
+        allowed: controlEntitled && machine.writable && dischargeOpenSupported && hopperOpenAllowed && !reconnecting,
         connectionEpoch: retryEpoch,
         prepareCharge: prepareFillCharge,
         fillClose,
@@ -272,10 +237,8 @@ export const useMachineControlComposition = ({
     const dischargeTarget = resolveDoorTarget(dischargeOverride, referenceKey, referenceDischargeBt);
     const doorsWritable = controlEntitled && machine.writable && dischargeOpenSupported;
     // The doors run beside Replay, not through it, and before it: Replay's heat effect reads this
-    // hook's discharge-sending flag in the same effect flush. They see the same roasting flag as
-    // Replay, so a batch still under its wait PID has not started for them either.
+    // hook's discharge-sending flag in the same effect flush.
     const doorAutomation = useDoorAutomation({
-        // The wait exists only between batches, whatever a wait PID does to that roasting flag.
         hopperWaitId: roasting ? null : hopperWaitId,
         hopperOpenAllowed,
         fillTargetBt: doorsWritable && doorAuto?.fill ? fillTarget.bt : null,
@@ -286,10 +249,8 @@ export const useMachineControlComposition = ({
         auditActorId,
         liveBt,
         elapsed,
-        roasting: replayRoasting,
+        roasting,
         afterTurningPoint: actualTurningPoint(confirmedTurningPoint),
-        // fault included, as for Replay
-        pidEngaged: pidActive,
         roastFinished,
         sidecarConnected,
         reconnecting,
@@ -316,13 +277,10 @@ export const useMachineControlComposition = ({
         profileHeaterEvents: replayHeaterEvents,
         liveBt,
         elapsed,
-        roasting: replayRoasting,
+        roasting,
         armOnCharge: replayEntitled && replayOnCharge,
-        armAfterWaitPid: replayEntitled && roasting && chargedFromWaitPid,
         confirmedTurningPoint,
         heaterWritable: replayEntitled && machine.writable && machine.limits.heater != null,
-        // fault included — heater ownership stays with PID until it is off
-        pidEngaged: pidActive,
         roastFinished,
         sidecarConnected,
         safeOffUnacknowledged: machine.safeOffUnacknowledged,
@@ -345,10 +303,6 @@ export const useMachineControlComposition = ({
     useEffect(() => {
         if (replay.active) machine.cancelManualHeaterRetry();
     }, [replay.active, machine.cancelManualHeaterRetry]);
-
-    useEffect(() => {
-        if (waitPidActive) replay.stop();
-    }, [waitPidActive, replay.stop]);
 
     const heaterLimit = machine.limits.heater as
         | { min?: number | null; max?: number | null; unit?: string | null; step?: unknown }
@@ -375,7 +329,6 @@ export const useMachineControlComposition = ({
             !reconnecting &&
             machine.writable &&
             heaterLimit != null &&
-            !pidActive &&
             !replay.active,
         roasting,
         preheating,
@@ -442,9 +395,7 @@ export const useMachineControlComposition = ({
 
     return {
         machine,
-        pid,
         replay,
-        pidActive,
         changeManual,
         commitManual,
         openHopper: hopper.openHopper,

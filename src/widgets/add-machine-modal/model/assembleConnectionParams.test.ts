@@ -13,7 +13,6 @@ describe('read-only hardware presets', () => {
         const def = ROASTER_REGISTRY.aillio_r2;
         expect(def.models).toEqual(['Bullet R2', 'Bullet R2 Pro']);
         expect(def.capabilities).toEqual([]);
-        expect(def.pid).toBeNull();
         expect(assembleConnectionParams(def, initRoasterFormParams(def), false, false)).toEqual({
             ok: true,
             typed: {},

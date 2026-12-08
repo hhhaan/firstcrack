@@ -172,7 +172,6 @@ export const buildProtocolRoasterDef = (protocol: string): RoasterDef => ({
     models: [],
     protocol,
     capabilities: [],
-    pid: null,
     form_fields: PROTOCOL_FORM_FIELDS[protocol] ?? [],
     default_params: {},
 });

@@ -17,9 +17,6 @@ vi.mock('@shared/lib/sidecar', () => ({
     sidecar: {
         getStatus: vi.fn(),
         setControl: vi.fn(),
-        pidOn: vi.fn(),
-        pidOff: vi.fn(),
-        pidSetSv: vi.fn(),
         doorProbe: vi.fn(),
     },
 }));
@@ -42,8 +39,6 @@ import { type MachineControlCompositionInput, useMachineControlComposition } fro
 import {
     applyControl,
     baseMachineControlInput as base,
-    offPidResponse,
-    pidRuntime as runtime,
     writableHeaterStatus,
 } from './useMachineControlComposition.fixtures';
 
@@ -51,7 +46,6 @@ import {
 
 const getStatus = vi.mocked(sidecar.getStatus);
 const setControl = vi.mocked(sidecar.setControl);
-const pidOff = vi.mocked(sidecar.pidOff);
 
 const verifiedHeaterStatus = {
     ...writableHeaterStatus,
@@ -97,11 +91,9 @@ describe('useMachineControlComposition', () => {
         getStatus.mockReset();
         vi.mocked(sidecar.doorProbe).mockReset();
         setControl.mockReset();
-        pidOff.mockReset();
         vi.mocked(logger.capture).mockClear();
         getStatus.mockResolvedValue(writableHeaterStatus);
         setControl.mockImplementation(applyControl);
-        pidOff.mockResolvedValue(offPidResponse);
         useDoorTargetStore.setState({ fill: null, discharge: null });
     });
     afterEach(() => {
@@ -363,52 +355,6 @@ describe('useMachineControlComposition', () => {
         await h.unmount();
     });
 
-    // Known gap: the wait clears only while Replay sees roasting, which a lingering wait PID hides.
-    it('a Drop undo under a wait PID does not let the hopper open within a minute of the second Drop', async () => {
-        getStatus.mockResolvedValue(verifiedHeaterStatus);
-        vi.mocked(sidecar.doorProbe).mockImplementation(async (action, options) => {
-            options?.beforeDispatch?.();
-            return { action, wrote: 1 } as Awaited<ReturnType<typeof sidecar.doorProbe>>;
-        });
-        const waiting: MachineControlCompositionInput = {
-            ...base(),
-            roasting: false,
-            roastFinished: true,
-            elapsed: 0,
-            hopperWaitId: 'owner:actor:undone-batch',
-            hopperOpenAllowed: true,
-            prepareFillCharge: () => () => {},
-            doorAuto: { fill: true, discharge: false },
-            referenceChargeBtC: 180,
-            pidRuntime: runtime('running', 'charge'),
-            pollIntervalMs: 1000,
-        };
-        const at = (sec: number, liveBt: number, over: Partial<MachineControlCompositionInput> = {}) => ({
-            ...waiting,
-            liveBt,
-            lastValidReceivedAtMs: sec * 1000,
-            lastValidDeviceTimestamp: sec,
-            nowMs: sec * 1000,
-            ...over,
-        });
-        const fillOpens = () => vi.mocked(sidecar.doorProbe).mock.calls.filter(([action]) => action === 'fill_open');
-        const h = await renderComposition(at(0, 200));
-        for (const sec of [61, 62]) await h.rerender(at(sec, 170));
-        await h.rerender(at(63, 172));
-        // Drop undo: roasting again with no completed batch, before the wait PID reports off.
-        const undone = {
-            roasting: true,
-            roastFinished: false,
-            hopperOpenAllowed: false,
-            hopperWaitId: 'owner:actor:first',
-        };
-        for (const sec of [64, 65]) await h.rerender(at(sec, 200, undone));
-        // The second Drop returns to the same wait id with BT at Drop above the target.
-        for (const sec of [66, 67, 68, 69]) await h.rerender(at(sec, 205));
-        expect(fillOpens()).toHaveLength(0);
-        await h.unmount();
-    });
-
     it('allows Pro manual controls while blocking Replay toggle and saved Charge auto-start', async () => {
         features.plan = 'pro';
         getStatus.mockResolvedValue(giesenStatus);
@@ -474,200 +420,6 @@ describe('useMachineControlComposition', () => {
         await hook.rerender({ ...base(), roasting: false, replayOnCharge: true });
         await hook.rerender({ ...base(), roasting: true, replayOnCharge: true });
         expect(hook.get().replay.active).toBe(true);
-        await hook.unmount();
-    });
-
-    it('runs Drop hold and zero while the panel is not mounted', async () => {
-        const hold = await renderComposition({ ...base(), pidRuntime: runtime('running'), pidDropBehavior: 'hold' });
-        await hold.rerender({
-            ...base(),
-            pidRuntime: runtime('running'),
-            pidDropBehavior: 'hold',
-            roastFinished: true,
-        });
-        await act(async () => {
-            await vi.advanceTimersByTimeAsync(0);
-        });
-        expect(pidOff).toHaveBeenCalledWith('hold');
-        await hold.unmount();
-
-        pidOff.mockClear();
-        const zero = await renderComposition({ ...base(), pidRuntime: runtime('running'), pidDropBehavior: 'zero' });
-        await zero.rerender({
-            ...base(),
-            pidRuntime: runtime('running'),
-            pidDropBehavior: 'zero',
-            roastFinished: true,
-        });
-        await act(async () => {
-            await vi.advanceTimersByTimeAsync(0);
-        });
-        expect(pidOff).toHaveBeenCalledWith('zero');
-        await zero.unmount();
-    });
-
-    it('PID engagement stops Replay and a later manual edit does not zero the burner', async () => {
-        const hook = await renderComposition(base());
-        await act(async () => {
-            hook.get().replay.toggle();
-        });
-        expect(hook.get().replay.active).toBe(true);
-
-        await hook.rerender({ ...base(), pidRuntime: runtime('running') });
-        expect(hook.get().replay.active).toBe(false);
-        expect(hook.get().replay.stopReason).toBe('pid');
-
-        const callsBefore = setControl.mock.calls.length;
-        act(() => {
-            hook.get().changeManual('heater', 25);
-        });
-        expect(hook.get().replay.stopReason).toBe('pid');
-        expect(setControl.mock.calls.slice(callsBefore).some(([cmd]) => cmd.heater === 0)).toBe(false);
-        await hook.unmount();
-    });
-
-    it('hands the heater from a wait PID to Replay only after the sidecar reports it off', async () => {
-        const wait = {
-            ...base(),
-            roasting: false,
-            roastFinished: true,
-            replayOnCharge: true,
-            pidRuntime: runtime('running', 'charge'),
-        };
-        const hook = await renderComposition(wait);
-        await hook.rerender({ ...wait, roasting: true, roastFinished: false, chargeOriginMs: Date.now() - 5000 });
-        await act(async () => vi.advanceTimersByTimeAsync(0));
-        expect(pidOff).toHaveBeenCalledWith('charge', 5);
-        expect(hook.get().replay.active).toBe(false);
-        expect(hook.get().replay.stopReason).toBeNull();
-        expect(setControl.mock.calls.some(([cmd]) => cmd.heater !== undefined)).toBe(false);
-
-        await hook.rerender({ ...wait, roasting: true, roastFinished: false, pidRuntime: runtime('off', 'charge') });
-        expect(hook.get().replay.active).toBe(true);
-        await hook.unmount();
-    });
-
-    it('a Charge that releases a wait PID starts Replay and writes the first plan heat with the setting off', async () => {
-        const wait = { ...base(), roasting: false, replayOnCharge: false, pidRuntime: runtime('running', 'charge') };
-        const hook = await renderComposition(wait);
-        await hook.rerender({ ...wait, roasting: true });
-        await act(async () => vi.advanceTimersByTimeAsync(0));
-        expect(pidOff).toHaveBeenCalledWith('charge', 0);
-        expect(setControl.mock.calls.some(([cmd]) => cmd.heater !== undefined)).toBe(false);
-
-        await hook.rerender({ ...wait, roasting: true, pidRuntime: runtime('off', 'charge') });
-        await act(async () => vi.advanceTimersByTimeAsync(0));
-        expect(hook.get().replay.active).toBe(true);
-        expect(setControl).toHaveBeenCalledExactlyOnceWith({ heater: 60 });
-
-        // 다음 배치는 PID 없이 Charge — 설정이 꺼져 있으면 켜지 않는다.
-        await hook.rerender({ ...wait, roasting: false, roastFinished: true, pidRuntime: null });
-        await hook.rerender({ ...wait, roasting: true, pidRuntime: null });
-        expect(hook.get().replay.active).toBe(false);
-        await hook.unmount();
-    });
-
-    it('a faulted wait PID does not hand the heater to Replay at Charge', async () => {
-        const wait = { ...base(), roasting: true, replayOnCharge: false, pidRuntime: runtime('fault', 'charge') };
-        const hook = await renderComposition(wait);
-        await hook.rerender({ ...wait, pidRuntime: runtime('off', 'charge') });
-        expect(hook.get().replay.active).toBe(false);
-        await hook.unmount();
-    });
-
-    it('the wait PID handoff does not open the hopper while the hopper switch is off', async () => {
-        getStatus.mockResolvedValue(verifiedHeaterStatus);
-        const wait: MachineControlCompositionInput = {
-            ...base(),
-            roasting: false,
-            elapsed: 0,
-            replayOnCharge: false,
-            hopperWaitId: 'handoff-hopper',
-            hopperOpenAllowed: true,
-            pidRuntime: runtime('running', 'charge'),
-            doorAuto: { fill: false, discharge: false },
-            referenceChargeBtC: 180,
-            // A stored door row is skipped; only the switch can open the hopper.
-            replayHeaterEvents: [
-                { kind: 'fill_open', t: 0, bt: 180, trigger: 'bt' },
-                { t: 0, bt: 180, heater: 60, trigger: 'time' },
-            ],
-            lastValidReceivedAtMs: 1000,
-            lastValidDeviceTimestamp: 1,
-            pollIntervalMs: 1000,
-            nowMs: 1000,
-        };
-        // 대기는 1분 전에 호퍼 목표 아래로 내려갔다 — 가드가 아니라 스위치가 막는지 본다.
-        const hook = await renderComposition({
-            ...wait,
-            liveBt: 170,
-            lastValidReceivedAtMs: -60_000,
-            lastValidDeviceTimestamp: -60,
-            nowMs: -60_000,
-        });
-        await hook.rerender(wait);
-        await hook.rerender({ ...wait, lastValidReceivedAtMs: 2000, lastValidDeviceTimestamp: 2, nowMs: 2000 });
-        // Charge와 PID off 사이: Replay 쪽 roasting은 아직 false라 호퍼 대기 조건이 열려 있다.
-        for (const ms of [3000, 4000, 5000]) {
-            await hook.rerender({
-                ...wait,
-                roasting: true,
-                lastValidReceivedAtMs: ms,
-                lastValidDeviceTimestamp: ms / 1000,
-                nowMs: ms,
-            });
-            await act(async () => vi.advanceTimersByTimeAsync(0));
-        }
-        await hook.rerender({
-            ...wait,
-            roasting: true,
-            pidRuntime: runtime('off', 'charge'),
-            lastValidReceivedAtMs: 6000,
-            lastValidDeviceTimestamp: 6,
-            nowMs: 6000,
-        });
-        await act(async () => vi.advanceTimersByTimeAsync(0));
-        expect(sidecar.doorProbe).not.toHaveBeenCalled();
-        expect(hook.get().replay.active).toBe(true);
-        await hook.unmount();
-    });
-
-    it('a wait PID engaged after a Replay Drop-zero cancels the unacknowledged zero retry', async () => {
-        const roastInput = { ...base(), pidDropBehavior: 'zero' as const };
-        const hook = await renderComposition(roastInput);
-        await act(async () => hook.get().replay.toggle());
-        const dropped = { ...roastInput, roasting: false, roastFinished: true };
-        await hook.rerender(dropped);
-        await act(async () => vi.advanceTimersByTimeAsync(0));
-        expect(setControl).toHaveBeenLastCalledWith({ heater: 0 });
-
-        const callsAtEngage = setControl.mock.calls.length;
-        for (let poll = 0; poll < 25; poll++) {
-            await hook.rerender({
-                ...dropped,
-                liveData: { heater: 40, fan: 0, drum: 0 },
-                pidRuntime: runtime('running', 'charge'),
-            });
-        }
-        expect(setControl.mock.calls.slice(callsAtEngage).some(([cmd]) => cmd.heater === 0)).toBe(false);
-        await hook.unmount();
-    });
-
-    it('Replay cannot start and Drop-zero the heater while a wait PID runs after Drop', async () => {
-        const wait = {
-            ...base(),
-            roasting: false,
-            roastFinished: true,
-            pidDropBehavior: 'zero' as const,
-            pidRuntime: runtime('running', 'charge'),
-        };
-        const hook = await renderComposition(wait);
-        await act(async () => hook.get().replay.toggle());
-        for (let poll = 0; poll < 25; poll++) {
-            await hook.rerender({ ...wait, liveData: { heater: 40, fan: 0, drum: 0 } });
-        }
-        expect(hook.get().replay.active).toBe(false);
-        expect(setControl.mock.calls.some(([cmd]) => cmd.heater === 0)).toBe(false);
         await hook.unmount();
     });
 
@@ -757,11 +509,11 @@ describe('useMachineControlComposition', () => {
         await hook.unmount();
     });
 
-    it('enables airflow retries from status while PID owns only heat', async () => {
+    it('enables airflow retries from status', async () => {
         const role = 'fan';
         getStatus.mockResolvedValue(giesenStatus);
         setControl.mockRejectedValueOnce(new Error('write lost'));
-        const hook = await renderComposition({ ...base(), pidRuntime: runtime('running') });
+        const hook = await renderComposition(base());
         const target = 120;
         await act(async () => {
             hook.get().changeManual(role, target);
@@ -848,7 +600,7 @@ describe('useMachineControlComposition', () => {
         await hook.unmount();
     });
 
-    it.each(['new_input', 'pid', 'drop', 'reconnecting', 'disconnect', 'replay', 'unmount'] as const)(
+    it.each(['new_input', 'drop', 'reconnecting', 'disconnect', 'replay', 'unmount'] as const)(
         'cancels a manual retry when %s takes ownership',
         async (boundary) => {
             getStatus.mockResolvedValue(verifiedHeaterStatus);
@@ -860,7 +612,6 @@ describe('useMachineControlComposition', () => {
                 hook.get().commitManual();
             });
             if (boundary === 'new_input') await act(async () => hook.get().changeManual('heater', 60));
-            if (boundary === 'pid') await hook.rerender({ ...input, pidRuntime: runtime('running') });
             if (boundary === 'drop') await hook.rerender({ ...input, roastFinished: true });
             if (boundary === 'reconnecting') await hook.rerender({ ...input, reconnecting: true });
             if (boundary === 'disconnect') await hook.rerender({ ...input, sidecarConnected: false });

@@ -109,11 +109,6 @@ export const DriverSettingsSection = ({
                                     {cap}
                                 </Badge>
                             ))}
-                            {selectedDef.pid && (
-                                <Badge tone="soft" className="px-2.5 font-semibold">
-                                    PID Kp={selectedDef.pid.Kp} Ki={selectedDef.pid.Ki} Kd={selectedDef.pid.Kd}
-                                </Badge>
-                            )}
                         </div>
                         {selectedDef.models.length > 0 && (
                             <div className="text-xs text-muted w-full">

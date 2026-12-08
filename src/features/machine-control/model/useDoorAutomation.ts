@@ -22,7 +22,7 @@ export type DischargeDelivery =
     | { phase: 'settled'; accepted: boolean; timeSec: number; bt: number };
 
 /** Door card status line while that door's automatic switch is on. null = nothing to say. */
-export type DischargeAutoStatus = 'tp' | 'floor' | 'pid' | 'ready' | 'sent' | 'failed' | 'reconnected' | 'unavailable';
+export type DischargeAutoStatus = 'tp' | 'floor' | 'ready' | 'sent' | 'failed' | 'reconnected' | 'unavailable';
 
 const cancelledHopperWaits = new Set<string>();
 // A failed or unconfirmed hopper send, per wait. Module-wide like the attempt itself, so a remount keeps it.
@@ -73,7 +73,6 @@ type DoorAutomationInputs = {
     roasting: boolean;
     /** The actual-TP fact: a fallback TP does not count. */
     afterTurningPoint: boolean;
-    pidEngaged: boolean;
     roastFinished: boolean;
     sidecarConnected: boolean;
     reconnecting: boolean;
@@ -105,7 +104,6 @@ export const useDoorAutomation = ({
     elapsed,
     roasting,
     afterTurningPoint,
-    pidEngaged,
     roastFinished,
     sidecarConnected,
     reconnecting,
@@ -303,7 +301,6 @@ export const useDoorAutomation = ({
     // The automatic hopper opens only once BT has fallen below the row and risen back, never on the
     // Drop-time BT. Tracked with Replay off too, so arming late still finds the fall. Render-phase
     // and idempotent. Any Charge ends every wait: Drop undo returns to the same wait id.
-    // No wait id means no wait: Drop undo under a wait PID hides the roasting render from this hook.
     if (roasting || !hopperWaitId) hopperWaits.clear();
     else if (hopperWaitId && nowMs != null && Number.isFinite(nowMs)) {
         const known = hopperWaits.get(hopperWaitId);
@@ -450,7 +447,6 @@ export const useDoorAutomation = ({
         if (
             !dischargeAssist.enabled ||
             !dischargeArmed ||
-            pidEngaged ||
             !sidecarConnected ||
             roastFinished ||
             !roasting ||
@@ -485,7 +481,6 @@ export const useDoorAutomation = ({
         dischargeAssist.enabled,
         dischargeAssist.leadC,
         dischargeArmed,
-        pidEngaged,
         sidecarConnected,
         roastFinished,
         roasting,
@@ -511,7 +506,6 @@ export const useDoorAutomation = ({
         afterTurningPoint,
         roasting,
         reconnecting,
-        pidEngaged,
         roastFinished,
         sessionId,
         auditOwnerId,
@@ -531,7 +525,6 @@ export const useDoorAutomation = ({
             roasting,
             roastFinished,
             sidecarConnected,
-            pidEngaged,
             afterTurningPoint,
             floorPassed: dischargeFloorPassed,
             doorWritable: dischargeOpenSupported && !!writeDischargeOpen,
@@ -766,7 +759,6 @@ export const useDoorAutomation = ({
     }, [
         dischargeArmed,
         dischargeTargetBt,
-        pidEngaged,
         sidecarConnected,
         roastFinished,
         roasting,
@@ -825,13 +817,11 @@ export const useDoorAutomation = ({
                 ? 'reconnected'
                 : !dischargeOpenSupported || !writeDischargeOpen || !auditOwnerId || !auditActorId
                   ? 'unavailable'
-                  : pidEngaged
-                    ? 'pid'
-                    : !afterTurningPoint
-                      ? 'tp'
-                      : !dischargeFloorPassed
-                        ? 'floor'
-                        : 'ready';
+                  : !afterTurningPoint
+                    ? 'tp'
+                    : !dischargeFloorPassed
+                      ? 'floor'
+                      : 'ready';
 
     return { fillStatus, dischargeStatus, cancelHopperWait, dischargeWriting, dischargeSending };
 };

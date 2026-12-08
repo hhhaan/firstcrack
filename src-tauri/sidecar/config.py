@@ -7,7 +7,6 @@ config.py — 사이드카 전역 상수.
 # ── RoR / 평활화 ────────────────────────────────────────────────────────
 # EMA 계수: 낮을수록 더 부드럽고 lag 증가 (0 < α < 1)
 # RoR·ET RoR EMA는 화면 설정이다. 기본 강도 0은 α 1(구간 안의 센서값).
-DISPLAY_ALPHA = 0.16       # PID BT EMA. 화면 기본 평활은 0(α 1)이다
 BT_DISPLAY_ALPHA_MIN = 0.08
 BT_DISPLAY_ALPHA_MAX = 1.0  # 1이면 표시값이 그 샘플의 센서값과 같다
 ROR_WINDOW_SECS = 30.0     # RoR 최소제곱 슬라이딩 윈도우 길이
@@ -66,39 +65,6 @@ S7_TEARDOWN_LOCK_TIMEOUT_S = 3.0  # connect 바인딩/disconnect 락 상한(최�
 #   최악 = S7_READ_BUDGET_S + S7_MIN_REQUEST_INTERVAL + S7_RECV_TIMEOUT_MS/1000
 #        = 2.0 + 0.04 + 0.5 = 2.54s < READ_TIMEOUT(3.0)
 # 여유 0.46s가 좀비 방지 마진이다. 어느 값을 손대든 이 부등식을 먼저 확인할 것.
-
-# ── 소프트웨어 PID / 제어 안전 ──────────────────────────────────────────
-# tick 주기(초). Artisan이 Giesen 프로파일에서 쓰는 샘플 주기와 같다(Delay=1000).
-# 프론트 폴링 주기와 분리한다 — 폴링은 idle에서 멈추지만 제어 루프는 멈추면 안 된다.
-PID_TICK_S = 1.0
-
-# PV가 이보다 오래되면 HOLDING(쓰기 중단, 적분 동결)으로 내려간다.
-# 옛 온도로 화력을 계산하는 것보다 마지막 duty를 유지하는 편이 안전하다.
-PID_PV_MAX_AGE_S = 3.0
-# HOLDING이 이보다 길어지면 FAULT — 언제 돌아올지 모르는 센서를 믿고 불을 켜둘 수 없다.
-PID_HOLD_TIMEOUT_S = 5.0
-
-# 연속 쓰기 실패 허용 횟수. 1~2회는 재시도하고 상태를 바꾸지 않는다(일시적 PLC 지연).
-PID_WRITE_FAIL_LIMIT = 3
-# FAULT 진입 시 heater 0 쓰기 시도 횟수. S7은 요청 간 40ms 스로틀이 있어 자연히 간격이 생긴다.
-PID_SAFE_OFF_RETRIES = 3
-
-# 사용자가 지정할 수 있는 SV 범위(°C). 로스팅 BT 실측 범위 기준.
-PID_SV_MIN_C = 50.0
-PID_SV_MAX_C = 250.0
-
-# BT가 이 값을 넘으면 즉시 FAULT + heater 0. BT_VALID_MAX_C(400, 오판독 배제용)와
-# 달리 이건 "정상 판독이지만 너무 뜨겁다"는 컷아웃이다. 실기 튜닝 대상.
-SAFETY_MAX_BT_C = 260.0
-
-# PID tick이 프론트 폴링 표본을 재사용할 수 있는 최대 나이(초).
-# 폴링(0.5~1s)보다 넉넉해 대개 하드웨어 왕복이 한 번으로 합쳐진다.
-READING_MAX_AGE_S = 1.5
-
-# duty 변화가 이보다 작으면 쓰지 않는다(불필요한 PLC 쓰기 억제).
-PID_DUTY_DEADBAND = 1.0
-# 변화가 없어도 이 tick 수마다 한 번은 다시 쓴다 — 머신이 값을 잃었을 때 복구용.
-PID_RESEND_EVERY_N_TICKS = 3
 
 # ── 디버그 트레이스 ─────────────────────────────────────────────────────
 # 링버퍼 항목 수. 5채널 × 2회/초 폴링(엔트리 3개/read) 기준 약 2~3분 분량.

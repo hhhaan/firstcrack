@@ -76,7 +76,7 @@ export const useRoastActions = ({
 
     const handleAutoDrop = useCallback(
         (onset?: { timeSec: number; bt: number }) => {
-            // Same Drop→end transition as manual Drop. PID/Replay stop via heatHoldAfterDrop.
+            // Same Drop→end transition as manual Drop. Replay stops via heatHoldAfterDrop.
             onDrop(onset);
         },
         [onDrop],

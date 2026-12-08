@@ -86,7 +86,6 @@ export type DischargeOpenInput = {
     roasting: boolean;
     roastFinished: boolean;
     sidecarConnected: boolean;
-    pidEngaged: boolean;
     afterTurningPoint: boolean;
     /** 180 seconds of roast time on both clocks. */
     floorPassed: boolean;
@@ -96,7 +95,7 @@ export type DischargeOpenInput = {
     reading: DoorReading;
 };
 
-/** Discharge-open action: BT at or above the target after actual TP and the 180-second floor, PID off. */
+/** Discharge-open action: BT at or above the target after actual TP and the 180-second floor. */
 export const dischargeOpenDue = (input: DischargeOpenInput): boolean => {
     const { targetBt, reading } = input;
     const roastStage =
@@ -104,7 +103,6 @@ export const dischargeOpenDue = (input: DischargeOpenInput): boolean => {
         input.roasting &&
         !input.roastFinished &&
         input.sidecarConnected &&
-        !input.pidEngaged &&
         input.afterTurningPoint &&
         input.floorPassed;
     if (!roastStage || !input.doorWritable || !input.auditBound || targetBt == null) return false;

@@ -6,7 +6,7 @@ describe('devRoasterControl', () => {
         vi.unstubAllEnvs();
     });
 
-    it('shows W60 channels, doors, and PID', () => {
+    it('shows W60 channels', () => {
         vi.stubEnv('VITE_DEV_ROASTER', 'giesen_w45a_w60a');
         expect(devRoasterControl()).toEqual({
             writable: true,
@@ -15,7 +15,6 @@ describe('devRoasterControl', () => {
                 fan: { min: 0, max: 100, unit: '%' },
                 drum: { min: 0, max: 100, unit: '%' },
             },
-            pid: { supported: true, sv_min: 50, sv_max: 250 },
         });
     });
 

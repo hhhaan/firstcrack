@@ -14,8 +14,6 @@ import config
 from adapters import make_adapter
 from adapters.base import Reading
 from control_guard import ControlRangeError, ControlUnavailable, clamp_command, door_interlock
-from pid import PidGains
-from pid_runner import STOP_HOLD, STOP_ZERO, UNTIL_DROP, PidRunner, PvSample
 import machine_capability
 from roaster_registry import ROASTER_REGISTRY
 from giesen_airflow import reconcile_airflow_override_units, upgrade_saved_airflow_maps
@@ -402,15 +400,13 @@ class RoasterManager:
         self._bt_ema: float | None = None
         self._et_ema: float | None = None
         self._bt_display_ema: float | None = None
-        self._bt_pid_ema: float | None = None
         self._bt_display_alpha: float = 1.0
         self._et_display_alpha: float = 1.0
         self._ror_ema_alpha: float = 1.0
         self._et_ror_ema_alpha: float = 1.0
         self._et_display_ema: float | None = None
         self._lock: asyncio.Lock = asyncio.Lock()
-        # 센서 갱신 직렬화 — 프론트 폴링과 PID tick이 같은 순간에 읽어도
-        # EMA/RoR이 두 번 밀리지 않게 한다 (표시 RoR 오염 방지).
+        # 센서 갱신 직렬화 — 겹친 /temperatures 요청이 EMA/RoR을 두 번 밀지 않게 한다.
         self._read_lock: asyncio.Lock = asyncio.Lock()
         self._reconnect_task: asyncio.Task[None] | None = None
         # 진행 중인 adapter.connect() 핸들. connect()와 _reconnect_loop() 두 호출
@@ -425,17 +421,14 @@ class RoasterManager:
         self._connection_epoch: int = 0
         self._sensor_clock_id = uuid.uuid4().hex
         # role → 이 연결에서 마지막으로 어댑터에 쓴(클램프 후) 값. /temperatures의
-        # heater_set 출처. 수동·Replay·PID 쓰기가 전부 control()을 지나므로 여기서 잡힌다.
+        # heater_set 출처. 수동·Replay 쓰기가 전부 control()을 지나므로 여기서 잡힌다.
         # 본체 조작반에서 돌린 값은 모른다 — 세트포인트 셀 readback이 붙기 전까지.
         self._last_applied: dict[str, float] = {}
         self._control_versions = {"heater": 0, "fan": 0, "drum": 0}
         self._control_requests: dict[str, tuple[int, float]] = {}
         self._control_retry_counts: dict[str, int] = {}
         self._ror_window_secs: float = config.ROR_WINDOW_SECS
-        self._pid: PidRunner | None = None
-        self._pid_task: asyncio.Task[None] | None = None
-        # reset_roast 구간. control/PID write만 막는다 — PID 루프 전체를
-        # connect lock에 넣지 않는다 (#270).
+        # reset_roast 구간. control write를 막는다 (#270).
         self._resetting: bool = False
         # once=True 캡처가 이미 나간 event. 성공/disconnect 때 비운다.
         self._hw_alerts_sent: set[str] = set()
@@ -457,8 +450,8 @@ class RoasterManager:
     ) -> None:
         """하드웨어 에러를 Sentry/Slack에 캡처 — 프로토콜/로스터 정보 포함.
 
-        once=True면 같은 event는 성공할 때까지 한 번만 쏜다. /pid/off 자동
-        재시도가 5초마다 같은 쓰기를 반복해도 채널을 채우지 않게 한다.
+        once=True면 같은 event는 성공할 때까지 한 번만 쏜다. 자동 재시도가
+        같은 실패를 반복해도 채널을 채우지 않게 한다.
         반복분은 breadcrumb만 남겨 다음 실사고에 붙는다.
         """
         try:
@@ -670,22 +663,8 @@ class RoasterManager:
 
     async def _disconnect_internal(self) -> None:
         self._connection_epoch += 1
-        # Heater 0 before closing the write gate. control() refuses writes once
-        # _connected is False, so STOP_ZERO must run first (#219).
-        if self._pid is not None:
-            try:
-                await self._pid.stop("disconnect", mode=STOP_ZERO)
-            except Exception:
-                _log.exception("pid.stop() failed during disconnect [%s]", self._roaster_key)
-                pass
-        # 쓰기 게이트를 첫 await보다 먼저 닫는다. cancel()은 기다리지 않으므로
-        # 이미 control() 안에 진입한 tick이 아래 await 도중 재개해 한 번 더 쓸 수 있다.
+        # 쓰기 게이트를 첫 await보다 먼저 닫는다.
         self._connected = False
-        # PID를 먼저 세운다 — 연결이 사라진 뒤 duty를 쓰려 드는 tick을 막는다
-        if self._pid_task is not None and not self._pid_task.done():
-            self._pid_task.cancel()
-        self._pid_task = None
-        self._pid = None
         if self._reconnect_task is not None and not self._reconnect_task.done():
             self._reconnect_task.cancel()
             self._reconnect_task = None
@@ -755,7 +734,6 @@ class RoasterManager:
                             message=f"reconnected: {self._roaster_key} ({self._protocol}) after {attempt} attempts",
                             level="info",
                         )
-                        await self._safety_after_reconnect()
                         return
                     except ConnectCancelled:
                         # 사용자가 /disconnect 했다. 여기서는 어댑터를 건드리지 않는다 —
@@ -779,28 +757,6 @@ class RoasterManager:
         finally:
             self._reconnect_attempt = 0
 
-    async def _safety_after_reconnect(self) -> None:
-        """Reconnect must not leave FAULT PID or last heater duty stuck (#205)."""
-        # PID를 켠 적 없거나 껐다 둔 수동/Replay 로스팅의 화력을 덮어쓰면 안 된다 (#317).
-        # pid_stop은 _pid를 지우지 않으므로 객체 유무만 보면 "켰다 끈 세션"이 순단마다
-        # heater 0 안전 정지를 맞는다 — running/holding/fault만 정지 대상이다.
-        if self._pid is None or self._pid.state_name == "off":
-            return
-        try:
-            if self._pid is not None and self._pid.state_name != "off":
-                await self._pid.stop("reconnect", mode=STOP_ZERO)
-        except Exception:
-            _log.exception("pid.stop() failed during _safety_after_reconnect [%s]", self._roaster_key)
-            pass
-        try:
-            if self._adapter is not None:
-                await self._adapter.control(heater=0.0)
-                # control()을 우회하는 쓰기 — heater_set도 같이 맞춘다 (어댑터와 같은 클램프)
-                self._last_applied.update(clamp_command({"heater": 0.0}, self.write_limits()))
-                self._hw_alerts_sent.discard("reconnect_safe_off_failed")
-        except Exception as exc:
-            self._capture_hardware_error(exc, "reconnect_safe_off_failed", once=True)
-
     def _reconnecting(self) -> bool:
         return self._reconnect_task is not None and not self._reconnect_task.done()
 
@@ -821,20 +777,9 @@ class RoasterManager:
             "reconnecting": reconnecting,
         }
 
-    async def read_temperatures(self, max_age: float = 0.0) -> dict[str, Any]:
-        """센서 갱신의 단일 창구.
-
-        EMA/RoR/에러 카운터/재연결을 건드리는 유일한 경로다. 프론트 폴링과 PID
-        tick이 각자 어댑터를 읽으면 같은 EMA에 표본이 두 배로 들어가 화면 RoR이
-        실제와 달라진다.
-
-        max_age > 0이면 그만큼 최근 값은 재사용한다 — PID tick이 프론트가 방금
-        읽은 표본을 그대로 쓰게 해 하드웨어 왕복을 줄인다.
-        """
+    async def read_temperatures(self) -> dict[str, Any]:
+        """센서 갱신의 단일 창구. EMA/RoR/에러 카운터/재연결을 건드리는 유일한 경로다."""
         async with self._read_lock:
-            if max_age > 0 and self._last_good is not None:
-                if (time.monotonic() - self._last_good_ts) <= max_age:
-                    return self._last_good
             return await self._refresh_reading()
 
     async def _refresh_reading(self) -> dict[str, Any]:
@@ -1055,15 +1000,11 @@ class RoasterManager:
         retry_role = next(iter(applied)) if len(applied) == 1 else None
         retry_control = getattr(adapter, "retry_control", None)
 
-        def owner_available() -> bool:
-            return retry_role != "heater" or self._pid is None or self._pid.state().get("state") == "off"
-
         if retry_epoch is not None:
             if (
                 retry_epoch != epoch or retry_role not in {"heater", "fan"}
                 or self._control_requests.get(retry_role) != (epoch, applied[retry_role])
                 or self._control_retry_counts.get(retry_role, 0) >= 2
-                or not owner_available()
             ):
                 raise ControlUnavailable("재시도할 제어 명령의 연결 또는 제어권이 변경되었습니다.")
             spec = write_map[retry_role]
@@ -1087,7 +1028,6 @@ class RoasterManager:
                 self._adapter is adapter and self._connected and not self._resetting
                 and self._connection_epoch == epoch
                 and self._control_versions.get(retry_role) == command_version
-                and owner_available()
             )
 
         try:
@@ -1137,117 +1077,6 @@ class RoasterManager:
             },
         )
 
-    # ── 소프트웨어 PID ─────────────────────────────────────────────────────
-
-    def pid_capability(self) -> dict[str, Any]:
-        """PID 지원 여부(정적). 게인 + heater 쓰기 + 실제 쓰기 프로토콜."""
-        reg = ROASTER_REGISTRY.get(self._roaster_key, {})
-        gains = reg.get("pid")
-        supported = (
-            bool(gains)
-            and "heater" in self.write_limits()
-            and self._control_writable()
-        )
-        return {
-            "supported": supported,
-            "sv_min": config.PID_SV_MIN_C,
-            "sv_max": config.PID_SV_MAX_C,
-        }
-
-    def pid_state(self) -> dict[str, Any] | None:
-        return self._pid.state() if self._pid is not None else None
-
-    async def _pv_snapshot(self) -> PvSample:
-        """PID 표본은 기존 고정 EMA를 쓴다. 표시 강도 조절은 제어에 영향을 주지 않는다."""
-        payload = await self.read_temperatures(max_age=config.READING_MAX_AGE_S)
-        bt = self._bt_pid_ema if payload.get("bt") is not None else None
-        return PvSample(
-            bt=round(bt, 1) if bt is not None else None,
-            ts=time.monotonic(),
-            stale=bool(payload.get("stale")),
-            connected=self._connected,
-        )
-
-    async def _pid_write_duty(self, duty: float) -> None:
-        applied = await self.control(heater=duty)
-        if not applied:
-            raise RuntimeError("duty 쓰기가 적용되지 않았습니다.")
-
-    async def _pid_read_feedback(self) -> float | None:
-        """머신이 보고하는 현재 heater 값. bumpless engage와 graceful stop에 쓴다."""
-        payload = await self.read_temperatures(max_age=config.READING_MAX_AGE_S)
-        value = payload.get("heater")
-        return float(value) if value is not None else None
-
-    async def pid_start(self, sv: float, until: str = UNTIL_DROP) -> dict[str, Any]:
-        cap = self.pid_capability()
-        if not self._connected:
-            raise ControlUnavailable("머신이 연결되지 않았습니다.")
-        if not cap["supported"]:
-            raise ControlUnavailable("이 머신은 PID 제어를 지원하지 않습니다.")
-        if not (cap["sv_min"] <= sv <= cap["sv_max"]):
-            raise ControlRangeError(
-                f"목표 온도는 {cap['sv_min']:.0f}~{cap['sv_max']:.0f}°C 범위여야 합니다."
-            )
-
-        self._control_versions["heater"] += 1
-        self._control_requests.pop("heater", None)
-        gains_cfg = ROASTER_REGISTRY[self._roaster_key]["pid"]
-        if self._pid is None:
-            self._pid = PidRunner(
-                read_pv=self._pv_snapshot,
-                write_duty=self._pid_write_duty,
-                read_feedback=self._pid_read_feedback,
-                gains=PidGains(
-                    kp=float(gains_cfg["Kp"]),
-                    ki=float(gains_cfg["Ki"]),
-                    kd=float(gains_cfg["Kd"]),
-                ),
-            )
-        await self._pid.start(sv, until=until)
-        if self._pid_task is None or self._pid_task.done():
-            # 태스크 참조를 self에 보관해야 GC가 가져가지 않는다 (재연결 태스크와 동일 패턴)
-            self._pid_task = asyncio.create_task(self._pid_loop())
-        self._hw_alerts_sent.discard("pid_on_failed")
-        return self._pid.state()
-
-    async def pid_stop(self, mode: str = STOP_HOLD, charge_age_s: float = 0.0) -> dict[str, Any]:
-        if self._pid is None:
-            return {"state": "off", "error": None}
-        await self._pid.stop("user", mode=mode, charge_age_s=charge_age_s)
-        # 다음 사고는 다시 알릴 수 있게 — 재시도 루프가 끝난 뒤에만 여기 온다
-        self._hw_alerts_sent.discard("pid_request_failed")
-        return self._pid.state()
-
-    async def pid_set_sv(self, sv: float) -> dict[str, Any]:
-        cap = self.pid_capability()
-        if self._pid is None:
-            raise ControlUnavailable("PID가 실행 중이 아닙니다.")
-        if not (cap["sv_min"] <= sv <= cap["sv_max"]):
-            raise ControlRangeError(
-                f"목표 온도는 {cap['sv_min']:.0f}~{cap['sv_max']:.0f}°C 범위여야 합니다."
-            )
-        try:
-            await self._pid.set_sv(sv)
-        except RuntimeError as exc:
-            raise ControlUnavailable(str(exc)) from exc
-        self._hw_alerts_sent.discard("pid_sv_failed")
-        return self._pid.state()
-
-    async def _pid_loop(self) -> None:
-        """고정 주기 제어 루프. 프론트 폴링 주기와 독립이다 — 폴링은 idle에서 멈춘다."""
-        try:
-            while True:
-                await asyncio.sleep(config.PID_TICK_S)
-                if self._pid is None:
-                    return
-                try:
-                    await self._pid.tick()
-                except Exception as exc:  # 루프는 어떤 경우에도 죽지 않는다
-                    _log.error("PID tick 실패: %s", exc, exc_info=True)
-        except asyncio.CancelledError:
-            raise
-
     async def enter_standby(self) -> None:
         """UI의 READY 버튼과 연동. 어댑터가 지원하면 standby 진입을 알린다."""
         async with self._lock:
@@ -1267,30 +1096,12 @@ class RoasterManager:
                 await self._adapter.start_roast()
 
     async def reset_roast(self) -> None:
-        """배치 계산/PID 상태를 초기화한다. 재연결을 통한 예열 복귀는 가상 머신만 한다."""
+        """배치 계산 상태를 초기화한다. 재연결을 통한 예열 복귀는 가상 머신만 한다."""
         async with self._lock:
-            if self._pid is not None and self._pid.runs_until_charge:
-                live_pid_pv = self._bt_pid_ema
-                self._reset_probe_filters()
-                self._bt_pid_ema = live_pid_pv
-                self._ror_warmup = config.ROR_WARMUP_READS
-                return
             self._reset_probe_filters()
             self._ror_warmup = config.ROR_WARMUP_READS
             if self._adapter is None:
                 return
-
-            # 히터 0은 쓰기 게이트를 닫기 전에. control()은 _resetting/_connected
-            # 이후 거절한다 (#219와 같은 순서).
-            if self._pid is not None:
-                try:
-                    await self._pid.stop("reset", mode=STOP_ZERO)
-                except Exception:
-                    pass
-            if self._pid_task is not None and not self._pid_task.done():
-                self._pid_task.cancel()
-            self._pid_task = None
-            self._pid = None
 
             # 실제 장비 연결은 배치 경계와 무관하게 유지한다.
             if self._protocol != "virtual":
@@ -1367,7 +1178,6 @@ class RoasterManager:
             "control": {
                 "writable": self._control_writable(),
                 "limits": self.write_limits(),
-                "pid": self.pid_capability(),
                 **({"temperature_setpoint": {
                     key: reg["temperature_setpoint_control"][key]
                     for key in ("min", "max", "unit", "label")
@@ -1399,17 +1209,12 @@ class RoasterManager:
             )
         adapter = self._adapter
         epoch = self._connection_epoch
-        stale = "문 명령의 연결 또는 PID 상태가 변경되었습니다."
+        stale = "문 명령의 연결 상태가 변경되었습니다."
         def link_current() -> bool:
             return (
                 self._adapter is adapter and self._connected and not self._resetting
                 and self._connection_epoch == epoch
                 and (request_current is None or request_current())
-                and (
-                    self._pid is None
-                    or self._pid.state().get("state") == "off"
-                    or (action in ("fill_open", "fill_close") and self._pid.runs_until_charge)
-                )
             )
         def blocked() -> str | None:
             # Runs on the S7 worker thread too; read key by key, since iterating the dict races other writers.
@@ -1560,7 +1365,6 @@ class RoasterManager:
         self._bt_ema = None
         self._et_ema = None
         self._bt_display_ema = None
-        self._bt_pid_ema = None
         self._et_display_ema = None
 
     def _add_to_ror_window(self, ts: float, bt: float) -> None:
@@ -1572,10 +1376,6 @@ class RoasterManager:
             self._bt_display_ema = bt
         else:
             self._bt_display_ema = self._bt_display_alpha * bt + (1.0 - self._bt_display_alpha) * self._bt_display_ema
-        if self._bt_pid_ema is None:
-            self._bt_pid_ema = bt
-        else:
-            self._bt_pid_ema = config.DISPLAY_ALPHA * bt + (1.0 - config.DISPLAY_ALPHA) * self._bt_pid_ema
         self._ror_window.append((ts, self._bt_ema))
         cutoff = ts - self._ror_window_secs
         while self._ror_window and self._ror_window[0][0] < cutoff:

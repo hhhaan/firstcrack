@@ -43,24 +43,19 @@ export interface ReplayControlInputs {
     roasting: boolean;
     /** 설정이 켜져 있으면 Charge 상승에서 Replay를 켠다. 화면에서 끈 배치는 다음 Charge까지 꺼져 있다. */
     armOnCharge?: boolean;
-    /** 이번 Charge가 대기 PID를 풀었다 — 설정과 무관하게 Charge 상승에서만 켠다. 호퍼 대기는 켜지 않는다. */
-    armAfterWaitPid?: boolean;
     /**
      * 실기 TP 사실 — 게이트와 대기 UI를 여기서 파생한다. fallback은 BT를 열지 않는다 (#314).
      * 뷰에 tpWaiting boolean을 두지 않는다.
      */
     confirmedTurningPoint: { fallback?: boolean } | null;
     heaterWritable: boolean;
-    /** PID가 off가 아니면 Replay 불가 — 히터 소유권은 하나 */
-    pidEngaged: boolean;
     roastFinished: boolean;
     sidecarConnected: boolean;
     /** Drop-zero retry signal only; never blocks or stops ordinary Replay. */
     safeOffUnacknowledged: boolean;
     /**
-     * 배출 시 화력 정책 — pidDropBehavior 공용 (#316). PID든 Replay든 "DROP 후
-     * 화력을 어떻게 둘지"는 한 정책이다. zero면 배출 즉시 heater 0을 쓴다(PID
-     * off와 같은 타이밍 — 유예를 두면 Drop 취소·End 확정과 얽혀 오발/누락이 생긴다).
+     * 배출 시 화력 정책 — pidDropBehavior 설정 (#316). zero면 배출 즉시 heater 0을 쓴다
+     * (유예를 두면 Drop 취소·End 확정과 얽혀 오발/누락이 생긴다).
      * hold면 마지막 재생 값을 남긴다 — 설정으로 선택된, 문서화된 잔류다.
      */
     dropBehavior: 'hold' | 'zero';
@@ -139,10 +134,8 @@ export const useReplayControl = ({
     elapsed,
     roasting,
     armOnCharge = false,
-    armAfterWaitPid = false,
     confirmedTurningPoint,
     heaterWritable,
-    pidEngaged,
     roastFinished,
     sidecarConnected,
     dropBehavior,
@@ -221,7 +214,7 @@ export const useReplayControl = ({
     // 안전 중지 — 조건이 하나라도 성립하는 동안 active로 남아 있으면 안 된다
     const stopCause = referenceMachineMismatch
         ? 'profileChanged'
-        : replayStopCause({ sidecarConnected, pidEngaged, heaterWritable, roastFinished });
+        : replayStopCause({ sidecarConnected, heaterWritable, roastFinished });
 
     const [active, setActive] = useState(false);
     const [restoreRequest, setRestoreRequest] = useState<boolean | null>(null);
@@ -244,7 +237,7 @@ export const useReplayControl = ({
     const [prevElapsed, setPrevElapsed] = useState(elapsed);
     /**
      * 이벤트 write가 /control 응답 대기 중 — 그동안 판정을 멈춰 같은 이벤트를 두 번 쓰지
-     * 않는다 (#312). 응답 세대: 배치·프로파일 경계뿐 아니라 사용자 OFF·수동/PID 중단·재시작
+     * 않는다 (#312). 응답 세대: 배치·프로파일 경계뿐 아니라 사용자 OFF·수동 중단·재시작
      * 뒤에 도착한 늦은 성공/실패는 무시한다. 옛 응답이 index·stop reason을
      * 덮거나 새 요청의 writing을 풀면 안 된다 (#368 R02).
      */
@@ -317,7 +310,6 @@ export const useReplayControl = ({
             rawEvents,
             hasPlan: rawPlan != null,
             armOnCharge,
-            armAfterWaitPid,
             referenceMachineMismatch,
         },
     );
@@ -345,7 +337,7 @@ export const useReplayControl = ({
         setWriting(false);
     }
 
-    // PID 등은 렌더에서 stopCause가 먼저 보인다. effect가 세대를 올리기 전에 도착한
+    // 연결 끊김 등은 렌더에서 stopCause가 먼저 보인다. effect가 세대를 올리기 전에 도착한
     // 응답이 index·사유를 덮지 않게 이 커밋에서 무효화한다.
     if (transitions.stop) {
         // eslint-disable-next-line react-hooks/refs -- monotonic invalidation; extra StrictMode bump is fail-closed
@@ -389,7 +381,7 @@ export const useReplayControl = ({
     // 배치 경계(roasting 양쪽 에지)에서 인덱스를 되돌린다 — 남은 인덱스는 이전 배치
     // 것이라, 상승 에지만 리셋하면 차지 전(standby/preheat)에 토글을 켰을 때 stale
     // 인덱스가 "모든 이벤트 재생 완료"로 새어나온다. 이전 배치의 중지 사유도 함께
-    // 지운다 — 새 배치 패널에 지난 'pid'/'manual' 안내가 남으면 안 된다.
+    // 지운다 — 새 배치 패널에 지난 'manual' 안내가 남으면 안 된다.
     // reconnect 중에는 phase가 유지되므로(#233) 순간 끊김으로는 오리셋되지 않는다.
     if (transitions.batchEdge) {
         setPrevRoasting(roasting);
@@ -441,17 +433,16 @@ export const useReplayControl = ({
 
     useEffect(() => {
         if (safeOffNonce === 0 || safeOffEpoch !== connectionEpoch) return;
-        // 재생이 화력을 잡은 채 배출됐다 — zero 정책이면 즉시 끈다 (#316, PID off와
-        // 동일 타이밍). stopCause 라벨이 아니라 roastFinished를 보는 이유: "끊김+배출"
+        // 재생이 화력을 잡은 채 배출됐다 — zero 정책이면 즉시 끈다 (#316). stopCause 라벨이 아니라 roastFinished를 보는 이유: "끊김+배출"
         // 커밋에서는 우선순위가 'disconnected'로 밀리는데, 그때도 write는 시도해야
         // 실패가 토스트/Sentry로 관측된다. hold면 아무것도 안 쓴다 — 설정으로 선택된
-        // 잔류라 PID hold와 같은 등급의 문서화된 동작이다.
+        // 문서화된 잔류다.
         void writeHeater(0, 'safety');
         setSafeOffIssued(true);
     }, [safeOffNonce, safeOffEpoch, connectionEpoch, writeHeater]);
 
-    // safe-off 재시도 — zero write가 나갔는데 기기가 안 따라오면 다시 쓴다 (#269의
-    // PID safe-off와 같은 등급: 아무도 안 보는 로스터에 불이 남는 쪽이 최악이다).
+    // safe-off 재시도 — zero write가 나갔는데 기기가 안 따라오면 다시 쓴다 (#269:
+    // 아무도 안 보는 로스터에 불이 남는 쪽이 최악이다).
     // 재시도 간격은 Drop-zero 전용 피드백 카운터가 만든다 —
     // 매 write가 미반영 카운트를 되돌리므로 tight loop이 될 수 없다.
     useEffect(() => {
@@ -504,7 +495,7 @@ export const useReplayControl = ({
     const observationHold = active && (observationQuality !== 'valid' || lastValidAgeHold);
 
     // 매 온도 샘플 판정. elapsed도 deps에 있어 BT가 정체해도 시간 트리거는 진행한다.
-    // stopCause 가드: PID·연결 상태는 새 liveBt와 같은 커밋에 바뀔 수 있다 —
+    // stopCause 가드: 연결 상태는 새 liveBt와 같은 커밋에 바뀔 수 있다 —
     // 위 중지 effect의 setActive(false)는 다음 렌더에나 반영되므로, 같은 커밋의 이
     // effect가 stale active로 한 번 더 쓰는 것을 여기서 막아야 한다.
     // reconnecting 가드: 링크 복구 대기 중에도 sidecarConnected는 true로 유지되고(세션 보존)
@@ -516,8 +507,7 @@ export const useReplayControl = ({
     useEffect(() => {
         // Heat steps wait while a discharge is on the wire.
         if (dischargeWriting || dischargeSending?.()) return;
-        if (!active || stopCause != null || !roasting || reconnecting || pidEngaged || liveBt == null || plan == null)
-            return;
+        if (!active || stopCause != null || !roasting || reconnecting || liveBt == null || plan == null) return;
         if (observationQuality !== 'valid' || lastValidAgeHold) return;
         if (writing) return;
         const result = judgeReplay(plan, index, { bt: liveBt, elapsed, afterTurningPoint });
@@ -561,7 +551,6 @@ export const useReplayControl = ({
         stopCause,
         roasting,
         reconnecting,
-        pidEngaged,
         liveBt,
         elapsed,
         afterTurningPoint,
@@ -590,7 +579,7 @@ export const useReplayControl = ({
         source: planSource,
         applyBatchEvents,
         overrideInvalid,
-        /** 레퍼런스에 Heat set 지시가 있고(합성/PID 기록 아님) 같은 기기이며 쓰기 가능한가 */
+        /** 레퍼런스에 Heat set 지시가 있고(합성 기록 아님) 같은 기기이며 쓰기 가능한가 */
         available: plan != null && !referenceMachineMismatch && heaterWritable && sidecarConnected,
         /** 타겟 곡선 로딩 중 — 이전 계획/기록 없음 문구를 쓰지 않는다 */
         referenceLoading: referencePoints == null,
@@ -598,7 +587,7 @@ export const useReplayControl = ({
         missingHeatSet: referencePoints != null && resolvedPlan == null && !overrideInvalid,
         /** 다른 기종 기록 — UI 힌트 분리용 */
         machineMismatch: referenceMachineMismatch,
-        /** 지금 켤 수 없는 상태(PID 점유 등) — 토글이 침묵 무시되므로 UI는 disabled로 보여야 한다 */
+        /** 지금 켤 수 없는 상태(연결 끊김 등) — 토글이 침묵 무시되므로 UI는 disabled로 보여야 한다 */
         blocked: stopCause != null,
         active,
         deliveryAttempt: writing ? deliveryAttempt : 0,

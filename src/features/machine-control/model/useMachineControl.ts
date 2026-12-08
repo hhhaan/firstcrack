@@ -44,8 +44,7 @@ export type MachineFeedback = Record<ControlRole, number | null> | null;
  * 미러에는 주소 맵이 없고(파이썬 전용), 범위도 머신마다 다르므로 런타임 값이 유일한 출처다.
  *
  * **지시값은 기기가 따라오면 버린다.** 그래야 슬라이더가 기기를 따라간다 —
- * 로스터 본체 조작반에서 화력을 돌렸을 때도 화면이 같이 움직여야 하고,
- * PID가 화력을 잡고 있을 때도 실제 duty가 보여야 한다.
+ * 로스터 본체 조작반에서 화력을 돌렸을 때도 화면이 같이 움직여야 한다.
  */
 export const useMachineControl = (
     sidecarConnected: boolean,
@@ -154,8 +153,7 @@ export const useMachineControl = (
                     }
                 })
                 .catch(() => {
-                    // 일시 실패로 capability를 null로 덮으면 패널이 통째로 사라지고
-                    // PID 안전 훅까지 언마운트됐었다(#269). 기존 값을 유지한 채
+                    // 일시 실패로 capability를 null로 덮으면 패널이 통째로 사라졌었다(#269). 기존 값을 유지한 채
                     // 재시도한다 — 연결 자체가 끊기면 위 분기가 정리한다.
                     if (!cancelled && request === requestSequence) {
                         setConnectionStatus((previous) =>
@@ -250,8 +248,6 @@ export const useMachineControl = (
         writable: (Boolean(capability?.writable) && sidecarConnected) || Boolean(preview?.writable),
         connectionStatus: sidecarConnected ? connectionStatus : null,
         limits: sidecarConnected ? (capability?.limits ?? EMPTY_LIMITS) : (preview?.limits ?? EMPTY_LIMITS),
-        /** PID 지원 여부 — 같은 /status 응답에서 오므로 따로 조회하지 않는다 */
-        pidCapability: sidecarConnected ? capability?.pid : preview?.pid,
         desired: tracking.desired,
         safeOffUnacknowledged: tracking.zeroPolls >= SAFE_OFF_RETRY_POLLS,
         sending,

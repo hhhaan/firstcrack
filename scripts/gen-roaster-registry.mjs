@@ -21,8 +21,6 @@ const SIDECAR_ONLY_PARAMS = new Set([
     'channels',
     'modbus_registers',
     'channel_nodes',
-    'pid_db',
-    'pid_sv_register',
     'word_order',
     'path',
     'superseded_bt',
@@ -98,7 +96,6 @@ function build(py) {
             models: preset.models,
             protocol: preset.protocol,
             capabilities: preset.capabilities ?? [],
-            pid: preset.pid ?? null,
             default_params: { ...params, ...addressDefaults(key, preset) },
         };
     }

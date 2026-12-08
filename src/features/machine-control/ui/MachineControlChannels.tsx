@@ -8,12 +8,9 @@ import { ChannelChip } from './ChannelChip';
 import { HeaterScale } from './HeaterScale';
 import { SetpointControl } from './SetpointControl';
 
-/** Heater만 PID·Replay가 값을 잠근다. Fan·Drum은 그대로 둔다. */
-function heaterHold(role: ControlRole, pidHoldsHeater: boolean, replayActive: boolean): 'PID' | 'Replay' | undefined {
-    if (role !== 'heater') return undefined;
-    if (pidHoldsHeater) return 'PID';
-    if (replayActive) return 'Replay';
-    return undefined;
+/** Heater만 Replay가 값을 잠근다. Fan·Drum은 그대로 둔다. */
+function heaterHold(role: ControlRole, replayActive: boolean): 'Replay' | undefined {
+    return role === 'heater' && replayActive ? 'Replay' : undefined;
 }
 
 /**
@@ -27,7 +24,6 @@ export const MachineControlChannels = memo(function MachineControlChannels({
     liveData,
     writable,
     sending,
-    pidHoldsHeater,
     replayActive,
     onChange,
     onCommit,
@@ -37,7 +33,6 @@ export const MachineControlChannels = memo(function MachineControlChannels({
     liveData: { heater: number | null; fan: number | null; drum: number | null } | null;
     writable: boolean;
     sending: boolean;
-    pidHoldsHeater: boolean;
     replayActive: boolean;
     onChange: (role: ControlRole, value: number) => void;
     onCommit: () => void;
@@ -48,7 +43,7 @@ export const MachineControlChannels = memo(function MachineControlChannels({
         const scaleRole = picked !== 'heater' && limits[picked] != null ? picked : 'heater';
         const chipRoles = lowerSlots.map((role) => (role === scaleRole ? 'heater' : role));
         const scaleLimit = limits[scaleRole];
-        const scaleHold = heaterHold(scaleRole, pidHoldsHeater, replayActive);
+        const scaleHold = heaterHold(scaleRole, replayActive);
         return (
             <>
                 <HeaterScale
@@ -67,7 +62,7 @@ export const MachineControlChannels = memo(function MachineControlChannels({
                 {chipRoles.length > 0 && (
                     <div className="flex shrink-0 flex-col gap-1.5">
                         {chipRoles.map((role) => {
-                            const hold = heaterHold(role, pidHoldsHeater, replayActive);
+                            const hold = heaterHold(role, replayActive);
                             return (
                                 <ChannelChip
                                     key={role}
@@ -92,7 +87,7 @@ export const MachineControlChannels = memo(function MachineControlChannels({
         <div className={cn('flex min-h-24 flex-1 justify-around gap-1', sending && 'opacity-40')}>
             {MACHINE_CONTROL_CHANNEL_ROLES.map((role) => {
                 const supported = limits[role] != null;
-                const hold = heaterHold(role, pidHoldsHeater, replayActive);
+                const hold = heaterHold(role, replayActive);
                 return (
                     <SetpointControl
                         key={role}

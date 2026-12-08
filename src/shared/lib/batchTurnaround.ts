@@ -1,7 +1,7 @@
 /**
  * Between batches, BT has bottomed out after Drop once it rises this far above its lowest valid
- * reading. Shared by the automatic Charge rearm, the automatic hopper, reheat, the Charge-temperature
- * alarm and the PID loop.
+ * reading. Shared by the automatic Charge rearm, the automatic hopper, reheat and the Charge-temperature
+ * alarm.
  */
 export const TURNAROUND_RISE_C = 5;
 

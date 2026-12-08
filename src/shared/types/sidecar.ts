@@ -26,7 +26,6 @@ export interface RoasterDef {
     models: string[];
     protocol: string;
     capabilities: string[];
-    pid: { Kp: number; Ki: number; Kd: number } | null;
     form_fields: RoasterFormField[];
     default_params: Record<string, unknown>;
 }
@@ -82,38 +81,9 @@ export interface ControlLimit {
 export interface ControlCapability {
     writable: boolean;
     limits: Partial<Record<'heater' | 'fan' | 'drum', ControlLimit>>;
-    /** Manual external machine SV; never heater duty, Replay, Drop, or software PID. */
+    /** Manual external machine SV; never heater duty, Replay, or Drop. */
     /** label: machine's own name for the SV (registry, English). Absent → the generic locale label. */
     temperature_setpoint?: { min: number; max: number; unit: 'C'; label?: string };
-    pid?: PidCapability;
-}
-
-/** PID 지원 여부(정적). 게인과 heater 쓰기 맵이 둘 다 있어야 true. */
-export interface PidCapability {
-    supported: boolean;
-    sv_min: number;
-    sv_max: number;
-}
-
-/**
- * PID 런타임 상태. holding = 온도를 못 믿어 쓰기를 멈춘 상태(머신은 마지막 duty 유지),
- * fault = 안전 정지(사용자가 다시 켜야 해제).
- */
-export type PidState = 'off' | 'running' | 'holding' | 'fault';
-
-/** 무엇이 이 PID 실행을 끝내는가. 켤 때 정해지고 사이드카가 소유한다. */
-export type PidUntil = 'drop' | 'charge';
-
-export interface PidRuntime {
-    state: PidState;
-    until: PidUntil;
-    sv: number | null;
-    duty: number | null;
-    pv: number | null;
-    p: number;
-    i: number;
-    d: number;
-    error: string | null;
 }
 
 export interface SidecarStatus {
@@ -172,7 +142,7 @@ export interface TemperatureReading {
     drum: number;
     /** Read-only telemetry channels reported by the connected machine. */
     extra_readings?: ExtraSensorReading[];
-    /** 사이드카가 이 연결에서 마지막으로 쓴 heater 세트포인트(수동·Replay·PID). 쓰기 전·쓰기 맵 없음·해제 후 null */
+    /** 사이드카가 이 연결에서 마지막으로 쓴 heater 세트포인트(수동·Replay). 쓰기 전·쓰기 맵 없음·해제 후 null */
     heater_set?: number | null;
     timestamp: number;
     /** Sidecar instance and connection epoch. Changes across restarts/reconnects. */
@@ -183,6 +153,4 @@ export interface TemperatureReading {
     stale?: boolean;
     /** 백그라운드 자동 재연결 진행 중인지 */
     reconnecting?: boolean;
-    /** PID를 한 번이라도 켠 뒤에만 실린다 */
-    pid?: PidRuntime;
 }
