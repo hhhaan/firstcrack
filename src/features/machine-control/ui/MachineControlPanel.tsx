@@ -1,6 +1,7 @@
 import { FEATURE, useFeature } from '@shared/lib/features';
 import { useBoundShortcut } from '@shared/lib/useDoubleShortcut';
 import { formatShortcut, useShortcutKeys, useShortcutStore } from '@shared/store/keyboard-shortcuts';
+import type { ExtraSensorReading } from '@shared/types/sidecar';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { controlFeedback } from '../lib/controlFeedback';
@@ -8,18 +9,24 @@ import { isMachineControlPanelShown, MACHINE_CONTROL_CHANNEL_ROLES } from '../li
 import { numericHeaterStep } from '../lib/heater-events';
 import type { ReplayPoint } from '../lib/replay';
 import type { MachineControlComposition } from '../model/useMachineControlComposition';
+import { useTemperatureSetpointChannel } from '../model/useTemperatureSetpointChannel';
 import { CollapsedControlStatus } from './CollapsedControlStatus';
 import { DoorCommandProbe } from './DoorCommandProbe';
 import { HeaterEventsEditor } from './HeaterEventsEditor';
 import { MachineControlChannels } from './MachineControlChannels';
 import { ReheatControlPanel } from './ReheatControlPanel';
 import { ReplayControlPanel } from './ReplayControlPanel';
-import { TemperatureSetpointControl } from './TemperatureSetpointControl';
 
 interface Props {
     /** Control lifetime lives in the parent. Hiding this panel must not unmount it. */
     model: MachineControlComposition;
-    liveData: { heater: number | null; fan: number; drum: number } | null;
+    liveData: {
+        heater: number | null;
+        fan: number;
+        drum: number;
+        stale?: boolean;
+        extra_readings?: ExtraSensorReading[];
+    } | null;
     /** Curve points for the batch heat editor. Replay itself reads the same points via the model. */
     replayPoints: ReplayPoint[] | null;
     /** 표시 온도 단위 — Replay 안내 문구용 */
@@ -59,6 +66,26 @@ export const MachineControlPanel = ({
     const temperatureSetpointConnected = Boolean(
         temperatureSetpoint && machine.connectionStatus?.connected && !machine.connectionStatus.reconnecting,
     );
+    const svChannel = useTemperatureSetpointChannel(machine.connectionStatus?.connection_epoch ?? null);
+    const svFeedback = liveData?.stale
+        ? null
+        : (liveData?.extra_readings?.find((reading) => reading.id === 'temperature_setpoint')?.value ?? null);
+    const setpoint = temperatureSetpoint
+        ? {
+              label: /air/i.test(temperatureSetpoint.label ?? '') ? 'Air SV' : 'SV',
+              limit: { min: temperatureSetpoint.min, max: temperatureSetpoint.max, unit: '°C' },
+              value: svChannel.value,
+              feedback: svFeedback,
+              // Never step from an unknown base: without a readback, + from the minimum would send 1 °C.
+              disabled:
+                  commandsLocked ||
+                  !entitled ||
+                  !temperatureSetpointConnected ||
+                  (svChannel.value == null && svFeedback == null),
+              onChange: svChannel.onChange,
+              onCommit: svChannel.onCommit,
+          }
+        : undefined;
     const [collapsed, setCollapsed] = useState(false);
     const [heatEditorOpen, setHeatEditorOpen] = useState(false);
     const toggleControlKeys = useShortcutKeys('toggleControl');
@@ -132,15 +159,7 @@ export const MachineControlPanel = ({
                     doors={model.doors}
                     unit={temperatureUnit}
                 />
-                {temperatureSetpoint && machine.connectionStatus?.connection_epoch != null && (
-                    <TemperatureSetpointControl
-                        key={machine.connectionStatus.connection_epoch}
-                        limit={temperatureSetpoint}
-                        connectionEpoch={machine.connectionStatus.connection_epoch}
-                        disabled={commandsLocked || !entitled || !temperatureSetpointConnected}
-                    />
-                )}
-                {hasChannel && (
+                {(hasChannel || setpoint) && (
                     <MachineControlChannels
                         limits={limits}
                         desired={desired}
@@ -148,6 +167,7 @@ export const MachineControlPanel = ({
                         writable={entitled && writable && !commandsLocked}
                         sending={sending}
                         replayActive={replay.active}
+                        setpoint={setpoint}
                         onChange={changeManual}
                         onCommit={commitManual}
                     />

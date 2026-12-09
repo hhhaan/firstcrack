@@ -841,12 +841,6 @@
         "removeConfirm": "其连接设置将被删除，且无法恢复。",
         "removeConfirmConnected": "此设备当前已连接。将断开连接并删除其连接设置，且无法恢复。",
         "editMachine": "编辑连接设置",
-        "temperatureSetpoint": {
-            "label": "滚筒温度上限 (SV)",
-            "apply": "应用",
-            "manual": "仅在点击应用时更改。复现和出豆不会更改此上限。",
-            "sent": "已发送到设备。"
-        },
         "temperature": {
             "bean": "豆温",
             "environment": "环境温度",
@@ -1242,7 +1236,8 @@
         "controls": {
             "heater": "加热器",
             "fan": "风扇",
-            "drum": "滚筒"
+            "drum": "滚筒",
+            "airflow": "风量"
         },
         "log": {
             "expand": "展开烘焙日志",

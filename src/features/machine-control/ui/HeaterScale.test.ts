@@ -2,13 +2,24 @@
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type ControlRole, createControlSender } from '../lib/controlSender';
+import { createControlSender } from '../lib/controlSender';
 import { HOLD_DELAY_MS, HOLD_INTERVAL_MS } from '../lib/useHoldRepeat';
+import type { ChannelKey } from './ChannelChip';
 import { HeaterScale } from './HeaterScale';
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
-        t: (key: string, opts?: { value?: number }) => (key === 'machines.deviceValue' ? `기기 ${opts?.value}` : key),
+        t: (key: string, opts?: { value?: number }) =>
+            key === 'machines.deviceValue'
+                ? `기기 ${opts?.value}`
+                : ((
+                      {
+                          'activeRoast.controls.heater': 'Gas',
+                          'activeRoast.controls.fan': 'Fan',
+                          'activeRoast.controls.drum': 'Drum',
+                          'activeRoast.controls.airflow': 'Airflow',
+                      } as Record<string, string>
+                  )[key] ?? key),
     }),
 }));
 
@@ -64,7 +75,7 @@ describe('HeaterScale A′ (#436)', () => {
         const { container, unmount } = renderScale({
             value: 70,
             feedback: 70,
-            onChange: (role, value) => sender.queue(role, value),
+            onChange: (role, value) => role !== 'temperature_setpoint' && sender.queue(role, value),
             onCommit: () => void sender.commitNow(),
         });
         await act(async () => {
@@ -253,7 +264,9 @@ describe('HeaterScale A′ (#436)', () => {
         async (event) => {
             const send = vi.fn(async (cmd: { heater?: number }) => cmd);
             const sender = createControlSender({ send });
-            const onChange = vi.fn((role: ControlRole, value: number) => sender.queue(role, value));
+            const onChange = vi.fn((role: ChannelKey, value: number) => {
+                if (role !== 'temperature_setpoint') sender.queue(role, value);
+            });
             const scale = renderScale({
                 onChange,
                 onCommit: () => void sender.commitNow(),
@@ -310,7 +323,9 @@ describe('HeaterScale A′ (#436)', () => {
     it('큰 숫자 입력은 Enter에서만 보낸다', async () => {
         const send = vi.fn(async (cmd: { heater?: number }) => cmd);
         const sender = createControlSender({ send });
-        const onChange = vi.fn((role: ControlRole, value: number) => sender.queue(role, value));
+        const onChange = vi.fn((role: ChannelKey, value: number) => {
+            if (role !== 'temperature_setpoint') sender.queue(role, value);
+        });
         const scale = renderScale({
             onChange,
             onCommit: () => void sender.commitNow(),
@@ -378,7 +393,7 @@ describe('HeaterScale A′ (#436)', () => {
         const send = vi.fn(async (cmd: { heater?: number }) => cmd);
         const sender = createControlSender({ send });
         const scale = renderScale({
-            onChange: (role, value) => sender.queue(role, value),
+            onChange: (role, value) => role !== 'temperature_setpoint' && sender.queue(role, value),
             onCommit: () => void sender.commitNow(),
         });
         const input = scale.container.querySelector('[data-heater-input]') as HTMLInputElement;

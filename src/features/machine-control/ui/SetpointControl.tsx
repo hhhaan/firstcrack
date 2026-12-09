@@ -2,12 +2,6 @@ import type { ControlLimit } from '@entities/machine';
 import { useTranslation } from 'react-i18next';
 import type { ControlRole } from '../lib/controlSender';
 
-const ROLE_LABEL: Record<ControlRole, string> = {
-    heater: 'Heater',
-    fan: 'Fan',
-    drum: 'Drum',
-};
-
 interface Props {
     role: ControlRole;
     limit: ControlLimit;
@@ -45,6 +39,7 @@ export const SetpointControl = ({
     onCommit,
 }: Props) => {
     const { t } = useTranslation();
+    const roleLabel = t(`activeRoast.controls.${role}`);
     const min = limit.min ?? 0;
     const max = limit.max ?? 100;
     const unit = limit.unit ?? '';
@@ -80,7 +75,7 @@ export const SetpointControl = ({
                     step={1}
                     value={current}
                     disabled={disabled || unsupported}
-                    aria-label={unsupported ? `${ROLE_LABEL[role]} not supported` : `${ROLE_LABEL[role]} setpoint`}
+                    aria-label={unsupported ? `${roleLabel} not supported` : `${roleLabel} setpoint`}
                     onChange={(e) => onChange(role, Number(e.target.value))}
                     onPointerUp={onCommit}
                     // 포인터를 요소 밖에서 떼거나 드래그가 취소돼도 마지막 값은 나가야 한다.
@@ -103,7 +98,7 @@ export const SetpointControl = ({
                 )}
             </div>
             <div className="flex h-7 flex-col items-center">
-                <span className="text-[11px] font-medium text-secondary">{ROLE_LABEL[role]}</span>
+                <span className="text-[11px] font-medium text-secondary">{roleLabel}</span>
                 {lockedNote && <span className="text-[10px] leading-tight text-muted">{lockedNote}</span>}
             </div>
         </div>

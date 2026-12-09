@@ -4,6 +4,20 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChannelChip } from './ChannelChip';
 
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({
+        t: (key: string) =>
+            (
+                ({
+                    'activeRoast.controls.heater': 'Gas',
+                    'activeRoast.controls.fan': 'Fan',
+                    'activeRoast.controls.drum': 'Drum',
+                    'activeRoast.controls.airflow': 'Airflow',
+                }) as Record<string, string>
+            )[key] ?? key,
+    }),
+}));
+
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const renderChip = (overrides: Partial<Parameters<typeof ChannelChip>[0]> = {}) => {

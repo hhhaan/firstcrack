@@ -841,12 +841,6 @@
         "removeConfirm": "Its connection settings will be deleted. This can't be undone.",
         "removeConfirmConnected": "This machine is connected. It will be disconnected and its connection settings deleted. This can't be undone.",
         "editMachine": "Edit connection settings",
-        "temperatureSetpoint": {
-            "label": "Drum heat limit (SV)",
-            "apply": "Apply",
-            "manual": "Only Apply changes this limit. Replay and Drop do not change it.",
-            "sent": "Sent to machine."
-        },
         "temperature": {
             "bean": "Bean Temp",
             "environment": "Env Temp",
@@ -1242,7 +1236,8 @@
         "controls": {
             "heater": "Heater",
             "fan": "Fan",
-            "drum": "Drum"
+            "drum": "Drum",
+            "airflow": "Airflow"
         },
         "log": {
             "expand": "Expand roast log",

@@ -2,19 +2,28 @@ import type { ControlLimit } from '@entities/machine';
 import { cn } from '@shared/lib/cn';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CONVERGE_TOLERANCE, type ControlRole } from '../lib/controlSender';
-import { percentTicks, scaleTrackHeight, showLiveFollow, stepPercent } from '../lib/snapPercent';
+import { CONVERGE_TOLERANCE } from '../lib/controlSender';
+import {
+    isLeftTick,
+    PERCENT_SNAP,
+    percentTicks,
+    scaleTrackHeight,
+    showLiveFollow,
+    stepPercent,
+} from '../lib/snapPercent';
 import { useHoldRepeat } from '../lib/useHoldRepeat';
-import { channelScaleLabel } from './ChannelChip';
+import { type ChannelKey, channelScaleLabel } from './ChannelChip';
 
-const SCALE_TONE: Record<ControlRole, { edge: string; fill: string }> = {
+const SCALE_TONE: Record<ChannelKey, { edge: string; fill: string }> = {
     heater: { edge: 'border-(--color-control-heat)', fill: 'bg-(--color-control-heat-area)' },
     fan: { edge: 'border-(--color-control-fan)', fill: 'bg-(--color-control-fan-area)' },
     drum: { edge: 'border-(--color-control-drum)', fill: 'bg-(--color-control-drum)/22' },
+    temperature_setpoint: { edge: 'border-(--color-sensor-et)', fill: 'bg-(--color-sensor-et)/22' },
 };
 
 interface Props {
-    role?: ControlRole;
+    role?: ChannelKey;
+    label?: string;
     limit: ControlLimit;
     value: number | undefined;
     feedback: number | null;
@@ -22,7 +31,7 @@ interface Props {
     lockedNote?: string;
     unsupported?: boolean;
     sending?: boolean;
-    onChange: (role: ControlRole, value: number) => void;
+    onChange: (role: ChannelKey, value: number) => void;
     onCommit: () => void;
 }
 
@@ -35,6 +44,7 @@ const stepBtnCls =
  */
 export const HeaterScale = ({
     role = 'heater',
+    label: labelOverride,
     limit,
     value,
     feedback,
@@ -49,10 +59,12 @@ export const HeaterScale = ({
     const min = limit.min ?? 0;
     const max = limit.max ?? 100;
     const unit = limit.unit || '%';
-    const label = channelScaleLabel(role, limit.unit);
+    const label = labelOverride ?? channelScaleLabel(t, role, limit.unit);
     const tone = SCALE_TONE[role];
     const current = unsupported ? min : (value ?? feedback ?? min);
-    const ticks = percentTicks(min, max);
+    // A 0–250 °C span at 5° steps would stack 51 buttons in 380px.
+    const tickStep = role === 'temperature_setpoint' ? PERCENT_SNAP * 2 : PERCENT_SNAP;
+    const ticks = percentTicks(min, max, tickStep);
     const blocked = disabled || unsupported;
     const span = max - min || 1;
     const [preview, setPreview] = useState<number | null>(null);
@@ -214,12 +226,12 @@ export const HeaterScale = ({
                 </button>
             </div>
 
-            <div className="relative my-4 shrink-0" style={{ height: scaleTrackHeight(ticks, min, max) }}>
+            <div className="relative my-4 shrink-0" style={{ height: scaleTrackHeight(ticks, min, max, tickStep) }}>
                 <div className="pointer-events-none absolute inset-y-0 left-1/2 w-2.5 -translate-x-1/2 overflow-hidden rounded-full bg-surface-elevated">
                     <div className={cn('absolute inset-x-0 bottom-0', tone.fill)} style={{ height: `${fillPct}%` }} />
                 </div>
                 {ticks.map((tick) => {
-                    const isTen = tick % 10 === 0;
+                    const isTen = isLeftTick(tick, tickStep);
                     return (
                         <div
                             key={tick}

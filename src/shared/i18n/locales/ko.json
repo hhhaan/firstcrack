@@ -841,12 +841,6 @@
         "removeConfirm": "연결 설정이 삭제됩니다. 되돌릴 수 없습니다.",
         "removeConfirmConnected": "지금 연결된 머신입니다. 연결을 끊고 연결 설정을 삭제합니다. 되돌릴 수 없습니다.",
         "editMachine": "연결 설정 수정",
-        "temperatureSetpoint": {
-            "label": "드럼 온도 제한 (SV)",
-            "apply": "적용",
-            "manual": "적용을 눌러야 변경됩니다. 재현과 배출은 이 제한을 변경하지 않습니다.",
-            "sent": "기기에 전송했습니다."
-        },
         "temperature": {
             "bean": "생두 온도",
             "environment": "환경 온도",
@@ -1716,7 +1710,8 @@
         "controls": {
             "heater": "히터",
             "fan": "팬",
-            "drum": "드럼"
+            "drum": "드럼",
+            "airflow": "풍량"
         },
         "sidebar": {
             "time": "시간",

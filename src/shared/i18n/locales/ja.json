@@ -841,12 +841,6 @@
         "removeConfirm": "接続設定が削除されます。元に戻せません。",
         "removeConfirmConnected": "現在接続中のマシンです。接続を切断し、接続設定を削除します。元に戻せません。",
         "editMachine": "接続設定を編集",
-        "temperatureSetpoint": {
-            "label": "ドラム温度上限 (SV)",
-            "apply": "適用",
-            "manual": "適用を押したときだけ変更されます。再現と排出では変更されません。",
-            "sent": "機器に送信しました。"
-        },
         "temperature": {
             "bean": "豆温度",
             "environment": "環境温度",
@@ -1242,7 +1236,8 @@
         "controls": {
             "heater": "ヒーター",
             "fan": "ファン",
-            "drum": "ドラム"
+            "drum": "ドラム",
+            "airflow": "風量"
         },
         "log": {
             "expand": "焙煎ログを展開",

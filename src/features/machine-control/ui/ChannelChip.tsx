@@ -1,19 +1,24 @@
 import type { ControlLimit } from '@entities/machine';
 import { cn } from '@shared/lib/cn';
+import type { TFunction } from 'i18next';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ControlRole } from '../lib/controlSender';
 import { isPercentUnit, stepPercent } from '../lib/snapPercent';
 import { useHoldRepeat } from '../lib/useHoldRepeat';
 
-const ROLE_LABEL = { heater: 'Heater', fan: 'Fan', drum: 'Drum' } as const;
+/** A control channel, or the machine's own temperature setpoint (written by itself, not by controlSender). */
+export type ChannelKey = ControlRole | 'temperature_setpoint';
 
-export const channelScaleLabel = (role: ControlRole, unit?: string): string => {
-    if (role === 'fan' && unit === 'Pa') return 'Airflow';
-    return ROLE_LABEL[role];
+export const channelScaleLabel = (t: TFunction, role: ChannelKey, unit?: string): string => {
+    if (role === 'temperature_setpoint') return 'SV';
+    if (role === 'fan' && unit === 'Pa') return t('activeRoast.controls.airflow');
+    return t(`activeRoast.controls.${role}`);
 };
 
 interface Props {
-    role: ControlRole;
+    role: ChannelKey;
+    label?: string;
     limit: ControlLimit;
     value: number | undefined;
     feedback: number | null;
@@ -21,7 +26,7 @@ interface Props {
     lockedNote?: string;
     unsupported?: boolean;
     onSelect?: () => void;
-    onChange: (role: ControlRole, value: number) => void;
+    onChange: (role: ChannelKey, value: number) => void;
     onCommit: () => void;
 }
 
@@ -30,6 +35,7 @@ const stepBtnCls =
 
 export const ChannelChip = ({
     role,
+    label: labelOverride,
     limit,
     value,
     feedback,
@@ -40,8 +46,9 @@ export const ChannelChip = ({
     onChange,
     onCommit,
 }: Props) => {
+    const { t } = useTranslation();
     const min = limit.min ?? 0;
-    const label = channelScaleLabel(role, limit.unit);
+    const label = labelOverride ?? channelScaleLabel(t, role, limit.unit);
     const max = limit.max ?? 100;
     const current = unsupported ? min : (value ?? feedback ?? min);
     const step = isPercentUnit(limit.unit) ? 5 : 1;
