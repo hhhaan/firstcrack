@@ -10,7 +10,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => k
 
 const batch = (id: string, name: string) => ({ id, batch_name: name }) as ProfileReferenceBatch;
 
-it('lists each reference newest first, ending with the original, and restores an earlier one', () => {
+it('lists each reference newest first, ending with the original dated by the profile, and restores an earlier one', () => {
     const onRestore = vi.fn();
     const host = document.createElement('div');
     const root = createRoot(host);
@@ -24,6 +24,7 @@ it('lists each reference newest first, ending with the original, and restores an
                 ],
                 batches: [batch('b', 'Lot #3'), batch('c', 'Lot #5')],
                 currentId: 'b',
+                profileCreatedAt: '2026-12-01T00:12:00Z',
                 disabled: false,
                 onRestore,
             }),
@@ -40,7 +41,7 @@ it('lists each reference newest first, ending with the original, and restores an
     // An older row of the current batch is not current and has nothing to restore.
     expect(rows[2].getAttribute('data-current')).toBe('false');
     expect(rows[2].querySelector('button')).toBeNull();
-    expect(rows[3].textContent).toContain('profiles.detail.originalReference');
+    expect(rows[3].querySelector('time')?.getAttribute('dateTime')).toBe('2026-12-01T00:12:00Z');
     expect(rows[3].querySelector('button')).toBeNull();
     act(() => rows[1].querySelector('button')?.click());
     expect(onRestore).toHaveBeenCalledWith(expect.objectContaining({ id: 'c' }));

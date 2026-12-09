@@ -23,12 +23,14 @@ import { ProfileReferenceHistory } from './ProfileReferenceHistory';
 export const ProfileReferenceBatches = ({
     profileId,
     sourceSessionId,
+    profileCreatedAt,
     previewSessionId,
     onPreviewSession,
     onOpenDetail,
 }: {
     profileId: string;
     sourceSessionId: string;
+    profileCreatedAt: string;
     previewSessionId: string;
     onPreviewSession: (sessionId: string) => void;
     onOpenDetail?: (sessionId: string) => void;
@@ -192,6 +194,7 @@ export const ProfileReferenceBatches = ({
                     changes={changes}
                     batches={batches}
                     currentId={resolvedId}
+                    profileCreatedAt={profileCreatedAt}
                     disabled={isPending}
                     onRestore={select}
                 />

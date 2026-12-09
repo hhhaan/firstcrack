@@ -3,6 +3,7 @@
 export { ALERT_SOUND_KINDS, type AlertSoundKind, isAlertSoundKind, playAlertSound } from './lib/alertSound';
 export { artisanTemperatureUnit, mapArtisanGraphSettings } from './lib/artisan-settings';
 export type { RawTemperatureSample } from './lib/autoCharge';
+export { automaticBatchTitle } from './lib/batch-title';
 export type { ChargeOnset, ChargeSample } from './lib/chargeOnset';
 export { detectChargeOnset } from './lib/chargeOnset';
 export type { RoastEventMarker } from './lib/chart-option';

@@ -197,6 +197,7 @@ export const ProfileDetail = ({
                 <ProfileReferenceBatches
                     profileId={selected.id}
                     sourceSessionId={selected.source_session_id}
+                    profileCreatedAt={selected.created_at}
                     previewSessionId={previewSessionId}
                     onPreviewSession={setPreviewSessionId}
                     onOpenDetail={

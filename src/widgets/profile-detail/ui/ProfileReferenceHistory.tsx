@@ -10,22 +10,25 @@ import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-type Entry = { key: string; sessionId: string | null; changedAt: string | null };
+type Entry = { key: string; sessionId: string | null; changedAt: string };
 
 /**
  * Which batch was the reference, newest first: one row per change, then the reference
- * before the first change. Any earlier row can be made the reference again.
+ * before the first change, dated when the profile was made with it. Any earlier row can be made
+ * the reference again.
  */
 export const ProfileReferenceHistory = ({
     changes,
     batches,
     currentId,
+    profileCreatedAt,
     disabled,
     onRestore,
 }: {
     changes: ProfileReferenceChange[];
     batches: ProfileReferenceBatch[];
     currentId: string | null;
+    profileCreatedAt: string;
     disabled: boolean;
     onRestore: (batch: ProfileReferenceBatch) => void;
 }) => {
@@ -40,7 +43,7 @@ export const ProfileReferenceHistory = ({
     const first = changes[changes.length - 1];
     // With a full page the oldest loaded change is not the first one, so its "from" is not the original.
     if (changes.length < REFERENCE_CHANGE_LIMIT && first.from_session_id) {
-        entries.push({ key: 'original', sessionId: first.from_session_id, changedAt: null });
+        entries.push({ key: 'original', sessionId: first.from_session_id, changedAt: profileCreatedAt });
     }
 
     return (
@@ -64,11 +67,7 @@ export const ProfileReferenceHistory = ({
                                     : t('profiles.detail.missingBatch')}
                             </p>
                             <p className="mt-1 text-xs text-muted">
-                                {entry.changedAt ? (
-                                    <time dateTime={entry.changedAt}>{formatDateTimeShort(entry.changedAt)}</time>
-                                ) : (
-                                    t('profiles.detail.originalReference')
-                                )}
+                                <time dateTime={entry.changedAt}>{formatDateTimeShort(entry.changedAt)}</time>
                             </p>
                         </div>
                         {current ? (

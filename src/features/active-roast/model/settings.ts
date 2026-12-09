@@ -441,7 +441,9 @@ export const normalizeRoastSettings = (
         logExpanded: asBool(merged.logExpanded, DEFAULT_SETTINGS.logExpanded),
         batchTitleSource: merged.batchTitleSource === 'profile' ? 'profile' : 'bean',
         batchTitleNumbering:
-            merged.batchTitleNumbering === 'total' || merged.batchTitleNumbering === 'none'
+            merged.batchTitleNumbering === 'total' ||
+            merged.batchTitleNumbering === 'both' ||
+            merged.batchTitleNumbering === 'none'
                 ? merged.batchTitleNumbering
                 : 'profile',
         totalBatchPrefix: normalizeTotalBatchPrefix(merged.totalBatchPrefix),

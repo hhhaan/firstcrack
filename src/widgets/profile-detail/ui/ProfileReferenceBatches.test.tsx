@@ -46,6 +46,7 @@ describe('ProfileReferenceBatches', () => {
                 createElement(ProfileReferenceBatches, {
                     profileId: 'p1',
                     sourceSessionId: 's3',
+                    profileCreatedAt: '2026-12-01T00:00:00Z',
                     previewSessionId: preview.current,
                     onPreviewSession,
                 }),
@@ -119,6 +120,7 @@ describe('ProfileReferenceBatches', () => {
                 createElement(ProfileReferenceBatches, {
                     profileId: 'p1',
                     sourceSessionId: 's3',
+                    profileCreatedAt: '2026-12-01T00:00:00Z',
                     previewSessionId: 's3',
                     onPreviewSession,
                     onOpenDetail,
@@ -151,6 +153,7 @@ describe('ProfileReferenceBatches', () => {
                 createElement(ProfileReferenceBatches, {
                     profileId: 'p1',
                     sourceSessionId: 'missing',
+                    profileCreatedAt: '2026-12-01T00:00:00Z',
                     previewSessionId: 's4',
                     onPreviewSession,
                 }),
