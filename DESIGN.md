@@ -236,6 +236,7 @@ Tailwind 참조: `shadow-(--shadow-inset)`, `shadow-(--shadow-ring)`.
 - **영문:** `html[lang='en']` → SUIT 제외: `"Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif`
 - `.page-title` (36px/40px)와 `.detail-title` (30px/36px)는 각각 로컬 정적 `FC Title 32` / `FC Title 30`의 400을 사용하고, 없는 글자는 기존 `--font-display` 언어별 폴백을 따른다. 한국어 UI의 기존 영어 페이지 제목과 사용자 입력 이름은 그대로 유지한다.
 - 정적 제목 파일 `public/fonts/FC-Title-{30,32}-Regular.woff2`는 `InterVariable.woff2` 전체 2,937개 글리프를 fontTools 4.69.1로 `wght=400`, `opsz=30` / `32`에 고정한 뒤 이름을 변경한 것이다. 가변 테이블은 없으며 원본 라이선스는 `public/fonts/Inter-OFL.txt`에 포함한다. 본문·버튼·다른 굵기는 기존 가변 글꼴을 유지한다.
+- 머신 왼쪽 목록의 사용자 입력 이름만 `.machine-list-name`으로 정적 `FC Machine Name 14` → `FC Machine Name Hangul`을 모든 언어에서 사용한다. 기존 13px/500과 내용·색·간격은 유지한다. `public/fonts/FC-Machine-Name-14-Medium.woff2`는 번들 Inter 전체 글리프를 `wght=500`, `opsz=14`(13px은 지원 최솟값 14 미만), `FC-Machine-Name-Hangul-Medium.woff2`는 번들 SUIT 전체 글리프를 `wght=500`에 fontTools 4.69.1로 고정하고 이름을 변경했다. GSUB/GPOS 등 조판 기능을 유지하며 원본 라이선스는 `public/fonts/Inter-OFL.txt`와 `public/fonts/SUIT-OFL.txt`다. 모델 부제·상태 배지·오른쪽 제목은 기존 글꼴을 유지한다.
 - **`font-variant-numeric: tabular-nums lining-nums`** — `body` + 전역 `*`. **컴포넌트에서 재선언 금지.**
 - `font-kerning: normal`; `font-feature-settings: "kern" 1, "tnum" 1, "lnum" 1, "zero" 1`
 - 로스팅 화면 숫자(축·이벤트 시각·온도·히터·로그 시간): Inconsolata, `letter-spacing: -0.03em`, `"zero" 0` (점 0 없음, 우측 패널과 동일). Phase 이름은 `--font-body`(Inter).

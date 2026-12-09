@@ -45,6 +45,22 @@
 }
 
 @font-face {
+    font-family: "FC Machine Name 14";
+    src: url("/fonts/FC-Machine-Name-14-Medium.woff2") format("woff2");
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "FC Machine Name Hangul";
+    src: url("/fonts/FC-Machine-Name-Hangul-Medium.woff2") format("woff2");
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
     font-family: "Inconsolata";
     src: url("/fonts/Inconsolata-Variable.woff2") format("woff2-variations");
     font-weight: 200 900;
@@ -252,6 +268,10 @@ html[lang="en"] {
     font-family: "FC Title 30", var(--font-display);
     font-size: 1.875rem;
     line-height: 2.25rem;
+}
+
+.machine-list-name {
+    font-family: "FC Machine Name 14", "FC Machine Name Hangul", var(--font-body);
 }
 
 * {

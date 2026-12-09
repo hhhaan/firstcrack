@@ -98,3 +98,37 @@ describe('static regular title fonts', () => {
         expect(extractEnOverrideBlock(css)).not.toMatch(/FC Title|SUIT/);
     });
 });
+
+describe('static machine list name fonts', () => {
+    it.each([
+        ['FC Machine Name 14', 'FC-Machine-Name-14-Medium.woff2', 'Inter-OFL.txt'],
+        ['FC Machine Name Hangul', 'FC-Machine-Name-Hangul-Medium.woff2', 'SUIT-OFL.txt'],
+    ])('ships the local 500 face %s with its license', (family, filename, license) => {
+        const face = [...loadAppCss().matchAll(/@font-face\s*\{([^}]+)\}/g)]
+            .map((match) => match[1])
+            .find((block) => block.includes(`font-family: "${family}"`));
+        expect(face).toContain(`url("/fonts/${filename}") format("woff2")`);
+        expect(face).toMatch(/font-weight:\s*500;/);
+        const font = readFileSync(join(repoRoot, 'public/fonts', filename));
+        expect(font.subarray(0, 4).toString()).toBe('wOF2');
+        expect(font.length).toBeGreaterThan(100_000);
+        expect(readFileSync(join(repoRoot, 'public/fonts', license), 'utf8')).toContain(
+            'SIL OPEN FONT LICENSE Version 1.1',
+        );
+    });
+
+    it('scopes static Latin and Hangul to the 13px/500 list name in every locale', () => {
+        const css = loadAppCss();
+        expect(css).toMatch(
+            /\.machine-list-name\s*\{\s*font-family: "FC Machine Name 14", "FC Machine Name Hangul", var\(--font-body\);\s*\}/,
+        );
+        expect(extractEnOverrideBlock(css)).not.toContain('FC Machine Name');
+        const machines = readFileSync(join(repoRoot, 'src/views/machines/Machines.tsx'), 'utf8');
+        expect(machines).toMatch(
+            /className="machine-list-name text-\[13px\] font-medium text-primary mb-0\.5">\s*\{machine.name\}/,
+        );
+        expect(machines.match(/machine-list-name/g)).toHaveLength(1);
+        expect(machines).toContain('<div className="text-xs text-muted">{machine.displayName}</div>');
+        expect(machines).toContain('<h2 className="detail-title mb-2">{selected.name}</h2>');
+    });
+});
