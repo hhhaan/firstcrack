@@ -43,7 +43,7 @@ export const Button = ({
         type={type}
         {...props}
         className={cn(
-            'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap font-(--font-display) font-[550] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-strong-border disabled:cursor-not-allowed disabled:opacity-50',
+            'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap font-display font-[550] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-strong-border disabled:cursor-not-allowed disabled:opacity-50',
             variantClass[variant],
             sizeClass[size],
             shapeClass[shape],

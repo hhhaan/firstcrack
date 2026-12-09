@@ -30,7 +30,7 @@ export function ModalHeader({
     subtitle,
     leading,
     className = '',
-    titleClassName = 'font-(--font-display) text-2xl text-primary tracking-[-0.02em] m-0',
+    titleClassName = 'font-display text-2xl text-primary tracking-[-0.02em] m-0',
     closeClassName = defaultCloseCls,
 }: ModalHeaderProps) {
     const titleBlock = (

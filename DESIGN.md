@@ -473,7 +473,7 @@ Removed on 2026-11-29: no `html.dark` token block and no `dark:` classes. Do not
 - 스타일: Tailwind utility 우선. **인라인 `style` 금지** (예외: 동적 maxWidth, 동적 Badge 색 등)
 - **테마 인식 색 hex 하드코딩 금지** — `text-palette-blue`, `border-border` 사용
 - `@theme`에 커스텀 토큰 등록; `:root`에서 런타임 값 오버라이드
-- `shadow-(--shadow-inset)`, `font-(--font-display)` 문법
+- `shadow-(--shadow-inset)` 문법, 글꼴은 `font-display` / `font-body` / `font-mono` 사용
 - `font-variant-numeric` 전역 — 재선언 금지
 
 ---

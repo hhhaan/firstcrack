@@ -249,7 +249,7 @@ export const RoastHeader = memo(function RoastHeader({
                             title={batchTitle || beanTitle}
                         />
                     ) : (
-                        <span className="font-(--font-display) text-[28px] leading-[1.13] text-primary tracking-[-0.4px]">
+                        <span className="font-display text-[28px] leading-[1.13] text-primary tracking-[-0.4px]">
                             {batchTitle || beanTitle}
                         </span>
                     )}

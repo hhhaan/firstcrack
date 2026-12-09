@@ -108,7 +108,7 @@ export function KeyboardShortcutsModal() {
                     onClose={() => setDialogOpen(false)}
                     closeLabel={t('common.close')}
                     className="px-6 pt-8 pb-4 sm:px-8"
-                    titleClassName="m-0 font-(--font-display) text-[28px] font-light tracking-[-0.03em] text-primary"
+                    titleClassName="m-0 font-display text-[28px] font-light tracking-[-0.03em] text-primary"
                 />
                 <div className="px-6 pb-6 sm:px-8">
                     <p className="m-0 mb-5 text-[13px] leading-relaxed text-secondary">{t('shortcuts.editHint')}</p>

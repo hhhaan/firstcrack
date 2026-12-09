@@ -84,7 +84,7 @@ export const ExportXlsxModal = ({ open, onClose, monthOptions, sessionsMeta, onC
                         titleId="export-xlsx-modal-title"
                         onClose={onClose}
                         closeLabel={t('history.exportCancelLabel')}
-                        titleClassName="font-(--font-display) text-xl text-primary tracking-[-0.02em] m-0"
+                        titleClassName="font-display text-xl text-primary tracking-[-0.02em] m-0"
                     />
                 </div>
 

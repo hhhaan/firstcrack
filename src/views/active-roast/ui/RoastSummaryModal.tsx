@@ -300,7 +300,7 @@ export const RoastSummaryModal = ({
                                     autoComplete="off"
                                     {...register('batchName')}
                                     placeholder={displayName ?? t('activeRoast.summary.batchNamePlaceholder')}
-                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[13px] font-(--font-body) outline-none box-border"
+                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[13px] font-body outline-none box-border"
                                 />
                                 {batchNumbers && (
                                     <span
@@ -369,7 +369,7 @@ export const RoastSummaryModal = ({
                                 {...register('notes')}
                                 placeholder={t('activeRoast.summary.notesPlaceholder')}
                                 rows={3}
-                                className="w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[13px] font-(--font-body) resize-none outline-none box-border"
+                                className="w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[13px] font-body resize-none outline-none box-border"
                             />
                         </div>
                     </div>

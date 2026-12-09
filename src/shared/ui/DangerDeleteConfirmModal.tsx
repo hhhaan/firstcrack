@@ -60,10 +60,7 @@ export const DangerDeleteConfirmModal = ({
                     <Trash2 size={18} strokeWidth={2} />
                 </div>
             )}
-            <h2
-                id={titleId}
-                className="mb-2.5 font-(--font-mono) text-3xl leading-[1.05] tracking-[-0.5px] text-primary"
-            >
+            <h2 id={titleId} className="mb-2.5 font-mono text-3xl leading-[1.05] tracking-[-0.5px] text-primary">
                 {title}
             </h2>
             {description ? (
@@ -82,7 +79,7 @@ export const DangerDeleteConfirmModal = ({
                     // Enter on open answers no.
                     data-autofocus
                     onClick={onClose}
-                    className="w-full cursor-pointer rounded-lg border-none bg-surface py-3 font-(--font-mono) text-sm tracking-[0.14px] text-secondary shadow-(--shadow-inset) disabled:cursor-not-allowed disabled:opacity-50"
+                    className="w-full cursor-pointer rounded-lg border-none bg-surface py-3 font-mono text-sm tracking-[0.14px] text-secondary shadow-(--shadow-inset) disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     {cancelLabel}
                 </button>
@@ -91,7 +88,7 @@ export const DangerDeleteConfirmModal = ({
                     disabled={isLoading}
                     data-testid={confirmButtonTestId}
                     onClick={onConfirm}
-                    className={`w-full cursor-pointer rounded-lg border-none py-3 font-(--font-mono) text-sm tracking-[0.14px] shadow-(--shadow-card) disabled:cursor-not-allowed disabled:opacity-50 ${
+                    className={`w-full cursor-pointer rounded-lg border-none py-3 font-mono text-sm tracking-[0.14px] shadow-(--shadow-card) disabled:cursor-not-allowed disabled:opacity-50 ${
                         tone === 'danger' ? 'bg-danger-bg text-danger' : 'bg-action text-on-action'
                     }`}
                 >
