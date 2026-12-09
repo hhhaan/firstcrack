@@ -96,7 +96,7 @@ describe('ReheatControlPanel condition and action', () => {
 
     it('asks for gas before promising an action and identifies the separate Charge BT status', async () => {
         const unset = await mount('en', 'C', { heater: null, valid: false });
-        expect(unset.host.querySelector('p')?.textContent).toBe('Enter a heat value');
+        expect(unset.host.querySelector('p')?.textContent).toBe('Enter a gas value');
         expect(unset.host.querySelector('[role="status"]')).toBeNull();
         unset.unmount();
         const reached = await mount('en', 'C', { status: 'targetReached' });
