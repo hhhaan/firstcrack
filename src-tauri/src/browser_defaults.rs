@@ -28,6 +28,22 @@ fn apply_main_window_zoom(window: &tauri::WebviewWindow) {
     let _ = window;
 }
 
+#[cfg(target_os = "macos")]
+fn configure_main_titlebar(window: &tauri::WebviewWindow) -> tauri::Result<()> {
+    use objc2::MainThreadMarker;
+    use objc2_app_kit::{NSToolbar, NSWindow, NSWindowToolbarStyle};
+
+    let mtm = MainThreadMarker::new()
+        .ok_or_else(|| std::io::Error::other("Titlebar configuration requires the main thread"))?;
+    // SAFETY: Tauri owns this NSWindow, and setup runs on its main thread.
+    let native_window = unsafe { &*window.ns_window()?.cast::<NSWindow>() };
+    // An explicit toolbar style keeps AppKit's live title beside the window controls across macOS versions.
+    let toolbar = NSToolbar::new(mtm);
+    native_window.setToolbar(Some(&toolbar));
+    native_window.setToolbarStyle(NSWindowToolbarStyle::UnifiedCompact);
+    Ok(())
+}
+
 fn open_external<R: tauri::Runtime>(app: &tauri::AppHandle<R>, url: &Url, app_origin: &Url) {
     if matches!(url.scheme(), "http" | "https") && !same_origin(url, app_origin) {
         if let Err(error) = app.opener().open_url(url.as_str(), None::<&str>) {
@@ -104,6 +120,8 @@ pub(crate) fn create_window(
         })
         .build()?;
     if config.label == "main" {
+        #[cfg(target_os = "macos")]
+        configure_main_titlebar(&window)?;
         let app = app.clone();
         window.on_window_event(move |event| {
             if matches!(event, tauri::WindowEvent::Destroyed) {
