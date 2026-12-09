@@ -1022,6 +1022,7 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
             >
                 <div className="flex gap-0 flex-1 min-h-0 flex-row">
                     <RoastChartContainer
+                        paused={!isActive}
                         bbpRange={chartFrame.bbpRange}
                         chartAreaRef={chart.chartAreaRef}
                         mainChartHeight={chart.mainChartHeight}

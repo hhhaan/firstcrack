@@ -147,6 +147,8 @@ interface Props {
     bbpRange?: { start: number; end: number; label?: string };
     hideChargeLabel?: boolean;
     showControlTailLabels?: boolean;
+    /** Off screen: keep the last drawn frame, skip building and sending options, redraw once when unpaused. */
+    paused?: boolean;
 }
 
 export interface RoastTempChartHandle {
@@ -325,6 +327,7 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
         xViewMin,
         xViewMax,
         bbpRange,
+        paused = false,
     },
     ref,
 ) {
@@ -565,8 +568,8 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
         // CSS chart tokens change with the theme, although the data does not.
         void resolvedTheme;
         void t;
-        return makeOption();
-    }, [makeOption, resolvedTheme, t]);
+        return paused ? null : makeOption();
+    }, [makeOption, resolvedTheme, t, paused]);
 
     const structureKey = chartStructureKey({
         report,
@@ -643,7 +646,8 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
     const prevSeriesKeys = useRef('');
     useEffect(() => {
         const chart = chartInstanceRef.current;
-        if (!chart) return;
+        // Paused: the prev* refs keep the last applied frame, so unpausing diffs against what is drawn.
+        if (!chart || !option) return;
         const structureChanged = prevStructureKey.current !== structureKey;
         prevStructureKey.current = structureKey;
         const referenceChanged = prevReferenceInputs.current !== referenceInputs;

@@ -254,6 +254,31 @@ describe('RoastTempChart Heat set lifecycle', () => {
         act(() => updateRoastSettings({ showControlHeat: false, showControlFan: false }));
         expect(setOption.mock.calls[setOption.mock.calls.length - 1]?.[1]).toMatchObject({ notMerge: true });
     });
+
+    it('sends nothing while paused and draws the latest frame once when unpaused', () => {
+        renderChart([50, 60]);
+        setOption.mockClear();
+        const grown = (bt: number) => ({
+            xs: [0, 60, 120, 180],
+            btActual: [180, 185, 190, bt],
+            etActual: [200, 205, 210, 215],
+            rorActual: [5, 5, 5, 5],
+            currentTimeSec: 180,
+        });
+        renderChart([50, 60], { paused: true, ...grown(191) });
+        act(() => updateRoastSettings({ mergeControlChart: true }));
+        renderChart([50, 60], { paused: true, ...grown(193) });
+        expect(setOption).not.toHaveBeenCalled();
+
+        renderChart([50, 60], grown(193));
+        expect(setOption).toHaveBeenCalledOnce();
+        const [option, opts] = setOption.mock.calls[0] ?? [];
+        // The structure changed while paused, so the redraw replaces it rather than merging.
+        expect(opts).toMatchObject({ notMerge: true });
+        expect(option.grid).toHaveLength(1);
+        const series = (option as { series: { data?: unknown }[] }).series;
+        expect(series.some((s) => JSON.stringify(s.data ?? []).includes('[180,193]'))).toBe(true);
+    });
 });
 
 describe('RoastTempChart interactions', () => {

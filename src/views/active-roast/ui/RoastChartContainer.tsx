@@ -61,6 +61,8 @@ interface RoastChartContainerProps {
     machineId?: string | null;
     onAddEvent?: (event: string, timeSec: number) => void;
     onMoveEvent?: (event: string, timeSec: number) => void;
+    /** Roast screen hidden behind another tab. Recording and machine control keep running. */
+    paused?: boolean;
 }
 
 export const RoastChartContainer = ({
@@ -106,6 +108,7 @@ export const RoastChartContainer = ({
     recordManualControls = true,
     noteControlIds,
     machineId,
+    paused,
 }: RoastChartContainerProps) => {
     'use memo';
     const chartRef = useRef<RoastTempChartHandle>(null);
@@ -243,6 +246,7 @@ export const RoastChartContainer = ({
                 recordManualControls={recordManualControls}
                 noteControlIds={noteControlIds}
                 machineId={machineId}
+                paused={paused}
                 onAddEvent={onAddEvent}
                 onMoveEvent={onMoveEvent}
                 showTargetCurve={showTargetCurve}
