@@ -188,9 +188,7 @@ export const BeanDetail = ({
                 </div>
 
                 <div className="mb-6 pr-10">
-                    <h2 className="font-(--font-display) text-3xl font-normal leading-9 text-primary tracking-[0.24px] mb-1">
-                        {bean.name}
-                    </h2>
+                    <h2 className="detail-title mb-1">{bean.name}</h2>
                     <div className="flex gap-1.5">
                         {archived && (
                             <Badge tone="neutral" className="text-xs px-2.25">

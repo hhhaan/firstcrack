@@ -234,6 +234,8 @@ Tailwind 참조: `shadow-(--shadow-inset)`, `shadow-(--shadow-ring)`.
 | `--font-inconsolata` | `"Inconsolata", monospace` |
 
 - **영문:** `html[lang='en']` → SUIT 제외: `"Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif`
+- `.page-title` (36px/40px)와 `.detail-title` (30px/36px)는 각각 로컬 정적 `FC Title 32` / `FC Title 30`의 400을 사용하고, 없는 글자는 기존 `--font-display` 언어별 폴백을 따른다. 한국어 UI의 기존 영어 페이지 제목과 사용자 입력 이름은 그대로 유지한다.
+- 정적 제목 파일 `public/fonts/FC-Title-{30,32}-Regular.woff2`는 `InterVariable.woff2` 전체 2,937개 글리프를 fontTools 4.69.1로 `wght=400`, `opsz=30` / `32`에 고정한 뒤 이름을 변경한 것이다. 가변 테이블은 없으며 원본 라이선스는 `public/fonts/Inter-OFL.txt`에 포함한다. 본문·버튼·다른 굵기는 기존 가변 글꼴을 유지한다.
 - **`font-variant-numeric: tabular-nums lining-nums`** — `body` + 전역 `*`. **컴포넌트에서 재선언 금지.**
 - `font-kerning: normal`; `font-feature-settings: "kern" 1, "tnum" 1, "lnum" 1, "zero" 1`
 - 로스팅 화면 숫자(축·이벤트 시각·온도·히터·로그 시간): Inconsolata, `letter-spacing: -0.03em`, `"zero" 0` (점 0 없음, 우측 패널과 동일). Phase 이름은 `--font-body`(Inter).
@@ -287,7 +289,7 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 
 - **PageLayout:** `mx-auto w-full px-6 py-8 sm:px-8`, maxWidth 기본 `1280` (inline style — 동적 값 예외)
 - **PageHeader:** `mb-8 flex flex-wrap items-end justify-between gap-4`
-  - h1: `font-(--font-display) text-4xl font-normal leading-10 tracking-[0.24px] text-primary` (`mb-2` with a subtitle, `mb-0` without)
+  - h1: `page-title` (`36px` / `400` / `40px`, `0.24px` tracking; `mb-2` with a subtitle, `mb-0` without)
   - subtitle: `text-sm font-[450] leading-5 text-muted`
   - actions: `flex flex-wrap items-center gap-2`
 

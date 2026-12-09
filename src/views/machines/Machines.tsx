@@ -206,9 +206,7 @@ export const Machines = ({
                             <Card padding="lg" className="h-fit">
                                 <div className="flex items-start justify-between mb-6">
                                     <div>
-                                        <h2 className="font-display text-3xl font-normal leading-9 text-primary tracking-[0.24px] mb-2">
-                                            {selected.name}
-                                        </h2>
+                                        <h2 className="detail-title mb-2">{selected.name}</h2>
                                         <div className="flex gap-2.5 flex-wrap">
                                             {[
                                                 selected.brand,

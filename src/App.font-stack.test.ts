@@ -68,3 +68,33 @@ describe('Korean font stack (Inter + SUIT)', () => {
         expect(designMd).not.toMatch(/fonts\.googleapis\.com|Pretendard/);
     });
 });
+
+describe('static regular title fonts', () => {
+    it.each([30, 32])('ships a local static 400 face at optical size %s', (opticalSize) => {
+        const appCss = loadAppCss();
+        const face = [...appCss.matchAll(/@font-face\s*\{([^}]+)\}/g)]
+            .map((match) => match[1])
+            .find((block) => block.includes(`font-family: "FC Title ${opticalSize}"`));
+        expect(face).toContain(`url("/fonts/FC-Title-${opticalSize}-Regular.woff2") format("woff2")`);
+        expect(face).toMatch(/font-weight:\s*400;/);
+        const font = readFileSync(join(repoRoot, `public/fonts/FC-Title-${opticalSize}-Regular.woff2`));
+        expect(font.subarray(0, 4).toString()).toBe('wOF2');
+        expect(font.length).toBeGreaterThan(100_000);
+        expect(readFileSync(join(repoRoot, 'public/fonts/Inter-OFL.txt'), 'utf8')).toContain(
+            'SIL OPEN FONT LICENSE Version 1.1',
+        );
+    });
+
+    it.each([
+        ['page-title', 32, '2.25rem', '2.5rem'],
+        ['detail-title', 30, '1.875rem', '2.25rem'],
+    ])('%s preserves its metrics and the existing language fallback', (role, opticalSize, size, lineHeight) => {
+        const css = loadAppCss();
+        const style = css.match(new RegExp(`\\.${role}\\s*\\{(\\s*font-family:[^}]+)\\}`))?.[1];
+        expect(style).toContain(`font-family: "FC Title ${opticalSize}", var(--font-display)`);
+        expect(style).toContain(`font-size: ${size}`);
+        expect(style).toContain(`line-height: ${lineHeight}`);
+        expect(css).toMatch(/\.page-title,\s*\.detail-title\s*\{\s*font-weight:\s*400;/);
+        expect(extractEnOverrideBlock(css)).not.toMatch(/FC Title|SUIT/);
+    });
+});

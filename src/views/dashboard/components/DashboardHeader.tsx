@@ -28,10 +28,7 @@ export const DashboardHeader = ({ month, onMonthChange, onNavigate }: DashboardH
     return (
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4" data-testid="dashboard-header">
             <div>
-                <h1
-                    data-testid="dashboard-greeting"
-                    className="mb-2 font-(--font-display) text-4xl font-normal leading-10 tracking-[0.24px] text-primary"
-                >
+                <h1 data-testid="dashboard-greeting" className="page-title mb-2">
                     {t(`dashboard.greeting.${getGreeting()}`)}
                 </h1>
                 <p className="flex flex-wrap items-center gap-2 text-xs font-normal text-muted">

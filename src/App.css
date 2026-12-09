@@ -19,6 +19,23 @@
     font-display: swap;
 }
 
+/* Static 400 instances avoid platform differences in variable title rendering. */
+@font-face {
+    font-family: "FC Title 32";
+    src: url("/fonts/FC-Title-32-Regular.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "FC Title 30";
+    src: url("/fonts/FC-Title-30-Regular.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
 @font-face {
     font-family: "SUIT";
     src: url("/fonts/SUIT-Variable.woff2") format("woff2-variations");
@@ -216,6 +233,25 @@ body {
 html[lang="en"] {
     --font-display: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     --font-body: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.page-title,
+.detail-title {
+    font-weight: 400;
+    letter-spacing: 0.24px;
+    color: var(--color-primary);
+}
+
+.page-title {
+    font-family: "FC Title 32", var(--font-display);
+    font-size: 2.25rem;
+    line-height: 2.5rem;
+}
+
+.detail-title {
+    font-family: "FC Title 30", var(--font-display);
+    font-size: 1.875rem;
+    line-height: 2.25rem;
 }
 
 * {
