@@ -30,8 +30,9 @@ it('turns virtual right-click controls on until turned off', () => {
     expect(normalizeRoastSettings({ recordVirtualControls: true }).recordVirtualControls).toBe(true);
 });
 
-it('drops the combined batch numbering choice', () => {
-    expect(normalizeRoastSettings({ batchTitleNumbering: 'both' }).batchTitleNumbering).toBe('profile');
+it('keeps the profile and total numbers checked together', () => {
+    expect(normalizeRoastSettings({ batchTitleNumbering: 'both' }).batchTitleNumbering).toBe('both');
+    expect(normalizeRoastSettings({ batchTitleNumbering: 'x' as never }).batchTitleNumbering).toBe('profile');
 });
 
 it('uses PR as the total-number prefix and drops separators', () => {

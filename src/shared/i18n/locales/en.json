@@ -1192,8 +1192,11 @@
             "description": "Numbers are assigned when a roast is saved and shared across devices in the workspace. Canceled or discarded roasts do not use a number.",
             "profile": "Profile total",
             "total": "Overall total",
-            "none": "No number",
-            "prefix": "Overall number prefix"
+            "prefix": "Overall number prefix",
+            "daily": "Daily number",
+            "dailyDescription": "D17-3 = 17th of the day, 3rd on this profile",
+            "sample": "Example: {{title}}",
+            "sampleName": "Blend"
         },
         "noteEntry": {
             "events": "Events",
@@ -2044,6 +2047,9 @@
             "currentReference": "Current reference",
             "untitledBatch": "Untitled batch",
             "setReference": "Set as reference",
+            "referenceHistory": "Reference history",
+            "restoreReference": "Use again",
+            "missingBatch": "Batch not in this list",
             "referenceFailed": "Could not change the reference curve."
         }
     },

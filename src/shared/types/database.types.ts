@@ -1816,6 +1816,36 @@ export type Database = {
                     },
                 ];
             };
+            roast_profile_reference_changes: {
+                Row: {
+                    changed_at: string;
+                    changed_by: string | null;
+                    from_session_id: string | null;
+                    id: number;
+                    profile_id: string;
+                    to_session_id: string | null;
+                    user_id: string;
+                };
+                Insert: {
+                    changed_at?: string;
+                    changed_by?: string | null;
+                    from_session_id?: string | null;
+                    id?: never;
+                    profile_id: string;
+                    to_session_id?: string | null;
+                    user_id: string;
+                };
+                Update: {
+                    changed_at?: string;
+                    changed_by?: string | null;
+                    from_session_id?: string | null;
+                    id?: never;
+                    profile_id?: string;
+                    to_session_id?: string | null;
+                    user_id?: string;
+                };
+                Relationships: [];
+            };
             roast_profiles: {
                 Row: {
                     batch_size_kg: number | null;
@@ -1962,6 +1992,9 @@ export type Database = {
                     scheduled_at: string | null;
                     status: string;
                     total_batch_number: number | null;
+                    day_batch_number: number | null;
+                    day_profile_batch_number: number | null;
+                    roast_day: string | null;
                     tsv_path: string | null;
                     updated_at: string;
                     user_id: string;
@@ -2005,6 +2038,9 @@ export type Database = {
                     scheduled_at?: string | null;
                     status?: string;
                     total_batch_number?: number | null;
+                    day_batch_number?: number | null;
+                    day_profile_batch_number?: number | null;
+                    roast_day?: string | null;
                     tsv_path?: string | null;
                     updated_at?: string;
                     user_id: string;
@@ -2048,6 +2084,9 @@ export type Database = {
                     scheduled_at?: string | null;
                     status?: string;
                     total_batch_number?: number | null;
+                    day_batch_number?: number | null;
+                    day_profile_batch_number?: number | null;
+                    roast_day?: string | null;
                     tsv_path?: string | null;
                     updated_at?: string;
                     user_id?: string;
@@ -2459,6 +2498,7 @@ export type Database = {
                 Returns: number;
             };
             get_roast_batch_counters: { Args: { p_user_id: string }; Returns: Json };
+            get_roast_day_counters: { Args: { p_day: string; p_user_id: string }; Returns: Json };
             get_roasting_requirements: { Args: { p_user_id: string }; Returns: Json };
             get_stock_summary_rows: {
                 Args: { p_bean_id?: string; p_horizon_days?: number; p_user_id: string };
@@ -2622,6 +2662,9 @@ export type Database = {
                     scheduled_at: string | null;
                     status: string;
                     total_batch_number: number | null;
+                    day_batch_number: number | null;
+                    day_profile_batch_number: number | null;
+                    roast_day: string | null;
                     tsv_path: string | null;
                     updated_at: string;
                     user_id: string;
@@ -2773,6 +2816,9 @@ export type Database = {
                     scheduled_at: string | null;
                     status: string;
                     total_batch_number: number | null;
+                    day_batch_number: number | null;
+                    day_profile_batch_number: number | null;
+                    roast_day: string | null;
                     tsv_path: string | null;
                     updated_at: string;
                     user_id: string;

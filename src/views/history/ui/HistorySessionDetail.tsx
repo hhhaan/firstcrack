@@ -43,8 +43,8 @@ export const HistorySessionDetail = ({
 }: HistorySessionDetailProps): ReactNode => {
     const { t } = useTranslation();
     const [exportContainer, setExportContainer] = useState<HTMLDivElement | null>(null);
-    const { temperatureUnit, totalBatchPrefix } = useRoastSettings();
-    const batchNumbers = sessionBatchNumberLabel(session, totalBatchPrefix);
+    const { temperatureUnit, totalBatchPrefix, batchTitleDaily } = useRoastSettings();
+    const batchNumbers = sessionBatchNumberLabel(session, totalBatchPrefix, batchTitleDaily);
     const metrics = sessionRoastMetrics(session);
     const results = [
         { label: 'history.table.duration', value: formatDuration(metrics.roastDurationSec) },

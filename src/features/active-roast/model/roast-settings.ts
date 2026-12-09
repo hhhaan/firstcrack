@@ -25,6 +25,8 @@ export type RoastSettings = {
     batchTitleNumbering: BatchTitleNumbering;
     /** Word before the workspace-wide `#number`. Blank values normalize to `PR`. */
     totalBatchPrefix: string;
+    /** Appends the daily mark (`D17-3`) to the saved title, next to the numbering above. */
+    batchTitleDaily: boolean;
     pollIntervalMs: PollIntervalMs;
     rorSpanSec: RorSpanSec;
     /** Display smoothing strength, 0–100. 0 shows the sensor sample. */

@@ -45,6 +45,14 @@ export const useRoastProfiles = (userId: string) => {
     return { ...profiles, batchCounters };
 };
 
+/** That day's saved counts, for the title preview. `day` null → not asked. */
+export const useRoastDayCounters = (userId: string, day: string | null) =>
+    useQuery({
+        queryKey: [...roastProfileKeys.all(userId), 'day_counters', day],
+        queryFn: () => roastProfileApi.dayCounters(userId, day as string),
+        enabled: !!userId && !!day,
+    }).data;
+
 /** List is the SSoT for count/cards/detail — patch it immediately, then invalidate for joins. */
 const toListRow = (created: RoastProfile): RoastProfileWithSource => ({
     ...created,
@@ -124,6 +132,14 @@ export const useSetProfileReference = (userId: string) => {
         },
     });
 };
+
+/** Keyed under the profile list, so setting a reference refetches it. */
+export const useProfileReferenceChanges = (userId: string, profileId: string) =>
+    useQuery({
+        queryKey: [...roastProfileKeys.all(userId), 'reference_changes', profileId],
+        queryFn: () => roastProfileApi.referenceChanges(profileId),
+        enabled: !!userId && !!profileId,
+    });
 
 export const useProfileReferenceBatches = (profileId: string) =>
     useQuery({

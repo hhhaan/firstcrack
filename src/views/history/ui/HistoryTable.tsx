@@ -37,7 +37,7 @@ type Column = {
     render: (s: RoastSessionWithRelations) => ReactNode;
 };
 
-const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string): Column[] => [
+const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string, daily: boolean): Column[] => [
     { key: 'date', id: 'date', width: '112px', sortable: true, render: (s) => formatDateShort(s.roasted_at) },
     {
         key: null,
@@ -57,7 +57,7 @@ const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string): Column[] =
         id: 'batchNumbers',
         width: '140px',
         sortable: false,
-        render: (s) => sessionBatchNumberLabel(s, totalBatchPrefix) ?? '—',
+        render: (s) => sessionBatchNumberLabel(s, totalBatchPrefix, daily) ?? '—',
     },
     {
         key: 'profile',
@@ -203,9 +203,9 @@ export const HistoryTable = ({
     onPageChange,
 }: HistoryTableProps): ReactNode => {
     const { t } = useTranslation();
-    const { temperatureUnit: unit, totalBatchPrefix } = useRoastSettings();
+    const { temperatureUnit: unit, totalBatchPrefix, batchTitleDaily } = useRoastSettings();
     const { order, hidden } = useHistoryColumns();
-    const byId = new Map(columnsFor(unit, totalBatchPrefix).map((col) => [col.id, col]));
+    const byId = new Map(columnsFor(unit, totalBatchPrefix, batchTitleDaily).map((col) => [col.id, col]));
     const columns = order.filter((id) => !hidden.includes(id)).flatMap((id) => byId.get(id) ?? []);
     // Bean has no width so it absorbs leftover. Other columns stay at their px width.
     const beanMinPx = 180;

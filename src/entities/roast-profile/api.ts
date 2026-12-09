@@ -8,6 +8,16 @@ export type RoastProfileUpdate = { id: string } & Partial<
     Omit<RoastProfile, 'id' | 'created_at' | 'updated_at' | 'user_id'>
 > & { sources?: ProfileSource[] };
 
+/** History shows the newest changes only. ponytail: page if anyone needs older. */
+export const REFERENCE_CHANGE_LIMIT = 50;
+
+export type ProfileReferenceChange = {
+    id: number;
+    from_session_id: string | null;
+    to_session_id: string | null;
+    changed_at: string;
+};
+
 /** Completed roast saved under a profile. The reference curve is chosen from this list. */
 export type ProfileReferenceBatch = {
     id: string;
@@ -16,6 +26,8 @@ export type ProfileReferenceBatch = {
     bean_label: string | null;
     profile_batch_number: number | null;
     total_batch_number: number | null;
+    day_batch_number?: number | null;
+    day_profile_batch_number?: number | null;
     tsv_path: string | null;
     bbp_tsv_path: string | null;
     bbp_seconds: number | null;
@@ -65,11 +77,6 @@ export const roastProfileCopyInsert = (profile: RoastProfileWithSource, name: st
     return { ...copy, name, ...(profile.sources && { sources: registeredProfileSources(profile) }) };
 };
 
-const REFERENCE_BATCHS_WITH_HEATER =
-    'id, roasted_at, batch_name, bean_label, profile_batch_number, total_batch_number, tsv_path, bbp_tsv_path, bbp_seconds, heater_events, duration_seconds, beans(name), blends(name)';
-const REFERENCE_BATCHS_WITHOUT_HEATER =
-    'id, roasted_at, batch_name, bean_label, profile_batch_number, total_batch_number, tsv_path, bbp_tsv_path, bbp_seconds, duration_seconds, beans(name), blends(name)';
-
 const SELECT_WITH_SESSION_HEATER =
     '*, sources:roast_profile_sources(bean_id,blend_id), source_session:roast_sessions!source_session_id(tsv_path,bbp_tsv_path,bbp_seconds,events,heater_events,duration_seconds,machine_id,machine_roaster_key,weight_grams,output_weight_grams), default_bean:beans!default_bean_id(id,name), default_blend:blends!default_blend_id(id,name)';
 
@@ -81,16 +88,31 @@ type ProfileListSelect = typeof SELECT_WITH_SESSION_HEATER | typeof SELECT_WITHO
 
 // ponytail: remembered until reload. A column added later is picked up on the next launch.
 let omitSessionHeaterColumn = false;
+let omitSessionDayColumns = false;
 
 export const resetRoastProfileSourceSelectForTests = () => {
     omitSessionHeaterColumn = false;
+    omitSessionDayColumns = false;
 };
 
-const isMissingSessionHeaterColumn = (error: unknown): boolean => {
+const isMissingColumn = (error: unknown, column: string): boolean => {
     if (!error || typeof error !== 'object') return false;
     const row = error as { code?: unknown; message?: unknown };
-    return row.code === '42703' && typeof row.message === 'string' && row.message.includes('heater_events');
+    return row.code === '42703' && typeof row.message === 'string' && row.message.includes(column);
 };
+
+const isMissingSessionHeaterColumn = (error: unknown): boolean => isMissingColumn(error, 'heater_events');
+
+const referenceBatchSelect = () =>
+    [
+        'id, roasted_at, batch_name, bean_label, profile_batch_number, total_batch_number',
+        !omitSessionDayColumns && 'day_batch_number, day_profile_batch_number',
+        'tsv_path, bbp_tsv_path, bbp_seconds',
+        !omitSessionHeaterColumn && 'heater_events',
+        'duration_seconds, beans(name), blends(name)',
+    ]
+        .filter(Boolean)
+        .join(', ');
 
 const listProfiles = (userId: string, select: ProfileListSelect) =>
     supabase.from('roast_profiles').select(select).eq('user_id', userId).order('created_at', { ascending: false });
@@ -100,6 +122,25 @@ export const roastProfileApi = {
         const { data, error } = await supabase.rpc('get_roast_batch_counters', { p_user_id: userId });
         if (error) throw error;
         return z.record(z.string(), z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)).parse(data);
+    },
+
+    dayCounters: async (userId: string, day: string) => {
+        const { data, error } = await supabase.rpc('get_roast_day_counters', { p_user_id: userId, p_day: day });
+        if (error) throw error;
+        return z.record(z.string(), z.number().int().nonnegative()).parse(data);
+    },
+
+    /** Latest reference changes of one profile. */
+    referenceChanges: async (profileId: string): Promise<ProfileReferenceChange[]> => {
+        const { data, error } = await supabase
+            .from('roast_profile_reference_changes')
+            .select('id, from_session_id, to_session_id, changed_at')
+            .eq('profile_id', profileId)
+            .order('changed_at', { ascending: false })
+            .order('id', { ascending: false })
+            .limit(REFERENCE_CHANGE_LIMIT);
+        if (error) throw error;
+        return data ?? [];
     },
 
     list: async (userId: string): Promise<RoastProfileWithSource[]> => {
@@ -186,16 +227,14 @@ export const roastProfileApi = {
                 if (!data || data.length < 1000) return { rows, error: null };
             }
         };
-        const select = omitSessionHeaterColumn ? REFERENCE_BATCHS_WITHOUT_HEATER : REFERENCE_BATCHS_WITH_HEATER;
-        const first = await load(select);
-        if (first.error && !omitSessionHeaterColumn && isMissingSessionHeaterColumn(first.error)) {
-            omitSessionHeaterColumn = true;
-            const second = await load(REFERENCE_BATCHS_WITHOUT_HEATER);
-            if (second.error) throw second.error;
-            return second.rows;
+        // Drop one missing column group at a time: a database behind this build keeps its batch list.
+        for (;;) {
+            const { rows, error } = await load(referenceBatchSelect());
+            if (!error) return rows;
+            if (!omitSessionHeaterColumn && isMissingSessionHeaterColumn(error)) omitSessionHeaterColumn = true;
+            else if (!omitSessionDayColumns && isMissingColumn(error, '.day_')) omitSessionDayColumns = true;
+            else throw error;
         }
-        if (first.error) throw first.error;
-        return first.rows;
     },
 
     /** Point the profile curve at one saved batch. Does not write the heater plan or copied stats. */

@@ -33,6 +33,7 @@ vi.mock('@entities/profile', () => ({
 }));
 
 vi.mock('@entities/roast-profile', () => ({
+    useRoastDayCounters: () => undefined,
     useRoastProfiles: () => ({
         batchCounters: previewNumbers.enabled ? { 'prof-1': 2, 'prof-2': 7, total: 11 } : undefined,
         data: [
