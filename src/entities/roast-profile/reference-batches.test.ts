@@ -83,6 +83,38 @@ describe('profile reference batches', () => {
         expect(selects[1]).not.toContain('heater_events');
     });
 
+    it('keeps the list on a database without the daily number columns', async () => {
+        const selects: string[] = [];
+        fromMock.mockImplementation(() => {
+            const chain: Record<string, unknown> = {};
+            const self = () => chain;
+            chain.select = vi.fn((columns: string) => {
+                selects.push(columns);
+                return chain;
+            });
+            chain.eq = vi.fn(self);
+            chain.order = vi.fn(self);
+            chain.range = vi.fn(() =>
+                Promise.resolve(
+                    selects[selects.length - 1]?.includes('day_batch_number')
+                        ? {
+                              data: null,
+                              error: {
+                                  code: '42703',
+                                  message: 'column roast_sessions.day_batch_number does not exist',
+                              },
+                          }
+                        : { data: [{ id: 's1' }], error: null },
+                ),
+            );
+            return chain;
+        });
+
+        await expect(roastProfileApi.referenceBatches('profile-1')).resolves.toEqual([{ id: 's1' }]);
+        expect(selects).toHaveLength(2);
+        expect(selects[1]).toContain('heater_events');
+    });
+
     it('updates only the reference session id', async () => {
         const update = vi.fn();
         fromMock.mockImplementation(() => {

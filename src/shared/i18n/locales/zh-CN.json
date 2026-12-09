@@ -1186,8 +1186,11 @@
             "description": "保存烘焙记录时分配编号，同一工作区的所有设备共享编号。取消或丢弃的烘焙不占用编号。",
             "profile": "曲线累计",
             "total": "全部累计",
-            "none": "无编号",
-            "prefix": "全部编号前缀"
+            "prefix": "全部编号前缀",
+            "daily": "显示当日编号",
+            "dailyDescription": "D17-3 = 当天第 17 批，此曲线第 3 批",
+            "sample": "示例：{{title}}",
+            "sampleName": "拼配"
         },
         "noteEntry": {
             "events": "事件",
@@ -2059,6 +2062,9 @@
             "currentReference": "当前基准",
             "untitledBatch": "未命名批次",
             "setReference": "设为基准",
+            "referenceHistory": "基准变更记录",
+            "restoreReference": "重新设为基准",
+            "missingBatch": "列表中没有的批次",
             "referenceFailed": "无法更改参考曲线。"
         }
     },

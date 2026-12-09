@@ -66,10 +66,14 @@ it('selects profile or bean names independently of the title numbering', async (
         act(() => sources[1].click());
         expect(getRoastSettings()).toMatchObject({ batchTitleSource: 'bean', batchTitleNumbering: 'none' });
         const numbering = host.querySelectorAll<HTMLInputElement>('input[name="batchTitleNumbering"]');
-        expect(numbering).toHaveLength(3);
-        expect(numbering[2].checked).toBe(true);
+        expect(numbering).toHaveLength(2);
+        expect([numbering[0].checked, numbering[1].checked]).toEqual([false, false]);
         act(() => numbering[1].click());
         expect(getRoastSettings()).toMatchObject({ batchTitleSource: 'bean', batchTitleNumbering: 'total' });
+        act(() => numbering[0].click());
+        expect(getRoastSettings().batchTitleNumbering).toBe('both');
+        act(() => numbering[1].click());
+        expect(getRoastSettings().batchTitleNumbering).toBe('profile');
         expect(host.querySelector('input[name="totalBatchPrefix"]')).toBeNull();
         expect(getRoastSettings().totalBatchPrefix).toBe('PR');
     } finally {

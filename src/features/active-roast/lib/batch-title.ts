@@ -1,4 +1,4 @@
-import { DEFAULT_TOTAL_BATCH_PREFIX, totalBatchMark } from '@shared/lib/sessionRoastTitle';
+import { DEFAULT_TOTAL_BATCH_PREFIX, dayBatchMark, totalBatchMark } from '@shared/lib/sessionRoastTitle';
 import type { RoastSession } from '@shared/types/database.types';
 import type { BatchTitleNumbering } from '@shared/types/roast';
 
@@ -12,8 +12,10 @@ export type RoastBatchIdentity = {
 export const automaticBatchTitle = (
     identity: Pick<RoastBatchIdentity, 'name'>,
     numbering: BatchTitleNumbering = 'none',
-    numbers?: Pick<RoastSession, 'profile_batch_number' | 'total_batch_number'>,
+    numbers?: Pick<RoastSession, 'profile_batch_number' | 'total_batch_number'> &
+        Partial<Pick<RoastSession, 'day_batch_number' | 'day_profile_batch_number'>>,
     prefix: unknown = DEFAULT_TOTAL_BATCH_PREFIX,
+    daily = false,
 ): string => {
     const suffix = [
         (numbering === 'profile' || numbering === 'both') && numbers?.profile_batch_number
@@ -22,6 +24,7 @@ export const automaticBatchTitle = (
         (numbering === 'total' || numbering === 'both') && numbers?.total_batch_number
             ? totalBatchMark(numbers.total_batch_number, prefix)
             : '',
+        daily ? dayBatchMark(numbers?.day_batch_number, numbers?.day_profile_batch_number) : '',
     ]
         .filter(Boolean)
         .join(' · ');

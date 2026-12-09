@@ -5,7 +5,7 @@ import { activeBlends } from '@entities/blend/lib';
 import { useActiveWorkspace } from '@entities/organization';
 import { useProfile } from '@entities/profile';
 import type { RoastSourceCandidate } from '@entities/roast-profile';
-import { useRoastProfiles } from '@entities/roast-profile';
+import { useRoastDayCounters, useRoastProfiles } from '@entities/roast-profile';
 import { automaticBatchTitle } from '@features/active-roast/lib/batch-title';
 import { DEFAULT_BEAN_KEY } from '@features/active-roast/lib/constants';
 import { selectReviewSnapshot } from '@features/active-roast/model/batch';
@@ -14,6 +14,7 @@ import { isChargedPhase, useRoastingStore } from '@features/active-roast/model/s
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
+import { format } from 'date-fns';
 import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type BeanSourceGroup, BeanSourceMenu } from './BeanSourceMenu';
@@ -78,7 +79,7 @@ export const RoastHeader = memo(function RoastHeader({
     const reconnecting = useRoastingStore((s) => s.reconnecting);
     const user = useAuthStore((s) => s.user);
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
-    const { batchTitleNumbering, batchTitleSource, totalBatchPrefix } = useRoastSettings();
+    const { batchTitleNumbering, batchTitleSource, totalBatchPrefix, batchTitleDaily } = useRoastSettings();
     const { data: dbProfiles = EMPTY_ARRAY, batchCounters } = useRoastProfiles(workspaceOwnerId);
     const selectedProfileName = dbProfiles.find((profile) => profile.id === targetProfileId)?.name;
     useEffect(() => {
@@ -101,11 +102,19 @@ export const RoastHeader = memo(function RoastHeader({
         runningSessionId,
         review,
     ]);
+    const roastStartMs = useRoastingStore((state) => state.roastStartMs);
+    const dayCounters = useRoastDayCounters(
+        workspaceOwnerId,
+        batchTitleDaily ? format(roastStartMs || new Date(), 'yyyy-MM-dd') : null,
+    );
     const nextNumbers =
         batchCounters && runningSessionId && (!sessionOwnerId || sessionOwnerId === workspaceOwnerId)
             ? {
                   profile_batch_number: targetProfileId ? (batchCounters[targetProfileId] ?? 0) + 1 : null,
                   total_batch_number: (batchCounters.total ?? 0) + 1,
+                  day_batch_number: dayCounters ? (dayCounters.total ?? 0) + 1 : null,
+                  day_profile_batch_number:
+                      dayCounters && targetProfileId ? (dayCounters[targetProfileId] ?? 0) + 1 : null,
               }
             : undefined;
     const phase = useRoastingStore((state) => state.phase);
@@ -185,6 +194,7 @@ export const RoastHeader = memo(function RoastHeader({
                   batchTitleNumbering,
                   nextNumbers,
                   totalBatchPrefix,
+                  batchTitleDaily,
               )
             : undefined);
     useEffect(() => {

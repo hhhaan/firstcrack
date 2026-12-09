@@ -40,3 +40,14 @@ describe('sessionDistinctTitle', () => {
         );
     });
 });
+
+it('shows the saved daily mark only when asked', () => {
+    const session = {
+        profile_batch_number: 3,
+        total_batch_number: 12,
+        day_batch_number: 17,
+        day_profile_batch_number: 3,
+    };
+    expect(sessionBatchNumberLabel(session)).toBe('#3 · PR12');
+    expect(sessionBatchNumberLabel(session, 'PR', true)).toBe('#3 · PR12 · D17-3');
+});
