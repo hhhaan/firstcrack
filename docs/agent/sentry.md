@@ -23,6 +23,12 @@ The original secrets (`SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`) were 
 
 Sidecar reporting is on when packaged or spawned by Tauri, or with `SIDECAR_SENTRY_SMOKE`; `SIDECAR_DISABLE_SENTRY` wins.
 
+## Environment
+
+Every event carries tag `webview.version` (WebKit build on macOS, WebView2 on Windows), added in Rust `scrub_event`; webview events pass through it too. `os.version` is the real OS version from the Rust SDK; the webview User-Agent is frozen and removed.
+
+Once per device per local day, after sign-in, `src/shared/lib/environmentReport.ts` sends an info event: search `event:environment_snapshot`. Tags `os.release`, `display.dpr`, `font.smoothing`; contexts `native` (engine, `AppleFontSmoothing`, monitors from the `environment_snapshot` command), `os_env`, `display`, `preferences`, `fonts` (FontFace load status), `title_widths` (36px "Machines" layout width with Inter opsz auto, opsz off, and `FC Title`; equal `inter_auto` and `fc_title` mean the engine resolves Inter's opsz axis like current WebKit). No hostname or user text. A failed collection retries on the next launch.
+
 ## Dropped
 
 AbortError, user cancel, opaque network, HTTP 4xx except 429 (edge: anything under 500). Do not blanket-capture polling (`useSidecarPolling` temperature fetch, per-tick BBP writes, `persistLive`).

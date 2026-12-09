@@ -153,6 +153,11 @@ fn scrub_event(
     // runtime 태그는 여기서 붙인다 — scope는 훅/스레드마다 갈릴 수 있지만
     // before_send는 나가는 모든 이벤트가 반드시 통과한다.
     event.tags.insert("runtime".to_owned(), "tauri".to_owned());
+    // Webview events arrive here too (tauri-plugin-sentry), so every event carries the engine build.
+    event.tags.insert(
+        "webview.version".to_owned(),
+        crate::environment_snapshot::webview_version().to_owned(),
+    );
     if let Some(message) = event.message.take() {
         event.message = Some(scrub(&message));
     }

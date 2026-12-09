@@ -9,6 +9,7 @@
  * - 앱 내 ErrorBoundary는 캡처하지 않는다. React 19 root 핸들러(reactRootOptions)가 유일한 경로다.
  */
 import * as Sentry from '@sentry/react';
+import { reportEnvironmentDaily } from './environmentReport';
 import { isOpaqueNetworkMessage } from './errorMessage';
 import { mapServerBatchGateError } from './features/plan-matrix';
 import { httpStatusOf, isClientSqlStateWarning, isDeterministicClientError, isExpectedRefusal } from './httpStatus';
@@ -553,6 +554,8 @@ export const reportTsvRestoreDroppedRows = (droppedRows: number) => {
 /** 사용자 식별은 id만. workspace는 태그(검색)와 컨텍스트(가독성) 양쪽에 남긴다. */
 export const setSentryIdentity = (userId?: string | null, workspaceId?: string | null) => {
     Sentry.setUser(userId ? { id: userId } : null);
+    // After the user is known, so the daily environment event is attributable.
+    if (userId && isSentryEnabled) void reportEnvironmentDaily();
     Sentry.setTag('workspace.id', workspaceId ?? undefined);
     Sentry.setContext('workspace', workspaceId ? { id: workspaceId } : null);
 };

@@ -16,6 +16,7 @@ mod window_chrome;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod roasting_import;
 mod cropster_workbook;
+mod environment_snapshot;
 
 use tauri::RunEvent;
 #[cfg(desktop)]
@@ -583,6 +584,7 @@ pub fn run() {
             roast_monitor::sync_roast_monitor,
             roast_monitor::show_roast_main,
             menu_bar_metrics::update_menu_bar_metrics,
+            environment_snapshot::environment_snapshot,
             roasting_import::read_firescope_settings,
             roasting_import::read_artisan_settings,
             roasting_import::read_cropster_settings,
