@@ -13,6 +13,7 @@ import {
     useUpdateFromThis,
     useUpdateSingleBatch,
 } from '@entities/plan';
+import { logger } from '@shared/lib/logger';
 import { buildRRule } from '@shared/lib/rrule';
 import type { PlanBatchHandoff, PlanBatchInsert, PlanBatchWithProgress } from '@shared/types/database.types';
 import { useQueryClient } from '@tanstack/react-query';
@@ -263,7 +264,10 @@ export const usePlanDayWrites = ({
             if (scope === 'single') {
                 let targetPlanId = batch.plan_id;
                 if (!targetPlanId && batch.scheduled_date) {
-                    const plan = await dayPlanApi.getOrCreate(userId, batch.scheduled_date);
+                    const plan = await dayPlanApi.getOrCreate(userId, batch.scheduled_date).catch((err: unknown) => {
+                        logger.capture(err, { feature: 'schedule', context: 'deleteRecurring.getOrCreatePlan' });
+                        throw err;
+                    });
                     targetPlanId = plan.id;
                 }
                 await deleteSingleBatch.mutateAsync({

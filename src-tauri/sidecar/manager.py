@@ -631,7 +631,7 @@ class RoasterManager:
                 try:
                     await self._adapter.disconnect()
                 except Exception:
-                    _log.exception("adapter.disconnect() failed after connect cancelled [%s]", roaster_key)
+                    _log.warning("adapter.disconnect() failed after connect cancelled [%s]", roaster_key, exc_info=True)
                     pass
                 self._adapter = None
                 self._connected = False
@@ -645,7 +645,7 @@ class RoasterManager:
                 try:
                     await self._adapter.disconnect()
                 except Exception:
-                    _log.exception("adapter.disconnect() failed after connect_failed [%s]", roaster_key)
+                    _log.warning("adapter.disconnect() failed after connect_failed [%s]", roaster_key, exc_info=True)
                     pass
                 self._error = _format_connection_error(exc, protocol, merged)
                 self._connected = False
@@ -676,7 +676,7 @@ class RoasterManager:
             try:
                 await self._adapter.disconnect()
             except Exception:
-                _log.exception("adapter.disconnect() failed during _disconnect_internal [%s]", self._roaster_key)
+                _log.warning("adapter.disconnect() failed during _disconnect_internal [%s]", self._roaster_key, exc_info=True)
                 pass
         if self._roaster_key:
             sentry_sdk.add_breadcrumb(
@@ -723,7 +723,7 @@ class RoasterManager:
                         try:
                             await self._adapter.disconnect()
                         except Exception:
-                            _log.exception("adapter.disconnect() failed before reconnect attempt (%d) [%s]", attempt, self._roaster_key)
+                            _log.warning("adapter.disconnect() failed before reconnect attempt (%d) [%s]", attempt, self._roaster_key, exc_info=True)
                             pass
                         await self._run_adapter_connect(self._adapter)
                         self._connected = True
@@ -1130,7 +1130,8 @@ class RoasterManager:
                 self._error = _format_connection_error(
                     exc, self._protocol, self._merged_params
                 )
-                _log.error("reset 재연결 실패: %s", exc, exc_info=True)
+                # WARNING: an ERROR log would reach Sentry first and dedupe away the tagged event.
+                _log.warning("reset 재연결 실패: %s", exc, exc_info=True)
                 self._capture_hardware_error(exc, "reset_failed")
                 # _refresh_reading은 _connected=False면 재연결을 안 띄운다.
                 # 루프는 sleep 후 lock을 잡으므로 여기서 spawn해도 데드락 없음.

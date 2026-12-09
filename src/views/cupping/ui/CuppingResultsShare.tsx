@@ -1,5 +1,4 @@
 import { type CuppingEventSummary, cuppingResultsUrl, useCuppingEvent, useEnsureResultsToken } from '@entities/cupping';
-import { logger } from '@shared/lib/logger';
 import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
@@ -26,11 +25,8 @@ export const CuppingResultsShare = ({ eventId, userId, listEvent }: CuppingResul
     useEffect(() => {
         if (resultsToken || requestedEventRef.current === eventId) return;
         requestedEventRef.current = eventId;
-        ensureToken(eventId, {
-            onError: (err) => {
-                logger.capture(err, { scope: 'cupping.ensureResultsToken', eventId });
-            },
-        });
+        // MutationCache reports the failure.
+        ensureToken(eventId);
     }, [eventId, resultsToken, ensureToken]);
 
     useEffect(() => {
@@ -49,8 +45,8 @@ export const CuppingResultsShare = ({ eventId, userId, listEvent }: CuppingResul
         try {
             await navigator.clipboard.writeText(url);
             setCopied(true);
-        } catch (err) {
-            logger.capture(err, { scope: 'cuppingShare.copyLink' });
+        } catch {
+            // Clipboard permission denial; the error text tells the user.
             setError(t('cupping.resultsLinkError'));
         }
     };

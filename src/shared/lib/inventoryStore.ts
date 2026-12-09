@@ -1,4 +1,3 @@
-import { logger } from './logger';
 import { settingsGet, settingsSet } from './settings-store';
 import { STOCK_HORIZON_DAYS } from './stock-calc';
 
@@ -10,8 +9,8 @@ const readLocal = (): number | null => {
         if (!raw) return null;
         const n = Number.parseInt(raw, 10);
         return Number.isFinite(n) && n > 0 ? n : null;
-    } catch (err) {
-        logger.capture(err, { scope: 'inventoryStore.readLocal' });
+    } catch {
+        // Expected local storage/locale failure; the fallback covers it.
         return null;
     }
 };
@@ -19,8 +18,8 @@ const readLocal = (): number | null => {
 const writeLocal = (days: number) => {
     try {
         localStorage.setItem(HORIZON_KEY, String(days));
-    } catch (err) {
-        logger.capture(err, { scope: 'inventoryStore.writeLocal' });
+    } catch {
+        // Expected local storage/locale failure; the fallback covers it.
         /* web dev fallback only */
     }
 };

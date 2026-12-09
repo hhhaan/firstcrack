@@ -1,7 +1,6 @@
 import { type InventoryAlert, useDismissInventoryAlert, useInventoryAlerts } from '@entities/inventory-alert';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { alertColor } from '@shared/lib/inventory-alert-styles';
-import { logger } from '@shared/lib/logger';
 import { useNavigationStore } from '@shared/store/navigation';
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -13,8 +12,8 @@ const loadDismissed = (): Set<string> => {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
         return new Set<string>(raw ? JSON.parse(raw) : []);
-    } catch (err) {
-        logger.capture(err, { scope: 'inventoryAlertBanner.readDismissed' });
+    } catch {
+        // Expected local storage/locale failure; the fallback covers it.
         return new Set<string>();
     }
 };

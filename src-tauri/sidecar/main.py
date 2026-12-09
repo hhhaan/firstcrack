@@ -209,7 +209,8 @@ async def handle_reset(request: web.Request) -> web.Response:
     try:
         await manager.reset_roast()
     except Exception as exc:
-        _log.error("reset 실패: %s", exc, exc_info=True)
+        # manager.reset_roast already captured reset_failed.
+        _log.warning("reset 실패: %s", exc, exc_info=True)
         body = manager.status()
         body["ok"] = False
         return web.json_response(body, status=500)

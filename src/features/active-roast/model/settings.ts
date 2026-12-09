@@ -579,8 +579,8 @@ const _consumeLegacyLocalStorage = (): Partial<RoastSettings> | null => {
         const parsed = JSON.parse(raw) as Partial<RoastSettings>;
         window.localStorage.removeItem(LEGACY_STORAGE_KEY);
         return parsed;
-    } catch (err) {
-        logger.capture(err, { scope: 'roastSettings.legacyLocalStorage' });
+    } catch {
+        // Expected local storage/locale failure; the fallback covers it.
         return null;
     }
 };

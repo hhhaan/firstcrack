@@ -277,8 +277,8 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
                                 return qc.fetchQuery(dayBatchesQuery(workspaceOwnerId, today));
                             },
                         });
-                    } catch (err) {
-                        logger.capture(err, { context: 'resolveContinueCandidates' });
+                    } catch {
+                        // QueryCache reports the fetch failure.
                         continueCandidates = [];
                     }
                     logger.debug('roast-save-stage', {

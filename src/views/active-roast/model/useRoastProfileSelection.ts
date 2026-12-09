@@ -1,7 +1,6 @@
 import { DEFAULT_BEAN_KEY } from '@features/active-roast/lib/constants';
 import { isChargedPhase, selectRoastSelection } from '@features/active-roast/model/batch';
 import { useRoastingStore } from '@features/active-roast/model/status';
-import { logger } from '@shared/lib/logger';
 import type { Bean } from '@shared/types/database.types';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
@@ -153,8 +152,8 @@ export const useRoastProfileSelection = (params: UseRoastProfileSelectionParams)
         if (!store.prepared.beanInitialized) {
             try {
                 store.initializeBean(localStorage.getItem(DEFAULT_BEAN_KEY));
-            } catch (err) {
-                logger.capture(err, { scope: 'roastProfileSelection.readDefaultBean' });
+            } catch {
+                // Expected local storage/locale failure; the fallback covers it.
                 store.initializeBean(null);
             }
         }
@@ -178,8 +177,8 @@ export const useRoastProfileSelection = (params: UseRoastProfileSelectionParams)
         useRoastingStore.getState().invalidatePreparedBean(selection.beanId);
         try {
             localStorage.removeItem(DEFAULT_BEAN_KEY);
-        } catch (err) {
-            logger.capture(err, { scope: 'roastProfileSelection.clearDefaultBean' });
+        } catch {
+            // Expected local storage/locale failure; the fallback covers it.
         }
     }, [charged, beansReady, beans, selection.beanId, selection.beanName]);
     useEffect(() => {

@@ -58,7 +58,8 @@ def local_ipv4_networks() -> list[ipaddress.IPv4Network]:
             s.connect(("8.8.8.8", 80))
             _add(s.getsockname()[0])
     except OSError:
-        _log.exception("local_ipv4_networks: primary outbound interface probe failed")
+        # Offline or VPN: expected, the other interfaces still get scanned.
+        _log.warning("local_ipv4_networks: primary outbound interface probe failed", exc_info=True)
         pass
 
     return networks
@@ -96,7 +97,7 @@ async def _probe(host: str, port: int, sem: asyncio.Semaphore) -> str | None:
             try:
                 await writer.wait_closed()
             except Exception:
-                _log.exception("scanner: writer.wait_closed() failed for %s:%d", host, port)
+                _log.debug("scanner: writer.wait_closed() failed for %s:%d", host, port, exc_info=True)
                 pass
             return host
         except Exception:

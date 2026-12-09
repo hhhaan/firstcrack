@@ -2,7 +2,6 @@ import { useUpdateProfile } from '@entities/profile';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { cn } from '@shared/lib/cn';
 import { locationStore, parseLocationString } from '@shared/lib/locationStore';
-import { logger } from '@shared/lib/logger';
 import { weatherKeys } from '@shared/lib/query-keys';
 import { useToastStore } from '@shared/store/toast';
 import { formErrorCls, inputCls } from '@shared/ui/form-styles';
@@ -98,8 +97,8 @@ export function AccountProfileForm({ userId, email, defaultValues }: AccountProf
             // Show the trimmed values that were saved.
             reset(values);
             setSaveStatus('saved');
-        } catch (e) {
-            logger.capture(e, { context: 'settings save profile' });
+        } catch {
+            // MutationCache reports the profile write; locationStore.set reports its own failure.
         }
         if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
         saveTimerRef.current = setTimeout(() => setSaveStatus('idle'), 2500);

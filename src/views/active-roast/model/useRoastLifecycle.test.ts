@@ -115,15 +115,15 @@ describe('resetActiveRoast after End (#455)', () => {
         }
     });
 
-    it('배치 리셋 명령 실패를 Sentry 경로에 보고한다', async () => {
+    // The sidecar reports reset_failed itself; an unreachable sidecar reports through readiness.
+    it('배치 리셋 명령 실패를 웹뷰에서 다시 보고하지 않는다', async () => {
         const capture = vi.spyOn(logger, 'capture').mockImplementation(() => {});
         vi.mocked(sidecar.resetRoast).mockRejectedValueOnce(new TypeError('Failed to fetch'));
         const h = renderLifecycle();
         try {
             await act(async () => h.result.resetActiveRoast());
-            expect(capture).toHaveBeenCalledWith(expect.objectContaining({ message: 'Roast reset command failed' }), {
-                reason: 'TypeError: Failed to fetch',
-            });
+            expect(sidecar.resetRoast).toHaveBeenCalled();
+            expect(capture).not.toHaveBeenCalled();
         } finally {
             capture.mockRestore();
             h.unmount();

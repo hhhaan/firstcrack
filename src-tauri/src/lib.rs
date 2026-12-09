@@ -393,10 +393,13 @@ fn spawn_and_watch_sidecar(app: &tauri::App) {
         }
         Err(e) => {
             eprintln!("[sidecar] 최초 spawn 실패 (앱은 계속 기동): {e}");
-            sidecar_hub.capture_message(
-                &format!("[sidecar-spawn-failed] 최초 spawn 실패: {e}"),
-                sentry::Level::Error,
-            );
+            // The restart loop below retries; [sidecar-dead] reports only if every retry fails.
+            sidecar_hub.add_breadcrumb(sentry::Breadcrumb {
+                category: Some("sidecar".into()),
+                level: sentry::Level::Error,
+                message: Some(format!("[sidecar-spawn-failed] 최초 spawn 실패: {e}")),
+                ..Default::default()
+            });
             None
         }
     };
