@@ -84,7 +84,8 @@ describe('record notes edits', () => {
         state.update.mockRejectedValueOnce(new Error('offline'));
         await set('keep this');
         await blur();
-        expect(host.querySelector('[role="alert"]')).not.toBeNull();
+        // The global mutation toast reports it; no second inline line.
+        expect(host.querySelector('[role="alert"]')).toBeNull();
         expect(notes().value).toBe('keep this');
     });
     it('does not write for a different owner or an unready workspace', async () => {

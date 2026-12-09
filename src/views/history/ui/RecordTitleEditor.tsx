@@ -21,14 +21,12 @@ export const RecordTitleEditor = ({ session }: { session: RoastSessionWithRelati
     const canWrite = isWorkspaceReady && !!workspaceOwnerId && session.user_id === workspaceOwnerId;
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState(displayed);
-    const [error, setError] = useState(false);
     const skipSave = useRef(false);
     const saving = useRef(false);
 
     const start = () => {
         if (!canWrite || isPending) return;
         setDraft(displayed);
-        setError(false);
         setEditing(true);
     };
 
@@ -43,17 +41,15 @@ export const RecordTitleEditor = ({ session }: { session: RoastSessionWithRelati
         const nextLabel = next || null;
         const unchanged = nextLabel === stored || (stored === null && next === fallback);
         if (unchanged) {
-            setError(false);
             setEditing(false);
             return;
         }
-        setError(false);
         saving.current = true;
         try {
             await mutateAsync({ id: session.id, batch_name: nextLabel });
             setEditing(false);
         } catch {
-            setError(true);
+            // The global mutation toast reports it; the input stays open with the draft.
         } finally {
             saving.current = false;
         }
@@ -62,7 +58,6 @@ export const RecordTitleEditor = ({ session }: { session: RoastSessionWithRelati
     const cancel = () => {
         skipSave.current = true;
         setDraft(displayed);
-        setError(false);
         setEditing(false);
     };
 
@@ -75,10 +70,7 @@ export const RecordTitleEditor = ({ session }: { session: RoastSessionWithRelati
             placeholder={inventoryName || dateLabel}
             disabled={isPending}
             autoFocus
-            onChange={(event) => {
-                setDraft(event.target.value);
-                setError(false);
-            }}
+            onChange={(event) => setDraft(event.target.value)}
             onBlur={() => void commit()}
             onKeyDown={(event) => {
                 if (event.key === 'Enter') {
@@ -111,11 +103,6 @@ export const RecordTitleEditor = ({ session }: { session: RoastSessionWithRelati
     return (
         <div className="min-w-0">
             <h1 className="m-0">{title}</h1>
-            {error && (
-                <p role="alert" className="mt-1 text-xs text-error">
-                    {t('history.recordText.failed')}
-                </p>
-            )}
         </div>
     );
 };

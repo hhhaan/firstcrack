@@ -63,7 +63,6 @@ export const History = () => {
     const [selectedId, setSelectedId] = useState<string | null>(focus?.sessionId ?? null);
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
     const [deletingIds, setDeletingIds] = useState<string[]>([]);
-    const [deleteError, setDeleteError] = useState<string | null>(null);
     const [deletePending, setDeletePending] = useState(false);
     const [compareMode, setCompareMode] = useState(false);
     const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -314,12 +313,10 @@ export const History = () => {
     const handleCloseDelete = useCallback(() => {
         if (deletePending) return;
         setDeletingIds([]);
-        setDeleteError(null);
     }, [deletePending]);
     const handleConfirmDelete = useCallback(async () => {
         if (deletingIds.length === 0) return;
         setDeletePending(true);
-        setDeleteError(null);
         const results = await Promise.allSettled(deletingIds.map((id) => deleteSessionAsync(id)));
         setDeletePending(false);
         const failed = deletingIds.filter((_, i) => results[i]?.status === 'rejected');
@@ -332,7 +329,7 @@ export const History = () => {
         const blocked = results.some(
             (r) => r.status === 'rejected' && (r.reason as { code?: string } | null)?.code === '23503',
         );
-        setDeleteError(blocked ? t('history.delete.blockedByProfile') : t('history.delete.failed'));
+        useToastStore.getState().show(blocked ? t('history.delete.blockedByProfile') : t('history.delete.failed'));
     }, [deletingIds, deleteSessionAsync, t]);
 
     const renderContent = (): React.ReactNode => {
@@ -570,7 +567,6 @@ export const History = () => {
                     confirmLabel={t('history.delete.confirm')}
                     pendingLabel={`${t('history.delete.confirm')}…`}
                     isLoading={deletePending}
-                    error={deleteError}
                     onClose={handleCloseDelete}
                     onConfirm={() => void handleConfirmDelete()}
                 />

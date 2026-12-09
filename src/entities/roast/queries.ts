@@ -246,7 +246,8 @@ export const useDeleteRoastSession = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: roastSessionApi.delete,
-        meta: { feature: 'history-qc', rpc: 'delete_roast_session' },
+        // History toasts one message per batch delete, with the profile-block reason when it applies.
+        meta: { silentError: true, feature: 'history-qc', rpc: 'delete_roast_session' },
         onMutate: (id) => beginOptimisticRoastSessionDelete(qc, userId, id),
         onError: (_err, _id, context) => {
             revertOptimisticRoastSessionEdit(qc, userId, context);

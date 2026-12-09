@@ -5,7 +5,6 @@ import {
     useCuppingFormTemplates,
     useDeleteCuppingEvent,
 } from '@entities/cupping';
-import { cn } from '@shared/lib/cn';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDateShort } from '@shared/lib/format';
 import { Badge } from '@shared/ui/Badge';
@@ -13,7 +12,7 @@ import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
 import { FormSelect } from '@shared/ui/FormSelect';
-import { formErrorCls, inputSmCls } from '@shared/ui/form-styles';
+import { inputSmCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { PageHeader } from '@shared/ui/PageHeader';
@@ -56,7 +55,6 @@ export const CuppingEventList = ({
     const [showCreate, setShowCreate] = useState(false);
     const [title, setTitle] = useState('');
     const [formValue, setFormValue] = useState('preset:sca_v1');
-    const [createError, setCreateError] = useState<string | null>(null);
     const [deleting, setDeleting] = useState<CuppingEventSummary | null>(null);
 
     const parseFormRef = (raw: string): CuppingFormRef => {
@@ -66,7 +64,6 @@ export const CuppingEventList = ({
     };
 
     const handleCreate = async () => {
-        setCreateError(null);
         try {
             const ev = await createEvent.mutateAsync({
                 title: title.trim() || t('cupping.defaultTitle'),
@@ -76,8 +73,8 @@ export const CuppingEventList = ({
             setTitle('');
             setFormValue('preset:sca_v1');
             onSelect(ev.id);
-        } catch (e) {
-            setCreateError(e instanceof Error ? e.message : 'Failed');
+        } catch {
+            // The global mutation toast reports it; the create form stays open.
         }
     };
 
@@ -237,7 +234,6 @@ export const CuppingEventList = ({
                                 ))}
                             </FormSelect>
                         </label>
-                        {createError ? <div className={cn(formErrorCls, 'mb-3')}>{createError}</div> : null}
                         <div className="flex justify-end gap-2">
                             <Button onClick={() => setShowCreate(false)} variant="outline" size="sm">
                                 {t('cupping.cancel')}
@@ -259,7 +255,6 @@ export const CuppingEventList = ({
                 confirmLabel={t('cupping.deleteEvent')}
                 pendingLabel={t('cupping.deletingEvent')}
                 isLoading={deleteEvent.isPending}
-                error={deleteEvent.error ? t('cupping.deleteEventFailed') : null}
                 data-testid="cupping-delete-event-modal"
                 confirmButtonTestId="cupping-delete-confirm"
                 onClose={() => {

@@ -426,7 +426,7 @@ it('shows sidecar validation in-app for connect 400 without OS notification perm
         await act(async () => {
             await api.current?.handleConnect(machine);
         });
-        expect(api.current?.sidecarStatus?.error).toBe('Serial port required');
+        expect(api.current?.sidecarStatus?.error).toBeNull();
         expect(useToastStore.getState().toasts.some((t) => t.message === 'Serial port required')).toBe(true);
     } finally {
         osNotification.send.mockReset();

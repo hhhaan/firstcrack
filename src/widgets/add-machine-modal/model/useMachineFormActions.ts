@@ -10,6 +10,7 @@ import { useAccountPlan } from '@shared/lib/features/useAccountPlan';
 import { logger } from '@shared/lib/logger';
 import { sidecar } from '@shared/lib/sidecar';
 import { sidecarErrorText } from '@shared/lib/sidecarErrorText';
+import { useToastStore } from '@shared/store/toast';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { assembleConnectionParams } from './assembleConnectionParams';
@@ -117,7 +118,7 @@ export const useMachineFormActions = ({
             if (!keepTest) onClose();
         } catch (err) {
             logger.capture(err, { scope: 'machineForm.commit' });
-            setError(t(isEdit ? 'addMachine.failedToSave' : 'addMachine.failedToAdd'));
+            useToastStore.getState().show(t(isEdit ? 'addMachine.failedToSave' : 'addMachine.failedToAdd'));
         } finally {
             setSaving(false);
         }

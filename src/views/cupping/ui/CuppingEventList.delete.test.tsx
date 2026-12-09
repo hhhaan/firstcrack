@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import type { CuppingEventSummary } from '@entities/cupping';
-import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -124,31 +123,6 @@ it('opens an in-app confirm dialog from the list trash control', () => {
     expect(dialog?.textContent).toContain('cupping.deleteEventConfirm');
     expect(mutate).not.toHaveBeenCalled();
     expect(mutateAsync).not.toHaveBeenCalled();
-});
-
-it('shows a delete failure in the confirm dialog', () => {
-    const host = document.createElement('div');
-    document.body.appendChild(host);
-    const root = createRoot(host);
-    act(() =>
-        root.render(
-            createElement(DangerDeleteConfirmModal, {
-                open: true,
-                titleId: 'cupping-delete-event-title',
-                title: 'cupping.deleteEvent',
-                description: 'cupping.deleteEventConfirm',
-                cancelLabel: 'cupping.cancel',
-                confirmLabel: 'cupping.deleteEvent',
-                error: 'cupping.deleteEventFailed',
-                onClose: () => {},
-                onConfirm: () => {},
-            }),
-        ),
-    );
-    const alert = document.querySelector('[role="alert"]');
-    expect(alert?.textContent).toBe('cupping.deleteEventFailed');
-    act(() => root.unmount());
-    host.remove();
 });
 
 it('deletes the session when the in-app confirm is accepted', () => {

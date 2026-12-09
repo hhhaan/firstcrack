@@ -109,22 +109,28 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
     const handleSave = async () => {
         if (!editor) return;
         setSaveError(null);
+        let schema: ReturnType<typeof parseFormSchema>;
         try {
-            const schema = parseFormSchema({
+            schema = parseFormSchema({
                 v: 1,
                 key: 'custom',
                 name: editor.name.trim() || t('cupping.newForm'),
                 fields: editor.fields,
                 scoring: editor.scoring,
             });
+        } catch (e) {
+            setSaveError(e instanceof Error ? e.message : t('cupping.formSaveFailed'));
+            return;
+        }
+        try {
             if (editor.id) {
                 await updateForm.mutateAsync({ id: editor.id, name: schema.name, schema });
             } else {
                 await createForm.mutateAsync({ name: schema.name, schema });
             }
             setEditor(null);
-        } catch (e) {
-            setSaveError(e instanceof Error ? e.message : t('cupping.formSaveFailed'));
+        } catch {
+            // The global mutation toast reports it; the editor stays open.
         }
     };
 

@@ -2366,7 +2366,6 @@
         "saving": "保存中…",
         "deleteEvent": "セッション削除",
         "deleteEventConfirm": "{{name}} とそのサンプルをすべて削除しますか？",
-        "deleteEventFailed": "セッションを削除できませんでした。もう一度お試しください。",
         "deletingEvent": "削除中…",
         "endEvent": "セッション終了",
         "endingEvent": "終了中…",

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { logger } from '@shared/lib/logger';
+import { useToastStore } from '@shared/store/toast';
 import { act, type ComponentProps, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -317,6 +318,7 @@ describe('HeaterEventsEditor', () => {
     afterEach(() => {
         vi.restoreAllMocks();
         host?.remove();
+        for (const toast of useToastStore.getState().toasts) useToastStore.getState().dismiss(toast.id);
     });
 
     it.each(['profile', 'batch'] as const)('adds only BT conditions in %s mode', async (mode) => {
@@ -428,7 +430,10 @@ describe('HeaterEventsEditor', () => {
                 ?.click(),
         );
         expect(onApply.mock.calls[0][0][0].bt).toBeCloseTo(192);
-        expect(document.querySelector('[role="alert"]')?.textContent).toBe('heaterEventsEditor.saveFailed');
+        expect(document.querySelector('[role="alert"]')).toBeNull();
+        expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain(
+            'heaterEventsEditor.saveFailed',
+        );
         expect(document.querySelectorAll('tbody tr')).toHaveLength(1);
         expect(document.querySelector('fieldset')?.disabled).toBe(false);
         await act(async () => root.unmount());
@@ -691,7 +696,7 @@ describe('HeaterEventsEditor', () => {
         await setHeat('6.5');
         await save();
         expect(onApply.mock.calls[0][0].map((e: { heater: number }) => e.heater)).toEqual([7, 6.5]);
-        expect(document.querySelector('[role="alert"]')?.textContent).toBe('conflict');
+        expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain('conflict');
         expect(document.querySelectorAll('tbody tr')).toHaveLength(2);
         await act(async () => root.unmount());
     });

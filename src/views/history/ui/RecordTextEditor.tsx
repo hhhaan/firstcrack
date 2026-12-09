@@ -100,8 +100,8 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
         try {
             await mutateAsync({ id: session.id, notes: next });
             if (el.isConnected) el.value = next ?? '';
-        } catch (err) {
-            setError(record.errorText(err));
+        } catch {
+            // The global mutation toast reports it; the textarea keeps the typed text.
         } finally {
             saving.current = false;
         }

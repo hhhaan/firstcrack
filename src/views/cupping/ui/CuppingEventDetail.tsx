@@ -189,7 +189,6 @@ export const CuppingEventDetail = ({ eventId, event, userId, onBack, onDeleted }
                 confirmLabel={t('cupping.deleteEvent')}
                 pendingLabel={t('cupping.deletingEvent')}
                 isLoading={deleteEvent.isPending}
-                error={deleteEvent.error ? t('cupping.deleteEventFailed') : null}
                 data-testid="cupping-delete-event-modal"
                 confirmButtonTestId="cupping-delete-confirm"
                 onClose={() => {

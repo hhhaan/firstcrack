@@ -2366,7 +2366,6 @@
         "saving": "Saving…",
         "deleteEvent": "Delete session",
         "deleteEventConfirm": "Delete {{name}} and all its samples?",
-        "deleteEventFailed": "Couldn't delete this session. Try again.",
         "deletingEvent": "Deleting…",
         "endEvent": "End session",
         "endingEvent": "Ending…",

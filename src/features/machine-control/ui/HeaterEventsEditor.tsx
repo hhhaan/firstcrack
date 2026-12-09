@@ -1,4 +1,5 @@
 import { toDisplayTemp } from '@shared/lib/temperature';
+import { useToastStore } from '@shared/store/toast';
 import { Button } from '@shared/ui/Button';
 import { filledInputCls, formErrorCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { ModalCloseButton } from '@shared/ui/modal-shell/ModalCloseButton';
@@ -200,7 +201,8 @@ export const HeaterEventsEditor = ({
         try {
             await onApply(next && next.length > 0 ? next : null);
         } catch (err) {
-            setError(saveErrorMessage?.(err) ?? t('heaterEventsEditor.saveFailed'));
+            // Callers write without a global mutation toast (silent record save, direct API), so this is the one report.
+            useToastStore.getState().show(saveErrorMessage?.(err) ?? t('heaterEventsEditor.saveFailed'));
         } finally {
             inFlight.current = false;
             setBusy(false);

@@ -13,7 +13,6 @@ export type DangerDeleteConfirmModalProps = {
     /** Shown on the confirm button while `isLoading` (defaults to `confirmLabel`). */
     pendingLabel?: string;
     isLoading?: boolean;
-    error?: string | null;
     warning?: ReactNode;
     showIcon?: boolean;
     /** `default` for a confirm that is not destructive: neutral confirm button. */
@@ -33,7 +32,6 @@ export const DangerDeleteConfirmModal = ({
     confirmLabel,
     pendingLabel,
     isLoading,
-    error,
     warning,
     showIcon = true,
     tone = 'danger',
@@ -70,11 +68,6 @@ export const DangerDeleteConfirmModal = ({
                 <p className="mb-5.5 whitespace-pre-line text-sm leading-[1.6] text-secondary">{description}</p>
             ) : null}
             {warning}
-            {error ? (
-                <p role="alert" className="mb-4 text-[13px] leading-[1.5] text-danger">
-                    {error}
-                </p>
-            ) : null}
             <div className="grid grid-cols-2 gap-2">
                 <button
                     type="button"

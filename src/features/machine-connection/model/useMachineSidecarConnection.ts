@@ -207,7 +207,8 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
                         brand: machine.brand,
                         capabilities: [],
                         uptime: 0,
-                        error: validationMessage,
+                        // The toast below is the one report; the Machines panel box stays for standing errors.
+                        error: null,
                         machine_id: machine.id,
                     });
                     useToastStore.getState().show(validationMessage, 'error');

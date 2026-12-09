@@ -2366,7 +2366,6 @@
         "saving": "저장 중…",
         "deleteEvent": "세션 삭제",
         "deleteEventConfirm": "{{name}} 세션과 샘플을 모두 삭제할까요?",
-        "deleteEventFailed": "세션을 삭제하지 못했습니다. 다시 시도하세요.",
         "deletingEvent": "삭제 중…",
         "endEvent": "세션 종료",
         "endingEvent": "종료 중…",
