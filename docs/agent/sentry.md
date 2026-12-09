@@ -11,6 +11,16 @@ Done when that path has exactly one report, tagged with a fixed code, and expect
 
 One project. Split only by tag `runtime`: `webview` | `tauri` | `sidecar` | `edge`. Release `first-crack@<app version>`. Do not init a client or add a DSN.
 
+### Temporary organization until 2027-01-01
+
+From 2026-12-09 the app reports to a temporary organization (`first-crack-december-2026`, project `fc`). On 2027-01-01, move it back to the original organization:
+
+1. In `src/shared/lib/sentry.ts`, `src-tauri/src/sentry_config.rs`, and `src-tauri/sidecar/sentry_config.py`, restore the DSN from the `기존 DSN` comment above `SENTRY_DSN`, then delete the comment.
+2. In `.github/workflows/release.yml`, change `secrets.SENTRY_AUTH_TOKEN1`, `SENTRY_ORG1`, and `SENTRY_PROJECT1` back to the names without `1`. That means 9 references and 3 `check` labels.
+3. After a release built with the original secrets succeeds, delete the GitHub secrets `SENTRY_AUTH_TOKEN1`, `SENTRY_ORG1`, and `SENTRY_PROJECT1`.
+
+The original secrets (`SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`) were not modified. The Edge `SENTRY_DSN` Supabase secret was not switched, so Edge still reports to the original organization.
+
 Sidecar reporting is on when packaged or spawned by Tauri, or with `SIDECAR_SENTRY_SMOKE`; `SIDECAR_DISABLE_SENTRY` wins.
 
 ## Dropped

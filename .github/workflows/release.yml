@@ -142,9 +142,9 @@ jobs:
           APPLE_ID:      ${{ secrets.APPLE_ID }}
           APPLE_PW:      ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM:    ${{ secrets.APPLE_TEAM_ID }}
-          SENTRY_TOKEN:  ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG:    ${{ secrets.SENTRY_ORG }}
-          SENTRY_PROJ:   ${{ secrets.SENTRY_PROJECT }}
+          SENTRY_TOKEN:  ${{ secrets.SENTRY_AUTH_TOKEN1 }}
+          SENTRY_ORG:    ${{ secrets.SENTRY_ORG1 }}
+          SENTRY_PROJ:   ${{ secrets.SENTRY_PROJECT1 }}
         run: |
           missing=false
           check() {
@@ -159,9 +159,9 @@ jobs:
           check TAURI_KEY_PW     "TAURI_SIGNING_PRIVATE_KEY_PASSWORD"
           check SUPABASE_URL     "VITE_SUPABASE_URL"
           check SUPABASE_ANON    "VITE_SUPABASE_ANON_KEY"
-          check SENTRY_TOKEN     "SENTRY_AUTH_TOKEN"
-          check SENTRY_ORG       "SENTRY_ORG"
-          check SENTRY_PROJ      "SENTRY_PROJECT"
+          check SENTRY_TOKEN     "SENTRY_AUTH_TOKEN1"
+          check SENTRY_ORG       "SENTRY_ORG1"
+          check SENTRY_PROJ      "SENTRY_PROJECT1"
 
           if [ "$RUNNER_OS" = "macOS" ]; then
             echo "Checking macOS signing secrets..."
@@ -276,9 +276,9 @@ jobs:
           CARGO_NET_RETRY: "3"
           CARGO_NET_GIT_FETCH_WITH_CLI: "true"
           # Vite 플러그인이 pnpm build(beforeBuildCommand) 중 JS 소스맵을 업로드+삭제한다.
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
-          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN1 }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG1 }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT1 }}
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
@@ -293,9 +293,9 @@ jobs:
       # curl|sh / npm -g 설치 없음.
       - name: Upload native debug symbols to Sentry
         env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
-          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN1 }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG1 }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT1 }}
           VERSION: ${{ needs.setup.outputs.version }}
         run: |
           pnpm exec sentry-cli debug-files upload "src-tauri/target/${{ matrix.target }}/release/"

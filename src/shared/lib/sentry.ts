@@ -15,7 +15,8 @@ import { httpStatusOf, isClientSqlStateWarning, isDeterministicClientError, isEx
 import { OPTIMISTIC_ID_REFUSED_CODE } from './optimistic-id';
 
 // DSN은 클라이언트 공개값 (Rust/사이드카도 동일하게 하드코딩) — 빌드 시크릿 의존 제거
-const SENTRY_DSN = 'https://a7ad70395dfd0d01e1a94e04fdf4e0e1@o4511400846884864.ingest.us.sentry.io/4511400857042944';
+// 기존 DSN (나중에 되돌릴 예정): const SENTRY_DSN = 'https://a7ad70395dfd0d01e1a94e04fdf4e0e1@o4511400846884864.ingest.us.sentry.io/4511400857042944';
+const SENTRY_DSN = 'https://6f481b2630095f691ca8bc2464ef5a46@o4512570121191424.ingest.us.sentry.io/4512570137182208';
 
 const smoke = import.meta.env.VITE_SENTRY_SMOKE;
 /** PROD는 자동, DEV는 스모크 opt-in. 커스텀 React 핸들러 설치 여부도 이 값에 따른다. */
