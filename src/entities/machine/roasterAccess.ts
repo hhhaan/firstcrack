@@ -23,9 +23,10 @@ const ENTERPRISE_ACCOUNT_PLANS = new Set(['enterprise', 'tester', 'trial-event']
 
 /** Starter covers roasters up to 5 kg. Only keys whose every model is over 5 kg are listed;
  *  mixed-size, Custom and Phidget keys stay open, and the server dose limit (5,000 g) covers them.
- *  Mirrored in supabase/migrations/20261130040000_regional_starter_entitlement.sql (sync test). */
+ *  Mirrored in supabase/migrations/20261209120000_starter_block_giesen_w15a.sql (sync test). */
 const STARTER_OVER_5KG_ROASTER_KEYS = new Set([
     'giesen_standard',
+    'giesen_w15a',
     'giesen_w6a_pro',
     'giesen_w15e',
     'giesen_w30a',

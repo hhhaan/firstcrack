@@ -45,7 +45,7 @@ export const supportsDischargeOpen = (roaster: string | null | undefined): boole
     roaster === 'giesen_w45a_w60a' || roaster === 'giesen_w30a_pro' || roaster === 'virtual';
 
 /** Classic Giesen with a cooling fan and stirrer but no doors. Mirrors COOLING_BIT_ROASTERS in control_guard.py. */
-const COOLING_BIT_ROASTERS = new Set(['giesen_w1', 'giesen_standard', 'giesen_w15e', 'giesen_w30a']);
+const COOLING_BIT_ROASTERS = new Set(['giesen_w1', 'giesen_standard', 'giesen_w15a', 'giesen_w15e', 'giesen_w30a']);
 
 /** Cooling fan and stirrer buttons. A classic Giesen's virtual stand-in (virtual_giesen_standard) shows them too. */
 export const supportsCoolingControls = (roaster: string | null | undefined): boolean =>

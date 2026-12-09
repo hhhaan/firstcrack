@@ -124,7 +124,7 @@ class TestDoorProbe:
     @pytest.mark.parametrize("action,payload", [
         ("cooling_on", b"\xa5"), ("cooling_off", b"\xa4"), ("stirrer_on", b"\xa6"), ("stirrer_off", b"\xa4"),
     ])
-    @pytest.mark.parametrize("roaster", ["giesen_w1", "giesen_standard", "giesen_w15e", "giesen_w30a"])
+    @pytest.mark.parametrize("roaster", ["giesen_w1", "giesen_standard", "giesen_w15a", "giesen_w15e", "giesen_w30a"])
     async def test_classic_cooling_and_stirrer_write_one_db3_bit(self, roaster, action, payload):
         from manager import RoasterManager
 
@@ -140,7 +140,7 @@ class TestDoorProbe:
         ]
         assert result["wrote"] is None and result["command_before"] is None
 
-    @pytest.mark.parametrize("roaster", ["giesen_w1", "giesen_standard", "giesen_w15e", "giesen_w30a"])
+    @pytest.mark.parametrize("roaster", ["giesen_w1", "giesen_standard", "giesen_w15a", "giesen_w15e", "giesen_w30a"])
     @pytest.mark.parametrize("action", ["read", "fill_open", "fill_close", "discharge_open", "discharge_close"])
     async def test_classic_refuses_doors_and_read(self, roaster, action):
         from manager import RoasterManager

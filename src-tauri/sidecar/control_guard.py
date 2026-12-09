@@ -92,7 +92,7 @@ DOOR_COMMAND_ROASTERS = frozenset({"giesen_w45a_w60a", "giesen_w30a_pro"})
 # setDBbool(3,0,0,x), setDBbool(3,0,1,x) 한 번씩. DB2.30 명령 워드를 쓰지 않는다.
 # Sample WPE/WPG 프리셋에는 이 버튼이 없어 giesen_sample 은 넣지 않는다.
 # 프런트 COOLING_BIT_ROASTERS(replay.ts)와 같이 바꾼다.
-COOLING_BIT_ROASTERS = frozenset({"giesen_w1", "giesen_standard", "giesen_w15e", "giesen_w30a"})
+COOLING_BIT_ROASTERS = frozenset({"giesen_w1", "giesen_standard", "giesen_w15a", "giesen_w15e", "giesen_w30a"})
 
 # action → (earlier open it must wait for, floor, rejection message)
 _DOOR_OPEN_FLOORS: dict[str, tuple[str, float, str]] = {

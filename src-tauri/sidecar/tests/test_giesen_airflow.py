@@ -194,11 +194,14 @@ def test_other_models_do_not_inherit_w1_ranges():
     assert next(c for c in params["channels"] if c["role"] == "fan")["offset"] == 54
 
 
-def test_w6a_key_writes_airflow_and_drum_within_every_model_range():
-    # W6A.aset / W6E.aset: 80–150 Pa, 36–51 Hz. W15A.aset: 80–150 Pa, 34–49 Hz. Shared key → overlap.
-    write_map = ROASTER_REGISTRY["giesen_standard"]["default_params"]["write_map"]
+@pytest.mark.parametrize("key, drum", [("giesen_standard", (36, 51)), ("giesen_w15a", (34, 49))])
+def test_w6a_and_w15a_keys_write_airflow_and_drum(key, drum):
+    # W6A.aset / W6E.aset: 80–150 Pa, 36–51 Hz. W15A.aset: 80–150 Pa, 34–49 Hz.
+    entry = ROASTER_REGISTRY[key]
+    write_map = entry["default_params"]["write_map"]
     assert {r: (s["offset"], s["min"], s["max"], s["unit"]) for r, s in write_map.items() if r != "heater"} == {
-        "fan": (16, 80, 150, "Pa"), "drum": (18, 36, 49, "Hz"),
+        "fan": (16, 80, 150, "Pa"), "drum": (18, *drum, "Hz"),
     }
+    assert entry["temperature_setpoint_control"]["offset"] == 10
     # Variants copied from giesen_standard keep their own maps.
     assert set(ROASTER_REGISTRY["giesen_w30a"]["default_params"]["write_map"]) == {"heater"}

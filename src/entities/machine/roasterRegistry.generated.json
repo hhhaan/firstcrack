@@ -147,12 +147,11 @@
       }
     },
     "giesen_standard": {
-      "display_name": "Giesen W6A / W6E / W15A",
+      "display_name": "Giesen W6A / W6E",
       "brand": "Giesen",
       "models": [
         "W6A",
-        "W6E",
-        "W15A"
+        "W6E"
       ],
       "protocol": "s7",
       "capabilities": [
@@ -3925,6 +3924,29 @@
         "bt_offset": 118,
         "et_db": 3,
         "et_offset": 114
+      }
+    },
+    "giesen_w15a": {
+      "display_name": "Giesen W15A",
+      "brand": "Giesen",
+      "models": [
+        "W15A"
+      ],
+      "protocol": "s7",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "172.30.30.50",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 3,
+        "bt_offset": 116,
+        "et_db": 3,
+        "et_offset": 112
       }
     },
     "giesen_w30a": {

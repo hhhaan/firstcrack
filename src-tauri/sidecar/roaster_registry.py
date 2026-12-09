@@ -621,12 +621,12 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         },
         "capabilities": ["heater", "fan", "drum"],
     },
-    # W6A, W6E, W15A (W30A→.70, W45A/W60A→.90 은 host가 달라 별도 항목)
+    # W6A, W6E (W15A는 드럼 범위가 달라 giesen_w15a, W30A→.70, W45A/W60A→.90 은 host가 달라 별도 항목)
     # BT=db3/116/INT, ET=db3/112/INT
     "giesen_standard": {
-        "display_name": "Giesen W6A / W6E / W15A",
+        "display_name": "Giesen W6A / W6E",
         "brand": "Giesen",
-        "models": ["W6A", "W6E", "W15A"],
+        "models": ["W6A", "W6E"],
         "protocol": "s7",
         "default_params": {
             "host": "172.30.30.50",
@@ -4592,6 +4592,10 @@ ROASTER_REGISTRY.update({
         "giesen_w1", display_name="Giesen Sample WPE / WPG",
         models=["Sample WPE", "Sample WPG"], host="172.30.30.10",
     ),
+    # Same map and host as W6A/W6E; its own key only for the 34–49 Hz drum slider (W15A.aset).
+    "giesen_w15a": _giesen_variant(
+        "giesen_standard", display_name="Giesen W15A", models=["W15A"], host="172.30.30.50",
+    ),
     "giesen_w30a": _giesen_variant(
         "giesen_standard", display_name="Giesen W30A", models=["W30A"], host="172.30.30.70",
     ),
@@ -4957,10 +4961,11 @@ ROASTER_REGISTRY.update({
 # Apply after constructing variants: WPE/WPG must not inherit W1 control ranges.
 # Source: Artisan 16455e39e1f6964f5578391afd8ff0cab830b2f1,
 # src/includes/Machines/Giesen/{W1A,W1E,W45A,W60A}.aset [S7]/[Sliders].
-# giesen_standard: W6A/W6E 80–150 Pa, 36–51 Hz; W15A 80–150 Pa, 34–49 Hz. One key, so drum is the overlap.
+# giesen_standard: W6A/W6E 80–150 Pa, 36–51 Hz; giesen_w15a: 80–150 Pa, 34–49 Hz.
 for _key, _pressure, _drum in (
     ("giesen_w1", (80, 150), (35, 60)),
-    ("giesen_standard", (80, 150), (36, 49)),
+    ("giesen_standard", (80, 150), (36, 51)),
+    ("giesen_w15a", (80, 150), (34, 49)),
     ("giesen_w45a_w60a", (100, 170), (40, 55)),
 ):
     ROASTER_REGISTRY[_key]["default_params"] = with_airflow_controls(
@@ -4969,12 +4974,13 @@ for _key, _pressure, _drum in (
 
 # W6A/W6E/W15A air temperature SV: Artisan slider setDBint(2,10,{}), 0–250 °C on all three .aset files.
 # Registry-only like the Modbus SVs: saved connection params cannot change it. Not part of heater or Replay.
-ROASTER_REGISTRY["giesen_standard"]["temperature_setpoint_control"] = {
-    "db": 2, "offset": 10, "area": 6, "type": 0, "div": 0,
-    "min": 0, "max": 250, "unit": "C", "label": "Air temperature setpoint",
-}
+for _key in ("giesen_standard", "giesen_w15a"):
+    ROASTER_REGISTRY[_key]["temperature_setpoint_control"] = {
+        "db": 2, "offset": 10, "area": 6, "type": 0, "div": 0,
+        "min": 0, "max": 250, "unit": "C", "label": "Air temperature setpoint",
+    }
 
-# 나머지 Giesen: 배기압과 설정값을 읽기만 한다 (aset +S7 34/56/78). W1·W6A/W6E/W15A·W45A/W60A는 위에서 이미 갖는다.
+# 나머지 Giesen: 배기압과 설정값을 읽기만 한다 (aset +S7 34/56/78). W1·W6A/W6E·W15A·W45A/W60A는 위에서 이미 갖는다.
 def _giesen_extra(role: str, label: str, unit: str, db: int, offset: int, type_: int = 0, compensation: int = 0) -> dict[str, Any]:
     return {
         "role": role, "label": label, "unit": unit, "db": db, "offset": offset, "area": 6, "type": type_, "div": 0,
