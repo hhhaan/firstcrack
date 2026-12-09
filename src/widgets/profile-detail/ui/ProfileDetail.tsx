@@ -113,7 +113,7 @@ export const ProfileDetail = ({
         <Card padding="lg" className="flex h-full min-h-0 min-w-0 flex-col">
             <div className="mb-5 flex shrink-0 items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                    <h2 className="break-words font-display text-3xl font-normal leading-9 tracking-[0.24px] text-primary">
+                    <h2 className="break-words font-heading text-3xl font-normal leading-9 tracking-[0.24px] text-primary">
                         {selected.name}
                         {batchNumber !== undefined && (
                             <Badge

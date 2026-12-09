@@ -19,6 +19,15 @@
     font-display: swap;
 }
 
+/* Inter fixed at wght 400 + opsz 32: older WebKit renders the variable opsz axis lighter on large titles. */
+@font-face {
+    font-family: "FC Title";
+    src: url("/fonts/FC-Title-Regular.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
 @font-face {
     font-family: "SUIT";
     src: url("/fonts/SUIT-Variable.woff2") format("woff2-variations");
@@ -53,6 +62,7 @@
     --font-body: "Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: "SUIT", "Inter", system-ui, sans-serif;
     --font-inconsolata: "Inconsolata", monospace;
+    --font-heading: "FC Title", var(--font-display);
 
     --color-main-bg: #ffffff;
     --color-roast-bg: #ffffff;

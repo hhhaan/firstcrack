@@ -232,6 +232,7 @@ Tailwind 참조: `shadow-(--shadow-inset)`, `shadow-(--shadow-ring)`.
 | `--font-body` | `"Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif` |
 | `--font-mono` | `"SUIT", "Inter", system-ui, sans-serif` (OS 고정폭 대신 번들 폰트. SUIT에 없는 `Σ`·`−`는 Inter) |
 | `--font-inconsolata` | `"Inconsolata", monospace` |
+| `--font-heading` | `"FC Title", var(--font-display)` — 30px 이상 400 제목(`font-heading`). `FC Title`은 Inter를 wght 400·opsz 32로 고정한 정적 파일(`public/fonts/FC-Title-Regular.woff2`, 라이선스 `Inter-OFL.txt`). 구버전 WebKit이 가변 opsz 축을 큰 제목에서 얇게 그리는 차이를 막는다. 한글은 `--font-display` 폴백(SUIT) |
 
 - **영문:** `html[lang='en']` → SUIT 제외: `"Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif`
 - **`font-variant-numeric: tabular-nums lining-nums`** — `body` + 전역 `*`. **컴포넌트에서 재선언 금지.**
@@ -285,7 +286,7 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 
 - **PageLayout:** `mx-auto w-full px-6 py-8 sm:px-8`, maxWidth 기본 `1280` (inline style — 동적 값 예외)
 - **PageHeader:** `mb-8 flex flex-wrap items-end justify-between gap-4`
-  - h1: `font-(--font-display) text-4xl font-normal leading-10 tracking-[0.24px] text-primary` (`mb-2` with a subtitle, `mb-0` without)
+  - h1: `font-heading text-4xl font-normal leading-10 tracking-[0.24px] text-primary` (`mb-2` with a subtitle, `mb-0` without)
   - subtitle: `text-sm font-[450] leading-5 text-muted`
   - actions: `flex flex-wrap items-center gap-2`
 
