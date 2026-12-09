@@ -375,7 +375,7 @@ const RecoveryHeading = ({
                 : CircleDashed;
     return (
         <div className="space-y-2">
-            <h3 className="break-words text-base font-medium leading-[1.5] text-primary">{title}</h3>
+            <h3 className="list-name break-words text-base leading-[1.5] text-primary">{title}</h3>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-[1.5] text-secondary">
                 {startMs > 0 && <time dateTime={new Date(startMs).toISOString()}>{dateFormatter.format(startMs)}</time>}
                 <span>{t('activeRoast.recovery.duration', { time: formatElapsed(elapsed) })}</span>

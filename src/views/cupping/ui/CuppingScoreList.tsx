@@ -52,7 +52,7 @@ export const CuppingScoreList = ({ sampleId, formSnapshot }: CuppingScoreListPro
                         <li key={row.id} className="px-4 py-3">
                             <div className="flex flex-wrap items-baseline justify-between gap-2">
                                 <div className="min-w-0">
-                                    <span className="text-[13px] font-medium text-primary">
+                                    <span className="list-name text-[13px] text-primary">
                                         {row.cupped_by?.trim() || t('cupping.anonymous')}
                                     </span>
                                     <span className="ml-2 text-[11px] text-muted">

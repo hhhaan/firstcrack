@@ -105,7 +105,7 @@ export const CompareSidePanel = ({
                                                     {profileBatch}
                                                 </span>
                                             )}
-                                            <span className="min-w-0 truncate text-xs font-semibold text-primary">
+                                            <span className="list-name min-w-0 truncate text-xs text-primary">
                                                 {profileName}
                                             </span>
                                         </span>

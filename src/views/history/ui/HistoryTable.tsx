@@ -322,7 +322,7 @@ export const HistoryTable = ({
                                             col.key === 'date'
                                                 ? 'font-mono text-muted'
                                                 : col.key === 'bean'
-                                                  ? 'font-medium tracking-[0.14px] text-primary'
+                                                  ? 'list-name tracking-[0.14px] text-primary'
                                                   : 'tracking-[0.14px] text-secondary';
                                         const responsiveClass = col.hideOnMd ? 'md:hidden lg:table-cell' : '';
                                         const cellTitle = getCellTitle(col, session);

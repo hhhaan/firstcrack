@@ -70,7 +70,7 @@ export const ProfileDefaultSourceFields = ({
                                                 )
                                             }
                                         />
-                                        {item.name}
+                                        <span className="list-name">{item.name}</span>
                                     </label>
                                 );
                             })}

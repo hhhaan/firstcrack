@@ -146,7 +146,7 @@ export const CuppingEventList = ({
                                     className="cursor-pointer border-b border-divider transition hover:bg-surface-elevated"
                                     onClick={() => onSelect(ev.id)}
                                 >
-                                    <td className="px-4 py-3 text-sm font-medium text-primary">{ev.title}</td>
+                                    <td className="list-name px-4 py-3 text-sm text-primary">{ev.title}</td>
                                     <td className="px-4 py-3 font-mono text-sm text-secondary">
                                         {formatDateShort(ev.held_at)}
                                     </td>

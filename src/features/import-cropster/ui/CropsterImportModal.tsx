@@ -60,7 +60,7 @@ const CropsterBatchRow = ({
     return (
         <tr className="border-t border-border align-top">
             <td className="px-3 py-3">
-                <p className="m-0 break-words text-sm font-medium leading-5 text-primary">{batch.name}</p>
+                <p className="list-name m-0 break-words text-sm leading-5 text-primary">{batch.name}</p>
                 <p className="m-0 truncate leading-5 text-muted" title={batch.fileName}>
                     <span className="font-mono">{batch.sourceId}</span> · {batch.fileName}
                 </p>

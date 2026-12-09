@@ -19,9 +19,7 @@ export const BlendCard = ({ blend, roastableKg, onSelect }: BlendCardProps) => {
     return (
         <Card onClick={onSelect} className="cursor-pointer transition-colors duration-150">
             <div className="flex items-start justify-between gap-2 mb-1">
-                <span className="text-[13px] font-medium text-primary tracking-[0.14px] leading-snug">
-                    {blend.name}
-                </span>
+                <span className="list-name text-[13px] text-primary tracking-[0.14px] leading-snug">{blend.name}</span>
                 {roastableKg > 0 ? (
                     <span className="text-xs font-mono text-secondary shrink-0 tracking-[0.14px]">
                         {t('beans.blend.roastableKg', { kg: roastableKg.toFixed(2) })}

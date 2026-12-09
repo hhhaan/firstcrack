@@ -127,11 +127,11 @@ export const CuppingSampleSummary = ({
                                     className="cursor-pointer border-b border-border-subtle transition-colors last:border-0 hover:bg-surface/50"
                                 >
                                     <td className="px-4 py-3 font-mono text-xs text-muted">{i + 1}</td>
-                                    <td className="px-4 py-3 text-[13px] font-medium text-primary">{s.label}</td>
+                                    <td className="list-name px-4 py-3 text-[13px] text-primary">{s.label}</td>
                                     <td className="px-4 py-3">
                                         {bean ? (
                                             <div>
-                                                <div className="text-[13px] font-medium text-primary">{bean.name}</div>
+                                                <div className="list-name text-[13px] text-primary">{bean.name}</div>
                                                 {beanMeta ? (
                                                     <div className="mt-0.5 text-[11px] leading-snug text-muted">
                                                         {beanMeta}

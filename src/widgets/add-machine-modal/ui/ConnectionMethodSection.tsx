@@ -108,7 +108,7 @@ const RoasterModelList = ({ id, query, selectedKey, onSelect, columns = false }:
                                         onSelect(key);
                                     }}
                                 >
-                                    <span className="min-w-0 flex-1 truncate">{def.display_name}</span>
+                                    <span className="list-name min-w-0 flex-1 truncate">{def.display_name}</span>
                                     {locked && (
                                         <>
                                             <Lock size={12} className="shrink-0 text-muted" aria-hidden />

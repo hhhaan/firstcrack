@@ -38,7 +38,7 @@ export const BeanSelector = ({
                             }`}
                         >
                             <div>
-                                <div className="text-sm font-semibold">{bean.name}</div>
+                                <div className="list-name text-sm">{bean.name}</div>
                                 <div className="text-xs opacity-70">
                                     {bean.origin ?? '—'} · {bean.process ?? '—'}
                                 </div>

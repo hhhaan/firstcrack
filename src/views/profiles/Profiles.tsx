@@ -359,7 +359,7 @@ export const Profiles = ({ onNavigate, onOpenHistoryBatch, initialSelectedId = n
                                             id={`profile-${profile.id}-name`}
                                             className="flex items-center gap-1.25 mb-px"
                                         >
-                                            <span className="text-sm font-medium leading-5 text-primary tracking-[0.14px]">
+                                            <span className="list-name text-sm leading-5 text-primary tracking-[0.14px]">
                                                 {profile.name}
                                             </span>
                                             {batchCounters && (

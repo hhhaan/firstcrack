@@ -45,16 +45,16 @@
 }
 
 @font-face {
-    font-family: "FC Machine Name 14";
-    src: url("/fonts/FC-Machine-Name-14-Medium.woff2") format("woff2");
+    font-family: "FC List Name 14";
+    src: url("/fonts/FC-List-Name-14-Medium.woff2") format("woff2");
     font-weight: 500;
     font-style: normal;
     font-display: swap;
 }
 
 @font-face {
-    font-family: "FC Machine Name Hangul";
-    src: url("/fonts/FC-Machine-Name-Hangul-Medium.woff2") format("woff2");
+    font-family: "FC List Name Hangul";
+    src: url("/fonts/FC-List-Name-Hangul-Medium.woff2") format("woff2");
     font-weight: 500;
     font-style: normal;
     font-display: swap;
@@ -86,6 +86,11 @@
     --font-body: "Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: monospace;
     --font-inconsolata: "Inconsolata", monospace;
+    --font-heading: "FC Title 30", var(--font-display);
+    --font-list-name: "FC List Name 14", "FC List Name Hangul", var(--font-body);
+    --font-weight-heading: 400;
+    --font-weight-list-name: 500;
+    --font-weight-body-copy: 450;
 
     --color-main-bg: #ffffff;
     --color-roast-bg: #ffffff;
@@ -232,7 +237,7 @@ body,
 body {
     font-family: var(--font-body);
     font-size: 16px;
-    font-weight: 450;
+    font-weight: var(--font-weight-body-copy);
     line-height: 1.5;
     letter-spacing: 0.24px;
     color: var(--color-primary);
@@ -251,9 +256,27 @@ html[lang="en"] {
     --font-body: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
+@layer components {
+    .heading,
+    .page-title,
+    .detail-title {
+        font-family: var(--font-heading);
+        font-weight: var(--font-weight-heading);
+    }
+
+    .list-name {
+        font-family: var(--font-list-name);
+        font-weight: var(--font-weight-list-name);
+    }
+
+    .body-copy {
+        font-family: var(--font-body);
+        font-weight: var(--font-weight-body-copy);
+    }
+}
+
 .page-title,
 .detail-title {
-    font-weight: 400;
     letter-spacing: 0.24px;
     color: var(--color-primary);
 }
@@ -265,13 +288,8 @@ html[lang="en"] {
 }
 
 .detail-title {
-    font-family: "FC Title 30", var(--font-display);
     font-size: 1.875rem;
     line-height: 2.25rem;
-}
-
-.machine-list-name {
-    font-family: "FC Machine Name 14", "FC Machine Name Hangul", var(--font-body);
 }
 
 * {

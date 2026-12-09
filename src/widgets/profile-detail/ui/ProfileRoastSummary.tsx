@@ -27,7 +27,7 @@ function renderTemperature(celsius: number | null, unit: TemperatureUnit): React
     return (
         <>
             {toDisplayTemp(celsius, unit).toFixed(1)}
-            <span className="ms-0.5 text-xs font-[450] text-secondary">{tempUnitLabel(unit)}</span>
+            <span className="ms-0.5 text-xs body-copy text-secondary">{tempUnitLabel(unit)}</span>
         </>
     );
 }

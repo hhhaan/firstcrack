@@ -38,7 +38,7 @@ export const UpcomingBatches = ({ data, loading, onNavigate }: UpcomingBatchesPr
                     >
                         <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-1.5">
-                                <span className="text-[13px] font-medium text-primary tracking-[0.14px] truncate">
+                                <span className="list-name text-[13px] text-primary tracking-[0.14px] truncate">
                                     {item.bean_name}
                                 </span>
                                 <span className="shrink-0 text-[11px] font-medium text-secondary bg-surface px-1.5 py-0.5 rounded">

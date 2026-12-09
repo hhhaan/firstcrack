@@ -75,7 +75,7 @@ export const RecentSessionsTable = ({ data, loading, onNavigate }: RecentSession
                                         <td className="px-6 py-4 text-sm text-muted font-normal whitespace-nowrap">
                                             {session.roasted_at ? formatDate(session.roasted_at) : '—'}
                                         </td>
-                                        <td className="px-6 py-4 text-sm text-primary font-medium tracking-[0.14px] whitespace-nowrap">
+                                        <td className="list-name px-6 py-4 text-sm text-primary tracking-[0.14px] whitespace-nowrap">
                                             {sessionBeanName(session) ?? '—'}
                                         </td>
                                         <td className="px-6 py-4 text-sm text-secondary tracking-[0.14px] whitespace-nowrap">

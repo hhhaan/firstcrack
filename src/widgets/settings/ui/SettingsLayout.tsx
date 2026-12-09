@@ -75,12 +75,12 @@ export function SettingsLayout({
                                 ref={focusHeading}
                                 id="settings-page-title"
                                 tabIndex={-1}
-                                className="m-0 font-display text-2xl font-normal leading-8 tracking-[0.24px] text-primary outline-none"
+                                className="m-0 heading text-2xl leading-8 tracking-[0.24px] text-primary outline-none"
                             >
                                 {groupLabel ?? tab?.label}
                             </h1>
                             {!groupLabel && (
-                                <p className="m-0 mt-2 text-sm font-[450] leading-5 text-muted">{tab?.description}</p>
+                                <p className="m-0 mt-2 text-sm body-copy leading-5 text-muted">{tab?.description}</p>
                             )}
                         </header>
                         <div ref={contentRef}>{children}</div>

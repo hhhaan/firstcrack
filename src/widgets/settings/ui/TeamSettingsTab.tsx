@@ -9,7 +9,7 @@ import { IconButton } from '@shared/ui/IconButton';
 import { Check, Copy, Lock, Trash2, UserMinus, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SettingsOptionRow, settingsOptionLabelCls } from './SettingsOptionRow';
+import { SettingsOptionRow } from './SettingsOptionRow';
 import { SettingsSection } from './SettingsSection';
 
 export function TeamSettingsTab() {
@@ -148,7 +148,7 @@ export function TeamSettingsTab() {
                                 <div className="flex items-center justify-between w-full gap-2">
                                     <div className="min-w-0">
                                         <div className="flex items-baseline gap-2 min-w-0">
-                                            <span className={settingsOptionLabelCls}>
+                                            <span className="list-name text-sm text-primary">
                                                 {primary ?? t('settings.tabs.team.unknownMember')}
                                             </span>
                                             <span className={cn(capsLabelCls, 'shrink-0')}>

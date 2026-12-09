@@ -99,7 +99,7 @@ export const ProfileReferenceBatches = ({
                                     onClick={() => onPreviewSession(batch.id)}
                                     className="min-w-0 flex-1 cursor-pointer rounded-md border-none bg-transparent p-0 text-left outline-none focus-visible:ring-2 focus-visible:ring-strong-border"
                                 >
-                                    <p className="break-words text-sm font-medium leading-5 text-primary">{title}</p>
+                                    <p className="list-name break-words text-sm leading-5 text-primary">{title}</p>
                                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
                                         <time dateTime={batch.roasted_at ?? undefined}>
                                             {formatDateShort(batch.roasted_at)}

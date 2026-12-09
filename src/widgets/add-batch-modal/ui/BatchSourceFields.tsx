@@ -67,7 +67,7 @@ export const BatchSourceFields = ({
                         const p = item as RoastProfile;
                         return (
                             <div>
-                                <div className="text-primary font-medium">{p.name}</div>
+                                <div className="list-name text-primary">{p.name}</div>
                                 <div className="text-[11px] text-muted mt-0.5">{p.target_level}</div>
                             </div>
                         );
@@ -91,7 +91,7 @@ export const BatchSourceFields = ({
                                 const summary = stockSummaries[b.id];
                                 return (
                                     <div>
-                                        <div className="text-primary font-medium">{b.name}</div>
+                                        <div className="list-name text-primary">{b.name}</div>
                                         <div className="text-[11px] text-muted mt-0.5">
                                             {summary &&
                                                 t('addBatchModal.stock', {
@@ -129,7 +129,7 @@ export const BatchSourceFields = ({
                                 const compCount = b.blend_components?.length ?? 0;
                                 return (
                                     <div>
-                                        <div className="text-primary font-medium">{b.name}</div>
+                                        <div className="list-name text-primary">{b.name}</div>
                                         <div className="text-[11px] text-muted mt-0.5">
                                             {b.description ?? t('addBatchModal.blendComposition', { count: compCount })}
                                         </div>

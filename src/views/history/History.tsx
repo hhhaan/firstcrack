@@ -444,7 +444,7 @@ export const History = ({
                                     )}
                                     {compareMode ? (
                                         <>
-                                            <span className="px-1 text-sm font-[450] leading-5 text-muted">
+                                            <span className="px-1 text-sm body-copy leading-5 text-muted">
                                                 {t('history.compare.sidebarTitle', { count: compareSessions.length })}
                                             </span>
                                             <SurfaceButton size="md" onClick={handleToggleCompareMode}>

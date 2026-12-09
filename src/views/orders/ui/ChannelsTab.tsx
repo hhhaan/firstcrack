@@ -140,7 +140,7 @@ function ChannelCard({
         <Card className="flex flex-wrap items-center justify-between gap-3 transition-colors hover:border-black/10">
             <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate text-sm font-medium text-primary tracking-[0.14px]">
+                    <p className="list-name truncate text-sm text-primary tracking-[0.14px]">
                         {channel.display_name || channel.shop_identifier}
                     </p>
                     <Badge tone={channelStatusTone(channel.status)} size="sm">

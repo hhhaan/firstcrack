@@ -70,9 +70,7 @@ export const RoastingRequirementsCard = () => {
                             const short = b.green_grams_needed > b.green_available;
                             return (
                                 <tr key={b.bean_id} className="border-b border-border-subtle last:border-0">
-                                    <td className="py-2.5 text-[13px] font-medium text-primary">
-                                        {beanName(b.bean_id)}
-                                    </td>
+                                    <td className="list-name py-2.5 text-[13px] text-primary">{beanName(b.bean_id)}</td>
                                     <td className="py-2.5 text-right font-mono text-[13px] text-secondary">
                                         {(b.green_grams_needed / 1000).toFixed(2)} kg
                                     </td>

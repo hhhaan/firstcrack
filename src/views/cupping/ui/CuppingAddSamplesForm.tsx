@@ -181,7 +181,7 @@ export const CuppingAddSamplesForm = ({ userId, eventId, onClose, sample }: Cupp
                                             onChange={() => toggleRoast(o.id)}
                                         />
                                         <span className="min-w-0 flex-1">
-                                            <span className="block font-medium text-primary">{o.roastTitle}</span>
+                                            <span className="list-name block text-primary">{o.roastTitle}</span>
                                             {o.roastTitle !== o.beanName && (
                                                 <span className="mt-0.5 block text-[11px] text-secondary">
                                                     {t('history.table.bean')}: {o.beanName}

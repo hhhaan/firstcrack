@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useRoastTitleEdit } from '../model/useRoastTitleEdit';
 
 const titleCls =
-    'm-0 min-w-0 border-0 bg-transparent p-0 text-left font-display text-[28px] leading-[1.13] tracking-[-0.4px] text-primary outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--color-primary)';
+    'm-0 min-w-0 border-0 bg-transparent p-0 text-left heading text-[28px] leading-[1.13] tracking-[-0.4px] text-primary outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--color-primary)';
 
 export const RoastTitleEditor = ({ sessionId, title }: { sessionId: string; title: string }) => {
     const { t } = useTranslation();

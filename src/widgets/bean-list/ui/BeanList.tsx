@@ -98,7 +98,7 @@ export const BeanList = ({
                             >
                                 <div className="flex items-start gap-3">
                                     <div className="min-w-0 flex-1">
-                                        <div className="truncate text-sm font-medium leading-5 tracking-[0.24px] text-primary">
+                                        <div className="list-name truncate text-sm leading-5 tracking-[0.24px] text-primary">
                                             {bean.name}
                                         </div>
                                         <div className="mt-0.5 truncate text-xs tracking-[0.14px] text-muted">

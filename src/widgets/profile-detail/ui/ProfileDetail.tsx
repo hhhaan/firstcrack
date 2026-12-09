@@ -226,7 +226,7 @@ export const ProfileDetail = ({
                                     key={item.name}
                                     className="flex justify-between items-center text-xs py-1 border-b border-black/4 last:border-0"
                                 >
-                                    <span className="text-primary font-medium">{item.name}</span>
+                                    <span className="list-name text-primary">{item.name}</span>
                                     <span className="text-muted">
                                         {t('profiles.detail.times', { count: item.count })}
                                         {item.lastDate &&

@@ -155,7 +155,7 @@ export const SearchableSelect = ({
                             {renderOption ? (
                                 renderOption(item)
                             ) : (
-                                <span className="text-primary">{renderLabel(item)}</span>
+                                <span className="list-name text-primary">{renderLabel(item)}</span>
                             )}
                             {item.id === selectedId && (
                                 <Check size={13} className="text-primary shrink-0 ml-2" strokeWidth={2.5} />

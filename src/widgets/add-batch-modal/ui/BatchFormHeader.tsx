@@ -102,7 +102,7 @@ export const BatchFormHeader = ({
                         const m = item as Machine;
                         return (
                             <div>
-                                <div className="text-primary font-medium">{m.name || m.displayName}</div>
+                                <div className="list-name text-primary">{m.name || m.displayName}</div>
                                 <div className="text-[11px] text-muted mt-0.5">{m.brand}</div>
                             </div>
                         );

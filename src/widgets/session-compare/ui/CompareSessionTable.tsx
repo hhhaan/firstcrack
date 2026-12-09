@@ -84,7 +84,7 @@ export const CompareSessionTable = ({ items }: { items: CompareSessionItem[] }) 
                                                     : String(index + 1).padStart(2, '0')}
                                             </span>
                                             <div className="min-w-0">
-                                                <div className="truncate text-[13px] font-semibold text-primary">
+                                                <div className="list-name truncate text-[13px] text-primary">
                                                     {sessionRoastTitle(session) ?? '—'}
                                                 </div>
                                                 <div className="truncate text-[11px] text-secondary">

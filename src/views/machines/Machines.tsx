@@ -176,7 +176,7 @@ export const Machines = ({
                                     >
                                         <div className="flex items-start justify-between mb-2">
                                             <div>
-                                                <div className="machine-list-name text-[13px] font-medium text-primary mb-0.5">
+                                                <div className="list-name text-[13px] text-primary mb-0.5">
                                                     {machine.name}
                                                 </div>
                                                 <div className="text-xs text-muted">{machine.displayName}</div>

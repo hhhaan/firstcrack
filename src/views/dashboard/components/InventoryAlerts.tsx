@@ -38,9 +38,7 @@ export const InventoryAlerts = ({ data, loading }: InventoryAlertsProps) => {
                             className={`flex items-center gap-3 py-2.5 ${i < data.length - 1 ? 'border-b border-divider' : ''}`}
                         >
                             <div className="flex-1">
-                                <div className="text-[13px] font-medium text-primary tracking-[0.14px]">
-                                    {item.name}
-                                </div>
+                                <div className="list-name text-[13px] text-primary tracking-[0.14px]">{item.name}</div>
                                 <div className="text-xs text-muted tracking-[0.14px]">
                                     {t('dashboard.kgRemaining', {
                                         kg: (item.effectiveGrams / 1000).toFixed(2),

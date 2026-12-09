@@ -219,7 +219,7 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
                                 return (
                                     <Fragment key={p.id}>
                                         <tr className={tableRowCls}>
-                                            <td className="px-4 py-2 text-sm font-medium tracking-[0.14px] text-primary">
+                                            <td className="list-name px-4 py-2 text-sm tracking-[0.14px] text-primary">
                                                 <button
                                                     type="button"
                                                     className="text-left hover:underline"

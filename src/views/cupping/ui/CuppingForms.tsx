@@ -370,7 +370,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                                         onClick={() => openExisting(row)}
                                         className="min-w-0 flex-1 cursor-pointer border-none bg-transparent p-0 text-left"
                                     >
-                                        <p className="text-[13px] font-medium text-primary">{row.name}</p>
+                                        <p className="list-name text-[13px] text-primary">{row.name}</p>
                                         <p className="text-xs text-muted">{schema.fields.length}</p>
                                     </button>
                                     <IconButton
@@ -408,7 +408,7 @@ export const CuppingForms = ({ userId, onBack }: CuppingFormsProps) => {
                             className="flex items-center justify-between border-b border-border-subtle px-4 py-3 last:border-b-0"
                         >
                             <div>
-                                <p className="text-[13px] font-medium text-primary">
+                                <p className="list-name text-[13px] text-primary">
                                     {preset.key === 'sca_v1' ? t('cupping.presetSca') : t('cupping.presetSimple5')}
                                 </p>
                                 <p className="text-xs text-muted">

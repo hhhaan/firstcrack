@@ -178,7 +178,7 @@ export const BlendDetail = ({
                             />
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center justify-between gap-2">
-                                    <span className="text-sm font-medium text-primary tracking-[0.14px] truncate">
+                                    <span className="list-name text-sm text-primary tracking-[0.14px] truncate">
                                         {c.beans.name}
                                     </span>
                                     <span className="text-xs font-mono text-secondary shrink-0">{c.ratio_pct}%</span>

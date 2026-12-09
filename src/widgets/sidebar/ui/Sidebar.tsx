@@ -231,7 +231,7 @@ export const Sidebar = ({
                                 : 'opacity-100 translate-x-0 delay-75 motion-reduce:delay-0',
                         )}
                     >
-                        <span className="flex-1 text-left text-sm font-[450]">{t('sidebar.settings')}</span>
+                        <span className="flex-1 text-left text-sm body-copy">{t('sidebar.settings')}</span>
                         <kbd className="pr-2 whitespace-nowrap font-sans text-xs text-muted opacity-60">
                             {formatShortcut(settingsKeys)}
                         </kbd>

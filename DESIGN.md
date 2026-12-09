@@ -232,15 +232,21 @@ Tailwind 참조: `shadow-(--shadow-inset)`, `shadow-(--shadow-ring)`.
 | `--font-body` | `"Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif` |
 | `--font-mono` | `monospace` |
 | `--font-inconsolata` | `"Inconsolata", monospace` |
+| `--font-heading` | `"FC Title 30", var(--font-display)` |
+| `--font-list-name` | `"FC List Name 14", "FC List Name Hangul", var(--font-body)` |
+| `--font-weight-heading` | `400` |
+| `--font-weight-list-name` | `500` |
+| `--font-weight-body-copy` | `450` |
 
 - **영문:** `html[lang='en']` → SUIT 제외: `"Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif`
 - `.page-title` (36px/40px)와 `.detail-title` (30px/36px)는 각각 로컬 정적 `FC Title 32` / `FC Title 30`의 400을 사용하고, 없는 글자는 기존 `--font-display` 언어별 폴백을 따른다. 한국어 UI의 기존 영어 페이지 제목과 사용자 입력 이름은 그대로 유지한다.
 - 정적 제목 파일 `public/fonts/FC-Title-{30,32}-Regular.woff2`는 `InterVariable.woff2` 전체 2,937개 글리프를 fontTools 4.69.1로 `wght=400`, `opsz=30` / `32`에 고정한 뒤 이름을 변경한 것이다. 가변 테이블은 없으며 원본 라이선스는 `public/fonts/Inter-OFL.txt`에 포함한다. 본문·버튼·다른 굵기는 기존 가변 글꼴을 유지한다.
-- 머신 왼쪽 목록의 사용자 입력 이름만 `.machine-list-name`으로 정적 `FC Machine Name 14` → `FC Machine Name Hangul`을 모든 언어에서 사용한다. 기존 13px/500과 내용·색·간격은 유지한다. `public/fonts/FC-Machine-Name-14-Medium.woff2`는 번들 Inter 전체 글리프를 `wght=500`, `opsz=14`(13px은 지원 최솟값 14 미만), `FC-Machine-Name-Hangul-Medium.woff2`는 번들 SUIT 전체 글리프를 `wght=500`에 fontTools 4.69.1로 고정하고 이름을 변경했다. GSUB/GPOS 등 조판 기능을 유지하며 원본 라이선스는 `public/fonts/Inter-OFL.txt`와 `public/fonts/SUIT-OFL.txt`다. 모델 부제·상태 배지·오른쪽 제목은 기존 글꼴을 유지한다.
+- 글꼴 역할의 SSoT는 `src/App.css`의 공용 토큰과 `@layer components`다. `.heading` / `.page-title` / `.detail-title`는 `--font-heading` + `--font-weight-heading`(400), `.list-name`은 `--font-list-name` + `--font-weight-list-name`(500), 본문과 `.body-copy`는 `--font-body` + `--font-weight-body-copy`(450)를 사용한다. 목록 이름은 화면마다 굵기를 선언하지 않는다. 역할은 글꼴·굵기를 정하고 각 화면의 크기·줄 높이·간격은 유지한다. 36px 페이지 제목만 기존 `FC Title 32`를 사용하고, 다른 제목 크기는 기존 정적 `FC Title 30`을 재사용한다.
+- `.list-name`은 머신·생두·블렌드·프로파일·로스팅 기록 등 목록의 주 이름에 적용하며 정적 `FC List Name 14` → `FC List Name Hangul`을 모든 언어에서 사용한다. `public/fonts/FC-List-Name-14-Medium.woff2`는 번들 Inter 전체 글리프를 `wght=500`, `opsz=14`(13px은 지원 최솟값 14 미만), `FC-List-Name-Hangul-Medium.woff2`는 번들 SUIT 전체 글리프를 `wght=500`에 fontTools 4.69.1로 고정하고 이름을 변경했다. 기존 머신 목록용 정적 파일의 글리프·조판 테이블은 그대로 재사용한다. 원본 라이선스는 `public/fonts/Inter-OFL.txt`와 `public/fonts/SUIT-OFL.txt`다. 배지·메타데이터·버튼·차트의 별도 글꼴 역할은 유지한다.
 - **`font-variant-numeric: tabular-nums lining-nums`** — `body` + 전역 `*`. **컴포넌트에서 재선언 금지.**
 - `font-kerning: normal`; `font-feature-settings: "kern" 1, "tnum" 1, "lnum" 1, "zero" 1`
 - 로스팅 화면 숫자(축·이벤트 시각·온도·히터·로그 시간): Inconsolata, `letter-spacing: -0.03em`, `"zero" 0` (점 0 없음, 우측 패널과 동일). Phase 이름은 `--font-body`(Inter).
-- body: `16px` / `font-weight: 450` / `line-height: 1.5` / `letter-spacing: 0.24px` / `color: var(--color-primary)` / `background: var(--color-shell-bg)`
+- body: `16px` / `font-weight: var(--font-weight-body-copy)` (450) / `line-height: 1.5` / `letter-spacing: 0.24px` / `color: var(--color-primary)` / `background: var(--color-shell-bg)`
 
 #### Type scale (구현 관례)
 
@@ -291,7 +297,7 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 - **PageLayout:** `mx-auto w-full px-6 py-8 sm:px-8`, maxWidth 기본 `1280` (inline style — 동적 값 예외)
 - **PageHeader:** `mb-8 flex flex-wrap items-end justify-between gap-4`
   - h1: `page-title` (`36px` / `400` / `40px`, `0.24px` tracking; `mb-2` with a subtitle, `mb-0` without)
-  - subtitle: `text-sm font-[450] leading-5 text-muted`
+  - subtitle: `text-sm body-copy leading-5 text-muted`
   - actions: `flex flex-wrap items-center gap-2`
 
 ### Button (the one text button)
@@ -429,7 +435,7 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 - Shared: `src/shared/ui/form-styles.ts` — `inputCls`, `labelCls`, `selectCls`. 칩은 `Chip`, 탭은 `SegmentedControl`
 - Label: `text-sm font-medium leading-5 text-primary`, 아래 여백 8px. 원래 대소문자 유지
 - Input: 최소 40px, `rounded-xl border border-border bg-input-bg px-3 py-2 shadow-xs`, 14px / 450 / 20px. 포커스 `strong-border` outline/ring
-- Select: Radix `src/shared/ui/select/Select.tsx` — `h-10 rounded-xl border border-border bg-input-bg text-sm font-[450] shadow-xs`, content `shadow-ring`
+- Select: Radix `src/shared/ui/select/Select.tsx` — `h-10 rounded-xl border border-border bg-input-bg text-sm body-copy shadow-xs`, content `shadow-ring`
 - Calendar: `src/shared/ui/calendar/Calendar.tsx` — day `w-9 h-9 rounded-lg text-[13px]`
 
 ---

@@ -62,7 +62,7 @@ export const BatchCard = ({
             <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2">
                     <Package size={14} strokeWidth={1.5} color="var(--color-muted)" className="shrink-0 mt-[1px]" />
-                    <span className="text-sm font-semibold text-primary">{batch.bean_name}</span>
+                    <span className="list-name text-sm text-primary">{batch.bean_name}</span>
                     {isOverdue && (
                         <Badge size="sm" tone="warn" icon={<Clock size={9} strokeWidth={2.5} />}>
                             {t('schedule.overdue.badge')}

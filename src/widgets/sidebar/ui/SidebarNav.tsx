@@ -112,7 +112,7 @@ export const SidebarNav = ({ activeView, onNavigate, collapsed, rail, edgePad }:
                                             'mb-1 flex h-8 w-full cursor-pointer items-center gap-2 overflow-hidden rounded-[7.6px] border border-transparent text-sm leading-5 transition-[padding,background-color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-strong-border motion-reduce:transition-none',
                                             isActive
                                                 ? 'border-border bg-main-bg font-medium shadow-xs'
-                                                : 'bg-transparent font-[450] hover:bg-surface-elevated',
+                                                : 'bg-transparent body-copy hover:bg-surface-elevated',
                                             collapsed || rail ? 'pl-0' : 'pl-2',
                                         )}
                                     >
@@ -147,7 +147,7 @@ export const SidebarNav = ({ activeView, onNavigate, collapsed, rail, edgePad }:
                                             <span
                                                 className={cn(
                                                     'text-sm leading-5 tracking-[0.24px]',
-                                                    isActive ? 'font-medium text-primary' : 'font-[450] text-muted',
+                                                    isActive ? 'font-medium text-primary' : 'body-copy text-muted',
                                                 )}
                                             >
                                                 {label}

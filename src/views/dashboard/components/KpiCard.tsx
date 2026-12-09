@@ -34,7 +34,7 @@ export const KpiCard = ({
     return (
         <section className={cn('flex min-w-0 flex-col p-6 lg:p-8', className)}>
             <div className="mb-4 flex min-h-6 items-center justify-between gap-3">
-                <h2 className="text-base font-[450] leading-6 tracking-[0.24px] text-primary">{label}</h2>
+                <h2 className="text-base body-copy leading-6 tracking-[0.24px] text-primary">{label}</h2>
                 {onRefresh && (
                     <IconButton onClick={onRefresh} disabled={refreshing} size="sm" aria-label={t('dashboard.refresh')}>
                         <RefreshCw size={13} strokeWidth={1.5} className={refreshing ? 'animate-spin' : ''} />

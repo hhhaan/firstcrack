@@ -205,7 +205,7 @@ export function EventButtonSection() {
                                             })
                                         }
                                     />
-                                    <span className="min-w-0 flex-1 text-[13px] font-medium text-primary">
+                                    <span className="list-name min-w-0 flex-1 text-[13px] text-primary">
                                         {item.name}
                                     </span>
                                 </label>

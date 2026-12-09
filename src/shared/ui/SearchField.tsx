@@ -17,7 +17,7 @@ export const SearchField = ({ className, ...props }: SearchFieldProps) => (
     >
         <Search size={14} strokeWidth={2} className="shrink-0 text-muted" aria-hidden />
         <input
-            className="w-full min-w-0 appearance-none border-none bg-transparent font-body text-sm font-[450] leading-5 text-primary outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
+            className="w-full min-w-0 appearance-none border-none bg-transparent text-sm body-copy leading-5 text-primary outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
             {...props}
         />
     </label>

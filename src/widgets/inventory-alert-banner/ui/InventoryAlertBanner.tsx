@@ -83,7 +83,7 @@ export const InventoryAlertBanner = ({ userId, onNavigate }: InventoryAlertBanne
                             }}
                             className="flex-1 min-w-0 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
                         >
-                            <div className="text-[13px] font-medium text-primary truncate leading-snug">{name}</div>
+                            <div className="list-name text-[13px] text-primary truncate leading-snug">{name}</div>
                             <div className="text-xs text-muted leading-snug mt-0.5">
                                 {t(reasonLabelKey(item.reason))}
                                 {' · '}

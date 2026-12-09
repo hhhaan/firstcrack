@@ -402,7 +402,9 @@ function OrderRow({
                         {t(`orders.channel.platform.${order.platform}`, { defaultValue: order.platform })}
                     </Badge>
                 </td>
-                <td className="px-4 py-2 text-sm text-primary tracking-[0.14px]">{order.buyer_name ?? '—'}</td>
+                <td className="list-name px-4 py-2 text-sm text-primary tracking-[0.14px]">
+                    {order.buyer_name ?? '—'}
+                </td>
                 <td className="px-4 py-2 font-mono text-sm text-secondary">
                     <div className="flex flex-wrap items-center gap-1.5">
                         {/* Toggle lives on the quantity, away from the action buttons in the last cell —
@@ -496,7 +498,7 @@ function OrderRow({
                                         key={l.id}
                                         className="flex items-center gap-2 font-mono text-[12px] text-secondary"
                                     >
-                                        <span className="truncate">{l.title}</span>
+                                        <span className="list-name truncate">{l.title}</span>
                                         {l.product_id ? null : cancelled || fulfilled ? (
                                             <AlertTriangle
                                                 size={11}
