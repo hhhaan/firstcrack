@@ -23,6 +23,10 @@ async def client(monkeypatch):
     "key,params,adapter_name",
     [
         ("aillio_r2", {}, "AillioR2Adapter"),
+        ("aillio_r1", {}, "AillioR1Adapter"),
+        ("aillio_r1_ibts", {}, "AillioR1Adapter"),
+        ("hb_standard", {"comport": "/dev/ttyUSB0"}, "TC4Adapter"),
+        ("hb_model_s", {"comport": "/dev/ttyUSB0"}, "TC4Adapter"),
         ("santoker_rx", {"mode": "ble"}, "SantokerRXAdapter"),
         ("santoker_rx", {"mode": "ble", "address": "A1:B2:C3:D4:E5:F6"}, "SantokerRXAdapter"),
         ("santoker_rx", {"mode": "tcp", "host": "10.0.0.5", "port": 20001}, "SantokerRXAdapter"),
@@ -50,6 +54,21 @@ async def test_preset_connect_record_and_control_refusal(client, key, params, ad
         assert factory.call_args.args[1][name] == value
     readings = await (await client.get("/temperatures")).json()
     assert readings["bt_raw"] == 180 and readings["et_raw"] == 210
+    assert (await client.post("/control", json={"heater": 50})).status == 409
+    assert not fake.control_calls
+
+
+async def test_r1_levels_and_extras_reach_the_app_while_control_stays_refused(client):
+    reading = make_reading(bt=180, et=210)
+    reading.heater, reading.fan, reading.drum = 70.0, 30.0, 90.0
+    reading.extra_readings = [{"id": "exhaust", "label": "Exhaust", "unit": "°C", "value": 140.3}]
+    fake = FakeAdapter(readings=[reading])
+    with patch("manager.make_adapter", return_value=fake):
+        assert (await client.post("/connect", json={"roaster": "aillio_r1_ibts", "machine_id": "m1"})).status == 200
+    live = await (await client.get("/temperatures")).json()
+    assert (live["heater"], live["fan"], live["drum"]) == (70.0, 30.0, 90.0)
+    assert live["processing"]["read_units"] == {"heater": "", "fan": "", "drum": ""}
+    assert live["extra_readings"] == [{"id": "exhaust", "label": "Exhaust", "unit": "°C", "value": 140.3}]
     assert (await client.post("/control", json={"heater": 50})).status == 409
     assert not fake.control_calls
 

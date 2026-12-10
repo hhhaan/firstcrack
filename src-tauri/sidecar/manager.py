@@ -157,8 +157,8 @@ def _format_connection_error(
     if "No module named 'websockets'" in msg:
         return "websockets 라이브러리가 설치되지 않았습니다."
 
-    # ── 시리얼 포트 (MODBUS RTU, Kaleido Serial, Center 301) ─────────────
-    if protocol == "center301" or (protocol in ("modbus", "kaleido", "phidget_modbus") and params.get("mode", "").lower() in (
+    # ── 시리얼 포트 (MODBUS RTU, Kaleido Serial, Center 301, TC4) ─────────────
+    if protocol in ("center301", "tc4") or (protocol in ("modbus", "kaleido", "phidget_modbus") and params.get("mode", "").lower() in (
         "rtu",
         "ascii",
         "serial",

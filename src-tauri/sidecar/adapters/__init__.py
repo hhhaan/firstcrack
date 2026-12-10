@@ -7,6 +7,8 @@ from adapters.probat_ws import ProbatWSAdapter
 from adapters.phidget import PhidgetAdapter
 from adapters.center301 import Center301Adapter
 from adapters.aillio_r2 import AillioR2Adapter
+from adapters.aillio_r1 import AillioR1Adapter
+from adapters.tc4 import TC4Adapter
 from adapters.santoker_rx import SantokerRXAdapter
 from adapters.phidget_modbus import PhidgetModbusAdapter
 from typing import Any
@@ -20,6 +22,8 @@ _PROTOCOL_ADAPTER: dict[str, type] = {
     "phidget": PhidgetAdapter,
     "center301": Center301Adapter,
     "aillio_r2": AillioR2Adapter,
+    "aillio_r1": AillioR1Adapter,
+    "tc4": TC4Adapter,
     "santoker_rx": SantokerRXAdapter,
     "phidget_modbus": PhidgetModbusAdapter,
 }

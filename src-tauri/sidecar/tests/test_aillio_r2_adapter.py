@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 import usb.core
 
-from adapters.aillio_r2 import AillioR2Adapter, parse_temperature_frame
+from adapters.aillio_r2 import AillioR2Adapter, parse_aux_frame, parse_reading, parse_temperature_frame
 from control_guard import ControlUnavailable
 
 
@@ -26,6 +26,55 @@ def temperature_frame(bt=201.25, et=160.4):
 
 def test_temperature_channels_use_ibts_and_exhaust():
     assert parse_temperature_frame(temperature_frame()) == (201.2, 160.4)
+
+
+def _by_id(items):
+    return {item["id"]: item for item in items}
+
+
+def test_reading_carries_levels_and_every_decoded_value():
+    frame = bytearray(temperature_frame())
+    struct.pack_into("<f", frame, 8, 9.87)  # IBTS RoR
+    struct.pack_into("<H", frame, 32, 2100)  # Fan RPM
+    struct.pack_into("<H", frame, 34, 301)  # Inlet air 30.1
+    struct.pack_into("<H", frame, 36, 2455)  # Hot air 245.5
+    struct.pack_into("<H", frame, 42, 412)  # Humidity 41.2
+    fans = bytearray(64)
+    fans[0] = 0xA1
+    struct.pack_into("<H", fans, 48, 62)
+    power = bytearray(64)
+    power[0] = 0xA2
+    struct.pack_into("<H", power, 4, 1400)
+    struct.pack_into("<H", power, 22, 13875)  # Active power 1387.5 W
+    struct.pack_into("<H", power, 28, 2304)  # 230.4 V
+    struct.pack_into("<H", power, 30, 6020)  # 6.02 A
+    reading = parse_reading(bytes(frame), parse_aux_frame(bytes(fans)) + parse_aux_frame(bytes(power)))
+    assert (reading.bt, reading.et) == (201.2, 160.4)  # BT/ET mapping is unchanged.
+    assert (reading.heater, reading.fan, reading.drum) == (140.0, 120.0, 90.0)
+    extras = _by_id(reading.extra_readings)
+    shown = {key: (item["value"], item["unit"]) for key, item in extras.items() if not item.get("record_only")}
+    assert shown == {
+        "bean_probe": (185.2, "°C"),
+        "hot_air": (245.5, "°C"),
+        "inlet_air": (30.1, "°C"),
+        "fan_rpm": (2100, "RPM"),
+        "drum_rpm": (62, "RPM"),
+        "power": (1387.5, "W"),
+        "voltage": (230.4, "V"),
+    }
+    assert (extras["ibts_ror"]["value"], extras["humidity"]["value"], extras["current"]["value"]) == (9.9, 41.2, 6.0)
+    assert extras["power_setpoint"]["value"] == 1400 and extras["energy"]["unit"] == ""
+
+
+def test_aux_packets_of_other_types_or_sizes_give_nothing():
+    assert parse_aux_frame(bytes([0xA3]) + bytes(63)) == []
+    assert parse_aux_frame(bytes([0xA1]) + bytes(10)) == []
+
+
+def test_r2_declares_level_feedback_without_a_percent_unit():
+    import machine_capability as cap
+
+    assert cap.read_units("aillio_r2", "aillio_r2", {}) == {"heater": "", "fan": "", "drum": ""}
 
 
 @pytest.mark.parametrize("frame", [b"", temperature_frame()[:-1], bytes(64), temperature_frame(float("nan")), temperature_frame(float("inf")), temperature_frame(1001), temperature_frame(et=1001)])
@@ -105,7 +154,7 @@ async def test_connect_requires_temperature_then_reads_fresh_packet(usb_device):
     while (reading := await adapter.read()).bt != 210 and time.monotonic() < deadline:
         await asyncio.sleep(0.001)
     assert (reading.bt, reading.et) == (210, 170)
-    assert (reading.heater, reading.fan, reading.drum) == (None, None, None)
+    assert (reading.heater, reading.fan, reading.drum) == (140.0, 120.0, 90.0)  # P14, F12, D9 ×10
     await adapter.disconnect()
     await adapter.disconnect()
     assert not adapter.connected

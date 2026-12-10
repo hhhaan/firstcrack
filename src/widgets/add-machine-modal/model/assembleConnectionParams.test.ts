@@ -19,6 +19,20 @@ describe('read-only hardware presets', () => {
         });
     });
 
+    it('adds the Bullet R1 with no fields and HB-Roaster with a required serial port', () => {
+        for (const key of ['aillio_r1', 'aillio_r1_ibts'] as const) {
+            const def = ROASTER_REGISTRY[key];
+            expect(def.capabilities).toEqual([]);
+            expect(assembleConnectionParams(def, initRoasterFormParams(def), false, false).ok).toBe(true);
+        }
+        const hb = ROASTER_REGISTRY.hb_model_s;
+        expect(hb.capabilities).toEqual([]);
+        expect(assembleConnectionParams(hb, initRoasterFormParams(hb), false, false).ok).toBe(false);
+        expect(
+            assembleConnectionParams(hb, { ...initRoasterFormParams(hb), comport: 'COM4' }, false, false),
+        ).toMatchObject({ ok: true, typed: { comport: 'COM4', baudrate: 115200 } });
+    });
+
     it('adds and edits the RX5 Master with BLE auto detection or an explicit identity', () => {
         const def = ROASTER_REGISTRY.santoker_rx;
         const defaults = initRoasterFormParams(def);

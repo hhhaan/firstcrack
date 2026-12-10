@@ -330,12 +330,14 @@ Read-only hardware presets (real-machine validation pending):
 
 | Preset | Connection | Temperature channels |
 | --- | --- | --- |
-| `aillio_r2` — Aillio Bullet R2 / R2 Pro | USB auto-detection; no connection parameters. Set the machine to **USB for RoasTime**, close RoasTime/other roast software, and connect by USB. On Windows, install Aillio's WinUSB driver through RoasTime settings if needed. | BT = IBTS bean temperature; ET = exhaust air temperature, both °C. |
+| `aillio_r2` — Aillio Bullet R2 / R2 Pro | USB auto-detection; no connection parameters. Set the machine to **USB for RoasTime**, close RoasTime/other roast software, and connect by USB. On Windows, install Aillio's WinUSB driver through RoasTime settings if needed. | BT = IBTS bean temperature; ET = exhaust air temperature, both °C. Also read: power / fan / drum level ×10 (P7 → 70; unit unspecified). Shown extras: bean probe, hot air, inlet air °C, fan RPM, drum RPM, power W, voltage V. Record-only extras: both rates of rise, IBTS ambient, humidity, energy, air pressures, power setpoint, current, line frequency. |
+| `aillio_r1` — Aillio Bullet R1, `aillio_r1_ibts` — Bullet R1 IBTS (V1.5 / V2) | USB auto-detection (0483:5741, rev3 0483:a27e); no connection parameters. Close RoasTime/other roast software and connect by USB. On Windows, install Aillio's WinUSB driver through RoasTime settings if needed. | `aillio_r1`: BT = bean probe; ET = drum temperature. `aillio_r1_ibts`: BT = IBTS; ET = bean probe. Both °C. Also read: heater / fan / drum level ×10 (P7 → 70; unit unspecified), and extras exhaust °C, probe RoR °C/min, fan RPM, voltage V. |
+| `hb_standard` — HB-Roaster Standard (M2, M6, L2, L6), `hb_model_s` — HB-Roaster Model S (M2S, M6S, L2S, L3S, L6S) | Serial port (`comport`, required). Standard 9600 8N1, Model S 115200 8N1 (CH34x USB serial driver). Arduino TC4 ASCII: `CHAN;1300` / `CHAN;3400` before every `READ`. | Standard: BT = channel 3; ET = channel 1 (inlet). Model S: BT = channel 3; ET = channel 4 (drum). `UNITS;C` is sent once on connect. Extras: board ambient sensor, plus the other two channels from a second `CHAN;2400` (Standard: CH2, CH4) / `CHAN;1200` (Model S: exhaust, inlet) round; that round is skipped when the BT/ET round ran long and dropped after three failures in a row. |
 | `santoker_rx` — Santoker RX5 Master | `mode: "ble"` (default) discovers a unique matching Bluetooth LE device. If several match, set `address` to its Bluetooth MAC/UUID. Allow Bluetooth access on macOS. For WiFi, use `mode: "tcp"`, `host` (default `10.10.100.254`), and `port` (default `20001`). | BT = RX `F3`; ET = RX `F4`, decoded to °C. |
 
-Both presets expose BT/ET only, with empty capabilities and no machine control.
+These presets are read-only: empty capabilities and no machine control. `santoker_rx` exposes BT/ET only.
 Use the machine panel for heater, fan, and drum changes. Connection settings are available
-under the Aillio and Santoker brands in Add Machine.
+under the Aillio, HB, and Santoker brands in Add Machine.
 
 ### POST /disconnect
 

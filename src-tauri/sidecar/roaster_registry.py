@@ -19,7 +19,8 @@ roaster_registry.py
   mqtt        → ROEST (100/200/P3000). 미지원, 추후 MqttAdapter 추가 시 여기에 항목 추가.
   opcua       → 산업용 대형 로스터 일부. 미지원.
   aillio_r2   → Aillio Bullet R2 / R2 Pro USB (읽기 전용)
-  usb_hid     → Aillio R1. 제외 결정.
+  aillio_r1   → Aillio Bullet R1 / R1 IBTS USB (읽기 전용)
+  tc4         → HB-Roaster Standard / Model S (Arduino TC4 시리얼, 읽기 전용)
   santoker_rx → Santoker RX5 Master Bluetooth LE / WiFi TCP (읽기 전용)
   async_serial → Hottop. 제외 결정.
   modbus      → Loring Smart Roast (S7/S15/S35/S70/S135). BCD 인코딩, °F 읽기 후 변환 필요.
@@ -99,6 +100,8 @@ _MODBUS_SERIAL_FORM_FIELDS: list[dict[str, Any]] = [
 
 PROTOCOL_FORM_FIELDS: dict[str, list[dict[str, Any]]] = {
     "aillio_r2": [],
+    "aillio_r1": [],
+    "tc4": _MODBUS_SERIAL_FORM_FIELDS,
     "santoker_rx": [
         {
             "key": "mode",
@@ -1326,7 +1329,8 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         "capabilities": ["heater", "fan", "drum"],
     },
     # -----------------------------------------------------------------------
-    # Aillio Bullet R2 / R2 Pro — USB for RoasTime, read-only BT/ET.
+    # Aillio Bullet R2 / R2 Pro — USB for RoasTime, 읽기 전용. BT=IBTS, ET=배기. 화력·팬·드럼 단계(×10)와
+    # 원두 프로브·열풍·흡기·RPM·전력 등 Artisan이 해석하는 값도 읽는다(aillio_r2.py 머리말).
     # Artisan aillio_r2.py는 R2 전 기종을 같은 USB id(0483:a4cd)로 찾는다.
     # -----------------------------------------------------------------------
     "aillio_r2": {
@@ -1335,6 +1339,77 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         "models": ["Bullet R2", "Bullet R2 Pro"],
         "protocol": "aillio_r2",
         "default_params": {},
+        "capabilities": [],
+    },
+    # Aillio Bullet R1 — USB 0483:5741 (rev3 0483:a27e), read-only BT/ET.
+    # 출처: Artisan aillio_r1.py, Aillio/Bullet_R1.aset(id 83), Bullet_R1_IBTS.aset(id 99).
+    # 두 키는 같은 패킷을 읽고 BT/ET 자리만 다르다. R1: BT=원두 프로브, ET=드럼.
+    # R1 IBTS(V1.5/V2): BT=IBTS, ET=원두 프로브. 화력·팬·드럼 단계(×10)와 배기 온도·프로브 RoR·
+    # 팬 RPM·전압도 읽는다(읽기만, machine_capability.read_channels). 실기 미확인.
+    "aillio_r1": {
+        "display_name": "Aillio Bullet R1 (USB)",
+        "brand": "Aillio",
+        "models": ["Bullet R1"],
+        "protocol": "aillio_r1",
+        "default_params": {"ibts": False},
+        "capabilities": [],
+    },
+    "aillio_r1_ibts": {
+        "display_name": "Aillio Bullet R1 IBTS (USB)",
+        "brand": "Aillio",
+        "models": ["Bullet R1 V1.5 (IBTS)", "Bullet R1 V2"],
+        "protocol": "aillio_r1",
+        "default_params": {"ibts": True},
+        "capabilities": [],
+    },
+    # HB-Roaster — Arduino TC4 시리얼(CHAN/READ), read-only BT/ET. tc4.py.
+    # 출처: Artisan HB/Standard.aset(id 115 HB_BTET, CHAN;1300, 9600 8N1),
+    # HB/Model_S.aset(id 126 ARC_BTET, CHAN;3400, 115200 8N1). 모델 목록은 Artisan 문서
+    # (docs.artisan.tools/desktop/machines/hb)에 L3S를 더했다. L3S 근거는 제조사 문서다
+    # (docs/research/hb/): HB-L3S-G 사용 설명서와 Artisan 연결 설명서가 TC4·115200·CH340,
+    # 채널 1=배기, 2=열풍, 3=원두, 4=드럼 환경 온도를 적는다. Model S 맵과 같다.
+    # Standard: BT=채널 3, ET=채널 1(Inlet). Model S: BT=채널 3, ET=채널 4(Drum).
+    # 연결할 때 UNITS;C를 한 번 보낸다(제조사 설명서의 Artisan TC4 장치 흐름). 실기 미확인.
+    "hb_standard": {
+        "display_name": "HB-Roaster Standard (USB)",
+        "brand": "HB",
+        "models": ["M2", "M6", "L2", "L6"],
+        "protocol": "tc4",
+        "default_params": {
+            "comport": "",
+            "baudrate": 9600,
+            "bytesize": 8,
+            "parity": "N",
+            "stopbits": 1,
+            "chan": "1300",
+            "bt_channel": 3,
+            "et_channel": 1,
+            # Artisan HB_DTIT. 옛 시스템의 채널 이름은 출처마다 달라 번호로만 적는다.
+            "extra_chan": "2400",
+            "extra_labels": ["CH2", "CH4"],
+            "interval": 1,
+        },
+        "capabilities": [],
+    },
+    "hb_model_s": {
+        "display_name": "HB-Roaster Model S (USB)",
+        "brand": "HB",
+        "models": ["M2S", "M6S", "L2S", "L3S", "L6S"],
+        "protocol": "tc4",
+        "default_params": {
+            "comport": "",
+            "baudrate": 115200,
+            "bytesize": 8,
+            "parity": "N",
+            "stopbits": 1,
+            "chan": "3400",
+            "bt_channel": 3,
+            "et_channel": 4,
+            # Artisan ARC_METIT. 이름은 제조사 설명서: 1=배기, 2=열풍.
+            "extra_chan": "1200",
+            "extra_labels": ["Exhaust", "Inlet"],
+            "interval": 1,
+        },
         "capabilities": [],
     },
     # Santoker RX5 Master — Bluetooth LE / WiFi TCP, read-only BT/ET.

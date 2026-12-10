@@ -577,6 +577,88 @@
       "capabilities": [],
       "default_params": {}
     },
+    "aillio_r1": {
+      "display_name": "Aillio Bullet R1 (USB)",
+      "brand": "Aillio",
+      "models": [
+        "Bullet R1"
+      ],
+      "protocol": "aillio_r1",
+      "capabilities": [],
+      "default_params": {
+        "ibts": false
+      }
+    },
+    "aillio_r1_ibts": {
+      "display_name": "Aillio Bullet R1 IBTS (USB)",
+      "brand": "Aillio",
+      "models": [
+        "Bullet R1 V1.5 (IBTS)",
+        "Bullet R1 V2"
+      ],
+      "protocol": "aillio_r1",
+      "capabilities": [],
+      "default_params": {
+        "ibts": true
+      }
+    },
+    "hb_standard": {
+      "display_name": "HB-Roaster Standard (USB)",
+      "brand": "HB",
+      "models": [
+        "M2",
+        "M6",
+        "L2",
+        "L6"
+      ],
+      "protocol": "tc4",
+      "capabilities": [],
+      "default_params": {
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "chan": "1300",
+        "bt_channel": 3,
+        "et_channel": 1,
+        "extra_chan": "2400",
+        "extra_labels": [
+          "CH2",
+          "CH4"
+        ],
+        "interval": 1
+      }
+    },
+    "hb_model_s": {
+      "display_name": "HB-Roaster Model S (USB)",
+      "brand": "HB",
+      "models": [
+        "M2S",
+        "M6S",
+        "L2S",
+        "L3S",
+        "L6S"
+      ],
+      "protocol": "tc4",
+      "capabilities": [],
+      "default_params": {
+        "comport": "",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "chan": "3400",
+        "bt_channel": 3,
+        "et_channel": 4,
+        "extra_chan": "1200",
+        "extra_labels": [
+          "Exhaust",
+          "Inlet"
+        ],
+        "interval": 1
+      }
+    },
     "santoker_rx": {
       "display_name": "Santoker RX5 Master / Cube / Q Series (Bluetooth / WiFi)",
       "brand": "Santoker",
@@ -4644,6 +4726,131 @@
   },
   "form_fields": {
     "aillio_r2": [],
+    "aillio_r1": [],
+    "tc4": [
+      {
+        "key": "comport",
+        "label": "Serial Port",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "baudrate",
+        "label": "Baud Rate",
+        "type": "number",
+        "required": false,
+        "options": [
+          {
+            "value": "1200",
+            "label": "1200"
+          },
+          {
+            "value": "2400",
+            "label": "2400"
+          },
+          {
+            "value": "4800",
+            "label": "4800"
+          },
+          {
+            "value": "9600",
+            "label": "9600"
+          },
+          {
+            "value": "19200",
+            "label": "19200"
+          },
+          {
+            "value": "38400",
+            "label": "38400"
+          },
+          {
+            "value": "57600",
+            "label": "57600"
+          },
+          {
+            "value": "115200",
+            "label": "115200"
+          },
+          {
+            "value": "230400",
+            "label": "230400"
+          }
+        ]
+      },
+      {
+        "key": "bytesize",
+        "label": "Byte Size",
+        "type": "number",
+        "required": false,
+        "options": [
+          {
+            "value": "5",
+            "label": "5"
+          },
+          {
+            "value": "6",
+            "label": "6"
+          },
+          {
+            "value": "7",
+            "label": "7"
+          },
+          {
+            "value": "8",
+            "label": "8"
+          }
+        ]
+      },
+      {
+        "key": "parity",
+        "label": "Parity",
+        "type": "select",
+        "required": false,
+        "options": [
+          {
+            "value": "N",
+            "label": "None (N)"
+          },
+          {
+            "value": "E",
+            "label": "Even (E)"
+          },
+          {
+            "value": "O",
+            "label": "Odd (O)"
+          },
+          {
+            "value": "M",
+            "label": "Mark (M)"
+          },
+          {
+            "value": "S",
+            "label": "Space (S)"
+          }
+        ]
+      },
+      {
+        "key": "stopbits",
+        "label": "Stop Bits",
+        "type": "number",
+        "required": false,
+        "options": [
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "1.5",
+            "label": "1.5"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          }
+        ]
+      }
+    ],
     "santoker_rx": [
       {
         "key": "mode",
