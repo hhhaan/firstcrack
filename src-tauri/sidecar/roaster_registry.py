@@ -5194,3 +5194,20 @@ ROASTER_REGISTRY["virtual_giesen_w45a_w60a"] = _virtual_giesen(
     display_name="가상 머신 (Giesen W45A / W60A)",
     models=["W45A", "W60A"],
 )
+
+
+def _virtual_device(source_key: str) -> dict[str, Any]:
+    """Stand-in that runs the real read-only adapter on a fake device (adapters/virtual_devices.py)."""
+    source = ROASTER_REGISTRY[source_key]
+    return {
+        "display_name": f"가상 머신 ({source['display_name'].removesuffix(' (USB)')})",
+        "brand": "Internal",
+        "models": list(source["models"]),
+        "protocol": "virtual",
+        "default_params": {"emulates": source["protocol"], "device_params": dict(source["default_params"])},
+        "capabilities": [],
+    }
+
+
+for _key in ("aillio_r1", "aillio_r1_ibts", "aillio_r2", "hb_standard", "hb_model_s"):
+    ROASTER_REGISTRY[f"virtual_{_key}"] = _virtual_device(_key)

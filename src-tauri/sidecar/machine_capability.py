@@ -70,6 +70,8 @@ def read_channels(protocol: str, roaster_key: str, params: Mapping[str, Any]) ->
     if protocol in ("aillio_r1", "aillio_r2"):
         # P/F/D level ×10 (Artisan's scale). Steps, not percent: the unit stays unspecified.
         return {role: {"unit": ""} for role in ("heater", "fan", "drum")}
+    if protocol == "virtual" and params.get("emulates"):
+        return read_channels(params["emulates"], roaster_key, params.get("device_params") or {})
     if protocol == "virtual":
         return {} if roaster_key == "virtual_readonly" else {
             role: spec

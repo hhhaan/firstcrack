@@ -11,12 +11,38 @@ const VIRTUAL_GIESEN_W1_ID = '__virtual_giesen_w1__';
 const VIRTUAL_GIESEN_W6_ID = '__virtual_giesen_standard__';
 const VIRTUAL_GIESEN_W45_ID = '__virtual_giesen_w45a_w60a__';
 
+/** Stand-ins that run the real read-only adapter on a fake device. */
+const VIRTUAL_DEVICES = [
+    ['virtual_aillio_r1', 'Aillio Bullet R1 (가상)'],
+    ['virtual_aillio_r1_ibts', 'Aillio Bullet R1 IBTS (가상)'],
+    ['virtual_aillio_r2', 'Aillio Bullet R2 (가상)'],
+    ['virtual_hb_standard', 'HB-Roaster Standard (가상)'],
+    ['virtual_hb_model_s', 'HB-Roaster Model S (가상)'],
+] as const;
+
+const VIRTUAL_DEVICE_MACHINES: Machine[] = VIRTUAL_DEVICES.map(([roasterKey, name]) => {
+    const { display_name, models } = ROASTER_REGISTRY[roasterKey];
+    return {
+        id: `__${roasterKey}__`,
+        name,
+        roasterKey,
+        displayName: display_name,
+        brand: 'Internal',
+        models: [...models],
+        protocol: 'virtual',
+        connectionParams: {},
+        capabilities: [],
+        createdAt: '2024-01-01T00:00:00.000Z',
+    };
+});
+
 const SIMULATOR_IDS = new Set([
     VIRTUAL_ID,
     VIRTUAL_READONLY_ID,
     VIRTUAL_GIESEN_W1_ID,
     VIRTUAL_GIESEN_W6_ID,
     VIRTUAL_GIESEN_W45_ID,
+    ...VIRTUAL_DEVICE_MACHINES.map((machine) => machine.id),
 ]);
 
 /** Seeded by the app. Shown only when profiles.simulator_enabled is on. */
@@ -99,6 +125,7 @@ const SEEDED_SIMULATORS = [
     VIRTUAL_GIESEN_W1_MACHINE,
     VIRTUAL_GIESEN_W6_MACHINE,
     VIRTUAL_GIESEN_W45_MACHINE,
+    ...VIRTUAL_DEVICE_MACHINES,
 ];
 
 interface MachinesState {

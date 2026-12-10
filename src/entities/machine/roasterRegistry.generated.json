@@ -4722,6 +4722,114 @@
           }
         ]
       }
+    },
+    "virtual_aillio_r1": {
+      "display_name": "가상 머신 (Aillio Bullet R1)",
+      "brand": "Internal",
+      "models": [
+        "Bullet R1"
+      ],
+      "protocol": "virtual",
+      "capabilities": [],
+      "default_params": {
+        "emulates": "aillio_r1",
+        "device_params": {
+          "ibts": false
+        }
+      }
+    },
+    "virtual_aillio_r1_ibts": {
+      "display_name": "가상 머신 (Aillio Bullet R1 IBTS)",
+      "brand": "Internal",
+      "models": [
+        "Bullet R1 V1.5 (IBTS)",
+        "Bullet R1 V2"
+      ],
+      "protocol": "virtual",
+      "capabilities": [],
+      "default_params": {
+        "emulates": "aillio_r1",
+        "device_params": {
+          "ibts": true
+        }
+      }
+    },
+    "virtual_aillio_r2": {
+      "display_name": "가상 머신 (Aillio Bullet R2 / R2 Pro)",
+      "brand": "Internal",
+      "models": [
+        "Bullet R2",
+        "Bullet R2 Pro"
+      ],
+      "protocol": "virtual",
+      "capabilities": [],
+      "default_params": {
+        "emulates": "aillio_r2",
+        "device_params": {}
+      }
+    },
+    "virtual_hb_standard": {
+      "display_name": "가상 머신 (HB-Roaster Standard)",
+      "brand": "Internal",
+      "models": [
+        "M2",
+        "M6",
+        "L2",
+        "L6"
+      ],
+      "protocol": "virtual",
+      "capabilities": [],
+      "default_params": {
+        "emulates": "tc4",
+        "device_params": {
+          "comport": "",
+          "baudrate": 9600,
+          "bytesize": 8,
+          "parity": "N",
+          "stopbits": 1,
+          "chan": "1300",
+          "bt_channel": 3,
+          "et_channel": 1,
+          "extra_chan": "2400",
+          "extra_labels": [
+            "CH2",
+            "CH4"
+          ],
+          "interval": 1
+        }
+      }
+    },
+    "virtual_hb_model_s": {
+      "display_name": "가상 머신 (HB-Roaster Model S)",
+      "brand": "Internal",
+      "models": [
+        "M2S",
+        "M6S",
+        "L2S",
+        "L3S",
+        "L6S"
+      ],
+      "protocol": "virtual",
+      "capabilities": [],
+      "default_params": {
+        "emulates": "tc4",
+        "device_params": {
+          "comport": "",
+          "baudrate": 115200,
+          "bytesize": 8,
+          "parity": "N",
+          "stopbits": 1,
+          "chan": "3400",
+          "bt_channel": 3,
+          "et_channel": 4,
+          "extra_chan": "1200",
+          "extra_labels": [
+            "Exhaust",
+            "Inlet"
+          ],
+          "interval": 1
+        }
+      }
     }
   },
   "form_fields": {

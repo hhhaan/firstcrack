@@ -72,6 +72,9 @@ describe('saved machine migration', () => {
         expect(
             machinesForPicker(seeded, true).some((machine) => machine.roasterKey === 'virtual_giesen_standard'),
         ).toBe(true);
+        for (const key of ['aillio_r1', 'aillio_r1_ibts', 'aillio_r2', 'hb_standard', 'hb_model_s']) {
+            expect(machinesForPicker(seeded, true).filter((m) => m.roasterKey === `virtual_${key}`)).toHaveLength(1);
+        }
 
         vi.resetModules();
         const { useMachines: restarted } = await import('./model');
@@ -165,6 +168,11 @@ describe('machine imports', () => {
             'Giesen W1A (가상)',
             'Giesen W6A (가상)',
             'Giesen W45A / W60A (가상)',
+            'Aillio Bullet R1 (가상)',
+            'Aillio Bullet R1 IBTS (가상)',
+            'Aillio Bullet R2 (가상)',
+            'HB-Roaster Standard (가상)',
+            'HB-Roaster Model S (가상)',
             'Imported',
             'Second',
         ]);
