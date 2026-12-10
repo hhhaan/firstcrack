@@ -30,16 +30,81 @@ class _FakeDevice:
     def __init__(self, replies):
         self.replies = list(replies)
         self.writes: list[tuple[int, bytes]] = []
+        self.due = 0  # Requests not answered yet; with none, a read times out.
 
     def write(self, endpoint, data, timeout=None):
         self.writes.append((endpoint, bytes(data)))
+        self.due += 1
 
     def read(self, endpoint, length, timeout=None):
         assert endpoint == 0x81
+        if not self.due:
+            raise usb.core.USBTimeoutError("Operation timed out")
+        self.due -= 1
         reply = self.replies.pop(0)
         if isinstance(reply, Exception):
             raise reply
         return reply
+
+
+class _QueueingDevice:
+    """Keeps every reply until it is read, so one late reply shifts all later ones."""
+
+    def __init__(self):
+        self.pending: list[bytes] = []
+        self.late = False  # The next request times out although its reply still arrives afterwards.
+        self.probe = 200.0
+
+    def write(self, endpoint, data, timeout=None):
+        self.pending.append(
+            {
+                b"\x30\x02": bytes(32),
+                b"\x89\x01": bytes(36),
+                b"\x30\x01": status_frame(probe=self.probe),
+                b"\x30\x03": bytes(64),
+            }[bytes(data)]
+        )
+
+    def read(self, endpoint, length, timeout=None):
+        answered_late = self.late and timeout == 500  # Not the short read that discards leftovers.
+        if answered_late or not self.pending:
+            self.late = self.late and not answered_late
+            raise usb.core.USBTimeoutError("Operation timed out")
+        reply = self.pending.pop(0)
+        if len(reply) > length:
+            raise usb.core.USBError("Overflow")
+        return reply
+
+    def is_kernel_driver_active(self, interface):
+        return False
+
+    def get_active_configuration(self):
+        return type("Config", (), {"bConfigurationValue": 1})()
+
+
+@pytest.mark.parametrize("late_replies", [1, 2])
+async def test_reads_after_a_late_reply_are_current_again(late_replies):
+    adapter = AillioR1Adapter()
+    device = adapter._device = _QueueingDevice()
+    for _ in range(late_replies):
+        device.late = True
+        with pytest.raises(ConnectionError):
+            await adapter.read()
+    for probe in (201.0, 202.0, 203.0):
+        device.probe = probe
+        assert (await adapter.read()).bt == probe
+
+
+async def test_connect_discards_replies_left_by_an_earlier_session(monkeypatch):
+    device = _QueueingDevice()
+    device.pending = [bytes(64)]
+    adapter = AillioR1Adapter()
+    monkeypatch.setattr(adapter, "_find", lambda: device)
+    for name in ("claim_interface", "release_interface"):
+        monkeypatch.setattr(f"usb.util.{name}", lambda dev, interface: None)
+    monkeypatch.setattr("usb.util.dispose_resources", lambda dev: None)
+    await adapter.connect()
+    assert (await adapter.read()).bt == 200.0
 
 
 def test_r1_reads_probe_as_bt_and_drum_as_et():

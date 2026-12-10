@@ -20,6 +20,8 @@ not percent, so their unit is left unspecified.
 
 Only those four 2-byte requests are ever written. `30 01 00 00` is the PRS button and
 would advance the roaster state, so request bytes are never padded or extended.
+Replies carry no request id, so one that arrives after its timeout would shift every
+later reply. Leftovers are discarded on open and before the read after a failed one.
 The state byte (29) and the undocumented PCB/IR/coil-fan fields are not reported.
 Hardware validation is still required. Windows needs Aillio's WinUSB driver
 (installed through RoasTime).
@@ -48,6 +50,8 @@ _STATUS = (b"\x30\x01", b"\x30\x03")
 _FRAME_SIZE = 64
 _VALID_MARK = 10
 _IO_TIMEOUT_MS = 500
+_DRAIN_TIMEOUT_MS = 50
+_DRAIN_READS = 8  # Bound only; a few failed reads leave at most a few replies.
 _ATTEMPTS = 3  # One off-roast message can precede a temperature frame.
 
 
@@ -88,12 +92,22 @@ class AillioR1Adapter:
         self._device: Any = None
         self._claimed = False
         self._detached = False
+        self._last_read_failed = False
         # A timed-out read keeps its thread; reconnect must not touch the device with it.
         self._io_lock = threading.Lock()
 
     def _request(self, command: bytes, length: int) -> bytes:
         self._device.write(_ENDPOINT_OUT, command, _IO_TIMEOUT_MS)
         return bytes(self._device.read(_ENDPOINT_IN, length, _IO_TIMEOUT_MS))
+
+    def _discard_leftovers(self) -> None:
+        import usb.core
+
+        for _ in range(_DRAIN_READS):
+            try:
+                self._device.read(_ENDPOINT_IN, _FRAME_SIZE, _DRAIN_TIMEOUT_MS)
+            except usb.core.USBError:
+                return  # Nothing left, or a real fault that the next request reports.
 
     def _sample(self) -> Reading:
         if self._device is None:
@@ -112,7 +126,12 @@ class AillioR1Adapter:
 
         with self._io_lock:
             try:
-                return self._sample()
+                if self._last_read_failed and self._device is not None:
+                    self._discard_leftovers()
+                self._last_read_failed = True
+                reading = self._sample()
+                self._last_read_failed = False
+                return reading
             except usb.core.USBError as exc:
                 raise ConnectionError("Aillio R1: USB 응답 없음. 케이블과 전원을 확인하세요.") from exc
 
@@ -181,6 +200,8 @@ class AillioR1Adapter:
                     device.set_configuration(_CONFIGURATION)
                 usb.util.claim_interface(device, _INTERFACE)
                 self._claimed = True
+                self._discard_leftovers()
+                self._last_read_failed = False
                 for command, length in _INFO:
                     self._request(command, length)
                 # A real temperature frame, rather than enumeration, confirms the link.

@@ -4,18 +4,19 @@ Protocol reference: Artisan comm.py ARDUINOTC4temperature called with a fixed ch
 string (HB_BTET "1300", ARC_BTET "3400"), and Machines/HB/{Standard,Model_S}.aset.
 ASCII lines over serial, 8N1:
   CHAN;<4 digits>\\n → empty line or a line starting with '#'
-  READ\\n            → "<ambient>,<t1>,<t2>[,...]"
+  READ\\n            → "<ambient>,<t1>,<t2>[,...][,F]"
 t1 and t2 are the first two physical channels named in the CHAN string. Artisan sends
 CHAN before every READ on this path. HB's own Artisan guide (docs/research/hb) uses
 Artisan's generic TC4 device instead, which also sends UNITS;C once; we send that once
-on connect so the board answers in °C, and never send FILT. Hardware validation is
-still required.
+on connect so the board answers in °C, and never send FILT. A reply that still ends in
+the unit field "F" is converted, as Artisan does. Hardware validation is still required.
 
 The boards answer two channels per READ (Artisan ARC_BTET note), so the other two
 come from a second CHAN/READ (`extra_chan`, Artisan HB_DTIT "2400" / ARC_METIT "1200").
-That round is optional: it is skipped when the BT/ET round already ran long, and
-dropped until reconnect after three failures in a row, so it cannot slow or break
-BT sampling. The first READ field (board ambient sensor) is reported as well.
+That round is optional: it runs only when BT/ET answered fast enough for both rounds
+to fit in one 1 s poll, and is dropped until reconnect after three failures in a row.
+A board that never answers CHAN costs a full timeout per round, so it reports BT/ET
+only. The first READ field (board ambient sensor) is reported as well.
 
 No OT1/OT2/IO3/PID command is ever sent.
 """
@@ -33,34 +34,40 @@ _RESPONSE_WAIT = 0.1  # Same pause as Artisan between write and readline.
 _RETRIES = 1  # Worst case 2 × (CHAN + READ) × 0.5 s = 2 s, below the manager's 3 s read timeout.
 _BOOT_BUDGET = 6.0  # Arduino-style boards reset when the port opens.
 _BOOT_RETRY_WAIT = 0.5
-_EXTRA_BUDGET = 1.0  # Extra round only when BT/ET took less; keeps a read under 3 s.
+_EXTRA_BUDGET = 0.45  # Extra round only when BT/ET took less, so both fit in the 1 s poll.
 _EXTRA_MAX_FAILURES = 3
 
 
-def _fields(line: str) -> list[str]:
-    return line.strip().split(",")
+def _temperatures(line: str) -> list[float | None]:
+    """READ reply → °C per field. Blank, garbage, and out-of-range fields are None."""
+    fields = [field.strip() for field in line.split(",")]
+    fahrenheit = fields[-1] == "F"
+    if fahrenheit:
+        fields.pop()
+    values: list[float | None] = []
+    for field in fields:
+        try:
+            value = float(field)
+        except ValueError:
+            values.append(None)
+            continue
+        if fahrenheit:
+            value = round((value - 32) / 1.8, 2)
+        values.append(value if math.isfinite(value) and -50 <= value <= 1000 else None)
+    return values
 
 
-def _optional(fields: list[str], index: int) -> float | None:
-    try:
-        value = float(fields[index])
-    except (IndexError, ValueError):
-        return None
-    return value if math.isfinite(value) and -50 <= value <= 1000 else None
+def _at(values: list[float | None], index: int) -> float | None:
+    return values[index] if index < len(values) else None
 
 
 def parse_read_line(line: str, bt_index: int, et_index: int) -> tuple[float, float]:
-    """READ reply → (BT, ET). Blank, short, or non-numeric fields raise ValueError."""
-    fields = _fields(line)
-    values = []
-    for index in (bt_index, et_index):
-        if index >= len(fields):
-            raise ValueError(f"TC4: reply has {len(fields)} fields")
-        value = float(fields[index])  # '' and garbage raise ValueError
-        if not math.isfinite(value) or not -50 <= value <= 1000:
-            raise ValueError(f"TC4: temperature out of range ({value})")
-        values.append(value)
-    return values[0], values[1]
+    """READ reply → (BT, ET) in °C. Blank, short, garbage, or out-of-range fields raise ValueError."""
+    values = _temperatures(line)
+    bt, et = _at(values, bt_index), _at(values, et_index)
+    if bt is None or et is None:
+        raise ValueError(f"TC4: no usable BT/ET in {line!r}")
+    return bt, et
 
 
 class TC4Adapter:
@@ -128,14 +135,16 @@ class TC4Adapter:
         port.write(command)
         port.flush()
         time.sleep(_RESPONSE_WAIT)
-        return port.readline().decode("utf-8", "ignore").strip()
+        reply = port.readline()
+        # readline also returns what arrived before its timeout; 200.0 cut to 20 is still a number.
+        return reply.decode("utf-8", "ignore").strip() if reply.endswith(b"\n") else ""
 
     def _read_extras(self, port: Any) -> list[float | None]:
         line = self._ask(port, self._extra_command)
         if line and not line.startswith("#"):
             return [None, None]
-        fields = _fields(self._ask(port, b"READ\n"))
-        return [_optional(fields, 1), _optional(fields, 2)]
+        values = _temperatures(self._ask(port, b"READ\n"))
+        return [_at(values, 1), _at(values, 2)]
 
     def _exchange(self) -> Reading:
         with self._io_lock:
@@ -154,7 +163,7 @@ class TC4Adapter:
                 except ValueError:
                     continue
                 timestamp = time.monotonic()
-                extras = [{"id": "ambient", "label": "Ambient", "unit": "°C", "value": _optional(_fields(line), 0)}]
+                extras = [{"id": "ambient", "label": "Ambient", "unit": "°C", "value": _at(_temperatures(line), 0)}]
                 if self._extra_command is not None:
                     values: list[float | None] = [None, None]
                     if self._extra_failures < _EXTRA_MAX_FAILURES and timestamp - started < _EXTRA_BUDGET:
