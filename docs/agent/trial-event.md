@@ -7,7 +7,7 @@ shared by members.
 | Plan | Allowance | Window |
 | --- | --- | --- |
 | `trial` | 20 Charges | 14 days from signup; lifetime usage |
-| `trial-event` | 100 Charges | 90 days from the first explicit grant |
+| `trial-event` | 100 Charges | 90 days from the first explicit grant by default; the Ops Console Users page can change the end date |
 | `pro`, legacy `free` | 200 Charges | UTC calendar month |
 | `tester`, `pro_plus`, `enterprise`, legacy `team` | Unlimited | Charge totals are recorded by UTC month |
 | `read_only` | No new Charge | Existing records remain readable |

@@ -2344,6 +2344,10 @@ export type Database = {
                 Args: { p_user_id: string; p_batch_cap: number };
                 Returns: Json;
             };
+            admin_set_trial_event_end: {
+                Args: { p_user_id: string; p_ends_on: string };
+                Returns: Json;
+            };
             get_roast_charge_usage: { Args: { p_user_id: string }; Returns: Json };
             discard_starter_roast_charge: { Args: { p_user_id: string; p_session_id: string }; Returns: undefined };
             reserve_starter_roast_charge: {
