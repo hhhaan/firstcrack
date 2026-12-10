@@ -11,6 +11,7 @@ import { formatDateShort } from '@shared/lib/format';
 import { sessionBatchNumberLabel, sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
 import { useToastStore } from '@shared/store/toast';
 import { Badge } from '@shared/ui/Badge';
+import { IconButton } from '@shared/ui/IconButton';
 import { SegmentedControl } from '@shared/ui/SegmentedControl';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { Check, ChevronRight } from 'lucide-react';
@@ -123,7 +124,7 @@ export const ProfileReferenceBatches = ({
                                     data-testid="profile-reference-row"
                                     data-current={current ? 'true' : 'false'}
                                     data-preview={preview ? 'true' : 'false'}
-                                    className={`flex flex-col gap-3 px-4 py-3 transition-colors @lg:flex-row @lg:items-center @lg:justify-between ${previewBatchRowClass(current, preview)}`}
+                                    className={`group flex flex-col gap-3 px-4 py-3 transition-colors @lg:flex-row @lg:items-center @lg:justify-between ${previewBatchRowClass(current, preview)}`}
                                 >
                                     <button
                                         type="button"
@@ -146,43 +147,40 @@ export const ProfileReferenceBatches = ({
                                             </span>
                                         </div>
                                     </button>
-                                    <div className="flex shrink-0 items-center justify-end gap-2">
-                                        {onOpenDetail && (
+                                    <div className="flex shrink-0 items-center justify-end gap-1">
+                                        {current ? (
+                                            <span className="inline-flex items-center gap-1 px-2 text-xs font-medium text-success">
+                                                <Check size={13} strokeWidth={2} aria-hidden="true" />
+                                                {t('profiles.detail.currentReference')}
+                                            </span>
+                                        ) : (
+                                            // ponytail: hover-only keeps the list calm; focus still reveals it for keyboard use
                                             <SurfaceButton
+                                                data-testid="profile-reference-set"
+                                                disabled={isPending}
+                                                className="h-7 border-transparent bg-transparent px-2 text-xs text-muted opacity-0 transition-opacity group-hover:opacity-100 hover:bg-transparent hover:text-primary focus-visible:opacity-100"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    select(batch);
+                                                }}
+                                            >
+                                                {t('profiles.detail.setReference')}
+                                            </SurfaceButton>
+                                        )}
+                                        {onOpenDetail && (
+                                            <IconButton
                                                 data-testid="profile-reference-detail"
-                                                className="border-transparent bg-transparent px-2 text-muted hover:bg-transparent hover:text-primary"
+                                                size="sm"
+                                                aria-label={t('history.expanded.show')}
+                                                title={t('history.expanded.show')}
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     onOpenDetail(batch.id);
                                                 }}
                                             >
-                                                {t('history.expanded.show')}
-                                                <ChevronRight size={13} strokeWidth={1.5} aria-hidden="true" />
-                                            </SurfaceButton>
+                                                <ChevronRight size={15} strokeWidth={1.5} aria-hidden="true" />
+                                            </IconButton>
                                         )}
-                                        <div className="flex w-24 shrink-0 justify-center">
-                                            {current ? (
-                                                <Badge
-                                                    tone="good"
-                                                    icon={<Check size={12} strokeWidth={1.5} aria-hidden="true" />}
-                                                    className="h-7 w-full justify-center gap-1 border border-transparent px-2.5 text-[11px] text-success"
-                                                >
-                                                    {t('profiles.detail.currentReference')}
-                                                </Badge>
-                                            ) : (
-                                                <SurfaceButton
-                                                    data-testid="profile-reference-set"
-                                                    disabled={isPending}
-                                                    className="h-7 w-full border-border bg-main-bg px-2.5 text-[11px] text-secondary hover:border-strong-border hover:text-primary"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        select(batch);
-                                                    }}
-                                                >
-                                                    {t('profiles.detail.setReference')}
-                                                </SurfaceButton>
-                                            )}
-                                        </div>
                                     </div>
                                 </li>
                             );
