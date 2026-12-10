@@ -8,6 +8,8 @@ mod roast_monitor;
 #[cfg(desktop)]
 mod poll_clock;
 mod sentry_config;
+#[cfg(desktop)]
+mod shortcut_hook;
 #[cfg(any(desktop, test))]
 mod sidecar_diagnostics;
 #[cfg(any(target_os = "windows", test))]
@@ -588,6 +590,8 @@ pub fn run() {
             roast_monitor::show_roast_main,
             menu_bar_metrics::update_menu_bar_metrics,
             environment_snapshot::environment_snapshot,
+            shortcut_hook::hold_shortcut_hook,
+            shortcut_hook::release_shortcut_hook,
             roasting_import::read_firescope_settings,
             roasting_import::read_artisan_settings,
             roasting_import::read_cropster_settings,

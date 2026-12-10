@@ -12,6 +12,11 @@ const { register, unregister } = vi.hoisted(() => ({
 }));
 
 vi.mock('@tauri-apps/plugin-global-shortcut', () => ({ register, unregister }));
+// The keyboard hook command exists only on Windows; elsewhere it rejects.
+vi.mock('@tauri-apps/api/core', () => ({
+    Channel: class {},
+    invoke: vi.fn(async () => Promise.reject('unsupported platform')),
+}));
 vi.mock('@shared/lib/logger', () => ({ logger: { capture: vi.fn() } }));
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -114,6 +119,7 @@ describe('useGlobalDropShortcut', () => {
 
     it('falls back to the webview hotkey when the OS refuses the key', async () => {
         register.mockRejectedValueOnce(new Error('already taken'));
+        unregister.mockRejectedValueOnce(new Error('not ours'));
         const shortcut = await renderShortcut({ enabled: true, keys: ['mod+shift+d'], onFire: vi.fn() });
         expect(shortcut.held()).toBe(false);
         await shortcut.unmount();

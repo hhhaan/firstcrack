@@ -8,6 +8,8 @@ commands.allow = [
     "show_roast_main",
     "update_menu_bar_metrics",
     "environment_snapshot",
+    "hold_shortcut_hook",
+    "release_shortcut_hook",
     "read_firescope_settings",
     "read_artisan_settings",
     "read_cropster_settings",
