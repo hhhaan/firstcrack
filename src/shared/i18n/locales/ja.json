@@ -149,6 +149,17 @@
         "sidecarDead": "ハードウェア接続サービスが応答しません。",
         "sidecarDeadRestart": "アプリを再起動してください。"
     },
+    "appPin": {
+        "title": "First CrackをDockに追加しますか？",
+        "description": "アプリを終了してもアイコンが残り、すぐに開けます。追加するとき、Dockが一瞬消えてから再表示されます。",
+        "add": "Dockに追加",
+        "decline": "追加しない",
+        "added": "Dockに追加しました。",
+        "failed": "Dockに追加できませんでした。DockのFirst Crackアイコンを右クリックし、オプション > Dockに残す を選んでください。",
+        "taskbarTitle": "First Crackをタスク バーにピン留めできます",
+        "taskbarDescription": "タスク バーのFirst Crackアイコンを右クリックし、「タスク バーにピン留めする」を選んでください。アプリを終了してもアイコンが残り、すぐに開けます。",
+        "taskbarConfirm": "OK"
+    },
     "sidebar": {
         "more": "その他",
         "feedback": "フィードバック",

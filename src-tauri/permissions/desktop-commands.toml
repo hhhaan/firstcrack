@@ -10,6 +10,8 @@ commands.allow = [
     "environment_snapshot",
     "hold_shortcut_hook",
     "release_shortcut_hook",
+    "app_pin_target",
+    "pin_to_dock",
     "read_firescope_settings",
     "read_artisan_settings",
     "read_cropster_settings",

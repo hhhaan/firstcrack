@@ -2,6 +2,8 @@ mod app_nap;
 #[cfg(desktop)]
 mod menu_bar_metrics;
 mod browser_defaults;
+#[cfg(desktop)]
+mod app_pin;
 mod webview_environment;
 #[cfg(desktop)]
 mod roast_monitor;
@@ -592,6 +594,8 @@ pub fn run() {
             environment_snapshot::environment_snapshot,
             shortcut_hook::hold_shortcut_hook,
             shortcut_hook::release_shortcut_hook,
+            app_pin::app_pin_target,
+            app_pin::pin_to_dock,
             roasting_import::read_firescope_settings,
             roasting_import::read_artisan_settings,
             roasting_import::read_cropster_settings,

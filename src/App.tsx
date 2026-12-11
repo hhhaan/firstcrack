@@ -17,6 +17,7 @@ import { Spinner } from '@shared/ui/Spinner';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { useTranslation } from 'react-i18next';
 import { useActiveWorkspace } from './entities/organization';
+import { AppPinCard } from './features/app-pin';
 import { useSidecarDeadListener } from './features/sidecar';
 import { UpdateCheckerProvider, UpdateDownloadBar, useUpdater } from './features/updater';
 import { useAuthStore } from './shared/store/auth';
@@ -370,6 +371,11 @@ const AppShell = () => {
                         )}
                     </main>
                 </div>
+
+                {/* The updater uses the same corner, so it goes first. */}
+                {view === 'dashboard' && isRoastIdle && ['idle', 'checking', 'current'].includes(state.status) && (
+                    <AppPinCard />
+                )}
 
                 {isSidecarDead && (
                     <div className="fixed bottom-6 left-6 z-[9999] flex items-center gap-3 px-4 py-3 rounded-lg bg-red-900/90 border border-red-700 text-red-100 text-sm shadow-lg">

@@ -149,6 +149,17 @@
         "sidecarDead": "하드웨어 연결 서비스가 응답하지 않습니다.",
         "sidecarDeadRestart": "앱을 재시작해 주세요."
     },
+    "appPin": {
+        "title": "First Crack을 Dock에 추가할까요?",
+        "description": "앱을 꺼도 아이콘이 남아 바로 열 수 있습니다. 추가할 때 Dock이 잠깐 사라졌다 나타납니다.",
+        "add": "Dock에 추가",
+        "decline": "추가 안 함",
+        "added": "Dock에 추가했습니다.",
+        "failed": "Dock에 추가하지 못했습니다. Dock의 First Crack 아이콘을 오른쪽 클릭하고 옵션 > Dock에 유지를 누르세요.",
+        "taskbarTitle": "First Crack을 작업 표시줄에 고정해 두세요",
+        "taskbarDescription": "작업 표시줄의 First Crack 아이콘을 오른쪽 클릭하고 ‘작업 표시줄에 고정’을 누르세요. 앱을 꺼도 아이콘이 남아 바로 열 수 있습니다.",
+        "taskbarConfirm": "확인"
+    },
     "sidebar": {
         "more": "더 보기",
         "feedback": "피드백",

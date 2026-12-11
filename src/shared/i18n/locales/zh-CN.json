@@ -149,6 +149,17 @@
         "sidecarDead": "硬件连接服务无响应。",
         "sidecarDeadRestart": "请重新启动应用。"
     },
+    "appPin": {
+        "title": "将 First Crack 添加到程序坞？",
+        "description": "退出应用后图标仍会保留，可以直接打开。添加时程序坞会短暂消失后重新出现。",
+        "add": "添加到程序坞",
+        "decline": "不添加",
+        "added": "已添加到程序坞。",
+        "failed": "无法添加到程序坞。请右键点按程序坞中的 First Crack 图标，然后选择 选项 > 在程序坞中保留。",
+        "taskbarTitle": "将 First Crack 固定到任务栏",
+        "taskbarDescription": "右键单击任务栏上的 First Crack 图标，然后选择“固定到任务栏”。退出应用后图标仍会保留，可以直接打开。",
+        "taskbarConfirm": "知道了"
+    },
     "sidebar": {
         "more": "更多",
         "feedback": "反馈",

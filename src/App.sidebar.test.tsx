@@ -63,6 +63,7 @@ vi.mock('./features/active-roast', () => ({
     ) => selector({ phase: hooks.phase, startBatch: () => undefined, completeBatch: () => undefined }),
 }));
 vi.mock('./features/auth', () => ({ useOAuthDeepLink: () => undefined }));
+vi.mock('./features/app-pin', () => ({ AppPinCard: () => 'app-pin-card' }));
 vi.mock('./features/sidecar', () => ({ useSidecarDeadListener: () => ({ isDead: false }) }));
 vi.mock('./features/updater', async (importOriginal) => {
     const actual = await importOriginal<typeof import('./features/updater')>();
@@ -201,6 +202,20 @@ describe('App sidebar collapse', () => {
         expect(bar?.getAttribute('aria-valuenow')).toBe('42');
         expect(container.textContent).toContain('updater.downloadingProgress');
         expect(container.textContent).not.toContain('updater.ready');
+    });
+
+    it.each([
+        { phase: 'idle', status: 'idle', view: 'dashboard', shown: true },
+        { phase: 'idle', status: 'current', view: 'dashboard', shown: true },
+        { phase: 'roasting', status: 'idle', view: 'dashboard', shown: false },
+        { phase: 'idle', status: 'downloading', view: 'dashboard', shown: false },
+        { phase: 'idle', status: 'idle', view: 'history', shown: false },
+    ] as const)('Pin card shown=$shown for $phase, $status, $view', async ({ phase, status, view, shown }) => {
+        hooks.phase = phase;
+        hooks.updateStatus = status;
+        useNavigationStore.getState().showView(view);
+        await act(async () => root.render(element()));
+        expect(container.textContent?.includes('app-pin-card')).toBe(shown);
     });
 
     it('collapses the sidebar when the roast view opens and keeps a manual expand', async () => {
