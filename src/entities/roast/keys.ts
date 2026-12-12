@@ -1,5 +1,6 @@
+import { roastSessionQueryRoot as roastSessionRoot } from '@shared/lib/query-keys';
+
 /** Every roast-session read lives under `all(userId)`; optimistic edits and invalidation match on that prefix. */
-const roastSessionRoot = (userId: string) => ['roast_sessions', userId] as const;
 
 export const roastSessionKeys = {
     all: roastSessionRoot,

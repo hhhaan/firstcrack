@@ -20,6 +20,9 @@ export const roastChargeKeys = {
     usage: (userId: string, plan: string) => ['roast-charge-usage', userId, plan] as const,
 };
 
+/** Every roast-session read of one owner. `roastSessionKeys` (entities/roast) nests under it. */
+export const roastSessionQueryRoot = (userId: string) => ['roast_sessions', userId] as const;
+
 /** Roast profile roots — roast mutations re-derive stats cut from saved records. */
 export const roastProfileQueryRoots = {
     profiles: ['roast_profiles'] as const,

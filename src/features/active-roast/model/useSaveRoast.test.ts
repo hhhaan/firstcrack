@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { beanStockEventApi } from '@entities/bean-stock-event';
+
 import { planBatchApi } from '@entities/plan';
 import { invalidateRoastSessionQueries } from '@entities/roast';
 import { resolveEffectivePlan, useEffectivePlan } from '@shared/lib/features';
+import { inventoryAlertsApi } from '@shared/lib/inventory-alerts';
 import { logger } from '@shared/lib/logger';
 import { inventoryQueryRoots, orderKeys } from '@shared/lib/query-keys';
 import { useAuthStore } from '@shared/store/auth';
@@ -596,7 +597,7 @@ describe('saveRoastCore', () => {
 });
 
 describe('refreshCachesAfterRoastSave', () => {
-    const computeAlerts = vi.spyOn(beanStockEventApi, 'computeInventoryAlerts');
+    const computeAlerts = vi.spyOn(inventoryAlertsApi, 'compute');
     beforeEach(() => {
         vi.clearAllMocks();
         computeAlerts.mockResolvedValue(undefined);

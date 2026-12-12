@@ -148,14 +148,4 @@ export const beanStockEventApi = {
             cost_per_kg: row.cost_per_kg as number,
         }));
     },
-
-    computeInventoryAlerts: async (userId: string, horizonDays?: number): Promise<void> => {
-        const horizon = horizonDays ?? (await inventoryStore.getHorizonDays());
-
-        const { error } = await supabase.rpc('compute_inventory_alerts', {
-            p_user_id: userId,
-            p_horizon_days: horizon,
-        });
-        if (error) throw error;
-    },
 };

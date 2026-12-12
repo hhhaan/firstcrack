@@ -1,10 +1,4 @@
-import {
-    type OrderLine,
-    type OrderStatusFilter,
-    type OrderWithLines,
-    orderKeys,
-    useOrdersPaginated,
-} from '@entities/order';
+import { type OrderLine, type OrderStatusFilter, type OrderWithLines, useOrdersPaginated } from '@entities/order';
 import { type OrderDispatch, orderDispatchKeys, useOrderDispatches } from '@entities/order-dispatch';
 import { useActiveWorkspace } from '@entities/organization';
 import { DispatchModal } from '@features/dispatch-order';
@@ -16,6 +10,7 @@ import {
     useCancelOrder,
     useFulfillOrder,
 } from '@features/order-status';
+import { orderChanged } from '@shared/lib/cache-events';
 import { cn } from '@shared/lib/cn';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDateShort } from '@shared/lib/format';
@@ -109,8 +104,7 @@ export function OrdersTab() {
         try {
             // staleTime is Infinity, so the list, roast demand, and dispatch badges stay put until invalidated.
             await Promise.all([
-                qc.invalidateQueries({ queryKey: orderKeys.all(userId) }),
-                qc.invalidateQueries({ queryKey: orderKeys.requirements(userId) }),
+                orderChanged(qc, userId),
                 qc.invalidateQueries({ queryKey: orderDispatchKeys.all(userId) }),
             ]);
         } catch {

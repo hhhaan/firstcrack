@@ -1,4 +1,5 @@
-import { orderKeys, productStockKeys } from '@shared/lib/query-keys';
+import { orderStockMoved } from '@shared/lib/cache-events';
+import { orderKeys } from '@shared/lib/query-keys';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { orderDispatchApi } from './api';
 
@@ -22,12 +23,9 @@ export const useDispatchOrder = (userId: string) => {
         meta: { silentError: true },
         onSuccess: (res) => {
             void qc.invalidateQueries({ queryKey: orderDispatchKeys.all(userId) });
-            void qc.invalidateQueries({ queryKey: orderKeys.all(userId) });
-            // C3: dispatch may call fulfill_order — mirror useFulfillOrder invalidation
-            if (res.fulfilled) {
-                void qc.invalidateQueries({ queryKey: productStockKeys.byUser(userId) });
-                void qc.invalidateQueries({ queryKey: orderKeys.requirements(userId) });
-            }
+            // C3: dispatch may call fulfill_order, which moves product stock.
+            if (res.fulfilled) void orderStockMoved(qc, userId);
+            else void qc.invalidateQueries({ queryKey: orderKeys.all(userId) });
         },
     });
 };

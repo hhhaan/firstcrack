@@ -1,16 +1,9 @@
 import { orderApi } from '@entities/order';
 import { useActiveWorkspace } from '@entities/organization';
-import { productStockKeys } from '@entities/product-stock-event';
-import { orderKeys } from '@shared/lib/query-keys';
-import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
+import { orderStockMoved } from '@shared/lib/cache-events';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 type Action = 'cancel' | 'fulfill';
-
-const invalidateAfterStatusChange = (qc: QueryClient, ownerId: string) => {
-    void qc.invalidateQueries({ queryKey: orderKeys.all(ownerId) });
-    void qc.invalidateQueries({ queryKey: orderKeys.requirements(ownerId) });
-    void qc.invalidateQueries({ queryKey: productStockKeys.byUser(ownerId) });
-};
 
 const useOrderStatusMutation = (action: Action) => {
     const qc = useQueryClient();
@@ -23,7 +16,7 @@ const useOrderStatusMutation = (action: Action) => {
             await orderApi[action](orderId);
             return workspaceOwnerId;
         },
-        onSuccess: (ownerId) => invalidateAfterStatusChange(qc, ownerId),
+        onSuccess: (ownerId) => void orderStockMoved(qc, ownerId),
     });
 };
 
@@ -51,7 +44,7 @@ const useBulkOrderStatusMutation = (action: Action) => {
         },
         // Settled, not success: orders before a failure did change.
         onSettled: () => {
-            if (workspaceOwnerId) invalidateAfterStatusChange(qc, workspaceOwnerId);
+            if (workspaceOwnerId) void orderStockMoved(qc, workspaceOwnerId);
         },
     });
 };

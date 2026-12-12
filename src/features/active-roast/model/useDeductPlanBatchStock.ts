@@ -1,7 +1,6 @@
-import { beanStockEventApi, recomputeInventoryAlerts } from '@entities/bean-stock-event';
+import { beanStockEventApi } from '@entities/bean-stock-event';
 import { useActiveWorkspace } from '@entities/organization';
-import { roastedStockKeys } from '@entities/roasted-stock-event';
-import { inventoryQueryRoots } from '@shared/lib/query-keys';
+import { invalidateRoastStock, recomputeInventoryAlerts } from '@shared/lib/cache-events';
 import { shrinkFactorForLevel } from '@shared/lib/roastWeight';
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
@@ -36,10 +35,7 @@ export async function deductPlanBatchStock(
     await deductRemaining(referenceId, shrinkFactorForLevel(roastLevel ?? null));
 
     // The server picks the beans (blend split included), so refresh every green key.
-    void qc.invalidateQueries({ queryKey: inventoryQueryRoots.beanStockSummaries });
-    void qc.invalidateQueries({ queryKey: inventoryQueryRoots.beanStockSummary });
-    void qc.invalidateQueries({ queryKey: inventoryQueryRoots.beanStockEvents });
-    void qc.invalidateQueries({ queryKey: roastedStockKeys.byUser(userId) });
+    void invalidateRoastStock(qc, userId);
     recomputeAlerts(qc, userId);
 }
 

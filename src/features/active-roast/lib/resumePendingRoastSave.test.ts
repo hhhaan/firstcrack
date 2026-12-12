@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { beanStockEventApi } from '@entities/bean-stock-event';
+
 import { roastSessionKeys } from '@entities/roast';
 import { BatchLimitError } from '@shared/lib/features';
+import { inventoryAlertsApi } from '@shared/lib/inventory-alerts';
 import { logger } from '@shared/lib/logger';
 import { dashboardKeys, inventoryQueryRoots, roastedStockKeys } from '@shared/lib/query-keys';
 import type { PlanBatchHandoff, PlanBatchWithProgress, RoastSession } from '@shared/types/database.types';
@@ -79,7 +80,7 @@ function deferred() {
 beforeEach(() => {
     localStorage.clear();
     vi.restoreAllMocks();
-    vi.spyOn(beanStockEventApi, 'computeInventoryAlerts').mockResolvedValue(undefined);
+    vi.spyOn(inventoryAlertsApi, 'compute').mockResolvedValue(undefined);
 });
 describe('shared durable save coordinator', () => {
     it.each(['42703', '23503'])(

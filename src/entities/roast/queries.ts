@@ -1,9 +1,9 @@
+import { invalidateRoastStock, invalidateScheduledBatchQueries, roastStockMoved } from '@shared/lib/cache-events';
 import { mapServerBatchGateError } from '@shared/lib/features';
 import {
     beanQueryRoots,
     blendQueryRoots,
     dashboardKeys,
-    inventoryQueryRoots,
     roastedStockKeys,
     roastProfileQueryRoots,
     roastSessionStockKeys,
@@ -242,6 +242,10 @@ export const useRoastSessionsInfinite = (userId: string, status?: RoastSession['
         enabled: !!userId && enabled,
     });
 
+/** A failed write re-reads stock without the alert RPC: nothing moved, and the failure is already reported once. */
+const refreshRoastStock = (qc: QueryClient, userId: string, error: unknown) =>
+    error ? invalidateRoastStock(qc, userId) : roastStockMoved(qc, userId);
+
 export const useDeleteRoastSession = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
@@ -252,14 +256,11 @@ export const useDeleteRoastSession = (userId: string) => {
         onError: (_err, _id, context) => {
             revertOptimisticRoastSessionEdit(qc, userId, context);
         },
-        onSettled: (_data, _err, id, context) => {
+        onSettled: (_data, error, id, context) => {
             return finishOptimisticRoastSessionEdit(qc, userId, context, async () => {
-                await Promise.all([
-                    invalidateRoastSessionQueries(qc, userId),
-                    qc.invalidateQueries({ queryKey: inventoryQueryRoots.beanStockEvents }),
-                    qc.invalidateQueries({ queryKey: inventoryQueryRoots.beanStockSummaries }),
-                    qc.invalidateQueries({ queryKey: roastedStockKeys.byUser(userId) }),
-                ]);
+                // A deleted roast also frees its plan batch slot.
+                invalidateScheduledBatchQueries(qc);
+                await Promise.all([invalidateRoastSessionQueries(qc, userId), refreshRoastStock(qc, userId, error)]);
                 qc.removeQueries({ queryKey: roastSessionKeys.detail(userId, id) });
             });
         },
@@ -358,14 +359,9 @@ export const useSetChargeWeight = (userId: string) => {
         onError: (_err, _vars, context) => {
             revertOptimisticRoastSessionEdit(qc, userId, context);
         },
-        onSettled: (_data, _error, _vars, context) => {
+        onSettled: (_data, error, _vars, context) => {
             return finishOptimisticRoastSessionEdit(qc, userId, context, async () => {
-                await Promise.all([
-                    invalidateRoastSessionQueries(qc, userId),
-                    qc.invalidateQueries({ queryKey: inventoryQueryRoots.beanStockEvents }),
-                    qc.invalidateQueries({ queryKey: inventoryQueryRoots.beanStockSummaries }),
-                    qc.invalidateQueries({ queryKey: roastedStockKeys.byUser(userId) }),
-                ]);
+                await Promise.all([invalidateRoastSessionQueries(qc, userId), refreshRoastStock(qc, userId, error)]);
             });
         },
     });

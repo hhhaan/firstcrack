@@ -1,5 +1,5 @@
 import { useActiveWorkspace } from '@entities/organization';
-import { roastSessionApi } from '@entities/roast';
+import { invalidateRoastSessionQueries, roastSessionApi } from '@entities/roast';
 import {
     profileHeaterEvents,
     type RoastProfileUpdate,
@@ -119,6 +119,8 @@ const NewProfileModalOpen = ({
                         const sessionId = editingProfile.source_session_id;
                         if (!sessionId) return;
                         await roastSessionApi.setHeaterEvents(sessionId, events ? heaterEventsToJson(events) : null);
+                        // The saved roast changed too: History reads its Heat steps. Not awaited, so the editor closes as before.
+                        void invalidateRoastSessionQueries(queryClient, workspaceOwnerId);
                         await queryClient.invalidateQueries({ queryKey: roastProfileKeys.all(workspaceOwnerId) });
                         setHeatOpen(false);
                     }}
