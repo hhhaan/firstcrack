@@ -15,17 +15,17 @@ name = "roastery_agent_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2.7", features = [] }
+tauri-build = { version = "2.8", features = [] }
 
 [dev-dependencies]
-tauri = { version = "2.12", features = ["test"] }
+tauri = { version = "2.13", features = ["test"] }
 
 [dependencies]
-tauri = { version = "2.12", features = [] }
+tauri = { version = "2.13", features = [] }
 tauri-plugin-shell = "2"
 tauri-plugin-opener = "2.7"
-# 2.8.2 depends on tauri-plugin-fs ^2.7, a minor ahead of @tauri-apps/plugin-fs.
-tauri-plugin-dialog = "=2.8.1"
+# Tilde: keep the minor equal to @tauri-apps/plugin-dialog.
+tauri-plugin-dialog = "~2.9.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 plist = "1.9"
@@ -38,17 +38,17 @@ tauri-plugin-store = "2.5"
 # 로스팅 중 창이 비활성이어도 Drop을 기록한다 (#936). npm 패키지와 minor를 맞춘다.
 tauri-plugin-global-shortcut = "2.4"
 tauri-plugin-deep-link = "2.6"
-# Tilde: the next minor is already published and would desync from the npm package.
-tauri-plugin-fs = "~2.6.0"
-tauri-plugin-notification = "~2.5.1"
+# Tilde: keep the minor equal to the npm package; a newer crate minor can ship first.
+tauri-plugin-fs = "~2.8.0"
+tauri-plugin-notification = "~2.8.1"
 sentry = "0.42"
 tauri-plugin-sentry = "0.5.0"
 
 # 데스크톱 전용 — 모바일은 스토어 배포(업데이터 불가)·단일 인스턴스 개념 없음, 사이드카 스폰 불가
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = { version = "2.5", features = ["deep-link"] }
-# Tilde: 2.11+ is a minor ahead of @tauri-apps/plugin-updater.
-tauri-plugin-updater = "~2.10.1"
+# Tilde: keep the minor equal to @tauri-apps/plugin-updater.
+tauri-plugin-updater = "~2.14.1"
 tokio = { version = "1", features = ["time", "sync"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
