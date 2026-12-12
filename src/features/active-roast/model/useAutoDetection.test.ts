@@ -13,6 +13,7 @@ import { useAutoDetection } from './useAutoDetection';
 type Point = { time: number; bt: number; btRaw?: number | null };
 
 type Props = {
+    unit?: 'C' | 'F';
     livePoints: Point[];
     markEvent: (
         event: string,
@@ -63,7 +64,7 @@ const renderAutoDetection = (initial: Props) => {
             autoDropMode: p.autoDropMode ?? 'standard',
             autoDropStartMin: p.autoDropStartMin ?? 7,
             yellowTempC: 150,
-            unit: 'C',
+            unit: p.unit ?? 'C',
             markEvent: p.markEvent,
             logEntries: p.logEntries ?? [],
             autoYellowEnabled: p.autoYellowEnabled ?? true,
@@ -798,6 +799,16 @@ describe('useAutoDetection — raw BT slope breaks (#448)', () => {
         fallingDrop(100);
         expect(charging.onAutoDrop).not.toHaveBeenCalled();
         expect(onAutoDrop).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([160, 160.1])('keeps the strict Drop threshold and pending bend when switching to °F at %s°C', (peak) => {
+        const h = setup('roasting', 430, { pollIntervalMs: 1000 });
+        for (let i = 0; i <= 6; i++) sample(421 + i, peak - Math.max(0, i - 4));
+        expect(h.onAutoDrop).not.toHaveBeenCalled();
+        h.render({ ...h.props, unit: 'F' });
+        sample(428, peak - 3);
+        if (peak === 160) expect(h.onAutoDrop).not.toHaveBeenCalled();
+        else expect(h.onAutoDrop).toHaveBeenCalledWith({ timeSec: 425, bt: peak });
     });
 
     it('does not drop before 7 min, below 160 C, or from display-only BT', () => {

@@ -159,6 +159,11 @@ export const buildRoastLogDisplayEntries = (
 ): RoastLogDisplayEntry[] => {
     const sorted = logEntries
         .filter((e) => e.event !== 'Control')
+        .map((entry) =>
+            entry.tempC != null && entry.temp && !entry.temp.endsWith(`°${unit}`)
+                ? { ...entry, temp: formatTemp(entry.tempC, unit) }
+                : entry,
+        )
         .sort((a, b) => (logEntryTimeSec(a) ?? 0) - (logEntryTimeSec(b) ?? 0));
     return [
         ...sorted,

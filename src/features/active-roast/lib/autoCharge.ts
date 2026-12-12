@@ -30,7 +30,8 @@ const OFFSET: Record<BtBreakKind, Record<AutoDetectMode, Record<PollMs, number>>
     charge: { standard: { 1000: 0.5, 500: 0.2 }, sensitive: { 1000: 0.5, 500: 0.1 } },
     drop: { standard: { 1000: 0.2, 500: 0.1 }, sensitive: { 1000: 0.2, 500: 0.05 } },
 };
-const MIN_BT: Record<BtBreakKind, number> = { charge: 77, drop: 160 };
+export const AUTO_DROP_MIN_BT_C = 160;
+const MIN_BT: Record<BtBreakKind, number> = { charge: 77, drop: AUTO_DROP_MIN_BT_C };
 const RECOVERY_C = 0.5;
 const CONFIRM_SPAN_S = 1;
 const CONFIRM_FALL_C: Record<AutoDetectMode, number> = { standard: 2, sensitive: 1 };

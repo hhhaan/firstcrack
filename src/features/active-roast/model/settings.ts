@@ -206,9 +206,16 @@ const clampNum = (value: unknown, min: number, max: number, fallback: number) =>
     return Math.min(max, Math.max(min, n));
 };
 
-/** Integer delta spacing in the active unit; keep sub-unit tick explosions bounded. */
+/** Preserve whole steps entered in either unit across display changes and reloads. */
 const normalizeDeltaInterval = (value: unknown, unit: TemperatureUnit, fallback: number, maxC: number): number => {
     const source = typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+    const fahrenheit = toDisplayTempDelta(source, 'F');
+    if (
+        source > 0 &&
+        source <= maxC &&
+        (Number.isInteger(source) || (Math.abs(fahrenheit - Math.round(fahrenheit)) < 1e-9 && fahrenheit >= 1))
+    )
+        return source;
     const display = toDisplayTempDelta(source, unit);
     const maxDisplay = Math.round(toDisplayTempDelta(maxC, unit));
     const rounded = Number.isFinite(display) ? Math.round(display) : 1;

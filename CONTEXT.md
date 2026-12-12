@@ -26,6 +26,9 @@ _Avoid_: Measured heating power as a replacement for recorded commands.
 
 ## Temperatures
 
+**Temperature unit**:
+Measurements, automatic detection and stored temperatures use °C. Display units apply at input and presentation. Temperature differences and RoR use the scale factor alone.
+
 **BT**:
 Bean temperature (빈 온도). The probe inside the drum.
 _Avoid_: Exhaust or inlet temperature.

@@ -40,6 +40,7 @@ export const NumberInput = ({
     suffix,
     ariaLabel,
     integer = false,
+    commitOnBlur = false,
     step = 1,
     disabled = false,
 }: {
@@ -51,6 +52,7 @@ export const NumberInput = ({
     suffix?: string;
     ariaLabel?: string;
     integer?: boolean;
+    commitOnBlur?: boolean;
     step?: number;
     disabled?: boolean;
 }) => {
@@ -71,27 +73,30 @@ export const NumberInput = ({
                 value={draft ?? String(value)}
                 valueIsNumericString
                 allowNegative
-                decimalScale={integer ? 0 : undefined}
+                decimalScale={integer && Number.isInteger(value) ? 0 : undefined}
                 disabled={disabled}
                 onValueChange={(values, { source }) => {
                     // NumericFormat also reports `value` prop changes; only typing starts a draft.
                     if (disabled || source !== 'event') return;
                     setDraft(values.value);
-                    if (integer || values.floatValue === undefined) return;
+                    if (commitOnBlur || integer || values.floatValue === undefined) return;
                     onChange(clamp(values.floatValue));
+                }}
+                onKeyDown={(event) => {
+                    if (event.key === 'Enter' && (integer || commitOnBlur)) event.currentTarget.blur();
                 }}
                 onBlur={(event) => {
                     if (disabled) return;
                     const typed = event.currentTarget.value;
                     setDraft(null);
-                    if (!integer) {
-                        if (typed === '') onChange(min ?? 0);
+                    if (commitOnBlur || integer) {
+                        const parsed = Number(typed);
+                        if (typed === '' || !Number.isFinite(parsed) || parsed === value) return;
+                        const next = clamp(integer ? Math.round(parsed / step) * step : parsed);
+                        if (next !== value) onChange(next);
                         return;
                     }
-                    const parsed = Number(typed);
-                    const stepped = Number.isFinite(parsed) ? Math.round(parsed / step) * step : Number.NaN;
-                    const next = Number.isFinite(stepped) ? clamp(stepped) : (min ?? value);
-                    if (next !== value) onChange(next);
+                    if (typed === '') onChange(min ?? 0);
                 }}
                 className="w-14 bg-transparent text-[13px] font-medium text-primary text-right outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
             />

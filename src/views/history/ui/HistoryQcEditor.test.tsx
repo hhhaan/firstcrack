@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { getRoastSettings, updateRoastSettings } from '@features/active-roast/model/settings';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -117,6 +118,21 @@ describe('History QC editors', () => {
         expect(update).toHaveBeenCalledWith({ id: 's1', moisture_pct: 11.2 });
         await blur(field('history-ambient-humidity'), '');
         expect(update).toHaveBeenCalledWith({ id: 's1', ambient_humidity_pct: null });
+    });
+
+    it('edits room temperature in Fahrenheit and writes Celsius at database precision', async () => {
+        const previous = getRoastSettings().temperatureUnit;
+        try {
+            updateRoastSettings({ temperatureUnit: 'F' });
+            await render(createElement(QcMeasurementEditor, { session }));
+            const input = field('history-ambient-temp');
+            expect(input.value).toBe('70.7');
+            expect(input.max).toBe('176');
+            await blur(input, '73');
+            expect(update).toHaveBeenCalledWith({ id: 's1', ambient_temp_celsius: 22.8 });
+        } finally {
+            act(() => updateRoastSettings({ temperatureUnit: previous }));
+        }
     });
 
     it('limits decimal precision and permits negatives only for ambient temperature', async () => {

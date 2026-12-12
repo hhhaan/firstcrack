@@ -7,6 +7,7 @@ import {
     updateRoastSettings,
     useRoastSettings,
 } from '@features/active-roast';
+import { fromDisplayRoR, rorUnitLabel, toDisplayRoR } from '@shared/lib/temperature';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { Switch } from '@shared/ui/Switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/ui/select/Select';
@@ -68,7 +69,8 @@ export const AlertSettingsSection = () => {
     const tk = (key: string) => t(`settings.tabs.roast.${key}`);
     const unit = roastSettings.temperatureUnit;
     const tempSuffix = `°${unit}`;
-    const dispT = (celsius: number) => Math.round(toDisplayTemp(celsius, unit));
+    const dispRoR = (v: number) => Number(toDisplayRoR(v, unit).toFixed(6));
+    const dispT = (celsius: number) => Number(toDisplayTemp(celsius, unit).toFixed(6));
     const storeT = (display: number) => fromDisplayTemp(display, unit);
     return (
         <SettingsSection group="alerts">
@@ -130,7 +132,9 @@ export const AlertSettingsSection = () => {
                     checked={roastSettings.alertSoundEnabled && roastSettings.alertChargeTempEnabled}
                     disabled={!roastSettings.alertSoundEnabled}
                     label={tk('alertChargeTemp')}
-                    description={tk('alertChargeTempDescription')}
+                    description={t('settings.tabs.roast.alertChargeTempDescription', {
+                        delta: dispRoR(5) + tempSuffix,
+                    })}
                     onChange={() =>
                         updateRoastSettings({ alertChargeTempEnabled: !roastSettings.alertChargeTempEnabled })
                     }
@@ -141,11 +145,14 @@ export const AlertSettingsSection = () => {
                         <div className={settingsOptionDescCls}>{tk('alertRorCrashDescription')}</div>
                     </div>
                     <NumberInput
-                        value={roastSettings.alertRorCrashCPerMin}
-                        onChange={(v) => updateRoastSettings({ alertRorCrashCPerMin: v })}
-                        min={-20}
-                        max={20}
-                        suffix="°C/min"
+                        id="roast-ror-crash"
+                        ariaLabel={tk('alertRorCrash')}
+                        commitOnBlur
+                        value={dispRoR(roastSettings.alertRorCrashCPerMin)}
+                        onChange={(v) => updateRoastSettings({ alertRorCrashCPerMin: fromDisplayRoR(v, unit) })}
+                        min={dispRoR(-20)}
+                        max={dispRoR(20)}
+                        suffix={rorUnitLabel(unit)}
                     />
                 </SettingsOptionRow>
                 <SettingsOptionRow justify="between">
@@ -158,6 +165,7 @@ export const AlertSettingsSection = () => {
                         onChange={(v) => updateRoastSettings({ alertBtMaxC: storeT(v) })}
                         min={dispT(100)}
                         max={dispT(400)}
+                        commitOnBlur
                         suffix={tempSuffix}
                     />
                 </SettingsOptionRow>

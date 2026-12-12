@@ -1,4 +1,5 @@
 import {
+    AUTO_DROP_MIN_BT_C,
     AUTO_DROP_START_MIN_MAX,
     BBP_WINDOW_MIN_MAX,
     BBP_WINDOW_MIN_MIN,
@@ -45,10 +46,11 @@ export const AutomationSettingsSections = () => {
     const tk = (key: string) => t(`settings.tabs.roast.${key}`);
     const unit = roastSettings.temperatureUnit;
     const tempSuffix = `°${unit}`;
-    const dispT = (celsius: number) => Math.round(toDisplayTemp(celsius, unit));
+    const dispT = (celsius: number) => Number(toDisplayTemp(celsius, unit).toFixed(6));
     const storeT = (display: number) => fromDisplayTemp(display, unit);
     const autoDropDescription = t('settings.tabs.roast.autoDropDescription', {
         minutes: roastSettings.autoDropStartMin,
+        threshold: dispT(AUTO_DROP_MIN_BT_C) + tempSuffix,
     });
     return (
         <>
@@ -158,6 +160,7 @@ export const AutomationSettingsSections = () => {
                             min={0}
                             max={toDisplayTempDelta(DISCHARGE_ASSIST_LEAD_C_MAX, unit)}
                             step={0.5}
+                            commitOnBlur
                             suffix={tempSuffix}
                             disabled={!roastSettings.dischargeAssistEnabled}
                         />
@@ -308,6 +311,7 @@ export const AutomationSettingsSections = () => {
                                 onChange={(v) => updateRoastSettings({ yellowTempC: storeT(v) })}
                                 min={dispT(50)}
                                 max={dispT(300)}
+                                commitOnBlur
                                 suffix={tempSuffix}
                             />
                             <Switch
