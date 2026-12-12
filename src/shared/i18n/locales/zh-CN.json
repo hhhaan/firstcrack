@@ -1247,6 +1247,9 @@
         "readings": {
             "visibleItems": "显示项目",
             "showAll": "全部显示",
+            "roastingGroup": "烘焙",
+            "machineGroup": "设备",
+            "visibilityHelp": "显示项目说明",
             "visibilityHint": "显示的项目会随烘焙阶段而变化。",
             "beanTemp": "豆温",
             "envTemp": "环境温度",

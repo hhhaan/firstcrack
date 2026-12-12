@@ -73,18 +73,41 @@ it('applies checkboxes immediately, keeps the picker open and restores all choic
     render();
     const trigger = container.querySelector('button') as HTMLButtonElement;
     act(() => trigger.click());
+    const reset = [...document.querySelectorAll('button')].find((node) => node.textContent === 'showAll');
+    expect(reset?.disabled).toBe(true);
     expect(checkbox('ET')?.checked).toBe(true);
-    act(() => checkbox('ET')?.click());
+    const et = checkbox('ET');
+    act(() => et?.focus());
+    expect(document.activeElement).toBe(et);
+    act(() => et?.closest('label')?.click());
     expect(getRoastSettings().hiddenReadings).toEqual(['et']);
     expect(checkbox('ET')?.checked).toBe(false);
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(reset?.disabled).toBe(false);
     act(() => checkbox('Pressure')?.click());
     expect(getRoastSettings().hiddenReadings).toEqual(['et', 'extra:pressure']);
-    const reset = [...document.querySelectorAll('button')].find((node) => node.textContent === 'showAll');
     act(() => reset?.click());
     expect(getRoastSettings().hiddenReadings).toEqual([]);
     expect(checkbox('ET')?.checked).toBe(true);
     expect(checkbox('Pressure')?.checked).toBe(true);
+    expect(reset?.disabled).toBe(true);
+});
+
+it('only reveals stage guidance when requested and resets it when the picker closes', () => {
+    render();
+    const trigger = container.querySelector('button') as HTMLButtonElement;
+    act(() => trigger.click());
+    const help = document.querySelector<HTMLButtonElement>('[aria-label="visibilityHelp"]');
+    const hint = document.getElementById(help?.getAttribute('aria-controls') ?? '');
+    expect(help?.getAttribute('aria-expanded')).toBe('false');
+    expect(hint?.hidden).toBe(true);
+    act(() => help?.click());
+    expect(help?.getAttribute('aria-expanded')).toBe('true');
+    expect(hint?.hidden).toBe(false);
+    expect(hint?.textContent).toBe('visibilityHint');
+    act(() => trigger.click());
+    act(() => trigger.click());
+    expect(document.querySelector('[aria-label="visibilityHelp"]')?.getAttribute('aria-expanded')).toBe('false');
 });
 
 it('lists connected measured channels with their current names and excludes record-only values', () => {
@@ -104,5 +127,8 @@ it('lists connected measured channels with their current names and excludes reco
     render();
     expect(checkbox('Fan')).toBeUndefined();
     expect(checkbox('Pressure')).toBeUndefined();
+    expect(
+        [...document.querySelectorAll('[role="group"]')].some((group) => group.textContent?.includes('machineGroup')),
+    ).toBe(false);
     expect(checkbox('ET')).toBeTruthy();
 });
