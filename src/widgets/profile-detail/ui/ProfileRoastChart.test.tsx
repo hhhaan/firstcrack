@@ -138,6 +138,57 @@ it('switches the source curve and BBP identity even when the next source has the
     expect(mocks.chart.mock.lastCall?.[0].rorEtActual).toEqual([null]);
 });
 
+it('labels the actual reference and preview batch separately from a longer profile target', () => {
+    render({
+        profile: {
+            ...profile,
+            duration_sec: 634,
+            source_session: { ...profile.source_session, duration_seconds: 18 },
+        },
+        points: [sample, { ...sample, t: 18 }],
+        sessionTitle: 'Ethiopia Yirgacheffe',
+        batchLabel: '#2 · PR31',
+    });
+    expect(host.querySelector('h3')?.textContent).toBe('profiles.detail.referenceCurve');
+    expect(host.querySelector('[data-testid="profile-curve-session-title"]')?.textContent).toBe('Ethiopia Yirgacheffe');
+    expect(host.textContent).toContain('#2 · PR31');
+    expect(host.querySelector('[data-testid="profile-curve-recorded-duration"]')?.textContent).toBe(
+        'profiles.detail.recordedDuration 0:18',
+    );
+    expect(host.textContent).not.toContain('10:34');
+    expect(mocks.chart.mock.lastCall?.[0].xViewMax).toBe(18);
+
+    render({
+        profile: {
+            ...profile,
+            source_session_id: 'preview-batch',
+            source_session: { ...profile.source_session, duration_seconds: 27 },
+        },
+        points: [sample, { ...sample, t: 27 }],
+        sessionTitle: 'Another batch',
+        batchLabel: '#3 · PR32',
+        isReference: false,
+    });
+    expect(host.querySelector('h3')?.textContent).toBe('profiles.detail.previewCurve');
+    expect(host.querySelector('[data-testid="profile-curve-session-title"]')?.textContent).toBe('Another batch');
+    expect(host.textContent).toContain('#3 · PR32');
+    expect(host.querySelector('[data-testid="profile-curve-recorded-duration"]')?.textContent).toContain('0:27');
+    expect(mocks.chart.mock.lastCall?.[0].xViewMax).toBe(27);
+});
+
+it('uses recorded samples when source duration is absent and preserves source duration when present', () => {
+    render({ profile: { ...profile, duration_sec: 634 }, points: [sample, { ...sample, t: 18 }] });
+    expect(host.querySelector('[data-testid="profile-curve-recorded-duration"]')?.textContent).toContain('0:18');
+    expect(mocks.chart.mock.lastCall?.[0].xViewMax).toBe(18);
+
+    render({
+        profile: { ...profile, source_session: { ...profile.source_session, duration_seconds: 600 } },
+        points: [sample, { ...sample, t: 18 }],
+    });
+    expect(host.querySelector('[data-testid="profile-curve-recorded-duration"]')?.textContent).toContain('10:00');
+    expect(mocks.chart.mock.lastCall?.[0].xViewMax).toBe(600);
+});
+
 it.each([
     { isLoading: true, isError: false, status: 'history.expanded.chartLoading' },
     { isLoading: false, isError: true, status: 'history.expanded.chartUnavailable' },
@@ -145,6 +196,7 @@ it.each([
 ])('shows $status without a synthetic or stale measured curve', ({ status, ...state }) => {
     render({ points: [], ...state });
     expect(host.textContent).toContain(status);
+    expect(host.querySelector('[data-testid="profile-curve-recorded-duration"]')).toBeNull();
     expect(mocks.chart).not.toHaveBeenCalled();
 });
 

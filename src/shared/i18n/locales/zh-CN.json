@@ -2025,6 +2025,7 @@
         "loadError": "加载曲线配置失败，请重试。",
         "createFirst": "创建第一条曲线",
         "searchPlaceholder": "搜索曲线...",
+        "noResults": "没有匹配的曲线",
         "subtitle_one": "{{count}}条曲线",
         "subtitle_other": "{{count}}条曲线",
         "compare": {
@@ -2048,6 +2049,10 @@
             "exportOkLabel": "导出",
             "exportCancelLabel": "取消",
             "profileCurve": "曲线",
+            "profileTargets": "曲线目标",
+            "referenceCurve": "基准批次曲线",
+            "previewCurve": "批次预览",
+            "recordedDuration": "记录时长",
             "noRecordedData": "无记录数据 · 参考曲线",
             "beansRoasted": "使用此曲线烘焙的生豆",
             "consistency": {

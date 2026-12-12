@@ -43,6 +43,7 @@ test('hidden profiles survive reload and can be restored without deleting their 
             },
         }),
     );
+    await page.reload();
     await goNav(page, 'profiles');
     await page.getByRole('button', { name: 'Hide Old profile', exact: true }).click();
     await expect(page.getByText('Old profile', { exact: true })).toHaveCount(0);

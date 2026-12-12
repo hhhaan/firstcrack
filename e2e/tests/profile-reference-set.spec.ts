@@ -10,6 +10,7 @@ test('a batch title does not change the profile reference', async ({ authedPage:
         profile: (sourceSessionId) => zipperE2eProfile(sourceSessionId, null),
     });
 
+    await page.reload();
     await goNav(page, 'profiles');
     const rows = page.getByTestId('profile-reference-row');
     await expect(rows).toHaveCount(2);

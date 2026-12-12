@@ -43,9 +43,6 @@ vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-const PROFILE_PULSE_COUNT = 5 * 3;
-const DETAIL_PULSE_COUNT = 14;
-
 describe('Profiles loading', () => {
     let host: HTMLDivElement;
     let root: Root;
@@ -69,7 +66,7 @@ describe('Profiles loading', () => {
         });
     };
 
-    it('shows the header and card skeletons while profiles load', async () => {
+    it('shows the header and compact row skeletons while profiles load', async () => {
         profilesQuery.isLoading = true;
         await render();
 
@@ -81,10 +78,8 @@ describe('Profiles loading', () => {
         const status = host.querySelector('[role="status"]');
         expect(status?.getAttribute('aria-busy')).toBe('true');
         expect(status?.getAttribute('aria-label')).toBe('common.loading');
-        expect(status?.querySelectorAll('.animate-pulse').length).toBe(PROFILE_PULSE_COUNT);
-        expect(
-            host.querySelector('[data-testid="profile-detail-skeleton"]')?.querySelectorAll('.animate-pulse').length,
-        ).toBe(DETAIL_PULSE_COUNT);
+        expect(status?.querySelectorAll('[data-testid="profile-row-skeleton"]').length).toBe(5);
+        expect(host.querySelector('[data-testid="profile-detail-skeleton"]')).not.toBeNull();
     });
 
     it('keeps the empty state when loading finishes with no profiles', async () => {
@@ -123,9 +118,7 @@ describe('Profiles loading', () => {
         ];
         await render('returned');
 
-        const cardFor = (name: string) =>
-            [...host.querySelectorAll('span')].find((node) => node.textContent === name)?.closest('.rounded-2xl');
-        expect(cardFor('Returned')?.className).toContain('shadow-xs');
-        expect(cardFor('First')?.className).not.toContain('shadow-xs');
+        expect(host.querySelector('[data-testid="profile-list-item-returned"] button[aria-current]')).not.toBeNull();
+        expect(host.querySelector('[data-testid="profile-list-item-first"] button[aria-current]')).toBeNull();
     });
 });

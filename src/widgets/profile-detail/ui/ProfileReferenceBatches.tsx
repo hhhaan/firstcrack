@@ -79,10 +79,10 @@ export const ProfileReferenceBatches = ({
     };
 
     return (
-        <section className="mb-3 overflow-hidden rounded-xl border border-border bg-main-bg">
+        <section className="mb-3 border-t border-border bg-main-bg">
             <SegmentedControl
                 variant="underline"
-                className="px-2"
+                className="-mx-1"
                 aria-label={t('profiles.detail.batches')}
                 value={shownTab}
                 onValueChange={setTab}
@@ -112,7 +112,7 @@ export const ProfileReferenceBatches = ({
                 ]}
             />
             {shownTab === 'batches' ? (
-                <div className="@container visible-scrollbar max-h-80 overflow-y-auto" aria-busy={isPending}>
+                <div className="@container visible-scrollbar max-h-60 overflow-y-auto" aria-busy={isPending}>
                     <ul className="divide-y divide-border" aria-label={t('profiles.detail.batches')}>
                         {batches.map((batch) => {
                             const current = batch.id === resolvedId;
@@ -124,7 +124,7 @@ export const ProfileReferenceBatches = ({
                                     data-testid="profile-reference-row"
                                     data-current={current ? 'true' : 'false'}
                                     data-preview={preview ? 'true' : 'false'}
-                                    className={`group flex flex-col gap-3 px-4 py-3 transition-colors @lg:flex-row @lg:items-center @lg:justify-between ${previewBatchRowClass(current, preview)}`}
+                                    className={`group flex flex-col gap-2 rounded-lg px-3 py-2.5 transition-colors @lg:flex-row @lg:items-center @lg:justify-between ${previewBatchRowClass(current, preview)}`}
                                 >
                                     <button
                                         type="button"
@@ -154,11 +154,10 @@ export const ProfileReferenceBatches = ({
                                                 {t('profiles.detail.currentReference')}
                                             </span>
                                         ) : (
-                                            // ponytail: hover-only keeps the list calm; focus still reveals it for keyboard use
                                             <SurfaceButton
                                                 data-testid="profile-reference-set"
                                                 disabled={isPending}
-                                                className="h-7 border-transparent bg-transparent px-2 text-xs text-muted opacity-0 transition-opacity group-hover:opacity-100 hover:bg-transparent hover:text-primary focus-visible:opacity-100"
+                                                size="sm"
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     select(batch);

@@ -2005,6 +2005,7 @@
         "loadError": "프로파일을 불러오지 못했습니다. 다시 시도해주세요.",
         "createFirst": "첫 프로파일 만들기",
         "searchPlaceholder": "프로파일 검색...",
+        "noResults": "검색 결과가 없습니다.",
         "subtitle_one": "프로파일 {{count}}개",
         "subtitle_other": "프로파일 {{count}}개",
         "compare": {
@@ -2028,6 +2029,10 @@
             "exportOkLabel": "내보내기",
             "exportCancelLabel": "취소",
             "profileCurve": "프로파일 곡선",
+            "profileTargets": "프로파일 목표",
+            "referenceCurve": "기준 배치 곡선",
+            "previewCurve": "배치 미리보기",
+            "recordedDuration": "기록 시간",
             "noRecordedData": "기록된 데이터 없음 · 참고용 곡선",
             "beansRoasted": "이 프로파일로 로스팅된 생두",
             "consistency": {

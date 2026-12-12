@@ -34,10 +34,10 @@ function renderTemperature(celsius: number | null, unit: TemperatureUnit): React
 
 function Stat({ label, value }: { label: string; value: ReactNode }): ReactElement {
     return (
-        <div className="min-w-0">
+        <div className="row-span-2 grid min-w-0 grid-rows-subgrid">
             <dt className="font-body text-xs font-medium leading-5 tracking-[0.14px] text-muted">{label}</dt>
             <dd
-                className={`mt-0.5 whitespace-nowrap font-inconsolata text-xl font-medium leading-7 tracking-[-0.03em] ${value === EMPTY ? 'text-muted' : 'text-primary'}`}
+                className={`whitespace-nowrap font-inconsolata text-lg font-medium leading-7 tracking-[-0.03em] @[440px]:text-xl ${value === EMPTY ? 'text-muted' : 'text-primary'}`}
             >
                 {value}
             </dd>
@@ -50,8 +50,12 @@ export function ProfileRoastSummary({ profile }: ProfileRoastSummaryProps): Reac
     const unit = useRoastSettings().temperatureUnit;
 
     return (
-        <div className="@container mb-5">
-            <dl className="grid grid-cols-3 gap-x-4 gap-y-3 border-y border-border py-3 @[440px]:grid-cols-5">
+        <section
+            className="@container mb-4 border-y border-border py-3"
+            aria-label={t('profiles.detail.profileTargets')}
+        >
+            <h3 className="mb-2 text-xs font-medium text-secondary">{t('profiles.detail.profileTargets')}</h3>
+            <dl className="grid grid-cols-3 gap-x-2 gap-y-0.5 @[340px]:grid-cols-5 @[440px]:gap-x-3">
                 <Stat label={t('profiles.detail.totalDuration')} value={formatDuration(profile.duration_sec)} />
                 <Stat
                     label={t('profiles.detail.chargeTemp')}
@@ -67,7 +71,7 @@ export function ProfileRoastSummary({ profile }: ProfileRoastSummaryProps): Reac
                     value={profile.dev_pct != null ? `${profile.dev_pct.toFixed(1)}%` : EMPTY}
                 />
             </dl>
-        </div>
+        </section>
     );
 }
 
@@ -75,7 +79,7 @@ export function ProfileRoastMeta({ profile }: ProfileRoastSummaryProps): ReactEl
     const { t } = useTranslation();
 
     return (
-        <dl className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm leading-5">
+        <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs leading-5">
             <div className="flex min-w-0 items-baseline gap-1.5">
                 <dt className="shrink-0 text-muted">{t('profiles.detail.targetLevel')}</dt>
                 <dd className="min-w-0 break-words font-medium text-secondary">{profile.target_level ?? EMPTY}</dd>

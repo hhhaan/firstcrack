@@ -12,7 +12,6 @@ import {
     useUpdateRoastProfile,
 } from '@entities/roast-profile';
 import { formatTemp, useRoastSettings } from '@features/active-roast';
-import { generateProfileCurve } from '@shared/data/roast-profiles';
 import { COMPARE_COLORS } from '@shared/lib/compare-style';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDuration } from '@shared/lib/format';
@@ -22,6 +21,7 @@ import { useNavigationStore } from '@shared/store/navigation';
 import { useToastStore } from '@shared/store/toast';
 import type { RoastProfile, RoastSessionWithRelations } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
+import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
 import { CatalogVisibilityButton, CatalogVisibilityFilter } from '@shared/ui/CatalogVisibilityControls';
 import { MasterDetailLayout } from '@shared/ui/MasterDetailLayout';
@@ -30,24 +30,26 @@ import { PageLayout } from '@shared/ui/PageLayout';
 import { PillButton } from '@shared/ui/PillButton';
 import { SearchField } from '@shared/ui/SearchField';
 import { Skeleton } from '@shared/ui/Skeleton';
-import { Sparkline } from '@shared/ui/Sparkline';
-import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { NewProfileModal } from '@widgets/new-profile-modal';
 import { ProfileDetail } from '@widgets/profile-detail/ui/ProfileDetail';
 import { SessionCompareModal } from '@widgets/session-compare/ui/SessionCompareModal';
 import { Check, GitCompare, Plus, Star } from 'lucide-react';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const PROFILE_SKELETON_COUNT = 5;
 
 const ProfileCardSkeleton = () => (
-    <div className="rounded-2xl border border-border bg-main-bg px-4 pt-4 pb-2">
-        <Skeleton width="100%" height={44} borderRadius="6px" />
-        <div className="mt-3 flex flex-col gap-1.5">
-            <Skeleton width={132} height={13} borderRadius="4px" />
-            <Skeleton width={96} height={12} borderRadius="4px" />
+    <div
+        data-testid="profile-row-skeleton"
+        className="flex min-h-22 items-center justify-between gap-3 rounded-2xl border border-border bg-main-bg p-3"
+    >
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Skeleton width="75%" height={16} borderRadius="4px" />
+            <Skeleton width="60%" height={12} borderRadius="4px" />
+            <Skeleton width="35%" height={12} borderRadius="4px" />
         </div>
+        <Skeleton width={28} height={28} borderRadius="8px" />
     </div>
 );
 
@@ -60,38 +62,30 @@ const ProfileListSkeleton = ({ label }: { label: string }) => (
 );
 
 const ProfileDetailSkeleton = () => (
-    <Card aria-hidden data-testid="profile-detail-skeleton" padding="lg" className="min-w-0">
-        <div className="mb-5 flex items-start justify-between gap-3">
-            <Skeleton width={220} height={28} borderRadius="6px" />
+    <Card aria-hidden data-testid="profile-detail-skeleton" padding="md" className="min-w-0">
+        <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+                <Skeleton width="60%" height={28} borderRadius="6px" />
+                <Skeleton className="mt-2" width="40%" height={16} borderRadius="4px" />
+            </div>
             <div className="flex shrink-0 gap-1.5">
                 <Skeleton width={72} height={32} borderRadius="9999px" />
                 <Skeleton width={32} height={32} borderRadius="8px" />
-                <Skeleton width={32} height={32} borderRadius="8px" />
             </div>
         </div>
-        <div className="mb-5">
-            <Skeleton width={96} height={12} borderRadius="4px" />
-            <div className="mt-2">
-                <Skeleton width="100%" height={160} borderRadius="8px" />
-            </div>
-        </div>
-        <div className="@container mb-6">
-            <div className="grid gap-6 pb-6 @[556px]:grid-cols-[minmax(140px,0.78fr)_minmax(0,2fr)] @[556px]:gap-8">
-                <div className="flex items-center justify-between gap-4 self-center @[556px]:block">
-                    <Skeleton width={80} height={12} borderRadius="4px" />
-                    <Skeleton className="@[556px]:mt-3" width={120} height={48} borderRadius="4px" />
+        <div className="my-5 grid grid-cols-5 gap-3 border-y border-border py-5">
+            {Array.from({ length: 5 }, (_, i) => (
+                <div key={i} className="min-w-0">
+                    <Skeleton width="75%" height={12} borderRadius="4px" />
+                    <Skeleton className="mt-3" width="90%" height={24} borderRadius="4px" />
                 </div>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-7 py-1">
-                    {Array.from({ length: 4 }, (_, i) => (
-                        <Skeleton key={i} width="100%" height={28} borderRadius="4px" />
-                    ))}
-                </div>
-            </div>
-            <div className="h-9 border-t border-border" />
+            ))}
         </div>
-        <div className="flex gap-2.5">
-            <Skeleton className="flex-1" height={40} borderRadius="9999px" />
-            <Skeleton width={96} height={40} borderRadius="9999px" />
+        <Skeleton width={120} height={16} borderRadius="4px" />
+        <Skeleton className="mt-4" width="100%" height={280} borderRadius="8px" />
+        <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4">
+            <Skeleton width={144} height={16} borderRadius="4px" />
+            <Skeleton width={160} height={40} borderRadius="9999px" />
         </div>
     </Card>
 );
@@ -140,18 +134,17 @@ export const Profiles = () => {
     const [showHidden, setShowHidden] = useState(false);
     const { hidden, setHidden } = useCatalogVisibility(user?.id ?? '', workspaceOwnerId, 'profiles');
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: intentional dependency array
-    useEffect(() => {
-        if (profiles.length > 0 && !selectedId) {
-            setSelectedId(profiles[0].id);
-        }
-    }, [profiles.length, selectedId]);
-
     const sortedProfiles = useMemo(() => {
         const q = search.trim().toLowerCase();
         const filtered = q
             ? profiles.filter((p) => {
-                  const haystack = [p.name, p.target_level, p.default_bean?.name, p.default_blend?.name]
+                  const haystack = [
+                      p.name,
+                      p.target_level,
+                      p.default_bean?.name,
+                      p.default_blend?.name,
+                      batchCounters ? `#${batchCounters[p.id] ?? 0}` : null,
+                  ]
                       .filter(Boolean)
                       .join(' ')
                       .toLowerCase();
@@ -166,13 +159,10 @@ export const Profiles = () => {
                 if (b.id === defaultId) return 1;
                 return 0;
             });
-    }, [profiles, search, defaultId, hidden, showHidden]);
+    }, [profiles, search, defaultId, hidden, showHidden, batchCounters]);
 
     const selected = sortedProfiles.find((p) => p.id === selectedId) ?? sortedProfiles[0] ?? null;
     const selectedVisibleId = selected?.id ?? null;
-
-    const syntheticCurve = (p: RoastProfileWithSource) =>
-        generateProfileCurve(p.drop_temp_celsius ?? 200, p.duration_sec ?? 720);
 
     const selectedTsvPath = selected ? (resolveSourceSession(selected.source_session)?.tsv_path ?? null) : null;
     const { data: selectedRealCurve = EMPTY_ARRAY } = useRoastProfileCurve(selectedTsvPath);
@@ -276,15 +266,13 @@ export const Profiles = () => {
                 placeholder={t('profiles.searchPlaceholder')}
                 className="mb-3"
             />
-            <div className="mb-6">
-                <CatalogVisibilityFilter checked={showHidden} onChange={setShowHidden} />
-            </div>
+            <CatalogVisibilityFilter checked={showHidden} onChange={setShowHidden} />
             {isLoading ? (
                 <ProfileListSkeleton label={t('common.loading')} />
             ) : (
-                <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1 pb-1">
+                <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto visible-scrollbar px-1 pb-1">
                     {compareMode && (
-                        <p className="text-[11px] font-medium text-muted tracking-[0.4px] px-1 mb-0.5">
+                        <p className="px-1 text-xs font-medium text-muted">
                             {compareIds.length === 0
                                 ? t('profiles.compare.selectPrompt')
                                 : compareIds.length >= 4
@@ -292,99 +280,102 @@ export const Profiles = () => {
                                   : t('profiles.compare.selected', { count: compareIds.length })}
                         </p>
                     )}
+                    {sortedProfiles.length === 0 && (
+                        <p className="px-3 py-8 text-center text-sm text-muted">{t('profiles.noResults')}</p>
+                    )}
                     {sortedProfiles.map((profile) => {
                         const isSelected = !compareMode && selectedVisibleId === profile.id;
                         const compareIdx = compareMode ? compareIds.indexOf(profile.id) : -1;
                         const isCompareSelected = compareIdx !== -1;
                         const atCapacity = compareMode && compareIds.length >= 4 && !isCompareSelected;
-                        const sparkColor = isCompareSelected
-                            ? COMPARE_COLORS[compareIdx]
-                            : isSelected
-                              ? 'var(--color-primary)'
-                              : '#b3b0aa';
-
                         return (
                             <div
                                 key={profile.id}
-                                className={`relative shrink-0 bg-main-bg rounded-2xl px-4 pb-2 pt-4 transition-all duration-150 border focus-within:ring-2 focus-within:ring-strong-border ${atCapacity ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'} ${isSelected || isCompareSelected ? 'border-strong-border shadow-xs' : 'border-border hover:border-strong-border'}`}
+                                data-testid={`profile-list-item-${profile.id}`}
+                                className={`relative flex min-h-22 shrink-0 items-center gap-3 rounded-2xl border p-3 transition-colors focus-within:ring-2 focus-within:ring-strong-border ${atCapacity ? 'opacity-40' : ''} ${isSelected || isCompareSelected ? 'border-primary bg-surface-elevated shadow-xs' : 'border-border bg-main-bg hover:border-strong-border'}`}
                             >
-                                {/* ponytail: stretched button = whole card is the hit target; nested hide button sits above it */}
                                 <button
                                     type="button"
-                                    aria-labelledby={`profile-${profile.id}-name profile-${profile.id}-meta`}
+                                    aria-labelledby={`profile-${profile.id}-name profile-${profile.id}-meta${profile.target_level ? ` profile-${profile.id}-level` : ''}`}
                                     aria-pressed={compareMode ? isCompareSelected : undefined}
                                     aria-current={isSelected ? 'true' : undefined}
+                                    title={profile.name}
                                     disabled={atCapacity}
                                     onClick={(e) => handleProfileClick(profile.id, e.shiftKey)}
-                                    className="absolute inset-0 cursor-[inherit] rounded-2xl border-none bg-transparent outline-none"
+                                    className="absolute inset-0 rounded-2xl border-none bg-transparent outline-none enabled:cursor-pointer disabled:cursor-not-allowed"
                                 />
                                 {compareMode && (
-                                    <div className="pointer-events-none flex justify-end -mt-1 mb-1" aria-hidden="true">
-                                        <div
-                                            className={`w-4 h-4 rounded flex items-center justify-center transition-colors ${isCompareSelected ? 'text-white' : 'bg-surface '}`}
-                                            style={
-                                                isCompareSelected
-                                                    ? { backgroundColor: COMPARE_COLORS[compareIdx] }
-                                                    : undefined
-                                            }
-                                        >
-                                            {isCompareSelected && <Check size={9} strokeWidth={3} />}
-                                        </div>
+                                    <div
+                                        aria-hidden="true"
+                                        className={`pointer-events-none flex size-5 shrink-0 items-center justify-center rounded border ${isCompareSelected ? 'border-transparent text-on-action' : 'border-strong-border'}`}
+                                        style={
+                                            isCompareSelected
+                                                ? { backgroundColor: COMPARE_COLORS[compareIdx] }
+                                                : undefined
+                                        }
+                                    >
+                                        {isCompareSelected && <Check size={12} strokeWidth={2.5} />}
                                     </div>
                                 )}
-
-                                <div className="pointer-events-none relative mb-1 flex justify-end [&>button]:pointer-events-auto">
+                                <div className="pointer-events-none min-w-0 flex-1">
+                                    <div
+                                        id={`profile-${profile.id}-name`}
+                                        className="flex min-w-0 items-center gap-1.5"
+                                    >
+                                        <span className="truncate text-sm font-medium leading-5 text-primary">
+                                            {profile.name}
+                                        </span>
+                                        {batchCounters && (
+                                            <Badge
+                                                size="sm"
+                                                className="shrink-0"
+                                                title={t('history.batchNumbers.label')}
+                                                data-testid="profile-batch-number"
+                                            >
+                                                #{batchCounters[profile.id] ?? 0}
+                                            </Badge>
+                                        )}
+                                        {defaultId === profile.id && (
+                                            <Star
+                                                size={12}
+                                                fill="currentColor"
+                                                className="shrink-0 text-warning"
+                                                role="img"
+                                                aria-label={t('profiles.detail.default')}
+                                            />
+                                        )}
+                                    </div>
+                                    <div
+                                        id={`profile-${profile.id}-meta`}
+                                        className="mt-1 truncate text-xs text-secondary"
+                                    >
+                                        {profile.drop_temp_celsius != null &&
+                                            `${t('profiles.drop')} ${formatTemp(profile.drop_temp_celsius, unit)}`}
+                                        {profile.drop_temp_celsius != null && profile.duration_sec != null && ' · '}
+                                        {profile.duration_sec != null && formatDuration(profile.duration_sec)}
+                                    </div>
+                                    {profile.target_level && (
+                                        <div
+                                            id={`profile-${profile.id}-level`}
+                                            className="mt-0.5 truncate text-xs text-muted"
+                                        >
+                                            {profile.target_level}
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="relative flex shrink-0 items-center gap-0.5">
                                     <CatalogVisibilityButton
                                         hidden={hidden.has(profile.id)}
                                         name={profile.name}
-                                        onToggle={() => setHidden(profile.id, !hidden.has(profile.id))}
+                                        onToggle={() => {
+                                            const nextHidden = !hidden.has(profile.id);
+                                            setHidden(profile.id, nextHidden);
+                                            if (nextHidden)
+                                                setComparison(
+                                                    (previous) => previous?.filter((id) => id !== profile.id) ?? null,
+                                                );
+                                        }}
                                     />
-                                </div>
-                                <div aria-hidden="true" className="pointer-events-none">
-                                    <Sparkline data={syntheticCurve(profile)} color={sparkColor} />
-                                </div>
-
-                                <div className="pointer-events-none flex items-start justify-between mt-3">
-                                    <div>
-                                        <div
-                                            id={`profile-${profile.id}-name`}
-                                            className="flex items-center gap-1.25 mb-px"
-                                        >
-                                            <span className="text-sm font-medium leading-5 text-primary tracking-[0.14px]">
-                                                {profile.name}
-                                            </span>
-                                            {batchCounters && (
-                                                <Badge
-                                                    size="sm"
-                                                    className="tabular-nums"
-                                                    title={t('history.batchNumbers.label')}
-                                                    data-testid="profile-batch-number"
-                                                >
-                                                    #{batchCounters[profile.id] ?? 0}
-                                                </Badge>
-                                            )}
-                                            {defaultId === profile.id && (
-                                                <Star
-                                                    size={11}
-                                                    strokeWidth={2}
-                                                    fill="currentColor"
-                                                    className="text-warning-solid"
-                                                    role="img"
-                                                    aria-label={t('profiles.detail.default')}
-                                                />
-                                            )}
-                                        </div>
-                                        <div
-                                            id={`profile-${profile.id}-meta`}
-                                            className="text-[12px] text-muted tracking-[0.14px]"
-                                        >
-                                            {profile.drop_temp_celsius != null
-                                                ? `${t('profiles.drop')} ${formatTemp(profile.drop_temp_celsius, unit)}`
-                                                : profile.target_level}
-                                            {profile.duration_sec != null &&
-                                                ` · ${formatDuration(profile.duration_sec)}`}
-                                        </div>
-                                    </div>
                                 </div>
                             </div>
                         );
@@ -415,18 +406,15 @@ export const Profiles = () => {
                 actions={
                     <div className="flex gap-2 items-center">
                         {profiles.length > 1 && (
-                            <SurfaceButton
+                            <Button
                                 size="md"
+                                variant={compareMode ? 'primary' : 'secondary'}
+                                aria-pressed={compareMode}
                                 onClick={compareMode ? exitCompareMode : enterCompareMode}
-                                className={
-                                    compareMode
-                                        ? 'border-transparent bg-action text-on-action hover:bg-action hover:opacity-85'
-                                        : undefined
-                                }
                             >
                                 <GitCompare size={14} strokeWidth={2} />
                                 {compareMode ? t('profiles.compare.exit') : t('profiles.compare.enter')}
-                            </SurfaceButton>
+                            </Button>
                         )}
                         {compareMode && (
                             <PillButton onClick={() => setShowCompare(true)} disabled={compareSessions.length < 2}>
