@@ -75,29 +75,48 @@ describe('SessionScorecard charge vs drop (#492)', () => {
 
         await act(async () => root.unmount());
     });
-    it('keeps signed differences neutral through the band boundary and warns only beyond it', async () => {
+    it.each([
+        { temp: 171, duration: 510, delta: '+2.0°C', timeDelta: '+0:30', color: 'text-success-text', outside: false },
+        { temp: 172, duration: 511, delta: '+3.0°C', timeDelta: '+0:31', color: 'text-success-text', outside: true },
+        { temp: 167, duration: 450, delta: '−2.0°C', timeDelta: '−0:30', color: 'text-danger-text', outside: false },
+        { temp: 166, duration: 449, delta: '−3.0°C', timeDelta: '−0:31', color: 'text-danger-text', outside: true },
+        { temp: 169, duration: 480, delta: '+0.0°C', timeDelta: '+0:00', color: 'text-muted', outside: false },
+        { temp: null, duration: 480, delta: '—', timeDelta: '+0:00', color: 'text-muted', outside: false },
+        { temp: 169.04, duration: 480.4, delta: '+0.0°C', timeDelta: '+0:00', color: 'text-muted', outside: false },
+        { temp: 168.96, duration: 479.6, delta: '−0.0°C', timeDelta: '−0:00', color: 'text-muted', outside: false },
+    ])('colors signed deltas by direction at $delta and $timeDelta', async (example) => {
         const container = document.createElement('div');
         const root = createRoot(container);
         const testSession = {
             ...session,
-            drop_temp_celsius: 171,
+            drop_temp_celsius: example.temp,
             events: [
                 { id: 'c', type: 'Charge', time_sec: 0, temp_c: 199 },
-                { id: 'd', type: 'Drop', time_sec: 510, temp_c: 171 },
+                { id: 'd', type: 'Drop', time_sec: example.duration, temp_c: example.temp },
             ],
         } as ComponentProps<typeof SessionScorecard>['session'];
         await act(async () => root.render(<SessionScorecard session={testSession} />));
 
-        const delta = (text: string) => [...container.querySelectorAll('span')].find((el) => el.textContent === text);
-        expect(delta('−1.0°C')?.classList.contains('bg-surface')).toBe(true);
-        expect(delta('+2.0°C')?.classList.contains('bg-surface')).toBe(true);
-        expect(delta('+0:30')?.classList.contains('bg-surface')).toBe(true);
+        const block = (label: string) =>
+            [...container.querySelectorAll('div')].find((el) => el.textContent === label)?.parentElement;
+        const dropDelta = [...(block('history.table.dropTemp')?.querySelectorAll('span') ?? [])].find(
+            (el) => el.textContent === example.delta,
+        );
+        const timeDelta = [...(block('history.table.duration')?.querySelectorAll('span') ?? [])].find(
+            (el) => el.textContent === example.timeDelta,
+        );
+        for (const delta of [dropDelta, timeDelta]) {
+            expect(delta?.classList.contains(example.color)).toBe(true);
+            expect(delta?.classList.contains('border')).toBe(example.outside);
+            expect(delta?.classList.contains('font-semibold')).toBe(example.outside);
+            if (example.color === 'text-muted') {
+                expect(delta?.className).not.toMatch(/bg-|rounded/);
+            }
+        }
+        expect(block('history.table.chargeTemp')?.textContent).toContain('−1.0°C');
+        expect(block('history.table.chargeTemp')?.querySelector('.text-danger-text')).toBeTruthy();
         expect(container.querySelector('svg')).toBeNull();
-
-        await act(async () => root.render(<SessionScorecard session={{ ...testSession, drop_temp_celsius: 172 }} />));
-        expect(delta('+3.0°C')?.classList.contains('text-warning')).toBe(true);
-        expect(delta('+3.0°C')?.classList.contains('bg-warning-bg')).toBe(true);
-        expect(delta('−1.0°C')?.classList.contains('bg-surface')).toBe(true);
+        expect(container.querySelector('.text-warning')).toBeNull();
         await act(async () => root.unmount());
     });
 });

@@ -3,7 +3,18 @@ import { Badge, type BadgeTone } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
 import { IconButton } from '@shared/ui/IconButton';
-import { AlertTriangle, Check, ChevronDown, ChevronUp, Clock, Package, Pencil, Play, Trash2 } from 'lucide-react';
+import {
+    AlertTriangle,
+    Check,
+    ChevronDown,
+    ChevronUp,
+    Clock,
+    Package,
+    Pencil,
+    Play,
+    Repeat2,
+    Trash2,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { batchStatus, getRecurrenceLabel } from './lib';
 
@@ -69,7 +80,7 @@ export const BatchCard = ({
                         </Badge>
                     )}
                     {isRecurring && (
-                        <Badge size="sm" tone="neutral">
+                        <Badge size="sm" tone="neutral" icon={<Repeat2 size={10} strokeWidth={2} aria-hidden="true" />}>
                             {t(`schedule.recurrence.${recurrenceKey}`)}
                         </Badge>
                     )}

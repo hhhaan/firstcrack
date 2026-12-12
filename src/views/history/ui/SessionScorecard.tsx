@@ -95,6 +95,7 @@ export const SessionScorecard = ({ session }: { session: RoastSessionWithRelatio
                     const d = deltaOrNull(row.actual, row.target);
                     const inBand = d != null && Math.abs(d) <= row.band;
                     const deltaText = d == null ? '—' : row.formatDelta(d);
+                    const isZero = d != null && deltaText.slice(1) === row.formatDelta(0).slice(1);
                     return (
                         <div key={row.key} className="min-w-0">
                             <div className="mb-2 text-[11px] font-medium text-muted">{t(row.labelKey)}</div>
@@ -104,12 +105,16 @@ export const SessionScorecard = ({ session }: { session: RoastSessionWithRelatio
                                     {' / '}
                                     {row.target != null ? row.format(row.target) : '—'}
                                 </span>
-                                {inBand ? (
-                                    <Badge tone="neutral">{deltaText}</Badge>
+                                {d == null || isZero ? (
+                                    <span className="text-[11px] text-muted">{deltaText}</span>
+                                ) : inBand ? (
+                                    <Badge tone={d > 0 ? 'good' : 'bad'}>{deltaText}</Badge>
                                 ) : (
                                     <span
-                                        className={`rounded px-1.5 py-0.5 text-[11px] ${
-                                            d == null ? 'text-muted' : 'bg-warning-bg text-warning'
+                                        className={`rounded border px-1.5 py-0.5 text-[11px] font-semibold ${
+                                            d > 0
+                                                ? 'border-success-text/30 bg-success-bg text-success-text'
+                                                : 'border-danger-text/30 bg-danger-bg text-danger-text'
                                         }`}
                                     >
                                         {deltaText}

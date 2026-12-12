@@ -351,7 +351,10 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 
 - Danger (error, delete, over limit): `text-danger`, `border-danger`, `bg-danger-bg`. Bad badges use `text-danger-text` for AA contrast on the tinted background.
 - Warning (needs attention, low stock, unmapped): `text-warning`, `border-warning/40`, `bg-warning-bg`. A solid dot or bar is `bg-warning-solid`.
-- Success (connected, saved): `text-success`, `bg-success-bg`. Good badges use `text-success-text` for AA contrast on the tinted background. In-range target differences use a neutral badge.
+- Success (connected, saved): `text-success`, `bg-success-bg`. Good badges use `text-success-text` for AA contrast on the tinted background.
+- Increase/decrease rule: positive KPI percentage changes are green (`text-success-text`), negative changes are red (`text-danger-text`), and zero/unavailable changes are neutral. Keep the existing percentage format and caption styling.
+- Signed target differences: positive is green (`text-success-text` / `bg-success-bg`), negative is red (`text-danger-text` / `bg-danger-bg`), regardless of the tolerance band. Out-of-band differences add a rectangular border and semibold text; in-band differences use a pill. Zero (including values rounded to zero) and unavailable values use plain neutral text with no colored background. Preserve signs and thresholds; do not add delta icons.
+- Recurrence labels use a neutral badge with a small leading Lucide `Repeat2` icon.
 - `--color-phase-danger` belongs to the roast screen. It lives in `:root`, so only the `bg-(--color-phase-danger)` form generates CSS.
 
 ### Card (the one bordered surface)
