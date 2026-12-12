@@ -4,7 +4,6 @@ import { toDisplayRoR, toDisplayTemp, useRoastSettings } from '@features/active-
 import { parseStoredRoastEvents, storedEventsToMarkers } from '@features/active-roast/lib/serialize-roast-events';
 import { RoastTempChart } from '@features/active-roast/ui/RoastTempChart';
 import { SavedCurveLegend } from '@features/active-roast/ui/SavedCurveLegend';
-import { formatDuration } from '@shared/lib/format';
 import type { TsvPoint } from '@shared/lib/tsv';
 import { savedRoastCurve } from '@widgets/saved-roast-curve';
 import { ChartNoAxesCombined } from 'lucide-react';
@@ -18,8 +17,6 @@ export function ProfileRoastChart({
     isLoading,
     isError,
     sessionTitle,
-    batchLabel,
-    isReference = true,
 }: {
     profile: Pick<RoastProfileWithSource, 'user_id' | 'source_session_id' | 'source_session' | 'duration_sec'>;
     points: TsvPoint[];
@@ -27,16 +24,14 @@ export function ProfileRoastChart({
     isLoading: boolean;
     isError: boolean;
     sessionTitle?: string | null;
-    batchLabel?: string | null;
-    isReference?: boolean;
 }) {
     const { t } = useTranslation();
     const sectionRef = useRef<HTMLElement>(null);
-    const [chartHeight, setChartHeight] = useState(280);
+    const [chartHeight, setChartHeight] = useState(360);
     useEffect(() => {
         const section = sectionRef.current;
         if (!section) return;
-        const apply = (width: number) => setChartHeight(width < 520 ? 260 : 280);
+        const apply = (width: number) => setChartHeight(width < 520 ? 260 : 360);
         apply(section.clientWidth);
         const observer = new ResizeObserver((entries) => {
             const width = entries[0]?.contentRect.width;
@@ -71,8 +66,7 @@ export function ProfileRoastChart({
             ),
         [storedEvents, unit],
     );
-    const lastSampleTime = points.length > 0 ? points[points.length - 1].t : 0;
-    const duration = source?.duration_seconds ?? lastSampleTime;
+    const duration = source?.duration_seconds ?? profile.duration_sec ?? 0;
     const status = isLoading
         ? 'history.expanded.chartLoading'
         : isError
@@ -84,35 +78,23 @@ export function ProfileRoastChart({
     return (
         <section
             ref={sectionRef}
-            className="@container mb-4 min-w-0 bg-(--color-roast-bg)"
+            className="@container mb-5 min-w-0 overflow-hidden rounded-xl border border-border-subtle bg-(--color-roast-bg) px-4 pt-3 pb-2 @xl:px-5"
             aria-label={t('profiles.detail.profileCurve')}
             aria-busy={isLoading}
         >
-            <div className="mb-2 flex flex-col gap-2 @3xl:flex-row @3xl:items-end @3xl:justify-between @3xl:gap-x-4">
-                <div className="min-w-0 flex-1">
-                    <div className="mb-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
-                        <h3 className="font-medium text-secondary">
-                            {t(isReference ? 'profiles.detail.referenceCurve' : 'profiles.detail.previewCurve')}
-                        </h3>
-                        {!status && (
-                            <p className="text-muted" data-testid="profile-curve-recorded-duration">
-                                {t('profiles.detail.recordedDuration')}{' '}
-                                <span className="font-inconsolata text-sm text-secondary">
-                                    {formatDuration(duration)}
-                                </span>
-                            </p>
-                        )}
-                    </div>
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+                <div className="min-w-0">
+                    <h3 className="text-xs font-medium text-muted">{t('profiles.detail.profileCurve')}</h3>
                     {sessionTitle && (
-                        <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm font-medium leading-5 text-primary">
-                            <span className="min-w-0 break-words" data-testid="profile-curve-session-title">
-                                {sessionTitle}
-                            </span>
-                            {batchLabel && <span className="text-xs font-normal text-muted">{batchLabel}</span>}
+                        <p
+                            className="truncate text-sm font-medium leading-5 text-primary"
+                            data-testid="profile-curve-session-title"
+                        >
+                            {sessionTitle}
                         </p>
                     )}
                 </div>
-                <SavedCurveLegend points={points} settings={settings} className="gap-x-4 gap-y-1" />
+                <SavedCurveLegend points={points} settings={settings} />
             </div>
             {status ? (
                 <div
@@ -134,7 +116,7 @@ export function ProfileRoastChart({
                     currentTimeSec={0}
                     eventMarkers={eventMarkers}
                     xViewMin={actual.bbpRange?.start ?? 0}
-                    xViewMax={Math.max(1, duration, lastSampleTime)}
+                    xViewMax={Math.max(1, duration, points[points.length - 1]?.t ?? 0)}
                     bbpRange={actual.bbpRange}
                     fontScale={11 / 12}
                     height={chartHeight}

@@ -15,7 +15,6 @@ import { useNavigationStore } from '@shared/store/navigation';
 import { Button } from '@shared/ui/Button';
 import { MenuItem } from '@shared/ui/popover/MenuItem';
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
-import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -48,10 +47,9 @@ export const ProfileStartButton = ({
                     onClick={() => {
                         if (sources.length <= 1) start(sources[0]);
                     }}
-                    className="max-w-full"
+                    className="flex-1"
                 >
                     {t('profiles.detail.startWith')}
-                    <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
                 </Button>
             </PopoverTrigger>
             <PopoverContent aria-label={t('activeRoast.header.profileSources')} className="min-w-64 max-w-sm p-2">

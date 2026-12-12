@@ -2005,7 +2005,6 @@
         "loadError": "プロファイルの読み込みに失敗しました。もう一度お試しください。",
         "createFirst": "最初のプロファイルを作成",
         "searchPlaceholder": "プロファイルを検索...",
-        "noResults": "該当するプロファイルがありません",
         "subtitle_one": "{{count}} 件のプロファイル",
         "subtitle_other": "{{count}} 件のプロファイル",
         "compare": {
@@ -2029,10 +2028,6 @@
             "exportOkLabel": "エクスポート",
             "exportCancelLabel": "キャンセル",
             "profileCurve": "プロファイルカーブ",
-            "profileTargets": "プロファイル目標",
-            "referenceCurve": "基準バッチのカーブ",
-            "previewCurve": "バッチプレビュー",
-            "recordedDuration": "記録時間",
             "noRecordedData": "記録データなし · 参考カーブ",
             "beansRoasted": "このプロファイルでローストした豆",
             "consistency": {

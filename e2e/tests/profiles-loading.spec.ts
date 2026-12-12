@@ -1,7 +1,7 @@
 import { expect, goNav, test } from '../fixtures/app';
 import { E2E_USER } from '../fixtures/constants';
 
-test('profiles tab keeps the header and shows row skeletons, then the empty state', async ({ authedPage: page }) => {
+test('profiles tab keeps the header and shows card skeletons, then the empty state', async ({ authedPage: page }) => {
     let releaseProfiles: (() => void) | undefined;
     const profilesGate = new Promise<void>((resolve) => {
         releaseProfiles = resolve;
@@ -13,15 +13,14 @@ test('profiles tab keeps the header and shows row skeletons, then the empty stat
     });
 
     try {
-        await page.reload();
         await goNav(page, 'profiles');
 
         await expect(page.getByRole('heading', { name: 'Roast Profiles' })).toBeVisible();
         await expect(page.getByRole('button', { name: 'New Profile' })).toBeVisible();
         const skeleton = page.getByRole('status', { name: 'Loading…' });
         await expect(skeleton).toBeVisible();
-        await expect(skeleton.getByTestId('profile-row-skeleton')).toHaveCount(5);
-        await expect(page.getByTestId('profile-detail-skeleton')).toBeVisible();
+        await expect(skeleton.locator('.animate-pulse')).toHaveCount(15);
+        await expect(page.getByTestId('profile-detail-skeleton').locator('.animate-pulse')).toHaveCount(14);
         await expect(page.getByPlaceholder('Search profiles...')).toBeVisible();
         await expect(page.getByText('No profiles yet')).toHaveCount(0);
     } finally {
@@ -64,7 +63,7 @@ test('profiles show cached saved numbers in cards and details', async ({ authedP
     await expect(page.getByRole('heading', { name: 'Saved Profile #3' })).toBeVisible();
     await expect(page.getByTestId('profile-detail-batch-number')).toHaveText('#3');
     const cachedReads = counterReads;
-    await page.getByTestId('profile-list-item-new-profile').locator('button[aria-labelledby]').click();
+    await page.getByTestId('profile-batch-number').nth(1).click();
     await expect(page.getByRole('heading', { name: 'New Profile #0' })).toBeVisible();
     await expect(page.getByTestId('profile-detail-batch-number')).toHaveText('#0');
     expect(counterReads).toBe(cachedReads);

@@ -23,7 +23,6 @@ test('selecting a profile batch previews its curve without changing the referenc
             }),
     });
 
-    await page.reload();
     await goNav(page, 'profiles');
     const rows = page.getByTestId('profile-reference-row');
     await expect(page.getByTestId('profile-curve-session-title')).toHaveText('ZIPPER 3');

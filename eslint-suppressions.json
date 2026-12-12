@@ -99,6 +99,11 @@
             "count": 1
         }
     },
+    "src/views/profiles/Profiles.tsx": {
+        "react-hooks/set-state-in-effect": {
+            "count": 1
+        }
+    },
     "src/views/schedule/hooks/useScheduleDayView.ts": {
         "no-restricted-globals": {
             "count": 5
