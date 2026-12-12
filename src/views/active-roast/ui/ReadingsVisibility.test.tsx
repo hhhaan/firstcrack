@@ -102,8 +102,8 @@ it('lists connected measured channels with their current names and excludes reco
     expect(checkbox('Recorded setpoint')).toBeUndefined();
     act(() => checkbox('Air pressure')?.click());
     expect(getRoastSettings().hiddenReadings).toEqual(['feedback:fan']);
-    if (!state.liveData) throw new Error('Missing fixture');
-    state.liveData = { ...state.liveData, processing: { read_units: { fan: '%' } } };
+    if (!state.liveData?.processing) throw new Error('Missing fixture');
+    state.liveData = { ...state.liveData, processing: { ...state.liveData.processing, read_units: { fan: '%' } } };
     render();
     expect(checkbox('Fan')?.checked).toBe(false);
     state.sidecarConnected = false;

@@ -124,6 +124,7 @@ interface RoastSidePanelProps {
     /** machine lifecycle phase (preheating/standby/roasting/ended) — control buttons */
     phase: string;
     readFeedback?: ReactNode;
+    readingsStale?: boolean;
     charged: boolean;
     roastEnded: boolean;
     // deltaBT: string | null;
@@ -169,6 +170,7 @@ export const RoastSidePanel = ({
     unit,
     phase,
     readFeedback,
+    readingsStale = false,
     charged,
     roastEnded,
     // deltaBT,
@@ -339,6 +341,13 @@ export const RoastSidePanel = ({
             <RoastAlertBanner alerts={activeAlerts} />
             {readings.length > 0 && (
                 <div data-testid="roast-readings">
+                    {readingsStale &&
+                        !reviewing &&
+                        readings.some((reading) => reading.id !== 'time' && reading.value !== '—') && (
+                            <p role="status" className="mb-2 text-right text-[11px] text-warning">
+                                {t('activeRoast.readings.lastReading')}
+                            </p>
+                        )}
                     <div className="flex flex-col @min-[232px]/readings:hidden">
                         {readings.map((reading, index) => (
                             <div

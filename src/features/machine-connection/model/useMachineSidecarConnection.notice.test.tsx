@@ -133,16 +133,17 @@ const flush = async () => {
 const renderHook = (machines: Machine[] = [machine]) => {
     const api: { current: ReturnType<typeof useMachineSidecarConnection> | null } = { current: null };
     const root = createRoot(document.createElement('div'));
-    const Probe = () => {
+    const Probe = ({ isActive = true }: { isActive?: boolean }) => {
         api.current = useMachineSidecarConnection({
-            isActive: true,
+            isActive,
             modalOpen: false,
             machines,
         });
         return null;
     };
     act(() => root.render(createElement(Probe)));
-    return { root, api };
+    const setActive = (isActive: boolean) => act(() => root.render(createElement(Probe, { isActive })));
+    return { root, api, setActive };
 };
 
 it('sends the migrated W60 key and saved connection settings to the sidecar', async () => {
@@ -546,6 +547,58 @@ it('toasts on the third temperature failure while status stays connected', async
             await vi.advanceTimersByTimeAsync(3000);
         });
         expect(useToastStore.getState().toasts).toHaveLength(1);
+    } finally {
+        act(() => root.unmount());
+    }
+});
+
+it('keeps status polling during reconnect, clears stale temperatures, resumes on recovery, and stops when inactive or released', async () => {
+    vi.useFakeTimers();
+    mocks.waitUntilReady.mockResolvedValue(status({ machine_id: machine.id }));
+    const { root, api, setActive } = renderHook();
+    try {
+        await flush();
+        expect(api.current?.temps?.bt).toBe(200);
+        mocks.getStatus.mockResolvedValue(status({ connected: false, reconnecting: true, machine_id: machine.id }));
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(3000);
+        });
+        expect(api.current?.sidecarStatus?.reconnecting).toBe(true);
+        expect(api.current?.temps).toBeNull();
+        const temperaturePolls = mocks.getTemperatures.mock.calls.length;
+        const initialPolls = mocks.getStatus.mock.calls.length;
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(3000);
+        });
+        expect(mocks.getStatus.mock.calls.length).toBeGreaterThan(initialPolls);
+        expect(mocks.getTemperatures).toHaveBeenCalledTimes(temperaturePolls);
+
+        setActive(false);
+        const inactivePolls = mocks.getStatus.mock.calls.length;
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(6000);
+        });
+        expect(mocks.getStatus).toHaveBeenCalledTimes(inactivePolls);
+        setActive(true);
+        await flush();
+
+        mocks.getStatus.mockResolvedValue(status({ machine_id: machine.id }));
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(3000);
+        });
+        expect(api.current?.sidecarStatus?.reconnecting).toBe(false);
+        expect(api.current?.sidecarStatus?.connected).toBe(true);
+        expect(mocks.getTemperatures.mock.calls.length).toBeGreaterThan(temperaturePolls);
+        expect(api.current?.temps?.bt).toBe(200);
+
+        await act(async () => {
+            await api.current?.handleDisconnect();
+        });
+        const pollsAfterDisconnect = mocks.getStatus.mock.calls.length;
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(6000);
+        });
+        expect(mocks.getStatus).toHaveBeenCalledTimes(pollsAfterDisconnect);
     } finally {
         act(() => root.unmount());
     }

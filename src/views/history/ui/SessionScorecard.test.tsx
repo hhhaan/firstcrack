@@ -75,4 +75,29 @@ describe('SessionScorecard charge vs drop (#492)', () => {
 
         await act(async () => root.unmount());
     });
+    it('keeps signed differences neutral through the band boundary and warns only beyond it', async () => {
+        const container = document.createElement('div');
+        const root = createRoot(container);
+        const testSession = {
+            ...session,
+            drop_temp_celsius: 171,
+            events: [
+                { id: 'c', type: 'Charge', time_sec: 0, temp_c: 199 },
+                { id: 'd', type: 'Drop', time_sec: 510, temp_c: 171 },
+            ],
+        } as ComponentProps<typeof SessionScorecard>['session'];
+        await act(async () => root.render(<SessionScorecard session={testSession} />));
+
+        const delta = (text: string) => [...container.querySelectorAll('span')].find((el) => el.textContent === text);
+        expect(delta('−1.0°C')?.classList.contains('bg-surface')).toBe(true);
+        expect(delta('+2.0°C')?.classList.contains('bg-surface')).toBe(true);
+        expect(delta('+0:30')?.classList.contains('bg-surface')).toBe(true);
+        expect(container.querySelector('svg')).toBeNull();
+
+        await act(async () => root.render(<SessionScorecard session={{ ...testSession, drop_temp_celsius: 172 }} />));
+        expect(delta('+3.0°C')?.classList.contains('text-warning')).toBe(true);
+        expect(delta('+3.0°C')?.classList.contains('bg-warning-bg')).toBe(true);
+        expect(delta('−1.0°C')?.classList.contains('bg-surface')).toBe(true);
+        await act(async () => root.unmount());
+    });
 });

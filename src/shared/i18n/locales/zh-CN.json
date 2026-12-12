@@ -840,6 +840,8 @@
         "zh-CN": "简体中文"
     },
     "machines": {
+        "notConnected": "未连接",
+        "connectionLost": "连接中断",
         "title": "设备",
         "registered": "已注册 {{count}} 台",
         "connectedSuffix": "{{name}} 已连接",
@@ -1091,9 +1093,12 @@
         "upcomingBatches": "计划批次",
         "noUpcoming": "暂无计划批次",
         "inventoryAlerts": "库存提醒",
+        "retryInventory": "重试",
+        "inventoryLoadFailed": "库存加载失败",
         "allStockOk": "所有库存正常",
         "outOfStock": "无库存",
         "lowStock": "库存不足",
+        "kgShort": "短缺{{kg}}kg",
         "kgRemaining": "剩余{{kg}}kg",
         "scheduleReservedShortfall": "含计划预留后短缺{{kg}}kg",
         "upcomingStockShort": "可能库存不足",
@@ -1246,6 +1251,7 @@
             "batchNumberHint": "统计启用此功能后本设备的投豆，按工作区和曲线分别累计。取消或丢弃批次仍保留编号。"
         },
         "readings": {
+            "lastReading": "接收暂停 · 最后测量值",
             "visibleItems": "显示项目",
             "showAll": "全部显示",
             "roastingGroup": "烘焙",

@@ -97,16 +97,14 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
     }, [isActive, modalOpen]);
 
     useEffect(() => {
-        if (!isActive || !sidecarStatus?.connected || modalOpen) {
-            if (!sidecarStatus?.connected) setTemps(null);
-            return;
-        }
+        if (!sidecarStatus?.connected) setTemps(null);
+        if (!isActive || (!sidecarStatus?.connected && !sidecarStatus?.reconnecting) || modalOpen) return;
 
         let cancelled = false;
         const poll = async () => {
             const epoch = captureLinkEpoch();
             const [nextTemps, nextStatus] = await Promise.all([
-                sidecar.getTemperatures().catch(() => null),
+                sidecarStatus.connected ? sidecar.getTemperatures().catch(() => null) : null,
                 sidecar.getStatus().catch(() => null),
             ]);
             if (cancelled) return;
@@ -132,7 +130,7 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
             cancelled = true;
             clearInterval(id);
         };
-    }, [isActive, sidecarStatus?.connected, modalOpen]);
+    }, [isActive, sidecarStatus?.connected, sidecarStatus?.reconnecting, modalOpen]);
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: only re-run on connection change (user can reselect)
     useEffect(() => {

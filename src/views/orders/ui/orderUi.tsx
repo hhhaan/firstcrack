@@ -2,7 +2,7 @@ import type { BadgeTone } from '@shared/ui/Badge';
 
 export function orderStatusTone(status: string, fulfilled: boolean): BadgeTone {
     if (status === 'cancelled' || status === 'refunded') return 'bad';
-    if (fulfilled) return 'good';
+    if (fulfilled) return 'neutral';
     switch (status) {
         case 'paid':
         case 'preparing':
@@ -36,7 +36,7 @@ export function dispatchTone(status: string, delayed: boolean): BadgeTone {
     if (delayed) return 'warn';
     switch (status) {
         case 'confirmed':
-            return 'good';
+            return 'neutral';
         case 'sent':
             return 'blue';
         case 'failed':

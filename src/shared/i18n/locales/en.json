@@ -840,6 +840,8 @@
         "zh-CN": "简体中文"
     },
     "machines": {
+        "notConnected": "Not connected",
+        "connectionLost": "Connection lost",
         "title": "Machines",
         "registered": "{{count}} registered",
         "connectedSuffix": "{{name}} connected",
@@ -1091,9 +1093,12 @@
         "upcomingBatches": "Upcoming Batches",
         "noUpcoming": "No upcoming batches",
         "inventoryAlerts": "Inventory Alerts",
+        "retryInventory": "Try again",
+        "inventoryLoadFailed": "Inventory could not be loaded",
         "allStockOk": "All stock levels OK",
         "outOfStock": "Out of Stock",
         "lowStock": "Low Stock",
+        "kgShort": "{{kg}}kg short",
         "kgRemaining": "{{kg}}kg remaining",
         "scheduleReservedShortfall": "{{kg}}kg short after scheduled reservations",
         "upcomingStockShort": "Possible stock shortage",
@@ -1246,6 +1251,7 @@
             "batchNumberHint": "Counts Charges on this device since this feature was enabled, separately by workspace and profile. Canceled/discarded batches retain their number."
         },
         "readings": {
+            "lastReading": "Updates paused · last reading",
             "visibleItems": "Visible items",
             "showAll": "Show all",
             "roastingGroup": "Roasting",

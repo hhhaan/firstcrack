@@ -15,6 +15,7 @@ import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import { format } from 'date-fns';
+import { RefreshCw } from 'lucide-react';
 import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type BeanSourceGroup, BeanSourceMenu } from './BeanSourceMenu';
@@ -243,7 +244,12 @@ export const RoastHeader = memo(function RoastHeader({
         <div className="flex items-end justify-between">
             <div>
                 {reconnecting && (
-                    <p role="status" aria-live="assertive" className="text-xs text-amber-400 mb-1.5 max-w-xs">
+                    <p
+                        role="status"
+                        aria-live="assertive"
+                        className="flex items-start gap-1.5 text-xs text-warning mb-1.5 max-w-xs"
+                    >
+                        <RefreshCw size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
                         {t('activeRoast.header.reconnecting')}
                     </p>
                 )}

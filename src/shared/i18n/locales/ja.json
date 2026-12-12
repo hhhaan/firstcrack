@@ -840,6 +840,8 @@
         "zh-CN": "简体中文"
     },
     "machines": {
+        "notConnected": "未接続",
+        "connectionLost": "接続が切れました",
         "title": "マシン",
         "registered": "{{count}}台登録済み",
         "connectedSuffix": "{{name}} 接続済み",
@@ -1091,9 +1093,12 @@
         "upcomingBatches": "予定バッチ",
         "noUpcoming": "予定されたバッチはありません",
         "inventoryAlerts": "在庫アラート",
+        "retryInventory": "再試行",
+        "inventoryLoadFailed": "在庫の読み込みに失敗しました",
         "allStockOk": "すべての在庫は正常です",
         "outOfStock": "在庫切れ",
         "lowStock": "在庫不足",
+        "kgShort": "{{kg}}kg不足",
         "kgRemaining": "残り{{kg}}kg",
         "scheduleReservedShortfall": "予定予約込みで{{kg}}kg不足",
         "upcomingStockShort": "在庫不足の可能性",
@@ -1246,6 +1251,7 @@
             "batchNumberHint": "機能適用後のこの端末の投入をワークスペース・プロファイル別に集計します。キャンセル・破棄したバッチも番号を保持します。"
         },
         "readings": {
+            "lastReading": "受信停止中 · 最後の測定値",
             "visibleItems": "表示項目",
             "showAll": "すべて表示",
             "roastingGroup": "ロースト",

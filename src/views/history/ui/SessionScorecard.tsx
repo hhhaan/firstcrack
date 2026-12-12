@@ -105,7 +105,7 @@ export const SessionScorecard = ({ session }: { session: RoastSessionWithRelatio
                                     {row.target != null ? row.format(row.target) : '—'}
                                 </span>
                                 {inBand ? (
-                                    <Badge tone="good">{deltaText}</Badge>
+                                    <Badge tone="neutral">{deltaText}</Badge>
                                 ) : (
                                     <span
                                         className={`rounded px-1.5 py-0.5 text-[11px] ${

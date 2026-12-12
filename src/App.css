@@ -88,11 +88,13 @@
 
     /* Status colors: the only reds, ambers and greens screens use for state. */
     --color-danger: #dc2626;
+    --color-danger-text: #b91c1c;
     --color-danger-bg: rgba(220, 38, 38, 0.1);
     --color-warning: #b45309;
     --color-warning-bg: #fffbeb;
     --color-warning-solid: #fbbf24;
     --color-success: #16a34a;
+    --color-success-text: #166534;
     --color-success-bg: rgba(22, 163, 74, 0.12);
 
     --color-palette-black: #0b0b0b;

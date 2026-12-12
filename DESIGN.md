@@ -76,11 +76,13 @@
 | `--color-surface-hover` | `#e5e7eb` | 보조 버튼 hover |
 | `--color-strong-border` | `#d1d5dc` | 포커스·선택 테두리 |
 | `--color-danger` | `#dc2626` | 오류·삭제·위험 글자와 테두리 |
+| `--color-danger-text` | `#b91c1c` | 위험 배지 문구 (danger-bg 위 AA 대비) |
 | `--color-danger-bg` | `rgba(220, 38, 38, 0.1)` | 위험 배경 (오류 상자, danger 버튼) |
 | `--color-warning` | `#b45309` | 경고·주의 글자와 점 |
 | `--color-warning-bg` | `#fffbeb` | 경고 배경 |
 | `--color-warning-solid` | `#fbbf24` | 경고 점·막대 (작은 채움) |
 | `--color-success` | `#16a34a` | 성공·정상 글자 |
+| `--color-success-text` | `#166534` | 정상 배지 문구 (success-bg 위 AA 대비) |
 | `--color-success-bg` | `rgba(22, 163, 74, 0.12)` | 성공 배경 |
 
 ### Palette (`--color-palette-*`)
@@ -347,9 +349,9 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 
 State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*`, `green-*` or `emerald-*`.
 
-- Danger (error, delete, over limit): `text-danger`, `border-danger`, `bg-danger-bg`.
+- Danger (error, delete, over limit): `text-danger`, `border-danger`, `bg-danger-bg`. Bad badges use `text-danger-text` for AA contrast on the tinted background.
 - Warning (needs attention, low stock, unmapped): `text-warning`, `border-warning/40`, `bg-warning-bg`. A solid dot or bar is `bg-warning-solid`.
-- Success (connected, saved, in range): `text-success`, `bg-success-bg`.
+- Success (connected, saved): `text-success`, `bg-success-bg`. Good badges use `text-success-text` for AA contrast on the tinted background. In-range target differences use a neutral badge.
 - `--color-phase-danger` belongs to the roast screen. It lives in `:root`, so only the `bg-(--color-phase-danger)` form generates CSS.
 
 ### Card (the one bordered surface)
@@ -388,8 +390,9 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 ### Badge
 
 - `src/shared/ui/Badge.tsx` — read-only status pill (`rounded-full`)
-- Tones: `neutral`, `soft`, `good`, `bad`, `warn`, `amber`, `lavender`, `lavenderSoft`, `blue`, `green`, `yellow`, `muted`
-- 초록(`good`, `green`): 20px pill, 12px/500, `px-1.5 py-0.5`, `bg-success-bg text-success`.
+- Tones: `neutral`, `soft`, `good`, `bad`, `warn`, `lavender`, `lavenderSoft`, `blue`, `yellow`, `muted`
+- 크기: 11px/500, `py-0.5`; `sm`은 `px-1.5`, `md`는 `px-2`.
+- 정상(`good`): `bg-success-bg text-success-text`. 위험(`bad`): `bg-danger-bg text-danger-text`.
 - 그 외 시맨틱: `text-palette-*` / `bg-palette-*/12|15` 우선; 동적 색만 `color`/`bg` style 예외
 
 ### Icons (Lucide)

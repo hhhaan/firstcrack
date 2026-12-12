@@ -1093,6 +1093,7 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
                         unit={unit}
                         phase={phase}
                         readFeedback={<ReadFeedback />}
+                        readingsStale={reconnecting || liveData?.stale === true}
                         charged={charged}
                         roastEnded={roastEnded}
                         // deltaBT={deltaBT}

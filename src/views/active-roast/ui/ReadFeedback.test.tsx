@@ -105,8 +105,8 @@ it('leaves the Loring event signal and its explanation off the strip', () => {
 });
 
 it.each(['°C', ''])('rounds raw Loring temperatures with %s metadata and follows the display unit', (unit) => {
-    if (!state.liveData) throw new Error('Missing fixture');
-    state.liveData.processing = { read_units: { heater: '' } };
+    if (!state.liveData?.processing) throw new Error('Missing fixture');
+    state.liveData.processing = { ...state.liveData.processing, read_units: { heater: '' } };
     state.liveData.extra_readings = [
         { id: 'inlet', label: 'inlet', unit, value: 267.1111111111111 },
         { id: 'stack', label: 'stack', unit, value: 232.1111111111111 },

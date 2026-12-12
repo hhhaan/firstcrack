@@ -61,6 +61,12 @@ export interface DashboardData {
     recentSessions: DashboardRecentSession[];
     upcomingBatches: UpcomingBatch[];
     inventoryAlerts: DashboardInventoryAlert[];
+    inventoryAlertsState: {
+        loading: boolean;
+        error: boolean;
+        refreshing: boolean;
+        retry: () => void;
+    };
     monthlyBatches: MonthlyBatch[];
     dailyMetrics: DailyRoastMetric[];
     loading: boolean;
@@ -68,7 +74,7 @@ export interface DashboardData {
 }
 
 const mapDbAlert = (row: InventoryAlert, beanMeta?: { capacity_grams: number; low_stock_threshold_grams: number }) => ({
-    id: row.bean_id,
+    id: row.id,
     name: row.beans?.name ?? '',
     effectiveGrams: row.effective_grams,
     currentGrams: row.current_grams,
@@ -149,7 +155,7 @@ const fetchDashboard = async (userId: string) => {
     };
 };
 
-const EMPTY: Omit<DashboardData, 'loading' | 'error'> = {
+const EMPTY: Omit<DashboardData, 'loading' | 'error' | 'inventoryAlertsState'> = {
     batchesThisMonth: 0,
     batchesLastMonth: 0,
     kgRoastedThisMonth: 0,
@@ -202,13 +208,21 @@ export const useDashboard = (userId: string): DashboardData => {
             .sort((a, b) => ALERT_RANK[a.reason] - ALERT_RANK[b.reason] || a.effectiveGrams - b.effectiveGrams);
     }, [alerts.data, beans.data]);
 
-    const error = sessions.error ?? beans.error ?? stockSummaries.error ?? alerts.error;
+    const error = sessions.error ?? beans.error ?? stockSummaries.error;
     return {
         ...EMPTY,
         ...sessionStats,
         upcomingBatches,
         inventoryAlerts,
-        loading: sessions.isLoading || beans.isLoading || stockSummaries.isLoading || alerts.isLoading,
+        inventoryAlertsState: {
+            loading: alerts.isPending,
+            error: alerts.isError,
+            refreshing: alerts.isFetching,
+            retry: () => {
+                void alerts.refetch();
+            },
+        },
+        loading: sessions.isLoading || beans.isLoading || stockSummaries.isLoading,
         error: error instanceof Error ? error.message : null,
     };
 };

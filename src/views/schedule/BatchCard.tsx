@@ -9,7 +9,7 @@ import { batchStatus, getRecurrenceLabel } from './lib';
 
 const statusTone: Record<string, BadgeTone> = {
     pending: 'muted',
-    'in-progress': 'blue',
+    'in-progress': 'neutral',
     done: 'good',
     skipped: 'muted',
 };
@@ -69,7 +69,7 @@ export const BatchCard = ({
                         </Badge>
                     )}
                     {isRecurring && (
-                        <Badge size="sm" tone="lavender">
+                        <Badge size="sm" tone="neutral">
                             {t(`schedule.recurrence.${recurrenceKey}`)}
                         </Badge>
                     )}

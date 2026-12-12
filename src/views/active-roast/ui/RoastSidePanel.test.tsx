@@ -72,6 +72,35 @@ describe('RoastSidePanel live readings (#358)', () => {
         void act(() => root.render(createElement(RoastSidePanel, { ...baseProps, ...override })));
     };
 
+    it('labels held readings once without changing sensor values or colors, and clears on recovery', () => {
+        renderPanel();
+        const original = container.querySelector('[data-roast-metric="BT"] > div:last-child');
+        const color = (original as HTMLElement).style.color;
+        renderPanel({ readingsStale: true });
+        const readings = container.querySelector('[data-testid="roast-readings"]');
+        expect(readings?.querySelectorAll('[role="status"]')).toHaveLength(1);
+        expect(readings?.querySelector('[role="status"]')?.textContent).toBe('lastReading');
+        expect(readings?.querySelector('svg')).toBeNull();
+        const bt = readings?.querySelector('[data-roast-metric="BT"] > div:last-child') as HTMLElement;
+        expect(bt.textContent).toBe('200.0');
+        expect(bt.style.color).toBe(color);
+        renderPanel({ readingsStale: false });
+        expect(container.querySelector('[data-testid="roast-readings"] [role="status"]')).toBeNull();
+    });
+
+    it('does not label saved review or absent temperatures as held live readings', () => {
+        renderPanel({ readingsStale: true, reviewing: true });
+        expect(container.querySelector('[data-testid="roast-readings"] [role="status"]')).toBeNull();
+        renderPanel({ readingsStale: true, rawBT: null, rawET: null, displayRoR: '—' });
+        expect(container.querySelector('[data-testid="roast-readings"] [role="status"]')).toBeNull();
+    });
+
+    it('does not label the clock when every sensor reading is hidden', () => {
+        updateRoastSettings({ hiddenReadings: ['et', 'bt', 'ror'] });
+        renderPanel({ readingsStale: true });
+        expect(container.querySelector('[data-testid="roast-readings"] [role="status"]')).toBeNull();
+    });
+
     it('hides 30-second probe deltas while keeping readings and session feedback', () => {
         renderPanel({
             targetDelta: { deltaDisplay: 1.2, status: 'within' },

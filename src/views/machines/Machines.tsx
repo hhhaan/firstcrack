@@ -164,6 +164,12 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
                         <div className="flex flex-col gap-2">
                             {machines.map((machine) => {
                                 const isConnected = isThisMachineConnected(machine);
+                                // shortcut: only an active reconnect identifies loss; expand when status exposes a disconnect cause.
+                                const connectionLost =
+                                    !connecting &&
+                                    sidecarStatus?.reconnecting &&
+                                    sidecarStatus.machine_id === machine.id &&
+                                    sidecarStatus.roaster === machine.roasterKey;
                                 return (
                                     <div
                                         key={machine.id}
@@ -181,10 +187,20 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
                                             <Badge
                                                 size="sm"
                                                 uppercase
-                                                tone={isConnected ? 'good' : 'bad'}
-                                                className={isConnected ? undefined : 'px-1.75'}
+                                                tone={connectionLost ? 'bad' : isConnected ? 'good' : 'neutral'}
+                                                icon={
+                                                    connectionLost ? (
+                                                        <WifiOff size={12} aria-hidden="true" />
+                                                    ) : isConnected ? (
+                                                        <Wifi size={12} aria-hidden="true" />
+                                                    ) : undefined
+                                                }
                                             >
-                                                {isConnected ? t('common.live') : t('common.offline')}
+                                                {connectionLost
+                                                    ? t('machines.connectionLost')
+                                                    : isConnected
+                                                      ? t('common.live')
+                                                      : t('machines.notConnected')}
                                             </Badge>
                                         </div>
                                         <div className="flex gap-2.5">
