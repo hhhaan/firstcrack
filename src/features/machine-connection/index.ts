@@ -1,1 +1,1 @@
-export { useMachineSidecarConnection } from './model/useMachineSidecarConnection';
+export { disconnectMachine, useMachineSidecarConnection } from './model/useMachineSidecarConnection';

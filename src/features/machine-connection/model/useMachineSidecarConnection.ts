@@ -22,6 +22,14 @@ import {
     settleUserMachineDisconnect,
 } from '../lib/machineLinkNotice';
 
+export const disconnectMachine = async () => {
+    noteUserMachineDisconnect();
+    const status = await sidecar.disconnect().catch(() => null);
+    const released = status?.connected === false;
+    settleUserMachineDisconnect(released);
+    return { status, released };
+};
+
 const POLL_INTERVAL_MS = 3000;
 
 type Params = {
@@ -227,11 +235,8 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
     );
 
     const handleDisconnect = useCallback(async () => {
-        noteUserMachineDisconnect();
         const prevStatus = sidecarStatus;
-        const status = await sidecar.disconnect().catch(() => null);
-        const released = status?.connected === false;
-        settleUserMachineDisconnect(released);
+        const { status, released } = await disconnectMachine();
         if (released) emitExplicitMachineDisconnect();
         if (status) setSidecarStatus(status);
         setTemps(null);

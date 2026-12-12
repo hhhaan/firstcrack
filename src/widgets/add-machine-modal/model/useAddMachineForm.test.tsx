@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { type Machine, type NetworkHost, ROASTER_REGISTRY } from '@entities/machine';
+import { subscribeExplicitMachineDisconnect } from '@shared/lib/explicitMachineDisconnect';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -183,6 +184,79 @@ describe('machine form status', () => {
             await act(async () => form.handleTestConnection());
             await act(async () => (action === 'close' ? form.handleClose() : form.commit('add')));
             expect(io.disconnect).toHaveBeenCalledOnce();
+            expect(onClose).toHaveBeenCalledOnce();
+        },
+    );
+
+    it.each(['close', 'add', 'retest'])(
+        'does not reset the live curve when %s confirms release of a test connection',
+        async (action) => {
+            const resetCurve = vi.fn();
+            const unsubscribe = subscribeExplicitMachineDisconnect(resetCurve);
+            try {
+                act(() => form.selectRoaster('loring_smart_roast'));
+                io.connect.mockResolvedValue({ connected: true });
+                await act(async () => form.handleTestConnection());
+                await act(async () => {
+                    if (action === 'close') await form.handleClose();
+                    else if (action === 'add') await form.commit('add');
+                    else await form.handleTestConnection();
+                });
+                expect(io.disconnect).toHaveBeenCalledOnce();
+                expect(resetCurve).not.toHaveBeenCalled();
+            } finally {
+                unsubscribe();
+            }
+        },
+    );
+
+    it.each(['close', 'add', 'retest'])(
+        'relinquishes a completed test on %s even when disconnect has no status',
+        async (action) => {
+            act(() => form.selectRoaster('loring_smart_roast'));
+            io.connect.mockResolvedValueOnce({ connected: true }).mockResolvedValue({ connected: false });
+            await act(async () => form.handleTestConnection());
+            expect(form.connectionTest.status).toBe('success');
+            io.disconnect.mockRejectedValue(new Error('offline'));
+            await act(async () => {
+                if (action === 'close') await form.handleClose();
+                else if (action === 'add') await form.commit('add');
+                else await form.handleTestConnection();
+            });
+            expect(io.disconnect).toHaveBeenCalledOnce();
+            if (action === 'retest') expect(form.connectionTest.status).toBe('failed');
+            else expect(onClose).toHaveBeenCalledOnce();
+            await act(async () => form.handleClose());
+            expect(io.disconnect).toHaveBeenCalledOnce();
+        },
+    );
+
+    it.each(['missing', 'connected'])(
+        'retains cleanup ownership after a stale successful test with a %s disconnect reply',
+        async (reply) => {
+            act(() => form.selectRoaster('loring_smart_roast'));
+            let finish!: (value: { connected: boolean }) => void;
+            io.connect.mockReturnValueOnce(
+                new Promise((resolve) => {
+                    finish = resolve;
+                }),
+            );
+            let pending!: Promise<void>;
+            await act(async () => {
+                pending = form.handleTestConnection();
+            });
+            act(() => form.setParam('host', '10.0.0.12'));
+            if (reply === 'missing') io.disconnect.mockRejectedValueOnce(new Error('offline'));
+            else io.disconnect.mockResolvedValueOnce({ connected: true });
+            await act(async () => {
+                finish({ connected: true });
+                await pending;
+            });
+            expect(form.connectionTest.status).toBe('idle');
+            expect(form.testInFlight).toBe(false);
+            expect(io.disconnect).toHaveBeenCalledOnce();
+            await act(async () => form.handleClose());
+            expect(io.disconnect).toHaveBeenCalledTimes(2);
             expect(onClose).toHaveBeenCalledOnce();
         },
     );

@@ -1,10 +1,9 @@
 import type { RoasterDef } from '@entities/machine';
 import { isLoringRoasterKey, roasterLock, roasterLockMessageKey } from '@entities/machine';
+import { disconnectMachine } from '@features/machine-connection';
 import {
     beginMachineConnectAttempt,
     endMachineConnectAttempt,
-    noteUserMachineDisconnect,
-    settleUserMachineDisconnect,
 } from '@features/machine-connection/lib/machineLinkNotice';
 import { useAccountPlan } from '@shared/lib/features/useAccountPlan';
 import { logger } from '@shared/lib/logger';
@@ -103,9 +102,7 @@ export const useMachineFormActions = ({
         setError('');
         try {
             if (!keepTest && testConnectedRef.current) {
-                noteUserMachineDisconnect();
-                const status = await sidecar.disconnect().catch(() => null);
-                settleUserMachineDisconnect(status?.connected === false);
+                await disconnectMachine();
                 testConnectedRef.current = false;
             }
             if (isSave) {
@@ -170,9 +167,7 @@ export const useMachineFormActions = ({
         beginMachineConnectAttempt();
         try {
             if (testConnectedRef.current) {
-                noteUserMachineDisconnect();
-                const status = await sidecar.disconnect().catch(() => null);
-                settleUserMachineDisconnect(status?.connected === false);
+                await disconnectMachine();
                 testConnectedRef.current = false;
             }
             if (!isCurrent()) return;
@@ -227,9 +222,7 @@ export const useMachineFormActions = ({
             }
         } finally {
             if (!isCurrent() && connected) {
-                noteUserMachineDisconnect();
-                const status = await sidecar.disconnect().catch(() => null);
-                settleUserMachineDisconnect(status?.connected === false);
+                const { status } = await disconnectMachine();
                 connected = status?.connected ?? connected;
                 testConnectedRef.current = connected;
             }

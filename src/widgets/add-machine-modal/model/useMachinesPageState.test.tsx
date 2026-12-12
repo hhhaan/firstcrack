@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { ROASTER_REGISTRY, useMachines } from '@entities/machine';
+import { ROASTER_REGISTRY, type SidecarStatus, useMachines } from '@entities/machine';
+import { sidecar } from '@shared/lib/sidecar';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
@@ -54,3 +55,54 @@ it('stores and updates Loring model metadata separately from connection paramete
         useMachines.setState({ machines: previous });
     }
 });
+
+it.each(['failed', 'connected'])(
+    'saves an edited connected machine and clears its temperatures after a %s disconnect',
+    async (reply) => {
+        const previous = useMachines.getState().machines;
+        useMachines.setState({ machines: [] });
+        const root = createRoot(document.createElement('div'));
+        const setSidecarStatus = vi.fn();
+        const setTemps = vi.fn();
+        const connected = {
+            connected: true,
+            machine_id: 'loring-test',
+            roaster: 'loring_smart_roast',
+        } as SidecarStatus;
+        const disconnect = vi.spyOn(sidecar, 'disconnect');
+        if (reply === 'failed') disconnect.mockRejectedValueOnce(new Error('offline'));
+        else disconnect.mockResolvedValueOnce(connected);
+        let page!: ReturnType<typeof useMachinesPageState>;
+        const Harness = () => {
+            page = useMachinesPageState({
+                sidecarStatus: connected,
+                setSidecarStatus,
+                setTemps,
+                modalOpen: true,
+                setModalOpen: vi.fn(),
+            });
+            return null;
+        };
+        try {
+            await act(async () => root.render(createElement(Harness)));
+            act(() =>
+                page.handleAdd(
+                    'loring_smart_roast',
+                    ROASTER_REGISTRY.loring_smart_roast,
+                    { host: 'old' },
+                    { id: 'loring-test' },
+                ),
+            );
+            await act(async () => page.handleEdit('loring-test', { host: 'new' }));
+            expect(useMachines.getState().machines[0].connectionParams).toEqual({ host: 'new' });
+            expect(disconnect).toHaveBeenCalledOnce();
+            expect(setTemps).toHaveBeenCalledExactlyOnceWith(null);
+            if (reply === 'failed') expect(setSidecarStatus).not.toHaveBeenCalled();
+            else expect(setSidecarStatus).toHaveBeenCalledExactlyOnceWith(connected);
+        } finally {
+            await act(async () => root.unmount());
+            useMachines.setState({ machines: previous });
+            disconnect.mockRestore();
+        }
+    },
+);

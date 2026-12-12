@@ -282,6 +282,59 @@ it('does not clear the roast curve when disconnect did not release the link', as
     }
 });
 
+it.each(['failed', 'missing', 'connected'])(
+    'keeps an unconfirmed %s disconnect from resetting the curve or re-arming late polls',
+    async (reply) => {
+        vi.useFakeTimers();
+        mocks.waitUntilReady.mockResolvedValue(status());
+        const { root, api } = renderHook();
+        try {
+            await flush();
+            expect(api.current?.temps?.bt).toBe(200);
+            let finishPoll!: (reading: TemperatureReading) => void;
+            mocks.getTemperatures.mockReturnValueOnce(
+                new Promise<TemperatureReading>((resolve) => {
+                    finishPoll = resolve;
+                }),
+            );
+            let finishDisconnect!: (value: SidecarStatus | null) => void;
+            let failDisconnect!: (reason: Error) => void;
+            mocks.disconnect.mockReturnValueOnce(
+                new Promise<SidecarStatus | null>((resolve, reject) => {
+                    finishDisconnect = resolve;
+                    failDisconnect = reject;
+                }),
+            );
+            let pending: Promise<boolean> | undefined;
+            act(() => {
+                pending = api.current?.handleDisconnect();
+            });
+            await act(async () => vi.advanceTimersByTimeAsync(3000));
+            await act(async () => {
+                if (reply === 'failed') failDisconnect(new Error('offline'));
+                else finishDisconnect(reply === 'missing' ? null : status());
+                expect(await pending).toBe(false);
+            });
+            expect(api.current?.sidecarStatus?.connected).toBe(true);
+            expect(api.current?.temps).toBeNull();
+            expect(mocks.emitExplicitMachineDisconnect).not.toHaveBeenCalled();
+            await act(async () => finishPoll(temps()));
+            mocks.getStatus.mockResolvedValue(status({ connected: false }));
+            await act(async () => vi.advanceTimersByTimeAsync(3000));
+            expect(useToastStore.getState().toasts).toHaveLength(0);
+
+            mocks.getStatus.mockResolvedValue(status());
+            act(() => api.current?.setSidecarStatus(status()));
+            await flush();
+            mocks.getStatus.mockResolvedValue(status({ connected: false }));
+            await act(async () => vi.advanceTimersByTimeAsync(3000));
+            expect(useToastStore.getState().toasts).toHaveLength(1);
+        } finally {
+            act(() => root.unmount());
+        }
+    },
+);
+
 it('does not toast while the first connect attempt is in progress or when it fails', async () => {
     vi.useFakeTimers();
     mocks.waitUntilReady.mockResolvedValue(status({ connected: false }));

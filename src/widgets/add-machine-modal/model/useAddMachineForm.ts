@@ -13,10 +13,7 @@ import {
     updatePhidgetParam,
     writeMapFormFlags,
 } from '@entities/machine';
-import {
-    noteUserMachineDisconnect,
-    settleUserMachineDisconnect,
-} from '@features/machine-connection/lib/machineLinkNotice';
+import { disconnectMachine } from '@features/machine-connection';
 import { FEATURE, useFeature } from '@shared/lib/features';
 import { sidecar } from '@shared/lib/sidecar';
 import { useCallback, useMemo, useRef, useState } from 'react';
@@ -140,9 +137,7 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
     const handleClose = useCallback(async () => {
         resetConnectionTest();
         if (testConnectedRef.current) {
-            noteUserMachineDisconnect();
-            const status = await sidecar.disconnect().catch(() => null);
-            settleUserMachineDisconnect(status?.connected === false);
+            await disconnectMachine();
             testConnectedRef.current = false;
         }
         onClose();

@@ -1,9 +1,6 @@
 import type { Machine, SidecarStatus, TemperatureReading } from '@entities/machine';
 import { canConnectRoaster, isSimulatorMachine, useMachines } from '@entities/machine';
-import {
-    noteUserMachineDisconnect,
-    settleUserMachineDisconnect,
-} from '@features/machine-connection/lib/machineLinkNotice';
+import { disconnectMachine } from '@features/machine-connection';
 import { canAddMachine, planMaxMachines, useAccountPlan, useEffectivePlan } from '@shared/lib/features';
 import { sidecar } from '@shared/lib/sidecar';
 import { type Dispatch, type SetStateAction, useCallback, useMemo, useState } from 'react';
@@ -75,9 +72,7 @@ export const useMachinesPageState = ({ sidecarStatus, setSidecarStatus, setTemps
             const wasConnected = machine ? isThisMachineConnected(machine) : false;
             updateMachine(id, { connectionParams: params, ...(loringModel ? { loringModel } : {}) });
             if (wasConnected && !keepConnection) {
-                noteUserMachineDisconnect();
-                const status = await sidecar.disconnect().catch(() => null);
-                settleUserMachineDisconnect(status?.connected === false);
+                const { status } = await disconnectMachine();
                 if (status) setSidecarStatus(status);
                 setTemps(null);
             } else if (keepConnection) {
