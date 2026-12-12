@@ -11,7 +11,7 @@ from adapters.modbus import ModbusAdapter
 from adapters.virtual import VirtualMachineAdapter, _BBP_END, _ROAST_PROFILE
 from adapters.virtual_devices import _VirtualLoring
 from control_guard import ControlUnavailable
-from manager import RoasterManager
+from manager import RoasterManager, _merge_connect_params
 from roaster_registry import ROASTER_REGISTRY
 
 KEY = "virtual_loring_smart_roast"
@@ -161,18 +161,35 @@ def test_public_loring_preset_omits_the_plc_connection_and_register_map():
     assert public["capabilities"] == ["heater"]
 
 
-async def test_loring_simulated_readouts_keep_one_decimal_and_celsius_labels():
-    device = _VirtualLoring(lambda: (201.3, 247.1), lambda: False, **PARAMS)
+@pytest.mark.parametrize("preset", ["loring_smart_roast", "loring_smart_roast_auto", KEY])
+async def test_loring_real_and_simulated_readouts_preserve_precision_and_celsius_labels(preset):
+    params = PARAMS if preset == KEY else ROASTER_REGISTRY[preset]["default_params"]
+    device = _VirtualLoring(lambda: (201.3, 247.1), lambda: False, **params)
     try:
         await device.connect()
+        assert type(device).read is ModbusAdapter.read
         reading = await device.read()
         assert reading.extra_readings == [
-            {"id": "inlet", "label": "Inlet", "unit": "°C", "value": 267.1},
-            {"id": "stack", "label": "Stack", "unit": "°C", "value": 232.1},
+            {"id": "inlet", "label": "Inlet", "unit": "°C", "value": (512.8 - 32) * 5 / 9},
+            {"id": "stack", "label": "Stack", "unit": "°C", "value": (449.8 - 32) * 5 / 9},
             {"id": "auto_status", "label": "auto_status", "unit": "", "value": 0.0},
         ]
+        assert reading.extra_readings[0]["value"] == pytest.approx(267.1111111111111)
+        assert reading.extra_readings[1]["value"] == pytest.approx(232.1111111111111)
+        assert all(item["value"] != round(item["value"], 1) for item in reading.extra_readings[:2])
         assert PARAMS["modbus_registers"]["heater"]["unit"] == "%"
         assert "unit" not in SOURCE["default_params"]["modbus_registers"]["heater"]
-        assert "label" not in SOURCE["default_params"]["modbus_registers"]["inlet"]
+        for role in ("inlet", "stack"):
+            assert PARAMS["modbus_registers"][role] == params["modbus_registers"][role]
     finally:
         await device.disconnect()
+
+
+@pytest.mark.parametrize("preset", ["loring_smart_roast", "loring_smart_roast_auto"])
+def test_saved_loring_transport_and_flat_address_overrides_inherit_readout_metadata(preset):
+    defaults = ROASTER_REGISTRY[preset]["default_params"]
+    merged = _merge_connect_params(defaults, {"host": "saved-host", "bt_register": 768, "et_register": 774})
+    assert merged["host"] == "saved-host"
+    for role, label in (("inlet", "Inlet"), ("stack", "Stack")):
+        channel = merged["modbus_registers"][role]
+        assert (channel["label"], channel["unit"]) == (label, "°C")

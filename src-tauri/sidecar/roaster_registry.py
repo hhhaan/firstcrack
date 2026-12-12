@@ -2393,6 +2393,8 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
                 "inlet": {
                     "register": 770,
+                    "label": "Inlet",
+                    "unit": "°C",
                     "func": 3,
                     "unit_id": 1,
                     "float": False,
@@ -2402,6 +2404,8 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
                 "stack": {
                     "register": 772,
+                    "label": "Stack",
+                    "unit": "°C",
                     "func": 3,
                     "unit_id": 1,
                     "float": False,
@@ -2479,6 +2483,8 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
                 "inlet": {
                     "register": 770,
+                    "label": "Inlet",
+                    "unit": "°C",
                     "func": 3,
                     "unit_id": 1,
                     "float": False,
@@ -2488,6 +2494,8 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
                 "stack": {
                     "register": 772,
+                    "label": "Stack",
+                    "unit": "°C",
                     "func": 3,
                     "unit_id": 1,
                     "float": False,
@@ -5226,7 +5234,5 @@ _virtual_loring = _virtual_device("loring_smart_roast")
 _virtual_loring["capabilities"] = ["heater"]
 _virtual_loring["default_params"]["device_params"] = copy.deepcopy(ROASTER_REGISTRY["loring_smart_roast"]["default_params"])
 _virtual_loring_regs = _virtual_loring["default_params"]["device_params"]["modbus_registers"]
-for _role, _label in (("inlet", "Inlet"), ("stack", "Stack")):
-    _virtual_loring_regs[_role].update(label=_label, unit="°C")
 _virtual_loring_regs["heater"]["unit"] = "%"
 ROASTER_REGISTRY["virtual_loring_smart_roast"] = _virtual_loring

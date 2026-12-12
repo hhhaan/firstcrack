@@ -3,6 +3,7 @@ import { isSimulatorMachine, useMachines, useVisibleMachines } from '@entities/m
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { useMachineSidecarConnection } from '@features/machine-connection';
 import { cn } from '@shared/lib/cn';
+import { formatExtraReading } from '@shared/lib/feedback';
 import { sidecarErrorText } from '@shared/lib/sidecarErrorText';
 import { useNavigationStore } from '@shared/store/navigation';
 import { Badge } from '@shared/ui/Badge';
@@ -288,7 +289,7 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
                                                                         ? 'machines.loringAuto.on'
                                                                         : 'machines.loringAuto.off',
                                                                 )
-                                                              : `${reading.value}${reading.unit ? ` ${reading.unit}` : ''}`}
+                                                              : formatExtraReading(reading)}
                                                     </dd>
                                                 </div>
                                             ))}

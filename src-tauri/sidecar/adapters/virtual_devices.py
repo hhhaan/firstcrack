@@ -9,7 +9,6 @@ not show that real hardware answers the same way.
 
 import asyncio
 import struct
-from dataclasses import replace
 from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Any
@@ -233,14 +232,6 @@ class _VirtualLoring(ModbusAdapter):
     async def disconnect(self) -> None:
         self._plc.connected = False
         self._client = None
-
-    async def read(self) -> Reading:
-        reading = await super().read()
-        return replace(reading, extra_readings=[
-            {**item, "value": round(item["value"], 1)}
-            if item["id"] in {"inlet", "stack"} and item["value"] is not None else item
-            for item in reading.extra_readings
-        ])
 
 
 _DEVICES: dict[str, Callable[..., Any]] = {

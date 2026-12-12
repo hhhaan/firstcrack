@@ -1,4 +1,5 @@
-import type { ReadUnits } from '@shared/types/sidecar';
+import type { ExtraSensorReading, ReadUnits } from '@shared/types/sidecar';
+import { fromDisplayTemp, type TemperatureUnit, toDisplayTemp } from './temperature';
 
 export type FeedbackRole = keyof ReadUnits;
 
@@ -18,3 +19,17 @@ export const feedbackValue = (
 
 export const formatFeedback = (value: number, role: FeedbackRole, units?: ReadUnits): string =>
     `${Number(value.toFixed(2))}${feedbackUnit(role, units) ? ` ${feedbackUnit(role, units)}` : ''}`;
+
+/** Older Loring sidecars omit units for their already-converted inlet and stack temperatures. */
+export const formatExtraReading = (reading: ExtraSensorReading, unit: TemperatureUnit = 'C'): string => {
+    if (reading.value == null || !Number.isFinite(reading.value)) return '—';
+    const temperature =
+        reading.unit === '°C' ||
+        reading.unit === '°F' ||
+        (reading.unit === '' && (reading.id === 'inlet' || reading.id === 'stack'));
+    if (temperature) {
+        const celsius = reading.unit === '°F' ? fromDisplayTemp(reading.value, 'F') : reading.value;
+        return `${toDisplayTemp(celsius, unit).toFixed(1)} °${unit}`;
+    }
+    return `${reading.value}${reading.unit ? ` ${reading.unit}` : ''}`;
+};

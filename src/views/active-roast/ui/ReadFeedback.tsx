@@ -1,7 +1,7 @@
 import { useRoastSettings } from '@features/active-roast/model/settings';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { cn } from '@shared/lib/cn';
-import { feedbackValue, formatFeedback } from '@shared/lib/feedback';
+import { feedbackValue, formatExtraReading, formatFeedback } from '@shared/lib/feedback';
 import type { ExtraSensorReading, ReadUnits } from '@shared/types/sidecar';
 import { useTranslation } from 'react-i18next';
 import { sidePanelFeedbackChannels } from '../lib/side-panel-readings';
@@ -20,7 +20,7 @@ export function ReadFeedback() {
     const { t } = useTranslation();
     const live = useRoastingStore((state) => state.liveData);
     const connected = useRoastingStore((state) => state.sidecarConnected);
-    const { hiddenReadings } = useRoastSettings();
+    const { hiddenReadings, temperatureUnit } = useRoastSettings();
     const units: ReadUnits = live?.processing?.read_units ?? {};
     const channels = sidePanelFeedbackChannels(connected ? live : null).filter(
         (channel) => !hiddenReadings.includes(channel.id),
@@ -32,7 +32,7 @@ export function ReadFeedback() {
         if (reading.id === 'auto_status') {
             return t(reading.value > 0 ? 'machines.loringAuto.on' : 'machines.loringAuto.off');
         }
-        return `${reading.value}${reading.unit ? ` ${reading.unit}` : ''}`;
+        return formatExtraReading(reading, temperatureUnit);
     };
     return (
         <div className="min-w-0 border-t border-border-subtle pt-2.5">
