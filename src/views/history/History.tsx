@@ -532,8 +532,6 @@ export const History = () => {
                                         className={refreshing ? 'animate-spin' : undefined}
                                     />
                                 </button>
-                            </div>
-                            <div className="lg:ml-auto">
                                 <HistoryColumnsMenu />
                             </div>
                         </div>
