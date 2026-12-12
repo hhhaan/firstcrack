@@ -63,7 +63,7 @@ export function ReadingsVisibility() {
     const { t } = useTranslation();
     return (
         <Popover>
-            <PopoverAnchor className="absolute inset-x-0 -top-4.5 z-10 flex justify-end px-3">
+            <PopoverAnchor className="absolute inset-x-0 -top-4.5 z-10 flex px-3">
                 <PopoverTrigger asChild>
                     <LinkButton size="sm" data-testid="reading-visibility-trigger" className="h-4.5 shrink-0">
                         <SlidersHorizontal size={14} strokeWidth={1.5} />
