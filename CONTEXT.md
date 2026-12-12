@@ -1,15 +1,13 @@
 # Roast language
 
-Ubiquitous language for a roast session: what the probes report, the phase marks, the operator controls, and the replay terms. Read this before naming temperatures, phases, controls, or replay behavior.
-
 ## Measurement
 
 **Probe measurement**:
-A temperature value reported by the connected roaster or probe, expressed in physical units. It is the application's measurement source before application smoothing; it does not mean unconverted PLC bytes or a direct measurement of every bean's internal temperature.
+A temperature in physical units reported by the connected roaster or probe before application smoothing.
 _Avoid_: Display temperature as a synonym for measurement source.
 
 **Displayed roast curve**:
-The temperature and RoR curve presented to the operator after the selected processing. It describes the operator's view of a roast and can differ from the probe measurement series.
+The temperature and RoR curve the operator sees after processing. It can differ from the probe measurements.
 _Avoid_: Raw curve when the series has been smoothed.
 
 **Drop mark**:
@@ -39,7 +37,7 @@ Inlet temperature (입구 온도). Used mainly on air roasters.
 _Avoid_: Bean temperature, exhaust temperature.
 
 **RoR**:
-Rate of rise (온도 상승 속도), in °C/min, over a 30-second or 1-minute window. Its meaning depends on the temperature channel and the processing applied to that series.
+Rate of rise (온도 상승 속도), the slope of a temperature channel over the selected time window. Internal values use °C/min.
 _Avoid_: A second temperature measurement.
 
 ## Phases
@@ -87,7 +85,7 @@ _Avoid_: The cooling that follows. Cooling is a different track.
 _Avoid_: Heat feedback. Airflow.
 
 **Charge gas**:
-투입 화력. The gas setting in effect when beans enter the drum; it can have been established before Charge. It does not imply that a new Heat set command was issued at Charge.
+투입 화력. The gas setting in effect when beans enter the drum. It may have been set before Charge.
 _Avoid_: A command automatically issued on Charge.
 
 **Airflow**:
@@ -102,7 +100,7 @@ _Avoid_: Airflow.
 배기 통로 개도.
 _Avoid_: Airflow. The fan strength and the exhaust-path opening are different controls.
 
-## Control
+## Automatic control
 
 **PID**:
 비례·적분·미분 제어. Adjusts automatically from the error between target and actual.
@@ -135,11 +133,11 @@ _Avoid_: Feedforward.
 _Avoid_: The live batch. The account profile.
 
 **Profile source roast**:
-기준 로스트. 프로파일이 가리키는 완료된 로스트 기록이다. 곡선과 화력은 그 기록의 것이고, 프로파일은 화력을 따로 갖지 않는다. 기준을 바꾸면 보이는 화력은 그 기록의 화력이다. 저장된 기준이 그 프로파일의 완료 로스트에 없으면 가장 최근 완료 로스트가 기준이 된다. 완료 로스트가 없으면 새로 지정하지 않는다.
+기준 로스트. 프로파일에 표시할 곡선과 화력의 출처가 되는 완료된 로스트 기록이다.
 _Avoid_: Reference roast. 또 다른 프로파일. A second heat plan stored on the profile.
 
 **Recorded heat set**:
-기록된 화력 명령. A Heat set retained from a reference roast, together with the elapsed time from Charge and BT at which it was recorded. Those observations describe the past command; they do not by themselves define its replay condition.
+기록된 화력 명령. A Heat set from a reference roast, recorded with its elapsed time from Charge and BT. The Replay condition determines when to apply it again.
 _Avoid_: Heat feedback. A future replay instruction.
 
 **Replay plan**:
@@ -207,7 +205,7 @@ _Avoid_: The live wait. A heat-replay plan.
 ## Quality
 
 **Saved-roast correction**:
-An operator's correction to an already saved roast's charge weight, measured output, or roast level. Measured output takes precedence over an estimate; correcting a roast does not repeat its plan-batch stock deduction.
+An operator's correction to a saved roast's charge weight, measured output or roast level.
 _Avoid_: A new roast save, a rewrite of the recorded measurement series, or a Saved-record edit.
 
 **Saved-record edit**:

@@ -1,10 +1,12 @@
 # Agent documentation gap inventory
 
+Historical snapshot. Use the [task index](../README.md) for current coverage and instructions.
+
 **Date:** 2026-07-21  
 **Audience:** coding agents  
 **Scope:** major product domains vs existing docs language/coverage.
 
-`docs/` is mostly gitignored; only a small allowlist is tracked (see `git ls-files docs/`). Agent-facing English docs live under `docs/agent/` (force-tracked) plus `supabase/AGENTS.md` and rewritten tracked SSoTs.
+`docs/` is mostly gitignored; only a small allowlist is tracked (see `git ls-files docs/`). Agent-facing guides live under `docs/agent/` plus `supabase/AGENTS.md` and rewritten tracked SSoTs.
 
 ---
 
