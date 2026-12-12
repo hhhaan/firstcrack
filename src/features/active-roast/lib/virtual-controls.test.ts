@@ -30,6 +30,7 @@ describe('virtualControlLinesAllowed', () => {
         expect(virtualControlLinesAllowed('virtual_readonly')).toBe(true);
         expect(virtualControlLinesAllowed('giesen_standard')).toBe(false);
         expect(virtualControlLinesAllowed('loring_smart_roast')).toBe(false);
+        expect(virtualControlLinesAllowed('virtual_loring_smart_roast')).toBe(false);
     });
 });
 
@@ -37,6 +38,7 @@ describe('registeredNoteControlIds', () => {
     it('names the channels a machine already reads', () => {
         expect(registeredNoteControlIds('giesen_standard')).toEqual(['gas', 'airflow', 'drum']);
         expect(registeredNoteControlIds('giesen_wxa')).toEqual(['gas', 'airflow', 'drum']);
+        expect(registeredNoteControlIds('virtual_loring_smart_roast')).toEqual(['gas']);
         expect(registeredNoteControlIds('phidget_tmp1101')).toEqual([]);
         expect(registeredNoteControlIds(null)).toEqual([]);
     });

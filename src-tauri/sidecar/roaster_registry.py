@@ -5221,3 +5221,12 @@ def _virtual_device(source_key: str) -> dict[str, Any]:
 
 for _key in ("aillio_r1", "aillio_r1_ibts", "aillio_r2", "hb_standard", "hb_model_s"):
     ROASTER_REGISTRY[f"virtual_{_key}"] = _virtual_device(_key)
+
+_virtual_loring = _virtual_device("loring_smart_roast")
+_virtual_loring["capabilities"] = ["heater"]
+_virtual_loring["default_params"]["device_params"] = copy.deepcopy(ROASTER_REGISTRY["loring_smart_roast"]["default_params"])
+_virtual_loring_regs = _virtual_loring["default_params"]["device_params"]["modbus_registers"]
+for _role, _label in (("inlet", "Inlet"), ("stack", "Stack")):
+    _virtual_loring_regs[_role].update(label=_label, unit="°C")
+_virtual_loring_regs["heater"]["unit"] = "%"
+ROASTER_REGISTRY["virtual_loring_smart_roast"] = _virtual_loring

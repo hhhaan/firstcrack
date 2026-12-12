@@ -4830,6 +4830,25 @@
           "interval": 1
         }
       }
+    },
+    "virtual_loring_smart_roast": {
+      "display_name": "가상 머신 (Loring Smart Roast)",
+      "brand": "Internal",
+      "models": [
+        "S7",
+        "S15",
+        "S35",
+        "S70",
+        "S135",
+        "Smart Roast"
+      ],
+      "protocol": "virtual",
+      "capabilities": [
+        "heater"
+      ],
+      "default_params": {
+        "emulates": "modbus"
+      }
     }
   },
   "form_fields": {

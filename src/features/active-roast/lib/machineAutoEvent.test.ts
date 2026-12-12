@@ -40,11 +40,11 @@ describe('Loring auto bit', () => {
         });
     });
 
-    it('reads the bit on the plain Smart Roast key too', () => {
+    it.each(['loring_smart_roast', 'virtual_loring_smart_roast'])('reads the bit on %s too', (key) => {
         const detector = createMachineAutoDetector();
-        expect(push(detector, 'standby', 0, 'loring_smart_roast').event).toBeNull();
-        expect(push(detector, 'standby', 1, 'loring_smart_roast').event).toBe('charge');
-        expect(push(detector, 'roasting', 0, 'loring_smart_roast').event).toBe('drop');
+        expect(push(detector, 'standby', 0, key).event).toBeNull();
+        expect(push(detector, 'standby', 1, key).event).toBe('charge');
+        expect(push(detector, 'roasting', 0, key).event).toBe('drop');
     });
 
     it('ignores other machines and a payload with no auto channel', () => {

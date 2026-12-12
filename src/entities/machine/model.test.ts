@@ -72,7 +72,14 @@ describe('saved machine migration', () => {
         expect(
             machinesForPicker(seeded, true).some((machine) => machine.roasterKey === 'virtual_giesen_standard'),
         ).toBe(true);
-        for (const key of ['aillio_r1', 'aillio_r1_ibts', 'aillio_r2', 'hb_standard', 'hb_model_s']) {
+        for (const key of [
+            'aillio_r1',
+            'aillio_r1_ibts',
+            'aillio_r2',
+            'hb_standard',
+            'hb_model_s',
+            'loring_smart_roast',
+        ]) {
             expect(machinesForPicker(seeded, true).filter((m) => m.roasterKey === `virtual_${key}`)).toHaveLength(1);
         }
 
@@ -137,6 +144,34 @@ describe('saved machine migration', () => {
             legacyW60,
         ]);
     });
+
+    it('seeds the read-only Loring simulator on existing installs without persisting or deleting it', async () => {
+        localStorage.setItem('fc_machines', JSON.stringify({ state: { machines: [legacyW60] }, version: 1 }));
+        const { isSimulatorMachine, machinesForPicker, useMachines } = await import('./model');
+        await useMachines.persist.rehydrate();
+        const machines = useMachines.getState().machines;
+        const loring = machines.find((machine) => machine.roasterKey === 'virtual_loring_smart_roast');
+        expect(loring).toMatchObject({
+            id: '__virtual_loring_smart_roast__',
+            name: 'Loring Smart Roast (가상)',
+            protocol: 'virtual',
+            connectionParams: {},
+            capabilities: [],
+        });
+        if (!loring) throw new Error('Missing Loring simulator');
+        expect(isSimulatorMachine(loring.id)).toBe(true);
+        expect(machinesForPicker(machines, true).filter((machine) => machine.id === loring.id)).toHaveLength(1);
+        expect(machinesForPicker(machines, false)).toEqual([legacyW60]);
+        expect(
+            snapshotFromSidecar({ connected: true, roaster: loring.roasterKey, machine_id: loring.id }, machines),
+        ).toMatchObject({ machine_id: loring.id, machine_roaster_key: loring.roasterKey, machine_protocol: 'virtual' });
+        useMachines.getState().removeMachine(loring.id);
+        expect(useMachines.getState().machines).toContain(loring);
+        useMachines.getState().updateMachine(legacyW60.id, { name: 'Saved' });
+        expect(JSON.parse(localStorage.getItem('fc_machines') ?? '{}').state.machines).toEqual([
+            { ...legacyW60, name: 'Saved' },
+        ]);
+    });
 });
 
 describe('machine imports', () => {
@@ -173,6 +208,7 @@ describe('machine imports', () => {
             'Aillio Bullet R2 (가상)',
             'HB-Roaster Standard (가상)',
             'HB-Roaster Model S (가상)',
+            'Loring Smart Roast (가상)',
             'Imported',
             'Second',
         ]);

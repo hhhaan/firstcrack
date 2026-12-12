@@ -88,7 +88,16 @@ function build(py) {
     const registry = {};
     for (const [key, preset] of Object.entries(py.registry)) {
         const params = Object.fromEntries(
-            Object.entries(preset.default_params ?? {}).filter(([name]) => !SIDECAR_ONLY_PARAMS.has(name)),
+            Object.entries(preset.default_params ?? {}).filter(
+                ([name]) =>
+                    !SIDECAR_ONLY_PARAMS.has(name) &&
+                    // A virtual PLC keeps its real preset's addresses and host in the sidecar.
+                    !(
+                        name === 'device_params' &&
+                        preset.protocol === 'virtual' &&
+                        preset.default_params.emulates === 'modbus'
+                    ),
+            ),
         );
         registry[key] = {
             display_name: preset.display_name,

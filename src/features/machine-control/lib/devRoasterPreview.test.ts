@@ -33,5 +33,7 @@ describe('devRoasterControl', () => {
         expect(devRoasterControl()).toBeNull();
         vi.stubEnv('VITE_DEV_ROASTER', 'buhler_rm60_240');
         expect(devRoasterControl()).toBeNull();
+        vi.stubEnv('VITE_DEV_ROASTER', 'virtual_loring_smart_roast');
+        expect(devRoasterControl()).toBeNull();
     });
 });

@@ -96,8 +96,11 @@ class VirtualMachineAdapter:
         device_params: dict[str, Any] | None = None,
         **_: Any,
     ) -> None:
+        params = dict(device_params or {})
+        if emulates == "modbus":
+            params["auto_status"] = self._auto_status
         # Real adapter of another protocol on a fake device. It decodes this curve's BT/ET.
-        self._device = make_virtual_device(emulates, self._curve_temperatures, device_params or {}) if emulates else None
+        self._device = make_virtual_device(emulates, self._curve_temperatures, params) if emulates else None
         # Readouts a Giesen stand-in shows beside Heat / Fan / Drum. Values are fixed, not simulated.
         self._extra_channels = extra_channels or []
         self._connected: bool = False
@@ -145,6 +148,11 @@ class VirtualMachineAdapter:
     def _curve_temperatures(self) -> tuple[float, float]:
         reading = self._read_curve()
         return reading.bt, reading.et
+
+    def _auto_status(self) -> bool:
+        """PLC batch state follows the recorded clock even before the app marks Charge."""
+        elapsed = time.monotonic() - self._roast_start_time if self._roasting else self._since_connect() - _BBP_END
+        return 0 <= elapsed < _ROAST_PROFILE["timex"][-1]
 
     def _extra_readings(self, reading: Reading) -> list[dict[str, str | float | bool | None]]:
         """Screen filler: gas setpoint follows the heat shown, the rest sit at one plausible value per unit."""

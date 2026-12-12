@@ -1,7 +1,11 @@
 /** Loring Smart Roast Auto. Artisan input6 discrete 284, bit 0. */
 export const LORING_SMART_ROAST_AUTO = 'loring_smart_roast_auto';
-/** Both Loring keys read 284, like Cropster's one Loring driver. */
-const LORING_AUTO_BIT_KEYS: ReadonlySet<string> = new Set(['loring_smart_roast', LORING_SMART_ROAST_AUTO]);
+/** Loring presets and their simulator read the same 284 bit. */
+const LORING_AUTO_BIT_KEYS: ReadonlySet<string> = new Set([
+    'loring_smart_roast',
+    LORING_SMART_ROAST_AUTO,
+    'virtual_loring_smart_roast',
+]);
 
 export type MachineAutoDecision = {
     event: 'charge' | 'drop' | null;

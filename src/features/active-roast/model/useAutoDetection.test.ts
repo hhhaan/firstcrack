@@ -1042,7 +1042,7 @@ describe('raw BT observation regressions', () => {
     });
 });
 
-describe('Loring Smart Roast Auto bit', () => {
+describe.each(['loring_smart_roast_auto', 'virtual_loring_smart_roast'])('%s auto bit', (roasterKey) => {
     const origin = 1_800_000_000_000;
     const bit = (t: number, bt: number, autoStatus: number | null) => {
         act(() =>
@@ -1061,7 +1061,7 @@ describe('Loring Smart Roast Auto bit', () => {
                 elapsed,
                 roastStartMs: origin,
                 sidecarConnected: true,
-                machineSnapshot: { machine_roaster_key: 'loring_smart_roast_auto' } as never,
+                machineSnapshot: { machine_roaster_key: roasterKey } as never,
             }),
         );
     };
@@ -1099,5 +1099,39 @@ describe('Loring Smart Roast Auto bit', () => {
         renderAutoDetection(props);
         for (let i = 0; i <= 16; i++) bit(i / 2, 200 - Math.max(0, i - 8), 0);
         expect(onAutoCharge).toHaveBeenCalledTimes(1);
+    });
+
+    it('respects the automatic Charge and Drop switches', () => {
+        connect('standby');
+        const onAutoCharge = vi.fn();
+        const onAutoDrop = vi.fn();
+        renderAutoDetection({
+            livePoints: [],
+            markEvent: noop,
+            onAutoCharge,
+            onAutoDrop,
+            autoChargeEnabled: false,
+            autoDropEnabled: false,
+        });
+        bit(1, 190, 0);
+        bit(2, 190, 1);
+        act(() => useRoastingStore.setState({ phase: 'roasting', elapsed: 30 }));
+        bit(3, 200, 0);
+        expect(onAutoCharge).not.toHaveBeenCalled();
+        expect(onAutoDrop).not.toHaveBeenCalled();
+    });
+
+    it('forgets the previous link bit on reconnect', () => {
+        connect('roasting', 30);
+        const onAutoDrop = vi.fn();
+        renderAutoDetection({ livePoints: [], markEvent: noop, onAutoDrop });
+        bit(1, 190, 1);
+        act(() => useRoastingStore.setState({ sidecarConnected: false }));
+        act(() => useRoastingStore.setState({ sidecarConnected: true }));
+        bit(2, 190, 0);
+        expect(onAutoDrop).not.toHaveBeenCalled();
+        bit(3, 190, 1);
+        bit(4, 190, 0);
+        expect(onAutoDrop).toHaveBeenCalledExactlyOnceWith({ timeSec: 4, bt: 190 });
     });
 });

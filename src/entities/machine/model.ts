@@ -18,6 +18,7 @@ const VIRTUAL_DEVICES = [
     ['virtual_aillio_r2', 'Aillio Bullet R2 (가상)'],
     ['virtual_hb_standard', 'HB-Roaster Standard (가상)'],
     ['virtual_hb_model_s', 'HB-Roaster Model S (가상)'],
+    ['virtual_loring_smart_roast', 'Loring Smart Roast (가상)'],
 ] as const;
 
 const VIRTUAL_DEVICE_MACHINES: Machine[] = VIRTUAL_DEVICES.map(([roasterKey, name]) => {

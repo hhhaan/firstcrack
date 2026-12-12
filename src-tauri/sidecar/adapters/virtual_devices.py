@@ -1,20 +1,23 @@
-"""Fake Aillio and HB-Roaster hardware behind the real adapters.
+"""Fake Aillio, HB-Roaster and Loring hardware behind the real adapters.
 
 The virtual machine gives BT/ET from its recorded curve. These fakes encode them as the
 packets or serial lines the roaster would send, and the real adapter decodes them, so
-channel order, scale, and labels use the shipped decoding. Everything except BT/ET
-is a fixed plausible value. The byte layouts come from the adapters' own notes; this does
+channel order and scale use the shipped decoding. Other channels use plausible
+stand-in values or the simulated batch clock. The byte layouts come from the adapters' own notes; this does
 not show that real hardware answers the same way.
 """
 
 import asyncio
 import struct
+from dataclasses import replace
 from collections.abc import Callable
+from types import SimpleNamespace
 from typing import Any
 
 from adapters.aillio_r1 import AillioR1Adapter
 from adapters.aillio_r2 import AillioR2Adapter
 from adapters.base import Reading
+from adapters.modbus import ModbusAdapter
 from adapters.tc4 import TC4Adapter
 
 Sample = Callable[[], tuple[float, float]]  # → (BT, ET) °C
@@ -187,10 +190,64 @@ class _VirtualTC4(TC4Adapter):
         return self._exchange()
 
 
+class _LoringPlc:
+    """Read-only Smart Roast holding registers and its roast-active discrete input."""
+
+    def __init__(self, sample: Sample, auto_status: Callable[[], bool]) -> None:
+        self._sample = sample
+        self._auto_status = auto_status
+        self.connected = False
+
+    async def read_holding_registers(self, address: int, *, count: int, device_id: int) -> Any:
+        if not self.connected or device_id != 1:
+            raise ConnectionError("Virtual Loring PLC is not connected at unit 1")
+        bt, et = self._sample()
+        registers: dict[int, int] = {}
+        # Smart Roast sends Fahrenheit ×10 as 32-bit BCD, low word first.
+        for register, celsius in ((768, bt), (770, et + 20), (772, et - 15), (774, et)):
+            bcd = int(str(round((celsius * 9 / 5 + 32) * 10)), 16)
+            registers[register], registers[register + 1] = bcd & 0xFFFF, bcd >> 16
+        registers[778] = 0x60  # Burner feedback: 16-bit BCD, 60 percent.
+        return SimpleNamespace(registers=[registers.get(r, 0) for r in range(address, address + count)], isError=lambda: False)
+
+    async def read_discrete_inputs(self, address: int, *, count: int, device_id: int) -> Any:
+        if not self.connected or (address, count, device_id) != (284, 1, 1):
+            raise ConnectionError("Virtual Loring PLC only has discrete input 284 at unit 1")
+        return SimpleNamespace(bits=[self._auto_status()], isError=lambda: False)
+
+
+class _VirtualLoring(ModbusAdapter):
+    """Keep the production Modbus decoder and block plan; replace only its transport."""
+
+    def __init__(self, sample: Sample, auto_status: Callable[[], bool], **params: Any) -> None:
+        super().__init__(**params)
+        self._plc = _LoringPlc(sample, auto_status)
+
+    async def connect(self) -> None:
+        self._client = self._plc
+        self._plc.connected = True
+        self._extra_cursor = 0
+        self._extra_failures = {}
+        self._plan_blocks()
+
+    async def disconnect(self) -> None:
+        self._plc.connected = False
+        self._client = None
+
+    async def read(self) -> Reading:
+        reading = await super().read()
+        return replace(reading, extra_readings=[
+            {**item, "value": round(item["value"], 1)}
+            if item["id"] in {"inlet", "stack"} and item["value"] is not None else item
+            for item in reading.extra_readings
+        ])
+
+
 _DEVICES: dict[str, Callable[..., Any]] = {
     "aillio_r1": _VirtualR1,
     "aillio_r2": _VirtualR2,
     "tc4": _VirtualTC4,
+    "modbus": _VirtualLoring,
 }
 
 
