@@ -1,5 +1,6 @@
 import type { Machine } from '@entities/machine';
 import { isSimulatorMachine, useMachines, useVisibleMachines } from '@entities/machine';
+import { formatTemp, useRoastSettings } from '@features/active-roast';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { useMachineSidecarConnection } from '@features/machine-connection';
 import { cn } from '@shared/lib/cn';
@@ -26,6 +27,7 @@ import { MachineConnectionDetails } from './ui/MachineConnectionDetails';
 
 export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
     const { t } = useTranslation();
+    const { temperatureUnit } = useRoastSettings();
     const removeMachine = useMachines((state) => state.removeMachine);
     const machines = useVisibleMachines();
     const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -247,13 +249,19 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
                                             {
                                                 key: 'bt',
                                                 label: t('machines.temperature.bean'),
-                                                value: isSelectedConnected && temps?.bt != null ? `${temps.bt}°C` : '—',
+                                                value: formatTemp(
+                                                    isSelectedConnected ? (temps?.bt ?? null) : null,
+                                                    temperatureUnit,
+                                                ),
                                                 sub: 'BT',
                                             },
                                             {
                                                 key: 'et',
                                                 label: t('machines.temperature.environment'),
-                                                value: isSelectedConnected && temps?.et != null ? `${temps.et}°C` : '—',
+                                                value: formatTemp(
+                                                    isSelectedConnected ? (temps?.et ?? null) : null,
+                                                    temperatureUnit,
+                                                ),
                                                 sub: 'ET',
                                             },
                                         ].map((s) => (
@@ -289,7 +297,7 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
                                                                         ? 'machines.loringAuto.on'
                                                                         : 'machines.loringAuto.off',
                                                                 )
-                                                              : formatExtraReading(reading)}
+                                                              : formatExtraReading(reading, temperatureUnit)}
                                                     </dd>
                                                 </div>
                                             ))}
