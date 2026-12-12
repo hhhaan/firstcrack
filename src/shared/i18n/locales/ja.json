@@ -1249,8 +1249,6 @@
             "showAll": "すべて表示",
             "roastingGroup": "ロースト",
             "machineGroup": "マシン",
-            "visibilityHelp": "表示項目について",
-            "visibilityHint": "ローストの段階によって表示される項目が変わります。",
             "beanTemp": "ベーン温度",
             "envTemp": "環境温度",
             "rateOfRise": "上昇率",

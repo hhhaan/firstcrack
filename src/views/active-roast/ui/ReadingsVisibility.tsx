@@ -3,8 +3,8 @@ import { useRoastingStore } from '@features/active-roast/model/status';
 import { IconButton } from '@shared/ui/IconButton';
 import { LinkButton } from '@shared/ui/LinkButton';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
-import { Check, Info, SlidersHorizontal } from 'lucide-react';
-import { useId, useState } from 'react';
+import { Check, SlidersHorizontal } from 'lucide-react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { sidePanelFeedbackChannels } from '../lib/side-panel-readings';
 
@@ -81,9 +81,7 @@ function FeedbackOptions() {
 function ReadingOptions() {
     const { t } = useTranslation();
     const { hiddenReadings } = useRoastSettings();
-    const [showHint, setShowHint] = useState(false);
     const groupId = useId();
-    const hintId = useId();
     return (
         <>
             <div className="mb-2 flex items-center justify-between gap-2 px-1">
@@ -102,27 +100,10 @@ function ReadingOptions() {
                     <span id={groupId} className="font-medium">
                         {t('activeRoast.readings.roastingGroup')}
                     </span>
-                    <IconButton
-                        size="sm"
-                        aria-label={t('activeRoast.readings.visibilityHelp')}
-                        aria-expanded={showHint}
-                        aria-controls={hintId}
-                        onClick={() => setShowHint(!showHint)}
-                        className="h-5 w-5 focus-visible:outline-primary"
-                    >
-                        <Info size={13} strokeWidth={1.5} />
-                    </IconButton>
                     <span className="ml-auto tabular-nums">
                         {coreReadings.filter(([id]) => !hiddenReadings.includes(id)).length}/{coreReadings.length}
                     </span>
                 </div>
-                <p
-                    id={hintId}
-                    hidden={!showHint}
-                    className="mb-2 rounded-md bg-surface px-2 py-1.5 text-xs leading-4 text-secondary"
-                >
-                    {t('activeRoast.readings.visibilityHint')}
-                </p>
                 <div className="grid grid-cols-2 gap-1">
                     {coreReadings.map(([id, label]) => (
                         <ReadingCheckbox key={id} id={id} label={label} />

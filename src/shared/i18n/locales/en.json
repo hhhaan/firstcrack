@@ -1249,8 +1249,6 @@
             "showAll": "Show all",
             "roastingGroup": "Roasting",
             "machineGroup": "Machine",
-            "visibilityHelp": "About visible readings",
-            "visibilityHint": "Available readings depend on the roasting stage.",
             "beanTemp": "Bean Temp",
             "envTemp": "Env Temp",
             "rateOfRise": "Rate of Rise",

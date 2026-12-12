@@ -93,23 +93,6 @@ it('applies checkboxes immediately, keeps the picker open and restores all choic
     expect(reset?.disabled).toBe(true);
 });
 
-it('only reveals stage guidance when requested and resets it when the picker closes', () => {
-    render();
-    const trigger = container.querySelector('button') as HTMLButtonElement;
-    act(() => trigger.click());
-    const help = document.querySelector<HTMLButtonElement>('[aria-label="visibilityHelp"]');
-    const hint = document.getElementById(help?.getAttribute('aria-controls') ?? '');
-    expect(help?.getAttribute('aria-expanded')).toBe('false');
-    expect(hint?.hidden).toBe(true);
-    act(() => help?.click());
-    expect(help?.getAttribute('aria-expanded')).toBe('true');
-    expect(hint?.hidden).toBe(false);
-    expect(hint?.textContent).toBe('visibilityHint');
-    act(() => trigger.click());
-    act(() => trigger.click());
-    expect(document.querySelector('[aria-label="visibilityHelp"]')?.getAttribute('aria-expanded')).toBe('false');
-});
-
 it('lists connected measured channels with their current names and excludes record-only values', () => {
     render();
     act(() => container.querySelector('button')?.click());

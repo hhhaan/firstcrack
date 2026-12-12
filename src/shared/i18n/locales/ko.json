@@ -1723,8 +1723,6 @@
             "showAll": "모두 표시",
             "roastingGroup": "로스팅",
             "machineGroup": "머신",
-            "visibilityHelp": "표시 항목 안내",
-            "visibilityHint": "로스팅 단계에 따라 보이는 항목이 달라집니다.",
             "beanTemp": "생두 온도",
             "envTemp": "환경 온도",
             "rateOfRise": "상승률",
