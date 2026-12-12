@@ -3,6 +3,8 @@ import {
     addressFormFieldsForProtocol,
     buildProtocolRoasterDef,
     isCustomConnectKey,
+    isLoringRoasterKey,
+    LORING_MODEL_HOSTS,
     networkScanProtocol,
     PROTOCOLS_WITH_ADDRESS_MAP,
     ROASTER_REGISTRY,
@@ -30,6 +32,8 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
     const [tab, setTab] = useState<MachineModalTab>('supported');
     const [selectedKey, setSelectedKey] = useState('');
     const [params, setParams] = useState<Record<string, string>>({});
+    const [loringModel, setLoringModel] = useState('');
+    const [loringHostEdited, setLoringHostEdited] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [customName, setCustomName] = useState('');
@@ -77,6 +81,8 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
         setTab,
         setSelectedKey,
         setParams,
+        setLoringModel,
+        setLoringHostEdited,
         setCustomName,
         setCustomBrand,
         setCustomProtocol,
@@ -139,15 +145,28 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
         ? Boolean((isEdit || customName.trim()) && (editingIsCustom || customProtocol) && connectKey && selectedDef)
         : Boolean(selectedKey && selectedDef);
 
+    const isLoring = !isCustom && isLoringRoasterKey(selectedKey);
+
     const setParam = useCallback(
         (key: string, value: string) => {
+            if (isLoring && key === 'host') {
+                setLoringHostEdited(Boolean(value.trim()) && value !== LORING_MODEL_HOSTS[loringModel]);
+            }
             setParams((p) =>
                 selectedDef?.protocol === 'phidget' ? updatePhidgetParam(p, key, value) : { ...p, [key]: value },
             );
             setConnectionTest({ status: 'idle' });
         },
-        [selectedDef?.protocol],
+        [selectedDef?.protocol, isLoring, loringModel],
     );
+
+    const selectLoringModel = (model: string) => {
+        if (!isLoring || !Object.keys(LORING_MODEL_HOSTS).includes(model) || model === loringModel) return;
+        setLoringModel(model);
+        if (!loringHostEdited) setParams((previous) => ({ ...previous, host: LORING_MODEL_HOSTS[model] }));
+        setConnectionTest({ status: 'idle' });
+        setError('');
+    };
 
     const selectRoaster = useCallback((key: string) => {
         setSelectedKey(key);
@@ -169,6 +188,7 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
         customName,
         customBrand,
         params,
+        loringModel: isLoring ? loringModel : undefined,
         showAddressMap,
         includeWriteMap,
         editing,
@@ -189,6 +209,10 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
         selectRoaster,
         params,
         setParam,
+        isLoring,
+        loringModel,
+        loringHostEdited,
+        selectLoringModel,
         saving,
         error,
         customName,

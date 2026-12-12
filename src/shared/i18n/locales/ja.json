@@ -971,6 +971,10 @@
         }
     },
     "addMachine": {
+        "loringModel": "モデル",
+        "loringDefaultHost": "{{model}} の標準 IP · 必要に応じて変更してください。",
+        "loringCustomHost": "入力した IP を保持します。",
+        "loringSavedModel": "保存済みモデル: {{model}}",
         "onboarding": "マシン追加",
         "title": "新しいマシンを追加",
         "editTitle": "マシン接続設定を編集",

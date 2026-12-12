@@ -40,7 +40,7 @@ const ROASTER_GROUPS = Object.entries(groupRoastersByBrand(ROASTER_REGISTRY))
     .map(([brand, items]) => ({
         brand,
         // Seeded when profiles.simulator_enabled is on. Not a public roaster choice.
-        items: items.filter(({ def }) => def.protocol !== 'virtual'),
+        items: items.filter(({ key, def }) => def.protocol !== 'virtual' && key !== 'loring_smart_roast_auto'),
     }))
     .filter((group) => group.items.length > 0)
     .sort((a, b) => brandRank(a.brand) - brandRank(b.brand) || a.brand.localeCompare(b.brand));
@@ -178,8 +178,7 @@ function RoasterModelSelect({
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
     const searchRef = useRef<HTMLInputElement>(null);
-    const selectedName =
-        ROASTER_GROUPS.flatMap((group) => group.items).find((item) => item.key === selectedKey)?.def.display_name ?? '';
+    const selectedName = selectedKey in ROASTER_REGISTRY ? ROASTER_REGISTRY[selectedKey].display_name : '';
 
     useEffect(() => {
         if (open) searchRef.current?.focus();

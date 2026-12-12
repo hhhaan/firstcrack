@@ -1,29 +1,18 @@
-import type { Machine, RoasterDef } from '@entities/machine';
-import { modalTitleCls } from '@shared/ui/form-styles';
+import { LORING_MODEL_HOSTS } from '@entities/machine';
+import { labelCls, modalTitleCls } from '@shared/ui/form-styles';
 import { ModalCloseButton } from '@shared/ui/modal-shell/ModalCloseButton';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
+import { ToggleGroup, ToggleGroupItem } from '@shared/ui/ToggleGroup';
 import { useTranslation } from 'react-i18next';
+import type { AddMachineFormArgs } from '../model/types';
 import { useAddMachineForm } from '../model/useAddMachineForm';
 import { ConfirmStepFooter } from './ConfirmStepFooter';
 import { ConnectionMethodSection, RoasterModelPicker } from './ConnectionMethodSection';
 import { DriverSettingsSection } from './DriverSettingsSection';
 
-interface AddMachineModalProps {
-    open: boolean;
-    onClose: () => void;
-    onAdd: (
-        roasterKey: string,
-        def: RoasterDef,
-        params: Record<string, unknown>,
-        meta?: { id?: string; name?: string; brand?: string },
-    ) => void;
-    editing?: Machine | null;
-    onEdit?: (id: string, params: Record<string, unknown>, keepConnection?: boolean) => Promise<void>;
-}
-
-export const AddMachineModal = ({ open, onClose, onAdd, editing, onEdit }: AddMachineModalProps) => {
+export const AddMachineModal = ({ open, onClose, onAdd, editing, onEdit }: AddMachineFormArgs) => {
     const { t } = useTranslation();
     const form = useAddMachineForm({ open, onClose, onAdd, editing, onEdit });
 
@@ -68,6 +57,42 @@ export const AddMachineModal = ({ open, onClose, onAdd, editing, onEdit }: AddMa
                                 customProtocol={form.customProtocol}
                                 selectCustomProtocol={form.selectCustomProtocol}
                             />
+                        }
+                        modelPicker={
+                            form.isLoring ? (
+                                <div>
+                                    <div className={labelCls}>{t('addMachine.loringModel')}</div>
+                                    <ToggleGroup
+                                        value={form.loringModel}
+                                        onValueChange={form.selectLoringModel}
+                                        aria-label={t('addMachine.loringModel')}
+                                        className="grid grid-cols-4 gap-2"
+                                    >
+                                        {Object.keys(LORING_MODEL_HOSTS).map((model) => (
+                                            <ToggleGroupItem
+                                                key={model}
+                                                value={model}
+                                                className="h-10 cursor-pointer rounded-xl border border-border bg-input-bg text-sm font-medium text-secondary hover:bg-surface data-[state=on]:border-action data-[state=on]:bg-action data-[state=on]:text-on-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-strong-border"
+                                            >
+                                                {model}
+                                            </ToggleGroupItem>
+                                        ))}
+                                    </ToggleGroup>
+                                    {form.loringModel &&
+                                        !Object.keys(LORING_MODEL_HOSTS).includes(form.loringModel) && (
+                                            <p className="mt-1 text-xs text-muted">
+                                                {t('addMachine.loringSavedModel', { model: form.loringModel })}
+                                            </p>
+                                        )}
+                                </div>
+                            ) : undefined
+                        }
+                        hostHint={
+                            form.isLoring
+                                ? form.loringHostEdited
+                                    ? t('addMachine.loringCustomHost')
+                                    : t('addMachine.loringDefaultHost', { model: form.loringModel })
+                                : undefined
                         }
                         selectedDef={form.selectedDef}
                         isCustom={form.isCustom}

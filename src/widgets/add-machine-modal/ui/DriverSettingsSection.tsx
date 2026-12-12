@@ -42,6 +42,8 @@ const phidgetPlatform = (): 'windows' | 'macos' => {
 type Props = {
     /** Top of the left column: roaster model picker or custom fields. */
     roasterPicker: ReactNode;
+    modelPicker?: ReactNode;
+    hostHint?: string;
     selectedDef: RoasterDef | null;
     isCustom: boolean;
     params: Record<string, string>;
@@ -58,6 +60,8 @@ type Props = {
 
 export const DriverSettingsSection = ({
     roasterPicker,
+    modelPicker,
+    hostHint,
     selectedDef,
     isCustom,
     params,
@@ -110,13 +114,15 @@ export const DriverSettingsSection = ({
                                 </Badge>
                             ))}
                         </div>
-                        {selectedDef.models.length > 0 && (
+                        {!modelPicker && selectedDef.models.length > 0 && (
                             <div className="text-xs text-muted w-full">
                                 {[...selectedDef.models].sort((a, b) => a.localeCompare(b)).join(' · ')}
                             </div>
                         )}
                     </div>
                 )}
+
+                {modelPicker}
 
                 {/* Driver settings: custom protocol capabilities */}
                 {selectedDef && isCustom && selectedDef.capabilities.length > 0 && (
@@ -139,6 +145,8 @@ export const DriverSettingsSection = ({
                                     <FormField
                                         key={field.key}
                                         field={field}
+                                        fullWidth={!!modelPicker && field.key === 'host'}
+                                        hint={field.key === 'host' ? hostHint : undefined}
                                         value={params[field.key] ?? ''}
                                         onChange={(v) => setParam(field.key, v)}
                                         serialPorts={serialPorts}

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { NetworkHost } from '@entities/machine';
+import { type Machine, type NetworkHost, ROASTER_REGISTRY } from '@entities/machine';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,13 +29,17 @@ describe('machine form status', () => {
     let form: ReturnType<typeof useAddMachineForm>;
     const onClose = vi.fn();
     const onAdd = vi.fn();
+    const onEdit = vi.fn();
+    let editing: Machine | null;
     function Harness() {
-        form = useAddMachineForm({ open: true, onClose, onAdd });
+        form = useAddMachineForm({ open: true, onClose, onAdd, onEdit, editing });
         return null;
     }
 
     beforeEach(async () => {
         vi.resetAllMocks();
+        editing = null;
+        onEdit.mockResolvedValue(undefined);
         io.disconnect.mockResolvedValue({ connected: false });
         io.temperatures.mockResolvedValue({ bt: 180 });
         root = createRoot(document.createElement('div'));
@@ -113,5 +117,105 @@ describe('machine form status', () => {
         await act(async () => form.handleTestConnection());
         expect(form.connectionTest).toEqual({ status: 'failed', message: 'Offline' });
         expect(io.disconnect).toHaveBeenCalled();
+    });
+
+    const savedLoring = (overrides: Partial<Machine> = {}): Machine => ({
+        id: 'loring-1',
+        name: 'Loring',
+        roasterKey: 'loring_smart_roast',
+        displayName: 'Loring Smart Roast',
+        brand: 'Loring',
+        models: ROASTER_REGISTRY.loring_smart_roast.models,
+        protocol: 'modbus',
+        connectionParams: { mode: 'tcp', host: '192.168.1.69', port: 502 },
+        capabilities: ['heater'],
+        createdAt: '2026-12-12T00:00:00Z',
+        ...overrides,
+    });
+
+    it('uses one Loring preset with S7 initially, and changes only the automatic host for each model', () => {
+        act(() => form.selectRoaster('loring_smart_roast'));
+        expect(form.loringModel).toBe('S7');
+        expect(form.params).toMatchObject({ host: '192.168.1.69', port: '502' });
+        const initial = form.params;
+        for (const model of ['S15', 'S35', 'S70', 'S7']) {
+            act(() => form.selectLoringModel(model));
+            expect(form.params).toEqual({ ...initial, host: model === 'S7' ? '192.168.1.69' : '192.168.1.199' });
+            expect(form.selectedKey).toBe('loring_smart_roast');
+        }
+        act(() => form.selectLoringModel('S135'));
+        expect(form.loringModel).toBe('S7');
+    });
+
+    it('preserves a custom IP across model choices, and resumes defaults after default or blank input', () => {
+        act(() => form.selectRoaster('loring_smart_roast'));
+        act(() => form.setParam('host', '10.0.0.12'));
+        act(() => form.selectLoringModel('S15'));
+        act(() => form.selectLoringModel('S7'));
+        expect(form.params.host).toBe('10.0.0.12');
+        expect(form.loringHostEdited).toBe(true);
+        act(() => form.setParam('host', '192.168.1.69'));
+        act(() => form.selectLoringModel('S35'));
+        expect(form.params.host).toBe('192.168.1.199');
+        act(() => form.setParam('host', ''));
+        act(() => form.selectLoringModel('S7'));
+        expect(form.params.host).toBe('192.168.1.69');
+    });
+
+    it('persists the chosen model as metadata, keeps it out of driver params, and restores it on edit', async () => {
+        act(() => form.selectRoaster('loring_smart_roast'));
+        act(() => form.selectLoringModel('S35'));
+        io.connect.mockResolvedValue({ connected: true });
+        await act(async () => form.handleTestConnection());
+        expect(form.connectionTest.status).toBe('success');
+        expect(io.connect.mock.calls[0][1]).not.toHaveProperty('loringModel');
+        act(() => form.selectLoringModel('S15'));
+        expect(form.connectionTest.status).toBe('idle');
+        await act(async () => form.commit('add'));
+        const [key, , params, meta] = onAdd.mock.calls[0];
+        expect(key).toBe('loring_smart_roast');
+        expect(meta.loringModel).toBe('S15');
+        expect(params).not.toHaveProperty('loringModel');
+        editing = savedLoring({ connectionParams: params, loringModel: meta.loringModel });
+        await act(async () => root.render(createElement(Harness)));
+        expect(form.loringModel).toBe('S15');
+        act(() => form.selectLoringModel('S7'));
+        expect(form.params.host).toBe('192.168.1.69');
+        await act(async () => form.commit('save'));
+        expect(onEdit).toHaveBeenCalledWith(editing.id, expect.objectContaining({ host: '192.168.1.69' }), false, 'S7');
+    });
+
+    it.each([
+        { model: 'S7', host: '10.0.0.9' },
+        { model: undefined, host: '192.168.1.199' },
+        { model: undefined, host: '192.168.1.69' },
+    ])('does not infer or overwrite an existing model/custom host: $model $host', async ({ model, host }) => {
+        editing = savedLoring({ loringModel: model, connectionParams: { mode: 'tcp', host, port: 502 } });
+        await act(async () => root.render(createElement(Harness)));
+        expect(form.loringModel).toBe(model ?? '');
+        act(() => form.selectLoringModel('S70'));
+        expect(form.params.host).toBe(host);
+    });
+
+    it('retains the legacy Auto key and saved S135 metadata without assigning a new default', async () => {
+        editing = savedLoring({
+            roasterKey: 'loring_smart_roast_auto',
+            loringModel: 'S135',
+            connectionParams: { mode: 'tcp', host: '10.0.0.135', port: 502 },
+        });
+        await act(async () => root.render(createElement(Harness)));
+        expect(form.isLoring).toBe(true);
+        expect(form.selectedKey).toBe('loring_smart_roast_auto');
+        expect(form.loringModel).toBe('S135');
+        expect(form.params.host).toBe('10.0.0.135');
+        io.connect.mockResolvedValue({ connected: true });
+        await act(async () => form.handleTestConnection());
+        expect(io.connect).toHaveBeenCalledWith(
+            'loring_smart_roast_auto',
+            expect.objectContaining({ host: '10.0.0.135' }),
+            expect.any(String),
+        );
+        await act(async () => form.commit('save'));
+        expect(onEdit).toHaveBeenCalledWith(editing.id, expect.objectContaining({ host: '10.0.0.135' }), false, 'S135');
     });
 });

@@ -1,4 +1,4 @@
-import type { Machine, RoasterDef, SidecarStatus, TemperatureReading } from '@entities/machine';
+import type { Machine, SidecarStatus, TemperatureReading } from '@entities/machine';
 import { canConnectRoaster, isSimulatorMachine, useMachines } from '@entities/machine';
 import {
     noteUserMachineDisconnect,
@@ -8,6 +8,7 @@ import { canAddMachine, planMaxMachines, useAccountPlan, useEffectivePlan } from
 import { sidecar } from '@shared/lib/sidecar';
 import { type Dispatch, type SetStateAction, useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import type { AddMachineFormArgs } from './types';
 
 type Args = {
     sidecarStatus: SidecarStatus | null;
@@ -38,13 +39,8 @@ export const useMachinesPageState = ({ sidecarStatus, setSidecarStatus, setTemps
         [sidecarStatus?.connected, sidecarStatus?.roaster, sidecarStatus?.machine_id],
     );
 
-    const handleAdd = useCallback(
-        (
-            roasterKey: string,
-            def: RoasterDef,
-            params: Record<string, unknown>,
-            meta?: { id?: string; name?: string; brand?: string },
-        ) => {
+    const handleAdd = useCallback<AddMachineFormArgs['onAdd']>(
+        (roasterKey, def, params, meta) => {
             if (!canConnectRoaster(roasterKey, accountPlan)) return;
             if (!canAddMachine(plan, realMachineCount)) {
                 setLimitBlocked(true);
@@ -62,16 +58,22 @@ export const useMachinesPageState = ({ sidecarStatus, setSidecarStatus, setTemps
                 protocol: def.protocol,
                 connectionParams: params,
                 capabilities: def.capabilities,
+                ...(meta?.loringModel ? { loringModel: meta.loringModel } : {}),
             });
         },
         [addMachine, accountPlan, plan, realMachineCount],
     );
 
     const handleEdit = useCallback(
-        async (id: string, params: Record<string, unknown>, keepConnection = false): Promise<void> => {
+        async (
+            id: string,
+            params: Record<string, unknown>,
+            keepConnection = false,
+            loringModel?: string,
+        ): Promise<void> => {
             const machine = machines.find((m) => m.id === id);
             const wasConnected = machine ? isThisMachineConnected(machine) : false;
-            updateMachine(id, { connectionParams: params });
+            updateMachine(id, { connectionParams: params, ...(loringModel ? { loringModel } : {}) });
             if (wasConnected && !keepConnection) {
                 noteUserMachineDisconnect();
                 const status = await sidecar.disconnect().catch(() => null);

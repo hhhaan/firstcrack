@@ -20,6 +20,8 @@ export interface Machine {
     models: string[];
     protocol: string;
     connectionParams: Record<string, unknown>;
+    /** UI model selection; not a driver connection parameter. */
+    loringModel?: string;
     capabilities: string[];
     createdAt: string;
     importSource?: { product: 'Firescope' | 'Artisan' | 'Cropster'; sourceId: string | number };

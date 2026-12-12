@@ -971,6 +971,10 @@
         }
     },
     "addMachine": {
+        "loringModel": "型号",
+        "loringDefaultHost": "{{model}} 默认 IP · 可按需修改。",
+        "loringCustomHost": "保留您输入的 IP。",
+        "loringSavedModel": "已保存的型号：{{model}}",
         "onboarding": "添加设备",
         "title": "添加新设备",
         "editTitle": "编辑设备连接",

@@ -3,6 +3,8 @@ import {
     buildProtocolRoasterDef,
     initRoasterFormParams,
     isCustomConnectKey,
+    isLoringRoasterKey,
+    LORING_MODEL_HOSTS,
     ROASTER_REGISTRY,
 } from '@entities/machine';
 import { sidecar } from '@shared/lib/sidecar';
@@ -24,6 +26,8 @@ type Args = {
     setTab: (v: MachineModalTab) => void;
     setSelectedKey: (v: string) => void;
     setParams: Dispatch<SetStateAction<Record<string, string>>>;
+    setLoringModel: (model: string) => void;
+    setLoringHostEdited: (edited: boolean) => void;
     setCustomName: (v: string) => void;
     setCustomBrand: (v: string) => void;
     setCustomProtocol: (v: string) => void;
@@ -44,6 +48,8 @@ export const useAddMachineFormSync = ({
     setTab,
     setSelectedKey,
     setParams,
+    setLoringModel,
+    setLoringHostEdited,
     setCustomName,
     setCustomBrand,
     setCustomProtocol,
@@ -62,6 +68,11 @@ export const useAddMachineFormSync = ({
     useEffect(() => {
         if (!open) return;
         if (editingId && editing) {
+            const model = isLoringRoasterKey(editing.roasterKey) ? (editing.loringModel ?? '') : '';
+            setLoringModel(model);
+            setLoringHostEdited(
+                !model || !LORING_MODEL_HOSTS[model] || editing.connectionParams.host !== LORING_MODEL_HOSTS[model],
+            );
             setTab('supported');
             setSelectedKey(editing.roasterKey);
             setCustomName(editing.name);
@@ -74,19 +85,38 @@ export const useAddMachineFormSync = ({
             if (def) setParams(initRoasterFormParams(def, editing.connectionParams, { includeAddressMap }));
             return;
         }
+        setLoringModel('');
+        setLoringHostEdited(false);
         setTab('supported');
         setSelectedKey('');
         setParams({});
         setCustomName('');
         setCustomBrand('');
         setCustomProtocol('');
-    }, [open, editingId, editing, setTab, setSelectedKey, setParams, setCustomName, setCustomBrand, setCustomProtocol]);
+    }, [
+        open,
+        editingId,
+        editing,
+        setTab,
+        setSelectedKey,
+        setParams,
+        setLoringModel,
+        setLoringHostEdited,
+        setCustomName,
+        setCustomBrand,
+        setCustomProtocol,
+    ]);
 
     useEffect(() => {
         if (!open || editingId || !selectedKey || isCustom) return;
         const def = ROASTER_REGISTRY[selectedKey];
-        if (def) setParams(initRoasterFormParams(def));
-    }, [open, editingId, selectedKey, isCustom, setParams]);
+        if (def) {
+            const loring = isLoringRoasterKey(selectedKey);
+            setLoringModel(loring ? 'S7' : '');
+            setLoringHostEdited(false);
+            setParams({ ...initRoasterFormParams(def), ...(loring ? { host: LORING_MODEL_HOSTS.S7 } : {}) });
+        }
+    }, [open, editingId, selectedKey, isCustom, setParams, setLoringModel, setLoringHostEdited]);
 
     useEffect(() => {
         if (!open || editingId || !isCustom || !customProtocol) return;

@@ -971,6 +971,10 @@
         }
     },
     "addMachine": {
+        "loringModel": "모델",
+        "loringDefaultHost": "{{model}} 기본 IP · 필요하면 직접 수정하세요.",
+        "loringCustomHost": "직접 입력한 IP를 유지합니다.",
+        "loringSavedModel": "저장된 모델: {{model}}",
         "onboarding": "머신 추가",
         "title": "새 머신 추가",
         "editTitle": "머신 연결 설정 수정",

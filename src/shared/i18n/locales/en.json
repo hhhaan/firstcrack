@@ -971,6 +971,10 @@
         }
     },
     "addMachine": {
+        "loringModel": "Model",
+        "loringDefaultHost": "{{model}} default IP · Edit if needed.",
+        "loringCustomHost": "Your custom IP is kept.",
+        "loringSavedModel": "Saved model: {{model}}",
         "onboarding": "Add machine",
         "title": "Add a new machine",
         "editTitle": "Edit Machine Connection",

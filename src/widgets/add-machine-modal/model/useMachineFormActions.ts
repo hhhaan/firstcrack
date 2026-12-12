@@ -1,4 +1,4 @@
-import type { Machine, RoasterDef } from '@entities/machine';
+import type { RoasterDef } from '@entities/machine';
 import { roasterLock, roasterLockMessageKey } from '@entities/machine';
 import {
     beginMachineConnectAttempt,
@@ -14,7 +14,7 @@ import { useToastStore } from '@shared/store/toast';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { assembleConnectionParams } from './assembleConnectionParams';
-import type { CommitAction, ConnectionTest, SuccessActions } from './types';
+import type { AddMachineFormArgs, CommitAction, ConnectionTest, SuccessActions } from './types';
 
 type Args = {
     isEdit: boolean;
@@ -24,17 +24,13 @@ type Args = {
     customName: string;
     customBrand: string;
     params: Record<string, string>;
+    loringModel?: string;
     showAddressMap: boolean;
     includeWriteMap: boolean;
-    editing: Machine | null | undefined;
-    onEdit?: (id: string, params: Record<string, unknown>, keepConnection?: boolean) => Promise<void>;
-    onAdd: (
-        roasterKey: string,
-        def: RoasterDef,
-        params: Record<string, unknown>,
-        meta?: { id?: string; name?: string; brand?: string },
-    ) => void;
-    onClose: () => void;
+    editing: AddMachineFormArgs['editing'];
+    onEdit?: AddMachineFormArgs['onEdit'];
+    onAdd: AddMachineFormArgs['onAdd'];
+    onClose: AddMachineFormArgs['onClose'];
     testConnectedRef: { current: boolean };
     setSaving: (v: boolean) => void;
     setError: (v: string) => void;
@@ -49,6 +45,7 @@ export const useMachineFormActions = ({
     customName,
     customBrand,
     params,
+    loringModel,
     showAddressMap,
     includeWriteMap,
     editing,
@@ -106,10 +103,11 @@ export const useMachineFormActions = ({
             }
             if (isSave) {
                 // biome-ignore lint/style/noNonNullAssertion: error already checked above
-                await onEdit!(editing!.id, assembled.typed, keepTest);
+                await onEdit!(editing!.id, assembled.typed, keepTest, loringModel || undefined);
             } else {
                 onAdd(connectKey, selectedDef, assembled.typed, {
                     id: machineId,
+                    ...(loringModel ? { loringModel } : {}),
                     ...(isCustom ? { name: customName.trim(), brand: customBrand.trim() || 'Custom' } : {}),
                 });
                 if (action === 'addAndConnect') testConnectedRef.current = false;
