@@ -124,7 +124,7 @@ export function ReadingsVisibility({ aboveContent = false }: { aboveContent?: bo
                         data-testid="reading-visibility-trigger"
                         aria-label={t('activeRoast.readings.visibleItems')}
                         title={t('activeRoast.readings.visibleItems')}
-                        className="pointer-events-none h-6 w-6 opacity-0 group-hover/readings:pointer-events-auto group-hover/readings:opacity-100 group-focus-within/readings:pointer-events-auto group-focus-within/readings:opacity-100 focus-visible:-outline-offset-2 data-[state=open]:pointer-events-auto data-[state=open]:opacity-100"
+                        className="pointer-events-none -ml-1.5 h-6 w-6 opacity-0 group-hover/readings:pointer-events-auto group-hover/readings:opacity-100 group-focus-within/readings:pointer-events-auto group-focus-within/readings:opacity-100 focus-visible:-outline-offset-2 data-[state=open]:pointer-events-auto data-[state=open]:opacity-100"
                     >
                         <SlidersHorizontal size={14} strokeWidth={1.5} />
                     </IconButton>
