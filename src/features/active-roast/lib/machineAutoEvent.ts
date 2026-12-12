@@ -1,5 +1,7 @@
 /** Loring Smart Roast Auto. Artisan input6 discrete 284, bit 0. */
 export const LORING_SMART_ROAST_AUTO = 'loring_smart_roast_auto';
+/** Both Loring keys read 284, like Cropster's one Loring driver. */
+const LORING_AUTO_BIT_KEYS: ReadonlySet<string> = new Set(['loring_smart_roast', LORING_SMART_ROAST_AUTO]);
 
 export type MachineAutoDecision = {
     event: 'charge' | 'drop' | null;
@@ -29,7 +31,7 @@ export const autoStatusFromReadings = (readings: Reading[] | undefined): number 
 };
 
 /**
- * Smart Roast Auto bit, edge-triggered like Cropster's Loring driver:
+ * Loring auto bit (284), edge-triggered like Cropster's Loring driver:
  * standby and a rise from a read 0 → Charge. After that bit has been on, the fall to 0 → Drop.
  * A bit already high on the first read (connected mid-roast) is no Charge: the real
  * Charge time is unknown. A missing or unread sample holds the last bit. Temperature
@@ -47,7 +49,9 @@ export const createMachineAutoDetector = () => {
         autoStatus: number | null | undefined;
         phase: string;
     }): MachineAutoDecision => {
-        if (input.roasterKey !== LORING_SMART_ROAST_AUTO || input.autoStatus === undefined) return IDLE;
+        if (!input.roasterKey || !LORING_AUTO_BIT_KEYS.has(input.roasterKey) || input.autoStatus === undefined) {
+            return IDLE;
+        }
         if (input.autoStatus === null || !Number.isFinite(input.autoStatus)) {
             const high = last !== null && last > 0;
             return { event: null, suppressTemperatureCharge: high, suppressTemperatureDrop: high };

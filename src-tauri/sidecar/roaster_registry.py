@@ -2347,7 +2347,8 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
     # 주의:
     #   - 온도는 32-bit BCD, div=1(÷10), mode=F → °C
     #   - 778은 {3}=Burner. 16-bit BCD 정수, div=0. 드럼이 아니다.
-    # Smart Roast Auto만 input6=284 func=2. extra "auto"는 bit(0,x).
+    # Artisan은 Smart Roast Auto만 input6=284 func=2. extra "auto"는 bit(0,x).
+    # 우리는 Cropster LoringPlcSource처럼 두 키 모두 284를 읽는다(선택 채널: 없는 PLC면 3회 실패 후 끔).
     # 알람: START 이후 비트>0 → CHARGE(action 16), CHARGE 이후 비트<1 → DROP(action 13).
     # 호퍼·배출구 별도 레지스터는 aset에 없다.
     # -----------------------------------------------------------------------
@@ -2419,11 +2420,20 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                     "div": 0,
                     "mode": "",
                 },
+                "auto_status": {
+                    "register": 284,
+                    "func": 2,
+                    "unit_id": 1,
+                    "float": False,
+                    "bcd": False,
+                    "div": 0,
+                    "mode": "",
+                },
             },
         },
         "capabilities": ["heater"],
     },
-    # Smart Roast Auto — Smart Roast와 동일하나 자동 로스팅 상태 채널 추가
+    # Smart Roast Auto — 채널은 Smart Roast와 같다. 저장된 머신 호환을 위해 키를 유지한다.
     # auto_status: register=284, func=2(Discrete Input), unit_id=1, div=0
     #   → 비트 0 = 자동 로스팅 활성 여부 (artisan: bit(0,x))
     "loring_smart_roast_auto": {
