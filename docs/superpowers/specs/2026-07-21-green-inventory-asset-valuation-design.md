@@ -65,7 +65,7 @@ asset_value =
 ### Known limitation
 
 구매 이력 WAC는 **이미 소진된 입고분도 평균에 포함**한다. 잔량 원가 베이스와 어긋날 수 있다.  
-v1은 마이그레이션 주석([`20260729000000_bean_purchase_cost.sql`](../../../supabase/migrations/20260729000000_bean_purchase_cost.sql))과 동일한 단순식을 채택한다.  
+v1은 마이그레이션 주석([`20260720142254_bean_purchase_cost.sql`](../../../supabase/migrations/20260720142254_bean_purchase_cost.sql))과 동일한 단순식을 채택한다.
 정밀도가 필요하면 후속: 영구 WAC 리플레이 또는 FIFO 로트.
 
 ## Architecture

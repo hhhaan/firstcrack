@@ -3,7 +3,9 @@
 **Status:** Draft v0.1 · 2026-07-12  
 **Gate:** 아래 항목은 **`pro_plus` 또는 `enterprise`** 에서만 full enable.  
 **Pro:** 연동 없음 (업셀).  
-**Trial:** v0.1 코어 only — [`02-feature-matrix.md`](./02-feature-matrix.md).
+**Trial:** v0.1 코어만 제공하는 안이다.
+
+이 문서는 초기 기획안이다. 현재 플랜별 권한은 [플랜 매트릭스](../../src/shared/lib/features/plan-matrix.ts)와 [기능 판정 코드](../../src/shared/lib/features/resolve.ts)를 확인한다.
 
 ## Catalog
 
@@ -30,14 +32,14 @@
 | `enterprise_only` | 맞춤/우선 큐 |
 | `deprecated` | 종료 예정 |
 
-## Packaging rules
+## Packaging proposals
 
 1. **신규 커머스/결제 연동 기본 게이트 = Pro+** (예외는 `decisions.md` ADR).
 2. Enterprise는 Pro+ 연동 **전부** + 우선 구현·맞춤 커넥터 가능.
-3. 연동 추가 시: 이 표 + `02-feature-matrix.md` 행 동시 갱신.
+3. 연동을 추가할 때 이 표와 플랜별 권한을 함께 검토한다.
 4. **국가 노출은 DB 플래그:** Pro+여도 **마켓 국가 플래그**가 꺼져 있으면 UI/API 숨김.  
    예: `US` → Shopify 화면, `KR` → 네이버 스마트스토어(·카페24·토스) 화면.  
-   스키마·시드·해석 순서: **[`09-country-feature-flags.md`](./09-country-feature-flags.md)**.
+   현재 [기능 판정 코드](../../src/shared/lib/features/resolve.ts)에서 국가 조건은 후속 작업으로 남아 있다.
 5. 지역 제한 연동은 `country_feature_flags` + (선택) `profile_feature_flags` 오버라이드로 제어. IP 지오만으로 앱 기능을 켜지 않는다.
 
 ## Non-integration (stays in core / Pro)

@@ -143,7 +143,7 @@ macOS에서 확인한 기본 위치는 `~/Library/Application Support/Firescope/
 
 FC의 활성 factory는 `virtual`, `kaleido`, `s7`, `modbus`, `probat_ws`, `phidget`다. dependency나 `extern` 참고 파일만 있다는 이유로 Bullet·범용 serial 연결을 지원한다고 표시하지 않는다. 근거: F1 `driver.manager.js`, `drivers/*.driver.js`와 [FC factory](../../src-tauri/sidecar/adapters/__init__.py), [Modbus](../../src-tauri/sidecar/adapters/modbus.py), [S7](../../src-tauri/sidecar/adapters/s7.py), [Phidget](../../src-tauri/sidecar/adapters/phidget.py), [Probat WS](../../src-tauri/sidecar/adapters/probat_ws.py).
 
-**ASCII는 문자 표현 이름만으로 프로토콜을 결정할 수 없다.** 이번 Firescope의 ASCII는 주소·function·data를 문자로 표현하는 Modbus ASCII다. 임의의 온도 문자열·CSV 한 줄·기기 전용 query/response 시리얼을 의미하지 않는다. 범용 ASCII/text serial adapter는 이번 Firescope factory와 FC factory에 없다. FC의 Kaleido Serial은 전용 줄 단위 메시지 경로이며 일반 Modbus ASCII의 대체가 아니다. [Modbus 공식 ASCII/RTU 설명](https://www.modbus.org/introduction-to-modbus), [FC Kaleido](../../src-tauri/sidecar/adapters/kaleido.py), [활성 serial 처리](../../src-tauri/sidecar/extern/kaleido.py)
+**ASCII는 문자 표현 이름만으로 프로토콜을 결정할 수 없다.** 이번 Firescope의 ASCII는 주소·function·data를 문자로 표현하는 Modbus ASCII다. 임의의 온도 문자열·CSV 한 줄·기기 전용 query/response 시리얼을 의미하지 않는다. 범용 ASCII/text serial adapter는 이번 Firescope factory와 FC factory에 없다. FC의 Kaleido Serial은 전용 줄 단위 메시지 경로이며 일반 Modbus ASCII의 대체가 아니다. [Modbus 공식 ASCII/RTU 설명](https://www.modbus.org/introduction-to-modbus), [FC Kaleido](../../src-tauri/sidecar/adapters/kaleido.py), [활성 serial 처리](../../src-tauri/sidecar/adapters/kaleido_link.py)
 
 전용 드라이버에서 확인한 중요한 차이는 다음과 같다.
 

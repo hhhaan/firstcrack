@@ -57,6 +57,7 @@ plans/
 NOTES.md
 # docs: 추적 중인 공개 문서만 예외 — 나머지는 로컬 전용
 docs/*
+!docs/README.md
 !docs/agent/
 !docs/research/
 docs/research/*

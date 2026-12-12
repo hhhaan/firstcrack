@@ -1,5 +1,7 @@
 import { useRoastingStore } from '@features/active-roast';
+import { useRoastSettings } from '@features/active-roast/model/settings';
 import { useWeather } from '@shared/api/weather';
+import { formatCompactTemp } from '@shared/lib/temperature';
 import { useNavigationStore } from '@shared/store/navigation';
 import { IconButton } from '@shared/ui/IconButton';
 import { PillButton } from '@shared/ui/PillButton';
@@ -15,6 +17,7 @@ interface DashboardHeaderProps {
 }
 
 export const DashboardHeader = ({ month, onMonthChange }: DashboardHeaderProps) => {
+    const { temperatureUnit } = useRoastSettings();
     const isRoasting = useRoastingStore((s) => s.phase === 'roasting');
     const weather = useWeather();
     const { t } = useTranslation();
@@ -44,7 +47,7 @@ export const DashboardHeader = ({ month, onMonthChange }: DashboardHeaderProps) 
                             <span className="text-muted/40">·</span>
                             <span className="flex items-center gap-1 text-muted">
                                 <Thermometer size={13} strokeWidth={1.5} />
-                                {weather.data.temperature}°C
+                                {formatCompactTemp(weather.data.temperature, temperatureUnit)}
                             </span>
                             <span className="flex items-center gap-1 text-muted">
                                 <Droplets size={13} strokeWidth={1.5} />

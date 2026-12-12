@@ -1,7 +1,7 @@
 # Sentry (agent)
 
 **Audience:** coding agents
-**Related:** root `AGENTS.md` (Sentry), `src/shared/lib/sentry.ts`, `supabase/functions/_shared/sentry.ts`
+**Related:** `src/shared/lib/sentry.ts`, `supabase/functions/_shared/sentry.ts`
 
 Add a report in the same change when a path can fail after the user already did the right thing: save, connect, RPC, edge handler, machine write, process spawn.
 

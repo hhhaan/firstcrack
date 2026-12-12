@@ -1,16 +1,12 @@
-# Data fetching conventions (agent)
+# Data fetching and client state
 
-**Audience:** coding agents  
-**Date:** 2026-07-21  
-**Related:** root `AGENTS.md` (Fetch / State), `src/shared/lib/query-keys.ts`, `src/main.tsx`
+The desktop app uses React Query with background refetch disabled by default. Invalidate affected queries after writes. Use optimistic updates for immediate feedback.
 
----
+## Client state and hooks
 
-## Purpose
-
-Desktop app uses React Query with **no background refetch**. UI freshness comes only from explicit invalidation (or optimistic updates). Silent empty screens are avoided via error boundaries.
-
----
+- Store settings under `domain.field` keys using the [shared settings store](../../src/shared/lib/settings-store.ts). Debounce frequent writes by at least 200 ms and keep the localStorage fallback for web use.
+- Keep Zustand stores in `src/shared/store/` or `entities/<slice>/model.ts`. For persisted lists, prefix keys with `fc_`, exclude transient fields with `partialize` and reconcile rehydrated state with `merge`. Keep auth, live roast sessions and sensor state in memory.
+- Place hooks by responsibility within a slice. Use `model` for domain state, `lib` for reusable utilities, `api` for queries and mutations, and `ui` for local render state.
 
 ## Primary paths
 
@@ -23,11 +19,7 @@ Desktop app uses React Query with **no background refetch**. UI freshness comes 
 | View error isolation | `src/shared/ui/ErrorBoundary.tsx` (used from `src/App.tsx`) |
 | Entity reads | `src/entities/<slice>/queries.ts` |
 | Entity writes / raw IO | `src/entities/<slice>/api.ts` |
-| Feature mutations | `src/features/<action>/` hooks |
-
-FSD layout: `api.ts` (raw) → `queries.ts` (reads) → `useX` (writes). **No `useEffect` fetch.**
-
----
+| Feature mutations | `useX` hooks in `src/features/<action>/` |
 
 ## Global QueryClient invariants
 

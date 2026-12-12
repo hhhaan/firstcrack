@@ -2,7 +2,7 @@ import { summarizeSessionEvents } from '@entities/roast-profile';
 import type { LogEntry } from '@shared/types/roast';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 // import type { LiveRoastPoint } from '../model/useSidecarPolling';
-import { buildEventMarkers, calcDevTime, calcTargetDelta } from './display-derivatives';
+import { buildEventMarkers, buildRoastLogDisplayEntries, calcDevTime, calcTargetDelta } from './display-derivatives';
 
 // 0s:200° → 60s:180° 직선 타겟
 const target = [
@@ -254,4 +254,11 @@ describe('calcDevTime', () => {
         expect(live.devTimeOnly).toBe('2:00');
         expect(live.dtrPct).toBe(20);
     });
+});
+
+it('redisplays earlier events in the current unit without changing the live record', () => {
+    const charge = { id: '1', event: 'Charge', time: '0:00', temp: '180°C', tempC: 180, note: '' };
+    const entries = buildRoastLogDisplayEntries([charge], false, true, '0:02', 175, 'Drying', 'F');
+    expect(entries.map((e) => e.temp)).toEqual(['356.0°F', '347.0°F']);
+    expect(charge.temp).toBe('180°C');
 });

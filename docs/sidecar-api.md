@@ -1,8 +1,8 @@
 # First Crack Sidecar API
 
-작성일: 2026-05-08 · 갱신일: 2026-12-02
+최초 작성 2026-05-08 · 온도 응답 검토 2026-12-13
 
-이 문서는 `src-tauri/sidecar/main.py`의 현재 `aiohttp` 기반 HTTP API를 기준으로 한다. 프론트엔드는 `src/shared/lib/sidecar.ts`에서 이 API를 호출한다.
+HTTP API는 [사이드카 핸들러](../src-tauri/sidecar/main.py)에 정의되어 있다. 프론트엔드는 [사이드카 클라이언트](../src/shared/lib/sidecar.ts)에서 호출한다.
 
 ## Server
 
@@ -51,7 +51,9 @@ interface SidecarStatus {
 
 ### TemperatureReading
 
-`GET /temperatures`가 반환한다.
+`GET /temperatures`가 반환한다. [응답 타입](../src/shared/types/sidecar.ts)과 [측정 처리](../src-tauri/sidecar/manager.py)를 함께 확인한다.
+
+RoR은 채널별 센서 측정값의 시간에 따른 최소제곱 기울기에 RoR 평활화를 적용한 값이다. [앱 설정](../src/widgets/settings/ui/roast-settings/SensorSettingsSections.tsx)에서 15초, 30초, 60초를 선택할 수 있다. [사이드카 기본값](../src-tauri/sidecar/config.py)은 30초다. `ror_window_sec`에 유한한 숫자가 들어오면 5~120초로 제한한다. 기록을 해석할 때는 해당 표본의 `processing.ror_window_sec`를 우선한다. 앱의 온도 표시 단위는 이 계산에 영향을 주지 않는다.
 
 ```ts
 interface TemperatureReading {
@@ -64,23 +66,25 @@ interface TemperatureReading {
     heater: number | null;
     fan: number;
     drum: number;
-    heater_set: number | null;
+    heater_set?: number | null;
     timestamp: number;
     sensor_clock?: string; // sidecar instance UUID + connection epoch
+    extra_readings?: ExtraSensorReading[];
     processing?: {
+        read_units?: ReadUnits;
         algorithm_version: string;
         temperature_unit: 'C';
         ror_unit: 'C/min';
         timestamp_clock: 'sidecar-monotonic-seconds';
-    display_ema_alpha: number;
-    et_display_ema_alpha?: number; // legacy records use display_ema_alpha for ET too
+        display_ema_alpha: number;
+        et_display_ema_alpha?: number; // legacy records use display_ema_alpha for ET too
         ror_ema_alpha: number; // BT RoR EMA. Runtime default 1
         et_ror_ema_alpha?: number; // ET RoR EMA. Older recordings used ror_ema_alpha for both
         ror_window_sec: number;
         ror_warmup_reads: number;
     };
-    stale: boolean;
-    reconnecting: boolean;
+    stale?: boolean;
+    reconnecting?: boolean;
 }
 ```
 
@@ -89,11 +93,11 @@ interface TemperatureReading {
 | Field       | Meaning                                                                          |
 | ----------- | -------------------------------------------------------------------------------- |
 | `bt`        | Bean Temperature, 표시용 EMA 원두 온도. 섭씨.                                               |
-| `bt_raw`    | 평활화 전 원시 BT (°C). Charge 감지용. `stale` 또는 연결 해제 응답에서는 null이다. 이전 사이드카의 필드 누락 시 자동 Charge를 중단하고 수동 투입을 안내한다. |
 | `et`        | Exhaust Temperature, 표시용 EMA. 섭씨. 차트·기록의 배기 온도는 이 값이다. ET 미사용·읽기 오류·유효하지 않은 값은 `null`이며 직전 값으로 채우지 않는다. |
+| `bt_raw`    | 평활화 전 BT (°C). [투입·배출·TP·Yellow 자동 감지](agent/auto-charge-detection.md)에 사용한다. `stale` 또는 연결 해제 응답에서는 null이다. 이전 사이드카에서 이 필드가 빠져도 표시용 BT로 대체하지 않는다. |
 | `et_raw`    | 평활화 전 원시 ET (°C). 보관·이후 검증용이며 차트와 자동 감지에는 쓰지 않는다. `stale`, 연결 해제, `NaN`/`Inf`에서는 null이다. 프로브가 없으면 -1.0이 그대로 남는다. |
-| `ror`       | BT 기준 Rate of Rise. 최근 30초 BT window의 선형 최소제곱 기울기. 단위 `°C/min`. |
-| `ror_et`    | ET 기준 Rate of Rise. 최근 30초 ET window의 선형 최소제곱 기울기. 단위 `°C/min`. |
+| `ror`       | BT의 RoR(°C/min). 계산 구간은 `processing.ror_window_sec`를 따른다. |
+| `ror_et`    | ET의 RoR(°C/min). 계산 구간은 `processing.ror_window_sec`를 따른다. |
 | `heater`    | 히터/버너 출력 값. adapter에 따라 0-100 또는 장비 raw 값. 화력 피드백 채널이 없는 머신(Phidget, heater 미매핑 Modbus/Probat WS)은 `null`. |
 | `fan`       | 팬 출력 값. adapter에 따라 0-100 또는 장비 raw 값.                               |
 | `drum`      | 드럼 속도 값. adapter에 따라 0-100, RPM %, 또는 raw speed.                       |
@@ -102,18 +106,22 @@ interface TemperatureReading {
 | `stale`     | 직전 read가 실패해 이전 성공 값을 그대로 반환 중임 (fail-open, 최대 `STALE_TOLERANCE_READS`회). |
 | `reconnecting` | 백그라운드 자동 재연결 태스크가 동작 중임.                                    |
 
-연결이 없거나 읽기에 실패하면 아래 fallback을 반환한다.
+연결이 없을 때의 응답 예시다. 일시적인 읽기 실패 시에는 직전 성공값을 제한적으로 재사용한다.
 
 ```json
 {
     "bt": null,
+    "bt_raw": null,
     "et": null,
+    "et_raw": null,
     "ror": 0.0,
     "ror_et": 0.0,
-    "heater": 0,
+    "heater": null,
     "fan": 0,
     "drum": 0,
     "heater_set": null,
+    "stale": false,
+    "reconnecting": false,
     "timestamp": 483729.129392
 }
 ```
@@ -375,12 +383,16 @@ Request body: 없음
 
 Response: `TemperatureReading`
 
-Example response:
+정상 응답의 주요 필드 예시다. 계산 설정과 센서 시계는 [전체 응답 타입](#temperaturereading)을 참조한다.
 
 ```json
 {
     "bt": 184.2,
+    "bt_raw": 184.2,
     "et": 215.8,
+    "et_raw": 215.8,
+    "stale": false,
+    "reconnecting": false,
     "ror": 7.24,
     "ror_et": -0.12,
     "heater": 65,
@@ -393,21 +405,18 @@ Example response:
 
 Notes:
 
-- `bt`, `et`는 adapter reading을 소수점 1자리로 반올림한다.
+- `bt`, `et`는 표시용 EMA를 소수점 한 자리로 반올림한다.
 - `ror`, `ror_et`는 소수점 2자리로 반올림한다.
-- `heater`, `fan`은 `int()`로 변환한다. `heater`는 채널이 없으면 `null`(0 아님).
-- `drum`은 소수점 1자리로 반올림한다.
+- `processing.read_units`에 단위가 기록된 채널은 측정 정밀도를 유지한다. 그 외에는 `heater`, `fan`은 정수로, `drum`은 소수점 한 자리로 반올림한다. 화력 채널이 없으면 `heater`는 `null`이다.
 - BT/ET가 0보다 큰 경우만 RoR window에 추가한다.
-- RoR window는 최근 30초 값만 유지한다.
-- 연결이 없거나 읽기 실패 시 fallback temperature response를 반환한다.
-- 읽기 실패 시 manager는 `connected=false`로 전환하고 `error`를 기록한다.
+- [RoR 계산 구간](#temperaturereading)은 BT와 ET에 공통으로 적용한다.
 
 읽기 실패 판정 (manager 공통 경로):
 
 - `adapter.read()`는 `config.READ_TIMEOUT`(3.0s) 전역 타임아웃 안에서 await한다. 초과하면 읽기 실패로 처리한다. 단, executor 스레드에서 도는 동기 드라이버 자체는 중단되지 않는다 — HTTP 핸들러만 풀려난다.
 - BT가 `config.BT_VALID_MIN_C` 이하이거나 `config.BT_VALID_MAX_C` 이상, 또는 NaN/Inf면 **예외 없이 반환됐더라도 읽기 실패로 승격**한다. 어댑터가 실패를 `-1.0` 같은 센티넬로 인코딩하는 경우(Phidget 분리, Kaleido 핸드셰이크 유실, Probat 노드 누락)를 잡기 위한 것이다.
 - ET 부재/오류는 BT 연결을 끊지 않는다. ET가 양의 유한수가 아니면 표시·기록용 `et=null`, `ror_et=0`으로 반환하고 ET EMA/RoR 이력을 비운다. `et_raw`는 기존 계약대로 `-1.0` 센티넬을 보존하고 NaN/Inf만 null로 바꾼다. 복구 후 첫 ET 샘플은 공백 이전 값과 이어서 평활화하거나 RoR을 계산하지 않는다.
-- 실패가 `STALE_TOLERANCE_READS`회 이하이고 직전 성공 값이 있으면 그 값을 `stale=true`로 반환한다. 초과하면 `connected=false` + 재연결 루프로 전환하고 `bt=null`을 반환한다.
+- 실패가 `STALE_TOLERANCE_READS`회 이하이고 직전 성공 값이 있으면 그 값을 `stale=true`로 반환한다. 이때 `bt_raw`와 `et_raw`는 null이다. 허용 횟수를 넘기거나 직전 성공값이 없으면 `connected=false`로 전환하고 재연결을 시작하며 `bt=null`을 반환한다.
 - read await 도중 `/disconnect` 등으로 어댑터가 교체되면 그 응답(성공/실패 모두)은 버리고 null payload를 반환한다 — 사라진 머신의 값이 `stale`로 새어나오지 않게 한다.
 
 Adapter별 원천:
