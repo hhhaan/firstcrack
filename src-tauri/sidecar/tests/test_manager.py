@@ -1323,7 +1323,10 @@ class TestSlowSensorRead:
         exc, event = capture.call_args.args
         assert event == "slow_sensor_read"
         assert "airflow" in str(exc)
-        assert capture.call_args.kwargs == {"once": True, "unanswered_extras": "airflow"}
+        assert capture.call_args.kwargs == {
+            "once": True, "unanswered_extras": "airflow",
+            "diagnostic_epoch": manager._connection_epoch,
+        }
 
     async def test_fast_reads_are_not_reported(self, manager, monkeypatch):
         capture = await self._run(manager, monkeypatch, delay=0.0, reads=config.SLOW_READ_WINDOW + 5)

@@ -17,6 +17,7 @@ from control_guard import ControlRangeError, ControlUnavailable, clamp_command, 
 import machine_capability
 from roaster_registry import ROASTER_REGISTRY
 from giesen_airflow import reconcile_airflow_override_units, upgrade_saved_airflow_maps
+from diagnostic_capture import ATTACHMENT_FILENAME, DiagnosticCapture
 
 _log = logging.getLogger(__name__)
 
@@ -438,6 +439,8 @@ class RoasterManager:
         self._hw_alerts_sent: set[str] = set()
         # Seconds each successful adapter.read() took, for slow_sensor_read. Cleared with the link.
         self._read_durations: deque[float] = deque(maxlen=config.SLOW_READ_WINDOW)
+        self._diagnostics = DiagnosticCapture()
+        self._diagnostic_has_sample = False
         # fill_open/discharge_open → monotonic time of the last write that may have reached the machine.
         # Kept across reconnects: a dropped link does not empty the drum. Cleared only for another machine.
         self._door_opens: dict[str, float] = {}
@@ -450,6 +453,7 @@ class RoasterManager:
         event: str = "hardware_error",
         *,
         once: bool = False,
+        diagnostic_epoch: int | None = None,
         **extra_tags: str,
     ) -> None:
         """하드웨어 에러를 Sentry/Slack에 캡처 — 프로토콜/로스터 정보 포함.
@@ -502,6 +506,20 @@ class RoasterManager:
                 if self._merged_params:
                     scope.set_tag("mode", self._merged_params.get("mode"))
                 scope.fingerprint = _hardware_sentry_fingerprint(event, extra_tags)
+                try:
+                    attachment = (
+                        self._diagnostics.attachment(event, time.monotonic())
+                        if diagnostic_epoch is None or diagnostic_epoch == self._connection_epoch
+                        else None
+                    )
+                    if attachment is not None:
+                        scope.add_attachment(
+                            bytes=attachment, filename=ATTACHMENT_FILENAME,
+                            content_type="application/gzip",
+                        )
+                except Exception:
+                    # Diagnostics must never prevent the existing hardware report.
+                    pass
                 scope.capture_exception(scrubbed)
             if once:
                 self._hw_alerts_sent.add(event)
@@ -525,7 +543,20 @@ class RoasterManager:
             _log.exception("_capture_hardware_error failed (event=%s)", event)
             pass
 
-    def _note_read_duration(self, seconds: float, reading: Reading) -> None:
+    def _record_diagnostic(self, payload: dict[str, Any], epoch: int | None = None) -> None:
+        try:
+            if epoch is not None and epoch != self._connection_epoch:
+                return
+            if payload.get("stale") is True and not self._diagnostic_has_sample:
+                return
+            self._diagnostics.record(payload, time.monotonic())
+            if payload.get("bt") is not None and payload.get("stale") is not True:
+                self._diagnostic_has_sample = True
+        except Exception:
+            # Best effort only: sensor polling must survive diagnostic failures.
+            pass
+
+    def _note_read_duration(self, seconds: float, reading: Reading, diagnostic_epoch: int | None = None) -> None:
         """Report once per connection when reads keep outlasting the poll interval.
 
         Slow reads stretch the sample spacing the frontend sees; auto Charge and TP then fail
@@ -548,6 +579,7 @@ class RoasterManager:
             ),
             "slow_sensor_read",
             once=True,
+            diagnostic_epoch=diagnostic_epoch,
             unanswered_extras=",".join(unanswered) or "none",
         )
 
@@ -586,6 +618,8 @@ class RoasterManager:
 
     async def connect(self, roaster_key: str, params: dict[str, Any], machine_id: str | None = None) -> None:
         async with self._lock:
+            self._diagnostics = DiagnosticCapture()
+            self._diagnostic_has_sample = False
             if self._adapter is not None:
                 await self._disconnect_internal()
             self._connection_epoch += 1
@@ -667,6 +701,8 @@ class RoasterManager:
 
     async def _disconnect_internal(self) -> None:
         self._connection_epoch += 1
+        self._diagnostics = DiagnosticCapture()
+        self._diagnostic_has_sample = False
         # 쓰기 게이트를 첫 await보다 먼저 닫는다.
         self._connected = False
         if self._reconnect_task is not None and not self._reconnect_task.done():
@@ -729,6 +765,8 @@ class RoasterManager:
                         self._connected = True
                         self._consecutive_errors = 0
                         self._error = None
+                        self._diagnostics.clear_frames()
+                        self._diagnostic_has_sample = False
                         self._reset_probe_filters()
                         self._ror_warmup = config.ROR_WARMUP_READS
                         self._hw_alerts_sent.discard("reconnect_failed")
@@ -757,6 +795,7 @@ class RoasterManager:
                         )
                         # 무한 재시도 루프다 — 사고 1건에 이슈 1건. 나머지 시도는
                         # 위 breadcrumb만 남는다. 재연결 성공 시 다시 열린다.
+                        self._record_diagnostic(self._null_payload(reconnecting=True))
                         self._capture_hardware_error(exc, "reconnect_failed", once=True)
         finally:
             self._reconnect_attempt = 0
@@ -790,6 +829,7 @@ class RoasterManager:
         reconnecting = self._reconnecting()
         # await 도중 disconnect/재연결로 self._adapter가 교체될 수 있어 스냅샷을 잡는다 (H4)
         adapter = self._adapter
+        epoch = self._connection_epoch
         if not self._connected or adapter is None:
             return self._null_payload(reconnecting)
         try:
@@ -825,7 +865,7 @@ class RoasterManager:
                     message=f"stale read ({self._consecutive_errors}/{config.STALE_TOLERANCE_READS}): {exc}",
                     level="warning",
                 )
-                return {
+                payload = {
                     **self._last_good,
                     "stale": True,
                     "bt_raw": None,
@@ -833,6 +873,8 @@ class RoasterManager:
                     "reconnecting": reconnecting,
                     "timestamp": time.monotonic(),
                 }
+                self._record_diagnostic(payload, epoch)
+                return payload
             # 첫 read부터 실패(유지할 이전 값이 없음) = 연결은 됐지만 설정 불일치 의심.
             # 정상 동작 중 끊김(하드웨어/케이블 가능성)과 Sentry에서 구분 집계한다.
             first_read_failure = self._last_good is None
@@ -849,10 +891,12 @@ class RoasterManager:
                 message=f"{event}: {self._roaster_key} ({self._protocol}) — {exc}",
                 level="error",
             )
-            self._capture_hardware_error(exc, event)
+            payload = self._null_payload(reconnecting=True)
+            self._record_diagnostic(payload, epoch)
+            self._capture_hardware_error(exc, event, diagnostic_epoch=epoch)
             if self._reconnect_task is None or self._reconnect_task.done():
                 self._reconnect_task = asyncio.create_task(self._reconnect_loop())
-            return self._null_payload(reconnecting=True)
+            return payload
 
         if self._adapter is not adapter:
             # 성공 응답이 disconnect 이후에 도착 — _last_good/에러 카운터를 오염시키지 않는다 (H4)
@@ -865,7 +909,6 @@ class RoasterManager:
                 level="info",
             )
         self._consecutive_errors = 0
-        self._note_read_duration(read_seconds, reading)
 
         # Cached polling replies must not give one acquisition extra EMA weight or consume warmup.
         # Warmup RoR is unknown (None), not 0: a 0 after a mid-roast reconnect reads as a RoR crash
@@ -928,6 +971,8 @@ class RoasterManager:
             payload["extra_readings"] = extra_readings
         self._last_good = payload
         self._last_good_ts = time.monotonic()
+        self._record_diagnostic(payload, epoch)
+        self._note_read_duration(read_seconds, reading, diagnostic_epoch=epoch)
         return payload
 
     def _feedback_control(self, role: str, value: float | None, read_units: dict[str, str]) -> float | None:

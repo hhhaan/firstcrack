@@ -68,6 +68,7 @@ Read before changing write paths:
 - Data fetching: `docs/agent/data-fetching.md`
 - Edge + migrations: `supabase/AGENTS.md` — migration edits: local `supabase db reset --local` (Docker) passes before commit
 - Gap inventory: `docs/agent/gap-inventory.md`
+- Machine error reproduction in Codex or Claude Code — use [fc-repro](.agents/skills/fc-repro/SKILL.md) and `pnpm repro <sentry-event-id|file.json.gz>`.
 - Sentry capture: `docs/agent/sentry.md` — read before adding a failure report. One existing client per runtime, one report per failure path.
 
 ## Agent Rules

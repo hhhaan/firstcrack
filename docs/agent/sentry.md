@@ -23,6 +23,25 @@ The original secrets (`SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`) were 
 
 Sidecar reporting is on when packaged or spawned by Tauri, or with `SIDECAR_SENTRY_SMOKE`; `SIDECAR_DISABLE_SENTRY` wins.
 
+## Machine read diagnostics
+
+For the shared [Codex and Claude Code workflow](../../.agents/skills/fc-repro/SKILL.md), run from the repository root with dependencies and Playwright Chromium installed.
+
+```sh
+pnpm repro <32-hex-event-id>
+pnpm repro "/path/to/fc-sidecar-v1.json.gz"
+```
+
+The runner starts a private Chromium session against the current checkout. Append `--headed` to watch. The runner uses a temporary local copy of the decoded frames and removes it on normal exit. Keep downloaded files outside the checkout. Review `summary.json` and the screenshots in the printed `artifacts/first-crack-repro-*/` directory, then remove them when the investigation is complete. These files can show temperature data.
+
+Replay feeds the UI the latest available frame at each poll. It holds the last state briefly for the connection warning. Check the sampled frame count before interpreting the outcome. The replay uses mock authentication, database and device responses. No actual hardware commands or hosted writes are needed.
+
+The local file works offline. Event lookup uses a [Sentry project read token](https://docs.sentry.io/api/events/list-an-events-attachments/) (`project:read`) in the calling shell's `SENTRY_AUTH_TOKEN` or `SENTRY_ACCESS_TOKEN`. Keep it out of source, arguments, Vite variables and agent prompts. Set `SENTRY_ORG` and `SENTRY_PROJECT` for the event's original project. Defaults are `first-crack-december-2026` and `fc`. Update the defaults in `scripts/repro-input.mjs` when the organization changes. Download access also depends on the project's attachment permissions.
+
+The Python sidecar adds `fc-sidecar-v1.json.gz` to an existing `read_failed_disconnected`, `first_read_failed`, `slow_sensor_read` or `reconnect_failed` event when relevant frames are available. It keeps up to 30 seconds and 128 frames in memory. The gzip limit is 32 KiB and the JSON limit is 64 KiB. Attachment failures leave error reporting and sensor polling intact. Repeated attachments of one event type have a 60-second cooldown across automatic reconnects. Older releases, cooldown, expired recordings or exhausted attachment quota can leave an event without a file.
+
+The only frame fields are relative milliseconds, displayed BT, ET, RoR, stale and reconnecting flags. Temperature history may reveal roasting technique. Treat it as customer data. The attachment has its own field allowlist because the event scrubber does not sanitize arbitrary binary payloads. Never include device addresses, identifiers, control commands or free text. This uses Sentry event attachments without enabling Session Replay or adding an R2 upload.
+
 ## Environment
 
 Every event carries tag `webview.version` (WebKit build on macOS, WebView2 on Windows), added in Rust `scrub_event`; webview events pass through it too. `os.version` is the real OS version from the Rust SDK; the webview User-Agent is frozen and removed.
