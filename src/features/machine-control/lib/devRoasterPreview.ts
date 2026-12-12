@@ -11,9 +11,9 @@ const WRITABLE_PROTOCOLS = new Set(['s7', 'virtual']);
 export function devRoasterControl(): ControlCapability | null {
     if (!import.meta.env.DEV) return null;
     const key = import.meta.env.VITE_DEV_ROASTER?.trim();
-    if (key === 'virtual_loring_smart_roast') return null;
     const def = key ? ROASTER_REGISTRY[key] : undefined;
     if (!key || !def || !WRITABLE_PROTOCOLS.has(def.protocol)) return null;
+    if (def.protocol === 'virtual' && def.default_params.emulates) return null;
 
     const limits: ControlCapability['limits'] = {};
     for (const role of CHANNELS) {

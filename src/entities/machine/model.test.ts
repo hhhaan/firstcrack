@@ -24,6 +24,83 @@ const legacyW60: Machine = {
     createdAt: '2026-09-01T00:00:00.000Z',
 };
 
+describe('seeded simulators', () => {
+    beforeEach(() => {
+        localStorage.clear();
+        vi.resetModules();
+    });
+
+    afterEach(() => {
+        localStorage.clear();
+    });
+
+    it('seeds virtual presets in registry order with their metadata and existing capability exceptions', async () => {
+        const { useMachines, VIRTUAL_ID, VIRTUAL_READONLY_ID } = await import('./model');
+        const { ROASTER_REGISTRY } = await import('./roasterRegistry');
+        const presets = Object.entries(ROASTER_REGISTRY).filter(([, def]) => def.protocol === 'virtual');
+        const machines = useMachines.getState().machines;
+        expect(VIRTUAL_ID).toBe('__virtual__');
+        expect(VIRTUAL_READONLY_ID).toBe('__virtual_readonly__');
+        expect(machines.map((machine) => machine.roasterKey)).toEqual(presets.map(([key]) => key));
+        for (const [index, [key, def]] of presets.entries()) {
+            expect(machines[index]).toMatchObject({
+                id: `__${key}__`,
+                models: def.models,
+                brand: def.brand,
+                protocol: def.protocol,
+                connectionParams: {},
+                createdAt: '2024-01-01T00:00:00.000Z',
+            });
+            if (key !== 'virtual' && key !== 'virtual_readonly') {
+                expect(machines[index].displayName).toBe(def.display_name);
+            }
+            if (def.default_params.emulates) expect(machines[index].capabilities).toEqual([]);
+            else if (key !== 'virtual') expect(machines[index].capabilities).toEqual(def.capabilities);
+        }
+        expect(machines.find((machine) => machine.id === VIRTUAL_ID)).toMatchObject({
+            name: 'Virtual Machine',
+            displayName: 'Virtual Machine',
+            capabilities: [],
+        });
+        expect(machines.find((machine) => machine.id === VIRTUAL_READONLY_ID)).toMatchObject({
+            name: 'Virtual Machine (read only)',
+            displayName: 'Virtual Machine (read only)',
+            capabilities: ['heater', 'fan', 'drum'],
+        });
+    });
+
+    it('protects seeded simulators and only persists user machines, even with virtual-looking IDs', async () => {
+        const saved = { ...legacyW60, id: '__virtual_user_saved__' };
+        localStorage.setItem('fc_machines', JSON.stringify({ state: { machines: [saved] }, version: 1 }));
+        const { isSimulatorMachine, machinesForPicker, useMachines } = await import('./model');
+        const seeded = useMachines.getState().machines.slice(0, -1);
+        for (const machine of seeded) {
+            expect(isSimulatorMachine(machine.id)).toBe(true);
+            useMachines.getState().removeMachine(machine.id);
+        }
+        expect(isSimulatorMachine(saved.id)).toBe(false);
+        expect(isSimulatorMachine('__virtual_future__')).toBe(false);
+        expect(useMachines.getState().machines).toEqual([...seeded, saved]);
+        expect(useMachines.getState().machines.filter((machine) => !isSimulatorMachine(machine.id))).toEqual([saved]);
+        expect(machinesForPicker(useMachines.getState().machines, false)).toEqual([saved]);
+        expect(machinesForPicker(useMachines.getState().machines, true)).toEqual([...seeded, saved]);
+        useMachines.getState().updateMachine(saved.id, { name: 'Saved' });
+        expect(JSON.parse(localStorage.getItem('fc_machines') ?? '{}').state.machines).toEqual([
+            { ...saved, name: 'Saved' },
+        ]);
+        await useMachines.persist.rehydrate();
+        expect(useMachines.getState().machines).toEqual([...seeded, { ...saved, name: 'Saved' }]);
+        expect(machinesForPicker(useMachines.getState().machines, false)).toEqual([{ ...saved, name: 'Saved' }]);
+        expect(machinesForPicker(useMachines.getState().machines, true)).toEqual([
+            ...seeded,
+            { ...saved, name: 'Saved' },
+        ]);
+        useMachines.getState().removeMachine(saved.id);
+        expect(useMachines.getState().machines).toEqual(seeded);
+        expect(JSON.parse(localStorage.getItem('fc_machines') ?? '{}').state.machines).toEqual([]);
+    });
+});
+
 describe('saved machine migration', () => {
     beforeEach(() => {
         localStorage.clear();

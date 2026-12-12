@@ -7,44 +7,33 @@ const uid = (): string => `${Date.now()}-${Math.random().toString(36).slice(2, 7
 
 export const VIRTUAL_ID = '__virtual__';
 export const VIRTUAL_READONLY_ID = '__virtual_readonly__';
-const VIRTUAL_GIESEN_W1_ID = '__virtual_giesen_w1__';
-const VIRTUAL_GIESEN_W6_ID = '__virtual_giesen_standard__';
-const VIRTUAL_GIESEN_W45_ID = '__virtual_giesen_w45a_w60a__';
 
-/** Stand-ins that run the real read-only adapter on a fake device. */
-const VIRTUAL_DEVICES = [
-    ['virtual_aillio_r1', 'Aillio Bullet R1 (가상)'],
-    ['virtual_aillio_r1_ibts', 'Aillio Bullet R1 IBTS (가상)'],
-    ['virtual_aillio_r2', 'Aillio Bullet R2 (가상)'],
-    ['virtual_hb_standard', 'HB-Roaster Standard (가상)'],
-    ['virtual_hb_model_s', 'HB-Roaster Model S (가상)'],
-    ['virtual_loring_smart_roast', 'Loring Smart Roast (가상)'],
-] as const;
+// Keep the existing picker labels where they differ from the preset display name.
+const SIMULATOR_LABELS: Record<string, Partial<Pick<Machine, 'name' | 'displayName'>>> = {
+    virtual: { name: 'Virtual Machine', displayName: 'Virtual Machine' },
+    virtual_readonly: { name: 'Virtual Machine (read only)', displayName: 'Virtual Machine (read only)' },
+    virtual_giesen_standard: { name: 'Giesen W6A (가상)' },
+    virtual_aillio_r2: { name: 'Aillio Bullet R2 (가상)' },
+};
 
-const VIRTUAL_DEVICE_MACHINES: Machine[] = VIRTUAL_DEVICES.map(([roasterKey, name]) => {
-    const { display_name, models } = ROASTER_REGISTRY[roasterKey];
-    return {
+const SEEDED_SIMULATORS: Machine[] = Object.entries(ROASTER_REGISTRY)
+    .filter(([, def]) => def.protocol === 'virtual')
+    .map(([roasterKey, def]) => ({
         id: `__${roasterKey}__`,
-        name,
+        name: def.display_name.replace(/^가상 머신 \((.*)\)$/, '$1 (가상)'),
         roasterKey,
-        displayName: display_name,
-        brand: 'Internal',
-        models: [...models],
-        protocol: 'virtual',
+        displayName: def.display_name,
+        brand: def.brand,
+        models: [...def.models],
+        protocol: def.protocol,
         connectionParams: {},
-        capabilities: [],
+        // Emulated adapters are read-only, even when their presets expose heat feedback.
+        capabilities: roasterKey === 'virtual' || def.default_params.emulates ? [] : [...def.capabilities],
         createdAt: '2024-01-01T00:00:00.000Z',
-    };
-});
+        ...SIMULATOR_LABELS[roasterKey],
+    }));
 
-const SIMULATOR_IDS = new Set([
-    VIRTUAL_ID,
-    VIRTUAL_READONLY_ID,
-    VIRTUAL_GIESEN_W1_ID,
-    VIRTUAL_GIESEN_W6_ID,
-    VIRTUAL_GIESEN_W45_ID,
-    ...VIRTUAL_DEVICE_MACHINES.map((machine) => machine.id),
-]);
+const SIMULATOR_IDS = new Set(SEEDED_SIMULATORS.map((machine) => machine.id));
 
 /** Seeded by the app. Shown only when profiles.simulator_enabled is on. */
 export const isSimulatorMachine = (id: string): boolean => SIMULATOR_IDS.has(id);
@@ -54,80 +43,6 @@ export function machinesForPicker(machines: Machine[], simulatorEnabled: boolean
     if (simulatorEnabled) return machines;
     return machines.filter((machine) => !isSimulatorMachine(machine.id));
 }
-
-const VIRTUAL_MACHINE: Machine = {
-    id: VIRTUAL_ID,
-    name: 'Virtual Machine',
-    roasterKey: 'virtual',
-    displayName: 'Virtual Machine',
-    brand: 'Internal',
-    models: ['가상 머신'],
-    protocol: 'virtual',
-    connectionParams: {},
-    capabilities: [],
-    createdAt: '2024-01-01T00:00:00.000Z',
-};
-
-const VIRTUAL_READONLY_MACHINE: Machine = {
-    id: VIRTUAL_READONLY_ID,
-    name: 'Virtual Machine (read only)',
-    roasterKey: 'virtual_readonly',
-    displayName: 'Virtual Machine (read only)',
-    brand: 'Internal',
-    models: ['읽기 전용'],
-    protocol: 'virtual',
-    connectionParams: {},
-    capabilities: ['heater', 'fan', 'drum'],
-    createdAt: '2024-01-01T00:00:00.000Z',
-};
-
-const VIRTUAL_GIESEN_W1_MACHINE: Machine = {
-    id: VIRTUAL_GIESEN_W1_ID,
-    name: 'Giesen W1A (가상)',
-    roasterKey: 'virtual_giesen_w1',
-    displayName: '가상 머신 (Giesen W1A)',
-    brand: 'Internal',
-    models: ['W1A'],
-    protocol: 'virtual',
-    connectionParams: {},
-    capabilities: ['heater', 'fan', 'drum'],
-    createdAt: '2024-01-01T00:00:00.000Z',
-};
-
-const VIRTUAL_GIESEN_W6_MACHINE: Machine = {
-    id: VIRTUAL_GIESEN_W6_ID,
-    name: 'Giesen W6A (가상)',
-    roasterKey: 'virtual_giesen_standard',
-    displayName: '가상 머신 (Giesen W6A / W6E / W15A)',
-    brand: 'Internal',
-    models: ['W6A', 'W6E', 'W15A'],
-    protocol: 'virtual',
-    connectionParams: {},
-    capabilities: ['heater', 'fan', 'drum'],
-    createdAt: '2024-01-01T00:00:00.000Z',
-};
-
-const VIRTUAL_GIESEN_W45_MACHINE: Machine = {
-    id: VIRTUAL_GIESEN_W45_ID,
-    name: 'Giesen W45A / W60A (가상)',
-    roasterKey: 'virtual_giesen_w45a_w60a',
-    displayName: '가상 머신 (Giesen W45A / W60A)',
-    brand: 'Internal',
-    models: ['W45A', 'W60A'],
-    protocol: 'virtual',
-    connectionParams: {},
-    capabilities: ['heater', 'fan', 'drum'],
-    createdAt: '2024-01-01T00:00:00.000Z',
-};
-
-const SEEDED_SIMULATORS = [
-    VIRTUAL_MACHINE,
-    VIRTUAL_READONLY_MACHINE,
-    VIRTUAL_GIESEN_W1_MACHINE,
-    VIRTUAL_GIESEN_W6_MACHINE,
-    VIRTUAL_GIESEN_W45_MACHINE,
-    ...VIRTUAL_DEVICE_MACHINES,
-];
 
 interface MachinesState {
     machines: Machine[];
