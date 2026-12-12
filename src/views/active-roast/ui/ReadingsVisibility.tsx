@@ -2,7 +2,7 @@ import { updateRoastSettings, useRoastSettings } from '@features/active-roast/mo
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { checkboxCls } from '@shared/ui/form-styles';
 import { LinkButton } from '@shared/ui/LinkButton';
-import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
 import { SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { sidePanelFeedbackChannels } from '../lib/side-panel-readings';
@@ -21,7 +21,7 @@ const coreReadings = [
 function ReadingCheckbox({ id, label }: { id: string; label: string }) {
     const { hiddenReadings } = useRoastSettings();
     return (
-        <label className="flex cursor-pointer items-center gap-2 py-1.5 text-xs text-primary">
+        <label className="flex min-w-0 cursor-pointer items-center gap-2 py-1.5 text-xs text-primary">
             <input
                 type="checkbox"
                 className={checkboxCls}
@@ -34,7 +34,7 @@ function ReadingCheckbox({ id, label }: { id: string; label: string }) {
                     });
                 }}
             />
-            {label}
+            <span className="min-w-0 break-words">{label}</span>
         </label>
     );
 }
@@ -47,7 +47,7 @@ function FeedbackOptions() {
     const channels = sidePanelFeedbackChannels(connected ? live : null);
     if (channels.length === 0) return null;
     return (
-        <div className="mt-2 border-t border-border pt-2">
+        <div className="mt-2 grid grid-cols-2 gap-x-2 border-t border-border pt-2">
             {channels.map((channel) => (
                 <ReadingCheckbox
                     key={channel.id}
@@ -63,21 +63,20 @@ export function ReadingsVisibility() {
     const { t } = useTranslation();
     return (
         <Popover>
-            <PopoverTrigger asChild>
-                <LinkButton
-                    size="sm"
-                    data-testid="reading-visibility-trigger"
-                    className="min-h-6 w-full shrink-0 justify-end"
-                >
-                    <SlidersHorizontal size={14} strokeWidth={1.5} />
-                    {t('activeRoast.readings.visibleItems')}
-                </LinkButton>
-            </PopoverTrigger>
+            <PopoverAnchor className="absolute inset-x-0 -top-4.5 z-10 flex justify-end px-3">
+                <PopoverTrigger asChild>
+                    <LinkButton size="sm" data-testid="reading-visibility-trigger" className="h-4.5 shrink-0">
+                        <SlidersHorizontal size={14} strokeWidth={1.5} />
+                        {t('activeRoast.readings.visibleItems')}
+                    </LinkButton>
+                </PopoverTrigger>
+            </PopoverAnchor>
             <PopoverContent
-                side="left"
-                align="start"
+                side="bottom"
+                align="end"
+                sideOffset={8}
                 aria-label={t('activeRoast.readings.visibleItems')}
-                className="visible-scrollbar max-h-[var(--radix-popover-content-available-height)] w-52 overflow-y-auto bg-main-bg p-3"
+                className="visible-scrollbar z-10000 max-h-[var(--radix-popover-content-available-height)] w-(--radix-popover-trigger-width) overflow-y-auto bg-main-bg p-3"
             >
                 <div className="mb-2 flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-primary">{t('activeRoast.readings.visibleItems')}</span>
@@ -86,9 +85,11 @@ export function ReadingsVisibility() {
                     </LinkButton>
                 </div>
                 <p className="mb-2 text-xs leading-4 text-muted">{t('activeRoast.readings.visibilityHint')}</p>
-                {coreReadings.map(([id, label]) => (
-                    <ReadingCheckbox key={id} id={id} label={label} />
-                ))}
+                <div className="grid grid-cols-2 gap-x-2">
+                    {coreReadings.map(([id, label]) => (
+                        <ReadingCheckbox key={id} id={id} label={label} />
+                    ))}
+                </div>
                 <FeedbackOptions />
             </PopoverContent>
         </Popover>

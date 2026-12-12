@@ -118,6 +118,20 @@ describe('post-drop keyboard flow', () => {
         ...init,
     });
 
+    it('leaves Escape used by a popup or composition in full screen, then exits on an unused Escape', () => {
+        const onExitFullscreen = vi.fn();
+        renderShortcuts({ isFullscreen: true, onExitFullscreen });
+        act(() => {
+            const used = new KeyboardEvent('keydown', escapeKey());
+            used.preventDefault();
+            document.dispatchEvent(used);
+            document.dispatchEvent(new KeyboardEvent('keydown', escapeKey({ isComposing: true })));
+        });
+        expect(onExitFullscreen).not.toHaveBeenCalled();
+        act(() => document.dispatchEvent(new KeyboardEvent('keydown', escapeKey())));
+        expect(onExitFullscreen).toHaveBeenCalledOnce();
+    });
+
     it('Escape cancels Drop while undo is still allowed, like the header X', () => {
         const onCloseRoastSummary = vi.fn();
         const onCancelRoastSummary = vi.fn();

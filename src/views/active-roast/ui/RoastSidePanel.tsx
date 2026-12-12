@@ -21,7 +21,6 @@ import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RoastLogDisplayEntry, TargetDeltaResult } from '../lib/display-derivatives';
 import { EventButtons } from './EventButtons';
-import { ReadingsVisibility } from './ReadingsVisibility';
 import { RoastAlertBanner } from './RoastAlertBanner';
 import type { ReferenceRoastLog } from './RoastLogViewer';
 import { RoastSidePanelLayout } from './RoastSidePanelLayout';
@@ -337,7 +336,6 @@ export const RoastSidePanel = ({
             editableEvent={reviewing ? isReviewEditableEvent : undefined}
         >
             <RoastAlertBanner alerts={activeAlerts} />
-            <ReadingsVisibility />
             {readings.length > 0 && (
                 <div data-testid="roast-readings">
                     <div className="flex flex-col @min-[232px]/readings:hidden">

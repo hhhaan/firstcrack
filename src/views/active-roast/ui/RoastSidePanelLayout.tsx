@@ -6,6 +6,7 @@ import { Minus, Plus } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { ReadingsVisibility } from './ReadingsVisibility';
 import { type ReferenceRoastLog, RoastLogViewer } from './RoastLogViewer';
 
 const SIDE_PANEL_NARROW_PX = 192;
@@ -55,6 +56,7 @@ export const RoastSidePanelLayout = ({
                 className="@container/readings relative flex min-h-0 shrink-0 flex-col self-stretch border-l border-border-subtle"
                 style={{ width: sidePanelWidth }}
             >
+                <ReadingsVisibility />
                 <PanelResizeHandle
                     label={t('activeRoast.readings.resize')}
                     controls={sidePanelId}
