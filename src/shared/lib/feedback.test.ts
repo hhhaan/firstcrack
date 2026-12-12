@@ -16,6 +16,12 @@ describe('formatExtraReading', () => {
         expect(formatExtraReading({ ...reading, unit: '°F', value: 512.8 })).toBe('267.1 °C');
     });
 
+    it('converts RoR readings as a rate, without the +32 offset', () => {
+        const ror = { id: 'probe_ror', label: 'Probe RoR', unit: '°C/min', value: 10.123 };
+        expect(formatExtraReading(ror)).toBe('10.12 °C/min');
+        expect(formatExtraReading(ror, 'F')).toBe('18.22 °F/min');
+    });
+
     it('preserves non-temperature precision and units', () => {
         expect(formatExtraReading({ id: 'pressure', label: 'Pressure', unit: 'Pa', value: 1.234567 })).toBe(
             '1.234567 Pa',

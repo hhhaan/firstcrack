@@ -1,5 +1,5 @@
 import type { ExtraSensorReading, ReadUnits } from '@shared/types/sidecar';
-import { fromDisplayTemp, type TemperatureUnit, toDisplayTemp } from './temperature';
+import { fromDisplayTemp, rorUnitLabel, type TemperatureUnit, toDisplayRoR, toDisplayTemp } from './temperature';
 
 export type FeedbackRole = keyof ReadUnits;
 
@@ -31,5 +31,8 @@ export const formatExtraReading = (reading: ExtraSensorReading, unit: Temperatur
         const celsius = reading.unit === '°F' ? fromDisplayTemp(reading.value, 'F') : reading.value;
         return `${toDisplayTemp(celsius, unit).toFixed(1)} °${unit}`;
     }
+    // Aillio probe and IBTS RoR. A rate is a delta: ×9/5 without the +32 offset.
+    if (reading.unit === '°C/min')
+        return `${Number(toDisplayRoR(reading.value, unit).toFixed(2))} ${rorUnitLabel(unit)}`;
     return `${reading.value}${reading.unit ? ` ${reading.unit}` : ''}`;
 };
