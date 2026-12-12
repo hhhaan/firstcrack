@@ -4,7 +4,6 @@ import { formatTemp, useRoastSettings } from '@features/active-roast';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { useMachineSidecarConnection } from '@features/machine-connection';
 import { cn } from '@shared/lib/cn';
-import { formatExtraReading } from '@shared/lib/feedback';
 import { sidecarErrorText } from '@shared/lib/sidecarErrorText';
 import { useNavigationStore } from '@shared/store/navigation';
 import { Badge } from '@shared/ui/Badge';
@@ -24,6 +23,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { disconnectMachineWithRoastGuard, removeMachineWithDisconnect } from './lib/roastDisconnectConfirm';
 import { MachineConnectionDetails } from './ui/MachineConnectionDetails';
+import { MachineExtraReadings } from './ui/MachineExtraReadings';
 
 export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
     const { t } = useTranslation();
@@ -277,37 +277,10 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
                                         ))}
                                     </div>
                                     {isSelectedConnected && temps?.extra_readings?.length ? (
-                                        <dl className="m-0 mt-3.5 grid grid-cols-2 gap-x-8 rounded-lg bg-surface px-4 py-2">
-                                            {temps.extra_readings.map((reading) => (
-                                                <div
-                                                    key={reading.id}
-                                                    className="flex items-baseline justify-between gap-3 py-1.5"
-                                                >
-                                                    <dt className="truncate text-sm text-muted">
-                                                        {reading.id === 'auto_status'
-                                                            ? t('machines.loringAuto.label')
-                                                            : reading.label}
-                                                    </dt>
-                                                    <dd className="m-0 whitespace-nowrap text-sm font-medium text-primary tabular-nums">
-                                                        {reading.value == null
-                                                            ? '—'
-                                                            : reading.id === 'auto_status'
-                                                              ? t(
-                                                                    reading.value > 0
-                                                                        ? 'machines.loringAuto.on'
-                                                                        : 'machines.loringAuto.off',
-                                                                )
-                                                              : formatExtraReading(reading, temperatureUnit)}
-                                                    </dd>
-                                                </div>
-                                            ))}
-                                        </dl>
-                                    ) : null}
-                                    {isSelectedConnected &&
-                                    temps?.extra_readings?.some((reading) => reading.id === 'auto_status') ? (
-                                        <p className="mt-3 mb-0 text-xs leading-5 text-muted">
-                                            {t('machines.loringAuto.hint')}
-                                        </p>
+                                        <MachineExtraReadings
+                                            readings={temps.extra_readings}
+                                            temperatureUnit={temperatureUnit}
+                                        />
                                     ) : null}
                                 </div>
 

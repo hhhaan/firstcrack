@@ -67,11 +67,7 @@ function FeedbackOptions() {
             </div>
             <div className="grid grid-cols-2 gap-1">
                 {channels.map((channel) => (
-                    <ReadingCheckbox
-                        key={channel.id}
-                        id={channel.id}
-                        label={channel.id === 'extra:auto_status' ? t('machines.loringAuto.label') : channel.label}
-                    />
+                    <ReadingCheckbox key={channel.id} id={channel.id} label={channel.label} />
                 ))}
             </div>
         </div>

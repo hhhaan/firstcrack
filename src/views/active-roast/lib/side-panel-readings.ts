@@ -17,7 +17,7 @@ export const sidePanelFeedbackChannels = (
             .filter((role) => units[role] !== undefined)
             .map((role) => ({ id: `feedback:${role}`, label: feedbackLabel(role, units), role })),
         ...(live.extra_readings ?? [])
-            .filter((reading) => !reading.record_only)
+            .filter((reading) => !reading.record_only && reading.id !== 'auto_status')
             .map((reading) => ({ id: `extra:${reading.id}`, label: reading.label, reading })),
     ];
 };

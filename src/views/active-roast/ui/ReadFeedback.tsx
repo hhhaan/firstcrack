@@ -3,7 +3,6 @@ import { useRoastingStore } from '@features/active-roast/model/status';
 import { cn } from '@shared/lib/cn';
 import { feedbackValue, formatExtraReading, formatFeedback } from '@shared/lib/feedback';
 import type { ExtraSensorReading, ReadUnits } from '@shared/types/sidecar';
-import { useTranslation } from 'react-i18next';
 import { sidePanelFeedbackChannels } from '../lib/side-panel-readings';
 
 // Right-aligned like ET/BT/Time at every panel width; in the wide panel the grid matches their grid-cols-2 gap-x-3.
@@ -17,7 +16,6 @@ const readingValue = 'm-0 mt-1 font-inconsolata text-[15px] font-medium tabular-
 /** Measured channels stay visible on read-only machines, without setpoint controls. */
 export function ReadFeedback() {
     'use memo';
-    const { t } = useTranslation();
     const live = useRoastingStore((state) => state.liveData);
     const connected = useRoastingStore((state) => state.sidecarConnected);
     const { hiddenReadings, temperatureUnit } = useRoastSettings();
@@ -26,12 +24,8 @@ export function ReadFeedback() {
         (channel) => !hiddenReadings.includes(channel.id),
     );
     if (!live || channels.length === 0) return null;
-    const autoStatus = channels.some((channel) => channel.id === 'extra:auto_status');
     const extraText = (reading: ExtraSensorReading) => {
         if (live.stale || reading.value == null) return '—';
-        if (reading.id === 'auto_status') {
-            return t(reading.value > 0 ? 'machines.loringAuto.on' : 'machines.loringAuto.off');
-        }
         return formatExtraReading(reading, temperatureUnit);
     };
     return (
@@ -44,9 +38,7 @@ export function ReadFeedback() {
                             : null;
                     return (
                         <div key={channel.id} className={readingCell}>
-                            <dt className={readingLabel}>
-                                {channel.id === 'extra:auto_status' ? t('machines.loringAuto.label') : channel.label}
-                            </dt>
+                            <dt className={readingLabel}>{channel.label}</dt>
                             <dd className={readingValue}>
                                 {'reading' in channel
                                     ? extraText(channel.reading)
@@ -58,9 +50,6 @@ export function ReadFeedback() {
                     );
                 })}
             </dl>
-            {autoStatus ? (
-                <p className="mt-2 mb-0 max-w-xl text-[11px] leading-4 text-muted">{t('machines.loringAuto.hint')}</p>
-            ) : null}
         </div>
     );
 }

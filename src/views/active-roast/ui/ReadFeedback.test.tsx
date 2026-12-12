@@ -95,14 +95,13 @@ it('leaves record-only readings off the strip', () => {
     expect(container.textContent).toBe('');
 });
 
-it('explains the Loring auto bit instead of showing auto_status', () => {
+it('leaves the Loring event signal and its explanation off the strip', () => {
     if (!state.liveData) throw new Error('Missing fixture');
     state.liveData.processing = undefined;
     state.liveData.extra_readings = [{ id: 'auto_status', label: 'auto_status', unit: '', value: 1 }];
     render();
-    expect(container.textContent).toContain('machines.loringAuto.hint');
-    expect(container.textContent).toContain('machines.loringAuto.on');
-    expect(container.textContent).not.toContain('auto_status');
+    expect(container.innerHTML).toBe('');
+    expect(state.liveData.extra_readings[0].value).toBe(1);
 });
 
 it.each(['°C', ''])('rounds raw Loring temperatures with %s metadata and follows the display unit', (unit) => {
@@ -115,9 +114,11 @@ it.each(['°C', ''])('rounds raw Loring temperatures with %s metadata and follow
     ];
     render();
     const values = () => [...container.querySelectorAll('dd')].map((node) => node.textContent);
-    expect(values()).toEqual(['0', '267.1 °C', '232.1 °C', 'machines.loringAuto.on']);
+    expect(values()).toEqual(['0', '267.1 °C', '232.1 °C']);
+    expect(container.querySelectorAll('dt')).toHaveLength(3);
+    expect(container.querySelector('p')).toBeNull();
     act(() => updateRoastSettings({ temperatureUnit: 'F' }));
-    expect(values()).toEqual(['0', '512.8 °F', '449.8 °F', 'machines.loringAuto.on']);
+    expect(values()).toEqual(['0', '512.8 °F', '449.8 °F']);
     expect(state.liveData.extra_readings[0].value).toBe(267.1111111111111);
 });
 

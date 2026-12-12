@@ -115,3 +115,26 @@ it('lists connected measured channels with their current names and excludes reco
     ).toBe(false);
     expect(checkbox('ET')).toBeTruthy();
 });
+
+it('excludes the Loring event signal from choices and the machine count', () => {
+    if (!state.liveData) throw new Error('Missing fixture');
+    state.liveData.extra_readings?.push({ id: 'auto_status', label: 'auto_status', unit: '', value: 1 });
+    render();
+    act(() => container.querySelector('button')?.click());
+    expect(checkbox('auto_status')).toBeUndefined();
+    expect(checkbox('label')).toBeUndefined();
+    const machineGroup = [...document.querySelectorAll('[role="group"]')].find((group) =>
+        group.textContent?.includes('machineGroup'),
+    );
+    expect(machineGroup?.textContent).toContain('3/3');
+    expect(machineGroup?.querySelectorAll('input')).toHaveLength(3);
+    act(() => updateRoastSettings({ hiddenReadings: ['extra:auto_status'] }));
+    expect(machineGroup?.textContent).toContain('3/3');
+    state.liveData = {
+        ...state.liveData,
+        processing: undefined,
+        extra_readings: [{ id: 'auto_status', label: 'auto_status', unit: '', value: 1 }],
+    };
+    render();
+    expect(document.body.textContent).not.toContain('machineGroup');
+});
