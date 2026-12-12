@@ -6,7 +6,7 @@ import type { Json, RoastProfile } from '@shared/types/database.types';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { type RoastProfileWithSource, roastProfileApi } from './api';
-import { resolveSourceSession } from './lib/resolve-source-session';
+import { type profileReferenceSelection, resolveSourceSession } from './lib/resolve-source-session';
 
 export type ProfileCurveSource = 'session' | 'synthetic' | 'none';
 
@@ -119,14 +119,8 @@ export const applyReferenceSessionCache = (
 export const useSetProfileReference = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: ({
-            id,
-            sourceSessionId,
-        }: {
-            id: string;
-            sourceSessionId: string;
-            sourceSession: RoastProfileWithSource['source_session'];
-        }) => roastProfileApi.setReferenceSession(id, sourceSessionId),
+        mutationFn: ({ id, sourceSessionId }: ReturnType<typeof profileReferenceSelection>) =>
+            roastProfileApi.setReferenceSession(id, sourceSessionId),
         // The row shows profiles.detail.referenceFailed. MutationCache still reports the failure.
         meta: { silentError: true, feature: 'profiles', table: 'roast_profiles' },
         onSuccess: (updated, { sourceSession }) => {

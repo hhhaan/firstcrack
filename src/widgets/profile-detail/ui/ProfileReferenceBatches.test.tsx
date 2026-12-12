@@ -16,7 +16,7 @@ const batches: ProfileReferenceBatch[] = profilePreviewBatches.map((batch) =>
         : { ...batch, batch_name: 'ZIPPER' },
 );
 
-const mutateAsync = vi.fn(() => Promise.resolve());
+const mutateAsync = vi.fn<(_variables: unknown) => Promise<void>>(() => Promise.resolve());
 const onPreviewSession = vi.fn();
 const { list, preview, changes } = vi.hoisted(() => ({
     list: { current: [] as ProfileReferenceBatch[] },
@@ -25,7 +25,8 @@ const { list, preview, changes } = vi.hoisted(() => ({
 }));
 
 vi.mock('@entities/organization', () => ({ useActiveWorkspace: () => ({ workspaceOwnerId: 'owner' }) }));
-vi.mock('@entities/roast-profile', () => ({
+vi.mock('@entities/roast-profile', async (original) => ({
+    ...(await original<typeof import('@entities/roast-profile')>()),
     useProfileReferenceBatches: () => ({ data: list.current }),
     useProfileReferenceChanges: () => ({ data: changes.current }),
     REFERENCE_CHANGE_LIMIT: 50,
@@ -172,6 +173,26 @@ describe('ProfileReferenceBatches', () => {
     it('renders nothing when the profile has no saved batches', () => {
         render();
         expect(host.textContent).toBe('');
+    });
+
+    it.each([undefined, null])('keeps %s optional batch values distinct', (value) => {
+        list.current = batches.map((batch) =>
+            batch.id === 's4' ? { ...batch, heater_events: value, duration_seconds: value } : batch,
+        );
+        render();
+        act(() => host.querySelector<HTMLButtonElement>('[data-testid="profile-reference-set"]')?.click());
+        const snapshot = mutateAsync.mock.calls[0]?.[0];
+        expect(snapshot).toStrictEqual({
+            id: 'p1',
+            sourceSessionId: 's4',
+            sourceSession: {
+                tsv_path: 'curves/s4.tsv',
+                bbp_tsv_path: null,
+                bbp_seconds: null,
+                events: null,
+                ...(value !== undefined && { heater_events: value, duration_seconds: value }),
+            },
+        });
     });
 
     it('shows the reference failure', async () => {

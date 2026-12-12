@@ -7,7 +7,9 @@ export {
     roastProfileCopyInsert,
 } from './api';
 export {
+    profileBatchSourceSession,
     profileHeaterEvents,
+    profileReferenceSelection,
     referenceBatchDefaults,
     resolveSourceSession,
     type SourceSessionSnapshot,

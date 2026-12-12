@@ -1,6 +1,7 @@
 import { useActiveWorkspace } from '@entities/organization';
 import {
     type ProfileReferenceBatch,
+    profileReferenceSelection,
     useProfileReferenceBatches,
     useProfileReferenceChanges,
     useSetProfileReference,
@@ -18,7 +19,6 @@ import { Check, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { previewBatchRowClass } from '../lib/resolve-profile-batch-preview';
-import { profileBatchSourceSession } from '../lib/source-session';
 import { ProfileReferenceHistory } from './ProfileReferenceHistory';
 
 export const ProfileReferenceBatches = ({
@@ -56,11 +56,7 @@ export const ProfileReferenceBatches = ({
         const key = `${profileId}:${batch.id}`;
         if (attempted.current === key) return;
         attempted.current = key;
-        void mutateAsync({
-            id: profileId,
-            sourceSessionId: batch.id,
-            sourceSession: profileBatchSourceSession(batch),
-        }).catch(() => {
+        void mutateAsync(profileReferenceSelection(profileId, { kind: 'profile-batch', record: batch })).catch(() => {
             useToastStore.getState().show(t('profiles.detail.referenceFailed'));
         });
     }, [batches, mutateAsync, profileId, resolvedId, sourceSessionId, t, workspaceOwnerId]);
@@ -69,11 +65,7 @@ export const ProfileReferenceBatches = ({
 
     const select = (batch: ProfileReferenceBatch) => {
         if (isPending || batch.id === resolvedId) return;
-        void mutateAsync({
-            id: profileId,
-            sourceSessionId: batch.id,
-            sourceSession: profileBatchSourceSession(batch),
-        }).catch(() => {
+        void mutateAsync(profileReferenceSelection(profileId, { kind: 'profile-batch', record: batch })).catch(() => {
             useToastStore.getState().show(t('profiles.detail.referenceFailed'));
         });
     };

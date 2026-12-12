@@ -7,7 +7,12 @@ import {
     useRoastSessions,
     useRoastSessionsPaginated,
 } from '@entities/roast';
-import { useCreateRoastProfile, useRoastProfiles, useSetProfileReference } from '@entities/roast-profile';
+import {
+    profileReferenceSelection,
+    useCreateRoastProfile,
+    useRoastProfiles,
+    useSetProfileReference,
+} from '@entities/roast-profile';
 import { useExportXlsx } from '@features/export-xlsx';
 import { COMPARE_COLORS } from '@shared/lib/compare-style';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
@@ -390,17 +395,12 @@ export const History = () => {
                                 ? () => {
                                       const profileId = referenceProfileId;
                                       if (settingReference || !profileId) return;
-                                      void setReference({
-                                          id: profileId,
-                                          sourceSessionId: selectedSession.id,
-                                          sourceSession: {
-                                              tsv_path: selectedSession.tsv_path,
-                                              bbp_tsv_path: selectedSession.bbp_tsv_path,
-                                              bbp_seconds: selectedSession.bbp_seconds,
-                                              events: selectedSession.events,
-                                              heater_events: selectedSession.heater_events,
-                                          },
-                                      }).catch(() => {
+                                      void setReference(
+                                          profileReferenceSelection(profileId, {
+                                              kind: 'history',
+                                              record: selectedSession,
+                                          }),
+                                      ).catch(() => {
                                           useToastStore.getState().show(t('profiles.detail.referenceFailed'));
                                       });
                                   }
