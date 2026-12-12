@@ -1241,6 +1241,9 @@
             "batchNumberHint": "機能適用後のこの端末の投入をワークスペース・プロファイル別に集計します。キャンセル・破棄したバッチも番号を保持します。"
         },
         "readings": {
+            "visibleItems": "表示項目",
+            "showAll": "すべて表示",
+            "visibilityHint": "ローストの段階によって表示される項目が変わります。",
             "beanTemp": "ベーン温度",
             "envTemp": "環境温度",
             "rateOfRise": "上昇率",

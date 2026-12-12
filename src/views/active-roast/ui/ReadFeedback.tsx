@@ -1,8 +1,10 @@
+import { useRoastSettings } from '@features/active-roast/model/settings';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { cn } from '@shared/lib/cn';
-import { feedbackLabel, feedbackValue, formatFeedback } from '@shared/lib/feedback';
+import { feedbackValue, formatFeedback } from '@shared/lib/feedback';
 import type { ExtraSensorReading, ReadUnits } from '@shared/types/sidecar';
 import { useTranslation } from 'react-i18next';
+import { sidePanelFeedbackChannels } from '../lib/side-panel-readings';
 
 // Right-aligned like ET/BT/Time at every panel width; in the wide panel the grid matches their grid-cols-2 gap-x-3.
 const readingCell = 'flex min-w-0 flex-col items-end break-words';
@@ -18,11 +20,13 @@ export function ReadFeedback() {
     const { t } = useTranslation();
     const live = useRoastingStore((state) => state.liveData);
     const connected = useRoastingStore((state) => state.sidecarConnected);
+    const { hiddenReadings } = useRoastSettings();
     const units: ReadUnits = live?.processing?.read_units ?? {};
-    const roles = (['heater', 'fan', 'drum'] as const).filter((role) => units[role] !== undefined);
-    const extras = live?.extra_readings?.filter((reading) => !reading.record_only) ?? [];
-    if (!connected || !live || (roles.length === 0 && extras.length === 0)) return null;
-    const autoStatus = live.extra_readings?.find((reading) => reading.id === 'auto_status');
+    const channels = sidePanelFeedbackChannels(connected ? live : null).filter(
+        (channel) => !hiddenReadings.includes(channel.id),
+    );
+    if (!live || channels.length === 0) return null;
+    const autoStatus = channels.some((channel) => channel.id === 'extra:auto_status');
     const extraText = (reading: ExtraSensorReading) => {
         if (live.stale || reading.value == null) return '—';
         if (reading.id === 'auto_status') {
@@ -32,24 +36,27 @@ export function ReadFeedback() {
     };
     return (
         <div className="min-w-0 border-t border-border-subtle pt-2.5">
-            <dl className={cn('m-0 grid gap-x-3 gap-y-2.5 text-[11px]', gridCols(roles.length + extras.length))}>
-                {roles.map((role) => {
-                    const value = live.stale ? null : feedbackValue(live[role], role, units);
+            <dl className={cn('m-0 grid gap-x-3 gap-y-2.5 text-[11px]', gridCols(channels.length))}>
+                {channels.map((channel) => {
+                    const value =
+                        'role' in channel && !live.stale
+                            ? feedbackValue(live[channel.role], channel.role, units)
+                            : null;
                     return (
-                        <div key={role} className={readingCell}>
-                            <dt className={readingLabel}>{feedbackLabel(role, units)}</dt>
-                            <dd className={readingValue}>{value == null ? '—' : formatFeedback(value, role, units)}</dd>
+                        <div key={channel.id} className={readingCell}>
+                            <dt className={readingLabel}>
+                                {channel.id === 'extra:auto_status' ? t('machines.loringAuto.label') : channel.label}
+                            </dt>
+                            <dd className={readingValue}>
+                                {'reading' in channel
+                                    ? extraText(channel.reading)
+                                    : value == null
+                                      ? '—'
+                                      : formatFeedback(value, channel.role, units)}
+                            </dd>
                         </div>
                     );
                 })}
-                {extras.map((reading) => (
-                    <div key={reading.id} className={readingCell}>
-                        <dt className={readingLabel}>
-                            {reading.id === 'auto_status' ? t('machines.loringAuto.label') : reading.label}
-                        </dt>
-                        <dd className={readingValue}>{extraText(reading)}</dd>
-                    </div>
-                ))}
             </dl>
             {autoStatus ? (
                 <p className="mt-2 mb-0 max-w-xl text-[11px] leading-4 text-muted">{t('machines.loringAuto.hint')}</p>

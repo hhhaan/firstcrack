@@ -1715,6 +1715,9 @@
             "batchNumberHint": "기능 적용 이후 이 기기의 투입을 작업공간·프로파일별로 집계합니다. 취소·폐기 배치도 번호를 유지합니다."
         },
         "readings": {
+            "visibleItems": "표시 항목",
+            "showAll": "모두 표시",
+            "visibilityHint": "로스팅 단계에 따라 보이는 항목이 달라집니다.",
             "beanTemp": "생두 온도",
             "envTemp": "환경 온도",
             "rateOfRise": "상승률",

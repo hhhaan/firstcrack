@@ -1,0 +1,91 @@
+// @vitest-environment jsdom
+
+import { getRoastSettings, updateRoastSettings } from '@features/active-roast/model/settings';
+import type { TemperatureReading } from '@shared/types/sidecar';
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { ReadingsVisibility } from './ReadingsVisibility';
+
+(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const state = vi.hoisted(() => ({ sidecarConnected: true, liveData: null as TemperatureReading | null }));
+vi.mock('@features/active-roast/model/status', () => ({
+    useRoastingStore: (select: (value: typeof state) => unknown) => select(state),
+}));
+vi.mock('@shared/lib/settings-store', () => ({
+    settingsGet: vi.fn().mockResolvedValue(undefined),
+    settingsSet: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({ t: (key: string) => key.split('.').pop() ?? key }),
+}));
+
+let container: HTMLDivElement;
+let root: Root;
+const render = () => act(() => root.render(createElement(ReadingsVisibility)));
+const checkbox = (label: string) =>
+    [...document.querySelectorAll('label')].find((node) => node.textContent === label)?.querySelector('input');
+
+beforeEach(() => {
+    updateRoastSettings({ hiddenReadings: [] });
+    state.sidecarConnected = true;
+    state.liveData = {
+        bt: 190,
+        et: 210,
+        ror: 0,
+        heater: 0,
+        fan: 123,
+        drum: 30,
+        timestamp: 1,
+        processing: { read_units: { heater: '%', fan: 'Pa' } },
+        extra_readings: [
+            { id: 'pressure', label: 'Pressure', unit: 'Pa', value: 100 },
+            { id: 'setpoint', label: 'Recorded setpoint', unit: '%', value: 10, record_only: true },
+        ],
+    } as TemperatureReading;
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+});
+afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+});
+
+it('applies checkboxes immediately, keeps the picker open and restores all choices', () => {
+    render();
+    const trigger = container.querySelector('button') as HTMLButtonElement;
+    act(() => trigger.click());
+    expect(checkbox('ET')?.checked).toBe(true);
+    act(() => checkbox('ET')?.click());
+    expect(getRoastSettings().hiddenReadings).toEqual(['et']);
+    expect(checkbox('ET')?.checked).toBe(false);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    act(() => checkbox('Pressure')?.click());
+    expect(getRoastSettings().hiddenReadings).toEqual(['et', 'extra:pressure']);
+    const reset = [...document.querySelectorAll('button')].find((node) => node.textContent === 'showAll');
+    act(() => reset?.click());
+    expect(getRoastSettings().hiddenReadings).toEqual([]);
+    expect(checkbox('ET')?.checked).toBe(true);
+    expect(checkbox('Pressure')?.checked).toBe(true);
+});
+
+it('lists connected measured channels with their current names and excludes record-only values', () => {
+    render();
+    act(() => container.querySelector('button')?.click());
+    expect(checkbox('Air pressure')).toBeTruthy();
+    expect(checkbox('Pressure')).toBeTruthy();
+    expect(checkbox('Drum')).toBeUndefined();
+    expect(checkbox('Recorded setpoint')).toBeUndefined();
+    act(() => checkbox('Air pressure')?.click());
+    expect(getRoastSettings().hiddenReadings).toEqual(['feedback:fan']);
+    if (!state.liveData) throw new Error('Missing fixture');
+    state.liveData = { ...state.liveData, processing: { read_units: { fan: '%' } } };
+    render();
+    expect(checkbox('Fan')?.checked).toBe(false);
+    state.sidecarConnected = false;
+    render();
+    expect(checkbox('Fan')).toBeUndefined();
+    expect(checkbox('Pressure')).toBeUndefined();
+    expect(checkbox('ET')).toBeTruthy();
+});

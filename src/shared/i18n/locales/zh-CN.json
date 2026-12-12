@@ -1241,6 +1241,9 @@
             "batchNumberHint": "统计启用此功能后本设备的投豆，按工作区和曲线分别累计。取消或丢弃批次仍保留编号。"
         },
         "readings": {
+            "visibleItems": "显示项目",
+            "showAll": "全部显示",
+            "visibilityHint": "显示的项目会随烘焙阶段而变化。",
             "beanTemp": "豆温",
             "envTemp": "环境温度",
             "rateOfRise": "升温率",

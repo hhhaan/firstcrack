@@ -39,3 +39,19 @@ it('does not let an outdated legacy cache override the stored global mute and TP
     expect(settings.getRoastSettings()).toMatchObject({ alertSoundEnabled: false, alertTpEnabled: false });
     expect(settingsSet).not.toHaveBeenCalled();
 });
+
+it('keeps hidden reading choices through a restart and preserves unrelated chart preferences', async () => {
+    vi.mocked(settingsGet).mockResolvedValueOnce({ hiddenReadings: ['et'], showET: false });
+    const settings = await import('./settings');
+    settings.updateRoastSettings({ hiddenReadings: ['et', 'feedback:fan', 'extra:pressure'] });
+    await vi.waitFor(() => expect(settingsSet).toHaveBeenCalled());
+    const persisted = structuredClone(vi.mocked(settingsSet).mock.lastCall?.[1]);
+    expect(persisted).toMatchObject({
+        hiddenReadings: ['et', 'feedback:fan', 'extra:pressure'],
+        showET: false,
+    });
+    vi.resetModules();
+    vi.mocked(settingsGet).mockResolvedValueOnce(persisted);
+    const restarted = await import('./settings');
+    expect(restarted.getRoastSettings()).toMatchObject({ hiddenReadings: ['et', 'feedback:fan', 'extra:pressure'] });
+});

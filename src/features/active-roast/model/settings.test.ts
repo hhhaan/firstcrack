@@ -30,6 +30,15 @@ it('turns virtual right-click controls on until turned off', () => {
     expect(normalizeRoastSettings({ recordVirtualControls: true }).recordVirtualControls).toBe(true);
 });
 
+it('shows every side-panel reading by default and normalizes hidden reading ids', () => {
+    expect(normalizeRoastSettings({}).hiddenReadings).toEqual([]);
+    expect(normalizeRoastSettings({ hiddenReadings: null } as never).hiddenReadings).toEqual([]);
+    expect(
+        normalizeRoastSettings({ hiddenReadings: ['et', 'feedback:fan', 'extra:pressure', 'et', '', null, 2] } as never)
+            .hiddenReadings,
+    ).toEqual(['et', 'feedback:fan', 'extra:pressure']);
+});
+
 it('keeps the profile and total numbers checked together', () => {
     expect(normalizeRoastSettings({ batchTitleNumbering: 'both' }).batchTitleNumbering).toBe('both');
     expect(normalizeRoastSettings({ batchTitleNumbering: 'x' as never }).batchTitleNumbering).toBe('profile');

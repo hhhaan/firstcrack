@@ -56,6 +56,8 @@ export type RoastSettings = {
     showRoRET: boolean;
     showControlChart: boolean;
     logExpanded: boolean;
+    /** Side-panel display only; channels keep recording and plotting when hidden. */
+    hiddenReadings: string[];
     /** Drum / Heat / Fan series on the control band */
     showControlDrum: boolean;
     showControlHeat: boolean;

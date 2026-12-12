@@ -1241,6 +1241,9 @@
             "batchNumberHint": "Counts Charges on this device since this feature was enabled, separately by workspace and profile. Canceled/discarded batches retain their number."
         },
         "readings": {
+            "visibleItems": "Visible items",
+            "showAll": "Show all",
+            "visibilityHint": "Available readings depend on the roasting stage.",
             "beanTemp": "Bean Temp",
             "envTemp": "Env Temp",
             "rateOfRise": "Rate of Rise",

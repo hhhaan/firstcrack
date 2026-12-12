@@ -124,6 +124,7 @@ const DEFAULT_SETTINGS: RoastSettings = {
     showRoRET: false,
     showControlChart: true,
     logExpanded: false,
+    hiddenReadings: [],
     showControlDrum: true,
     showControlHeat: true,
     showControlFan: true,
@@ -439,6 +440,9 @@ export const normalizeRoastSettings = (
         manualControls: normalizeManualControls(merged.manualControls),
         manualControlsByMachine: normalizeManualControlsByMachine(merged.manualControlsByMachine),
         logExpanded: asBool(merged.logExpanded, DEFAULT_SETTINGS.logExpanded),
+        hiddenReadings: Array.isArray(merged.hiddenReadings)
+            ? [...new Set(merged.hiddenReadings.filter((id): id is string => typeof id === 'string' && id.length > 0))]
+            : [],
         batchTitleSource: merged.batchTitleSource === 'profile' ? 'profile' : 'bean',
         batchTitleNumbering:
             merged.batchTitleNumbering === 'total' ||

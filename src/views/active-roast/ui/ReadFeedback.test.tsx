@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { updateRoastSettings } from '@features/active-roast/model/settings';
 import type { TemperatureReading } from '@shared/types/sidecar';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -11,9 +12,14 @@ const state = vi.hoisted(() => ({ sidecarConnected: true, liveData: null as Temp
 vi.mock('@features/active-roast/model/status', () => ({
     useRoastingStore: (select: (value: typeof state) => unknown) => select(state),
 }));
+vi.mock('@shared/lib/settings-store', () => ({
+    settingsGet: vi.fn().mockResolvedValue(undefined),
+    settingsSet: vi.fn().mockResolvedValue(undefined),
+}));
 let container: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
+    updateRoastSettings({ hiddenReadings: [] });
     container = document.createElement('div');
     root = createRoot(container);
     state.sidecarConnected = true;
@@ -114,4 +120,28 @@ it('does not infer physical feedback from legacy placeholder zeroes without meta
     state.liveData.drum = 0;
     render();
     expect(container.querySelector('dl')).toBeNull();
+});
+
+it('hides channels by stable id and removes the strip when none remain', () => {
+    if (!state.liveData) throw new Error('Missing fixture');
+    state.liveData.extra_readings = [
+        { id: 'pressure', label: 'Pressure', unit: 'Pa', value: 110 },
+        { id: 'auto_status', label: 'auto_status', unit: '', value: 1 },
+    ];
+    updateRoastSettings({ hiddenReadings: ['feedback:heater', 'feedback:fan', 'feedback:drum', 'extra:auto_status'] });
+    render();
+    expect([...container.querySelectorAll('dt')].map((node) => node.textContent)).toEqual(['Pressure']);
+    expect(container.textContent).not.toContain('machines.loringAuto.hint');
+    act(() => updateRoastSettings({ hiddenReadings: ['extra:pressure'] }));
+    state.liveData = {
+        ...state.liveData,
+        extra_readings: [{ id: 'pressure', label: 'Renamed', unit: 'Pa', value: 111 }],
+    };
+    render();
+    expect(container.textContent).not.toContain('Renamed');
+    act(() =>
+        updateRoastSettings({ hiddenReadings: ['feedback:heater', 'feedback:fan', 'feedback:drum', 'extra:pressure'] }),
+    );
+    expect(container.querySelector('dl')).toBeNull();
+    expect(container.firstChild).toBeNull();
 });
