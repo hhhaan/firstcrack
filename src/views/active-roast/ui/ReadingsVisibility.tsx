@@ -1,6 +1,7 @@
 import { updateRoastSettings, useRoastSettings } from '@features/active-roast/model/settings';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { checkboxCls } from '@shared/ui/form-styles';
+import { IconButton } from '@shared/ui/IconButton';
 import { LinkButton } from '@shared/ui/LinkButton';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@shared/ui/popover/Popover';
 import { SlidersHorizontal } from 'lucide-react';
@@ -59,22 +60,29 @@ function FeedbackOptions() {
     );
 }
 
-export function ReadingsVisibility() {
+export function ReadingsVisibility({ aboveContent = false }: { aboveContent?: boolean }) {
     const { t } = useTranslation();
     return (
         <Popover>
-            <PopoverAnchor className="absolute inset-x-0 -top-4.5 z-10 flex px-3">
+            <PopoverAnchor
+                className={`pointer-events-none absolute inset-x-0 z-10 flex px-3 ${aboveContent ? '-top-5' : '-top-1.5'}`}
+            >
                 <PopoverTrigger asChild>
-                    <LinkButton size="sm" data-testid="reading-visibility-trigger" className="h-4.5 shrink-0">
+                    <IconButton
+                        size="sm"
+                        data-testid="reading-visibility-trigger"
+                        aria-label={t('activeRoast.readings.visibleItems')}
+                        title={t('activeRoast.readings.visibleItems')}
+                        className="pointer-events-none h-6 w-6 opacity-0 group-hover/readings:pointer-events-auto group-hover/readings:opacity-100 group-focus-within/readings:pointer-events-auto group-focus-within/readings:opacity-100 focus-visible:-outline-offset-2 data-[state=open]:pointer-events-auto data-[state=open]:opacity-100"
+                    >
                         <SlidersHorizontal size={14} strokeWidth={1.5} />
-                        {t('activeRoast.readings.visibleItems')}
-                    </LinkButton>
+                    </IconButton>
                 </PopoverTrigger>
             </PopoverAnchor>
             <PopoverContent
                 side="bottom"
-                align="end"
-                sideOffset={8}
+                align="start"
+                sideOffset={4}
                 aria-label={t('activeRoast.readings.visibleItems')}
                 className="visible-scrollbar z-10000 max-h-[var(--radix-popover-content-available-height)] w-(--radix-popover-trigger-width) overflow-y-auto bg-main-bg p-3"
             >

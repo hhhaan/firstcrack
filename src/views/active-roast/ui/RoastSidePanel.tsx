@@ -330,6 +330,7 @@ export const RoastSidePanel = ({
             roastLogDisplayEntries={roastLogDisplayEntries}
             referenceLog={referenceLog}
             machineId={machineId}
+            readingsAtTop={readings.length > 0 && activeAlerts.length === 0}
             onRemoveLogEntry={onRemoveLogEntry}
             logEditOptions={logEditOptions}
             deletableEvent={reviewing ? isReviewDeletableEvent : undefined}

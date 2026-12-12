@@ -52,6 +52,23 @@ afterEach(() => {
     container.remove();
 });
 
+it('keeps an icon-only labelled trigger reachable by keyboard and closes its dialog with Escape', () => {
+    render();
+    const trigger = container.querySelector('button') as HTMLButtonElement;
+    expect(trigger.textContent).toBe('');
+    expect(trigger.getAttribute('aria-label')).toBe('visibleItems');
+    expect(trigger.title).toBe('visibleItems');
+    act(() => trigger.focus());
+    expect(document.activeElement).toBe(trigger);
+    act(() => trigger.click());
+    expect(trigger.dataset.state).toBe('open');
+    expect(document.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('visibleItems');
+    act(() => {
+        document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+});
+
 it('applies checkboxes immediately, keeps the picker open and restores all choices', () => {
     render();
     const trigger = container.querySelector('button') as HTMLButtonElement;
