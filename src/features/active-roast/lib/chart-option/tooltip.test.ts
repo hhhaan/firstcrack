@@ -52,7 +52,8 @@ describe('createAxisTooltipFormatter', () => {
                 heatTarget: { xs: [0, 120, 600], values: [80, 60, 60] },
             },
         });
-        expect(fmt([{ axisValue: 90, seriesName: 'Heat', value: [90, 40] }])).toContain('Heat target: <span>80%');
+        const html = fmt([{ axisValue: 90, seriesName: 'Heat', value: [90, 40] }]);
+        expect(html.replace(/<[^>]*>/g, '')).toContain('Heat target:80%');
     });
 
     it('hides the profile heat target when the heat series is off', () => {
@@ -68,7 +69,7 @@ describe('createAxisTooltipFormatter', () => {
             },
         });
         const html = fmt([{ axisValue: 90, seriesName: 'Fan', value: [90, 20] }]);
-        expect(html).toContain('Fan:');
+        expect(html.replace(/<[^>]*>/g, '')).toContain('Fan:20%');
         expect(html).not.toContain('Heat target');
     });
 
@@ -86,7 +87,8 @@ describe('createAxisTooltipFormatter', () => {
             { axisValue: 30, seriesName: 'RoR Target', value: [30, 6] },
             { axisValue: 30, seriesName: 'ET Actual', value: [30, 140] },
         ]);
-        expect(html).toContain('border-top:3px solid #ff0000;flex-shrink:0"></span>Bean Temp');
+        expect(html).toContain('border-top:3px solid #ff0000;flex-shrink:0');
+        expect(html).toContain('Bean Temp');
         expect(html).toContain(
             `border-top:2.5px dashed ${colors.rorActual};opacity:${REFERENCE_CURVE_OPACITY};flex-shrink:0`,
         );
@@ -140,7 +142,7 @@ describe('createAxisTooltipFormatter', () => {
         expect(html).toContain('Target ET');
         expect(html).toContain('Target RoR');
         expect(html).toContain('Target Heater');
-        expect(html).toContain('Target Fan: <span>0%');
+        expect(html.replace(/<[^>]*>/g, '')).toContain('Target Fan:0%');
         expect(html).not.toContain('Target Drum');
     });
 });
