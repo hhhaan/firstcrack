@@ -1,5 +1,9 @@
 """Virtual Aillio / HB-Roaster: the recorded curve must survive the real adapters' decoding."""
 
+import asyncio
+import time
+from types import SimpleNamespace
+
 import pytest
 
 import machine_capability as cap
@@ -15,7 +19,6 @@ LEVELS = {"heater": 70.0, "fan": 30.0, "drum": 50.0}
 @pytest.fixture(autouse=True)
 def _no_noise(monkeypatch):
     monkeypatch.setattr("adapters.virtual.random.random", lambda: 0.5)
-    monkeypatch.setattr("adapters.tc4._RESPONSE_WAIT", 0)
 
 
 @pytest.mark.parametrize("key", KEYS)
@@ -46,3 +49,41 @@ async def test_the_app_sees_what_the_real_key_declares(key):
     with pytest.raises(ControlUnavailable):
         await manager.control(heater=50)
     await manager.disconnect()
+
+
+@pytest.mark.parametrize("key", ["hb_standard", "hb_model_s"])
+async def test_hb_device_never_waits_for_hardware(monkeypatch, key):
+    waits = []
+    monkeypatch.setattr("adapters.tc4.time", SimpleNamespace(monotonic=time.monotonic, sleep=waits.append))
+    adapter = VirtualMachineAdapter(**ROASTER_REGISTRY[f"virtual_{key}"]["default_params"])
+    try:
+        await adapter.connect()
+        reading = await adapter.read()
+        assert reading.bt > 0 and reading.et > 0
+        assert waits == []
+    finally:
+        await adapter.disconnect()
+
+
+@pytest.mark.parametrize("key", ["hb_standard", "hb_model_s"])
+async def test_hb_batch_reset_never_publishes_a_disconnection(key):
+    manager = RoasterManager()
+    await manager.connect(f"virtual_{key}", {})
+    reset_task = None
+    try:
+        await manager.start_roast()
+        epoch = manager.status()["connection_epoch"]
+        reset_task = asyncio.create_task(manager.reset_roast())
+        await asyncio.sleep(0)
+        assert manager.status()["connected"] is True
+        assert reset_task.done()
+        await reset_task
+        assert manager.status()["connection_epoch"] == epoch + 1
+        reading = await manager.read_temperatures()
+        assert reading["bt_raw"] > 0
+        assert reading["stale"] is False
+        assert reading["reconnecting"] is False
+    finally:
+        if reset_task is not None:
+            await reset_task
+        await manager.disconnect()

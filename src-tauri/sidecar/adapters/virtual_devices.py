@@ -2,7 +2,7 @@
 
 The virtual machine gives BT/ET from its recorded curve. These fakes encode them as the
 packets or serial lines the roaster would send, and the real adapter decodes them, so
-channel order, scale, labels, and read time are the shipped ones. Everything except BT/ET
+channel order, scale, and labels use the shipped decoding. Everything except BT/ET
 is a fixed plausible value. The byte layouts come from the adapters' own notes; this does
 not show that real hardware answers the same way.
 """
@@ -164,12 +164,27 @@ class _HbBoard:
 
 
 class _VirtualTC4(TC4Adapter):
+    """The in-memory board needs neither hardware waits nor worker threads."""
+
     def __init__(self, sample: Sample, **params: Any) -> None:
         super().__init__(**params)
         self._board = _HbBoard(sample, params["bt_channel"], params["et_channel"])
 
     def _open(self) -> None:
         self._port = self._board
+
+    def _ask(self, port: Any, command: bytes) -> str:
+        port.write(command)
+        return port.readline().decode().strip()
+
+    async def connect(self) -> None:
+        self._open()
+
+    async def disconnect(self) -> None:
+        self._close_locked()
+
+    async def read(self) -> Reading:
+        return self._exchange()
 
 
 _DEVICES: dict[str, Callable[..., Any]] = {
