@@ -1,4 +1,4 @@
-import { type TemperatureUnit, tempUnitLabel, useRoastSettings } from '@features/active-roast';
+import { type TemperatureUnit, tempUnitLabel, toDisplayTemp, useRoastSettings } from '@features/active-roast';
 import { isCustomRoastEvent } from '@features/active-roast/lib/event-buttons';
 import { ADDABLE_KEY_MARKS, isSavedRowDeletable } from '@features/active-roast/lib/saved-record-edit';
 import { isDecimalDraft, isPartialTime } from '@features/machine-control/lib/heater-events';
@@ -24,6 +24,8 @@ import {
     linkEventDraft,
     measuredCurve,
     nextAddableEvent,
+    TEMP_MAX_C,
+    TEMP_MIN_C,
     toEventDrafts,
 } from '../lib/record-edit';
 
@@ -233,7 +235,13 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
                                                         role="alert"
                                                         className={`${formErrorCls} font-normal`}
                                                     >
-                                                        {t(errorKey[error])}
+                                                        {error === 'temp'
+                                                            ? t(errorKey.temp, {
+                                                                  min: toDisplayTemp(TEMP_MIN_C, unit),
+                                                                  max: toDisplayTemp(TEMP_MAX_C, unit),
+                                                                  unit: tempUnitLabel(unit),
+                                                              })
+                                                            : t(errorKey[error])}
                                                     </p>
                                                 )}
                                             </td>

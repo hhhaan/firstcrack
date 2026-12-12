@@ -1,3 +1,4 @@
+export { AUTO_DROP_MIN_BT_C } from './lib/autoCharge';
 // model
 
 export { ALERT_SOUND_KINDS, type AlertSoundKind, isAlertSoundKind, playAlertSound } from './lib/alertSound';

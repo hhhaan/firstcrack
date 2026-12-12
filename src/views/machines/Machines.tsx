@@ -1,9 +1,11 @@
 import type { Machine } from '@entities/machine';
 import { isSimulatorMachine, useMachines, useVisibleMachines } from '@entities/machine';
+import { useRoastSettings } from '@features/active-roast/model/settings';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { useMachineSidecarConnection } from '@features/machine-connection';
 import { cn } from '@shared/lib/cn';
 import { sidecarErrorText } from '@shared/lib/sidecarErrorText';
+import { formatCompactTemp, rorUnitLabel, toDisplayRoR } from '@shared/lib/temperature';
 import { useNavigationStore } from '@shared/store/navigation';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
@@ -24,6 +26,7 @@ import { disconnectMachineWithRoastGuard, removeMachineWithDisconnect } from './
 import { MachineConnectionDetails } from './ui/MachineConnectionDetails';
 
 export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
+    const { temperatureUnit } = useRoastSettings();
     const { t } = useTranslation();
     const removeMachine = useMachines((state) => state.removeMachine);
     const machines = useVisibleMachines();
@@ -246,13 +249,19 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
                                             {
                                                 key: 'bt',
                                                 label: t('machines.temperature.bean'),
-                                                value: isSelectedConnected && temps?.bt != null ? `${temps.bt}°C` : '—',
+                                                value:
+                                                    isSelectedConnected && temps?.bt != null
+                                                        ? formatCompactTemp(temps.bt, temperatureUnit)
+                                                        : '—',
                                                 sub: 'BT',
                                             },
                                             {
                                                 key: 'et',
                                                 label: t('machines.temperature.environment'),
-                                                value: isSelectedConnected && temps?.et != null ? `${temps.et}°C` : '—',
+                                                value:
+                                                    isSelectedConnected && temps?.et != null
+                                                        ? formatCompactTemp(temps.et, temperatureUnit)
+                                                        : '—',
                                                 sub: 'ET',
                                             },
                                         ].map((s) => (
@@ -288,7 +297,18 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
                                                                         ? 'machines.loringAuto.on'
                                                                         : 'machines.loringAuto.off',
                                                                 )
-                                                              : `${reading.value}${reading.unit ? ` ${reading.unit}` : ''}`}
+                                                              : /^°?C$/i.test(reading.unit?.trim() ?? '')
+                                                                ? formatCompactTemp(reading.value, temperatureUnit)
+                                                                : /^°?C\/min$/i.test(reading.unit?.trim() ?? '')
+                                                                  ? Number(
+                                                                        toDisplayRoR(
+                                                                            reading.value,
+                                                                            temperatureUnit,
+                                                                        ).toFixed(2),
+                                                                    ) +
+                                                                    ' ' +
+                                                                    rorUnitLabel(temperatureUnit)
+                                                                  : `${reading.value}${reading.unit ? ` ${reading.unit}` : ''}`}
                                                     </dd>
                                                 </div>
                                             ))}

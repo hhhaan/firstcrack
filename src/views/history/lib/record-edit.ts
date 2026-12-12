@@ -37,8 +37,8 @@ export const nextAddableEvent = (present: Iterable<string>): (typeof ADDABLE_KEY
 };
 
 // ponytail: fixed BT sanity band; switch to roaster probe limits if a real reading ever falls outside it
-const TEMP_MIN_C = 0;
-const TEMP_MAX_C = 400;
+export const TEMP_MIN_C = 0;
+export const TEMP_MAX_C = 400;
 const TIME_RE = /^(\d{1,2}):([0-5]\d)$/;
 const NUMBER_RE = /^-?\d+(\.\d+)?$/;
 

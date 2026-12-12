@@ -105,7 +105,7 @@ export type RoastSettings = {
     timeRangePresetMin: number;
     timeRangeCustom: boolean;
     timeRangeMin: number;
-    /** Left temperature-axis grid spacing, stored as a °C delta; an integer in the displayed unit. */
+    /** Left temperature-axis grid spacing, stored as a °C delta; a whole step in the unit used to enter it. */
     horizontalGridInterval: number;
     horizontalGridPresetInterval: number;
     horizontalGridMode: 'preset' | 'custom';

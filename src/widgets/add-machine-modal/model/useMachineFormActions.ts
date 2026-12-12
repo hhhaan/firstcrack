@@ -1,5 +1,6 @@
 import type { Machine, RoasterDef } from '@entities/machine';
 import { roasterLock, roasterLockMessageKey } from '@entities/machine';
+import { getRoastSettings } from '@features/active-roast/model/settings';
 import {
     beginMachineConnectAttempt,
     endMachineConnectAttempt,
@@ -10,6 +11,7 @@ import { useAccountPlan } from '@shared/lib/features/useAccountPlan';
 import { logger } from '@shared/lib/logger';
 import { sidecar } from '@shared/lib/sidecar';
 import { sidecarErrorText } from '@shared/lib/sidecarErrorText';
+import { formatCompactTemp } from '@shared/lib/temperature';
 import { useToastStore } from '@shared/store/toast';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -184,7 +186,14 @@ export const useMachineFormActions = ({
                         temps.et >= 0 &&
                         (temps.et_raw === undefined ||
                             (typeof temps.et_raw === 'number' && Number.isFinite(temps.et_raw) && temps.et_raw >= 0)));
-                if (!validBt || !validEt || temps.stale || temps.reconnecting || status.reconnecting) {
+                if (
+                    temps?.bt == null ||
+                    !validBt ||
+                    !validEt ||
+                    temps.stale ||
+                    temps.reconnecting ||
+                    status.reconnecting
+                ) {
                     if (isPhidget) throw new Error(t('addMachine.phidgetReadingFailed'));
                     // A wrong unit ID or address connects fine and fails on the first read; the sidecar words that.
                     const after = await sidecar.getStatus().catch(() => null);
@@ -192,7 +201,9 @@ export const useMachineFormActions = ({
                 }
                 setConnectionTest({
                     status: 'success',
-                    message: t('addMachine.connectedWithBt', { bt: temps.bt }),
+                    message: t('addMachine.connectedWithBt', {
+                        bt: formatCompactTemp(temps.bt, getRoastSettings().temperatureUnit),
+                    }),
                 });
                 testConnectedRef.current = true;
             } else {

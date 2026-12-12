@@ -1,7 +1,9 @@
 import { useActiveWorkspace } from '@entities/organization';
 import { useSetChargeWeight, useUpdateRoastSession } from '@entities/roast';
 import { MAX_BATCH_WEIGHT_KG } from '@features/active-roast/lib/roastSummarySchema';
+import { useRoastSettings } from '@features/active-roast/model/settings';
 import { isDecimalDraft } from '@features/machine-control/lib/heater-events';
+import { fromDisplayTemp, type TemperatureUnit, tempUnitLabel, toDisplayTemp } from '@shared/lib/temperature';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { formErrorCls } from '@shared/ui/form-styles';
 import { useState } from 'react';
@@ -158,11 +160,13 @@ const MeasurementField = ({
     column,
     labelKey,
     testId,
-    min,
-    max,
+    min: storedMin,
+    max: storedMax,
+    unit,
     signed = false,
 }: {
     session: RoastSessionWithRelations;
+    unit?: TemperatureUnit;
     column: MeasurementColumn;
     labelKey: (typeof MEASUREMENTS)[number]['labelKey'];
     testId: string;
@@ -174,34 +178,41 @@ const MeasurementField = ({
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
     const { mutateAsync: updateSession, isPending } = useUpdateRoastSession(workspaceOwnerId);
     const stored = session[column];
-    const { draft, setDraft, dirty, conflict, resetDraft } = useFieldDraft(stored == null ? '' : String(stored));
+    const show = (value: number) => (unit ? Number(toDisplayTemp(value, unit).toFixed(1)) : value);
+    const min = show(storedMin);
+    const max = show(storedMax);
+    const label = unit ? t(labelKey, { unit: tempUnitLabel(unit) }) : t(labelKey);
+    const storedText = stored == null ? '' : String(show(stored));
+    const { draft, setDraft, dirty, conflict, resetDraft } = useFieldDraft(storedText);
     const [invalid, setInvalid] = useState(false);
 
     const commit = async () => {
         if (!dirty || conflict) return;
-        const next = parseDecimal(draft, min, max);
-        if (next === undefined) {
+        const parsed = parseDecimal(draft, min, max);
+        if (parsed === undefined) {
             setInvalid(true);
             return;
         }
         setInvalid(false);
+        // ambient_temp_celsius is numeric(5,1).
+        const next = unit && parsed != null ? Number(fromDisplayTemp(parsed, unit).toFixed(1)) : parsed;
         if (next === (stored ?? null)) {
             resetDraft();
             return;
         }
         if (!isWorkspaceReady || !workspaceOwnerId) return;
-        setDraft(next == null ? '' : String(next));
+        setDraft(next == null ? '' : String(show(next)));
         try {
             await updateSession({ id: session.id, [column]: next });
         } catch {
-            setDraft(stored == null ? '' : String(stored));
+            setDraft(storedText);
         }
     };
 
     return (
         <div>
             <label htmlFor={`${testId}-${session.id}`} className={labelCls}>
-                {t(labelKey)}
+                {label}
             </label>
             <input
                 id={`${testId}-${session.id}`}
@@ -214,7 +225,7 @@ const MeasurementField = ({
                 value={draft}
                 disabled={isPending}
                 placeholder="—"
-                aria-label={t(labelKey)}
+                aria-label={label}
                 onChange={(e) => {
                     if (!isDecimalDraft(e.target.value, 1, signed)) {
                         e.target.value = draft;
@@ -244,10 +255,18 @@ const MeasurementField = ({
 };
 
 /** Room temp, humidity, moisture, and density. No stock side effects. */
-export const QcMeasurementEditor = ({ session }: { session: RoastSessionWithRelations }) => (
-    <div className="grid grid-cols-2 gap-2">
-        {MEASUREMENTS.map((field) => (
-            <MeasurementField key={field.column} session={session} {...field} />
-        ))}
-    </div>
-);
+export const QcMeasurementEditor = ({ session }: { session: RoastSessionWithRelations }) => {
+    const { temperatureUnit } = useRoastSettings();
+    return (
+        <div className="grid grid-cols-2 gap-2">
+            {MEASUREMENTS.map((field) => (
+                <MeasurementField
+                    key={field.column === 'ambient_temp_celsius' ? temperatureUnit : field.column}
+                    unit={field.column === 'ambient_temp_celsius' ? temperatureUnit : undefined}
+                    session={session}
+                    {...field}
+                />
+            ))}
+        </div>
+    );
+};
