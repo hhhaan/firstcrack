@@ -1,6 +1,14 @@
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { describe, expect, it } from 'vitest';
-import { filterSessions, filterSessionsByDateRange, paginateSessions, sortSessions, ymInRange } from './sessionFilter';
+import {
+    filterSessions,
+    filterSessionsByDateRange,
+    isServerSortKey,
+    paginateSessions,
+    SERVER_SORT_COLUMN,
+    sortSessions,
+    ymInRange,
+} from './sessionFilter';
 
 const bean = (name: string, origin: string): NonNullable<RoastSessionWithRelations['beans']> => ({
     name,
@@ -221,5 +229,19 @@ describe('sortSessions', () => {
 describe('paginateSessions', () => {
     it('returns the requested page slice', () => {
         expect(paginateSessions([1, 2, 3, 4, 5], 2, 2)).toEqual([3, 4]);
+    });
+});
+
+describe('server sort keys', () => {
+    it('orders session columns on the server and everything else on the full list', () => {
+        expect(SERVER_SORT_COLUMN).toEqual({
+            date: 'roasted_at',
+            drop: 'drop_temp_celsius',
+            weight: 'weight_grams',
+            level: 'roast_level',
+        });
+        // Join names and Drop-first duration have no session column to order by.
+        expect(['bean', 'profile', 'duration'].map(isServerSortKey)).toEqual([false, false, false]);
+        expect(['date', 'drop', 'weight', 'level'].map(isServerSortKey)).toEqual([true, true, true, true]);
     });
 });

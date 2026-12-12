@@ -20,6 +20,7 @@ import { formatDateTimeShort } from '@shared/lib/format';
 import {
     filterSessions,
     filterSessionsByDateRange,
+    isServerSortKey,
     localYearMonth,
     paginateSessions,
     sortSessions,
@@ -105,16 +106,12 @@ export const History = () => {
     }
 
     const useClientPagination =
-        search.length > 0 ||
-        originFilter !== 'all' ||
-        profileFilter !== 'all' ||
-        sortKey === 'duration' ||
-        sortKey === 'bean';
+        search.length > 0 || originFilter !== 'all' || profileFilter !== 'all' || !isServerSortKey(sortKey);
     const [exportOpen, setExportOpen] = useState(false);
     // 전체 목록이 아직 없을 때의 export 요청 — 목록이 도착하면 effect가 집어간다
     const [pendingExportRange, setPendingExportRange] = useState<ExportDateRange | null>(null);
-    // Full list when client search/filter, duration sort (Drop-first, not duration_seconds),
-    // bean sort (display name is a join, not a session column), compare, or export.
+    // Full list when client search/filter, a sort the server cannot order by (Drop-first duration,
+    // bean and profile names from joins), compare, or export.
     const needFullList = useClientPagination || compareMode || pendingExportRange !== null || focus != null;
 
     const {

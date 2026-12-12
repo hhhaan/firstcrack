@@ -5,6 +5,19 @@ import { format } from 'date-fns';
 
 export type SessionSortKey = 'date' | 'bean' | 'duration' | 'drop' | 'level' | 'profile' | 'weight';
 
+/**
+ * Sort keys the paginated server query can order by, with their `roast_sessions` column.
+ * Every other key (join names, Drop-first duration) sorts the full list with `sortSessions`.
+ */
+export const SERVER_SORT_COLUMN: Partial<Record<SessionSortKey, string>> = {
+    date: 'roasted_at',
+    drop: 'drop_temp_celsius',
+    weight: 'weight_grams',
+    level: 'roast_level',
+};
+
+export const isServerSortKey = (key: string): boolean => key in SERVER_SORT_COLUMN;
+
 export interface SessionFilterCriteria {
     search: string;
     levelFilter: string;

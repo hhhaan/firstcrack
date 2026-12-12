@@ -83,6 +83,8 @@ vi.mock('./ui/HistoryTable', () => ({
             'div',
             null,
             createElement('button', { type: 'button', onClick: () => onSort('bean') }, 'sort-bean'),
+            createElement('button', { type: 'button', onClick: () => onSort('profile') }, 'sort-profile'),
+            createElement('button', { type: 'button', onClick: () => onSort('level') }, 'sort-level'),
             createElement('button', { type: 'button', onClick: () => onPageChange(2) }, 'page-2'),
             ...rows.map((session) =>
                 createElement('div', { key: session.id, 'data-testid': 'history-bean' }, session.beans?.name ?? ''),
@@ -120,6 +122,20 @@ describe('History bean sort', () => {
             button?.click();
         });
     };
+
+    it('sorts by profile name on the full list, since the name is a join', async () => {
+        await render();
+        click('sort-profile');
+        expect(paginatedCalls[paginatedCalls.length - 1]).toMatchObject({ enabled: false, sortKey: 'profile' });
+        expect(listCalls[listCalls.length - 1]?.enabled).toBe(true);
+    });
+
+    it('keeps the server page for a level sort, which is a session column', async () => {
+        await render();
+        click('sort-level');
+        expect(paginatedCalls[paginatedCalls.length - 1]).toMatchObject({ enabled: true, sortKey: 'level' });
+        expect(listCalls[listCalls.length - 1]?.enabled).toBe(false);
+    });
 
     it('sorts the filtered list, not the current date page', async () => {
         await render();
