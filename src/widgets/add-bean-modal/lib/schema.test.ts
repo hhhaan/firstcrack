@@ -53,7 +53,7 @@ describe('buildBeanFormSchema', () => {
         const result = buildBeanFormSchema((key) => i18n.t(key)).safeParse(emptyName);
         expect(result.success).toBe(false);
         if (result.success) return;
-        expect(result.error.issues[0].message).toBe('Lot 이름을 입력하세요');
+        expect(result.error.issues[0].message).toBe('로트 이름을 입력하세요');
     });
 
     it('accepts a named lot', () => {
