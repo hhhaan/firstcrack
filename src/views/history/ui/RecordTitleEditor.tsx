@@ -1,9 +1,9 @@
-import { useActiveWorkspace } from '@entities/organization';
 import { useUpdateRoastSession } from '@entities/roast';
 import { formatDateTimeShort } from '@shared/lib/format';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useRecordWriteAccess } from '../hooks/useRecordWriteAccess';
 
 const titleCls =
     'm-0 w-full min-w-0 break-words border-0 bg-transparent p-0 text-start font-(--font-display) text-2xl leading-tight tracking-[-0.5px] text-primary outline-none placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--color-primary)';
@@ -11,14 +11,13 @@ const titleCls =
 /** Session display title (`batch_name`). Does not rename the inventory bean. */
 export const RecordTitleEditor = ({ session }: { session: RoastSessionWithRelations }) => {
     const { t } = useTranslation();
-    const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
+    const { workspaceOwnerId, canWrite } = useRecordWriteAccess(session);
     const { mutateAsync, isPending } = useUpdateRoastSession(workspaceOwnerId);
     const inventoryName = session.beans?.name?.trim() || null;
     const stored = session.batch_name?.trim() || null;
     const dateLabel = formatDateTimeShort(session.roasted_at);
     const fallback = session.bean_label?.trim() || inventoryName || dateLabel;
     const displayed = stored || fallback;
-    const canWrite = isWorkspaceReady && !!workspaceOwnerId && session.user_id === workspaceOwnerId;
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState(displayed);
     const skipSave = useRef(false);

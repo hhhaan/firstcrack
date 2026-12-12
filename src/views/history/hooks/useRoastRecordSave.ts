@@ -1,15 +1,13 @@
-import { useActiveWorkspace } from '@entities/organization';
 import { roastRecordSaveFailure, useUpdateRoastRecord } from '@entities/roast';
 import { recordSummary } from '@features/active-roast/lib/record-summary';
-import { useWriteAccess } from '@shared/lib/features';
 import type { Json, RoastSessionWithRelations } from '@shared/types/database.types';
 import { useTranslation } from 'react-i18next';
+import { useRecordWriteAccess } from './useRecordWriteAccess';
 
 /** One save path for History event + Heat set edits. Each save sends the row it was opened against. */
 export const useRoastRecordSave = (session: RoastSessionWithRelations) => {
     const { t } = useTranslation();
-    const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
-    const canWrite = useWriteAccess() && isWorkspaceReady && !!workspaceOwnerId && session.user_id === workspaceOwnerId;
+    const { workspaceOwnerId, canWrite } = useRecordWriteAccess(session);
     const { mutateAsync, isPending } = useUpdateRoastRecord(workspaceOwnerId);
 
     const save = async (events: Json, heaterEvents: Json | null) => {

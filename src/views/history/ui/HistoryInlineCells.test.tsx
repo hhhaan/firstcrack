@@ -6,6 +6,10 @@ import { expect, it, vi } from 'vitest';
 import { TitleCell } from './HistoryInlineCells';
 
 const mutateAsync = vi.fn(async () => undefined);
+vi.mock('@shared/lib/features', async (original) => ({
+    ...(await original<typeof import('@shared/lib/features')>()),
+    useWriteAccess: () => true,
+}));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('@entities/organization', () => ({
     useActiveWorkspace: () => ({ workspaceOwnerId: 'owner', isWorkspaceReady: true }),

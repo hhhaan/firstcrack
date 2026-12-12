@@ -6,6 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecordTextEditor } from './RecordTextEditor';
 
 const state = vi.hoisted(() => ({ update: vi.fn(), saveEvents: vi.fn(), ready: true, canWrite: true }));
+vi.mock('@shared/lib/features', async (original) => ({
+    ...(await original<typeof import('@shared/lib/features')>()),
+    useWriteAccess: () => true,
+}));
 vi.mock('@entities/organization', () => ({
     useActiveWorkspace: () => ({ workspaceOwnerId: 'owner', isWorkspaceReady: state.ready }),
 }));

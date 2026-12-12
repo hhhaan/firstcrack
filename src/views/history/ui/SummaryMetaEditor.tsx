@@ -2,7 +2,6 @@ import { useBeans } from '@entities/bean';
 import { activeBeans } from '@entities/bean/lib';
 import { useBlends } from '@entities/blend';
 import { activeBlends } from '@entities/blend/lib';
-import { useActiveWorkspace } from '@entities/organization';
 import { ROAST_LEVELS } from '@entities/profile';
 import { useRoastStockRecorded, useSetRoastLevel, useUpdateRoastSession } from '@entities/roast';
 import { useUpdateRoastBeanOrigin } from '@features/update-roast-bean-origin';
@@ -16,6 +15,7 @@ import { FormSelect } from '@shared/ui/FormSelect';
 import { inputSmCls } from '@shared/ui/form-styles';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useRecordWriteAccess } from '../hooks/useRecordWriteAccess';
 
 const labelCls = 'mb-1 block text-[11px] font-medium tracking-[0.3px] text-muted';
 
@@ -34,7 +34,7 @@ const frozenTitleFor = (session: RoastSessionWithRelations): string | null =>
 /** History edit of the linked green bean, its origin, saved profile, and roast level. */
 export const SummaryMetaEditor = ({ session }: { session: RoastSessionWithRelations }) => {
     const { t } = useTranslation();
-    const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
+    const { workspaceOwnerId, canWrite } = useRecordWriteAccess(session);
     const { data: beans = EMPTY_ARRAY } = useBeans(workspaceOwnerId);
     const { data: blends = EMPTY_ARRAY } = useBlends(workspaceOwnerId);
     const authUserId = useAuthStore((state) => state.user?.id ?? '');
@@ -42,7 +42,6 @@ export const SummaryMetaEditor = ({ session }: { session: RoastSessionWithRelati
     const { mutateAsync: updateOrigin, isPending: beanPending } = useUpdateRoastBeanOrigin(workspaceOwnerId);
     const { mutateAsync: updateSession, isPending: sessionPending } = useUpdateRoastSession(workspaceOwnerId);
     const { mutateAsync: setRoastLevel, isPending: levelPending } = useSetRoastLevel(workspaceOwnerId);
-    const canWrite = isWorkspaceReady && !!workspaceOwnerId;
     // Stock that already moved stays booked to the original bean — relinking would desync the ledgers.
     const { data: stockRecorded = false, isPending: stockCheckPending } = useRoastStockRecorded(
         session.id,

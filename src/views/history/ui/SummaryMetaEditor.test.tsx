@@ -8,13 +8,18 @@ import { SummaryMetaEditor } from './SummaryMetaEditor';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const { updateBean, updateSession, setRoastLevel, stockRecorded } = vi.hoisted(() => ({
+const { updateBean, updateSession, setRoastLevel, stockRecorded, planWritable } = vi.hoisted(() => ({
+    planWritable: { value: true },
     updateBean: vi.fn(async () => ({ id: 'bean-1' })),
     updateSession: vi.fn(async () => ({ id: 's1' })),
     setRoastLevel: vi.fn(async () => undefined),
     stockRecorded: { value: false },
 }));
 
+vi.mock('@shared/lib/features', async (original) => ({
+    ...(await original<typeof import('@shared/lib/features')>()),
+    useWriteAccess: () => planWritable.value,
+}));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('@features/update-roast-bean-origin', () => ({
     useUpdateRoastBeanOrigin: () => ({ mutateAsync: updateBean, isPending: false }),
@@ -55,6 +60,7 @@ vi.mock('@entities/roast', async (importOriginal) => {
 
 const session = {
     id: 's1',
+    user_id: 'owner',
     bean_id: 'bean-1',
     profile_id: null,
     roast_level: null,
@@ -119,6 +125,7 @@ describe('SummaryMetaEditor', () => {
         act(() => root?.unmount());
         host?.remove();
         stockRecorded.value = false;
+        planWritable.value = true;
         updateBean.mockClear();
         updateSession.mockClear();
         setRoastLevel.mockClear();
@@ -332,6 +339,24 @@ describe('SummaryMetaEditor', () => {
         await setControl('history-level', 'Dark');
         expect(host.querySelector('[data-testid="history-level"]')?.getAttribute('data-value')).toBe('Medium');
         expect(updateSession).not.toHaveBeenCalled();
+    });
+
+    const control = (testId: string) =>
+        host.querySelector(`[data-testid="${testId}"]`) as HTMLInputElement | HTMLSelectElement;
+
+    it('disables every control on a read-only plan', async () => {
+        planWritable.value = false;
+        await render(session);
+        expect(beanInput().disabled).toBe(true);
+        expect(control('history-origin').disabled).toBe(true);
+        expect(control('history-level').disabled).toBe(true);
+    });
+
+    it('disables every control on a record owned by another workspace', async () => {
+        await render({ ...session, user_id: 'someone-else' });
+        expect(beanInput().disabled).toBe(true);
+        expect(control('history-origin').disabled).toBe(true);
+        expect(control('history-level').disabled).toBe(true);
     });
 
     it('leaves origin read-only when the roast has no bean', async () => {
