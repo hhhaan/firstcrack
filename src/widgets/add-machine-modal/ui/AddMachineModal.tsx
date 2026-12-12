@@ -4,12 +4,13 @@ import { ModalCloseButton } from '@shared/ui/modal-shell/ModalCloseButton';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
-import { ToggleGroup, ToggleGroupItem } from '@shared/ui/ToggleGroup';
+import { SegmentedControl } from '@shared/ui/SegmentedControl';
 import { useTranslation } from 'react-i18next';
 import type { AddMachineFormArgs } from '../model/types';
 import { useAddMachineForm } from '../model/useAddMachineForm';
 import { ConfirmStepFooter } from './ConfirmStepFooter';
 import { ConnectionMethodSection, RoasterModelPicker } from './ConnectionMethodSection';
+import { ConnectionTestControl } from './ConnectionTestControl';
 import { DriverSettingsSection } from './DriverSettingsSection';
 
 export const AddMachineModal = ({ open, onClose, onAdd, editing, onEdit }: AddMachineFormArgs) => {
@@ -62,22 +63,16 @@ export const AddMachineModal = ({ open, onClose, onAdd, editing, onEdit }: AddMa
                             form.isLoring ? (
                                 <div>
                                     <div className={labelCls}>{t('addMachine.loringModel')}</div>
-                                    <ToggleGroup
+                                    <SegmentedControl
                                         value={form.loringModel}
                                         onValueChange={form.selectLoringModel}
                                         aria-label={t('addMachine.loringModel')}
-                                        className="grid grid-cols-4 gap-2"
-                                    >
-                                        {Object.keys(LORING_MODEL_HOSTS).map((model) => (
-                                            <ToggleGroupItem
-                                                key={model}
-                                                value={model}
-                                                className="h-10 cursor-pointer rounded-xl border border-border bg-input-bg text-sm font-medium text-secondary hover:bg-surface data-[state=on]:border-action data-[state=on]:bg-action data-[state=on]:text-on-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-strong-border"
-                                            >
-                                                {model}
-                                            </ToggleGroupItem>
-                                        ))}
-                                    </ToggleGroup>
+                                        fill
+                                        options={Object.keys(LORING_MODEL_HOSTS).map((model) => ({
+                                            value: model,
+                                            label: model,
+                                        }))}
+                                    />
                                     {form.loringModel &&
                                         !Object.keys(LORING_MODEL_HOSTS).includes(form.loringModel) && (
                                             <p className="mt-1 text-xs text-muted">
@@ -93,6 +88,15 @@ export const AddMachineModal = ({ open, onClose, onAdd, editing, onEdit }: AddMa
                                     ? t('addMachine.loringCustomHost')
                                     : t('addMachine.loringDefaultHost', { model: form.loringModel })
                                 : undefined
+                        }
+                        connectionTestControl={
+                            form.isLoring ? (
+                                <ConnectionTestControl
+                                    connectionTest={form.connectionTest}
+                                    disabled={!form.canCommit || form.saving || form.testInFlight}
+                                    onTest={() => void form.handleTestConnection()}
+                                />
+                            ) : undefined
                         }
                         selectedDef={form.selectedDef}
                         isCustom={form.isCustom}
@@ -117,10 +121,12 @@ export const AddMachineModal = ({ open, onClose, onAdd, editing, onEdit }: AddMa
             </ModalScrollBody>
 
             <ConfirmStepFooter
+                inlineTest={form.isLoring}
                 isEdit={form.isEdit}
                 connectionTest={form.connectionTest}
                 canCommit={form.canCommit}
                 saving={form.saving}
+                testInFlight={form.testInFlight}
                 successActions={form.successActions}
                 onTest={() => void form.handleTestConnection()}
                 onClose={() => void form.handleClose()}

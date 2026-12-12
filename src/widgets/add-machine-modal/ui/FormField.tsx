@@ -15,7 +15,6 @@ export const FormField = ({
     networkHosts,
     scanningNetwork,
     scannedNetworkOnce,
-    fullWidth,
     hint,
     onScanNetwork,
 }: {
@@ -28,13 +27,12 @@ export const FormField = ({
     networkHosts?: NetworkHost[];
     scanningNetwork?: boolean;
     scannedNetworkOnce?: boolean;
-    fullWidth?: boolean;
     hint?: string;
     onScanNetwork?: () => void;
 }) => {
     const inputId = useId();
     return (
-        <div className={field.key === 'mode' || fullWidth ? 'col-span-2 min-w-0' : 'min-w-0'}>
+        <div className={field.key === 'mode' ? 'col-span-2 min-w-0' : 'min-w-0'}>
             <label htmlFor={inputId} className={labelCls}>
                 {field.label}
                 {field.required && <span className="text-danger"> *</span>}

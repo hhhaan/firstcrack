@@ -41,6 +41,11 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
     const [customProtocol, setCustomProtocol] = useState('');
     const [connectionTest, setConnectionTest] = useState<ConnectionTest>({ status: 'idle' });
     const testConnectedRef = useRef(false);
+    const testRevisionRef = useRef(0);
+    const resetConnectionTest = useCallback(() => {
+        testRevisionRef.current += 1;
+        setConnectionTest({ status: 'idle' });
+    }, []);
     const [serialPorts, setSerialPorts] = useState<SerialPort[] | null>(null);
     const [networkHosts, setNetworkHosts] = useState<NetworkHost[] | null>(null);
     const [scanningNetwork, setScanningNetwork] = useState(false);
@@ -77,6 +82,7 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
         setError,
         setConnectionTest,
         testConnectedRef,
+        testRevisionRef,
         setSerialPorts,
         setTab,
         setSelectedKey,
@@ -92,7 +98,7 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
         if (next === tab) return;
         setTab(next);
         setError('');
-        setConnectionTest({ status: 'idle' });
+        resetConnectionTest();
         setParams({});
         if (next === 'supported') {
             setSelectedKey('');
@@ -132,6 +138,7 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
         : selectedKey;
 
     const handleClose = useCallback(async () => {
+        resetConnectionTest();
         if (testConnectedRef.current) {
             noteUserMachineDisconnect();
             const status = await sidecar.disconnect().catch(() => null);
@@ -139,7 +146,7 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
             testConnectedRef.current = false;
         }
         onClose();
-    }, [onClose]);
+    }, [onClose, resetConnectionTest]);
 
     const canCommit = isCustom
         ? Boolean((isEdit || customName.trim()) && (editingIsCustom || customProtocol) && connectKey && selectedDef)
@@ -155,32 +162,38 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
             setParams((p) =>
                 selectedDef?.protocol === 'phidget' ? updatePhidgetParam(p, key, value) : { ...p, [key]: value },
             );
-            setConnectionTest({ status: 'idle' });
+            resetConnectionTest();
         },
-        [selectedDef?.protocol, isLoring, loringModel],
+        [selectedDef?.protocol, isLoring, loringModel, resetConnectionTest],
     );
 
     const selectLoringModel = (model: string) => {
         if (!isLoring || !Object.keys(LORING_MODEL_HOSTS).includes(model) || model === loringModel) return;
         setLoringModel(model);
         if (!loringHostEdited) setParams((previous) => ({ ...previous, host: LORING_MODEL_HOSTS[model] }));
-        setConnectionTest({ status: 'idle' });
+        resetConnectionTest();
         setError('');
     };
 
-    const selectRoaster = useCallback((key: string) => {
-        setSelectedKey(key);
-        setConnectionTest({ status: 'idle' });
-        setError('');
-    }, []);
+    const selectRoaster = useCallback(
+        (key: string) => {
+            setSelectedKey(key);
+            resetConnectionTest();
+            setError('');
+        },
+        [resetConnectionTest],
+    );
 
-    const selectCustomProtocol = useCallback((protocol: string) => {
-        setCustomProtocol(protocol);
-        setConnectionTest({ status: 'idle' });
-        setError('');
-    }, []);
+    const selectCustomProtocol = useCallback(
+        (protocol: string) => {
+            setCustomProtocol(protocol);
+            resetConnectionTest();
+            setError('');
+        },
+        [resetConnectionTest],
+    );
 
-    const { commit, handleTestConnection, successActions } = useMachineFormActions({
+    const { commit, handleTestConnection, successActions, testInFlight } = useMachineFormActions({
         isEdit,
         isCustom,
         selectedDef,
@@ -196,6 +209,7 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
         onAdd,
         onClose,
         testConnectedRef,
+        testRevisionRef,
         setSaving,
         setError,
         setConnectionTest,
@@ -222,6 +236,7 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
         customProtocol,
         selectCustomProtocol,
         connectionTest,
+        testInFlight,
         serialPorts,
         refreshSerialPorts,
         networkHosts: networkHosts ?? [],

@@ -7,10 +7,12 @@ import { primaryConnectBtnCls } from '../lib/styles';
 import type { CommitAction, ConnectionTest, SuccessActions } from '../model/types';
 
 type Props = {
+    inlineTest?: boolean;
     isEdit: boolean;
     connectionTest: ConnectionTest;
     canCommit: boolean;
     saving: boolean;
+    testInFlight?: boolean;
     successActions: SuccessActions;
     onTest: () => void;
     onClose: () => void;
@@ -18,10 +20,12 @@ type Props = {
 };
 
 export const ConfirmStepFooter = ({
+    inlineTest = false,
     isEdit,
     connectionTest,
     canCommit,
     saving,
+    testInFlight = false,
     successActions,
     onTest,
     onClose,
@@ -30,6 +34,32 @@ export const ConfirmStepFooter = ({
     const { t } = useTranslation();
     const testState = connectionTest.status;
     const testMessage = 'message' in connectionTest ? connectionTest.message : '';
+
+    if (inlineTest) {
+        return (
+            <div className="shrink-0 flex justify-end items-center gap-2.5 border-t border-border-subtle bg-main-bg px-7 py-4">
+                <Button onClick={onClose} variant="secondary" shape="rect">
+                    {t('common.cancel')}
+                </Button>
+                <Button
+                    onClick={() =>
+                        onCommit(testState === 'success' ? successActions.primary.action : isEdit ? 'save' : 'add')
+                    }
+                    disabled={!canCommit || saving || testInFlight}
+                    shape="rect"
+                    className="min-w-32"
+                >
+                    {saving
+                        ? isEdit
+                            ? t('addMachine.saving')
+                            : t('addMachine.adding')
+                        : isEdit
+                          ? t('addMachine.save')
+                          : t('machines.addMachine')}
+                </Button>
+            </div>
+        );
+    }
 
     return (
         <div className="shrink-0 border-t border-border-subtle bg-main-bg">
@@ -57,7 +87,7 @@ export const ConfirmStepFooter = ({
             <div className="flex flex-wrap justify-between items-center gap-2.5 px-7 py-4">
                 <Button
                     onClick={onTest}
-                    disabled={!canCommit || testState === 'testing'}
+                    disabled={!canCommit || testState === 'testing' || testInFlight}
                     variant="secondary"
                     shape="rect"
                 >
@@ -96,7 +126,7 @@ export const ConfirmStepFooter = ({
                     ) : (
                         <Button
                             onClick={() => onCommit(isEdit ? 'save' : 'add')}
-                            disabled={!canCommit || saving}
+                            disabled={!canCommit || saving || testInFlight}
                             shape="rect"
                             className="min-w-32"
                         >

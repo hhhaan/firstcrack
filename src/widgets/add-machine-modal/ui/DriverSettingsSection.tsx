@@ -44,6 +44,7 @@ type Props = {
     roasterPicker: ReactNode;
     modelPicker?: ReactNode;
     hostHint?: string;
+    connectionTestControl?: ReactNode;
     selectedDef: RoasterDef | null;
     isCustom: boolean;
     params: Record<string, string>;
@@ -62,6 +63,7 @@ export const DriverSettingsSection = ({
     roasterPicker,
     modelPicker,
     hostHint,
+    connectionTestControl,
     selectedDef,
     isCustom,
     params,
@@ -138,14 +140,20 @@ export const DriverSettingsSection = ({
                 {/* Driver settings: connection form fields */}
                 {selectedDef && selectedDef.protocol !== 'phidget' && selectedDef.form_fields.length > 0 && (
                     <section aria-label={t('addMachine.connectionSettings')}>
-                        <div className="grid grid-cols-2 gap-3">
+                        <div
+                            className={cn(
+                                'grid gap-3',
+                                modelPicker && (params.mode === 'tcp' || params.mode === 'udp')
+                                    ? 'grid-cols-[minmax(0,1fr)_82px]'
+                                    : 'grid-cols-2',
+                            )}
+                        >
                             {selectedDef.form_fields
                                 .filter((f) => isRoasterFieldVisible(f.key, params.mode))
                                 .map((field) => (
                                     <FormField
                                         key={field.key}
                                         field={field}
-                                        fullWidth={!!modelPicker && field.key === 'host'}
                                         hint={field.key === 'host' ? hostHint : undefined}
                                         value={params[field.key] ?? ''}
                                         onChange={(v) => setParam(field.key, v)}
@@ -161,6 +169,7 @@ export const DriverSettingsSection = ({
                                     />
                                 ))}
                         </div>
+                        {connectionTestControl}
                     </section>
                 )}
             </div>

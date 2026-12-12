@@ -22,6 +22,7 @@ type Args = {
     setError: (v: string) => void;
     setConnectionTest: (value: ConnectionTest) => void;
     testConnectedRef: { current: boolean };
+    testRevisionRef: { current: number };
     setSerialPorts: Dispatch<SetStateAction<SerialPort[] | null>>;
     setTab: (v: MachineModalTab) => void;
     setSelectedKey: (v: string) => void;
@@ -44,6 +45,7 @@ export const useAddMachineFormSync = ({
     setError,
     setConnectionTest,
     testConnectedRef,
+    testRevisionRef,
     setSerialPorts,
     setTab,
     setSelectedKey,
@@ -57,13 +59,17 @@ export const useAddMachineFormSync = ({
     useEffect(() => {
         if (!open) return;
         setError('');
+        testRevisionRef.current += 1;
         setConnectionTest({ status: 'idle' });
         testConnectedRef.current = false;
         void sidecar
             .getSerialPorts()
             .catch(() => [])
             .then((ports) => setSerialPorts(ports as SerialPort[]));
-    }, [open, setError, setConnectionTest, testConnectedRef, setSerialPorts]);
+        return () => {
+            testRevisionRef.current += 1;
+        };
+    }, [open, setError, setConnectionTest, testConnectedRef, testRevisionRef, setSerialPorts]);
 
     useEffect(() => {
         if (!open) return;

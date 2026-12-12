@@ -119,6 +119,74 @@ describe('machine form status', () => {
         expect(io.disconnect).toHaveBeenCalled();
     });
 
+    it.each(['host', 'port', 'bt_register', 'model', 'close'])(
+        'ignores a pending Loring connection after %s changes, and disconnects it',
+        async (change) => {
+            act(() => form.selectRoaster('loring_smart_roast'));
+            let resolve!: (status: { connected: boolean }) => void;
+            io.connect.mockReturnValueOnce(
+                new Promise((done) => {
+                    resolve = done;
+                }),
+            );
+            let pending!: Promise<void>;
+            await act(async () => {
+                pending = form.handleTestConnection();
+            });
+            expect(form.testInFlight).toBe(true);
+            if (change === 'model') act(() => form.selectLoringModel('S15'));
+            else if (change === 'close') await act(async () => form.handleClose());
+            else act(() => form.setParam(change, change === 'host' ? '10.0.0.12' : '503'));
+            await act(async () => form.commit('add'));
+            expect(onAdd).not.toHaveBeenCalled();
+            await act(async () => {
+                resolve({ connected: true });
+                await pending;
+            });
+            expect(form.connectionTest.status).toBe('idle');
+            expect(form.testInFlight).toBe(false);
+            expect(io.disconnect).toHaveBeenCalledOnce();
+        },
+    );
+
+    it('ignores stale BT readings and allows a fresh test only after cleanup', async () => {
+        act(() => form.selectRoaster('loring_smart_roast'));
+        io.connect.mockResolvedValue({ connected: true });
+        let resolve!: (temps: { bt: number }) => void;
+        io.temperatures.mockReturnValueOnce(
+            new Promise((done) => {
+                resolve = done;
+            }),
+        );
+        let pending!: Promise<void>;
+        await act(async () => {
+            pending = form.handleTestConnection();
+        });
+        act(() => form.setParam('et_register', '775'));
+        await act(async () => form.handleTestConnection());
+        expect(io.connect).toHaveBeenCalledOnce();
+        await act(async () => {
+            resolve({ bt: 182 });
+            await pending;
+        });
+        expect(form.connectionTest.status).toBe('idle');
+        expect(io.disconnect).toHaveBeenCalledOnce();
+        await act(async () => form.handleTestConnection());
+        expect(form.connectionTest.status).toBe('success');
+    });
+
+    it.each(['close', 'add'])(
+        'disconnects a successful Loring test on %s without retaining an unrequested connection',
+        async (action) => {
+            act(() => form.selectRoaster('loring_smart_roast'));
+            io.connect.mockResolvedValue({ connected: true });
+            await act(async () => form.handleTestConnection());
+            await act(async () => (action === 'close' ? form.handleClose() : form.commit('add')));
+            expect(io.disconnect).toHaveBeenCalledOnce();
+            expect(onClose).toHaveBeenCalledOnce();
+        },
+    );
+
     const savedLoring = (overrides: Partial<Machine> = {}): Machine => ({
         id: 'loring-1',
         name: 'Loring',
