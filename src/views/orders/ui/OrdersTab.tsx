@@ -35,6 +35,7 @@ import {
     ChevronDown,
     ChevronRight,
     CircleAlert,
+    CircleCheck,
     Clock,
     Plus,
     RefreshCw,
@@ -398,6 +399,8 @@ function OrderRow({
                     <CircleAlert size={11} strokeWidth={1.75} aria-hidden="true" />
                 ) : sentDelayed ? (
                     <Clock size={11} strokeWidth={1.75} aria-hidden="true" />
+                ) : dispatch.status === 'confirmed' ? (
+                    <CircleCheck size={11} strokeWidth={1.75} aria-hidden="true" />
                 ) : undefined
             }
         >
@@ -458,7 +461,15 @@ function OrderRow({
                 <td className="px-4 py-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                         {dispatchNeedsAttention ? dispatchBadge : null}
-                        <Badge tone={orderStatusTone(order.status, fulfilled)} size="sm">
+                        <Badge
+                            tone={orderStatusTone(order.status, fulfilled)}
+                            size="sm"
+                            icon={
+                                !cancelled && (fulfilled || order.status === 'delivered') ? (
+                                    <CircleCheck size={11} strokeWidth={1.75} aria-hidden="true" />
+                                ) : undefined
+                            }
+                        >
                             {statusLabel}
                         </Badge>
                         {!dispatchNeedsAttention ? dispatchBadge : null}

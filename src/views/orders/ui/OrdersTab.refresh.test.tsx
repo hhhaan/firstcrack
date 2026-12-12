@@ -102,8 +102,8 @@ describe('OrdersTab refresh', () => {
             dispatch: 'confirmed',
             fulfilled: true,
             first: 'orders.order.fulfilled',
-            tone: 'text-secondary',
-            icon: false,
+            tone: 'text-success-text',
+            icon: true,
         },
         {
             status: 'cancelled',
@@ -119,6 +119,38 @@ describe('OrdersTab refresh', () => {
             fulfilled: false,
             first: 'orders.status.paid',
             tone: 'text-palette-blue',
+            icon: false,
+        },
+        {
+            status: 'delivered',
+            dispatch: null,
+            fulfilled: false,
+            first: 'orders.status.delivered',
+            tone: 'text-success-text',
+            icon: true,
+        },
+        {
+            status: 'shipped',
+            dispatch: null,
+            fulfilled: false,
+            first: 'orders.status.shipped',
+            tone: 'text-success-text',
+            icon: false,
+        },
+        {
+            status: 'refunded',
+            dispatch: null,
+            fulfilled: true,
+            first: 'orders.status.refunded',
+            tone: 'text-danger-text',
+            icon: false,
+        },
+        {
+            status: 'pending',
+            dispatch: 'pending',
+            fulfilled: false,
+            first: 'orders.status.pending',
+            tone: 'text-palette-lavender',
             icon: false,
         },
     ])('prioritizes dispatch attention without changing $status / $dispatch semantics', async (example) => {
@@ -148,13 +180,23 @@ describe('OrdersTab refresh', () => {
         expect(first?.textContent).toBe(example.first);
         expect(first?.classList.contains(example.tone)).toBe(true);
         expect(Boolean(first?.querySelector('svg'))).toBe(example.icon);
-        if (example.fulfilled && example.status !== 'cancelled') {
+        const completedOrder =
+            !['cancelled', 'refunded'].includes(example.status) &&
+            (example.fulfilled || example.status === 'delivered');
+        expect(statuses?.querySelectorAll('.lucide-circle-check')).toHaveLength(
+            Number(completedOrder) + Number(example.dispatch === 'confirmed'),
+        );
+
+        if (example.fulfilled && !['cancelled', 'refunded'].includes(example.status)) {
             const fulfilled = [...(statuses?.children ?? [])].find((el) => el.textContent === 'orders.order.fulfilled');
-            expect(fulfilled?.classList.contains('text-secondary')).toBe(true);
+            expect(fulfilled?.classList.contains('text-success-text')).toBe(true);
+            expect(fulfilled?.querySelector('.lucide-circle-check')?.getAttribute('aria-hidden')).toBe('true');
         }
         if (example.dispatch === 'confirmed') {
-            expect(statuses?.lastElementChild?.classList.contains('text-secondary')).toBe(true);
-            expect(statuses?.lastElementChild?.querySelector('svg')).toBeNull();
+            expect(statuses?.lastElementChild?.classList.contains('text-success-text')).toBe(true);
+            expect(statuses?.lastElementChild?.querySelector('.lucide-circle-check')?.getAttribute('aria-hidden')).toBe(
+                'true',
+            );
         }
     });
 });

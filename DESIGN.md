@@ -355,6 +355,7 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 - Increase/decrease rule: positive KPI percentage changes are green (`text-success-text`), negative changes are red (`text-danger-text`), and zero/unavailable changes are neutral. Keep the existing percentage format and caption styling.
 - Signed target differences: positive is green (`text-success-text` / `bg-success-bg`), negative is red (`text-danger-text` / `bg-danger-bg`), regardless of the tolerance band. Out-of-band differences add a rectangular border and semibold text; in-band differences use a pill. Zero (including values rounded to zero) and unavailable values use plain neutral text with no colored background. Preserve signs and thresholds; do not add delta icons.
 - Recurrence labels use a neutral badge with a small leading Lucide `Repeat2` icon.
+- Completed fulfillment (except cancelled/refunded), delivered orders, confirmed dispatch, and completed schedule batches use a green `good` badge with a leading Lucide `CircleCheck` (11px, stroke 1.75). Shipped, pending, and in-progress states get no completion icon. Failed/delayed dispatch stays first with its attention icon. Numeric deltas and connection icons keep their own rules; green badges do not receive a check by default.
 - `--color-phase-danger` belongs to the roast screen. It lives in `:root`, so only the `bg-(--color-phase-danger)` form generates CSS.
 
 ### Card (the one bordered surface)

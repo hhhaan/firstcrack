@@ -8,6 +8,7 @@ import {
     Check,
     ChevronDown,
     ChevronUp,
+    CircleCheck,
     Clock,
     Package,
     Pencil,
@@ -88,6 +89,11 @@ export const BatchCard = ({
                 <div className="flex items-center gap-2 shrink-0">
                     <Badge
                         tone={statusTone[status] ?? 'neutral'}
+                        icon={
+                            status === 'done' ? (
+                                <CircleCheck size={11} strokeWidth={1.75} aria-hidden="true" />
+                            ) : undefined
+                        }
                         className={`px-1.5${status === 'done' ? '' : ' rounded-md'}${status === 'skipped' ? ' line-through' : ''}`}
                     >
                         {statusText}

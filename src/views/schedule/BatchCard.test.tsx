@@ -57,4 +57,35 @@ describe('BatchCard recurrence badge', () => {
         expect(container.textContent).not.toContain('schedule.recurrence.');
         await act(async () => root.unmount());
     });
+    it.each([
+        { status: 'pending', completed: 0, label: 'pending', complete: false },
+        { status: 'pending', completed: 1, label: 'inProgressWith', complete: false },
+        { status: 'done', completed: 0, label: 'done', complete: true },
+        { status: 'pending', completed: 3, label: 'done', complete: true },
+        { status: 'skipped', completed: 0, label: 'skipped', complete: false },
+    ])('adds the green completion icon only to $status / $completed batches', async (example) => {
+        const container = document.createElement('div');
+        const root = createRoot(container);
+        await act(async () =>
+            root.render(
+                <BatchCard
+                    batch={{ ...batch, status: example.status, completed_sessions: example.completed }}
+                    index={0}
+                    total={1}
+                    {...actions}
+                />,
+            ),
+        );
+        const badge = [...container.querySelectorAll('span')].find(
+            (el) => el.textContent === `schedule.status.${example.label}`,
+        );
+        expect(badge).toBeTruthy();
+        expect(Boolean(badge?.querySelector('.lucide-circle-check'))).toBe(example.complete);
+        if (example.complete) {
+            expect(badge?.classList.contains('text-success-text')).toBe(true);
+            expect(badge?.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+            expect(badge?.querySelector('svg')?.getAttribute('width')).toBe('11');
+        }
+        await act(async () => root.unmount());
+    });
 });
