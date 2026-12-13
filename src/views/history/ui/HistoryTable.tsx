@@ -348,7 +348,7 @@ export const HistoryTable = ({
                 </table>
             </div>
 
-            <div className="flex min-h-10 shrink-0 flex-col gap-2 border-t border-divider px-4 py-1 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-h-12 shrink-0 flex-col gap-2 border-t border-divider px-3 py-1 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-xs tracking-[0.14px] text-muted">
                     {filteredTotal === 0
                         ? t('history.noSessionsFound')
