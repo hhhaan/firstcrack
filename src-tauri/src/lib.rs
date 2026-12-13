@@ -6,6 +6,8 @@ mod browser_defaults;
 mod app_pin;
 mod webview_environment;
 #[cfg(desktop)]
+mod roast_file;
+#[cfg(desktop)]
 mod roast_monitor;
 #[cfg(desktop)]
 mod poll_clock;
@@ -602,6 +604,7 @@ pub fn run() {
             roasting_import::read_artisan_settings,
             roasting_import::read_cropster_settings,
             cropster_workbook::decode_cropster_workbook,
+            roast_file::replace_roast_file,
         ]);
 
     let mut builder = builder

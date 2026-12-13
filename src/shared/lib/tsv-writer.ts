@@ -1,6 +1,7 @@
 import { feedbackValue } from '@shared/lib/feedback';
 import { logger } from '@shared/lib/logger';
 import type { ExtraSensorReading, TemperatureProcessing } from '@shared/types/sidecar';
+import { invoke } from '@tauri-apps/api/core';
 import { BaseDirectory, remove, writeTextFile } from '@tauri-apps/plugin-fs';
 
 export const TSV_HEADER =
@@ -28,11 +29,14 @@ export const formatTsvRows = <T extends { processing?: TemperatureProcessing }>(
 export type TsvWriteFn = (path: string, contents: string, options: { append?: boolean }) => Promise<void>;
 export type TsvRemoveFn = (path: string) => Promise<void>;
 
+// plugin-fs truncates in place, so a crash mid-rewrite would leave the only copy of the curve empty.
+// Whole-file writes go through the host command (temp file, fsync, rename); appends stay on plugin-fs.
 const defaultWrite: TsvWriteFn = async (path, contents, options) => {
-    await writeTextFile(path, contents, {
-        baseDir: BaseDirectory.AppLocalData,
-        append: options.append ?? false,
-    });
+    if (!options.append) {
+        await invoke('replace_roast_file', { name: path, contents });
+        return;
+    }
+    await writeTextFile(path, contents, { baseDir: BaseDirectory.AppLocalData, append: true });
 };
 
 const defaultRemove: TsvRemoveFn = async (path) => {
