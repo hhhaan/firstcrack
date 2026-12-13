@@ -134,7 +134,9 @@ def _bridge_sensor(adapter, role="bt", ratio=0.05177844):
 
 
 @pytest.mark.parametrize("remote", [False, True])
-def test_diagnostic_detach_history_distinguishes_network_and_ignores_close(remote):
+def test_diagnostic_detach_history_distinguishes_network_and_ignores_close(remote, monkeypatch):
+    # age_ms is measured from the clock; freeze it so two history reads compare equal.
+    monkeypatch.setattr("adapters.phidget.time.monotonic", lambda: 100.0)
     adapter = PhidgetAdapter(channel_et=None, **({"server_host": "private-host"} if remote else {}))
     sensor = _identified_sensor((19, 123, 0, 0))
     with mock.patch("Phidget22.Devices.TemperatureSensor.TemperatureSensor", return_value=sensor):
