@@ -11,7 +11,8 @@ export const productFormSchema = z.object({
     sku: z.string().trim(),
     source: z.string().regex(/^((bean|blend):.+)?$/),
     profileId: z.string(),
-    netWeight: z.string().refine((v) => Number(v) > 0),
+    // net_weight_grams is an integer column: a fractional weight would fail the insert.
+    netWeight: z.string().refine((v) => Number.isInteger(Number(v)) && Number(v) > 0),
     yieldPct: z.string().refine((v) => Number(v) > 0 && Number(v) <= 100),
 });
 
@@ -27,7 +28,8 @@ export const productFormDefaults = (editing: Product | null | undefined): Produc
         source: editing.bean_id ? `bean:${editing.bean_id}` : editing.blend_id ? `blend:${editing.blend_id}` : '',
         profileId: editing.roast_profile_id ?? '',
         netWeight: String(editing.net_weight_grams),
-        yieldPct: String(Math.round(Number(editing.yield_pct) * 100)),
+        // Keep fractional yields (0.825 → '82.5'); toFixed(2) strips float noise such as 0.07 * 100.
+        yieldPct: String(Number((Number(editing.yield_pct) * 100).toFixed(2))),
     };
 };
 

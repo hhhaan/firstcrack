@@ -15,14 +15,23 @@ describe('productFormSchema', () => {
         expect(parsed).toMatchObject({ name: 'A', sku: 'S1' });
     });
 
-    it('requires a net weight above zero', () => {
-        for (const netWeight of ['', 'abc', '0', '-5']) expect(ok({ netWeight })).toBe(false);
-        expect(ok({ netWeight: '0.5' })).toBe(true);
+    it('requires a whole number of grams above zero (net_weight_grams is an integer column)', () => {
+        for (const netWeight of ['', 'abc', '0', '-5', '0.5', '250.5']) expect(ok({ netWeight })).toBe(false);
+        expect(ok({ netWeight: '250' })).toBe(true);
     });
 
     it('requires yield in (0, 100]', () => {
         for (const yieldPct of ['', '0', '101']) expect(ok({ yieldPct })).toBe(false);
         for (const yieldPct of ['100', '85.5']) expect(ok({ yieldPct })).toBe(true);
+    });
+
+    it('saves the stored yield unchanged when an unrelated field is edited', () => {
+        for (const yieldPct of [0.825, 0.85, 0.855, 0.07, 1]) {
+            const editing = { name: 'P', sku: null, bean_id: 'b1', blend_id: null, roast_profile_id: null } as const;
+            const form = productFormDefaults({ ...editing, net_weight_grams: 250, yield_pct: yieldPct } as never);
+            const saved = toProductPayload(productFormSchema.parse({ ...form, name: 'P renamed' }));
+            expect(saved.yield_pct).toBe(yieldPct);
+        }
     });
 
     it('maps the source value to bean_id / blend_id', () => {
