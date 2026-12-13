@@ -408,7 +408,7 @@ export const Profiles = () => {
     }
 
     return (
-        <PageLayout maxWidth="none" fill>
+        <PageLayout fill>
             <PageHeader
                 title={t('profiles.title')}
                 subtitle={isLoading || listFailed ? undefined : t('profiles.subtitle', { count: profiles.length })}
