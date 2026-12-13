@@ -348,14 +348,14 @@ export const HistoryTable = ({
                 </table>
             </div>
 
-            <div className="flex shrink-0 flex-col gap-3 border-t border-divider px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-h-10 shrink-0 flex-col gap-2 border-t border-divider px-4 py-1 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-xs tracking-[0.14px] text-muted">
                     {filteredTotal === 0
                         ? t('history.noSessionsFound')
                         : `${t('history.pagination', { start, end, total: filteredTotal })}${filteredTotal < total ? t('history.filteredFrom', { count: total }) : ''}`}
                 </span>
 
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3">
                     <label className="flex items-center gap-2 whitespace-nowrap text-xs text-muted">
                         {t('history.pageSize')}
                         <FormSelect
@@ -365,8 +365,8 @@ export const HistoryTable = ({
                                 if (scrollRef.current) scrollRef.current.scrollTop = 0;
                                 onPageSizeChange(Number(event.target.value));
                             }}
-                            wrapperClassName="w-20"
-                            className="h-8 text-xs"
+                            wrapperClassName="w-20 shrink-0"
+                            className="h-7 min-h-7 rounded-lg px-2 py-0 text-xs"
                         >
                             {[10, 25, 50, 100].map((size) => (
                                 <option key={size} value={size}>
