@@ -32,7 +32,11 @@ const show = (value: unknown): string => {
 const diff = (base: Raw, out: Raw, skip?: string): string =>
     [...new Set([...Object.keys(base), ...Object.keys(out)])]
         .sort()
-        .filter((key) => key !== skip && (key in base !== key in out || show(base[key]) !== show(out[key])))
+        .filter(
+            (key) =>
+                key !== skip &&
+                (key in base !== key in out || (!Object.is(base[key], out[key]) && show(base[key]) !== show(out[key]))),
+        )
         .map((key) => `${key}: ${key in out ? show(out[key]) : '∅'}`)
         .join(', ');
 
