@@ -1,5 +1,6 @@
+import { useEchartsInstance } from '@shared/lib/useEchartsInstance';
 import { useThemeStore } from '@shared/store/theme';
-import * as echarts from 'echarts';
+import type * as echarts from 'echarts';
 import { useEffect, useMemo, useRef } from 'react';
 
 interface MetricTrendChartProps {
@@ -10,30 +11,9 @@ interface MetricTrendChartProps {
 
 export const MetricTrendChart = ({ data, label, formatValue = String }: MetricTrendChartProps) => {
     const elRef = useRef<HTMLDivElement>(null);
-    const chartRef = useRef<echarts.ECharts | null>(null);
-    const lastSizeRef = useRef({ width: 0, height: 0 });
     const resolvedTheme = useThemeStore((s) => s.resolvedTheme);
-
-    useEffect(() => {
-        const el = elRef.current;
-        if (!el) return;
-        const chart = echarts.init(el, undefined, { renderer: 'canvas', useDirtyRect: false });
-        chartRef.current = chart;
-        const observer = new ResizeObserver(() => {
-            const width = el.offsetWidth;
-            const height = el.offsetHeight;
-            if (width <= 0 || height <= 0) return;
-            if (lastSizeRef.current.width === width && lastSizeRef.current.height === height) return;
-            lastSizeRef.current = { width, height };
-            chart.resize();
-        });
-        observer.observe(el);
-        return () => {
-            observer.disconnect();
-            chart.dispose();
-            chartRef.current = null;
-        };
-    }, []);
+    const chartRef = useRef<echarts.ECharts | null>(null);
+    useEchartsInstance(elRef, chartRef);
 
     const option = useMemo((): echarts.EChartsOption => {
         const style = getComputedStyle(document.documentElement);

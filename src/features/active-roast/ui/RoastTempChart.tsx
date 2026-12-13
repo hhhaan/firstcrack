@@ -36,9 +36,10 @@ import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { feedbackLabel, feedbackUnit } from '@shared/lib/feedback';
 import { formatElapsed } from '@shared/lib/format';
 import { commitEditTime, isPartialTime, parseEditTime } from '@shared/lib/time-edit';
+import { useEchartsInstance } from '@shared/lib/useEchartsInstance';
 import { useThemeStore } from '@shared/store/theme';
 import type { RoastNoteControls } from '@shared/types/roast';
-import * as echarts from 'echarts';
+import type * as echarts from 'echarts';
 import { Check } from 'lucide-react';
 import type React from 'react';
 import {
@@ -378,7 +379,6 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
         originX: number;
     } | null>(null);
     const PIXEL_THRESHOLD = 10;
-    const lastChartSizeRef = useRef({ w: 0, h: 0 });
     const [noteForm, setNoteForm] = useState<{ x: number; y: number; timeSec: number } | null>(null);
     const { t } = useTranslation();
     const [noteValues, setNoteValues] = useState<RoastNoteValues>(emptyNote);
@@ -412,35 +412,7 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
         return () => observer.disconnect();
     }, [noteForm, editForm]);
 
-    useEffect((): (() => void) | undefined => {
-        const container = chartRef.current;
-        if (!container) return undefined;
-
-        const chart = echarts.init(container, undefined, {
-            renderer: 'canvas',
-            useDirtyRect: false,
-        });
-        chartInstanceRef.current = chart;
-
-        const resizeObserver = new ResizeObserver(() => {
-            const w = container.offsetWidth;
-            const h = container.offsetHeight;
-            if (w <= 0 || h <= 0) return;
-            const last = lastChartSizeRef.current;
-            if (last.w === w && last.h === h) return;
-            lastChartSizeRef.current = { w, h };
-            chart.resize();
-        });
-        resizeObserver.observe(container);
-
-        return () => {
-            resizeObserver.disconnect();
-            if (chartInstanceRef.current) {
-                chartInstanceRef.current.dispose();
-                chartInstanceRef.current = null;
-            }
-        };
-    }, []);
+    useEchartsInstance(chartRef, chartInstanceRef);
 
     const makeOption = useCallback(
         (colors = getResolvedChartColors(), print = false) =>
