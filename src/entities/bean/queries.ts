@@ -23,6 +23,15 @@ export const replaceOptimisticBean = (list: Bean[], real: Bean, tempId?: string)
     return placed ? out : [real, ...out];
 };
 
+/**
+ * Undo one row from its snapshot; other rows may hold changes that committed meanwhile.
+ * A row gone from the list was hard-deleted by a request that succeeded, so it stays gone.
+ */
+const restoreBean = (list: Bean[], prev: Bean[] | undefined, id: string): Bean[] => {
+    const before = prev?.find((b) => b.id === id);
+    return before ? list.map((b) => (b.id === id ? before : b)) : list;
+};
+
 export const beanKeys = {
     all: (userId: string) => [...beanQueryRoots.all, userId] as const,
 };
@@ -46,7 +55,6 @@ export const useCreateBean = (userId: string) => {
         meta: { feature: 'beans', table: 'beans' },
         onMutate: async (newBean) => {
             await qc.cancelQueries({ queryKey: beanKeys.all(userId) });
-            const prev = qc.getQueryData<Bean[]>(beanKeys.all(userId));
             const tempId = `opt_${crypto.randomUUID()}`;
             // tempId goes last: a client-chosen `newBean.id` is not saved yet and must stay optimistic.
             const optimistic = {
@@ -56,10 +64,10 @@ export const useCreateBean = (userId: string) => {
                 id: tempId,
             } as Bean;
             qc.setQueryData<Bean[]>(beanKeys.all(userId), (old = []) => [optimistic, ...old]);
-            return { prev, tempId };
+            return { tempId };
         },
         onError: (_err, _vars, ctx) => {
-            if (ctx?.prev) qc.setQueryData(beanKeys.all(userId), ctx.prev);
+            qc.setQueryData<Bean[]>(beanKeys.all(userId), (old) => old?.filter((b) => b.id !== ctx?.tempId));
         },
         onSuccess: (realBean, _vars, ctx) => {
             const tempId = ctx?.tempId;
@@ -81,8 +89,8 @@ export const useUpdateBean = (userId: string) => {
             );
             return { prevList };
         },
-        onError: (_err, _vars, ctx) => {
-            if (ctx?.prevList) qc.setQueryData(beanKeys.all(userId), ctx.prevList);
+        onError: (_err, { id }, ctx) => {
+            qc.setQueryData<Bean[]>(beanKeys.all(userId), (old) => old && restoreBean(old, ctx?.prevList, id));
         },
         onSuccess: (updated) => {
             qc.setQueryData<Bean[]>(beanKeys.all(userId), (old = []) =>
@@ -109,8 +117,8 @@ export const useDeleteBean = (userId: string) => {
             );
             return { prev };
         },
-        onError: (_err, _id, ctx) => {
-            if (ctx?.prev) qc.setQueryData(beanKeys.all(userId), ctx.prev);
+        onError: (_err, id, ctx) => {
+            qc.setQueryData<Bean[]>(beanKeys.all(userId), (old) => old && restoreBean(old, ctx?.prev, id));
         },
         onSuccess: (outcome, id) => {
             if (outcome === 'archived') return;

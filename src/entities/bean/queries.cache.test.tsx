@@ -100,3 +100,126 @@ describe('useUpdateBean', () => {
         expect(qc.getQueryState(['roast_sessions', 'owner', 'paginated'])?.isInvalidated).toBe(true);
     });
 });
+
+describe('a failed bean mutation rolls back only its own row', () => {
+    const deferred = () => {
+        let res: (v: unknown) => void = () => {};
+        let rej: (e: unknown) => void = () => {};
+        const promise = new Promise((a, b) => {
+            res = a;
+            rej = b;
+        });
+        return { promise, res, rej };
+    };
+
+    it('keeps another archive that succeeded while this one was pending', async () => {
+        const a = deferred();
+        const b = deferred();
+        api.delete.mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise);
+        const qc = new QueryClient();
+        qc.setQueryData(beanKeys.all('owner'), [
+            { id: 'A', name: 'A', archived_at: null },
+            { id: 'B', name: 'B', archived_at: null },
+        ] as Bean[]);
+        const hook = await mountHook(qc, () => useDeleteBean('owner'));
+
+        await act(async () => {
+            hook.current.mutate('A');
+            hook.current.mutate('B');
+        });
+        await act(async () => b.res('archived'));
+        await act(async () => a.rej(new Error('net')));
+
+        const list = qc.getQueryData<Bean[]>(beanKeys.all('owner')) ?? [];
+        expect(list.find((x) => x.id === 'A')?.archived_at).toBeNull();
+        expect(list.find((x) => x.id === 'B')?.archived_at).toEqual(expect.any(String));
+    });
+
+    it('keeps another edit that succeeded while this one was pending', async () => {
+        const a = deferred();
+        const b = deferred();
+        api.update.mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise);
+        const qc = new QueryClient();
+        qc.setQueryData(beanKeys.all('owner'), [
+            { id: 'A', name: 'A', cost_per_kg: 1 },
+            { id: 'B', name: 'B', cost_per_kg: 1 },
+        ] as Bean[]);
+        const hook = await mountHook(qc, () => useUpdateBean('owner'));
+
+        await act(async () => {
+            hook.current.mutate({ id: 'A', cost_per_kg: 2 });
+            hook.current.mutate({ id: 'B', cost_per_kg: 9 });
+        });
+        await act(async () => b.res({ id: 'B', name: 'B', cost_per_kg: 9 }));
+        await act(async () => a.rej(new Error('net')));
+
+        const list = qc.getQueryData<Bean[]>(beanKeys.all('owner')) ?? [];
+        expect(list.map((x) => [x.id, x.cost_per_kg])).toEqual([
+            ['A', 1],
+            ['B', 9],
+        ]);
+    });
+
+    it('keeps another bean dropped by a hard delete that succeeded meanwhile', async () => {
+        const forB = deferred();
+        const forC = deferred();
+        api.delete.mockReturnValueOnce(forB.promise).mockReturnValueOnce(forC.promise);
+        const qc = new QueryClient();
+        const start = [
+            { id: 'A', name: 'A', archived_at: null },
+            { id: 'B', name: 'B', archived_at: null },
+            { id: 'C', name: 'C', archived_at: null },
+        ] as Bean[];
+        qc.setQueryData(beanKeys.all('owner'), start);
+        const hook = await mountHook(qc, () => useDeleteBean('owner'));
+
+        await act(async () => {
+            hook.current.mutate('B');
+            hook.current.mutate('C');
+        });
+        await act(async () => forC.res('deleted'));
+        await act(async () => forB.rej(new Error('net')));
+
+        expect(qc.getQueryData<Bean[]>(beanKeys.all('owner'))?.map((x) => [x.id, x.archived_at])).toEqual([
+            ['A', null],
+            ['B', null],
+        ]);
+    });
+
+    it('does not bring back a bean that a delete removed while its edit was pending', async () => {
+        const edit = deferred();
+        api.update.mockReturnValueOnce(edit.promise);
+        api.delete.mockResolvedValueOnce('deleted');
+        const qc = new QueryClient();
+        qc.setQueryData(beanKeys.all('owner'), [
+            { id: 'A', name: 'A', cost_per_kg: 1 },
+            { id: 'B', name: 'B', cost_per_kg: 1 },
+        ] as Bean[]);
+        const update = await mountHook(qc, () => useUpdateBean('owner'));
+        const remove = await mountHook(qc, () => useDeleteBean('owner'));
+
+        await act(async () => {
+            update.current.mutate({ id: 'B', cost_per_kg: 9 });
+            await remove.current.mutateAsync('B');
+        });
+        await act(async () => edit.rej(new Error('net')));
+
+        expect(qc.getQueryData<Bean[]>(beanKeys.all('owner'))?.map((x) => x.id)).toEqual(['A']);
+    });
+
+    it('drops only its own optimistic row when a create fails', async () => {
+        api.create.mockRejectedValueOnce(new Error('net'));
+        api.update.mockResolvedValueOnce({ id: 'A', name: 'A', cost_per_kg: 9 } as Bean);
+        const qc = new QueryClient();
+        qc.setQueryData(beanKeys.all('owner'), [{ id: 'A', name: 'A', cost_per_kg: 1 }] as Bean[]);
+        const create = await mountHook(qc, () => useCreateBean('owner'));
+        const update = await mountHook(qc, () => useUpdateBean('owner'));
+
+        await act(async () => {
+            create.current.mutate({ user_id: 'owner', name: 'Kenya' });
+            await update.current.mutateAsync({ id: 'A', cost_per_kg: 9 });
+        });
+
+        expect(qc.getQueryData<Bean[]>(beanKeys.all('owner'))?.map((x) => [x.id, x.cost_per_kg])).toEqual([['A', 9]]);
+    });
+});
