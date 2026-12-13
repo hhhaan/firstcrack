@@ -13,11 +13,12 @@ import { ConnectionMethodSection, RoasterModelPicker } from './ConnectionMethodS
 import { ConnectionTestControl } from './ConnectionTestControl';
 import { DriverSettingsSection } from './DriverSettingsSection';
 
-export const AddMachineModal = ({ open, onClose, onAdd, editing, onEdit }: AddMachineFormArgs) => {
-    const { t } = useTranslation();
-    const form = useAddMachineForm({ open, onClose, onAdd, editing, onEdit });
+/** The form (state, serial port lookup, connection test) exists only while the modal is open. */
+export const AddMachineModal = (props: AddMachineFormArgs) => (props.open ? <AddMachineModalBody {...props} /> : null);
 
-    if (!open) return null;
+const AddMachineModalBody = (props: AddMachineFormArgs) => {
+    const { t } = useTranslation();
+    const form = useAddMachineForm(props);
 
     return (
         <ModalShell
