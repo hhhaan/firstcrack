@@ -43,9 +43,12 @@ describe('machine diagnostics', () => {
         for (let i = 0; i < 30; i++) recordAutoDetection({ ...decision, elapsed_s: i });
         expect(Sentry.captureMessage).not.toHaveBeenCalled();
         captureMachineLinkIncident(incident);
-        const options = vi.mocked(Sentry.captureMessage).mock.calls[0][1] as Sentry.CaptureContext;
+        const options = vi.mocked(Sentry.captureMessage).mock.calls[0][1] as Pick<Sentry.Event, 'tags' | 'extra'>;
         expect(options.tags).toMatchObject({ event: 'machine_link_incident', outcome: 'opened', reason: 'stale' });
-        const event = buildSentryOptions().beforeSend({ message: 'machine link opened', extra: options.extra }, {});
+        const event = buildSentryOptions().beforeSend(
+            { type: undefined, message: 'machine link opened', extra: options.extra },
+            {},
+        );
         const history = event?.extra?.recent_auto_detection as { elapsed_s: number }[];
         expect(history).toHaveLength(20);
         expect(history[0].elapsed_s).toBe(10);
