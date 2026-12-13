@@ -1,4 +1,5 @@
 import asyncio
+from collections import deque
 import logging
 import math
 import threading
@@ -241,6 +242,27 @@ class PhidgetAdapter:
         self._session = 0
         self._state_lock = threading.Lock()
         self._cancel = threading.Event()
+        self._diagnostic_events: deque = deque(maxlen=12)
+
+    def _note_channel_event(self, sensor: Any, role: str, event: str, session: int) -> None:
+        try:
+            if getattr(sensor, "_fc_closing", False):
+                return
+            with self._state_lock:
+                if session != self._session:
+                    return
+                link = "remote" if self._server is not None else "local"
+                self._diagnostic_events.append((time.monotonic(), link, role, event))
+        except Exception:
+            pass
+
+    def diagnostic_history(self) -> list[dict[str, Any]]:
+        with self._state_lock:
+            events = list(self._diagnostic_events)
+        now = time.monotonic()
+        return [{"age_ms": round(max(0, min(86400, now - at)) * 1000),
+                 "link": link, "channel": role, "event": event}
+                for at, link, role, event in events]
 
     @staticmethod
     def _address(sensor: Any) -> _Address:
@@ -363,6 +385,8 @@ class PhidgetAdapter:
             sensor.setIsRemote(remote)
             if remote:
                 sensor.setServerName(_SERVER_NAME)
+            sensor._fc_closing = False
+            session = self._session
             sensor._fc_configuration_error = None
             sensor._fc_sensor_error = None
             sensor._fc_initializing = True
@@ -372,6 +396,7 @@ class PhidgetAdapter:
             sensor._fc_configuring = False
 
             def attached(channel: Any) -> None:
+                self._note_channel_event(channel, role, "attached", session)
                 with channel._fc_sample_lock:
                     channel._fc_initializing = True
                     channel._fc_last_sample_at = None
@@ -410,6 +435,7 @@ class PhidgetAdapter:
                         channel._fc_sensor_error = None
 
                 def detached(channel: Any) -> None:
+                    self._note_channel_event(channel, role, "detached", session)
                     with channel._fc_sample_lock:
                         channel._fc_attached = False
                         channel._fc_last_sample_at = None
@@ -418,6 +444,11 @@ class PhidgetAdapter:
                 sensor.setOnErrorHandler(error)
                 sensor.setOnVoltageRatioChangeHandler(changed)
                 sensor.setOnDetachHandler(detached)
+            else:
+                try:
+                    sensor.setOnDetachHandler(lambda channel: self._note_channel_event(channel, role, "detached", session))
+                except Exception:
+                    pass  # Optional diagnostics must not prevent a working channel opening.
             return sensor
         except BaseException:
             self._close_quietly(sensor)
@@ -555,6 +586,10 @@ class PhidgetAdapter:
         for sensor in sensors:
             if sensor is not None:
                 try:
+                    try:
+                        sensor._fc_closing = True
+                    except Exception:
+                        pass
                     sensor.close()
                 except Exception:
                     _log.exception("Phidget sensor close failed")

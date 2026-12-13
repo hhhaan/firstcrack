@@ -18,6 +18,7 @@ import machine_capability
 from roaster_registry import ROASTER_REGISTRY
 from giesen_airflow import reconcile_airflow_override_units, upgrade_saved_airflow_maps
 from diagnostic_capture import ATTACHMENT_FILENAME, DiagnosticCapture
+from connection_environment import ConnectionEnvironment
 from hardware_diagnostics import (
     ConnectionIncident, SensorReadError, failure_tags,
     hardware_fingerprint as _hardware_sentry_fingerprint, s7_diagnostics,
@@ -435,6 +436,8 @@ class RoasterManager:
         self._read_duration_ms: int | None = None
         # Seconds each successful adapter.read() took, for slow_sensor_read. Cleared with the link.
         self._read_durations: deque[float] = deque(maxlen=config.SLOW_READ_WINDOW)
+        self._environment = ConnectionEnvironment()
+        self._environment_task: asyncio.Task[None] | None = None
         self._diagnostics = DiagnosticCapture()
         self._diagnostic_has_sample = False
         # fill_open/discharge_open → monotonic time of the last write that may have reached the machine.
@@ -503,6 +506,7 @@ class RoasterManager:
                 for key, value in tags.items():
                     scope.set_tag(key, value)
                 scope.set_context("sidecar", facts)
+                scope.set_context("connection_environment", self._environment.context(self._adapter))
                 diagnostics = s7_diagnostics(exc)
                 if diagnostics:
                     scope.set_context("s7_operation", diagnostics)
@@ -575,6 +579,7 @@ class RoasterManager:
                 for key, value in tags.items():
                     scope.set_tag(key, value)
                 scope.set_context("connection_incident", incident.context())
+                scope.set_context("connection_environment", self._environment.context(self._adapter))
                 scope.fingerprint = _hardware_sentry_fingerprint("connection_prolonged", tags)
                 scope.capture_message("Hardware readings unavailable for at least 60 seconds", level="warning")
         except Exception:
@@ -605,6 +610,7 @@ class RoasterManager:
                 for key, value in tags.items():
                     scope.set_tag(key, value)
                 scope.set_context("connection_incident", facts)
+                scope.set_context("connection_environment", self._environment.context(self._adapter))
                 scope.fingerprint = _hardware_sentry_fingerprint("connection_recovered", tags)
                 scope.capture_message("Hardware readings recovered", level="info")
             sentry_sdk.add_breadcrumb(
@@ -686,6 +692,12 @@ class RoasterManager:
         if rt is not None and not rt.done():
             rt.cancel()
 
+    async def _stop_environment_monitor(self) -> None:
+        task, self._environment_task = self._environment_task, None
+        if task is not None:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
     async def connect(self, roaster_key: str, params: dict[str, Any], machine_id: str | None = None) -> None:
         async with self._lock:
             self._diagnostics = DiagnosticCapture()
@@ -710,6 +722,8 @@ class RoasterManager:
             self._roaster_key = roaster_key
             self._protocol = protocol
             self._merged_params = merged
+            self._environment = ConnectionEnvironment(protocol, merged)
+            self._environment_task = asyncio.create_task(self._environment.monitor()) if protocol != "virtual" else None
             self._reset_probe_filters()
             self._error = None
             self._ror_warmup = config.ROR_WARMUP_READS
@@ -725,6 +739,7 @@ class RoasterManager:
             try:
                 await self._run_adapter_connect(self._adapter)
                 self._connect_duration_ms = round((time.monotonic() - connect_started) * 1000)
+                self._environment.note_io("connect", self._connect_duration_ms / 1000)
                 self._connected = True
                 self._start_time = time.monotonic()
                 _log.info("연결 성공 [%s]: %s", roaster_key, protocol)
@@ -743,6 +758,8 @@ class RoasterManager:
                 except Exception:
                     _log.warning("adapter.disconnect() failed after connect cancelled [%s]", roaster_key, exc_info=True)
                     pass
+                await self._stop_environment_monitor()
+                self._environment = ConnectionEnvironment()
                 self._adapter = None
                 self._connected = False
                 self._error = None
@@ -753,6 +770,7 @@ class RoasterManager:
             except Exception as exc:
                 # 부분 연결(소켓/스레드) 정리 — status용 메타는 유지
                 self._connect_duration_ms = round((time.monotonic() - connect_started) * 1000)
+                self._environment.note_io("connect", self._connect_duration_ms / 1000, exc)
                 try:
                     await self._adapter.disconnect()
                 except Exception:
@@ -766,6 +784,7 @@ class RoasterManager:
                 _log.warning("연결 실패 [%s]: %s", roaster_key, exc, exc_info=True)
                 self._begin_connection_incident(exc, "connect_failed", connect_started)
                 self._capture_hardware_error(exc, "connect_failed", once=True)
+                await self._stop_environment_monitor()
 
     async def disconnect(self) -> None:
         # 락을 잡기 **전에** 취소한다. connect/재연결이 핸드셰이크 내내 같은 락을
@@ -779,10 +798,12 @@ class RoasterManager:
 
     async def _disconnect_internal(self) -> None:
         self._connection_epoch += 1
-        self._diagnostics = DiagnosticCapture()
-        self._diagnostic_has_sample = False
         # 쓰기 게이트를 첫 await보다 먼저 닫는다.
         self._connected = False
+        await self._stop_environment_monitor()
+        self._environment = ConnectionEnvironment()
+        self._diagnostics = DiagnosticCapture()
+        self._diagnostic_has_sample = False
         if self._reconnect_task is not None and not self._reconnect_task.done():
             self._reconnect_task.cancel()
             self._reconnect_task = None
@@ -849,6 +870,7 @@ class RoasterManager:
                             pass
                         await self._run_adapter_connect(self._adapter)
                         self._connect_duration_ms = round((time.monotonic() - connect_started) * 1000)
+                        self._environment.note_io("connect", self._connect_duration_ms / 1000)
                         self._connected = True
                         self._consecutive_errors = 0
                         self._error = None
@@ -882,6 +904,7 @@ class RoasterManager:
                             level="error",
                         )
                         self._connect_duration_ms = round((time.monotonic() - connect_started) * 1000)
+                        self._environment.note_io("connect", self._connect_duration_ms / 1000, exc)
                         if self._connection_incident is None:
                             self._begin_connection_incident(exc, "reconnect_failed")
                             if self._connection_incident is not None:
@@ -947,6 +970,7 @@ class RoasterManager:
                 # 읽는 도중 disconnect/재연결됨 — 사라진 어댑터의 실패는 조용히 버린다 (H4)
                 return self._null_payload(self._reconnecting())
             self._read_duration_ms = round((time.monotonic() - read_started) * 1000)
+            self._environment.note_io("read", self._read_duration_ms / 1000, exc)
             self._consecutive_errors += 1
             event = "first_read_failed" if self._last_good is None else "read_failed_disconnected"
             self._begin_connection_incident(exc, event, read_started)
@@ -1012,6 +1036,7 @@ class RoasterManager:
             )
         self._consecutive_errors = 0
         self._read_duration_ms = round(read_seconds * 1000)
+        self._environment.note_io("read", read_seconds)
         self._record_connection_recovery(reading)
         if math.isfinite(reading.timestamp) and (
             self._last_valid_sample_timestamp is None or reading.timestamp > self._last_valid_sample_timestamp

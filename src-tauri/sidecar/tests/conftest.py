@@ -92,7 +92,7 @@ async def manager():
     m = RoasterManager()
     yield m
     # Cancel any pending reconnect/connect task to avoid asyncio teardown warnings
-    for task in (m._reconnect_task, m._connect_task):
+    for task in (m._reconnect_task, m._connect_task, m._environment_task):
         if task is not None and not task.done():
             task.cancel()
             try:

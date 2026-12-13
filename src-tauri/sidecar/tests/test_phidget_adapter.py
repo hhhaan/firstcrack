@@ -133,6 +133,48 @@ def _bridge_sensor(adapter, role="bt", ratio=0.05177844):
     return sensor
 
 
+@pytest.mark.parametrize("remote", [False, True])
+def test_diagnostic_detach_history_distinguishes_network_and_ignores_close(remote):
+    adapter = PhidgetAdapter(channel_et=None, **({"server_host": "private-host"} if remote else {}))
+    sensor = _identified_sensor((19, 123, 0, 0))
+    with mock.patch("Phidget22.Devices.TemperatureSensor.TemperatureSensor", return_value=sensor):
+        adapter._make_sensor("bt", PhidgetAdapter._address(sensor))
+    attached = sensor.setOnAttachHandler.call_args.args[0]
+    detached = sensor.setOnDetachHandler.call_args.args[0]
+    attached(sensor)
+    detached(sensor)
+    history = adapter.diagnostic_history()
+    assert [event["event"] for event in history] == ["attached", "detached"]
+    assert all(event["link"] == ("remote" if remote else "local") for event in history)
+    assert all(event["channel"] == "bt" for event in history)
+    sensor.close.side_effect = lambda: detached(sensor)
+    adapter._close_quietly(sensor)
+    assert adapter.diagnostic_history() == history
+    adapter._session += 1
+    sensor._fc_closing = False
+    attached(sensor)
+    assert len(adapter.diagnostic_history()) == 2
+
+
+def test_optional_detach_handler_failure_does_not_prevent_opening():
+    adapter = PhidgetAdapter(channel_et=None)
+    sensor = _identified_sensor((19, 123, 0, 0))
+    sensor.setOnDetachHandler.side_effect = RuntimeError("driver callback unavailable")
+    with mock.patch("Phidget22.Devices.TemperatureSensor.TemperatureSensor", return_value=sensor):
+        assert adapter._make_sensor("bt", PhidgetAdapter._address(sensor)) is sensor
+    sensor.close.assert_not_called()
+
+
+def test_diagnostic_marker_failure_never_skips_channel_close():
+    closed = []
+    class Channel:
+        __slots__ = ()
+        def close(self):
+            closed.append(True)
+    PhidgetAdapter._close_quietly(Channel())
+    assert closed == [True]
+
+
 class TestPhidgetBridgeEvents:
     @pytest.fixture
     def clock(self, monkeypatch):
