@@ -32,6 +32,7 @@ Key roots: `planQueryRoots` in `src/shared/lib/query-keys.ts`.
 - **day_plan**: one row per owner per calendar date. Opening a day only reads. The row is created when a write calls `dayPlanApi.getOrCreate` (add batch, move, materialize).
 - **roast_plan_batches**: concrete (or exception) rows under a plan; progress = count of linked `roast_sessions`.
 - **recurrence_rules**: RRULE masters; virtual occurrences expand client-side for ranges.
+  `expandRRuleInRange` works on local calendar dates (floating UTC inside rrule), so results are the same in every time zone; monthly rules on the 29th–31st skip months without that day (RFC 5545).
 - Editing a **single occurrence** of a recurring series does **not** update the master in place — it **materializes an exception row** (`exception_type: 'modified'`).
 
 See `planBatchApi.updateSingle` and `materializePlanBatch` in `src/entities/plan/api/`.
