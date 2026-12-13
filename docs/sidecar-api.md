@@ -321,6 +321,12 @@ Error responses:
 Status: `400`
 
 ```json
+{ "error": "request body must be an object" }
+```
+
+Status: `400`
+
+```json
 { "error": "roaster field required" }
 ```
 
@@ -331,6 +337,8 @@ Status: `400`
 ```
 
 Status: `400`
+
+A connect param of the wrong type (e.g. `"mode": 5`) fails while the adapter is built, before any device I/O, and returns `400` with `{ "error": "invalid connect params: ..." }`. The previous connection is already closed by then.
 
 Connection failure behavior:
 
@@ -761,7 +769,7 @@ Request body:
 }
 ```
 
-Response: `{ "enabled": boolean }` · invalid JSON은 status 400.
+Response: `{ "enabled": boolean }` · invalid JSON 또는 객체가 아닌 body는 status 400.
 
 ### GET /debug/probe
 

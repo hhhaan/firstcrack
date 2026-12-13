@@ -165,6 +165,8 @@ async def handle_connect(request: web.Request) -> web.Response:
         body: dict[str, Any] = await request.json()
     except Exception:
         return web.json_response({"error": "invalid JSON"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "request body must be an object"}, status=400)
     roaster_key = body.pop("roaster", None)
     machine_id = body.pop("machine_id", None)
     if machine_id is not None and (not isinstance(machine_id, str) or not machine_id):
@@ -422,6 +424,8 @@ async def handle_debug_trace_post(request: web.Request) -> web.Response:
         body: dict[str, Any] = await request.json()
     except Exception:
         return web.json_response({"error": "invalid JSON"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "request body must be an object"}, status=400)
     if "enabled" in body:
         TRACE.enabled = bool(body["enabled"])
         _log.info("프로토콜 트레이스 %s", "ON" if TRACE.enabled else "OFF")

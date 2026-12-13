@@ -715,13 +715,18 @@ class RoasterManager:
                 raise ValueError(f"알 수 없는 로스터: {roaster_key}")
 
             protocol = reg["protocol"]
-            merged = _merge_connect_params(reg["default_params"], params)
-            _validate_connect_params(protocol, merged)
-            if (roaster_key, merged.get("host")) != self._door_machine:
-                self._door_opens.clear()
-                self._door_machine = (roaster_key, merged.get("host"))
+            # A mistyped client param (e.g. "mode": 5) fails here as TypeError/AttributeError:
+            # that is a bad request, not a device fault. Device I/O starts below and is not covered.
+            try:
+                merged = _merge_connect_params(reg["default_params"], params)
+                _validate_connect_params(protocol, merged)
+                if (roaster_key, merged.get("host")) != self._door_machine:
+                    self._door_opens.clear()
+                    self._door_machine = (roaster_key, merged.get("host"))
 
-            self._adapter = make_adapter(protocol, merged)
+                self._adapter = make_adapter(protocol, merged)
+            except (TypeError, AttributeError) as exc:
+                raise ValueError(f"invalid connect params: {exc}") from exc
             self._roaster_key = roaster_key
             self._protocol = protocol
             self._merged_params = merged
