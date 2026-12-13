@@ -39,6 +39,18 @@ const API_VERSION = '2026-07';
 /** Order pages walked per sync before the scan is declared incomplete. */
 const MAX_ORDER_PAGES = 5;
 
+const ORDER_LINE_FIELDS = `
+    edges {
+        node {
+            id name title quantity sku
+            originalUnitPriceSet { shopMoney { amount } }
+            product { id }
+            variant { id title }
+        }
+    }
+    pageInfo { hasNextPage endCursor }
+`;
+
 export interface ShopifySecrets extends ChannelSecrets {
     shop: string;
     access_token: string;
@@ -114,8 +126,47 @@ type ShopifyOrderNode = {
                 product?: { id?: string } | null;
             };
         }>;
+        pageInfo: { hasNextPage: boolean; endCursor?: string | null };
     };
 };
+
+async function readOrderLines(shop: string, token: string, order: ShopifyOrderNode) {
+    let page = order.lineItems;
+    const edges: NonNullable<ShopifyOrderNode['lineItems']>['edges'] = [];
+    const ids = new Set<string>();
+    const cursors = new Set<string>();
+    for (;;) {
+        if (!page || !Array.isArray(page.edges) || typeof page.pageInfo?.hasNextPage !== 'boolean') {
+            throw new Error('shopify: missing order line page');
+        }
+        for (const edge of page.edges) {
+            const id = edge.node?.id;
+            if (typeof id !== 'string' || !id || ids.has(id))
+                throw new Error('shopify: invalid or duplicate order line');
+            ids.add(id);
+            edges.push(edge);
+        }
+        if (!page.pageInfo.hasNextPage) return { ...page, edges };
+        const after = page.pageInfo.endCursor;
+        if (!after || cursors.has(after) || !page.edges.length) throw new Error('shopify: invalid order line cursor');
+        cursors.add(after);
+        const data = await gql<{ order: { updatedAt: string; lineItems?: ShopifyOrderNode['lineItems'] } | null }>(
+            shop,
+            token,
+            `query ($id: ID!, $after: String!) {
+                order(id: $id) {
+                    updatedAt
+                    lineItems(first: 50, after: $after) { ${ORDER_LINE_FIELDS} }
+                }
+            }`,
+            { id: order.id, after },
+        );
+        if (typeof order.updatedAt !== 'string' || data.order?.updatedAt !== order.updatedAt) {
+            throw new Error('shopify: order changed while reading lines');
+        }
+        page = data.order?.lineItems;
+    }
+}
 
 function mapOrder(node: ShopifyOrderNode): CanonicalOrder {
     const status =
@@ -205,14 +256,7 @@ export const shopifyAdapter: ChannelAdapter = {
                         totalPriceSet { shopMoney { amount currencyCode } }
                         customer { displayName firstName lastName }
                         lineItems(first: 50) {
-                          edges {
-                            node {
-                              id name title quantity sku
-                              originalUnitPriceSet { shopMoney { amount } }
-                              product { id }
-                              variant { id title }
-                            }
-                          }
+                          ${ORDER_LINE_FIELDS}
                         }
                       }
                     }
@@ -223,7 +267,8 @@ export const shopifyAdapter: ChannelAdapter = {
             );
 
             for (const edge of data.orders.edges) {
-                orders.push(mapOrder(edge.node));
+                const lineItems = await readOrderLines(s.shop, s.access_token, edge.node);
+                orders.push(mapOrder({ ...edge.node, lineItems }));
             }
             endCursor = data.orders.pageInfo.endCursor ?? undefined;
             hasNextPage = data.orders.pageInfo.hasNextPage;
