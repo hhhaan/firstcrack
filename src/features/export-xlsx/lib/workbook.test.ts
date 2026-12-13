@@ -115,6 +115,23 @@ describe('roast XLSX workbook', () => {
         expect(summary[1].slice(15, 17)).toEqual([9, 13]);
     });
 
+    it('writes formula-looking names as string cells, never formulas', () => {
+        const [summary] = buildRoastWorkbook([
+            batch({
+                session: session({
+                    beans: { name: '=1+1', origin: '@cmd' },
+                    roast_profiles: { name: '+1' },
+                } as Partial<RoastSessionWithRelations>),
+            }),
+        ]);
+        // write-excel-file stores String cells as shared strings (t="s"); only type 'Formula' emits <f>.
+        expect(summary.data[1].slice(2, 5)).toEqual([
+            { type: String, value: '=1+1' },
+            { type: String, value: '@cmd' },
+            { type: String, value: '+1' },
+        ]);
+    });
+
     it('generates an actual ZIP-based XLSX file', async () => {
         const blob = await composeRoastWorkbook([batch()]);
         expect(blob.type).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');

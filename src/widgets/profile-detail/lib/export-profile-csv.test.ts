@@ -34,6 +34,28 @@ describe('profileToCsv', () => {
         expect(csv).toContain('Santander');
     });
 
+    it('neutralises formulas in user text but keeps negative numbers numeric', () => {
+        const csv = profileToCsv(
+            {
+                ...profile,
+                name: '=HYPERLINK("http://evil","x")',
+                description: '@SUM(1)',
+                target_level: '+1',
+                charge_temp_celsius: -1.5,
+                default_bean: { id: 'b1', name: "-2+3+cmd|' /C calc'!A0" },
+                default_blend: { id: 'x1', name: '\t=1+1' },
+            },
+            [{ t: 0, bt: -1.5, extraReadings: [{ id: 'x', label: '=1+1', unit: '', value: -2 }] }],
+            'session',
+        );
+        const [, meta, , curveHeader, firstPoint] = csv.slice(1).split('\n');
+        expect(meta).toBe(
+            `"'=HYPERLINK(""http://evil"",""x"")",'@SUM(1),'+1,-1.5,205,720,90,12.5,session,'-2+3+cmd|' /C calc'!A0,'\t=1+1`,
+        );
+        expect(curveHeader).toBe("time_s,bt_c,'=1+1 [x]");
+        expect(firstPoint).toBe('0,-1.5,-2');
+    });
+
     it('exports heterogeneous extra sensor metadata and nulls', () => {
         const csv = profileToCsv(
             profile,
