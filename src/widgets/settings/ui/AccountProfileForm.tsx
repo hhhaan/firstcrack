@@ -2,8 +2,8 @@ import { useUpdateProfile } from '@entities/profile';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { cn } from '@shared/lib/cn';
 import { locationStore, parseLocationString } from '@shared/lib/locationStore';
-import { logger } from '@shared/lib/logger';
 import { weatherKeys } from '@shared/lib/query-keys';
+import { useToastStore } from '@shared/store/toast';
 import { formErrorCls, inputCls } from '@shared/ui/form-styles';
 import { PillButton } from '@shared/ui/PillButton';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
@@ -59,7 +59,7 @@ export function AccountProfileForm({ userId, email, defaultValues }: AccountProf
         defaultValues,
     });
 
-    const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'error'>('idle');
+    const [saveStatus, setSaveStatus] = useState<'idle' | 'saved'>('idle');
     const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // Unmount cleanup for the status timer, so it cannot set state on an unmounted form.
@@ -85,15 +85,20 @@ export function AccountProfileForm({ userId, email, defaultValues }: AccountProf
                     business_name: values.businessName || null,
                     business_registration_number: values.businessRegNumber || null,
                 }),
-                coords ? locationStore.set(coords) : Promise.resolve(),
+                // The profile mutation toasts its own failure; the local location write does not.
+                coords
+                    ? locationStore.set(coords).catch((err: unknown) => {
+                          useToastStore.getState().show(tk('saveFailed'));
+                          throw err;
+                      })
+                    : Promise.resolve(),
             ]);
             if (coords) void qc.invalidateQueries({ queryKey: weatherKeys.coords });
             // Show the trimmed values that were saved.
             reset(values);
             setSaveStatus('saved');
-        } catch (e) {
-            logger.capture(e, { context: 'settings save profile' });
-            setSaveStatus('error');
+        } catch {
+            // MutationCache reports the profile write; locationStore.set reports its own failure.
         }
         if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
         saveTimerRef.current = setTimeout(() => setSaveStatus('idle'), 2500);
@@ -166,9 +171,6 @@ export function AccountProfileForm({ userId, email, defaultValues }: AccountProf
             </FieldRow>
             <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border-subtle pt-4">
                 {saveStatus === 'saved' && <span className="text-[13px] font-medium text-success">{tk('saved')}</span>}
-                {saveStatus === 'error' && (
-                    <span className="text-[13px] font-medium text-danger">{tk('saveFailed')}</span>
-                )}
                 <PillButton
                     type="button"
                     onClick={() => void handleSubmit(save)()}

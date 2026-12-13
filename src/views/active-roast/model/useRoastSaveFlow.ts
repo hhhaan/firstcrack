@@ -129,6 +129,7 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
                 targetProfileId: profileId,
                 batchTitleNumbering: getRoastSettings().batchTitleNumbering,
                 totalBatchPrefix: getRoastSettings().totalBatchPrefix,
+                batchTitleDaily: getRoastSettings().batchTitleDaily,
                 planBatchHandoff: starter
                     ? null
                     : snapshot
@@ -217,6 +218,7 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
                     logEntries: frozen?.logEntries ?? baseParams.logEntries,
                     batchTitleNumbering: baseParams.batchTitleNumbering ?? getRoastSettings().batchTitleNumbering,
                     totalBatchPrefix: baseParams.totalBatchPrefix ?? getRoastSettings().totalBatchPrefix,
+                    batchTitleDaily: baseParams.batchTitleDaily ?? getRoastSettings().batchTitleDaily,
                     ...(forcedProfileId !== undefined && { targetProfileId: forcedProfileId }),
                 };
                 const pending = existing
@@ -277,8 +279,8 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
                                 return qc.fetchQuery(dayBatchesQuery(workspaceOwnerId, today));
                             },
                         });
-                    } catch (err) {
-                        logger.capture(err, { context: 'resolveContinueCandidates' });
+                    } catch {
+                        // QueryCache reports the fetch failure.
                         continueCandidates = [];
                     }
                     logger.debug('roast-save-stage', {

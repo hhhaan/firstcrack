@@ -1,6 +1,13 @@
 import { i18n } from '@shared/i18n';
+import {
+    configureAutoDetectionCapture,
+    recordAutoDetectionMachineOperation,
+    recordAutoDetectionOperation,
+    setAutoDetectionCaptureState,
+} from '@shared/lib/autoDetectionCapture';
 import { newWaitEvidence, noteWaitReading, type WaitEvidence } from '@shared/lib/batchTurnaround';
 import { createBtFilter } from '@shared/lib/btFilter';
+import { type AutoDetectionDiagnostic, clearAutoDetectionDiagnostics, recordAutoDetection } from '@shared/lib/sentry';
 import { useToastStore } from '@shared/store/toast';
 import type { LogEntry } from '@shared/types/roast';
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
@@ -11,7 +18,7 @@ import {
     createAutoDropDetector,
     type RawTemperatureSample,
 } from '../lib/autoCharge';
-import { createMachineAutoDetector, type MachineAutoDecision } from '../lib/machineAutoEvent';
+import { createMachineAutoDetector, isMachineAutoRoaster, type MachineAutoDecision } from '../lib/machineAutoEvent';
 import { detectTurningPoints, type TurningPoint } from '../lib/turningPoints';
 import type { PollIntervalMs, TemperatureUnit } from './settings';
 import { useRoastingStore } from './status';
@@ -40,6 +47,12 @@ const noteMachineSample = (
 ): MachineAutoDecision => {
     const sample = state.rawTemperature;
     if (noted.current?.sample === sample) return noted.current.decision;
+    recordAutoDetectionMachineOperation(
+        'push',
+        sample,
+        state.phase,
+        isMachineAutoRoaster(state.machineSnapshot?.machine_roaster_key),
+    );
     const decision = detector.push({
         roasterKey: state.machineSnapshot?.machine_roaster_key,
         autoStatus: sample?.autoStatus,
@@ -178,6 +191,44 @@ export const useAutoDetection = ({
     const tpFiredRef = useRef<TurningPoint | null>(null);
     const yellowFiredRef = useRef(false);
     const [confirmedTP, setConfirmedTP] = useState<TurningPoint | null>(null);
+    const diagnosticTransitions = useRef<Partial<Record<'charge' | 'drop', string>>>({});
+    const noteDetection = useCallback(
+        (
+            kind: 'charge' | 'drop',
+            action: AutoDetectionDiagnostic['action'],
+            reason: AutoDetectionDiagnostic['reason'],
+            details: Partial<AutoDetectionDiagnostic> = {},
+            blockedSignal = false,
+        ) => {
+            const state = useRoastingStore.getState();
+            const transition = `${action}:${reason}:${state.phase}:${details.mode ?? ''}:${details.poll_ms ?? ''}:${details.start_minute ?? ''}`;
+            if (!blockedSignal && diagnosticTransitions.current[kind] === transition) return;
+            diagnosticTransitions.current[kind] = transition;
+            const sample = state.rawTemperature;
+            recordAutoDetection(
+                {
+                    kind,
+                    action,
+                    reason,
+                    phase: state.phase,
+                    sample_age_ms: sample ? Math.max(0, Date.now() - sample.receivedAtMs) : null,
+                    quality: state.observation?.quality ?? null,
+                    elapsed_s: state.elapsed,
+                    auto_status:
+                        sample?.autoStatus === undefined
+                            ? 'absent'
+                            : sample.autoStatus === null
+                              ? 'unread'
+                              : sample.autoStatus > 0
+                                ? 'high'
+                                : 'low',
+                    ...details,
+                },
+                blockedSignal,
+            );
+        },
+        [],
+    );
 
     const phase = useRoastingStore((s) => s.phase);
     const elapsed = useRoastingStore((s) => s.elapsed);
@@ -194,18 +245,60 @@ export const useAutoDetection = ({
         elapsed - latestRaw.time <= maxGapSec;
     const yellowCross = useMemo(() => latestRisingCross(rawSamples, yellowTempC), [rawSamples, yellowTempC]);
 
+    useEffect(() => {
+        configureAutoDetectionCapture({
+            chargeEnabled: autoChargeEnabled,
+            dropEnabled: autoDropEnabled,
+            chargeMode: autoChargeMode,
+            dropMode: autoDropMode,
+            pollMs: pollIntervalMs,
+            dropStartMin: autoDropStartMin,
+        });
+    }, [autoChargeEnabled, autoDropEnabled, autoChargeMode, autoDropMode, pollIntervalMs, autoDropStartMin]);
+    const noteInput = useCallback(
+        (kind: 'charge' | 'drop', operation: 'reset' | 'push', sample?: RawTemperatureSample | null) => {
+            const state = useRoastingStore.getState();
+            setAutoDetectionCaptureState({
+                phase: state.phase,
+                connected: state.sidecarConnected,
+                reconnecting: state.reconnecting,
+                elapsed: state.elapsed,
+                machineSignal: isMachineAutoRoaster(state.machineSnapshot?.machine_roaster_key),
+            });
+            recordAutoDetectionOperation(kind, operation, sample);
+        },
+        [],
+    );
+
     // Consume each raw response synchronously, independently of React rendering and display dedupe.
     useEffect(() => {
-        const detector = createAutoChargeDetector(autoChargeMode, pollIntervalMs);
+        const detector = createAutoChargeDetector(
+            autoChargeMode,
+            pollIntervalMs,
+            (reason, details) =>
+                noteDetection(
+                    'charge',
+                    reason === 'candidate_armed' || reason === 'collecting' ? 'armed' : 'reset',
+                    reason,
+                    { source: 'temperature', mode: autoChargeMode, poll_ms: pollIntervalMs, ...details },
+                ),
+            (operation, sample) => noteInput('charge', operation, sample),
+        );
         chargeDetectorRef.current = detector;
+        noteDetection('charge', 'reset', 'configuration', { mode: autoChargeMode, poll_ms: pollIntervalMs });
         const unsubscribe = useRoastingStore.subscribe((state, previous) => {
             const linkChanged =
                 state.sidecarConnected !== previous.sidecarConnected ||
                 state.reconnecting !== previous.reconnecting ||
                 state.machineSnapshot !== previous.machineSnapshot;
-            if (linkChanged || state.phase !== previous.phase) detector.reset();
+            if (linkChanged || state.phase !== previous.phase) {
+                detector.reset();
+                if (state.machineSnapshot !== previous.machineSnapshot) clearAutoDetectionDiagnostics();
+                noteDetection('charge', 'reset', linkChanged ? 'link_changed' : 'phase_changed');
+            }
             if (linkChanged) {
                 machineAutoRef.current.reset();
+                recordAutoDetectionMachineOperation('reset');
                 machineNotedRef.current = null;
                 // Another link's readings are not this recovery's evidence; start the hold over.
                 if (chargeCooldownRef.current) chargeCooldownRef.current = freshCooldown();
@@ -217,6 +310,7 @@ export const useAutoDetection = ({
                 chargeCooldownRef.current = freshCooldown();
                 autoChargedRef.current = true;
                 detector.reset();
+                noteDetection('charge', 'reset', 'recovery_hold');
             }
             const sample = state.rawTemperature;
             const cooldown = chargeCooldownRef.current;
@@ -238,6 +332,7 @@ export const useAutoDetection = ({
                 if (next.seen.rises >= 2) {
                     chargeCooldownRef.current = null;
                     autoChargedRef.current = false;
+                    noteDetection('charge', 'armed', 'recovery_ready');
                 }
             }
             if (state.rawTemperature === previous.rawTemperature) return;
@@ -254,40 +349,82 @@ export const useAutoDetection = ({
             ) {
                 autoChargedRef.current = true;
                 detector.reset();
+                noteDetection('charge', 'fired', 'machine_signal', { source: 'machine_signal' });
                 fireAutoCharge(sample.bt, sample.receivedAtMs);
                 return;
             }
-            if (
-                !autoChargeEnabled ||
-                state.phase !== 'standby' ||
-                !state.sidecarConnected ||
-                state.reconnecting ||
-                autoChargedRef.current ||
-                machine.suppressTemperatureCharge
-            ) {
+            const blocked = !autoChargeEnabled
+                ? 'disabled'
+                : state.phase !== 'standby'
+                  ? 'phase'
+                  : !state.sidecarConnected
+                    ? 'disconnected'
+                    : state.reconnecting
+                      ? 'reconnecting'
+                      : autoChargedRef.current
+                        ? chargeCooldownRef.current
+                            ? 'cooldown'
+                            : 'already_fired'
+                        : machine.suppressTemperatureCharge
+                          ? 'machine_signal_high'
+                          : null;
+            if (blocked) {
+                noteDetection(
+                    'charge',
+                    'blocked',
+                    blocked,
+                    { source: machine.event === 'charge' ? 'machine_signal' : 'temperature' },
+                    machine.event === 'charge',
+                );
                 detector.reset();
                 return;
             }
             const onset = detector.push(sample);
             if (!sample || !onset) return;
             autoChargedRef.current = true;
+            noteDetection('charge', 'fired', 'temperature', {
+                source: 'temperature',
+                onset_lag_ms: (sample.timestamp - onset.timestamp) * 1000,
+            });
             fireAutoCharge(onset.bt, sample.receivedAtMs - (sample.timestamp - onset.timestamp) * 1000);
         });
         return () => {
             unsubscribe();
             detector.reset();
         };
-    }, [autoChargeEnabled, autoChargeMode, pollIntervalMs]);
+    }, [autoChargeEnabled, autoChargeMode, pollIntervalMs, noteDetection, noteInput]);
 
     useEffect(() => {
         if (logEntries.some((e) => e.event === 'Drop')) autoDroppedRef.current = true;
     }, [logEntries]);
 
     useEffect(() => {
-        const detector = createAutoDropDetector(autoDropMode, pollIntervalMs);
+        const detector = createAutoDropDetector(
+            autoDropMode,
+            pollIntervalMs,
+            (reason, details) =>
+                noteDetection(
+                    'drop',
+                    reason === 'candidate_armed' || reason === 'collecting' ? 'armed' : 'reset',
+                    reason,
+                    {
+                        source: 'temperature',
+                        mode: autoDropMode,
+                        poll_ms: pollIntervalMs,
+                        start_minute: autoDropStartMin,
+                        ...details,
+                    },
+                ),
+            (operation, sample) => noteInput('drop', operation, sample),
+        );
         dropDetectorRef.current = detector;
         // Artisan autoDROP: CHARGE 후 N분 초과일 때만 발화. N=autoDropStartMin (default 7).
         const minElapsedS = autoDropStartMin * 60;
+        noteDetection('drop', 'reset', 'configuration', {
+            mode: autoDropMode,
+            poll_ms: pollIntervalMs,
+            start_minute: autoDropStartMin,
+        });
         const unsubscribe = useRoastingStore.subscribe((state, previous) => {
             if (
                 state.phase !== previous.phase ||
@@ -296,6 +433,7 @@ export const useAutoDetection = ({
                 state.machineSnapshot !== previous.machineSnapshot
             ) {
                 detector.reset();
+                noteDetection('drop', 'reset', state.phase !== previous.phase ? 'phase_changed' : 'link_changed');
             }
             if (state.rawTemperature === previous.rawTemperature) return;
             const sample = state.rawTemperature;
@@ -312,6 +450,7 @@ export const useAutoDetection = ({
             ) {
                 autoDroppedRef.current = true;
                 detector.reset();
+                noteDetection('drop', 'fired', 'machine_signal', { source: 'machine_signal' });
                 const start = state.roastStartMs;
                 fireAutoDrop({
                     timeSec: start > 0 ? Math.max(0, (sample.receivedAtMs - start) / 1000) : state.elapsed,
@@ -320,24 +459,45 @@ export const useAutoDetection = ({
                 return;
             }
             if (autoDropHeldRef.current) {
+                noteDetection(
+                    'drop',
+                    'blocked',
+                    'command_pending',
+                    { source: machine.event === 'drop' ? 'machine_signal' : 'temperature' },
+                    machine.event === 'drop',
+                );
                 // ponytail: drop the in-flight slope while a discharge command is unanswered.
                 // Failure starts a fresh candidate; an accepted command disables Drop.
                 detector.reset();
                 return;
             }
-            if (
-                !autoDropEnabled ||
-                state.phase !== 'roasting' ||
-                !state.sidecarConnected ||
-                state.reconnecting ||
-                autoDroppedRef.current ||
-                machine.suppressTemperatureDrop
-            ) {
+            const blocked = !autoDropEnabled
+                ? 'disabled'
+                : state.phase !== 'roasting'
+                  ? 'phase'
+                  : !state.sidecarConnected
+                    ? 'disconnected'
+                    : state.reconnecting
+                      ? 'reconnecting'
+                      : autoDroppedRef.current
+                        ? 'already_fired'
+                        : machine.suppressTemperatureDrop
+                          ? 'machine_signal_high'
+                          : null;
+            if (blocked) {
+                noteDetection(
+                    'drop',
+                    'blocked',
+                    blocked,
+                    { source: machine.event === 'drop' ? 'machine_signal' : 'temperature' },
+                    machine.event === 'drop',
+                );
                 detector.reset();
                 return;
             }
             // Samples at or before the start minute must not confirm once the gate opens.
             if (state.elapsed <= minElapsedS) {
+                noteDetection('drop', 'blocked', 'start_minute', { start_minute: autoDropStartMin });
                 detector.reset();
                 return;
             }
@@ -345,6 +505,7 @@ export const useAutoDetection = ({
             if (!sample || !onset) return;
             autoDroppedRef.current = true;
             const lagSec = sample.timestamp - onset.timestamp;
+            noteDetection('drop', 'fired', 'temperature', { source: 'temperature', onset_lag_ms: lagSec * 1000 });
             const onsetWall = sample.receivedAtMs - lagSec * 1000;
             const start = state.roastStartMs;
             fireAutoDrop({
@@ -356,7 +517,7 @@ export const useAutoDetection = ({
             unsubscribe();
             detector.reset();
         };
-    }, [autoDropEnabled, autoDropMode, pollIntervalMs, autoDropStartMin]);
+    }, [autoDropEnabled, autoDropMode, pollIntervalMs, autoDropStartMin, noteDetection, noteInput]);
 
     // Auto Yellow — raw 상승 크로싱만, TP 확정 후 한 번 (FC는 수동). 로그 온도는 그 raw 샘플.
     useEffect(() => {
@@ -411,43 +572,53 @@ export const useAutoDetection = ({
 
     // Manual charge를 누를 때 호출해 auto-charge race 방지
     const disableAutoCharge = useCallback(() => {
+        noteDetection('charge', 'reset', 'manual');
         autoChargedRef.current = true;
         chargeDetectorRef.current?.reset();
-    }, []);
+    }, [noteDetection]);
 
     /** Connection check 실패 등으로 charge를 안 했을 때 auto-charge 재무장 (#174) */
     const rearmAutoCharge = useCallback(() => {
+        noteDetection('charge', 'reset', 'rearm');
         autoChargedRef.current = chargeCooldownRef.current !== null;
         chargeDetectorRef.current?.reset();
-    }, []);
+    }, [noteDetection]);
 
     const holdAutoChargeUntilRecovery = useCallback(() => {
+        noteDetection('charge', 'reset', 'recovery_hold');
         // ponytail: BT must rebound after Drop; manual Charge covers machines without a rebound.
         chargeCooldownRef.current = freshCooldown();
         autoChargedRef.current = true;
         chargeDetectorRef.current?.reset();
         if (!autoChargeEnabled) return;
         useToastStore.getState().show(i18n.t('activeRoast.autoChargeHeld'), 'info');
-    }, [autoChargeEnabled]);
+    }, [autoChargeEnabled, noteDetection]);
 
     const disableAutoDrop = useCallback(() => {
+        noteDetection('drop', 'reset', 'manual');
         autoDroppedRef.current = true;
         dropDetectorRef.current?.reset();
-    }, []);
+    }, [noteDetection]);
 
     const holdAutoDrop = useCallback(() => {
+        noteDetection('drop', 'blocked', 'command_pending');
         autoDropHeldRef.current = true;
         dropDetectorRef.current?.reset();
-    }, []);
+    }, [noteDetection]);
 
     const releaseAutoDropHold = useCallback(() => {
+        noteDetection('drop', 'reset', 'rearm');
         autoDropHeldRef.current = false;
-    }, []);
+    }, [noteDetection]);
 
     const resetAutoDetection = useCallback(() => {
+        clearAutoDetectionDiagnostics();
+        noteDetection('charge', 'reset', 'reset');
+        noteDetection('drop', 'reset', 'reset');
         chargeDetectorRef.current?.reset();
         dropDetectorRef.current?.reset();
         machineAutoRef.current.reset();
+        recordAutoDetectionMachineOperation('reset');
         machineNotedRef.current = null;
         // A reset before the next Charge (link lost in preheat, say) does not empty a cut-off drum.
         const cutOff = useRoastingStore.getState().interruptedRoast !== null;
@@ -458,7 +629,7 @@ export const useAutoDetection = ({
         tpFiredRef.current = null;
         yellowFiredRef.current = false;
         setConfirmedTP(null);
-    }, []);
+    }, [noteDetection]);
 
     // A dragged TP is a real mark. Later valley detection must not put it back.
     const moveTurningPoint = useCallback((timeSec: number, temp: number) => {

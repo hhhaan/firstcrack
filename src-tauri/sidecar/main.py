@@ -36,7 +36,6 @@ from aiohttp import web
 
 import control_guard
 import door_shadow
-import pid_runner
 from manager import RoasterManager
 
 from protocol_trace import TRACE
@@ -133,8 +132,6 @@ async def handle_roasters(request: web.Request) -> web.Response:
     INTERNAL_KEYS = {
         "channels",
         "channel_nodes",
-        "pid_db",
-        "pid_sv_register",
         "modbus_registers",
         "superseded_bt",
         "control_session",
@@ -149,7 +146,6 @@ async def handle_roasters(request: web.Request) -> web.Response:
             "models": reg["models"],
             "protocol": protocol,
             "capabilities": reg["capabilities"],
-            "pid": reg.get("pid"),
             "form_fields": reg.get("form_fields", PROTOCOL_FORM_FIELDS.get(protocol, [])),
             "default_params": {
                 k: v for k, v in reg["default_params"].items() if k not in INTERNAL_KEYS
@@ -194,11 +190,6 @@ async def handle_temperatures(request: web.Request) -> web.Response:
     # 마지막으로 쓴 heater 세트포인트 — 실측(heater)과 나란히 기록·차트에 쓴다.
     # 여기서 합치므로 last-good 캐시·null payload를 건드리지 않는다.
     data = {**data, "heater_set": manager.last_applied().get("heater")}
-    # PID 런타임 상태는 여기 실어 보낸다 — 프론트는 이미 이 엔드포인트를 폴링 중이라
-    # 별도 타이머가 필요 없다. (정적 지원 여부는 /status.control.pid)
-    pid_state = manager.pid_state()
-    if pid_state is not None:
-        data = {**data, "pid": pid_state}
     return web.json_response(data)
 
 
@@ -219,7 +210,8 @@ async def handle_reset(request: web.Request) -> web.Response:
     try:
         await manager.reset_roast()
     except Exception as exc:
-        _log.error("reset 실패: %s", exc, exc_info=True)
+        # manager.reset_roast already captured reset_failed.
+        _log.warning("reset 실패: %s", exc, exc_info=True)
         body = manager.status()
         body["ok"] = False
         return web.json_response(body, status=500)
@@ -362,25 +354,6 @@ async def handle_door_shadow(request: web.Request) -> web.Response:
     return web.json_response({"ok": True})
 
 
-def _pid_error_response(
-    exc: Exception,
-    manager: RoasterManager,
-    *,
-    event: str,
-    route: str,
-    once: bool = False,
-) -> web.Response:
-    if isinstance(exc, control_guard.ControlRangeError):
-        return web.json_response({"error": str(exc)}, status=400)
-    if isinstance(exc, control_guard.ControlUnavailable):
-        return web.json_response({"error": str(exc)}, status=409)
-    # safe-off 쓰기 실패 포함 — 배출 후 버너가 안 꺼진 경로가 여기로 온다 (#269)
-    # once=True — 같은 사고를 5초마다 Slack/Sentry에 안 쌓는다 (키는 op별로 분리)
-    manager._capture_hardware_error(exc, event, once=once, route=route)
-    _log.warning("PID 요청 실패 (%s)", type(exc).__name__, exc_info=True)
-    return web.json_response({"error": "PID 명령을 처리하지 못했습니다."}, status=502)
-
-
 def _parse_sv(body: Any) -> float:
     # JSON 배열/문자열/숫자가 오면 body.get이 AttributeError → 502가 된다.
     # 잘못 보낸 쪽은 클라이언트이므로 400이 맞다.
@@ -396,73 +369,6 @@ def _parse_sv(body: Any) -> float:
     if not math.isfinite(sv):
         raise control_guard.ControlRangeError("목표 온도(sv)가 유효하지 않습니다.")
     return sv
-
-
-def _parse_until(body: dict[str, Any]) -> str:
-    until = body.get("until", pid_runner.UNTIL_DROP)
-    if until not in (pid_runner.UNTIL_DROP, pid_runner.UNTIL_CHARGE):
-        raise control_guard.ControlRangeError(f"알 수 없는 until: {until}")
-    return until
-
-
-def _parse_charge_age(body: dict[str, Any]) -> float:
-    raw = body.get("charge_age_s", 0.0)
-    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
-        raise control_guard.ControlRangeError("charge_age_s가 숫자가 아닙니다.")
-    age = float(raw)
-    if not math.isfinite(age) or age < 0:
-        raise control_guard.ControlRangeError("charge_age_s가 유효하지 않습니다.")
-    return age
-
-
-async def handle_pid_on(request: web.Request) -> web.Response:
-    try:
-        body = await request.json()
-    except Exception:
-        return web.Response(status=400, text="invalid json")
-    manager: RoasterManager = request.app["manager"]
-    try:
-        sv = _parse_sv(body)
-        state = await manager.pid_start(sv, _parse_until(body))
-    except Exception as exc:
-        return _pid_error_response(exc, manager, event="pid_on_failed", route="/pid/on", once=True)
-    return web.json_response({"ok": True, "pid": state})
-
-
-async def handle_pid_off(request: web.Request) -> web.Response:
-    # 바디는 선택 — 없으면 hold(현재 화력 유지)
-    try:
-        body = await request.json()
-    except Exception:
-        body = {}
-    mode = body.get("mode") if isinstance(body, dict) else None
-    if mode not in (pid_runner.STOP_HOLD, pid_runner.STOP_ZERO, pid_runner.STOP_CHARGE, None):
-        return web.json_response({"error": f"알 수 없는 mode: {mode}"}, status=400)
-    charge_age_s = 0.0
-    if mode == pid_runner.STOP_CHARGE:
-        try:
-            charge_age_s = _parse_charge_age(body)
-        except control_guard.ControlRangeError as exc:
-            return web.json_response({"error": str(exc)}, status=400)
-    manager: RoasterManager = request.app["manager"]
-    try:
-        state = await manager.pid_stop(mode or pid_runner.STOP_HOLD, charge_age_s)
-    except Exception as exc:
-        return _pid_error_response(exc, manager, event="pid_request_failed", route="/pid/off", once=True)
-    return web.json_response({"ok": True, "pid": state})
-
-
-async def handle_pid_sv(request: web.Request) -> web.Response:
-    try:
-        body = await request.json()
-    except Exception:
-        return web.Response(status=400, text="invalid json")
-    manager: RoasterManager = request.app["manager"]
-    try:
-        state = await manager.pid_set_sv(_parse_sv(body))
-    except Exception as exc:
-        return _pid_error_response(exc, manager, event="pid_sv_failed", route="/pid/sv", once=True)
-    return web.json_response({"ok": True, "pid": state})
 
 
 def _is_na(s: str) -> bool:
@@ -650,9 +556,6 @@ def create_app() -> web.Application:
     app.router.add_post("/temperature-setpoint", handle_temperature_setpoint)
     app.router.add_post("/door-probe", handle_door_probe)
     app.router.add_post("/door-shadow", handle_door_shadow)
-    app.router.add_post("/pid/on", handle_pid_on)
-    app.router.add_post("/pid/off", handle_pid_off)
-    app.router.add_post("/pid/sv", handle_pid_sv)
     app.router.add_get("/debug/trace", handle_debug_trace_get)
     app.router.add_post("/debug/trace", handle_debug_trace_post)
     app.router.add_get("/debug/probe", handle_debug_probe)

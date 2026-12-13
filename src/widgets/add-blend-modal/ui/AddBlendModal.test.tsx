@@ -179,7 +179,8 @@ describe('AddBlendModal submit lock', () => {
         });
 
         expect(onClose).not.toHaveBeenCalled();
-        expect(document.querySelector('[role="alert"]')?.textContent).toContain('server down');
+        // The global mutation toast reports it; the modal shows no second line.
+        expect(document.querySelector('[role="alert"]')).toBeNull();
         expect(document.getElementById('add-blend-modal-title')).toBeTruthy();
         expect(addButton()?.disabled).toBe(false);
 

@@ -9,13 +9,22 @@
  * - 앱 내 ErrorBoundary는 캡처하지 않는다. React 19 root 핸들러(reactRootOptions)가 유일한 경로다.
  */
 import * as Sentry from '@sentry/react';
+import {
+    AUTO_DETECTION_ATTACHMENT,
+    autoDetectionRecording,
+    clearAutoDetectionCapture,
+    probableAutoDetectionMiss,
+} from './autoDetectionCapture';
+import { reportEnvironmentDaily } from './environmentReport';
 import { isOpaqueNetworkMessage } from './errorMessage';
 import { mapServerBatchGateError } from './features/plan-matrix';
 import { httpStatusOf, isClientSqlStateWarning, isDeterministicClientError, isExpectedRefusal } from './httpStatus';
+import { machineEnvironmentContext } from './machineEnvironmentDiagnostics';
 import { OPTIMISTIC_ID_REFUSED_CODE } from './optimistic-id';
 
 // DSN은 클라이언트 공개값 (Rust/사이드카도 동일하게 하드코딩) — 빌드 시크릿 의존 제거
-const SENTRY_DSN = 'https://a7ad70395dfd0d01e1a94e04fdf4e0e1@o4511400846884864.ingest.us.sentry.io/4511400857042944';
+// 기존 DSN (나중에 되돌릴 예정): const SENTRY_DSN = 'https://a7ad70395dfd0d01e1a94e04fdf4e0e1@o4511400846884864.ingest.us.sentry.io/4511400857042944';
+const SENTRY_DSN = 'https://6f481b2630095f691ca8bc2464ef5a46@o4512570121191424.ingest.us.sentry.io/4512570137182208';
 
 const smoke = import.meta.env.VITE_SENTRY_SMOKE;
 /** PROD는 자동, DEV는 스모크 opt-in. 커스텀 React 핸들러 설치 여부도 이 값에 따른다. */
@@ -378,6 +387,7 @@ export const captureSidecarRequestFailure = (input: {
     if (now - last < SIDECAR_FAILURE_REPORT_MS) return;
     sidecarFailureReportAt.set(rateKey, now);
     Sentry.captureMessage('sidecar request failed', {
+        contexts: { machine_environment: machineEnvironmentContext() },
         level: 'error',
         fingerprint: ['sidecar', input.route, String(input.status), ...(input.action ? [input.action] : [])],
         tags: {
@@ -401,6 +411,7 @@ export const captureSidecarReadinessFailure = (input: {
 }) => {
     // A stable fingerprint groups outages; distinct messages prevent SDK Dedupe dropping a later outage.
     Sentry.captureMessage(`sidecar readiness failed (episode ${input.episode})`, {
+        contexts: { machine_environment: machineEnvironmentContext() },
         level: 'error',
         fingerprint: ['sidecar-readiness', String(input.status), String(input.previouslyReady)],
         tags: { feature: 'sidecar', 'sidecar.route': '/status', 'http.status': String(input.status) },
@@ -453,6 +464,212 @@ export const captureHeaterDeliveryResult = (input: {
         });
     } catch {
         // Reporting must not affect delivery, cancellation, or the next command.
+    }
+};
+
+export type AutoDetectionDiagnostic = {
+    kind: 'charge' | 'drop';
+    action: 'blocked' | 'armed' | 'reset' | 'fired';
+    reason:
+        | 'disabled'
+        | 'phase'
+        | 'disconnected'
+        | 'reconnecting'
+        | 'already_fired'
+        | 'cooldown'
+        | 'machine_signal_high'
+        | 'command_pending'
+        | 'start_minute'
+        | 'invalid_sample'
+        | 'collecting'
+        | 'machine_signal'
+        | 'temperature'
+        | 'link_changed'
+        | 'phase_changed'
+        | 'configuration'
+        | 'manual'
+        | 'rearm'
+        | 'recovery_hold'
+        | 'recovery_ready'
+        | 'reset'
+        | 'candidate_armed'
+        | 'rebound'
+        | 'sample_gap'
+        | 'repeated_sample'
+        | 'burst_sample'
+        | 'spike';
+    phase: string;
+    source?: 'machine_signal' | 'temperature';
+    mode?: 'standard' | 'sensitive';
+    poll_ms?: number;
+    sample_age_ms?: number | null;
+    sample_gap_ms?: number | null;
+    quality?: string | null;
+    elapsed_s?: number;
+    start_minute?: number;
+    auto_status?: 'absent' | 'unread' | 'high' | 'low';
+    onset_lag_ms?: number;
+};
+
+const autoDetectionHistory: (AutoDetectionDiagnostic & { at: number })[] = [];
+const blockedSignalReportAt = new Map<string, number>();
+const rawCaptureReportAt = new Map<'charge' | 'drop', number>();
+export const clearAutoDetectionDiagnostics = () => {
+    autoDetectionHistory.length = 0;
+    blockedSignalReportAt.clear();
+    rawCaptureReportAt.clear();
+    clearAutoDetectionCapture();
+};
+
+const withAutoDetectionRecording = (kind: 'charge' | 'drop', report: (summary: Record<string, unknown>) => void) => {
+    const previous = rawCaptureReportAt.get(kind);
+    const recording = previous == null || performance.now() - previous >= 60_000 ? autoDetectionRecording() : null;
+    Sentry.withScope((scope) => {
+        const summary: Record<string, unknown> = {};
+        if (recording) {
+            rawCaptureReportAt.set(kind, performance.now());
+            scope.addAttachment({
+                filename: AUTO_DETECTION_ATTACHMENT,
+                contentType: 'application/json',
+                data: JSON.stringify(recording),
+            });
+            summary.auto_detection_capture = {
+                version: recording.version,
+                rows: recording.rows.length,
+                duration_ms: recording.rows[recording.rows.length - 1]?.[0] ?? 0,
+                clipped: recording.clipped,
+            };
+        }
+        report(summary);
+    });
+};
+
+/** Explicit operator fallback only; automatic and door-command Drop paths never call this. */
+export const captureAutoDetectionManualFallback = (kind: 'charge' | 'drop') => {
+    try {
+        const recent = autoDetectionHistory.filter(
+            (entry) => entry.kind === kind && performance.now() - entry.at <= 30_000,
+        );
+        const lastDecision = [...recent]
+            .reverse()
+            .find((entry) => entry.action === 'blocked' || entry.action === 'armed');
+        if (
+            lastDecision?.action === 'blocked' &&
+            [
+                'disabled',
+                'phase',
+                'already_fired',
+                'cooldown',
+                'machine_signal_high',
+                'command_pending',
+                'start_minute',
+            ].includes(lastDecision.reason)
+        )
+            return;
+        const candidate = recent.some((entry) => entry.reason === 'candidate_armed' || entry.reason === 'rebound');
+        if (recent.some((entry) => entry.action === 'fired') || !probableAutoDetectionMiss(kind, candidate)) return;
+        const previous = rawCaptureReportAt.get(kind);
+        if (previous != null && performance.now() - previous < 60_000) return;
+        withAutoDetectionRecording(kind, (summary) => {
+            if (!summary.auto_detection_capture) return;
+            Sentry.captureMessage(`automatic ${kind} manual fallback (${crypto.randomUUID()})`, {
+                level: 'warning',
+                fingerprint: ['auto-detection-missed', kind, 'manual_fallback'],
+                tags: { feature: 'auto-detection', event: 'auto_detection_missed', kind, reason: 'manual_fallback' },
+                contexts: { machine_environment: machineEnvironmentContext() },
+                extra: { reason: 'manual_fallback', recent_auto_detection: recentAutoDetection(), ...summary },
+            });
+        });
+    } catch {
+        /* Diagnostics cannot affect the operator's action. */
+    }
+};
+const recentAutoDetection = () =>
+    autoDetectionHistory
+        .filter((entry) => performance.now() - entry.at <= 60_000)
+        .map(({ at, ...entry }) => ({ ...entry, age_ms: Math.max(0, performance.now() - at) }));
+
+/** Transitions only; polling and successful detections never create issues. */
+export const recordAutoDetection = (input: AutoDetectionDiagnostic, blockedSignal = false) => {
+    try {
+        autoDetectionHistory.push({ ...input, at: performance.now() });
+        if (autoDetectionHistory.length > 20) autoDetectionHistory.shift();
+        Sentry.addBreadcrumb({
+            category: 'auto-detection',
+            message: `${input.kind}:${input.action}:${input.reason}`,
+            data: input,
+        });
+        const key = `${input.kind}:${input.reason}`;
+        const previousReport = blockedSignalReportAt.get(key);
+        if (
+            blockedSignal &&
+            input.reason !== 'disabled' &&
+            input.reason !== 'phase' &&
+            (previousReport == null || performance.now() - previousReport >= 60_000)
+        ) {
+            blockedSignalReportAt.set(key, performance.now());
+            withAutoDetectionRecording(input.kind, (summary) =>
+                Sentry.captureMessage(`automatic ${input.kind} signal blocked (${crypto.randomUUID()})`, {
+                    level: 'info',
+                    fingerprint: ['auto-detection-blocked', input.kind, input.reason],
+                    tags: {
+                        feature: 'auto-detection',
+                        event: 'auto_detection_blocked',
+                        kind: input.kind,
+                        reason: input.reason,
+                    },
+                    contexts: { machine_environment: machineEnvironmentContext() },
+                    extra: { ...input, recent_auto_detection: recentAutoDetection(), ...summary },
+                }),
+            );
+        }
+    } catch {
+        // Diagnostics must not interrupt detection or machine polling.
+    }
+};
+
+/** The UI fault is independently observable even when no exception follows it. */
+export const captureMachineLinkIncident = (input: {
+    incident: string;
+    sidecar_incident_id?: string;
+    outcome: 'opened' | 'recovered' | 'user_disconnect' | 'connect_failed';
+    source: 'active_roast' | 'machines';
+    reason: string;
+    phase: string;
+    elapsed_ms: number;
+    last_healthy_age_ms: number | null;
+    consecutive: number;
+    counts: Partial<
+        Record<
+            | 'valid'
+            | 'stale'
+            | 'retransmit'
+            | 'null'
+            | 'spike'
+            | 'poll_error'
+            | 'reconnecting'
+            | 'disconnected'
+            | 'status',
+            number
+        >
+    >;
+}) => {
+    try {
+        Sentry.captureMessage(`machine link ${input.outcome} (${crypto.randomUUID()})`, {
+            level: input.outcome === 'opened' ? 'warning' : 'info',
+            fingerprint: ['machine-link-incident', input.outcome, input.reason],
+            tags: {
+                feature: 'machine-connection',
+                event: 'machine_link_incident',
+                outcome: input.outcome,
+                reason: input.reason,
+                phase: input.phase,
+            },
+            extra: { ...input, recent_auto_detection: recentAutoDetection() },
+            contexts: { machine_environment: machineEnvironmentContext() },
+        });
+    } catch {
+        // A reporting failure must never hide the operator notice.
     }
 };
 
@@ -550,8 +767,15 @@ export const reportTsvRestoreDroppedRows = (droppedRows: number) => {
 };
 
 /** 사용자 식별은 id만. workspace는 태그(검색)와 컨텍스트(가독성) 양쪽에 남긴다. */
+let diagnosticIdentity: { userId?: string | null; workspaceId?: string | null } = {};
 export const setSentryIdentity = (userId?: string | null, workspaceId?: string | null) => {
+    if (diagnosticIdentity.userId !== userId || diagnosticIdentity.workspaceId !== workspaceId) {
+        clearAutoDetectionDiagnostics();
+        diagnosticIdentity = { userId, workspaceId };
+    }
     Sentry.setUser(userId ? { id: userId } : null);
+    // After the user is known, so the daily environment event is attributable.
+    if (userId && isSentryEnabled) void reportEnvironmentDaily();
     Sentry.setTag('workspace.id', workspaceId ?? undefined);
     Sentry.setContext('workspace', workspaceId ? { id: workspaceId } : null);
 };

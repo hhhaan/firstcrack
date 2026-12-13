@@ -80,7 +80,8 @@ export const useScheduleDayView = ({ userId, selectedDate }: { userId: string; s
                         )
                       : await confirmDelete(i18n.t('schedule.deleteConfirm.all'));
             if (confirmed) {
-                writes.deleteRecurring(batch, scope).catch((err) => logger.error('Failed to delete batch:', err));
+                // Mutations report through MutationCache; deleteRecurring reports its plan lookup.
+                writes.deleteRecurring(batch, scope).catch(() => {});
             }
             setIsDeleteScopeModalOpen(false);
             setScopeBatch(null);
@@ -104,7 +105,8 @@ export const useScheduleDayView = ({ userId, selectedDate }: { userId: string; s
                 setScopeBatch(batch);
                 setIsDeleteScopeModalOpen(true);
             } else if (await confirmDelete(i18n.t('schedule.deleteConfirm.batch', { name: batch.bean_name }))) {
-                writes.deleteBatch(batch).catch((err) => logger.error('Failed to delete batch:', err));
+                // MutationCache reports the failure.
+                writes.deleteBatch(batch).catch(() => {});
             }
         },
         [writes.deleteBatch],

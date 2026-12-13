@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createAutoChargeDetector, createAutoDropDetector, type RawTemperatureSample } from './autoCharge';
 
 const sample = (timestamp: number, bt: number): RawTemperatureSample => ({
@@ -236,4 +236,44 @@ it('cancels a candidate recovering from its newest low during confirmation', () 
             expect(detector.push(sample(i / 2, bt))).toBeNull();
         }
     }
+});
+
+it('observes candidate and rebound transitions without changing decisions or logging every sample', () => {
+    for (const create of [createAutoChargeDetector, createAutoDropDetector]) {
+        const transition = vi.fn();
+        const detector = create('standard', 500, transition);
+        for (const [i, bt] of [200, 200, 200, 200, 199, 198, 197, 197.6, 200].entries()) {
+            expect(detector.push(sample(i / 2, bt))).toBeNull();
+        }
+        expect(transition.mock.calls.map(([reason]) => reason)).toEqual([
+            'collecting',
+            'candidate_armed',
+            'rebound',
+            'collecting',
+        ]);
+    }
+});
+
+it('records invalid, repeated and gap transitions once and resumes collecting', () => {
+    const transition = vi.fn();
+    const detector = createAutoChargeDetector('standard', 500, transition);
+    for (let i = 0; i < 10; i++) detector.push(null);
+    detector.push(sample(0, 200));
+    for (let i = 0; i < 10; i++) detector.push(sample(0, 200));
+    detector.push(sample(10, 200));
+    detector.push(sample(10.5, 200));
+    detector.push(sample(20, 200));
+    expect(transition.mock.calls.map(([reason]) => reason)).toEqual([
+        'invalid_sample',
+        'collecting',
+        'repeated_sample',
+        'sample_gap',
+        'collecting',
+        'sample_gap',
+    ]);
+    expect(transition).toHaveBeenLastCalledWith('sample_gap', { sample_gap_ms: 9500 });
+    const brokenObserver = createAutoChargeDetector('standard', 500, () => {
+        throw new Error('diagnostic failed');
+    });
+    expect(() => brokenObserver.push(null)).not.toThrow();
 });

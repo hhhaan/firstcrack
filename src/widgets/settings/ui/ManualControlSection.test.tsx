@@ -39,7 +39,6 @@ const machine = (id: string): Machine => ({
     protocol: 'modbus',
     connectionParams: {},
     capabilities: [],
-    pid: null,
     createdAt: '2026-01-01T00:00:00Z',
 });
 const originalMachines = useMachines.getState().machines;

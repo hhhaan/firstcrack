@@ -3,6 +3,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import tauriConf from '../../../../src-tauri/tauri.conf.json';
 import { UpdateCheckerProvider, useUpdater } from './UpdateCheckerProvider';
 import type { UseUpdateCheckerReturn } from './useUpdateChecker';
 
@@ -74,7 +75,7 @@ describe('UpdateCheckerProvider', () => {
 
     it('checks on startup and every four hours, downloading once without installing', async () => {
         expect(native.check).toHaveBeenCalledOnce();
-        expect(native.check).toHaveBeenCalledWith({ allowDowngrades: true });
+        expect(native.check).toHaveBeenCalledWith();
         const available = update();
         native.check.mockResolvedValue(available);
 
@@ -132,7 +133,7 @@ describe('UpdateCheckerProvider', () => {
 
         await act(async () => api().checkForUpdate());
 
-        expect(native.check).toHaveBeenCalledWith({ allowDowngrades: true });
+        expect(native.check).toHaveBeenCalledWith();
         expect(api().state).toMatchObject({ status: 'available', version: '1.4.0' });
         expect(available.download).not.toHaveBeenCalled();
         expect(available.downloadAndInstall).not.toHaveBeenCalled();
@@ -175,4 +176,9 @@ describe('UpdateCheckerProvider', () => {
         await vi.advanceTimersByTimeAsync(4 * 60 * 60 * 1000);
         expect(native.check).toHaveBeenCalledOnce();
     });
+});
+
+// R2 latest.json 롤백은 낮은 버전 설치에 기댄다. updater 2.12부터 JS check() 인자는 무시되고 이 설정만 읽힌다.
+it('lets an older latest.json version install so R2 rollback works', () => {
+    expect(tauriConf.plugins.updater.allowDowngrades).toBe(true);
 });

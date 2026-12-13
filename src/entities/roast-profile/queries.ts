@@ -6,7 +6,7 @@ import type { Json, RoastProfile } from '@shared/types/database.types';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { type RoastProfileWithSource, roastProfileApi } from './api';
-import { resolveSourceSession } from './lib/resolve-source-session';
+import { type profileReferenceSelection, resolveSourceSession } from './lib/resolve-source-session';
 
 export type ProfileCurveSource = 'session' | 'synthetic' | 'none';
 
@@ -44,6 +44,14 @@ export const useRoastProfiles = (userId: string) => {
     });
     return { ...profiles, batchCounters };
 };
+
+/** That day's saved counts, for the title preview. `day` null → not asked. */
+export const useRoastDayCounters = (userId: string, day: string | null) =>
+    useQuery({
+        queryKey: [...roastProfileKeys.all(userId), 'day_counters', day],
+        queryFn: () => roastProfileApi.dayCounters(userId, day as string),
+        enabled: !!userId && !!day,
+    }).data;
 
 /** List is the SSoT for count/cards/detail — patch it immediately, then invalidate for joins. */
 const toListRow = (created: RoastProfile): RoastProfileWithSource => ({
@@ -111,14 +119,8 @@ export const applyReferenceSessionCache = (
 export const useSetProfileReference = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: ({
-            id,
-            sourceSessionId,
-        }: {
-            id: string;
-            sourceSessionId: string;
-            sourceSession: RoastProfileWithSource['source_session'];
-        }) => roastProfileApi.setReferenceSession(id, sourceSessionId),
+        mutationFn: ({ id, sourceSessionId }: ReturnType<typeof profileReferenceSelection>) =>
+            roastProfileApi.setReferenceSession(id, sourceSessionId),
         // The row shows profiles.detail.referenceFailed. MutationCache still reports the failure.
         meta: { silentError: true, feature: 'profiles', table: 'roast_profiles' },
         onSuccess: (updated, { sourceSession }) => {
@@ -126,6 +128,14 @@ export const useSetProfileReference = (userId: string) => {
         },
     });
 };
+
+/** Keyed under the profile list, so setting a reference refetches it. */
+export const useProfileReferenceChanges = (userId: string, profileId: string) =>
+    useQuery({
+        queryKey: [...roastProfileKeys.all(userId), 'reference_changes', profileId],
+        queryFn: () => roastProfileApi.referenceChanges(profileId),
+        enabled: !!userId && !!profileId,
+    });
 
 export const useProfileReferenceBatches = (profileId: string) =>
     useQuery({

@@ -1,7 +1,8 @@
 import { buildCompareChartOption, type CompareChartSeries } from '@features/active-roast/lib/chart-option';
 import { type TemperatureUnit, useRoastSettings } from '@features/active-roast/model/settings';
+import { useEchartsInstance } from '@shared/lib/useEchartsInstance';
 import { useThemeStore } from '@shared/store/theme';
-import * as echarts from 'echarts';
+import type * as echarts from 'echarts';
 import { useEffect, useMemo, useRef } from 'react';
 
 interface ComparePlotProps {
@@ -28,8 +29,13 @@ export const ComparePlot = ({
     hideAxisName = false,
 }: ComparePlotProps) => {
     const elRef = useRef<HTMLDivElement>(null);
-    const chartRef = useRef<echarts.ECharts | null>(null);
     const renderedFingerprintRef = useRef<string | null>(null);
+    const chartRef = useRef<echarts.ECharts | null>(null);
+    // A new instance starts empty, so the draw effect below must run even when the inputs are the same.
+    useEffect(() => {
+        renderedFingerprintRef.current = null;
+    }, []);
+    useEchartsInstance(elRef, chartRef);
     const theme = useThemeStore((s) => s.resolvedTheme);
     const { curveStyles } = useRoastSettings();
     // Query arrays change identity on render; cursor movement must not rebuild the plots.
@@ -50,21 +56,6 @@ export const ComparePlot = ({
             curveStyles,
         ],
     );
-
-    useEffect(() => {
-        const el = elRef.current;
-        if (!el) return;
-        const chart = echarts.init(el, undefined, { renderer: 'canvas' });
-        chartRef.current = chart;
-        renderedFingerprintRef.current = null;
-        const observer = new ResizeObserver(() => chart.resize());
-        observer.observe(el);
-        return () => {
-            observer.disconnect();
-            chart.dispose();
-            chartRef.current = null;
-        };
-    }, []);
 
     useEffect(() => {
         const chart = chartRef.current;

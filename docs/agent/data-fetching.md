@@ -1,16 +1,13 @@
-# Data fetching conventions (agent)
+# Data fetching and client state
 
-**Audience:** coding agents  
-**Date:** 2026-07-21  
-**Related:** root `AGENTS.md` (Fetch / State), `src/shared/lib/query-keys.ts`, `src/main.tsx`
+The desktop app uses React Query with background refetch disabled by default. Invalidate affected queries after writes. Use optimistic updates for immediate feedback.
 
----
+## Client state and hooks
 
-## Purpose
-
-Desktop app uses React Query with **no background refetch**. UI freshness comes only from explicit invalidation (or optimistic updates). Silent empty screens are avoided via error boundaries.
-
----
+- Store settings under `domain.field` keys using the [shared settings store](../../src/shared/lib/settings-store.ts). Debounce frequent writes by at least 200 ms and keep the localStorage fallback for web use.
+- Add a roast-screen setting as one entry in the [roast setting fields](../../src/features/active-roast/model/roast-settings.ts). The type, the default and the load/edit rule come from that entry, and the settings screen reads numeric limits from it. Put a rule there only when it reads its own value; rules that read another field or a retired key go in `crossFieldRules`. A changed [pinned snapshot](../../src/features/active-roast/model/roast-settings.pin.test.ts) means saved settings load differently, so review each changed line before updating it.
+- Keep Zustand stores in `src/shared/store/` or `entities/<slice>/model.ts`. For persisted lists, prefix keys with `fc_`, exclude transient fields with `partialize` and reconcile rehydrated state with `merge`. Keep auth, live roast sessions and sensor state in memory.
+- Place hooks by responsibility within a slice. Use `model` for domain state, `lib` for reusable utilities, `api` for queries and mutations, and `ui` for local render state.
 
 ## Primary paths
 
@@ -23,11 +20,7 @@ Desktop app uses React Query with **no background refetch**. UI freshness comes 
 | View error isolation | `src/shared/ui/ErrorBoundary.tsx` (used from `src/App.tsx`) |
 | Entity reads | `src/entities/<slice>/queries.ts` |
 | Entity writes / raw IO | `src/entities/<slice>/api.ts` |
-| Feature mutations | `src/features/<action>/` hooks |
-
-FSD layout: `api.ts` (raw) → `queries.ts` (reads) → `useX` (writes). **No `useEffect` fetch.**
-
----
+| Feature mutations | `useX` hooks in `src/features/<action>/` |
 
 ## Global QueryClient invariants
 
@@ -91,20 +84,24 @@ Inline History inputs refresh untouched drafts from the stored value. A locally 
 
 Recorded-note inputs follow event IDs, including when another edit removes an earlier array row. Profile forms submit only fields and source selections changed since opening; unrelated refreshed fields are not resubmitted. Bean-modal stock-summary refreshes update an untouched stock field without resetting the rest of the form; opening, closing, or changing the initial form data retains its existing reset behavior.
 
+A write that crosses slices names its domain event in `src/shared/lib/cache-events.ts` and does not spell the key list itself. A new read of that data is then added in one place.
+
+| Event | Call | Covers |
+|---|---|---|
+| A roast moved stock (save, delete, charge correction) | `roastStockMoved(qc, ownerId)` | green summaries (list and per bean), green events, roasted stock, alert recompute |
+| Same keys without the alert RPC (failed write, caller recomputes itself) | `invalidateRoastStock(qc, ownerId)` | the four stock keys |
+| Order created or edited | `orderChanged(qc, ownerId)` | orders, roasting requirements |
+| Order change that moved product stock (fulfil, cancel, channel sync) | `orderStockMoved(qc, ownerId)` | the above plus product stock |
+| Green bean or blend edited | `catalogChanged(qc, ownerId)` | roast sessions (they join the name and origin) |
+| Plan batch or its progress changed | `invalidateScheduledBatchQueries(qc)` | day/range batches, week/month summaries, green summaries |
+
 ```ts
-onSuccess: (ownerId) => {
-  void qc.invalidateQueries({ queryKey: orderKeys.all(ownerId) });
-  void qc.invalidateQueries({ queryKey: productStockKeys.byUser(ownerId) });
-}
+onSuccess: (ownerId) => void orderStockMoved(qc, ownerId),
 ```
 
-Examples of correct multi-root invalidation:
+Keys private to one slice (`salesChannelKeys`, `orderDispatchKeys`) stay in that slice's mutation. Roast-session reads still go through `invalidateRoastSessionQueries`, inside `finishOptimisticRoastSessionEdit` when the write is optimistic. When a write fits no event, add the event instead of an inline list.
 
-- Fulfill/cancel: `src/features/fulfill-order/`, `src/features/cancel-order/`
-- Roast save: `src/features/active-roast/model/useSaveRoast.ts` invalidates roast + inventory roots
-- Plan writes: plan entity query helpers / `invalidateScheduledBatchQueries`
-
-When a write touches stock **and** orders/plans, invalidate **all** relevant roots conservatively.
+Still inline (single-slice or product/roasted-stock writes): `useSetOutputWeight`, `useSetRoastLevel`, `usePackageProduct`, `useAdjustStock`, `useBlendRoasted`, the first-pass block in `saveRoastCore`.
 
 ---
 

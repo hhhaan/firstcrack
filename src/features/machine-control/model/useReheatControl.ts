@@ -54,7 +54,7 @@ export const useReheatControl = ({
     heater: number | null;
     /** BT (°C) on the rise at which that heat is set. null = as soon as the rise is confirmed. */
     targetBt: number | null;
-    /** Heater writable now: connected, not reconnecting, no PID, no Replay, entitled. */
+    /** Heater writable now: connected, not reconnecting, no Replay, entitled. */
     writable: boolean;
     roasting: boolean;
     /** Machine is preheating before any Charge of this session. Starts a preheat wait when nothing else is waiting. */

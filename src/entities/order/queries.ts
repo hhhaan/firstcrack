@@ -1,3 +1,4 @@
+import { orderChanged } from '@shared/lib/cache-events';
 import { orderKeys } from '@shared/lib/query-keys';
 import { shouldPrefetchNextPage } from '@shared/lib/shouldPrefetchNextPage';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -8,8 +9,7 @@ export { orderKeys };
 
 /** Keys invalidated after create order (staleTime Infinity → must not omit). */
 export const invalidateAfterCreateOrder = (qc: QueryClient, userId: string) => {
-    void qc.invalidateQueries({ queryKey: orderKeys.all(userId) });
-    void qc.invalidateQueries({ queryKey: orderKeys.requirements(userId) });
+    void orderChanged(qc, userId);
 };
 
 export const useOrdersPaginated = (params: OrderPageParams) => {

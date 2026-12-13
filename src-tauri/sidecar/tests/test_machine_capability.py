@@ -126,14 +126,23 @@ def test_door_roasters_accept_every_action_without_bit_only(key, action):
     assert cap.door_action_support("s7", key, action) == (True, False)
 
 
+@pytest.mark.parametrize("key", ["virtual", "virtual_giesen_w45a_w60a"])
 @pytest.mark.parametrize("action", _DOOR_ACTIONS + _BIT_ACTIONS)
-def test_virtual_simulator_accepts_every_action(action):
-    assert cap.door_action_support("virtual", "virtual", action) == (True, False)
+def test_virtual_simulator_accepts_every_action(key, action):
+    assert cap.door_action_support("virtual", key, action) == (True, False)
 
 
 @pytest.mark.parametrize("action", _BIT_ACTIONS)
 def test_w30a_cooling_bits_only(action):
     assert cap.door_action_support("s7", "giesen_w30a", action) == (True, True)
+
+
+@pytest.mark.parametrize("key", ["virtual_giesen_w1", "virtual_giesen_standard"])
+def test_classic_giesen_virtual_takes_cooling_bits_and_no_doors(key):
+    for action in _BIT_ACTIONS:
+        assert cap.door_action_support("virtual", key, action) == (True, False)
+    for action in _DOOR_ACTIONS:
+        assert cap.door_action_support("virtual", key, action) == (False, False)
 
 
 @pytest.mark.parametrize("action", _DOOR_ACTIONS)

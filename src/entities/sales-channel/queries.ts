@@ -1,4 +1,4 @@
-import { orderKeys, productStockKeys } from '@shared/lib/query-keys';
+import { orderStockMoved } from '@shared/lib/cache-events';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ChannelPlatform, ConnectCredentials } from './api';
 import { salesChannelApi } from './api';
@@ -9,10 +9,8 @@ export const salesChannelKeys = {
 };
 
 export const invalidateAfterSyncOrders = (qc: QueryClient, userId: string) => {
-    void qc.invalidateQueries({ queryKey: orderKeys.all(userId) });
-    void qc.invalidateQueries({ queryKey: orderKeys.requirements(userId) });
+    void orderStockMoved(qc, userId);
     void qc.invalidateQueries({ queryKey: salesChannelKeys.all(userId) });
-    void qc.invalidateQueries({ queryKey: productStockKeys.byUser(userId) });
 };
 
 export const useSalesChannels = (userId: string) =>

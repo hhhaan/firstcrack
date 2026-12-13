@@ -121,6 +121,10 @@ jobs:
             exit 1
           fi
 
+      - name: Machine incident notification tests
+        if: contains(fromJSON(steps.changed.outputs.functions), 'notify-machine-incident')
+        run: deno test --no-config supabase/functions/notify-machine-incident/handler_test.ts
+
       - name: Deploy functions
         if: steps.changed.outputs.functions != '[]'
         env:

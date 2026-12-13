@@ -124,6 +124,7 @@ interface RoastSidePanelProps {
     /** machine lifecycle phase (preheating/standby/roasting/ended) — control buttons */
     phase: string;
     readFeedback?: ReactNode;
+    readingsStale?: boolean;
     charged: boolean;
     roastEnded: boolean;
     // deltaBT: string | null;
@@ -169,6 +170,7 @@ export const RoastSidePanel = ({
     unit,
     phase,
     readFeedback,
+    readingsStale = false,
     charged,
     roastEnded,
     // deltaBT,
@@ -202,12 +204,21 @@ export const RoastSidePanel = ({
 }: RoastSidePanelProps) => {
     'use memo';
     const { t } = useTranslation();
+    const { eventButtons, hiddenReadings } = useRoastSettings();
     const compactDevelopment = devTimeStr.length > 5;
     const showStartDev = dtrPct != null || (devTimeStr !== '' && devTimeStr !== '—');
-    const summaryCells: { testId?: string; label: string; value: string; color: string; prominent?: boolean }[] = [];
+    const summaryCells: {
+        id: string;
+        testId?: string;
+        label: string;
+        value: string;
+        color: string;
+        prominent?: boolean;
+    }[] = [];
     if (showStartDev) {
         summaryCells.push(
             {
+                id: 'dtr',
                 testId: 'dtr-row',
                 prominent: true,
                 label: 'DTR',
@@ -215,16 +226,18 @@ export const RoastSidePanel = ({
                 color: PHASE_COLORS.development,
             },
             {
+                id: 'dev',
                 testId: 'dev-row',
                 prominent: true,
                 label: 'Dev',
-                value: devTimeStr ?? '—',
+                value: devTimeStr,
                 color: PHASE_COLORS.development,
             },
         );
     }
     if (targetDelta != null) {
         summaryCells.push({
+            id: 'target-delta',
             testId: 'target-delta',
             prominent: true,
             label: 'Δ Target',
@@ -234,6 +247,7 @@ export const RoastSidePanel = ({
     }
     if (bbpTimer != null) {
         summaryCells.push({
+            id: 'bbp',
             testId: 'bbp-timer',
             label: t('activeRoast.sidebar.bbp'),
             value: bbpTimer,
@@ -267,7 +281,46 @@ export const RoastSidePanel = ({
     const showRoR = charged || chargeWait;
     const endDisabled = reviewing || (!charged && !roastEnded);
     const curves = useCurveStyles();
-    const eventButtons = useRoastSettings().eventButtons;
+    const visibleSummaryCells = summaryCells.filter((cell) => !hiddenReadings.includes(cell.id));
+    const readings = [
+        {
+            id: 'et',
+            metric: 'ET',
+            label: `ET (${tempUnitLabel(unit)})`,
+            value: formatProbe(rawET, unit),
+            narrowValue: formatTemp(rawET, unit),
+            color: curves.et.current.color,
+            available: true,
+        },
+        {
+            id: 'bt',
+            metric: 'BT',
+            label: 'BT',
+            value: formatProbe(rawBT, unit),
+            narrowValue: formatTemp(rawBT, unit),
+            color: curves.bt.current.color,
+            available: true,
+        },
+        {
+            id: 'ror',
+            metric: 'RoR',
+            label: 'RoR',
+            value: displayRoR,
+            narrowValue: displayRoR,
+            color: curves.ror.current.color,
+            available: showRoR,
+        },
+        {
+            id: 'time',
+            metric: 'Time',
+            label: 'Time',
+            value: timeStr,
+            narrowValue: timeStr,
+            color: 'var(--color-primary)',
+            available: !hideRoastClock,
+        },
+    ].filter((reading) => reading.available && !hiddenReadings.includes(reading.id));
+    const defaultReadingLayout = !['et', 'bt', 'ror', 'time'].some((id) => hiddenReadings.includes(id));
     const fcMark = nextFcMark(logEntries);
     const fcStage = fcButtonStage(logEntries);
     const shortcutBindings = useShortcutStore((state) => state.bindings);
@@ -279,118 +332,78 @@ export const RoastSidePanel = ({
             roastLogDisplayEntries={roastLogDisplayEntries}
             referenceLog={referenceLog}
             machineId={machineId}
+            readingsAtTop={readings.length > 0 && activeAlerts.length === 0}
             onRemoveLogEntry={onRemoveLogEntry}
             logEditOptions={logEditOptions}
             deletableEvent={reviewing ? isReviewDeletableEvent : undefined}
             editableEvent={reviewing ? isReviewEditableEvent : undefined}
         >
             <RoastAlertBanner alerts={activeAlerts} />
-            <div data-testid="roast-readings">
-                <div className="flex flex-col @min-[232px]/readings:hidden">
-                    <div className="text-right">
-                        <div className="mb-1 text-[10px] font-medium text-muted uppercase">ET</div>
-                        <div
-                            className="font-inconsolata text-[36px] font-medium leading-tight whitespace-nowrap"
-                            style={{ color: curves.et.current.color }}
-                        >
-                            {formatTemp(rawET, unit)}
-                        </div>
-                    </div>
-                    {/* <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-medium text-muted uppercase">ΔET (30s)</span>
-                        <span
-                            className="font-inconsolata text-[22px] font-medium leading-tight"
-                            style={{ color: curves.et.current.color }}
-                        >
-                            {deltaET != null ? formatSigned(Number(deltaET)) + '°' : '—'}
-                        </span>
-                    </div> */}
-                    <div className="border-t border-border-subtle pt-3 text-right">
-                        <div className="mb-1 text-[10px] font-medium text-muted uppercase">BT</div>
-                        <div
-                            className="font-inconsolata text-[36px] font-medium leading-tight whitespace-nowrap"
-                            style={{ color: curves.bt.current.color }}
-                        >
-                            {formatTemp(rawBT, unit)}
-                        </div>
-                    </div>
-                    {/* <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-medium text-muted uppercase">ΔBT (30s)</span>
-                        <span
-                            className="font-inconsolata text-[22px] font-medium leading-tight"
-                            style={{ color: curves.bt.current.color }}
-                        >
-                            {deltaBT != null ? formatSigned(Number(deltaBT)) + '°' : '—'}
-                        </span>
-                    </div> */}
-                    {showRoR && (
-                        <div className="border-t border-border-subtle pt-3 text-right">
-                            <div className="mb-1 text-[10px] font-medium text-muted">RoR</div>
+            {readings.length > 0 && (
+                <div data-testid="roast-readings">
+                    {readingsStale &&
+                        !reviewing &&
+                        readings.some((reading) => reading.id !== 'time' && reading.value !== '—') && (
+                            <p role="status" className="mb-2 text-right text-[11px] text-warning">
+                                {t('activeRoast.readings.lastReading')}
+                            </p>
+                        )}
+                    <div className="flex flex-col @min-[232px]/readings:hidden">
+                        {readings.map((reading, index) => (
                             <div
-                                className="font-inconsolata text-[36px] font-medium leading-tight whitespace-nowrap"
-                                style={{ color: curves.ror.current.color }}
+                                key={reading.id}
+                                data-testid={reading.id === 'time' ? 'roast-time' : undefined}
+                                className={index === 0 ? 'text-right' : 'border-t border-border-subtle pt-3 text-right'}
                             >
-                                {displayRoR}
+                                <div
+                                    className={`mb-1 text-[10px] font-medium text-muted ${reading.id === 'ror' ? '' : 'uppercase'}`}
+                                >
+                                    {reading.metric}
+                                </div>
+                                <div
+                                    className={`font-inconsolata font-medium leading-tight whitespace-nowrap ${reading.id === 'time' ? 'text-[34px]' : 'text-[36px]'}`}
+                                    style={{ color: reading.color }}
+                                >
+                                    {reading.narrowValue}
+                                </div>
                             </div>
-                        </div>
-                    )}
-                    {!hideRoastClock && (
-                        <div className="border-t border-border-subtle pt-3 text-right" data-testid="roast-time">
-                            <div className="mb-1 text-[10px] font-medium text-muted uppercase">Time</div>
-                            <div className="font-inconsolata text-[34px] font-medium leading-tight whitespace-nowrap text-primary">
-                                {timeStr}
-                            </div>
-                        </div>
-                    )}
+                        ))}
+                    </div>
+                    <div className="hidden grid-cols-2 gap-x-3 gap-y-4 @min-[232px]/readings:grid">
+                        {readings.map((reading) => (
+                            <MetricColumn
+                                key={reading.id}
+                                metric={reading.metric}
+                                testId={reading.id === 'time' ? 'roast-time-wide' : undefined}
+                                label={reading.label}
+                                value={reading.value}
+                                color={reading.color}
+                                className={
+                                    readings.length === 1
+                                        ? 'col-span-2'
+                                        : reading.id === 'time' && defaultReadingLayout
+                                          ? 'col-start-2'
+                                          : ''
+                                }
+                            />
+                        ))}
+                    </div>
                 </div>
-                <div className="hidden grid-cols-2 gap-x-3 gap-y-4 @min-[232px]/readings:grid">
-                    {/* detailLabel="ΔET (30s)"
-                        detail={deltaET != null ? formatSigned(Number(deltaET)) : '—'} */}
-                    <MetricColumn
-                        metric="ET"
-                        label={`ET (${tempUnitLabel(unit)})`}
-                        value={formatProbe(rawET, unit)}
-                        color={curves.et.current.color}
-                    />
-                    {/* detailLabel="ΔBT (30s)"
-                        detail={deltaBT != null ? formatSigned(Number(deltaBT)) : '—'} */}
-                    <MetricColumn
-                        metric="BT"
-                        label="BT"
-                        value={formatProbe(rawBT, unit)}
-                        color={curves.bt.current.color}
-                    />
-                    {showRoR && (
-                        <MetricColumn metric="RoR" label="RoR" value={displayRoR} color={curves.ror.current.color} />
-                    )}
-                    {!hideRoastClock && (
-                        <MetricColumn
-                            metric="Time"
-                            testId="roast-time-wide"
-                            label="Time"
-                            value={timeStr}
-                            color="var(--color-primary)"
-                            className="col-start-2"
-                        />
-                    )}
-                </div>
-            </div>
-            {summaryCells.length > 0 && (
+            )}
+            {visibleSummaryCells.length > 0 && (
                 <div
                     data-testid="roast-summary"
-                    className="grid grid-cols-2 gap-x-1 gap-y-2.5 border-t border-border-subtle pt-2.5 @min-[232px]/readings:gap-x-3"
+                    className={`grid grid-cols-2 gap-x-1 gap-y-2.5 @min-[232px]/readings:gap-x-3 ${readings.length > 0 ? 'border-t border-border-subtle pt-2.5' : ''}`}
                 >
-                    {summaryCells.map((cell) => (
-                        <SummaryCell key={cell.label} {...cell} compact={compactDevelopment} />
+                    {visibleSummaryCells.map((cell) => (
+                        <SummaryCell key={cell.id} {...cell} compact={compactDevelopment} />
                     ))}
                 </div>
             )}
             {readFeedback}
 
-            <div className="border-t border-border-subtle" />
-
             {/* Control Panel */}
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5 border-t border-border-subtle pt-2.5">
                 <div className="flex flex-col gap-1.5">
                     {phase === 'preheating' && !chargeWait && (
                         <button

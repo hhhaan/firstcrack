@@ -1,6 +1,28 @@
-import { fromDisplayTemp, type TemperatureUnit, toDisplayTemp } from '@shared/lib/temperature';
+import {
+    formatTemp,
+    fromDisplayRoR,
+    fromDisplayTemp,
+    fromDisplayTempDelta,
+    rorUnitLabel,
+    type TemperatureUnit,
+    tempUnitLabel,
+    toDisplayRoR,
+    toDisplayTemp,
+    toDisplayTempDelta,
+} from '@shared/lib/temperature';
 
-export { fromDisplayTemp, type TemperatureUnit, toDisplayTemp };
+export {
+    formatTemp,
+    fromDisplayRoR,
+    fromDisplayTemp,
+    fromDisplayTempDelta,
+    rorUnitLabel,
+    type TemperatureUnit,
+    tempUnitLabel,
+    toDisplayRoR,
+    toDisplayTemp,
+    toDisplayTempDelta,
+};
 
 export const normalizeTemperatureTicks = (values: unknown): number[] | null =>
     Array.isArray(values) &&
@@ -15,20 +37,6 @@ export const parseTemperatureTicks = (input: string, unit: TemperatureUnit): num
     return normalizeTemperatureTicks(values.map((value) => fromDisplayTemp(value, unit)));
 };
 
-export const tempUnitLabel = (unit: TemperatureUnit): string => `°${unit}`;
-export const rorUnitLabel = (unit: TemperatureUnit): string => `${tempUnitLabel(unit)}/min`;
-
-export const formatTemp = (celsius: number | null, unit: TemperatureUnit): string =>
-    celsius == null ? '—' : `${toDisplayTemp(celsius, unit).toFixed(1)}${tempUnitLabel(unit)}`;
-
-/** RoR는 델타 온도 단위 — °F/min = °C/min × 9/5 */
-export const toDisplayRoR = (cPerMin: number, unit: TemperatureUnit): number =>
-    unit === 'F' ? (cPerMin * 9) / 5 : cPerMin;
-
-/** toDisplayRoR의 역변환. °F도 델타라 +32는 없다. */
-export const fromDisplayRoR = (display: number, unit: TemperatureUnit): number =>
-    unit === 'F' ? (display * 5) / 9 : display;
-
 /** Stored °C/min. Negatives are allowed; the axis range is −100…300. */
 export const normalizeRorTicks = (values: unknown): number[] | null =>
     Array.isArray(values) &&
@@ -42,7 +50,3 @@ export const parseRorTicks = (input: string, unit: TemperatureUnit): number[] | 
     const values = input.split(',').map((value) => (value.trim() === '' ? Number.NaN : Number(value)));
     return normalizeRorTicks(values.map((value) => fromDisplayRoR(value, unit)));
 };
-
-/** Drop-temp Δ / SD — same °C→°F scale as RoR (not absolute toDisplayTemp). */
-export const toDisplayTempDelta = toDisplayRoR;
-export const fromDisplayTempDelta = fromDisplayRoR;

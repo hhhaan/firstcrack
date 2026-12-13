@@ -81,11 +81,7 @@ export async function claimWebhookEventRun(
 
     if (fetchErr) {
         console.error('[webhook-event-run] lookup duplicate claim', fetchErr);
-        await captureEdgeException(fetchErr, {
-            function: 'order-webhook',
-            status: 500,
-            tags: { step: 'webhook-claim-lookup' },
-        });
+        // order-webhook throws claim.error and its outer catch reports it once.
         return { ok: false, duplicate: false, error: fetchErr.message ?? 'claim lookup failed' };
     }
 
@@ -121,11 +117,7 @@ export async function claimWebhookEventRun(
 
     if (reclaimErr) {
         console.error('[webhook-event-run] reclaim stale webhook claim', reclaimErr);
-        await captureEdgeException(reclaimErr, {
-            function: 'order-webhook',
-            status: 500,
-            tags: { step: 'webhook-claim-reclaim' },
-        });
+        // order-webhook throws claim.error and its outer catch reports it once.
         return { ok: false, duplicate: false, error: reclaimErr.message ?? 'claim reclaim failed' };
     }
     if (!reclaimed) {

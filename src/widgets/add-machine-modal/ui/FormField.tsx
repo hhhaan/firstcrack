@@ -15,6 +15,7 @@ export const FormField = ({
     networkHosts,
     scanningNetwork,
     scannedNetworkOnce,
+    hint,
     onScanNetwork,
 }: {
     field: RoasterFormField;
@@ -26,6 +27,7 @@ export const FormField = ({
     networkHosts?: NetworkHost[];
     scanningNetwork?: boolean;
     scannedNetworkOnce?: boolean;
+    hint?: string;
     onScanNetwork?: () => void;
 }) => {
     const inputId = useId();
@@ -47,6 +49,7 @@ export const FormField = ({
             ) : field.key === 'host' && onScanNetwork ? (
                 <HostField
                     id={inputId}
+                    describedBy={hint ? `${inputId}-hint` : undefined}
                     value={value}
                     onChange={onChange}
                     hosts={networkHosts ?? []}
@@ -66,12 +69,18 @@ export const FormField = ({
             ) : (
                 <input
                     id={inputId}
+                    aria-describedby={hint ? `${inputId}-hint` : undefined}
                     className={field.type === 'number' ? numberInputCls : inputCls}
                     type={field.type === 'number' ? 'number' : 'text'}
                     placeholder={field.placeholder ?? ''}
                     value={value}
                     onChange={(e) => onChange(e.target.value)}
                 />
+            )}
+            {hint && (
+                <p id={`${inputId}-hint`} className="mt-1 text-[11px] leading-relaxed text-muted" aria-live="polite">
+                    {hint}
+                </p>
             )}
         </div>
     );

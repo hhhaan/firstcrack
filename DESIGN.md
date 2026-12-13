@@ -76,11 +76,13 @@
 | `--color-surface-hover` | `#e5e7eb` | 보조 버튼 hover |
 | `--color-strong-border` | `#d1d5dc` | 포커스·선택 테두리 |
 | `--color-danger` | `#dc2626` | 오류·삭제·위험 글자와 테두리 |
+| `--color-danger-text` | `#b91c1c` | 위험 배지 문구 (danger-bg 위 AA 대비) |
 | `--color-danger-bg` | `rgba(220, 38, 38, 0.1)` | 위험 배경 (오류 상자, danger 버튼) |
 | `--color-warning` | `#b45309` | 경고·주의 글자와 점 |
 | `--color-warning-bg` | `#fffbeb` | 경고 배경 |
 | `--color-warning-solid` | `#fbbf24` | 경고 점·막대 (작은 채움) |
 | `--color-success` | `#16a34a` | 성공·정상 글자 |
+| `--color-success-text` | `#166534` | 정상 배지 문구 (success-bg 위 AA 대비) |
 | `--color-success-bg` | `rgba(22, 163, 74, 0.12)` | 성공 배경 |
 
 ### Palette (`--color-palette-*`)
@@ -230,8 +232,9 @@ Tailwind 참조: `shadow-(--shadow-inset)`, `shadow-(--shadow-ring)`.
 |---|---|
 | `--font-display` | `"Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif` |
 | `--font-body` | `"Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif` |
-| `--font-mono` | `monospace` |
+| `--font-mono` | `"SUIT", "Inter", system-ui, sans-serif` (OS 고정폭 대신 번들 폰트. SUIT에 없는 `Σ`·`−`는 Inter) |
 | `--font-inconsolata` | `"Inconsolata", monospace` |
+| `--font-heading` | `"FC Title", var(--font-display)` — 30px 이상 400 제목(`font-heading`). `FC Title`은 Inter를 wght 400·opsz 32로 고정한 정적 파일(`public/fonts/FC-Title-Regular.woff2`, 라이선스 `Inter-OFL.txt`). 구버전 WebKit이 가변 opsz 축을 큰 제목에서 얇게 그리는 차이를 막는다. 한글은 `--font-display` 폴백(SUIT) |
 
 - **영문:** `html[lang='en']` → SUIT 제외: `"Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif`
 - **`font-variant-numeric: tabular-nums lining-nums`** — `body` + 전역 `*`. **컴포넌트에서 재선언 금지.**
@@ -262,7 +265,7 @@ Tailwind 참조: `shadow-(--shadow-inset)`, `shadow-(--shadow-ring)`.
 | 섹션 간격 | `24–32px` |
 | 그리드 갭 | `24px` (`gap-6`) |
 
-The ten primary views share an inset content panel in `src/App.tsx`: 0px top and 8px right/bottom margin, 16px corners, `bg-main-bg`, and a 1px border and `shadow-xs`. The sidebar shares the shell background (`shell-bg`); its current item uses `main-bg` with a border and `shadow-xs`. Its logo header uses 12px top and 8px bottom padding. Settings applies the same panel geometry in `SettingsLayout`, using `shell-bg` for its navigation/frame and `main-bg` for content. Its navigation starts with 12px top padding. Active roast uses 18px top padding (`pt-4.5`), 24px side padding, 12px bottom padding and no extra header gap; its windowed chart frame has no extra horizontal padding and uses 20px vertical padding to clear the legends. The chart retains fixed height with independently scrolling control/sensor panels. Dashboard overview and supporting panels use `main-bg` with 16px corners and thin `border` dividers. Windows 11 keeps native window decorations and uses `shell-bg` (`#F3F4F6`) for the titlebar with `primary` (`#101828`) text, applied in `src-tauri/src/window_chrome.rs`; Windows 10 falls back to a native light titlebar. These native colors follow the current light-only app theme.
+The ten primary views share an inset content panel in `src/App.tsx`: 0px top and 8px right/bottom margin, 16px corners, `bg-main-bg`, and a 1px border and `shadow-xs`. The sidebar shares the shell background (`shell-bg`); its current item uses `main-bg` with a border and `shadow-xs`. Its logo header uses 12px top and 8px bottom padding. Settings applies the same panel geometry in `SettingsLayout`, using `shell-bg` for its navigation/frame and `main-bg` for content. Its navigation starts with 12px top padding. Active roast uses 18px top padding (`pt-4.5`), 24px side padding, 12px bottom padding and no extra header gap; its windowed chart frame has no extra horizontal padding and uses 20px vertical padding to clear the legends. The chart retains fixed height with independently scrolling control/sensor panels. Dashboard overview and supporting panels use `main-bg` with 16px corners and thin `border` dividers. Windows 11 keeps native window decorations and uses `shell-bg` (`#F3F4F6`) for the titlebar with `primary` (`#101828`) text, applied in `src-tauri/src/window_chrome.rs`; Windows 10 falls back to a native light titlebar. These native colors follow the current light-only app theme. On macOS 11–15 the main window adds an empty compact unified toolbar so the native title sits beside the window controls instead of centered (titlebar 28→38pt); macOS 26 already left-aligns it, so no toolbar is added there (`src-tauri/src/browser_defaults.rs`).
 
 Settings content is centered at a maximum of 680px, or 760px for roasting controls. In Sensor and RoR, each segmented control sits beside its label. Sections use 16px/24px medium headings, 32px spacing, and 16px rounded cards with thin row dividers. Row labels are 14px with 12px muted descriptions. Independent preferences use right-aligned switches; multi-selection uses left-aligned checkboxes and exclusive choices use radios. Profile forms place labels above inputs and pair business fields on wider screens.
 
@@ -285,7 +288,7 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 
 - **PageLayout:** `mx-auto w-full px-6 py-8 sm:px-8`, maxWidth 기본 `1280` (inline style — 동적 값 예외)
 - **PageHeader:** `mb-8 flex flex-wrap items-end justify-between gap-4`
-  - h1: `font-(--font-display) text-4xl font-normal leading-10 tracking-[0.24px] text-primary` (`mb-2` with a subtitle, `mb-0` without)
+  - h1: `font-heading text-4xl font-normal leading-10 tracking-[0.24px] text-primary` (`mb-2` with a subtitle, `mb-0` without)
   - subtitle: `text-sm font-[450] leading-5 text-muted`
   - actions: `flex flex-wrap items-center gap-2`
 
@@ -346,9 +349,13 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 
 State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*`, `green-*` or `emerald-*`.
 
-- Danger (error, delete, over limit): `text-danger`, `border-danger`, `bg-danger-bg`.
+- Danger (error, delete, over limit): `text-danger`, `border-danger`, `bg-danger-bg`. Bad badges use `text-danger-text` for AA contrast on the tinted background.
 - Warning (needs attention, low stock, unmapped): `text-warning`, `border-warning/40`, `bg-warning-bg`. A solid dot or bar is `bg-warning-solid`.
-- Success (connected, saved, in range): `text-success`, `bg-success-bg`.
+- Success (connected, saved): `text-success`, `bg-success-bg`. Good badges use `text-success-text` for AA contrast on the tinted background.
+- Increase/decrease rule: positive KPI percentage changes are green (`text-success-text`), negative changes are red (`text-danger-text`), and zero/unavailable changes are neutral. Keep the existing percentage format and caption styling.
+- Signed target differences: every nonzero positive value uses the default green `Badge` (`good`), and every nonzero negative value uses the same rounded `Badge` in red (`bad`), regardless of magnitude or metric. No separate tolerance-band styling. Zero (including values rounded to zero) and unavailable values use plain neutral text with no colored background. Preserve signs and formatting; do not add delta icons.
+- Recurrence labels use a neutral badge with a small leading Lucide `Repeat2` icon.
+- Completed fulfillment (except cancelled/refunded), delivered orders, confirmed dispatch, and completed schedule batches use a green `good` badge with a leading Lucide `CircleCheck` (11px, stroke 1.75). Shipped, pending, and in-progress states get no completion icon. Failed/delayed dispatch stays first with its attention icon. Numeric deltas and connection icons keep their own rules; green badges do not receive a check by default.
 - `--color-phase-danger` belongs to the roast screen. It lives in `:root`, so only the `bg-(--color-phase-danger)` form generates CSS.
 
 ### Card (the one bordered surface)
@@ -387,8 +394,9 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 ### Badge
 
 - `src/shared/ui/Badge.tsx` — read-only status pill (`rounded-full`)
-- Tones: `neutral`, `soft`, `good`, `bad`, `warn`, `amber`, `lavender`, `lavenderSoft`, `blue`, `green`, `yellow`, `muted`
-- 초록(`good`, `green`): 20px pill, 12px/500, `px-1.5 py-0.5`, `bg-success-bg text-success`.
+- Tones: `neutral`, `soft`, `good`, `bad`, `warn`, `lavender`, `lavenderSoft`, `blue`, `yellow`, `muted`
+- 크기: 11px/500, `py-0.5`; `sm`은 `px-1.5`, `md`는 `px-2`.
+- 정상(`good`): `bg-success-bg text-success-text`. 위험(`bad`): `bg-danger-bg text-danger-text`.
 - 그 외 시맨틱: `text-palette-*` / `bg-palette-*/12|15` 우선; 동적 색만 `color`/`bg` style 예외
 
 ### Icons (Lucide)
@@ -440,7 +448,7 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 7. Body tracking 기본: `0.24px`. 버튼은 레퍼런스의 `0.14px`
 
 **Dashboard** — 통합 지표·추이 패널 + 전체 너비 최근 로스팅 + 예정 배치/재고 알림 분할 패널
-**History** — 필터/검색/CSV/테이블/페이지네이션  
+**History** — 필터/검색/CSV/테이블/페이지네이션. 목록 카드는 행 수에 맞춰 줄어들고 하단 페이지 컨트롤은 마지막 행 바로 아래에 붙는다. 목록이 남은 화면 높이를 넘을 때만 테이블 내부를 스크롤한다. 열 헤더와 하단 페이지 컨트롤은 계속 보인다. 페이지당 25개가 기본이며 하단에서 10/25/50/100개로 바꾸면 첫 페이지로 돌아간다. 검색·필터·정렬에도 같은 페이지 크기를 적용하며 화면을 떠나면 기본값으로 돌아간다.\
 **Active Roast** — 센서 차트(ECharts) + 이벤트 + 머신 컨트롤  
 **Bean / Profiles / Machines** — 마스터-디테일 (`MasterDetailLayout`): 1024px 미만 한 열, 이후 300px 목록 + 유동 상세, 1280px 이상 목록 350px. 상세는 큰 화면에서만 sticky
 **Schedule** — 공통 페이지 제목 + 일·주·월 토글, 테두리 패널 안 날짜 탐색·캘린더. 배치 목록은 패널 안에서 독립 스크롤

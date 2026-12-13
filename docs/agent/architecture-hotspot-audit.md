@@ -40,7 +40,7 @@
 | H-13 | P1 | `entities/cupping/queries.ts` ~542L, `entities/plan/queries.ts` ~525L mega query modules | Large but layer-correct (entity owns server state) | Split by resource file inside entity, not layer move |
 | H-14 | P1 | `widgets/dashboard-summary` multi-entity aggregation | Acceptable widget composition; optional entity `dashboard` later | Defer unless dashboard gains writes |
 | H-15 | P2 | Single-consumer widgets (`bean-detail`, `complete-batch-modal`, …) | Page-first inventory says optional colocate | Only when editing those pages |
-| H-16 | P2 | `roasterRegistry.ts` ~690L dual SSoT with Python | Already gated by `pnpm check:registry` | Do not “abstract”; keep dual sync |
+| H-16 | Resolved | `roasterRegistry.ts` was a hand-synced copy of the Python presets | Python is the only source; `pnpm gen:registry` writes `roasterRegistry.generated.json`, `pnpm check:registry` fails when it is stale | — |
 | H-17 | P2 | Relative entity↔entity imports may still bypass alias ESLint rule | Rare; scan clean for `@entities` aliases after H-03 | Add path-based CI script if needed |
 
 ## Scan evidence (commands)

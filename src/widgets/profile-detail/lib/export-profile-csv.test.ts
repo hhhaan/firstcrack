@@ -62,8 +62,9 @@ describe('profileToCsv', () => {
 });
 
 describe('profileExportBasename', () => {
-    it('sanitizes name and appends date', () => {
-        const base = profileExportBasename('Colombia · Pink / Bourbon', new Date('2026-07-23T00:00:00Z'));
+    it('sanitizes name and appends the local calendar day', () => {
+        // 01:00 local is still the previous day in UTC for zones east of Greenwich (KST).
+        const base = profileExportBasename('Colombia · Pink / Bourbon', new Date(2026, 6, 23, 1));
         expect(base).toBe('Colombia-Pink-Bourbon-2026-07-23');
     });
 });

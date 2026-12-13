@@ -8,7 +8,7 @@ import {
     validateAddressMaps,
 } from './addressMap';
 import { buildPhidgetParams, initPhidgetParams, invalidPhidgetField } from './phidget';
-import { PROTOCOL_FORM_FIELDS } from './roasterRegistry';
+import { PROTOCOL_FORM_FIELDS, ROASTER_REGISTRY } from './roasterRegistry';
 import type { Machine, MachineSnapshot, RoasterDef, SidecarStatus } from './types';
 
 export {
@@ -36,6 +36,18 @@ export const writeMapFormFlags = (input: {
     const showWriteMap = input.isCustom && WRITE_MAP_PROTOCOLS.has(input.protocol) && input.canConfigureControl;
     return { showWriteMap, includeWriteMap: showWriteMap };
 };
+
+const LORING_SHARED_HOST = String(ROASTER_REGISTRY.loring_smart_roast.default_params.host);
+
+export const LORING_MODEL_HOSTS: Readonly<Record<string, string>> = {
+    S7: '192.168.1.69',
+    S15: LORING_SHARED_HOST,
+    S35: LORING_SHARED_HOST,
+    S70: LORING_SHARED_HOST,
+};
+
+export const isLoringRoasterKey = (key: string): boolean =>
+    key === 'loring_smart_roast' || key === 'loring_smart_roast_auto';
 
 export const TCP_ONLY_FIELDS = new Set(['host', 'port']);
 export const RTU_ONLY_FIELDS = new Set(['comport', 'baudrate', 'bytesize', 'parity', 'stopbits']);
@@ -172,7 +184,6 @@ export const buildProtocolRoasterDef = (protocol: string): RoasterDef => ({
     models: [],
     protocol,
     capabilities: [],
-    pid: null,
     form_fields: PROTOCOL_FORM_FIELDS[protocol] ?? [],
     default_params: {},
 });

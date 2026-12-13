@@ -32,6 +32,13 @@ describe('getRemainingDayBatches', () => {
         expect(getRemainingDayBatches([a, b, c]).map((x) => x.id)).toEqual(['b', 'c']);
     });
 
+    it('drops batches the user marked done or skipped before their sessions filled', () => {
+        const done = batch({ id: 'a', completed_sessions: 2, batch_count: 3, status: 'done' });
+        const skipped = batch({ id: 'b', completed_sessions: 0, batch_count: 2, status: 'skipped' });
+        const open = batch({ id: 'c', completed_sessions: 1, batch_count: 3, status: 'pending' });
+        expect(getRemainingDayBatches([done, skipped, open], { preferBatchId: 'a' }).map((x) => x.id)).toEqual(['c']);
+    });
+
     it('moves preferBatchId to front when remaining', () => {
         const a = batch({ id: 'a', completed_sessions: 0 });
         const b = batch({ id: 'b', completed_sessions: 1, batch_count: 3 });

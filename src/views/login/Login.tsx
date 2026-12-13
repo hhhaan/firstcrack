@@ -85,7 +85,7 @@ export const Login = ({ onLogin }: LoginProps) => {
                         <div className="mb-8 text-center">
                             <h1
                                 id="auth-title"
-                                className="text-center font-(--font-display) text-3xl font-normal leading-tight tracking-[-0.02em] text-primary"
+                                className="text-center font-heading text-3xl font-normal leading-tight tracking-[-0.02em] text-primary"
                             >
                                 {isInbox
                                     ? t('auth.checkInboxTitle')

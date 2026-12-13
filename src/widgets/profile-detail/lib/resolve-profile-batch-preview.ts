@@ -1,6 +1,10 @@
-import { type ProfileReferenceBatch, type RoastProfileWithSource, resolveSourceSession } from '@entities/roast-profile';
+import {
+    type ProfileReferenceBatch,
+    profileBatchSourceSession,
+    type RoastProfileWithSource,
+    resolveSourceSession,
+} from '@entities/roast-profile';
 import { sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
-import { profileBatchSourceSession } from './source-session';
 
 export const previewBatchRowClass = (current: boolean, preview: boolean) => {
     if (current) return 'bg-success-bg';

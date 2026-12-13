@@ -28,6 +28,40 @@ fn apply_main_window_zoom(window: &tauri::WebviewWindow) {
     let _ = window;
 }
 
+/// macOS 11–15 center the title of a plain titlebar; a compact unified toolbar moves it
+/// beside the window controls at the cost of 10pt height. macOS 26 already draws it
+/// there without a toolbar, where adding one would only cost height.
+#[cfg(target_os = "macos")]
+fn left_align_main_title(window: &tauri::WebviewWindow) {
+    use objc2::MainThreadMarker;
+    use objc2_app_kit::{NSToolbar, NSWindow, NSWindowToolbarStyle};
+    use objc2_foundation::{NSOperatingSystemVersion, NSProcessInfo};
+
+    let tahoe = NSOperatingSystemVersion {
+        majorVersion: 26,
+        minorVersion: 0,
+        patchVersion: 0,
+    };
+    if NSProcessInfo::processInfo().isOperatingSystemAtLeastVersion(tahoe) {
+        return;
+    }
+    let Some(mtm) = MainThreadMarker::new() else {
+        eprintln!("[browser-defaults] Titlebar setup skipped: not on the main thread");
+        return;
+    };
+    let ns_window = match window.ns_window() {
+        Ok(pointer) => pointer.cast::<NSWindow>(),
+        Err(error) => {
+            eprintln!("[browser-defaults] Titlebar setup skipped: {error}");
+            return;
+        }
+    };
+    // SAFETY: Tauri owns this live NSWindow, and we are on its main thread.
+    let ns_window = unsafe { &*ns_window };
+    ns_window.setToolbar(Some(&NSToolbar::new(mtm)));
+    ns_window.setToolbarStyle(NSWindowToolbarStyle::UnifiedCompact);
+}
+
 fn open_external<R: tauri::Runtime>(app: &tauri::AppHandle<R>, url: &Url, app_origin: &Url) {
     if matches!(url.scheme(), "http" | "https") && !same_origin(url, app_origin) {
         if let Err(error) = app.opener().open_url(url.as_str(), None::<&str>) {
@@ -104,6 +138,8 @@ pub(crate) fn create_window(
         })
         .build()?;
     if config.label == "main" {
+        #[cfg(target_os = "macos")]
+        left_align_main_title(&window);
         let app = app.clone();
         window.on_window_event(move |event| {
             if matches!(event, tauri::WindowEvent::Destroyed) {

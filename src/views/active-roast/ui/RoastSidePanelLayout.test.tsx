@@ -73,6 +73,9 @@ it('switches the temperature panel between 192px and 256px', () => {
         expect(divider.getAttribute('aria-valuemin')).toBe('192');
         expect(divider.getAttribute('aria-valuemax')).toBe('256');
         expect(panel.style.width).toBe('192px');
+        expect(
+            panel.querySelector('[data-testid="reading-visibility-trigger"]')?.closest('.overflow-y-auto'),
+        ).toBeNull();
         pointer(divider, 'pointerdown', 400);
         pointer(divider, 'pointermove', 398);
         expect(panel.style.width).toBe('192px');

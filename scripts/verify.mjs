@@ -46,12 +46,12 @@ export function planPush(input, cwd = process.cwd()) {
         const diff = git(['diff', '--name-status', '--find-renames', '-z', base, head]);
         const paths = pathsFromNameStatusZ(diff);
         if (!paths) return { ...FULL_PLAN };
-        // DESIGN.md is a test input; only these documentation paths are safe to skip.
+        // DESIGN.md is a test input; only these paths can use the docs-only check.
         if (
             paths.length > 0 &&
             paths.every((path) => /^(?:README|AGENTS|CONTEXT)\.md$/.test(path) || /^docs\/.+\.md$/.test(path))
         ) {
-            return { ...FULL_PLAN, skip: true };
+            return { ...FULL_PLAN, docsOnly: true };
         }
         if (
             paths.some(
@@ -87,6 +87,7 @@ export function planPush(input, cwd = process.cwd()) {
 
 export function verificationCommands(plan = FULL_PLAN, coreOnly = false) {
     if (plan.skip) return [];
+    if (plan.docsOnly) return ['pnpm check:docs'];
     const commands = [
         'pnpm check:project',
         'pnpm check:harness',
@@ -114,7 +115,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     } else {
         const plan = mode === '--push' ? planPush(readFileSync(0, 'utf8')) : FULL_PLAN;
         const commands = verificationCommands(plan, mode === '--core');
-        console.log(`verify: ${commands.join(', ') || 'documentation or ref deletions only; no checks'}`);
+        console.log(`verify: ${commands.join(', ') || 'ref deletions only; no checks'}`);
         if (commands.length) {
             try {
                 await runVerification(commands);

@@ -496,6 +496,7 @@ describe('carryReplayEventIds', () => {
 describe('resolveHeaterBounds / profileHeaterBounds', () => {
     it.each([
         'giesen_standard',
+        'giesen_w15a',
         'giesen_w30a',
         'giesen_w30a_pro',
         'giesen_w15e',

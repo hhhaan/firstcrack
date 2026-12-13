@@ -400,6 +400,7 @@ export const buildCompareChartOption = (
             borderWidth: 1,
             borderColor: colors.tooltipBorder,
             extraCssText: 'box-shadow: none;',
+            transitionDuration: 0,
             textStyle: { fontSize: 14, color: colors.markerLabelColor },
             axisPointer: buildTooltipCrossPointer(crossLineStyle),
             formatter,

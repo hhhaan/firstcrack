@@ -61,7 +61,7 @@ describe('Starter 5 kg roaster limit', () => {
 
     it('server trigger blocks exactly the same keys', () => {
         const sql = readFileSync(
-            new URL('../../../supabase/migrations/20261130040000_regional_starter_entitlement.sql', import.meta.url),
+            new URL('../../../supabase/migrations/20261209120000_starter_block_giesen_w15a.sql', import.meta.url),
             'utf8',
         );
         const array = /NEW\.machine_roaster_key = ANY \(ARRAY\[([\s\S]*?)\]::text\[\]\)/.exec(sql)?.[1] ?? '';

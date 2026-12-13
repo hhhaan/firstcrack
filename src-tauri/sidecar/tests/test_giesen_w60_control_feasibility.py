@@ -41,6 +41,7 @@ GIESEN_DB2_KEYS = [
     "giesen_w1",
     "giesen_sample",
     "giesen_standard",
+    "giesen_w15a",
     "giesen_w30a",
     "giesen_w45a_w60a",
     "giesen_w15e",
@@ -141,7 +142,7 @@ def test_w1_and_w45a_w60a_expose_model_specific_artisan_controls() -> None:
     read_drum = _role_map(params["channels"])["drum"]
     assert (read_drum["db"], read_drum["offset"]) == (drum["db"], drum["offset"])
     for key in GIESEN_DB2_KEYS + ["giesen_w6a_pro"]:
-        if key not in {"giesen_w1", "giesen_w45a_w60a", *WXA_AIRFLOW}:
+        if key not in {"giesen_w1", "giesen_standard", "giesen_w15a", "giesen_w45a_w60a", *WXA_AIRFLOW}:
             assert set(ROASTER_REGISTRY[key]["default_params"]["write_map"]) == {"heater"}, key
 
 
@@ -186,14 +187,10 @@ def test_w6a_pro_write_map_targets_db1001_42() -> None:
     assert (heater["min"], heater["max"]) == (0, 100)
 
 
-def test_w6a_pro_pid_sv_register_is_never_written() -> None:
-    """DB1001.24는 공기 온도 세트포인트(REAL)다 — INT SV로 쓰면 값이 깨진다.
-
-    레지스트리에 값이 남아 있어도 쓰기 경로(write_map)에는 절대 들어가면 안 된다.
-    """
+def test_w6a_pro_air_setpoint_register_is_never_written() -> None:
+    """DB1001.24는 공기 온도 세트포인트(REAL)다 — INT SV로 쓰면 값이 깨진다."""
     params = ROASTER_REGISTRY["giesen_w6a_pro"]["default_params"]
     write_cells = {(spec["db"], spec["offset"]) for spec in params["write_map"].values()}
-    assert (params["pid_db"], params["pid_sv_register"]) not in write_cells
     assert (1001, 24) not in write_cells
 
 

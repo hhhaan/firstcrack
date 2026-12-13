@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import type { roastSessionApi } from '@entities/roast/api';
+import { useToastStore } from '@shared/store/toast';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -78,6 +79,9 @@ const session = (): RoastSessionWithRelations => ({
     scheduled_at: null,
     status: 'completed',
     total_batch_number: null,
+    day_batch_number: null,
+    day_profile_batch_number: null,
+    roast_day: null,
     tsv_path: null,
     updated_at: '',
     weight_grams: 1000,
@@ -111,6 +115,7 @@ describe('History record editor baseline', () => {
     };
 
     beforeEach(() => {
+        for (const toast of useToastStore.getState().toasts) useToastStore.getState().dismiss(toast.id);
         mocks.owner = 'owner';
         mocks.points = [];
         server = session();
@@ -179,7 +184,7 @@ describe('History record editor baseline', () => {
             expect.objectContaining({ expectedHeaterEvents: opened.heater_events }),
         );
         expect(server).toBe(latest);
-        expect(document.querySelector('[role="alert"]')?.textContent).toBe('history.edit.conflict');
+        expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain('history.edit.conflict');
     });
 
     it('rechecks workspace ownership when submitting an already open dialog', async () => {

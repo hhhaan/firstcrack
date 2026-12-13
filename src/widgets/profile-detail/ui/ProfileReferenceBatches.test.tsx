@@ -16,16 +16,20 @@ const batches: ProfileReferenceBatch[] = profilePreviewBatches.map((batch) =>
         : { ...batch, batch_name: 'ZIPPER' },
 );
 
-const mutateAsync = vi.fn(() => Promise.resolve());
+const mutateAsync = vi.fn<(_variables: unknown) => Promise<void>>(() => Promise.resolve());
 const onPreviewSession = vi.fn();
-const { list, preview } = vi.hoisted(() => ({
+const { list, preview, changes } = vi.hoisted(() => ({
     list: { current: [] as ProfileReferenceBatch[] },
     preview: { current: 's3' },
+    changes: { current: [] as { id: number; from_session_id: string; to_session_id: string; changed_at: string }[] },
 }));
 
 vi.mock('@entities/organization', () => ({ useActiveWorkspace: () => ({ workspaceOwnerId: 'owner' }) }));
-vi.mock('@entities/roast-profile', () => ({
+vi.mock('@entities/roast-profile', async (original) => ({
+    ...(await original<typeof import('@entities/roast-profile')>()),
     useProfileReferenceBatches: () => ({ data: list.current }),
+    useProfileReferenceChanges: () => ({ data: changes.current }),
+    REFERENCE_CHANGE_LIMIT: 50,
     useSetProfileReference: () => ({ mutateAsync, isPending: false }),
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -43,6 +47,7 @@ describe('ProfileReferenceBatches', () => {
                 createElement(ProfileReferenceBatches, {
                     profileId: 'p1',
                     sourceSessionId: 's3',
+                    profileCreatedAt: '2026-12-01T00:00:00Z',
                     previewSessionId: preview.current,
                     onPreviewSession,
                 }),
@@ -54,11 +59,32 @@ describe('ProfileReferenceBatches', () => {
         act(() => root?.unmount());
         host?.remove();
         list.current = [];
+        changes.current = [];
         mutateAsync.mockReset();
         mutateAsync.mockImplementation(() => Promise.resolve());
         onPreviewSession.mockReset();
         preview.current = 's3';
         for (const toast of useToastStore.getState().toasts) useToastStore.getState().dismiss(toast.id);
+    });
+
+    it('shows the history as a second tab only once a change is recorded', () => {
+        list.current = batches;
+        render();
+        expect(host.querySelectorAll('[role="radio"]')).toHaveLength(1);
+        act(() => root.unmount());
+        host.remove();
+
+        changes.current = [{ id: 1, from_session_id: 's4', to_session_id: 's3', changed_at: '2026-12-07T04:10:00Z' }];
+        render();
+        const tabs = [...host.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+        expect(tabs.map((tab) => tab.textContent)).toEqual([
+            'profiles.detail.batches2',
+            'profiles.detail.referenceHistory1',
+        ]);
+        expect(host.querySelector('[data-testid="profile-reference-change"]')).toBeNull();
+        act(() => tabs[1]?.click());
+        expect(host.querySelectorAll('[data-testid="profile-reference-change"]')).toHaveLength(2);
+        expect(host.querySelector('[data-testid="profile-reference-row"]')).toBeNull();
     });
 
     it('marks the current reference and changes it only from the set button', () => {
@@ -95,6 +121,7 @@ describe('ProfileReferenceBatches', () => {
                 createElement(ProfileReferenceBatches, {
                     profileId: 'p1',
                     sourceSessionId: 's3',
+                    profileCreatedAt: '2026-12-01T00:00:00Z',
                     previewSessionId: 's3',
                     onPreviewSession,
                     onOpenDetail,
@@ -127,6 +154,7 @@ describe('ProfileReferenceBatches', () => {
                 createElement(ProfileReferenceBatches, {
                     profileId: 'p1',
                     sourceSessionId: 'missing',
+                    profileCreatedAt: '2026-12-01T00:00:00Z',
                     previewSessionId: 's4',
                     onPreviewSession,
                 }),
@@ -145,6 +173,26 @@ describe('ProfileReferenceBatches', () => {
     it('renders nothing when the profile has no saved batches', () => {
         render();
         expect(host.textContent).toBe('');
+    });
+
+    it.each([undefined, null])('keeps %s optional batch values distinct', (value) => {
+        list.current = batches.map((batch) =>
+            batch.id === 's4' ? { ...batch, heater_events: value, duration_seconds: value } : batch,
+        );
+        render();
+        act(() => host.querySelector<HTMLButtonElement>('[data-testid="profile-reference-set"]')?.click());
+        const snapshot = mutateAsync.mock.calls[0]?.[0];
+        expect(snapshot).toStrictEqual({
+            id: 'p1',
+            sourceSessionId: 's4',
+            sourceSession: {
+                tsv_path: 'curves/s4.tsv',
+                bbp_tsv_path: null,
+                bbp_seconds: null,
+                events: null,
+                ...(value !== undefined && { heater_events: value, duration_seconds: value }),
+            },
+        });
     });
 
     it('shows the reference failure', async () => {

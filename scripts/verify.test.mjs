@@ -94,17 +94,17 @@ test('sidecar and workflow changes select only their extra checks', (t) => {
     assert.equal(workflow.actions, true);
 });
 
-test('only allowlisted documentation changes skip push verification', (t) => {
+test('only allowlisted documentation changes run just the documentation check', (t) => {
     const r = repo(t);
     for (const path of ['README.md', 'AGENTS.md', 'CONTEXT.md', 'docs/agent/example.md', 'docs/with space.md']) {
         r.write(path, 'documentation\n');
     }
     const docs = r.commit();
-    assert.deepEqual(verificationCommands(planPush(r.input(docs), r.cwd)), []);
+    assert.deepEqual(verificationCommands(planPush(r.input(docs), r.cwd)), ['pnpm check:docs']);
     r.write('untracked.txt', 'dirty\n');
-    assert.equal(planPush(r.input(docs), r.cwd).skip, false);
+    assert.ok(verificationCommands(planPush(r.input(docs), r.cwd)).includes('pnpm test'));
     r.git('add', 'untracked.txt');
-    assert.equal(planPush(r.input(docs), r.cwd).skip, false);
+    assert.ok(verificationCommands(planPush(r.input(docs), r.cwd)).includes('pnpm test'));
 });
 
 test('documentation mixed with code, test inputs, configs or renamed code retains checks', (t) => {
@@ -114,14 +114,14 @@ test('documentation mixed with code, test inputs, configs or renamed code retain
         r.write('README.md', `changed with ${path}\n`);
         r.write(path);
         const head = r.commit();
-        assert.equal(planPush(r.input(head, base), r.cwd).skip, false, path);
+        assert.ok(verificationCommands(planPush(r.input(head, base), r.cwd)).includes('pnpm check:project'), path);
     }
     const beforeRename = r.git('rev-parse', 'HEAD');
     r.git('mv', 'src/features/example/a.ts', 'docs/moved.md');
     const renamed = r.commit();
-    assert.equal(planPush(r.input(renamed, beforeRename), r.cwd).skip, false);
+    assert.ok(verificationCommands(planPush(r.input(renamed, beforeRename), r.cwd)).includes('pnpm check:project'));
     r.git('rm', 'docs/moved.md');
-    assert.deepEqual(verificationCommands(planPush(r.input(r.commit(), renamed), r.cwd)), []);
+    assert.deepEqual(verificationCommands(planPush(r.input(r.commit(), renamed), r.cwd)), ['pnpm check:docs']);
 });
 
 test('pre-commit checks staged release versions and guard changes, skipping unrelated commits', (t) => {

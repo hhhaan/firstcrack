@@ -30,6 +30,7 @@ export const KpiCard = ({
     refreshing,
 }: KpiCardProps) => {
     const { t } = useTranslation();
+    const changeValue = Number.parseFloat(change);
 
     return (
         <section className={cn('flex min-w-0 flex-col p-6 lg:p-8', className)}>
@@ -54,7 +55,19 @@ export const KpiCard = ({
             <p className="mt-2 min-h-4 text-[11px] text-muted">
                 {change && (
                     <>
-                        <span className="font-medium text-secondary">{change}</span> {comparison}
+                        <span
+                            className={cn(
+                                'font-medium',
+                                changeValue > 0
+                                    ? 'text-success-text'
+                                    : changeValue < 0
+                                      ? 'text-danger-text'
+                                      : 'text-secondary',
+                            )}
+                        >
+                            {change}
+                        </span>{' '}
+                        {comparison}
                     </>
                 )}
             </p>

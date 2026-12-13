@@ -106,6 +106,11 @@ async def test_modbus_touching_channels_take_one_request():
     # is never merged.
     assert loring.requests == [(3, 768, 11, 1), (2, 284, 1, 1)]
 
+    # Plain Smart Roast reads the same bit, as Cropster's one Loring driver does.
+    plain = _ModbusMachine()
+    await _modbus("loring_smart_roast", plain, blocks=True).read()
+    assert plain.requests == [(3, 768, 11, 1), (2, 284, 1, 1)]
+
 
 async def test_modbus_refused_block_falls_back_then_stops_asking():
     plain = _ModbusMachine()

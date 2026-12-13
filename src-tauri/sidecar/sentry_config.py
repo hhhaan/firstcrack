@@ -27,8 +27,9 @@ from sentry_sdk.integrations.aiohttp import AioHttpIntegration
 from sentry_sdk.integrations.asyncio import AsyncioIntegration
 
 # DSN은 클라이언트 공개값 (프론트/Rust도 동일하게 하드코딩) — 빌드 시크릿 의존 제거
+# 기존 DSN (나중에 되돌릴 예정): "https://a7ad70395dfd0d01e1a94e04fdf4e0e1@o4511400846884864.ingest.us.sentry.io/4511400857042944"
 SENTRY_DSN = (
-    "https://a7ad70395dfd0d01e1a94e04fdf4e0e1@o4511400846884864.ingest.us.sentry.io/4511400857042944"
+    "https://6f481b2630095f691ca8bc2464ef5a46@o4512570121191424.ingest.us.sentry.io/4512570137182208"
 )
 
 REDACTED = "[redacted]"

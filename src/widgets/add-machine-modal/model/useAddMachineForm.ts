@@ -3,6 +3,8 @@ import {
     addressFormFieldsForProtocol,
     buildProtocolRoasterDef,
     isCustomConnectKey,
+    isLoringRoasterKey,
+    LORING_MODEL_HOSTS,
     networkScanProtocol,
     PROTOCOLS_WITH_ADDRESS_MAP,
     ROASTER_REGISTRY,
@@ -11,10 +13,7 @@ import {
     updatePhidgetParam,
     writeMapFormFlags,
 } from '@entities/machine';
-import {
-    noteUserMachineDisconnect,
-    settleUserMachineDisconnect,
-} from '@features/machine-connection/lib/machineLinkNotice';
+import { disconnectMachine } from '@features/machine-connection';
 import { FEATURE, useFeature } from '@shared/lib/features';
 import { sidecar } from '@shared/lib/sidecar';
 import { useCallback, useMemo, useRef, useState } from 'react';
@@ -30,6 +29,8 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
     const [tab, setTab] = useState<MachineModalTab>('supported');
     const [selectedKey, setSelectedKey] = useState('');
     const [params, setParams] = useState<Record<string, string>>({});
+    const [loringModel, setLoringModel] = useState('');
+    const [loringHostEdited, setLoringHostEdited] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [customName, setCustomName] = useState('');
@@ -37,6 +38,11 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
     const [customProtocol, setCustomProtocol] = useState('');
     const [connectionTest, setConnectionTest] = useState<ConnectionTest>({ status: 'idle' });
     const testConnectedRef = useRef(false);
+    const testRevisionRef = useRef(0);
+    const resetConnectionTest = useCallback(() => {
+        testRevisionRef.current += 1;
+        setConnectionTest({ status: 'idle' });
+    }, []);
     const [serialPorts, setSerialPorts] = useState<SerialPort[] | null>(null);
     const [networkHosts, setNetworkHosts] = useState<NetworkHost[] | null>(null);
     const [scanningNetwork, setScanningNetwork] = useState(false);
@@ -73,10 +79,13 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
         setError,
         setConnectionTest,
         testConnectedRef,
+        testRevisionRef,
         setSerialPorts,
         setTab,
         setSelectedKey,
         setParams,
+        setLoringModel,
+        setLoringHostEdited,
         setCustomName,
         setCustomBrand,
         setCustomProtocol,
@@ -86,7 +95,7 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
         if (next === tab) return;
         setTab(next);
         setError('');
-        setConnectionTest({ status: 'idle' });
+        resetConnectionTest();
         setParams({});
         if (next === 'supported') {
             setSelectedKey('');
@@ -126,42 +135,60 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
         : selectedKey;
 
     const handleClose = useCallback(async () => {
+        resetConnectionTest();
         if (testConnectedRef.current) {
-            noteUserMachineDisconnect();
-            const status = await sidecar.disconnect().catch(() => null);
-            settleUserMachineDisconnect(status?.connected === false);
+            await disconnectMachine();
             testConnectedRef.current = false;
         }
         onClose();
-    }, [onClose]);
+    }, [onClose, resetConnectionTest]);
 
     const canCommit = isCustom
         ? Boolean((isEdit || customName.trim()) && (editingIsCustom || customProtocol) && connectKey && selectedDef)
         : Boolean(selectedKey && selectedDef);
 
+    const isLoring = !isCustom && isLoringRoasterKey(selectedKey);
+
     const setParam = useCallback(
         (key: string, value: string) => {
+            if (isLoring && key === 'host') {
+                setLoringHostEdited(Boolean(value.trim()) && value !== LORING_MODEL_HOSTS[loringModel]);
+            }
             setParams((p) =>
                 selectedDef?.protocol === 'phidget' ? updatePhidgetParam(p, key, value) : { ...p, [key]: value },
             );
-            setConnectionTest({ status: 'idle' });
+            resetConnectionTest();
         },
-        [selectedDef?.protocol],
+        [selectedDef?.protocol, isLoring, loringModel, resetConnectionTest],
     );
 
-    const selectRoaster = useCallback((key: string) => {
-        setSelectedKey(key);
-        setConnectionTest({ status: 'idle' });
+    const selectLoringModel = (model: string) => {
+        if (!isLoring || !Object.keys(LORING_MODEL_HOSTS).includes(model) || model === loringModel) return;
+        setLoringModel(model);
+        if (!loringHostEdited) setParams((previous) => ({ ...previous, host: LORING_MODEL_HOSTS[model] }));
+        resetConnectionTest();
         setError('');
-    }, []);
+    };
 
-    const selectCustomProtocol = useCallback((protocol: string) => {
-        setCustomProtocol(protocol);
-        setConnectionTest({ status: 'idle' });
-        setError('');
-    }, []);
+    const selectRoaster = useCallback(
+        (key: string) => {
+            setSelectedKey(key);
+            resetConnectionTest();
+            setError('');
+        },
+        [resetConnectionTest],
+    );
 
-    const { commit, handleTestConnection, successActions } = useMachineFormActions({
+    const selectCustomProtocol = useCallback(
+        (protocol: string) => {
+            setCustomProtocol(protocol);
+            resetConnectionTest();
+            setError('');
+        },
+        [resetConnectionTest],
+    );
+
+    const { commit, handleTestConnection, successActions, testInFlight } = useMachineFormActions({
         isEdit,
         isCustom,
         selectedDef,
@@ -169,6 +196,7 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
         customName,
         customBrand,
         params,
+        loringModel: isLoring ? loringModel : undefined,
         showAddressMap,
         includeWriteMap,
         editing,
@@ -176,6 +204,7 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
         onAdd,
         onClose,
         testConnectedRef,
+        testRevisionRef,
         setSaving,
         setError,
         setConnectionTest,
@@ -189,6 +218,10 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
         selectRoaster,
         params,
         setParam,
+        isLoring,
+        loringModel,
+        loringHostEdited,
+        selectLoringModel,
         saving,
         error,
         customName,
@@ -198,6 +231,7 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
         customProtocol,
         selectCustomProtocol,
         connectionTest,
+        testInFlight,
         serialPorts,
         refreshSerialPorts,
         networkHosts: networkHosts ?? [],

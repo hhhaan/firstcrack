@@ -57,6 +57,7 @@ plans/
 NOTES.md
 # docs: 추적 중인 공개 문서만 예외 — 나머지는 로컬 전용
 docs/*
+!docs/README.md
 !docs/agent/
 !docs/research/
 docs/research/*
@@ -101,6 +102,7 @@ artifacts/
 .cursor/
 
 # Agent/local tooling
+/.mimocode-project-id
 .commandcode/
 .codex/
 .opencode/
@@ -126,6 +128,7 @@ test-results/
 e2e-report/
 playwright-report/
 .cursor/skills/verify-first-crack/proof/
+.agents/skills/verify-first-crack/proof/
 
 # Local generated artifacts
 output/

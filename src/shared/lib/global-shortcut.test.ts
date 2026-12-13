@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { register, unregister } = vi.hoisted(() => ({
+const { register, unregister, invoke, capture } = vi.hoisted(() => ({
+    invoke: vi.fn<(command: string, args?: Record<string, unknown>) => Promise<void>>(async () => undefined),
+    capture: vi.fn(),
     register: vi.fn<(accelerator: string, handler: (event: { state: string }) => void) => Promise<void>>(
         async () => undefined,
     ),
@@ -9,7 +11,13 @@ const { register, unregister } = vi.hoisted(() => ({
 }));
 
 vi.mock('@tauri-apps/plugin-global-shortcut', () => ({ register, unregister }));
-vi.mock('@shared/lib/logger', () => ({ logger: { capture: vi.fn() } }));
+vi.mock('@tauri-apps/api/core', () => ({
+    invoke,
+    Channel: class {
+        constructor(public onmessage: (state: string) => void) {}
+    },
+}));
+vi.mock('@shared/lib/logger', () => ({ logger: { capture } }));
 
 const load = async () => {
     vi.resetModules();
@@ -55,6 +63,8 @@ describe('syncGlobalShortcut', () => {
     beforeEach(() => {
         register.mockClear();
         unregister.mockClear();
+        invoke.mockClear();
+        capture.mockClear();
         Reflect.deleteProperty(window, '__TAURI_INTERNALS__');
     });
 
@@ -97,10 +107,45 @@ describe('syncGlobalShortcut', () => {
         expect(unregister).toHaveBeenLastCalledWith('CommandOrControl+Shift+E');
     });
 
-    it('reports a refused registration instead of throwing', async () => {
+    it('takes the combo back with the keyboard hook when another program owns it', async () => {
         markDesktop();
         register.mockRejectedValueOnce(new Error('already taken'));
+        unregister.mockRejectedValueOnce(new Error('not ours'));
+        const { syncGlobalShortcut } = await load();
+        const onPress = vi.fn();
+
+        await expect(syncGlobalShortcut('CommandOrControl+Shift+D', onPress)).resolves.toBe(true);
+        const [command, args] = invoke.mock.calls[0];
+        expect(command).toBe('hold_shortcut_hook');
+        expect(args?.accelerator).toBe('CommandOrControl+Shift+D');
+        (args as { onEdge: { onmessage: (state: string) => void } }).onEdge.onmessage('Pressed');
+        expect(onPress).toHaveBeenCalledExactlyOnceWith('Pressed');
+        expect(capture).not.toHaveBeenCalled();
+
+        unregister.mockClear();
+        await syncGlobalShortcut(null, onPress);
+        expect(invoke).toHaveBeenLastCalledWith('release_shortcut_hook');
+        expect(unregister).not.toHaveBeenCalled();
+    });
+
+    it('registers again without the hook when the old registration was ours', async () => {
+        markDesktop();
+        register.mockRejectedValueOnce(new Error('already registered'));
+        const { syncGlobalShortcut } = await load();
+        await expect(syncGlobalShortcut('CommandOrControl+Shift+D', () => undefined)).resolves.toBe(true);
+        expect(register).toHaveBeenCalledTimes(2);
+        expect(invoke).not.toHaveBeenCalled();
+    });
+
+    it('reports the refusal once when the hook is not available either', async () => {
+        markDesktop();
+        const refused = new Error('already taken');
+        register.mockRejectedValueOnce(refused).mockRejectedValueOnce(refused);
+        unregister.mockRejectedValueOnce(new Error('not ours')).mockRejectedValueOnce(new Error('not ours'));
+        invoke.mockRejectedValueOnce('unsupported platform').mockRejectedValueOnce('unsupported platform');
         const { syncGlobalShortcut } = await load();
         await expect(syncGlobalShortcut('CommandOrControl+Shift+D', () => undefined)).resolves.toBe(false);
+        await expect(syncGlobalShortcut('CommandOrControl+Shift+D', () => undefined)).resolves.toBe(false);
+        expect(capture).toHaveBeenCalledExactlyOnceWith(refused, expect.anything());
     });
 });

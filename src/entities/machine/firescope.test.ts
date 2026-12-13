@@ -26,7 +26,6 @@ describe('Firescope feedback upgrades', () => {
             protocol,
             connectionParams: incoming,
             capabilities: [],
-            pid: null,
             importSource: { product: 'Firescope' as const, sourceId: 42 },
         };
         const machine: Machine = { ...draft, id: 'saved', createdAt: '2026-01-01', connectionParams: params };
@@ -75,7 +74,6 @@ describe('Firescope feedback upgrades', () => {
             protocol,
             connectionParams: incoming,
             capabilities: ['heater', 'fan'],
-            pid: null,
             importSource: { product: 'Firescope' as const, sourceId: 42 },
         };
         const existing: Machine = {
@@ -308,7 +306,6 @@ describe('mapFirescopeMachine', () => {
             roasterKey: 'custom_modbus',
             protocol: 'modbus',
             capabilities: [],
-            pid: null,
             importSource: { product: 'Firescope', sourceId: 'firescope-1' },
             connectionParams: {
                 mode,

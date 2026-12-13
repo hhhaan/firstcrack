@@ -16,7 +16,7 @@ interface Props {
     commandsLocked?: boolean;
 }
 
-// 'finished'는 배치 종료라 안내하지 않는다. 'pid'도 켜는 UI가 없어 안내하지 않는다.
+// 'finished'는 배치 종료라 안내하지 않는다.
 // 맵에 없으면 렌더 생략. 중지는 useReplayControl이 그대로 한다.
 const STOP_REASONS: ReadonlySet<ReplayStopReason> = new Set([
     'disconnected',

@@ -1,4 +1,5 @@
-import { inventoryQueryRoots, planQueryRoots } from '@shared/lib/query-keys';
+import { invalidateScheduledBatchQueries, scheduledBatchInvalidationKeys } from '@shared/lib/cache-events';
+import { planQueryRoots } from '@shared/lib/query-keys';
 import type { RecurrenceInterval } from '@shared/lib/rrule';
 import { buildRRule } from '@shared/lib/rrule';
 import { calcPlanBatchCount } from '@shared/lib/stock-calc';
@@ -26,22 +27,7 @@ export const planKeys = {
         [...planQueryRoots.monthSummary, userId, start, end] as const,
 };
 
-/** Keys invalidated after plan batch mutations (staleTime Infinity → must not omit). */
-export const scheduledBatchInvalidationKeys = () =>
-    [
-        planKeys.dayBatchesRoot,
-        planKeys.rangeBatchesRoot,
-        planKeys.weekSummaryRoot,
-        planKeys.monthSummaryRoot,
-        inventoryQueryRoots.beanStockSummaries,
-        inventoryQueryRoots.beanStockSummary,
-    ] as const;
-
-export const invalidateScheduledBatchQueries = (qc: QueryClient) => {
-    for (const queryKey of scheduledBatchInvalidationKeys()) {
-        void qc.invalidateQueries({ queryKey });
-    }
-};
+export { invalidateScheduledBatchQueries, scheduledBatchInvalidationKeys };
 
 export const invalidatePlanScope = (qc: QueryClient, userId?: string) => {
     void qc.invalidateQueries({ queryKey: userId ? [...planQueryRoots.day, userId] : planKeys.dayRoot });

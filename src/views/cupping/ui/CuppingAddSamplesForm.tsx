@@ -118,8 +118,8 @@ export const CuppingAddSamplesForm = ({ userId, eventId, onClose, sample }: Cupp
                 await addSamples.mutateAsync(items);
             }
             onClose();
-        } catch (e) {
-            setAddError(e instanceof Error ? e.message : 'Failed');
+        } catch {
+            // The global mutation toast reports it; empty-input checks above stay inline.
         }
     };
 

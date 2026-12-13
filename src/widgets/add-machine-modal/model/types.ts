@@ -11,10 +11,15 @@ export type AddMachineFormArgs = {
         roasterKey: string,
         def: RoasterDef,
         params: Record<string, unknown>,
-        meta?: { id?: string; name?: string; brand?: string },
+        meta?: { id?: string; name?: string; brand?: string; loringModel?: string },
     ) => void;
     editing?: Machine | null;
-    onEdit?: (id: string, params: Record<string, unknown>, keepConnection?: boolean) => Promise<void>;
+    onEdit?: (
+        id: string,
+        params: Record<string, unknown>,
+        keepConnection?: boolean,
+        loringModel?: string,
+    ) => Promise<void>;
 };
 
 export type SuccessActions = {

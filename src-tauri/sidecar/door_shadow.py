@@ -6,8 +6,7 @@ its decision compares with the frontend's automatic open when that arrives. The 
 evidence for moving the judgment here later.
 
 The frontend supplies what only it knows: the switch and its target, the wait or roast the door
-belongs to and how long ago that started, and the actual-TP fact. Readings, the read clock, PID
-ownership and the connection epoch are the sidecar's own.
+belongs to and how long ago that started, and the actual-TP fact. Readings, the read clock and the connection epoch are the sidecar's own.
 
 Rules mirror `doorGates.ts` and `batchTurnaround.ts`. The constants are duplicated across
 languages; change both together.
@@ -154,11 +153,8 @@ class DoorShadow:
         for door in self._doors.values():
             door.hold_from = None
 
-    def observe(self, ts: float, bt: float, *, epoch: int, pid: str) -> list[str]:
-        """One new valid reading. `pid` is "off", "wait" (running until Charge) or "roast".
-
-        Returns the actions the shadow would open on this reading.
-        """
+    def observe(self, ts: float, bt: float, *, epoch: int) -> list[str]:
+        """One new valid reading. Returns the actions the shadow would open on this reading."""
         if ts <= self._last_ts:
             self.interrupt()
             return []
@@ -170,7 +166,7 @@ class DoorShadow:
         decided: list[str] = []
         for name, door in self._doors.items():
             judge = self._fill_reason if name == "fill" else self._discharge_reason
-            door.reason = judge(door, ts, bt, pid)
+            door.reason = judge(door, ts, bt)
             if door.reason != "due":
                 door.hold_from = None
                 continue
@@ -194,7 +190,7 @@ class DoorShadow:
             return None
         return self._report(name, door, now)
 
-    def _fill_reason(self, door: _Door, ts: float, bt: float, pid: str) -> str:
+    def _fill_reason(self, door: _Door, ts: float, bt: float) -> str:
         facts = door.facts
         floor_passed = ts - door.since >= WAIT_FLOOR_S
         # The bottom is tracked with the switch off too, so arming late still finds the fall.
@@ -206,8 +202,6 @@ class DoorShadow:
             return "spent"
         if not facts.enabled or facts.target_bt is None:
             return "off"
-        if pid == "roast":
-            return "pid"
         if not 0 <= bt <= 400:
             return "bt"
         if not floor_passed:
@@ -218,14 +212,12 @@ class DoorShadow:
             return "rise"
         return "due"
 
-    def _discharge_reason(self, door: _Door, ts: float, bt: float, pid: str) -> str:
+    def _discharge_reason(self, door: _Door, ts: float, bt: float) -> str:
         facts = door.facts
         if facts.id in self._spent:
             return "spent"
         if not facts.enabled or facts.target_bt is None:
             return "off"
-        if pid != "off":
-            return "pid"
         if not facts.after_tp:
             return "tp"
         if ts - door.since < DISCHARGE_FLOOR_S:

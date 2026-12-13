@@ -47,6 +47,7 @@ async def test_reads_artisan_channels_with_distinct_pressure_percent_and_setpoin
         "fan_output": (73, "%"), "airflow_setpoint": (120, "Pa"),
         "temperature_setpoint": (210, "°C"), "heater_setpoint": (40, "%"),
     }
+    assert [e["id"] for e in reading.extra_readings if not e.get("record_only")] == ["fan_output"]
     assert {(c.args[0], c.args[1]) for c in plc.db_read.call_args_list} == set(memory)
 
 
@@ -188,7 +189,19 @@ async def test_http_flat_fan_overrides_publish_matching_feedback_units(client, k
 
 
 def test_other_models_do_not_inherit_w1_ranges():
-    for key in ("giesen_sample", "giesen_standard"):
-        params = ROASTER_REGISTRY[key]["default_params"]
-        assert set(params["write_map"]) == {"heater"}
-        assert next(c for c in params["channels"] if c["role"] == "fan")["offset"] == 54
+    params = ROASTER_REGISTRY["giesen_sample"]["default_params"]
+    assert set(params["write_map"]) == {"heater"}
+    assert next(c for c in params["channels"] if c["role"] == "fan")["offset"] == 54
+
+
+@pytest.mark.parametrize("key, drum", [("giesen_standard", (36, 51)), ("giesen_w15a", (34, 49))])
+def test_w6a_and_w15a_keys_write_airflow_and_drum(key, drum):
+    # W6A.aset / W6E.aset: 80–150 Pa, 36–51 Hz. W15A.aset: 80–150 Pa, 34–49 Hz.
+    entry = ROASTER_REGISTRY[key]
+    write_map = entry["default_params"]["write_map"]
+    assert {r: (s["offset"], s["min"], s["max"], s["unit"]) for r, s in write_map.items() if r != "heater"} == {
+        "fan": (16, 80, 150, "Pa"), "drum": (18, *drum, "Hz"),
+    }
+    assert entry["temperature_setpoint_control"]["offset"] == 10
+    # Variants copied from giesen_standard keep their own maps.
+    assert set(ROASTER_REGISTRY["giesen_w30a"]["default_params"]["write_map"]) == {"heater"}

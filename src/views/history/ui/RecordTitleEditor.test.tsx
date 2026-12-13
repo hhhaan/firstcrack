@@ -7,6 +7,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecordTitleEditor } from './RecordTitleEditor';
 
 const state = vi.hoisted(() => ({ update: vi.fn(), ready: true }));
+vi.mock('@shared/lib/features', async (original) => ({
+    ...(await original<typeof import('@shared/lib/features')>()),
+    useWriteAccess: () => true,
+}));
 vi.mock('@entities/organization', () => ({
     useActiveWorkspace: () => ({ workspaceOwnerId: 'owner', isWorkspaceReady: state.ready }),
 }));
@@ -111,7 +115,8 @@ describe('record title edits', () => {
         await open();
         await set('Renamed');
         await blur();
-        expect(host.querySelector('[role="alert"]')).not.toBeNull();
+        // The global mutation toast reports it; the input stays open with the draft.
+        expect(host.querySelector('[role="alert"]')).toBeNull();
         expect((control() as HTMLInputElement).value).toBe('Renamed');
     });
     it('escape drops the draft without a write', async () => {

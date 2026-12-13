@@ -28,22 +28,28 @@ vi.mock('react-hotkeys-hook', () => ({ useHotkeys: vi.fn() }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 vi.mock('./shared/store/auth', () => ({
-    useAuthStore: (
-        selector: (state: {
-            user: { id: string };
-            loading: boolean;
-            oauthPending: boolean;
-            cancelOAuth: () => void;
-            init: () => void;
-        }) => unknown,
-    ) =>
-        selector({
-            user: { id: 'user-1' },
-            loading: false,
-            oauthPending: false,
-            cancelOAuth: () => undefined,
-            init: () => undefined,
-        }),
+    useAuthStore: Object.assign(
+        (
+            selector: (state: {
+                user: { id: string };
+                loading: boolean;
+                oauthPending: boolean;
+                cancelOAuth: () => void;
+                init: () => void;
+            }) => unknown,
+        ) =>
+            selector({
+                user: { id: 'user-1' },
+                loading: false,
+                oauthPending: false,
+                cancelOAuth: () => undefined,
+                init: () => undefined,
+            }),
+        {
+            getState: () => ({ user: { id: 'user-1' } }),
+            subscribe: () => () => undefined,
+        },
+    ),
 }));
 vi.mock('./shared/store/theme', () => ({
     useThemeStore: (selector: (state: { initTheme: () => void }) => unknown) =>
@@ -58,11 +64,17 @@ vi.mock('./shared/store/keyboard-shortcuts', () => ({
     ) => selector({ dialogOpen: false, recording: false, setDialogOpen: () => undefined }),
 }));
 vi.mock('./features/active-roast', () => ({
-    useRoastingStore: (
-        selector: (state: { phase: string; startBatch: () => void; completeBatch: () => void }) => unknown,
-    ) => selector({ phase: hooks.phase, startBatch: () => undefined, completeBatch: () => undefined }),
+    useRoastingStore: Object.assign(
+        (selector: (state: { phase: string; startBatch: () => void; completeBatch: () => void }) => unknown) =>
+            selector({ phase: hooks.phase, startBatch: () => undefined, completeBatch: () => undefined }),
+        {
+            getState: () => ({ phase: hooks.phase, machineSnapshot: null }),
+            subscribe: () => () => undefined,
+        },
+    ),
 }));
 vi.mock('./features/auth', () => ({ useOAuthDeepLink: () => undefined }));
+vi.mock('./features/app-pin', () => ({ AppPinCard: () => 'app-pin-card' }));
 vi.mock('./features/sidecar', () => ({ useSidecarDeadListener: () => ({ isDead: false }) }));
 vi.mock('./features/updater', async (importOriginal) => {
     const actual = await importOriginal<typeof import('./features/updater')>();
@@ -201,6 +213,20 @@ describe('App sidebar collapse', () => {
         expect(bar?.getAttribute('aria-valuenow')).toBe('42');
         expect(container.textContent).toContain('updater.downloadingProgress');
         expect(container.textContent).not.toContain('updater.ready');
+    });
+
+    it.each([
+        { phase: 'idle', status: 'idle', view: 'dashboard', shown: true },
+        { phase: 'idle', status: 'current', view: 'dashboard', shown: true },
+        { phase: 'roasting', status: 'idle', view: 'dashboard', shown: false },
+        { phase: 'idle', status: 'downloading', view: 'dashboard', shown: false },
+        { phase: 'idle', status: 'idle', view: 'history', shown: false },
+    ] as const)('Pin card shown=$shown for $phase, $status, $view', async ({ phase, status, view, shown }) => {
+        hooks.phase = phase;
+        hooks.updateStatus = status;
+        useNavigationStore.getState().showView(view);
+        await act(async () => root.render(element()));
+        expect(container.textContent?.includes('app-pin-card')).toBe(shown);
     });
 
     it('collapses the sidebar when the roast view opens and keeps a manual expand', async () => {

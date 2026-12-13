@@ -1,14 +1,11 @@
 import { MIN_VISIBLE_SECS } from '@features/active-roast/model/useChartZoom';
-import { isRoastShortcutBaseEnabled } from '@features/active-roast/model/useRoastKeyboardShortcuts';
 import { useBoundShortcut } from '@shared/lib/useDoubleShortcut';
 import { useShortcutKeys, useShortcutStore } from '@shared/store/keyboard-shortcuts';
 import type { RefObject } from 'react';
 
 interface UseChartKeyboardParams {
-    isActive: boolean;
-    showEndRoastModal: boolean;
-    showSummaryModal: boolean;
-    showContinueModal: boolean;
+    /** The roast view is shown and no end, summary or continue modal is open. */
+    shortcutsEnabled: boolean;
     minTime: number;
     maxTime: number;
     /** 현재 줌 범위 (null = 전체) */
@@ -20,10 +17,7 @@ interface UseChartKeyboardParams {
 }
 
 export const useChartKeyboard = ({
-    isActive,
-    showEndRoastModal,
-    showSummaryModal,
-    showContinueModal,
+    shortcutsEnabled,
     minTime,
     maxTime,
     zoomRange,
@@ -38,10 +32,7 @@ export const useChartKeyboard = ({
     const resetZoomKeys = useShortcutKeys('resetZoom');
     const panLeftKeys = useShortcutKeys('panLeft');
     const panRightKeys = useShortcutKeys('panRight');
-    const chartKeysEnabled =
-        isRoastShortcutBaseEnabled({ isActive, showEndRoastModal, showSummaryModal, showContinueModal }) &&
-        !recording &&
-        !dialogOpen;
+    const chartKeysEnabled = shortcutsEnabled && !recording && !dialogOpen;
 
     const zoomChart = (zoomFactor: number) => {
         if (maxTime <= 0) return;

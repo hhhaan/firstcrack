@@ -33,6 +33,7 @@ vi.mock('@entities/profile', () => ({
 }));
 
 vi.mock('@entities/roast-profile', () => ({
+    useRoastDayCounters: () => undefined,
     useRoastProfiles: () => ({
         batchCounters: previewNumbers.enabled ? { 'prof-1': 2, 'prof-2': 7, total: 11 } : undefined,
         data: [
@@ -591,4 +592,19 @@ describe('inline running title edits', () => {
         expect(titleButton()).toBeNull();
         expect(beanTrigger(host)).toBeNull();
     });
+});
+
+it('shows the reconnect warning with an icon and the warning token', () => {
+    useRoastingStore.setState({ reconnecting: true, sidecarConnected: true });
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    try {
+        act(() => root.render(createElement(RoastHeader, props)));
+        const notice = host.querySelector('[role="status"]');
+        expect(notice?.textContent).toBe('activeRoast.header.reconnecting');
+        expect(notice?.className).toContain('text-warning');
+        expect(notice?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    } finally {
+        act(() => root.unmount());
+    }
 });

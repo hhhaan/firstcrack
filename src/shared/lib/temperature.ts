@@ -14,3 +14,25 @@ export const cropsterTemperatureUnit = (value: unknown): TemperatureUnit | null 
     if (value === 'FAHRENHEIT') return 'F';
     return null;
 };
+
+export const tempUnitLabel = (unit: TemperatureUnit): string => `°${unit}`;
+export const rorUnitLabel = (unit: TemperatureUnit): string => `${tempUnitLabel(unit)}/min`;
+
+export const formatTemp = (celsius: number | null, unit: TemperatureUnit): string =>
+    celsius == null ? '—' : `${toDisplayTemp(celsius, unit).toFixed(1)}${tempUnitLabel(unit)}`;
+
+/** RoR는 델타 온도 단위 — °F/min = °C/min × 9/5 */
+export const toDisplayRoR = (cPerMin: number, unit: TemperatureUnit): number =>
+    unit === 'F' ? (cPerMin * 9) / 5 : cPerMin;
+
+/** toDisplayRoR의 역변환. °F도 델타라 +32는 없다. */
+export const fromDisplayRoR = (display: number, unit: TemperatureUnit): number =>
+    unit === 'F' ? (display * 5) / 9 : display;
+
+/** Drop-temp Δ / SD — same °C→°F scale as RoR (not absolute toDisplayTemp). */
+export const toDisplayTempDelta = toDisplayRoR;
+export const fromDisplayTempDelta = fromDisplayRoR;
+
+/** Keep whole readings compact, with up to one decimal for converted values. */
+export const formatCompactTemp = (celsius: number, unit: TemperatureUnit): string =>
+    `${Number(toDisplayTemp(celsius, unit).toFixed(1))}${tempUnitLabel(unit)}`;

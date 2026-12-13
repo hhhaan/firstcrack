@@ -75,4 +75,51 @@ describe('SessionScorecard charge vs drop (#492)', () => {
 
         await act(async () => root.unmount());
     });
+    it.each([
+        { temp: 170, duration: 525, delta: '+1.0°C', timeDelta: '+0:45', color: 'text-success-text' },
+        { temp: 168, duration: 435, delta: '−1.0°C', timeDelta: '−0:45', color: 'text-danger-text' },
+        { temp: 171, duration: 510, delta: '+2.0°C', timeDelta: '+0:30', color: 'text-success-text' },
+        { temp: 172, duration: 511, delta: '+3.0°C', timeDelta: '+0:31', color: 'text-success-text' },
+        { temp: 167, duration: 450, delta: '−2.0°C', timeDelta: '−0:30', color: 'text-danger-text' },
+        { temp: 166, duration: 449, delta: '−3.0°C', timeDelta: '−0:31', color: 'text-danger-text' },
+        { temp: 169, duration: 480, delta: '+0.0°C', timeDelta: '+0:00', color: 'text-muted' },
+        { temp: null, duration: 480, delta: '—', timeDelta: '+0:00', color: 'text-muted' },
+        { temp: 169.04, duration: 480.4, delta: '+0.0°C', timeDelta: '+0:00', color: 'text-muted' },
+        { temp: 168.96, duration: 479.6, delta: '−0.0°C', timeDelta: '−0:00', color: 'text-muted' },
+    ])('colors signed deltas by direction at $delta and $timeDelta', async (example) => {
+        const container = document.createElement('div');
+        const root = createRoot(container);
+        const testSession = {
+            ...session,
+            drop_temp_celsius: example.temp,
+            events: [
+                { id: 'c', type: 'Charge', time_sec: 0, temp_c: 199 },
+                { id: 'd', type: 'Drop', time_sec: example.duration, temp_c: example.temp },
+            ],
+        } as ComponentProps<typeof SessionScorecard>['session'];
+        await act(async () => root.render(<SessionScorecard session={testSession} />));
+
+        const block = (label: string) =>
+            [...container.querySelectorAll('div')].find((el) => el.textContent === label)?.parentElement;
+        const dropDelta = [...(block('history.table.dropTemp')?.querySelectorAll('span') ?? [])].find(
+            (el) => el.textContent === example.delta,
+        );
+        const timeDelta = [...(block('history.table.duration')?.querySelectorAll('span') ?? [])].find(
+            (el) => el.textContent === example.timeDelta,
+        );
+        for (const delta of [dropDelta, timeDelta]) {
+            expect(delta?.classList.contains(example.color)).toBe(true);
+            if (example.color === 'text-muted') {
+                expect(delta?.className).not.toMatch(/bg-|rounded/);
+            } else {
+                expect(delta?.classList.contains('rounded-full')).toBe(true);
+            }
+        }
+        expect(timeDelta?.className).toBe(dropDelta?.className);
+        expect(block('history.table.chargeTemp')?.textContent).toContain('−1.0°C');
+        expect(block('history.table.chargeTemp')?.querySelector('.text-danger-text')).toBeTruthy();
+        expect(container.querySelector('svg')).toBeNull();
+        expect(container.querySelector('.text-warning')).toBeNull();
+        await act(async () => root.unmount());
+    });
 });

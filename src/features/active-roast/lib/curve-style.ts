@@ -17,8 +17,6 @@ export type CurveLineType = (typeof CURVE_LINE_TYPES)[number];
 export const TARGET_CURVE_TONES = ['color', 'gray'] as const;
 export type TargetCurveTone = (typeof TARGET_CURVE_TONES)[number];
 
-export const isTargetCurveTone = (value: unknown): value is TargetCurveTone => value === 'color' || value === 'gray';
-
 const CSS_TARGET_GRAY = 'var(--color-chart-axis-label)';
 
 export const CURVE_WIDTH_MIN = 1;

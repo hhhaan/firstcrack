@@ -1,10 +1,4 @@
-import {
-    type OrderLine,
-    type OrderStatusFilter,
-    type OrderWithLines,
-    orderKeys,
-    useOrdersPaginated,
-} from '@entities/order';
+import { type OrderLine, type OrderStatusFilter, type OrderWithLines, useOrdersPaginated } from '@entities/order';
 import { type OrderDispatch, orderDispatchKeys, useOrderDispatches } from '@entities/order-dispatch';
 import { useActiveWorkspace } from '@entities/organization';
 import { DispatchModal } from '@features/dispatch-order';
@@ -16,6 +10,7 @@ import {
     useCancelOrder,
     useFulfillOrder,
 } from '@features/order-status';
+import { orderChanged } from '@shared/lib/cache-events';
 import { cn } from '@shared/lib/cn';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDateShort } from '@shared/lib/format';
@@ -35,7 +30,19 @@ import { AddOrderModal } from '@widgets/add-order-modal';
 import { DateRangeFilter } from '@widgets/date-range-filter';
 import { RoastingRequirementsCard } from '@widgets/roasting-requirements-card';
 import { format, subMonths } from 'date-fns';
-import { AlertTriangle, ChevronDown, ChevronRight, Plus, RefreshCw, Search, ShoppingBag, Truck } from 'lucide-react';
+import {
+    AlertTriangle,
+    ChevronDown,
+    ChevronRight,
+    CircleAlert,
+    CircleCheck,
+    Clock,
+    Plus,
+    RefreshCw,
+    Search,
+    ShoppingBag,
+    Truck,
+} from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useOrderFilters } from '../hooks/useOrderFilters';
@@ -98,8 +105,7 @@ export function OrdersTab() {
         try {
             // staleTime is Infinity, so the list, roast demand, and dispatch badges stay put until invalidated.
             await Promise.all([
-                qc.invalidateQueries({ queryKey: orderKeys.all(userId) }),
-                qc.invalidateQueries({ queryKey: orderKeys.requirements(userId) }),
+                orderChanged(qc, userId),
                 qc.invalidateQueries({ queryKey: orderDispatchKeys.all(userId) }),
             ]);
         } catch {
@@ -383,6 +389,26 @@ function OrderRow({
         !cancelled && fulfilled
             ? t('orders.order.fulfilled')
             : t(`orders.status.${order.status}`, { defaultValue: order.status });
+    const dispatchNeedsAttention = dispatch?.status === 'failed' || sentDelayed;
+    const dispatchBadge = dispatch ? (
+        <Badge
+            tone={dispatchTone(dispatch.status, sentDelayed)}
+            size="sm"
+            icon={
+                dispatch.status === 'failed' ? (
+                    <CircleAlert size={11} strokeWidth={1.75} aria-hidden="true" />
+                ) : sentDelayed ? (
+                    <Clock size={11} strokeWidth={1.75} aria-hidden="true" />
+                ) : dispatch.status === 'confirmed' ? (
+                    <CircleCheck size={11} strokeWidth={1.75} aria-hidden="true" />
+                ) : undefined
+            }
+        >
+            {sentDelayed
+                ? t('orders.dispatch.delayed')
+                : t(`orders.dispatch.status.${dispatch.status}`, { defaultValue: dispatch.status })}
+        </Badge>
+    ) : null;
 
     return (
         <Fragment>
@@ -434,18 +460,19 @@ function OrderRow({
                 </td>
                 <td className="px-4 py-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge tone={orderStatusTone(order.status, fulfilled)} size="sm">
+                        {dispatchNeedsAttention ? dispatchBadge : null}
+                        <Badge
+                            tone={orderStatusTone(order.status, fulfilled)}
+                            size="sm"
+                            icon={
+                                !cancelled && (fulfilled || order.status === 'delivered') ? (
+                                    <CircleCheck size={11} strokeWidth={1.75} aria-hidden="true" />
+                                ) : undefined
+                            }
+                        >
                             {statusLabel}
                         </Badge>
-                        {dispatch ? (
-                            <Badge tone={dispatchTone(dispatch.status, sentDelayed)} size="sm">
-                                {sentDelayed
-                                    ? t('orders.dispatch.delayed')
-                                    : t(`orders.dispatch.status.${dispatch.status}`, {
-                                          defaultValue: dispatch.status,
-                                      })}
-                            </Badge>
-                        ) : null}
+                        {!dispatchNeedsAttention ? dispatchBadge : null}
                     </div>
                     {dispatch?.status === 'failed' && dispatch.last_error ? (
                         <p className="mt-1 max-w-[220px] truncate text-[11px] text-danger">{dispatch.last_error}</p>

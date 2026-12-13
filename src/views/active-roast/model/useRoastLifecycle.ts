@@ -9,6 +9,7 @@ import { useBatchQuota } from '@features/active-roast/model/useBatchQuota';
 import { i18n } from '@shared/i18n';
 import { FEATURE, useFeature, useWriteAccess } from '@shared/lib/features';
 import { logger } from '@shared/lib/logger';
+import { captureAutoDetectionManualFallback } from '@shared/lib/sentry';
 import { sidecar } from '@shared/lib/sidecar';
 import { deleteBbpTsv, formatRoastTsvRow, formatTsvRows, replaceSessionTsv } from '@shared/lib/tsv-writer';
 import { message } from '@tauri-apps/plugin-dialog';
@@ -137,6 +138,7 @@ export const useRoastLifecycle = (params: UseRoastLifecycleParams): UseRoastLife
         }
         // await 중 auto가 선착했으면 그대로 둔다 (triggerCharge 가드도 이중 차단)
         if (isChargedPhase(useRoastingStore.getState().phase)) return false;
+        captureAutoDetectionManualFallback('charge');
         // Bean/profile은 여기서 묻지 않는다 — 종료 시 RoastSummaryModal이 필수 검증과 함께 묻는다.
         triggerChargeRef.current?.(rawBT);
         return isChargedPhase(useRoastingStore.getState().phase);
@@ -156,8 +158,8 @@ export const useRoastLifecycle = (params: UseRoastLifecycleParams): UseRoastLife
     const resetEffects = useCallback(() => {
         resetAutoDetectionRef.current?.();
         if (sidecarConnected) {
-            sidecar.resetRoast().catch((error) => {
-                logger.capture(new Error('Roast reset command failed'), { reason: String(error) });
+            sidecar.resetRoast().catch(() => {
+                // The sidecar reports reset_failed; an unreachable sidecar reports through readiness.
             });
         }
         setZoomRange(null);
@@ -199,11 +201,8 @@ export const useRoastLifecycle = (params: UseRoastLifecycleParams): UseRoastLife
             void replaceSessionTsv(
                 planned.sessionId,
                 formatTsvRows(planned.snapshot.livePoints, formatRoastTsvRow),
-            ).catch((err) => {
-                logger.capture(err instanceof Error ? err : new Error(String(err)), {
-                    context: 'drop clip session tsv',
-                    sessionId: planned.sessionId,
-                });
+            ).catch(() => {
+                // tsv-writer reports the write failure.
             });
             return planned.summary;
         },
@@ -236,8 +235,8 @@ export const useRoastLifecycle = (params: UseRoastLifecycleParams): UseRoastLife
             .then(() => {
                 if (useBbpStore.getState().revision === bbpRevision) return deleteBbpTsv(BBP_INPROGRESS_ID);
             })
-            .catch((err) => {
-                logger.capture(err, { context: 'cancelDrop.restoreTsv', sessionId: restore.sessionId });
+            .catch(() => {
+                // tsv-writer reports the write failure; BBP delete never rejects.
             });
         try {
             clearPendingRoastSave(restore.sessionOwnerId ?? '', restore.sessionId);

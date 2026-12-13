@@ -40,9 +40,17 @@ describe('Loring auto bit', () => {
         });
     });
 
+    it.each(['loring_smart_roast', 'virtual_loring_smart_roast'])('reads the bit on %s too', (key) => {
+        const detector = createMachineAutoDetector();
+        expect(push(detector, 'standby', 0, key).event).toBeNull();
+        expect(push(detector, 'standby', 1, key).event).toBe('charge');
+        expect(push(detector, 'roasting', 0, key).event).toBe('drop');
+    });
+
     it('ignores other machines and a payload with no auto channel', () => {
         const detector = createMachineAutoDetector();
-        expect(push(detector, 'standby', 1, 'loring_smart_roast').event).toBeNull();
+        expect(push(detector, 'standby', 0, 'giesen_w6a').event).toBeNull();
+        expect(push(detector, 'standby', 1, 'giesen_w6a').event).toBeNull();
         expect(push(detector, 'standby', undefined).event).toBeNull();
         expect(push(detector, 'roasting', 0, 'giesen_w6a').suppressTemperatureDrop).toBe(false);
     });

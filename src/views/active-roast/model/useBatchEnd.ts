@@ -2,6 +2,7 @@ import type { DropOnset } from '@features/active-roast/lib/drop-transition';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import type { DischargeDelivery } from '@features/machine-control';
 import { logger } from '@shared/lib/logger';
+import { captureAutoDetectionManualFallback } from '@shared/lib/sentry';
 import { type RefObject, useCallback, useLayoutEffect, useRef } from 'react';
 import type { UseRoastLifecycleReturn } from './useRoastLifecycle';
 import type { useRoastSaveFlow } from './useRoastSaveFlow';
@@ -43,6 +44,7 @@ export const useBatchEnd = ({ lifecycle, livePoints, saveFlow, detection, dropRe
     }, [drop, dropRef]);
 
     const markDrop = useCallback(() => {
+        captureAutoDetectionManualFallback('drop');
         drop();
     }, [drop]);
 

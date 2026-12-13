@@ -66,6 +66,7 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
 export const useRoastCompletionFlow = () => {
     const [state, dispatch] = useReducer(flowReducer, INITIAL_FLOW_STATE);
     const summaryData = useRoastingStore((store) => store.completed?.summary ?? null);
+    const summaryModal = state.summaryModal && state.summarySessionId === summaryData?.sessionId;
     const openEndRoast = useCallback(() => dispatch({ type: 'OPEN_END_ROAST' }), []);
     const confirmEndRoast = useCallback((summary: RoastSummaryData) => {
         dispatch({ type: 'CONFIRM_END_ROAST', sessionId: summary.sessionId ?? null });
@@ -90,7 +91,9 @@ export const useRoastCompletionFlow = () => {
     return {
         ...state,
         summaryData,
-        summaryModal: state.summaryModal && state.summarySessionId === summaryData?.sessionId,
+        summaryModal,
+        /** End, summary or continue modal is open. */
+        modalOpen: state.endRoastModal || summaryModal || state.continueModal,
         openEndRoast,
         confirmEndRoast,
         closeEndRoast,

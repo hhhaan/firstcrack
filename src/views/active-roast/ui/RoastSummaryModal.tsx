@@ -2,7 +2,7 @@ import { activeBeans } from '@entities/bean/lib';
 import { useBlends } from '@entities/blend';
 import { activeBlends } from '@entities/blend/lib';
 import { useActiveWorkspace } from '@entities/organization';
-import { useRoastProfiles } from '@entities/roast-profile';
+import { useRoastDayCounters, useRoastProfiles } from '@entities/roast-profile';
 import { eventMarkerCssColor, isChartEventMarker } from '@features/active-roast/lib/chart-config';
 import { ROAST_COLOR_INPUT_MAX_LENGTH } from '@features/active-roast/lib/roastColorText';
 import {
@@ -16,7 +16,8 @@ import { updateRoastSettings, useRoastSettings } from '@features/active-roast/mo
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { roastEventLabel } from '@shared/i18n/roast-event-label';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
-import { sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
+import { dayBatchMark, sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
+import { formatCompactTemp, formatTemp } from '@shared/lib/temperature';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import type { PlanBatchHandoff, PlanBatchWithProgress } from '@shared/types/database.types';
@@ -30,6 +31,7 @@ import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { Spinner } from '@shared/ui/Spinner';
+import { format } from 'date-fns';
 import { Check, Coffee } from 'lucide-react';
 import { type Ref, useImperativeHandle, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -97,7 +99,9 @@ export const RoastSummaryModal = ({
 }: RoastSummaryModalProps) => {
     const { t } = useTranslation();
     const snapshot = useRoastingStore((state) => state.completed?.snapshot);
-    const { batchTitleNumbering, totalBatchPrefix, confirmDiscard } = useRoastSettings();
+    const { batchTitleNumbering, totalBatchPrefix, batchTitleDaily, confirmDiscard, temperatureUnit } =
+        useRoastSettings();
+    const dropTempC = summaryData?.logEntries.find((entry) => entry.event === 'Drop')?.tempC;
     const [discardOpen, setDiscardOpen] = useState(false);
     const [dontAskAgain, setDontAskAgain] = useState(false);
     const closeDiscard = () => {
@@ -106,7 +110,14 @@ export const RoastSummaryModal = ({
     };
     const { batchCounters } = useRoastProfiles(open ? (snapshot?.sessionOwnerId ?? '') : '');
     const profileId = snapshot?.selection.profileId;
-    const batchNumbers = batchCounters
+    const dayCounters = useRoastDayCounters(
+        open ? (snapshot?.sessionOwnerId ?? '') : '',
+        batchTitleDaily && snapshot?.roastStartMs ? format(snapshot.roastStartMs, 'yyyy-MM-dd') : null,
+    );
+    const dayMark = dayCounters
+        ? dayBatchMark((dayCounters.total ?? 0) + 1, profileId ? (dayCounters[profileId] ?? 0) + 1 : null)
+        : '';
+    const savedNumbers = batchCounters
         ? sessionBatchNumberLabel(
               {
                   profile_batch_number:
@@ -121,6 +132,7 @@ export const RoastSummaryModal = ({
               totalBatchPrefix,
           )
         : null;
+    const batchNumbers = [savedNumbers, dayMark].filter(Boolean).join(' · ') || null;
     const bbpLive = useBbpStore((s) => s.active && s.recording && s.startMs > 0);
     const hasHandoff = !starter && Boolean(planBatchHandoff);
     const {
@@ -227,7 +239,9 @@ export const RoastSummaryModal = ({
     }
 
     const ambientLine = [
-        ambientTemp != null ? `${t('activeRoast.summary.temperature')} ${ambientTemp}°C` : null,
+        ambientTemp != null
+            ? `${t('activeRoast.summary.temperature')} ${formatCompactTemp(ambientTemp, temperatureUnit)}`
+            : null,
         ambientHumidity != null ? `${t('activeRoast.summary.humidity')} ${ambientHumidity}%` : null,
     ]
         .filter(Boolean)
@@ -272,7 +286,13 @@ export const RoastSummaryModal = ({
                             {[
                                 { label: t('activeRoast.summary.totalTime'), value: summaryData.totalTime },
                                 { label: t('activeRoast.summary.development'), value: summaryData.development },
-                                { label: t('activeRoast.summary.finalBt'), value: summaryData.finalBt },
+                                {
+                                    label: t('activeRoast.summary.finalBt'),
+                                    value:
+                                        dropTempC == null
+                                            ? summaryData.finalBt
+                                            : formatTemp(dropTempC, temperatureUnit),
+                                },
                             ].map(({ label, value }) => (
                                 <div key={label} className="bg-surface rounded px-2 py-2">
                                     <div className="text-[10px] text-muted font-semibold uppercase mb-0.5">{label}</div>
@@ -509,6 +529,7 @@ export const RoastSummaryModal = ({
                                         >
                                             <BeanCombobox
                                                 key={beanFieldEpoch}
+                                                variant="filled"
                                                 data-testid="roast-summary-bean"
                                                 items={beanComboboxItems}
                                                 selectedId={formBlendId ? `blend:${formBlendId}` : (formBeanId ?? '')}

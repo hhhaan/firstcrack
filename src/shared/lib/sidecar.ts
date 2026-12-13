@@ -4,8 +4,6 @@ import type {
     DoorProbeResult,
     DoorShadowContext,
     NetworkHost,
-    PidRuntime,
-    PidUntil,
     SerialPort,
     SidecarStatus,
     TemperatureReading,
@@ -13,6 +11,7 @@ import type {
 import { invoke } from '@tauri-apps/api/core';
 import { isOpaqueNetworkError, isSidecarStartingError } from './errorMessage';
 import { canOpenHopper } from './hopperOpenGuard';
+import { beginMachineRequest } from './machineEnvironmentDiagnostics';
 import {
     captureActionable,
     captureSidecarReadinessFailure,
@@ -134,9 +133,25 @@ async function request<T>(
 ): Promise<T> {
     const route = routeWithoutQuery(path);
     const method = init?.method ?? 'GET';
+    let recordTiming: ReturnType<typeof beginMachineRequest> | null = null;
+    let timingRecorded = false;
+    const finishTiming = (
+        outcome: Parameters<ReturnType<typeof beginMachineRequest>>[0],
+        status: number | null = null,
+    ) => {
+        if (timingRecorded || !recordTiming) return;
+        timingRecorded = true;
+        try {
+            recordTiming(outcome, status);
+        } catch {
+            /* Diagnostics must not affect I/O. */
+        }
+    };
+    let responseStatus: number | null = null;
     try {
         const token = await getSidecarToken();
         beforeDispatch?.();
+        recordTiming = beginMachineRequest(route);
         const res = await fetch(`${SIDECAR_BASE}${path}`, {
             // Live BT/status must not be reused from the HTTP cache. A cached 200
             // while /temperatures is blocked looks like a healthy reading and
@@ -151,15 +166,31 @@ async function request<T>(
                 ? AbortSignal.any([init.signal, AbortSignal.timeout(timeoutMs)])
                 : AbortSignal.timeout(timeoutMs),
         });
+        responseStatus = res.status;
         if (!res.ok) {
+            finishTiming('http_error', res.status);
             const body = await res.json().catch(() => ({}));
             const msg = (body as { error?: string }).error ?? `HTTP ${res.status}`;
             const reported = reportErrors ? reportSidecarFailure(route, method, res.status) : false;
             if (reportErrors) devSidecarLog(`[sidecar] ${method} ${path} 실패:`, msg);
             throw new SidecarHttpError(route, res.status, msg, reported);
         }
-        return await (res.json() as Promise<T>);
+        const result = await (res.json() as Promise<T>);
+        finishTiming('success', res.status);
+        return result;
     } catch (err) {
+        finishTiming(
+            err instanceof DOMException && err.name === 'AbortError'
+                ? 'aborted'
+                : responseStatus !== null
+                  ? 'decode_error'
+                  : networkStatus(err) === 'timeout'
+                    ? 'timeout'
+                    : isOpaqueNetworkError(err)
+                      ? 'network'
+                      : 'unknown',
+            responseStatus,
+        );
         if (err instanceof SidecarHttpError) throw err;
         if (isOpaqueNetworkError(err)) {
             throw new SidecarHttpError(route, 'network', 'network error', false);
@@ -344,27 +375,6 @@ export const sidecar = {
         request<{ ok: boolean; applied: Partial<Record<'heater' | 'fan' | 'drum', number>> }>('/control', {
             method: 'POST',
             body: JSON.stringify(retry ? { ...cmd, retry_epoch: retry.connectionEpoch } : cmd),
-        }),
-
-    /** PID 제어 시작. sv = 목표 BT(°C). 409 = 미연결/미지원, 400 = 범위 밖 */
-    pidOn: (sv: number, until: PidUntil) =>
-        request<{ ok: boolean; pid: PidRuntime }>('/pid/on', {
-            method: 'POST',
-            body: JSON.stringify({ sv, until }),
-        }),
-
-    /** PID 해제. mode='hold'는 현재 화력 유지, 'zero'는 히터 0,
-     * 'charge'는 콩이 chargeAgeS초 전 들어간 순간의 화력을 남긴다(대기 PID). */
-    pidOff: (mode: 'hold' | 'zero' | 'charge' = 'hold', chargeAgeS = 0) =>
-        request<{ ok: boolean; pid: PidRuntime }>('/pid/off', {
-            method: 'POST',
-            body: JSON.stringify(mode === 'charge' ? { mode, charge_age_s: chargeAgeS } : { mode }),
-        }),
-
-    pidSetSv: (sv: number) =>
-        request<{ ok: boolean; pid: PidRuntime }>('/pid/sv', {
-            method: 'POST',
-            body: JSON.stringify({ sv }),
         }),
 
     getSerialPorts: () => request<SerialPort[]>('/serial-ports'),

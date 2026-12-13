@@ -6,6 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecordTextEditor } from './RecordTextEditor';
 
 const state = vi.hoisted(() => ({ update: vi.fn(), saveEvents: vi.fn(), ready: true, canWrite: true }));
+vi.mock('@shared/lib/features', async (original) => ({
+    ...(await original<typeof import('@shared/lib/features')>()),
+    useWriteAccess: () => true,
+}));
 vi.mock('@entities/organization', () => ({
     useActiveWorkspace: () => ({ workspaceOwnerId: 'owner', isWorkspaceReady: state.ready }),
 }));
@@ -84,7 +88,8 @@ describe('record notes edits', () => {
         state.update.mockRejectedValueOnce(new Error('offline'));
         await set('keep this');
         await blur();
-        expect(host.querySelector('[role="alert"]')).not.toBeNull();
+        // The global mutation toast reports it; no second inline line.
+        expect(host.querySelector('[role="alert"]')).toBeNull();
         expect(notes().value).toBe('keep this');
     });
     it('does not write for a different owner or an unready workspace', async () => {

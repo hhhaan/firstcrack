@@ -1,7 +1,7 @@
 # Sentry (agent)
 
 **Audience:** coding agents
-**Related:** root `AGENTS.md` (Sentry), `src/shared/lib/sentry.ts`, `supabase/functions/_shared/sentry.ts`
+**Related:** `src/shared/lib/sentry.ts`, `supabase/functions/_shared/sentry.ts`
 
 Add a report in the same change when a path can fail after the user already did the right thing: save, connect, RPC, edge handler, machine write, process spawn.
 
@@ -11,7 +11,142 @@ Done when that path has exactly one report, tagged with a fixed code, and expect
 
 One project. Split only by tag `runtime`: `webview` | `tauri` | `sidecar` | `edge`. Release `first-crack@<app version>`. Do not init a client or add a DSN.
 
+### Temporary organization until 2027-01-01
+
+From 2026-12-09 the app reports to a temporary organization (`first-crack-december-2026`, project `fc`). On 2027-01-01, move it back to the original organization:
+
+1. In `src/shared/lib/sentry.ts`, `src-tauri/src/sentry_config.rs`, and `src-tauri/sidecar/sentry_config.py`, restore the DSN from the `기존 DSN` comment above `SENTRY_DSN`, then delete the comment.
+2. In `.github/workflows/release.yml`, change `secrets.SENTRY_AUTH_TOKEN1`, `SENTRY_ORG1`, and `SENTRY_PROJECT1` back to the names without `1`. That means 9 references and 3 `check` labels.
+3. After a release built with the original secrets succeeds, delete the GitHub secrets `SENTRY_AUTH_TOKEN1`, `SENTRY_ORG1`, and `SENTRY_PROJECT1`.
+
+The original secrets (`SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`) were not modified. The Edge `SENTRY_DSN` Supabase secret was not switched, so Edge still reports to the original organization.
+
 Sidecar reporting is on when packaged or spawned by Tauri, or with `SIDECAR_SENTRY_SMOKE`; `SIDECAR_DISABLE_SENTRY` wins.
+
+## Machine incident triage
+
+Filter to `environment:production` and the affected release. Check individual events within
+an issue. Several outages can share a fingerprint, and one outage can produce several events.
+
+| Signal | Operator action |
+| --- | --- |
+| `event:machine_link_incident outcome:opened phase:roasting` | Check immediately. The operator saw a link warning during a roast. Inspect the source, reason, last healthy sample age and detection history. |
+| `event:connection_prolonged` | Check for a later `connection_recovered` with the same incident ID. After 60 seconds, another failure or a cached reading during a reported outage triggers one warning. This requires continued polling or retries. |
+| `event:connect_failed`, `event:first_read_failed`, `event:read_failed_disconnected`, `event:reconnect_failed` | Compare protocol, failure stage and reason across releases. Separate initial connection failures from failure to read after connecting. Check the attachment when present. |
+| `event:auto_detection_blocked` | Inspect charge/drop, phase, reason and recent decisions. A blocked machine signal alone does not establish a missed physical event. |
+| `event:auto_detection_missed` | A manual mark followed a recent candidate or repeated poor samples. Check the attachment and recent decisions before treating this as a detector failure. |
+
+Compare the sidecar `connection_incident.incident_id` with the optional sidecar incident ID in
+the webview event details. These transient IDs stay out of fingerprints. A failed HTTP poll
+can leave the UI without an ID from the sidecar. In that case use the UI incident and timestamps,
+and check for sidecar readiness or process exit events before attributing it to hardware.
+
+Treat a UI recovery and a fresh sensor acquisition separately. The UI can accept a retransmitted
+temperature. The sidecar waits for a validated new sample after reconnect. Compare elapsed time
+with `transport_restored_ms` to see how long readings took to resume. Missing recovery can also
+mean the app closed, the operator disconnected, or telemetry failed. Confirm impact before outreach.
+
+Charge and Drop decisions leave breadcrumbs. UI incidents include up to 20 recent decisions
+from the last minute, without raw temperature values. Disabled detection and signals outside
+the relevant phase do not open issues. Repeated blocked signals with the same kind and reason
+are limited to one report per minute. A missing signal cannot be inferred from silence alone.
+
+## Reading the connection timeline
+
+Start with the event time. Each `age_ms` is relative to that event. Compare the
+webview's `machine_environment` with Python's `connection_environment` for the same
+incident. A gap in either stream can mean that process stopped making observations.
+
+| Question | Evidence and limits |
+| --- | --- |
+| Did the serial adapter move? | Check `serial_presence`, `serial_history`, `serial_sample_age_ms` and `serial_scan_pending`. A channel can disappear between observations. A unique device match at another port is diagnostic only. The app never switches ports based on this observation. |
+| Was a USB channel lost? | Check `phidget_channels` for attach/detach transitions or `usb_failures` for Bullet driver errors. A remote Phidget detach can originate on the network. A busy device or access error alone does not establish an unplug. |
+| Which part slowed down? | Compare the app's local `/temperatures` and `/status` durations with the sidecar's `adapter_io` read and connect durations. The latter include adapter work. Neither measures network round-trip time alone. The browser online flag only describes the host's connectivity estimate. |
+| Did the computer sleep? | Check native sleep duration and the observation window on macOS or Windows. The app compares a clock that advances through sleep with one that counts awake time. A delayed app tick or sidecar `clock_gaps` entry alone can also reflect scheduling delays or wall-clock adjustments. |
+
+These histories are bounded and use existing requests and host ticks. Serial discovery
+runs separately from device reads. Physical identifiers used to compare ports stay
+in memory and are excluded from these histories. No additional machine command or
+network probe is required. Check whether a sample predates the failure before using it.
+
+## Machine alerts in Slack
+
+The production desktop calls `notify-machine-incident` independently of Sentry. The
+[First Crack #machine-alerts channel](https://first-crackhq.slack.com/archives/C0CS2KJDA4W)
+receives a warning when a real machine loses its link during a roast, one escalation
+after 60 seconds without a fresh reading, and a recovery with elapsed time. Match the
+incident reference against the webview event. Use Sentry for details and keep sensor
+attachments, device addresses, operator emails and raw exception text out of Slack.
+
+Delivery requires a running signed-in app and connectivity. A manual disconnect,
+machine replacement or account switch can end tracking without a recovery. Pending
+messages live in memory. Check Edge logs if an expected alert is missing. A database
+claim records a send attempt, not confirmation that Slack displayed it. Replaying
+the same transition after an ambiguous webhook response is suppressed.
+
+Provision `MACHINE_SLACK_WEBHOOK_URL` separately as a Supabase server secret using
+an incoming webhook bound to the public `#machine-alerts` channel (`C0CS2KJDA4W`) in
+the First Crack workspace (`T0B5C2586RX`). Verify the channel in Slack before saving
+the secret. Edge deployments never create or overwrite it. Never copy the release
+notification secret into it or export it to the desktop build. Releases keep their
+existing `#slack-bot` destination; signup, billing and roast saves keep their separate
+`SLACK_WEBHOOK_URL` destination in `#general`.
+
+The function reads only the dedicated secret. If it is missing or invalid, the
+request fails before claiming or sending the alert, with no fallback channel.
+Unrelated Edge deployments do not depend on this secret. An anonymous boot probe
+does not verify its presence or channel binding.
+
+Before shipping the desktop client, verify both the Edge deployment and the
+`claim_machine_incident_notification` migration. The anonymous boot probe checks
+function startup only. On an approved test roast, check the opening, 60-second
+escalation and recovery in the channel, then confirm a short interruption skips
+escalation. A missing Sentry event does not stop Slack delivery.
+
+## Machine read diagnostics
+
+For the shared [Codex and Claude Code workflow](../../.agents/skills/fc-repro/SKILL.md), run from the repository root with dependencies and Playwright Chromium installed.
+
+```sh
+pnpm repro <32-hex-event-id>
+pnpm repro "/path/to/fc-sidecar-v1.json.gz"
+```
+
+The runner starts a private Chromium session against the current checkout. Append `--headed` to watch. The runner uses a temporary local copy of the decoded frames and removes it on normal exit. Keep downloaded files outside the checkout. Review `summary.json` and the screenshots in the printed `artifacts/first-crack-repro-*/` directory, then remove them when the investigation is complete. These files can show temperature data.
+
+Replay feeds the UI the latest available frame at each poll. It holds the last state briefly for the connection warning. Check the sampled frame count before interpreting the outcome. The replay uses mock authentication, database and device responses. No actual hardware commands or hosted writes are needed.
+
+The local file works offline. Event lookup uses a [Sentry project read token](https://docs.sentry.io/api/events/list-an-events-attachments/) (`project:read`) in the calling shell's `SENTRY_AUTH_TOKEN` or `SENTRY_ACCESS_TOKEN`. Keep it out of source, arguments, Vite variables and agent prompts. Set `SENTRY_ORG` and `SENTRY_PROJECT` for the event's original project. Defaults are `first-crack-december-2026` and `fc`. Update the defaults in `scripts/repro-input.mjs` when the organization changes. Download access also depends on the project's attachment permissions.
+
+The Python sidecar adds `fc-sidecar-v1.json.gz` to an existing `read_failed_disconnected`, `first_read_failed`, `slow_sensor_read` or `reconnect_failed` event when relevant frames are available. It keeps up to 30 seconds and 128 frames in memory. The gzip limit is 32 KiB and the JSON limit is 64 KiB. Attachment failures leave error reporting and sensor polling intact. Repeated attachments of one event type have a 60-second cooldown across automatic reconnects. Older releases, cooldown, expired recordings or exhausted attachment quota can leave an event without a file.
+
+The only frame fields are relative milliseconds, displayed BT, ET, RoR, stale and reconnecting flags. Temperature history may reveal roasting technique. Treat it as customer data. The attachment has its own field allowlist because the event scrubber does not sanitize arbitrary binary payloads. Never include device addresses, identifiers, control commands or free text. This uses Sentry event attachments without enabling Session Replay or adding an R2 upload.
+
+## Automatic Charge and Drop replay
+
+For a suspected missed automatic mark, select the webview event with
+`fc-auto-detection-v1.json`. Use the same read-only attachment credentials as above
+or replay a downloaded file offline.
+
+```sh
+pnpm repro:auto <32-hex-event-id>
+pnpm repro:auto "/path/to/fc-auto-detection-v1.json"
+```
+
+Blocked signals and suspected misses share a one-minute attachment limit per kind within a capture session.
+The recording covers up to 30 seconds of raw sensor input and detector operations, capped at 256 rows and 24 KiB.
+It can include unsmoothed BT and ET, relative sample times, signal states, phase,
+detector settings and reset points. Treat this as customer data. Keep it outside
+the checkout and out of Slack. Replaying the recorded operations tests how the
+current detector evaluates those samples. Missing earlier history, different code
+versions and a deliberate manual mark limit what can be inferred about the incident.
+The existing `pnpm repro` command still handles the separate sidecar display recording.
+
+## Environment
+
+Every event carries tag `webview.version` (WebKit build on macOS, WebView2 on Windows), added in Rust `scrub_event`; webview events pass through it too. `os.version` is the real OS version from the Rust SDK; the webview User-Agent is frozen and removed.
+
+Once per device per local day, after sign-in, `src/shared/lib/environmentReport.ts` sends an info event: search `event:environment_snapshot`. Tags `os.release`, `display.dpr`, `font.smoothing`; contexts `native` (engine, `AppleFontSmoothing`, monitors from the `environment_snapshot` command), `os_env`, `display`, `preferences`, `fonts` (FontFace load status), `title_widths` (36px "Machines" layout width with Inter opsz auto, opsz off, and `FC Title`; equal `inter_auto` and `fc_title` mean the engine resolves Inter's opsz axis like current WebKit). No hostname or user text. A failed collection retries on the next launch.
 
 ## Dropped
 
@@ -66,7 +201,7 @@ SDK dedupe and group by outcome. The original request/hardware error is not capt
 Ordinary first-attempt successes and cancellations before any failed response are not reported.
 Verified manual heater writes share the bounded delivery helper and carry `origin=manual`; Replay
 uses `origin=replay`. Manual results include the connection epoch but do not require a roast session.
-PID commands do not use this retry loop. Recovery acknowledges the command response,
+Recovery acknowledges the command response,
 not physical heat or flame state; cancelled delivery can still have an in-flight PLC command.
 
 Door shadow: search `event:door_shadow`. The sidecar judges the automatic hopper and discharge

@@ -17,6 +17,7 @@ from typing import Any
 
 from adapters.base import Reading
 from adapters.recorded_curve import RECORDED_BBP, RECORDED_CURVE
+from adapters.virtual_devices import make_virtual_device
 
 _log = logging.getLogger(__name__)
 
@@ -90,8 +91,18 @@ class VirtualMachineAdapter:
         self,
         mode: str = "C",
         write_map: dict[str, dict[str, Any]] | None = None,
+        extra_channels: list[dict[str, Any]] | None = None,
+        emulates: str | None = None,
+        device_params: dict[str, Any] | None = None,
         **_: Any,
     ) -> None:
+        params = dict(device_params or {})
+        if emulates == "modbus":
+            params["auto_status"] = self._auto_status
+        # Real adapter of another protocol on a fake device. It decodes this curve's BT/ET.
+        self._device = make_virtual_device(emulates, self._curve_temperatures, params) if emulates else None
+        # Readouts a Giesen stand-in shows beside Heat / Fan / Drum. Values are fixed, not simulated.
+        self._extra_channels = extra_channels or []
         self._connected: bool = False
         self._roasting: bool = False
         self._connect_time: float = 0.0
@@ -104,23 +115,61 @@ class VirtualMachineAdapter:
         self._discharge_open = False
         self._cool_fan = False
         self._stirrer = False
+        # Last air temperature SV from Apply. Shown back on the temperature_setpoint readout.
+        self._temperature_sv: float | None = None
 
     async def connect(self) -> None:
         self._connect_time = time.monotonic()
         self._roasting = False
+        if self._device is not None:
+            await self._device.connect()
         self._connected = True
         _log.info("VirtualMachine connected — playing recorded BBP")
 
     async def disconnect(self) -> None:
         self._connected = False
         self._roasting = False
+        if self._device is not None:
+            await self._device.disconnect()
 
     async def read(self) -> Reading:
         if not self._connected:
             return Reading(bt=-1.0, et=-1.0, heater=None, fan=0, drum=0, timestamp=time.monotonic())
 
-        reading = self._read_preheat() if not self._roasting else self._read_roasting()
-        return self._fit_write_range(self._apply_cmd(reading))
+        if self._device is not None:
+            return await self._device.read()
+        reading = self._read_curve()
+        reading = self._fit_write_range(self._apply_cmd(reading))
+        return dataclasses.replace(reading, extra_readings=self._extra_readings(reading))
+
+    def _read_curve(self) -> Reading:
+        return self._read_preheat() if not self._roasting else self._read_roasting()
+
+    def _curve_temperatures(self) -> tuple[float, float]:
+        reading = self._read_curve()
+        return reading.bt, reading.et
+
+    def _auto_status(self) -> bool:
+        """PLC batch state follows the recorded clock even before the app marks Charge."""
+        elapsed = time.monotonic() - self._roast_start_time if self._roasting else self._since_connect() - _BBP_END
+        return 0 <= elapsed < _ROAST_PROFILE["timex"][-1]
+
+    def _extra_readings(self, reading: Reading) -> list[dict[str, str | float | bool | None]]:
+        """Screen filler: gas setpoint follows the heat shown, the rest sit at one plausible value per unit."""
+        by_unit = {"Pa": 110.0, "°C": 200.0, "%": 50.0}
+        fixed = {"heater_setpoint": reading.heater}
+        if self._temperature_sv is not None:
+            fixed["temperature_setpoint"] = self._temperature_sv
+        return [
+            {**channel, "value": fixed[channel["id"]] if channel["id"] in fixed else by_unit.get(channel["unit"])}
+            for channel in self._extra_channels
+        ]
+
+    async def set_temperature_setpoint(self, value: float, spec: dict[str, Any]) -> None:
+        """Stand-in for the Giesen air temperature SV. Stores it; the recorded curve does not change."""
+        if not math.isfinite(value) or not spec["min"] <= value <= spec["max"]:
+            raise ValueError("온도 설정 범위 밖입니다.")
+        self._temperature_sv = float(value)
 
     def _since_connect(self) -> float:
         return time.monotonic() - self._connect_time

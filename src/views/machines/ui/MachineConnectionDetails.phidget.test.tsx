@@ -14,7 +14,6 @@ it('shows canonical Phidget identity in the summary and hides disabled ET and in
         roasterKey: 'phidget_tmp1200',
         brand: 'Phidget',
         models: ['TMP1200'],
-        pid: null,
         protocol: 'phidget',
         capabilities: [],
         createdAt: '2026-11-09T00:00:00Z',
@@ -57,7 +56,6 @@ it.each([
         models: ['1046'],
         protocol: 'phidget',
         capabilities: [],
-        pid: null,
         createdAt: '2026-12-02T00:00:00Z',
         connectionParams: {
             bt_device_type: '1046',

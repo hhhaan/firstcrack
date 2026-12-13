@@ -1,11 +1,15 @@
 export {
     type ProfileReferenceBatch,
+    type ProfileReferenceChange,
+    REFERENCE_CHANGE_LIMIT,
     type RoastProfileUpdate,
     type RoastProfileWithSource,
     roastProfileCopyInsert,
 } from './api';
 export {
+    profileBatchSourceSession,
     profileHeaterEvents,
+    profileReferenceSelection,
     referenceBatchDefaults,
     resolveSourceSession,
     type SourceSessionSnapshot,
@@ -28,8 +32,10 @@ export {
     useProfileBeanHistory,
     useProfileConsistency,
     useProfileReferenceBatches,
+    useProfileReferenceChanges,
     useProfileSourceHistory,
     useResolvedProfileCurve,
+    useRoastDayCounters,
     useRoastProfileCurve,
     useRoastProfiles,
     useSetProfileReference,

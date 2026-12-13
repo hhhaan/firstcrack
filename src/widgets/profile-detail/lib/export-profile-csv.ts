@@ -2,6 +2,7 @@ import type { RoastProfileWithSource } from '@entities/roast-profile';
 import { escapeCsvField } from '@shared/lib/csv';
 import type { TsvPoint } from '@shared/lib/tsv';
 import type { ExtraSensorReading } from '@shared/types/sidecar';
+import { format } from 'date-fns';
 
 export type ProfileCurvePoint = Pick<TsvPoint, 't' | 'bt' | 'extraReadings'>;
 export type ProfileCurveSource = 'session' | 'synthetic';
@@ -29,7 +30,8 @@ const numOrEmpty = (v: number | null | undefined): string => (v == null ? '' : S
 
 /** Safe download basename (no extension). */
 export const profileExportBasename = (name: string, date = new Date()): string => {
-    const day = date.toISOString().slice(0, 10);
+    // Local calendar day: toISOString() is UTC and names the file a day early before 09:00 KST.
+    const day = format(date, 'yyyy-MM-dd');
     const safe = name
         .trim()
         .replace(/[^\p{L}\p{N}\-_ .]+/gu, '')

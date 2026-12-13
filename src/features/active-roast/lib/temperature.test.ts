@@ -47,6 +47,13 @@ describe('formatTemp (History/profile/compare display)', () => {
         expect(formatTemp(200, 'F')).toBe('392.0°F');
         expect(formatTemp(205, 'F')).toBe('401.0°F');
     });
+
+    it('rounds converted Loring readings for display without changing their Celsius values', () => {
+        const celsius = fromDisplayTemp(512.8, 'F');
+        expect(formatTemp(celsius, 'C')).toBe('267.1°C');
+        expect(formatTemp(celsius, 'F')).toBe('512.8°F');
+        expect(celsius).toBeCloseTo(267.1111111111111);
+    });
 });
 
 describe('toDisplayTemp / toDisplayRoR', () => {

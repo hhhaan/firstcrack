@@ -1,8 +1,8 @@
 # First Crack Sidecar API
 
-작성일: 2026-05-08 · 갱신일: 2026-12-02
+최초 작성 2026-05-08 · 온도 응답 검토 2026-12-13
 
-이 문서는 `src-tauri/sidecar/main.py`의 현재 `aiohttp` 기반 HTTP API를 기준으로 한다. 프론트엔드는 `src/shared/lib/sidecar.ts`에서 이 API를 호출한다.
+HTTP API는 [사이드카 핸들러](../src-tauri/sidecar/main.py)에 정의되어 있다. 프론트엔드는 [사이드카 클라이언트](../src/shared/lib/sidecar.ts)에서 호출한다.
 
 ## Server
 
@@ -40,6 +40,7 @@ interface SidecarStatus {
     connected: boolean;
     reconnecting: boolean;
     reconnect_attempt: number;
+    incident_id?: string;
     roaster: string;
     display_name: string;
     brand: string;
@@ -51,7 +52,9 @@ interface SidecarStatus {
 
 ### TemperatureReading
 
-`GET /temperatures`가 반환한다.
+`GET /temperatures`가 반환한다. [응답 타입](../src/shared/types/sidecar.ts)과 [측정 처리](../src-tauri/sidecar/manager.py)를 함께 확인한다.
+
+RoR은 채널별 센서 측정값의 시간에 따른 최소제곱 기울기에 RoR 평활화를 적용한 값이다. [앱 설정](../src/widgets/settings/ui/roast-settings/SensorSettingsSections.tsx)에서 15초, 30초, 60초를 선택할 수 있다. [사이드카 기본값](../src-tauri/sidecar/config.py)은 30초다. `ror_window_sec`에 유한한 숫자가 들어오면 5~120초로 제한한다. 기록을 해석할 때는 해당 표본의 `processing.ror_window_sec`를 우선한다. 앱의 온도 표시 단위는 이 계산에 영향을 주지 않는다.
 
 ```ts
 interface TemperatureReading {
@@ -64,23 +67,26 @@ interface TemperatureReading {
     heater: number | null;
     fan: number;
     drum: number;
-    heater_set: number | null;
+    heater_set?: number | null;
     timestamp: number;
     sensor_clock?: string; // sidecar instance UUID + connection epoch
+    extra_readings?: ExtraSensorReading[];
     processing?: {
+        read_units?: ReadUnits;
         algorithm_version: string;
         temperature_unit: 'C';
         ror_unit: 'C/min';
         timestamp_clock: 'sidecar-monotonic-seconds';
-    display_ema_alpha: number;
-    et_display_ema_alpha?: number; // legacy records use display_ema_alpha for ET too
+        display_ema_alpha: number;
+        et_display_ema_alpha?: number; // legacy records use display_ema_alpha for ET too
         ror_ema_alpha: number; // BT RoR EMA. Runtime default 1
         et_ror_ema_alpha?: number; // ET RoR EMA. Older recordings used ror_ema_alpha for both
         ror_window_sec: number;
         ror_warmup_reads: number;
     };
-    stale: boolean;
-    reconnecting: boolean;
+    stale?: boolean;
+    reconnecting?: boolean;
+    incident_id?: string;
 }
 ```
 
@@ -89,31 +95,36 @@ interface TemperatureReading {
 | Field       | Meaning                                                                          |
 | ----------- | -------------------------------------------------------------------------------- |
 | `bt`        | Bean Temperature, 표시용 EMA 원두 온도. 섭씨.                                               |
-| `bt_raw`    | 평활화 전 원시 BT (°C). Charge 감지용. `stale` 또는 연결 해제 응답에서는 null이다. 이전 사이드카의 필드 누락 시 자동 Charge를 중단하고 수동 투입을 안내한다. |
 | `et`        | Exhaust Temperature, 표시용 EMA. 섭씨. 차트·기록의 배기 온도는 이 값이다. ET 미사용·읽기 오류·유효하지 않은 값은 `null`이며 직전 값으로 채우지 않는다. |
+| `bt_raw`    | 평활화 전 BT (°C). [투입·배출·TP·Yellow 자동 감지](agent/auto-charge-detection.md)에 사용한다. `stale` 또는 연결 해제 응답에서는 null이다. 이전 사이드카에서 이 필드가 빠져도 표시용 BT로 대체하지 않는다. |
 | `et_raw`    | 평활화 전 원시 ET (°C). 보관·이후 검증용이며 차트와 자동 감지에는 쓰지 않는다. `stale`, 연결 해제, `NaN`/`Inf`에서는 null이다. 프로브가 없으면 -1.0이 그대로 남는다. |
-| `ror`       | BT 기준 Rate of Rise. 최근 30초 BT window의 선형 최소제곱 기울기. 단위 `°C/min`. |
-| `ror_et`    | ET 기준 Rate of Rise. 최근 30초 ET window의 선형 최소제곱 기울기. 단위 `°C/min`. |
+| `ror`       | BT의 RoR(°C/min). 계산 구간은 `processing.ror_window_sec`를 따른다. |
+| `ror_et`    | ET의 RoR(°C/min). 계산 구간은 `processing.ror_window_sec`를 따른다. |
 | `heater`    | 히터/버너 출력 값. adapter에 따라 0-100 또는 장비 raw 값. 화력 피드백 채널이 없는 머신(Phidget, heater 미매핑 Modbus/Probat WS)은 `null`. |
 | `fan`       | 팬 출력 값. adapter에 따라 0-100 또는 장비 raw 값.                               |
 | `drum`      | 드럼 속도 값. adapter에 따라 0-100, RPM %, 또는 raw speed.                       |
-| `heater_set` | 사이드카가 이 연결에서 마지막으로 쓴 heater 세트포인트(클램프 후). 수동 `/control`·Replay·PID 쓰기 모두 포함. 쓰기 전·쓰기 맵 없는 머신·해제 후는 `null`. 본체 조작반에서 돌린 값은 반영되지 않는다. |
+| `heater_set` | 사이드카가 이 연결에서 마지막으로 쓴 heater 세트포인트(클램프 후). 수동 `/control`·Replay 쓰기 모두 포함. 쓰기 전·쓰기 맵 없는 머신·해제 후는 `null`. 본체 조작반에서 돌린 값은 반영되지 않는다. |
 | `timestamp` | Python `time.monotonic()` 값.                                                    |
 | `stale`     | 직전 read가 실패해 이전 성공 값을 그대로 반환 중임 (fail-open, 최대 `STALE_TOLERANCE_READS`회). |
+| `incident_id` | 연결 장애 중 상태·온도 응답에 포함될 수 있는 임시 32자리 소문자 16진수 값. 앱과 사이드카의 [Sentry 기록](agent/sentry.md)을 대조할 때만 쓴다. 기기 식별이나 연결·제어 판단에 사용하지 않는다. |
 | `reconnecting` | 백그라운드 자동 재연결 태스크가 동작 중임.                                    |
 
-연결이 없거나 읽기에 실패하면 아래 fallback을 반환한다.
+연결이 없을 때의 응답 예시다. 일시적인 읽기 실패 시에는 직전 성공값을 제한적으로 재사용한다.
 
 ```json
 {
     "bt": null,
+    "bt_raw": null,
     "et": null,
+    "et_raw": null,
     "ror": 0.0,
     "ror_et": 0.0,
-    "heater": 0,
+    "heater": null,
     "fan": 0,
     "drum": 0,
     "heater_set": null,
+    "stale": false,
+    "reconnecting": false,
     "timestamp": 483729.129392
 }
 ```
@@ -144,7 +155,6 @@ interface RoasterDef {
     models: string[];
     protocol: string;
     capabilities: string[];
-    pid: { Kp: number; Ki: number; Kd: number } | null;
     form_fields: RoasterFormField[];
     default_params: Record<string, unknown>;
 }
@@ -165,8 +175,6 @@ interface RoasterFormField {
 
 - `channels`
 - `channel_nodes`
-- `pid_db`
-- `pid_sv_register`
 - `modbus_registers`
 
 즉, 프론트엔드는 로스터 연결 폼에 필요한 기본값만 받고, 실제 BT/ET 주소값은 sidecar 내부 `roaster_registry.py`에 남는다.
@@ -200,7 +208,6 @@ Response shape:
         "models": ["가상 머신"],
         "protocol": "virtual",
         "capabilities": [],
-        "pid": null,
         "form_fields": [],
         "default_params": {
             "mode": "C"
@@ -334,12 +341,14 @@ Read-only hardware presets (real-machine validation pending):
 
 | Preset | Connection | Temperature channels |
 | --- | --- | --- |
-| `aillio_r2` — Aillio Bullet R2 / R2 Pro | USB auto-detection; no connection parameters. Set the machine to **USB for RoasTime**, close RoasTime/other roast software, and connect by USB. On Windows, install Aillio's WinUSB driver through RoasTime settings if needed. | BT = IBTS bean temperature; ET = exhaust air temperature, both °C. |
+| `aillio_r2` — Aillio Bullet R2 / R2 Pro | USB auto-detection; no connection parameters. Set the machine to **USB for RoasTime**, close RoasTime/other roast software, and connect by USB. On Windows, install Aillio's WinUSB driver through RoasTime settings if needed. | BT = IBTS bean temperature; ET = exhaust air temperature, both °C. Also read: power / fan / drum level ×10 (P7 → 70; unit unspecified). Shown extras: bean probe, hot air, inlet air °C, fan RPM, drum RPM, power W, voltage V. Record-only extras: both rates of rise, IBTS ambient, humidity, energy, air pressures, power setpoint, current, line frequency. |
+| `aillio_r1` — Aillio Bullet R1, `aillio_r1_ibts` — Bullet R1 IBTS (V1.5 / V2) | USB auto-detection (0483:5741, rev3 0483:a27e); no connection parameters. Close RoasTime/other roast software and connect by USB. On Windows, install Aillio's WinUSB driver through RoasTime settings if needed. | `aillio_r1`: BT = bean probe; ET = drum temperature. `aillio_r1_ibts`: BT = IBTS; ET = bean probe. Both °C. Also read: heater / fan / drum level ×10 (P7 → 70; unit unspecified), and extras exhaust °C, probe RoR °C/min, fan RPM, voltage V. |
+| `hb_standard` — HB-Roaster Standard (M2, M6, L2, L6), `hb_model_s` — HB-Roaster Model S (M2S, M6S, L2S, L3S, L6S) | Serial port (`comport`, required). Standard 9600 8N1, Model S 115200 8N1 (CH34x USB serial driver). Arduino TC4 ASCII: `CHAN;1300` / `CHAN;3400` before every `READ`. | Standard: BT = channel 3; ET = channel 1 (inlet). Model S: BT = channel 3; ET = channel 4 (drum). `UNITS;C` is sent once on connect. Extras: board ambient sensor, plus the other two channels from a second `CHAN;2400` (Standard: CH2, CH4) / `CHAN;1200` (Model S: exhaust, inlet) round; that round runs only when the BT/ET round took under 0.45 s, so both fit in the 1 s poll, and is dropped after three failures in a row. A reply ending in the unit field `F` is converted to °C; a line without its line ending is discarded. |
 | `santoker_rx` — Santoker RX5 Master | `mode: "ble"` (default) discovers a unique matching Bluetooth LE device. If several match, set `address` to its Bluetooth MAC/UUID. Allow Bluetooth access on macOS. For WiFi, use `mode: "tcp"`, `host` (default `10.10.100.254`), and `port` (default `20001`). | BT = RX `F3`; ET = RX `F4`, decoded to °C. |
 
-Both presets expose BT/ET only, with empty capabilities and no PID or machine control.
+These presets are read-only: empty capabilities and no machine control. `santoker_rx` exposes BT/ET only.
 Use the machine panel for heater, fan, and drum changes. Connection settings are available
-under the Aillio and Santoker brands in Add Machine.
+under the Aillio, HB, and Santoker brands in Add Machine.
 
 ### POST /disconnect
 
@@ -377,12 +386,16 @@ Request body: 없음
 
 Response: `TemperatureReading`
 
-Example response:
+정상 응답의 주요 필드 예시다. 계산 설정과 센서 시계는 [전체 응답 타입](#temperaturereading)을 참조한다.
 
 ```json
 {
     "bt": 184.2,
+    "bt_raw": 184.2,
     "et": 215.8,
+    "et_raw": 215.8,
+    "stale": false,
+    "reconnecting": false,
     "ror": 7.24,
     "ror_et": -0.12,
     "heater": 65,
@@ -395,21 +408,18 @@ Example response:
 
 Notes:
 
-- `bt`, `et`는 adapter reading을 소수점 1자리로 반올림한다.
+- `bt`, `et`는 표시용 EMA를 소수점 한 자리로 반올림한다.
 - `ror`, `ror_et`는 소수점 2자리로 반올림한다.
-- `heater`, `fan`은 `int()`로 변환한다. `heater`는 채널이 없으면 `null`(0 아님).
-- `drum`은 소수점 1자리로 반올림한다.
+- `processing.read_units`에 단위가 기록된 채널은 측정 정밀도를 유지한다. 그 외에는 `heater`, `fan`은 정수로, `drum`은 소수점 한 자리로 반올림한다. 화력 채널이 없으면 `heater`는 `null`이다.
 - BT/ET가 0보다 큰 경우만 RoR window에 추가한다.
-- RoR window는 최근 30초 값만 유지한다.
-- 연결이 없거나 읽기 실패 시 fallback temperature response를 반환한다.
-- 읽기 실패 시 manager는 `connected=false`로 전환하고 `error`를 기록한다.
+- [RoR 계산 구간](#temperaturereading)은 BT와 ET에 공통으로 적용한다.
 
 읽기 실패 판정 (manager 공통 경로):
 
 - `adapter.read()`는 `config.READ_TIMEOUT`(3.0s) 전역 타임아웃 안에서 await한다. 초과하면 읽기 실패로 처리한다. 단, executor 스레드에서 도는 동기 드라이버 자체는 중단되지 않는다 — HTTP 핸들러만 풀려난다.
 - BT가 `config.BT_VALID_MIN_C` 이하이거나 `config.BT_VALID_MAX_C` 이상, 또는 NaN/Inf면 **예외 없이 반환됐더라도 읽기 실패로 승격**한다. 어댑터가 실패를 `-1.0` 같은 센티넬로 인코딩하는 경우(Phidget 분리, Kaleido 핸드셰이크 유실, Probat 노드 누락)를 잡기 위한 것이다.
 - ET 부재/오류는 BT 연결을 끊지 않는다. ET가 양의 유한수가 아니면 표시·기록용 `et=null`, `ror_et=0`으로 반환하고 ET EMA/RoR 이력을 비운다. `et_raw`는 기존 계약대로 `-1.0` 센티넬을 보존하고 NaN/Inf만 null로 바꾼다. 복구 후 첫 ET 샘플은 공백 이전 값과 이어서 평활화하거나 RoR을 계산하지 않는다.
-- 실패가 `STALE_TOLERANCE_READS`회 이하이고 직전 성공 값이 있으면 그 값을 `stale=true`로 반환한다. 초과하면 `connected=false` + 재연결 루프로 전환하고 `bt=null`을 반환한다.
+- 실패가 `STALE_TOLERANCE_READS`회 이하이고 직전 성공 값이 있으면 그 값을 `stale=true`로 반환한다. 이때 `bt_raw`와 `et_raw`는 null이다. 허용 횟수를 넘기거나 직전 성공값이 없으면 `connected=false`로 전환하고 재연결을 시작하며 `bt=null`을 반환한다.
 - read await 도중 `/disconnect` 등으로 어댑터가 교체되면 그 응답(성공/실패 모두)은 버리고 null payload를 반환한다 — 사라진 머신의 값이 `stale`로 새어나오지 않게 한다.
 
 Adapter별 원천:
@@ -462,9 +472,7 @@ Behavior:
 
 ### POST /reset
 
-로스트 종료/리셋 신호다. 배치 계산/PID 상태를 초기화한다. 실제 장비 연결은 유지하고, 가상 머신만 재연결해 예열 상태로 되돌린다.
-
-`until="charge"` PID가 `running`·`holding`이면 PID와 그 PV 평활값을 그대로 두고 연결도 다시 맺지 않는다. 나머지 프로브 필터만 비운다. `fault`인 대기 PID와 모든 `until="drop"` PID는 heater 0으로 끄고 버린다.
+로스트 종료/리셋 신호다. 배치 계산 상태를 초기화한다. 실제 장비 연결은 유지하고, 가상 머신만 재연결해 예열 상태로 되돌린다.
 
 Request body: 없음
 
@@ -487,14 +495,14 @@ Request body:
 ```ts
 {
   ror_window_sec?: number;
-  bt_display_ema_alpha?: number; // 0.08–1; runtime default 1 (raw sample). PID stays at 0.16
+  bt_display_ema_alpha?: number; // 0.08–1; runtime default 1 (raw sample)
   et_display_ema_alpha?: number; // 0.08–1; runtime default 1 (raw sample)
   ror_ema_alpha?: number; // 0.08–1; BT RoR EMA. Runtime default 1 (sensor samples inside the span)
   et_ror_ema_alpha?: number; // 0.08–1; ET RoR EMA. Runtime default 1
 }
 ```
 
-BT and ET display EMA changes take effect on the next fresh sample without resetting accumulated state. PID PV retains the fixed 0.16 BT EMA. RoR and ET RoR EMA are independent of the display settings and of each other. The least-squares span stays `ror_window_sec`. The sample's `processing` metadata records the actual display and RoR coefficients.
+BT and ET display EMA changes take effect on the next fresh sample without resetting accumulated state. RoR and ET RoR EMA are independent of the display settings and of each other. The least-squares span stays `ror_window_sec`. The sample's `processing` metadata records the actual display and RoR coefficients.
 
 Response:
 
@@ -558,16 +566,16 @@ Notes:
   raw 0(AUTO)은 성공이 아니다. 검증은 쓰기와 같은 I/O 잠금·연결 세대에서 수행한다.
   이 응답은 실측 화력이나 소화 확인이 아니며 다른 장비·커스텀 맵에는 검증을 일괄 적용하지 않는다.
 - Replay 및 재시도 가능한 수동 제어는 단일 role의 같은 값과 `retry_epoch`(최초 명령의 연결 세대, 0 이상의 정수)를 보낸다.
-  해당 연결·role의 마지막 요청과 같아야 하며 role별 최대 2회 추가 요청만 허용한다. 화력 재시도는 PID가 꺼져 있어야 한다.
+  해당 연결·role의 마지막 요청과 같아야 하며 role별 최대 2회 추가 요청만 허용한다.
   Giesen 검증 맵은 새 설정값이 이미 일치하면 쓰지 않고 성공 응답한다. 불일치일 때만 1회 재전송하고
   확인한다. 읽기 실패는 `502`, 연결·제어권 교체·횟수 초과는 `409`, 잘못된 `retry_epoch`는 `400`이다.
-  동일 role의 새 명령이 I/O 대기·재확인 중에 끼어들면 이전 S7 재시도는 쓰지 않는다. PID 시작은 화력 재시도만 취소한다.
+  동일 role의 새 명령이 I/O 대기·재확인 중에 끼어들면 이전 S7 재시도는 쓰지 않는다.
   확인 미지원 어댑터의 기존 Replay 화력은 동일한 논리 명령을 다시 쓰며 응답 의미는 기존 전송 계약을 따른다.
   fan은 `verify_readback`과 어댑터의 확인 기능이 있어야 재시도할 수 있다. drum 재시도 요청은 허용하지 않는다.
 - 수동 화력·팬 슬라이더는 `/status.control.limits.<role>.verify_readback=true`와 연결 세대가 있을 때만
   실패 후 500ms 간격으로 최초 포함 최대 3회 확인/전달을 시도한다. 혼합 요청 실패 시 role별로 직렬 재시도한다.
   새 드래그 입력은 커밋 전이라도 해당 role의 이전 재시도를 취소한다. 연결 세대 변경·재연결·해제는 모든 role을 취소하고,
-  PID/Replay 시작·배출은 화력 재시도를 취소한다. 늦은 응답은 변경된 지시값에 적용하지 않는다.
+  Replay 시작·배출은 화력 재시도를 취소한다. 늦은 응답은 변경된 지시값에 적용하지 않는다.
   이미 전송한 요청은 회수할 수 없으므로 같은 전송 큐에서 완료를 기다린 뒤 새 확정값을 보낸다.
   수동 명령은 기기가 클램프한 성공 응답을 수락하며, 재시도가 사용자 명령 기록을 중복 생성하지 않는다.
 - 클래식 Giesen DB2.14 계열(Standard W6A/W6E/W15A, W1, Sample, W15E,
@@ -586,11 +594,12 @@ Notes:
 - **쓰기는 `write_map`이 있는 로스터에서만 일어난다.** `write_map`은 레지스트리
   `default_params` 안에 있고, 읽기용 `channels`와 별도로 정의한다. Giesen 화력은
   피드백 DB2.48(읽기 전용)과 duty 세트포인트 DB2.14(쓰기 대상)가 다르다.
-  W1A/W1E 및 클래식 W45A/W60A 드럼은 DB2.18을 읽고 쓴다.
+  W1A/W1E, W6A/W6E/W15A 및 클래식 W45A/W60A 드럼은 DB2.18을 읽고 쓴다.
 - `write_map`에 없는 role 요청은 `400`, 쓰기 맵이 없는 로스터는 `409`를 반환한다.
   현재 쓰기 맵이 있는 것은 Giesen S7 계열(db2 계열 `DB2.14`, W6A PRO `DB1001.42`)의
-  `heater`, `giesen_w1` 및 클래식 `giesen_w45a_w60a`의 `fan`/`drum`, 가상 머신이다.
+  `heater`, `giesen_w1`·`giesen_standard`·클래식 `giesen_w45a_w60a`의 `fan`/`drum`, 가상 머신이다.
   W1A/W1E는 배기압 80~150 Pa, 드럼 35~60 Hz이고 W45A/W60A는 100~170 Pa, 40~55 Hz다.
+  `giesen_standard`(W6A/W6E/W15A)는 80~150 Pa, 드럼은 W6A/W6E 36~51 Hz와 W15A 34~49 Hz의 겹치는 범위 36~49 Hz다.
   배기압 명령은 DB2.16 INT, 드럼 명령은 DB2.18 INT이며 두 명령 모두 값 오프셋은 0이다.
   배기압은 `verify_readback=true`로 DB2.16 설정값을 확인한다. DB2.52 실제 압력이 따라오는 속도는 재시도 기준이 아니다.
   드럼은 Artisan 방식대로 DB2.18에 한 번 쓰며 추가 readback 검증·자동 재시도를 적용하지 않는다.
@@ -598,20 +607,22 @@ Notes:
   드럼의 `applied`는 전달한 명령값이며 실제 회전수 도달을 뜻하지 않는다. 별도 실측 회전수 채널은 확인되지 않았다.
   `/status.control.limits`가 이 범위와 단위를 제공한다. 범위는 Artisan의 Sliders 기준이며
   Quantifiers 상한이나 PRO 모델의 범위와 구분한다.
-  두 프리셋의 기본 `fan` 읽기는 DB2.52의 실제 압력(Pa)이고 `drum` 단위는 Hz다.
+  세 프리셋의 기본 `fan` 읽기는 DB2.52의 실제 압력(Pa)이고 `drum` 단위는 Hz다.
   팬 모터 출력 DB2.54(%)는 `extra_readings` 배열의 `id=fan_output` 항목으로 별도 제공한다.
   추가 읽기는 배기압 설정 DB2.16(`airflow_setpoint`, Pa), 온도 설정 DB2.10
   (`temperature_setpoint`, °C), 기기 화력 설정 DB2.14(`heater_setpoint`, raw−1 %)이다.
   raw 0의 화력 설정은 −1(AUTO)이며 화력 피드백이나 앱의 마지막 성공 명령 `heater_set`과 다르다.
   추가 채널은 기존 optional read 예산을 사용하므로 실패·시간 초과 시 해당 값은 null이다.
+  프리셋 채널에 `record_only: true`가 있으면 `extra_readings` 항목에도 같은 값이 붙는다. 기록에는 남고
+  로스팅 화면의 읽기 값 줄에는 나오지 않는다. Giesen 프리셋의 설정값 3개(풍압·공기 온도·가스)가 그렇다.
   저장된 기본 읽기/쓰기 맵은 정확히 일치하는 경우에만 갱신하며 커스텀 맵은 보존한다.
   커스텀 팬 읽기의 단위가 %이거나 없으면 Pa 조절기의 피드백으로 사용하지 않는다.
   `fan_db`/`fan_offset`으로 읽기 주소를 변경하면 최종 주소와 디코딩에 맞춰 단위를 확인한다.
   DB2.54 기본 INT 읽기는 %로 표시하며, 알 수 없는 주소·스케일에는 Pa를 상속하지 않는다.
   주소 변경이 없는 커스텀 채널의 명시 단위와 보정값은 보존한다.
   다른 Giesen 키의 쓰기 맵은 heater만 유지한다. 팬·드럼 Replay는 지원하지 않는다.
-  DB2.10 온도 SP 쓰기, 장비 ON/OFF 및 AUTO 인계는 이 드럼·배기 제어 변경에 포함하지 않는다.
-  근거: [Artisan 16455e39e1f6의 W1A/W1E/W45A/W60A 설정](https://github.com/artisan-roaster-scope/artisan/tree/16455e39e1f6964f5578391afd8ff0cab830b2f1/src/includes/Machines/Giesen).
+  `giesen_standard`만 DB2.10 공기 온도 SP 쓰기가 있다(아래 Giesen W6A 절). 장비 ON/OFF 및 AUTO 인계는 포함하지 않는다.
+  근거: [Artisan 16455e39e1f6의 W1A/W1E/W45A/W60A 설정] (W6A/W6E/W15A는 Artisan master의 같은 폴더)(https://github.com/artisan-roaster-scope/artisan/tree/16455e39e1f6964f5578391afd8ff0cab830b2f1/src/includes/Machines/Giesen).
   주소·단위·허용 범위와 PLC 전송은 모의 장비로 검증하며 실제 로스터 동작 검증은 별도다.
 - Probat `probat_gug_control_s7`는 heater(DB200.80, 0–100%), fan(DB200.64, 25–100%),
   drum(DB200.72, 25–60 RPM)을 지원한다. `probat_gug_s7`는 읽기 전용이다.
@@ -647,7 +658,7 @@ Touch의 Hz/% 단위는 제조사 [Ghibli R15 조작 설명서](https://www.coff
 [Artisan Coffee-Tech 문서](https://artisan-scope.org/machines/coffeetech/)에 따라 Touch 제어에는 최신 기기 펌웨어와 같은 `192.168.1.x` 서브넷이 필요하다. USB에는 RS485 시리얼 드라이버가 필요하다.
 일부 Ghibli는 ET에 드럼 온도를 보고한다. USB의 별도 DT 입력은 device 0으로 비활성화되어 있어 추가하지 않는다.
 
-USB SV는 Gas가 아닌 **드럼 온도 제한**이다. 빈 입력란에 값을 입력하고 적용을 눌러야 전송한다. 연결·초기화·Replay·Drop·소프트웨어 PID는 이 값을 쓰지 않는다.
+USB SV는 Gas가 아닌 **드럼 온도 제한**이다. 빈 입력란에 값을 입력하고 적용을 눌러야 전송한다. 연결·초기화·Replay·Drop은 이 값을 쓰지 않는다.
 0–480 °C는 Artisan의 SV 슬라이더 범위이며 제조사가 인증한 안전 한계가 아니다. preset의 저장값 390은 적용하지 않는다.
 
 - `/status.control.temperature_setpoint`: USB에만 `{min:0,max:480,unit:"C"}`를 제공한다. 일반 `limits.heater`는 없다.
@@ -656,71 +667,22 @@ USB SV는 Gas가 아닌 **드럼 온도 제한**이다. 빈 입력란에 값을 
 
 Artisan 설정 가져오기의 추가 채널·FLOAT 제한은 유지한다. 이 연결은 기기 목록의 Ghibli preset으로 선택한다. 실기기·펌웨어 검증은 미실시다.
 
-### POST /pid/on · /pid/off · /pid/sv
+### Giesen W6A / W6E / W15A · POST /temperature-setpoint
 
-소프트웨어 PID. BT를 목표 온도(SV)로 추종하도록 heater duty를 계산해 쓴다.
-Giesen을 포함한 대부분의 로스터에는 PLC 내장 PID가 없어(`PID_area=0`) 이 경로가
-유일한 자동 화력 제어 수단이다.
+`giesen_standard`의 공기 온도 설정(SET AIR TEMP)이다. Artisan `Giesen/W6A.aset`·`W6E.aset`·`W15A.aset`의
+슬라이더 `setDBint(2,10,{})`와 같다: S7 DB2.10 INT, 배율·오프셋 없음, 0–250 °C.
 
-| 엔드포인트 | 바디 | 응답 |
-|---|---|---|
-| `POST /pid/on` | `{ "sv": 200, "until": "drop" \| "charge" }` (`until` 생략 시 `drop`) | `{ "ok": true, "pid": {...} }` |
-| `POST /pid/off` | `{ "mode": "hold" \| "zero" }` (생략 시 `hold`), `{ "mode": "charge", "charge_age_s": 7.4 }` | 같음 |
-| `POST /pid/sv` | `{ "sv": 215 }` | 같음 |
+- `/status.control.temperature_setpoint`: `{min:0,max:250,unit:"C",label:"Air temperature setpoint"}`. `label`이 있으면 앱은 그 이름을 쓴다.
+- 요청·응답·오류 코드는 Ghibli와 같다. DB2.10에 한 번 쓰며 readback 확인·자동 재시도는 없다. 원격 허용 비트가 있는 프리셋이면 화력과 같은 제어 세션을 연다.
+- 화력·Replay·Drop은 이 값을 쓰지 않는다. DB2.10은 Artisan의 PID SV 레지스터이기도 하다. 수동 화력(DB2.14 raw ≥ 1) 중 기기가 이 값을 어떻게 쓰는지는 실기 미확인이다.
+- 같은 셀의 읽기는 `extra_readings`의 `temperature_setpoint`다. W1·W30A·W45A/W60A 등 다른 Giesen 키에는 쓰기가 없다.
 
-상태 코드: `400` 형식/범위 오류, `409` 미연결·PID 미지원·미실행.
+### 앱 강제 종료 시 화력
 
-PID를 켜려면 레지스트리에 **게인(`pid`)과 heater `write_map`이 둘 다** 있어야 한다
-(`GET /status.control.pid.supported`로 확인).
-
-**안전 동작**
-
-- 기본 OFF. 켜는 것은 항상 명시적 요청이다.
-- engage 시 머신이 보고하는 현재 heater 값을 적분기에 시드해 화력 공백을 만들지 않는다.
-- PV가 stale하거나 오래되면 `holding` — 쓰기를 멈추고 머신이 마지막 duty를 유지한다.
-  `PID_HOLD_TIMEOUT_S`를 넘기면 `fault`.
-- `fault` 진입 조건: hold 타임아웃, 연속 쓰기 실패(`PID_WRITE_FAIL_LIMIT`),
-  BT > `SAFETY_MAX_BT_C`, 연결 끊김. 연결이 살아 있으면 heater 0을 재시도한다.
-  fault는 자동 복귀하지 않는다 — 사용자가 다시 켜야 한다.
-- `mode="hold"`는 배출 후 화력을 그대로 둔다(연속 배치용). 이상 정지는 mode와 무관하게 0.
-
-**대기 PID (`until="charge"`)**
-
-배출 뒤 다음 Charge 전 대기와 첫 예열에서 BT를 목표로 올린다. `until`은 켤 때 정해지고 바뀌지 않는다. 프론트는 Charge를 보면 `mode="charge"`로 놓는다. `charge_age_s`는 콩이 들어간 지 몇 초 지났는지다(생략 시 0, 음수·비유한 값은 `400`). 남기는 화력은 다음 순서로 정한다.
-
-1. 이 실행에서 안전 `fault`가 났으면 0.
-2. 아니면 투입 시각(`지금 − charge_age_s`) 이전 마지막 `running` tick이 계산한 duty. 투입 뒤 낙차에 대한 반응은 Charge 화력이 아니다.
-3. 그런 tick이 없으면(콩 투입 뒤에 켰음) 켤 때 읽은 heater 피드백.
-4. 그것도 없으면 `hold`와 같다.
-
-해제 쓰기가 실패하면 `fault`로 남고 재시도는 같은 값을 쓴다. `POST /start`는 PID를 놓지 않는다.
-
-**남는 위험 — 앱 강제 종료 시 머신에 duty가 남는다**
-
-Tauri 앱이 SIGKILL 등으로 죽으면 `parent_watchdog`(`main.py:101`)이 감지해
-`manager.disconnect()` 후 sidecar를 종료한다. 이 경로는 PID 태스크를 취소하고 어댑터
-연결을 끊을 뿐 **heater 0을 쓰지 않는다** — 즉 정리되는 것은 sidecar 프로세스이고,
-머신에는 마지막으로 써진 duty가 그대로 남아 계속 가열한다. 정상 종료(`POST /shutdown`)나
-`POST /pid/off`를 거치지 않는 한 소프트웨어가 화력을 회수할 방법은 없다.
-
-이 상태는 사용자가 머신 패널에서 직접 화력을 내려야 해제된다. 사이드카가 배출을
-인지해 스스로 정지하는 안전망도 아직 없다(이슈 #196) — 배출 시 자동 해제는
-프론트(`usePidControl.ts`)가 실패 시 재시도하는 방식으로만 보장된다.
-
-**런타임 상태**는 `GET /temperatures`의 `pid` 블록으로 나간다 (PID를 한 번 켠 뒤부터):
-
-```json
-{
-    "state": "running",
-    "until": "drop",
-    "sv": 200.0, "duty": 63.0, "pv": 198.4,
-    "p": 32.0, "i": 25.4, "d": 5.6,
-    "error": null
-}
-```
-
-별도 폴링 엔드포인트를 두지 않은 이유: 프론트가 이미 `/temperatures`를 폴링 중이라
-타이머를 하나 더 만들 이유가 없다. 정적 지원 여부만 `/status.control.pid`에 있다.
+Tauri 앱이 SIGKILL 등으로 죽으면 `parent_watchdog`(`main.py`)이 감지해
+`manager.disconnect()` 후 sidecar를 종료한다. 이 경로는 어댑터 연결을 끊을 뿐
+**heater 0을 쓰지 않는다**. 머신에는 마지막으로 써진 화력이 그대로 남아 계속 가열하므로
+사용자가 머신 패널에서 직접 화력을 내려야 한다.
 
 ### GET /serial-ports
 
@@ -909,7 +871,7 @@ The first line stays the column header. Columns 9–13 are `et_raw`, `bt_raw`, `
 
 `# processing\t{JSON}` lines describe the calculation settings for following samples. They are written at the first archived sample with known settings and whenever settings change, and retained during Drop clipping and BBP saving. `# processing\tnull` clears the context when a sidecar supplies no settings. The archive reader validates these records and skips malformed metadata without discarding temperature samples. External TSV readers must skip comment lines.
 
-The metadata records the actual sidecar RoR window, BT RoR EMA, ET RoR EMA, display EMA alphas, warmup read count, units, timestamp clock, and algorithm version. Older archives omit `et_ror_ema_alpha`; those curves used `ror_ema_alpha` for both rates. Bump `MEASUREMENT_ALGORITHM_VERSION` when changing the sidecar measurement algorithm. Recorded samples are the frontend polling subset; this metadata does not promise exact recomputation of every sidecar/PID read. ET/RoR visibility settings affect only the live chart and tooltip; collection and archive writing continue.
+The metadata records the actual sidecar RoR window, BT RoR EMA, ET RoR EMA, display EMA alphas, warmup read count, units, timestamp clock, and algorithm version. Older archives omit `et_ror_ema_alpha`; those curves used `ror_ema_alpha` for both rates. Bump `MEASUREMENT_ALGORITHM_VERSION` when changing the sidecar measurement algorithm. Recorded samples are the frontend polling subset; this metadata does not promise exact recomputation of every sidecar read. ET/RoR visibility settings affect only the live chart and tooltip; collection and archive writing continue.
 
 
 ## Registry-only connection parameters
@@ -935,7 +897,7 @@ These live in `roaster_registry.py`, are not returned by `GET /roasters`, and ha
   - `/status` `read_units` publishes each `role` entry: `Pa` for `pressure_pa`, otherwise `%`. A malformed list fails the adapter construction.
 - `probat_ws` `ws_path`: URL path after `host:port` (Artisan `path`). Default `"WebSocket"`; `""` connects to `ws://host:port/` (`prisma_plc`). No whitespace.
 - `probat_ws` `channel_scales`: `{role: factor}` applied to a `channel_nodes` value as it is read, e.g. `{"BT": 0.1, "ET": 0.1}` for a PLC that sends tenths (Prisma PLC, Artisan `x/10`). Writes are not scaled.
-- `phidget_modbus` protocol: Phidget BT/ET plus Modbus RTU feedback on one machine (Mill City Roasters Phidget presets). Read only: never in `WRITABLE_PROTOCOLS`, so `/control` and `/pid/*` return 409 even with a forged `write_map`. Connect params are flat: the Phidget fields (`device_type`, `channel_bt`, `channel_et`, `serial_number`, …), the Modbus serial fields (`comport`, `baudrate`, `bytesize`, `parity`, `stopbits`, mode `rtu`) and `modbus_registers` from the registry. The Add Machine form shows only `serial_number` and the serial fields; it never sends a Modbus map, because a client `modbus_registers` replaces the registry map wholesale.
+- `phidget_modbus` protocol: Phidget BT/ET plus Modbus RTU feedback on one machine (Mill City Roasters Phidget presets). Read only: never in `WRITABLE_PROTOCOLS`, so `/control` returns 409 even with a forged `write_map`. Connect params are flat: the Phidget fields (`device_type`, `channel_bt`, `channel_et`, `serial_number`, …), the Modbus serial fields (`comport`, `baudrate`, `bytesize`, `parity`, `stopbits`, mode `rtu`) and `modbus_registers` from the registry. The Add Machine form shows only `serial_number` and the serial fields; it never sends a Modbus map, because a client `modbus_registers` replaces the registry map wholesale.
   - `modbus_registers` may not hold BT. ET comes from either the Phidget (`channel_et`) or Modbus (`ET`, with `channel_et: null`), not both.
   - Optional third probe: `channel_it` (+ `it_label`, `it_thermocouple_type`, `it_serial_number`) adds an extra reading `IT`.
   - A Modbus failure keeps BT/ET: its channels go blank, one warning is logged, and Modbus reconnects in the background. A Phidget failure fails the read.
@@ -947,9 +909,9 @@ The application's shared `sidecar.doorProbe` entry point permits `fill_open` onl
 
 Requires a connected `giesen_w45a_w60a` or `giesen_w30a_pro` S7 machine (or the simulator). The classic keys `giesen_w1`, `giesen_standard`, `giesen_w15e` and `giesen_w30a` (Artisan W1A/W1E, W6A/W6E/W15A, W15E, W30A) have no door commands in Artisan: they accept only the four cooling and stirrer actions and refuse doors and `read`. W30A PRO uses the same command sequences; its door movement and the `DB2.82.6` discharge bit are not verified on a real machine. Body: `{ "action": "fill_open" }`.
 
-The door card's automatic discharge uses `{ "action": "discharge_open", "connection_epoch": 7 }`, with the current nonnegative integer from `/status`. Automatic `fill_open` and its delayed `fill_close` also accept this field; other actions reject it. A mismatched epoch returns 409. Epoch-protected hopper commands permit PID off or running/holding until Charge, and reject fault or roast PID ownership. Epoch-protected discharge requires PID off. Untagged manual commands retain their existing contract. The sidecar checks connection, PID ownership and request liveness again under the S7 I/O lock immediately before writing; cancellation prevents a queued write but cannot undo a command already sent. The frontend requires a stable live Charge session, at least 180 seconds of roast time, confirmed actual TP, valid current BT at or above the card's target, and latches the attempt before dispatch. It never automatically retries a discharge command, even after failed or uncertain delivery, reconnect, view remount or Drop undo. An acknowledged response marks Drop in the frontend at the issuing sample's roast time and raw BT, including the existing heat-off policy. A failed, timed-out, or aborted attempt does not mark Drop. The action does not confirm physical door movement.
+The door card's automatic discharge uses `{ "action": "discharge_open", "connection_epoch": 7 }`, with the current nonnegative integer from `/status`. Automatic `fill_open` and its delayed `fill_close` also accept this field; other actions reject it. A mismatched epoch returns 409. Untagged manual commands retain their existing contract. The sidecar checks connection and request liveness again under the S7 I/O lock immediately before writing; cancellation prevents a queued write but cannot undo a command already sent. The frontend requires a stable live Charge session, at least 180 seconds of roast time, confirmed actual TP, valid current BT at or above the card's target, and latches the attempt before dispatch. It never automatically retries a discharge command, even after failed or uncertain delivery, reconnect, view remount or Drop undo. An acknowledged response marks Drop in the frontend at the issuing sample's roast time and raw BT, including the existing heat-off policy. A failed, timed-out, or aborted attempt does not mark Drop. The action does not confirm physical door movement.
 
-Sidecar interlock. The sidecar keeps, per machine, the sidecar-monotonic time of the last `fill_open` and `discharge_open` that may have reached it, from any caller. Automation marks its opens with `"automatic": true` beside `connection_epoch` (only `true`, only on `fill_open` / `discharge_open`, only with an epoch; anything else is 400). An automatic `fill_open` within 60 seconds of the last `discharge_open`, or an automatic `discharge_open` within 180 seconds of the last `fill_open`, returns 409 `{ "error": "..." }` before any hardware I/O. The rule is checked after the existing connection, PID and machine checks, and again under the S7 I/O lock before the command register is read. Under that same lock, immediately before the write, it is checked a last time and the open is stamped. Nothing is checked against the rule after the write: an open that reached the write is never refused by this rule, and a connection, PID or request change after it returns the usual stale 409. So a stamp exists exactly when the command may have reached the PLC. A failure before the write (lock timeout, read failure, refusal) starts no floor; a failure at or after the write (502 or stale 409) keeps it. Stamps survive disconnect, auto-reconnect and a new connection epoch on the same machine. `/connect` to a different roaster or host clears them, as does the simulator `/reset`; a real machine's `/reset` keeps them. Commands without the `automatic` flag are never blocked by this rule: the manual hopper Open button sends an epoch but no flag, and manual discharge sends neither. The 60 s and 180 s floors are duplicated from the frontend (`HOPPER_WAIT_FLOOR_MS`, `DISCHARGE_FLOOR_SEC`) in `control_guard.py`; change both together. The simulator follows the same interlock.
+Sidecar interlock. The sidecar keeps, per machine, the sidecar-monotonic time of the last `fill_open` and `discharge_open` that may have reached it, from any caller. Automation marks its opens with `"automatic": true` beside `connection_epoch` (only `true`, only on `fill_open` / `discharge_open`, only with an epoch; anything else is 400). An automatic `fill_open` within 60 seconds of the last `discharge_open`, or an automatic `discharge_open` within 180 seconds of the last `fill_open`, returns 409 `{ "error": "..." }` before any hardware I/O. The rule is checked after the existing connection and machine checks, and again under the S7 I/O lock before the command register is read. Under that same lock, immediately before the write, it is checked a last time and the open is stamped. Nothing is checked against the rule after the write: an open that reached the write is never refused by this rule, and a connection or request change after it returns the usual stale 409. So a stamp exists exactly when the command may have reached the PLC. A failure before the write (lock timeout, read failure, refusal) starts no floor; a failure at or after the write (502 or stale 409) keeps it. Stamps survive disconnect, auto-reconnect and a new connection epoch on the same machine. `/connect` to a different roaster or host clears them, as does the simulator `/reset`; a real machine's `/reset` keeps them. Commands without the `automatic` flag are never blocked by this rule: the manual hopper Open button sends an epoch but no flag, and manual discharge sends neither. The 60 s and 180 s floors are duplicated from the frontend (`HOPPER_WAIT_FLOOR_MS`, `DISCHARGE_FLOOR_SEC`) in `control_guard.py`; change both together. The simulator follows the same interlock.
 
 The door card's automatic hopper opens only during preheat or Charge wait. Within one waiting period the frontend requires a valid BT below the card's target, then BT at or above it for one second, and at least 60 seconds since the period started; a Charge clears the period, including after Drop undo. A successful acknowledgement may mark Charge using the captured command send time and raw BT, while the same waiting period remains current. Failure, timeout, abort, reconnect or uncertain delivery neither marks Charge nor retries automatically. Saved `heater_events` may still contain retired `fill_open` / `discharge_open` rows from earlier versions; the frontend skips them, and a history Heater edit rewrites the plan without them. No schema migration.
 
@@ -974,7 +936,7 @@ The parity scope is the eight button command sequences, not full application or 
 
 ## POST /door-shadow — facts for the shadow door judgment
 
-The sidecar judges the two automatic door opens itself, beside the frontend, and writes nothing (`door_shadow.py`). The frontend still decides and sends every open through `/door-probe`. This endpoint only supplies what the frontend alone knows. It performs no machine I/O and adds no reads: the shadow sees each reading `/temperatures` (or the PID tick) already takes.
+The sidecar judges the two automatic door opens itself, beside the frontend, and writes nothing (`door_shadow.py`). The frontend still decides and sends every open through `/door-probe`. This endpoint only supplies what the frontend alone knows. It performs no machine I/O and adds no reads: the shadow sees each reading `/temperatures` already takes.
 
 ```json
 {
@@ -987,7 +949,7 @@ The sidecar judges the two automatic door opens itself, beside the frontend, and
 
 All four keys are required. `fill` is the Charge wait and `discharge` the live roast; each is `null` when there is none. `enabled` is every frontend-only gate at once (switch armed on this connection, roast state, writable door). `age_s` is seconds since the wait or the Charge started at the moment of sending, so the sidecar places that start on its own clock. `target_bt` may be `null` (switch off); the hopper's bottom is still tracked. A malformed body is 400. The response is `{ "ok": true }`. Each post replaces the previous facts.
 
-The shadow applies the door rules on the sidecar read clock alone: the hopper after the wait's first 60 seconds, a bottom below the target that two consecutive readings reached, and BT back at the target and 5°C above that bottom; the discharge after actual TP, 180 seconds since Charge, PID off and BT at or above the target. Either must hold for one second across readings no further apart than 1.5 polling intervals. A stale, failed or repeated read restarts the hold, and readings from another connection epoch than the posted one are ignored. PID ownership and the epoch are the sidecar's own. It does not apply the frontend's raw-BT spike filter or its receipt-clock checks.
+The shadow applies the door rules on the sidecar read clock alone: the hopper after the wait's first 60 seconds, a bottom below the target that two consecutive readings reached, and BT back at the target and 5°C above that bottom; the discharge after actual TP, 180 seconds since Charge and BT at or above the target. Either must hold for one second across readings no further apart than 1.5 polling intervals. A stale, failed or repeated read restarts the hold, and readings from another connection epoch than the posted one are ignored. The epoch is the sidecar's own. It does not apply the frontend's raw-BT spike filter or its receipt-clock checks.
 
 One comparison is recorded per wait or roast, as a log line and a Sentry message (`event:door_shadow`, tags `action` and `outcome`):
 
@@ -996,6 +958,6 @@ One comparison is recorded per wait or roast, as a log line and a Sentry message
 | `match` | The frontend's automatic open arrived within two polling intervals of the shadow decision. `delta_ms` = arrival minus the shadow's reading. |
 | `apart` | Both decided, further apart than that. |
 | `shadow_only` | The shadow decided and the wait or roast ended with no automatic open. |
-| `actual_only` | An automatic open arrived and the shadow had not decided. `reason` is what held it back (`floor`, `fall`, `rise`, `tp`, `pid`, `off`, `below`, `bt`, `spent`, `no_reading`, or `no_context` when no facts were posted). |
+| `actual_only` | An automatic open arrived and the shadow had not decided. `reason` is what held it back (`floor`, `fall`, `rise`, `tp`, `off`, `below`, `bt`, `spent`, `no_reading`, or `no_context` when no facts were posted). |
 
 The arrival is counted before the door command's own checks, so a refused automatic open is still compared. Manual buttons are never compared. A sidecar restart loses the facts until the frontend next posts a change.

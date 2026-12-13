@@ -3,7 +3,7 @@ import asyncio
 import json
 import time
 from collections import deque
-from unittest.mock import AsyncMock, MagicMock, call, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -159,43 +159,6 @@ class TestStatus:
 
         assert manager.last_applied() == {}
 
-    async def test_disconnect_stops_pid_at_zero_before_teardown(self, manager):
-        """#219: disconnect must write heater 0 while control() still accepts writes."""
-        from pid_runner import STOP_ZERO
-
-        fake = FakeAdapter(readings=[make_reading(bt=150.0)])
-        with patch("manager.make_adapter", return_value=fake):
-            await manager.connect("virtual", {})
-
-        order: list[str] = []
-
-        class _Pid:
-            async def stop(self, reason: str = "user", *, mode: str = "hold") -> None:
-                order.append(f"stop:{reason}:{mode}:connected={manager._connected}")
-                await fake.control(heater=0.0)
-
-        manager._pid = _Pid()
-        await manager.disconnect()
-
-        assert order == [f"stop:disconnect:{STOP_ZERO}:connected=True"]
-        assert fake.control_calls[-1]["heater"] == 0.0
-        assert manager._pid is None
-        assert manager.status()["connected"] is False
-
-    async def test_disconnect_continues_if_pid_stop_raises(self, manager):
-        fake = FakeAdapter(readings=[make_reading(bt=150.0)])
-        with patch("manager.make_adapter", return_value=fake):
-            await manager.connect("virtual", {})
-
-        class _Pid:
-            async def stop(self, reason: str = "user", *, mode: str = "hold") -> None:
-                raise RuntimeError("adapter gone")
-
-        manager._pid = _Pid()
-        await manager.disconnect()
-        assert manager.status()["connected"] is False
-        assert fake.disconnected is True
-
     async def test_error_propagated_in_status(self, manager):
         fake = FakeAdapter(connect_exc=ConnectionRefusedError("Connection refused"))
         with patch("manager.make_adapter", return_value=fake):
@@ -203,67 +166,6 @@ class TestStatus:
         s = manager.status()
         assert s["connected"] is False
         assert s["error"] is not None
-
-
-class TestResetWithPid:
-    """/reset은 로스트 PID를 끄지만, Charge까지 도는 대기 PID는 건드리지 않는다."""
-
-    async def _connect(self, manager, monkeypatch) -> FakeAdapter:
-        monkeypatch.setattr(config, "PID_TICK_S", 0.01)
-        fake = FakeAdapter(readings=[make_reading(bt=180.0) for _ in range(50)])
-        with patch("manager.make_adapter", return_value=fake):
-            await manager.connect("virtual", {})
-        await manager.read_temperatures()
-        return fake
-
-    @staticmethod
-    def _heater_writes(fake: FakeAdapter) -> list[float]:
-        return [c["heater"] for c in fake.control_calls if c["heater"] is not None]
-
-    async def test_running_wait_pid_survives_reset(self, manager, monkeypatch):
-        fake = await self._connect(manager, monkeypatch)
-        await manager.pid_start(200.0, until="charge")
-        await asyncio.sleep(0.03)
-        writes_before = len(self._heater_writes(fake))
-        epoch_before = manager.status()["connection_epoch"]
-
-        await manager.reset_roast()
-        await asyncio.sleep(0.05)
-
-        assert 0.0 not in self._heater_writes(fake)[writes_before:]
-        state = manager.pid_state()
-        assert state is not None
-        assert state["state"] == "running"
-        assert state["until"] == "charge"
-        assert state["sv"] == 200.0
-        assert manager.status()["connection_epoch"] == epoch_before
-        await manager.disconnect()
-
-    async def test_running_drop_pid_is_zeroed_and_dropped(self, manager, monkeypatch):
-        fake = await self._connect(manager, monkeypatch)
-        await manager.pid_start(200.0)
-        await asyncio.sleep(0.03)
-        fake.control_calls.clear()
-
-        await manager.reset_roast()
-
-        assert 0.0 in self._heater_writes(fake)
-        assert manager.pid_state() is None
-        await manager.disconnect()
-
-    async def test_faulted_wait_pid_takes_the_drop_path(self, manager, monkeypatch):
-        fake = await self._connect(manager, monkeypatch)
-        await manager.pid_start(200.0, until="charge")
-        monkeypatch.setattr(config, "SAFETY_MAX_BT_C", 100.0)
-        await asyncio.sleep(0.05)
-        assert manager.pid_state()["state"] == "fault"
-        fake.control_calls.clear()
-
-        await manager.reset_roast()
-
-        assert 0.0 in self._heater_writes(fake)
-        assert manager.pid_state() is None
-        await manager.disconnect()
 
 
 # ---------------------------------------------------------------------------
@@ -337,7 +239,7 @@ class TestReadTemperatures:
         await manager.disconnect()
 
     @pytest.mark.parametrize("alpha", [0.08, 0.16, 0.32, 1.0])
-    async def test_bt_smoothing_changes_display_without_changing_pid_or_ror(self, manager, alpha):
+    async def test_bt_smoothing_changes_display_without_changing_ror(self, manager, alpha):
         baseline = RoasterManager()
         manager._adapter = FakeAdapter(readings=[
             make_reading(bt=200.0, et=220.0, ts=10.0),
@@ -358,16 +260,12 @@ class TestReadTemperatures:
         assert reading["ror"] == pytest.approx(round(baseline._compute_ror(), 2))
         assert reading["processing"]["display_ema_alpha"] == alpha
         assert reading["processing"]["et_display_ema_alpha"] == 1.0
-        # _pv_snapshot reuses the last sample and must retain the original control EMA.
-        pv = await manager._pv_snapshot()
-        assert pv.bt == 198.4
         manager.update_settings({"bt_display_ema_alpha": 0.16})
         expected = round((200.0 - 10.0 * alpha) * 0.84 + 180.0 * 0.16, 1)
         assert (await manager.read_temperatures())["bt"] == pytest.approx(expected)
         manager.update_settings({"bt_display_ema_alpha": 0.08})
         await manager.start_roast()
         assert manager._bt_display_ema is None
-        assert manager._bt_pid_ema is None
         assert manager._bt_display_alpha == 0.08
         await manager.disconnect()
 
@@ -751,10 +649,9 @@ class TestInfiniteReconnect:
         await asyncio.wait_for(task, timeout=2.0)
         assert manager._reconnect_attempt == 0
 
-    async def test_reconnect_zeros_heater_and_stops_fault_pid(self, manager, monkeypatch):
-        """#205: reconnect must write heater 0 and leave FAULT via STOP_ZERO."""
+    async def test_reconnect_keeps_heater(self, manager, monkeypatch):
+        """#317: reconnect must not overwrite the manual/Replay heater."""
         import config
-        from pid_runner import STOP_ZERO
 
         monkeypatch.setattr(config, "RECONNECT_BACKOFFS", [0.01])
         adapter = FlakyConnectAdapter(fail_times=0)
@@ -764,22 +661,11 @@ class TestInfiniteReconnect:
         manager._protocol = "virtual"
         manager._merged_params = {}
 
-        class _FaultPid:
-            state_name = "fault"
-            stopped: tuple[str, str] | None = None
-
-            async def stop(self, reason: str = "user", *, mode: str = "hold") -> None:
-                self.stopped = (reason, mode)
-                self.state_name = "off"
-
-        pid = _FaultPid()
-        manager._pid = pid
         manager._reconnect_task = asyncio.create_task(manager._reconnect_loop())
         await asyncio.wait_for(manager._reconnect_task, timeout=2.0)
 
         assert manager._connected is True
-        assert pid.stopped == ("reconnect", STOP_ZERO)
-        assert adapter.control_calls[-1]["heater"] == 0.0
+        assert getattr(adapter, "control_calls", []) == []
 
 
 # ---------------------------------------------------------------------------
@@ -1342,8 +1228,8 @@ class TestHardwareAlertDedupe:
             patch("manager.sentry_sdk.add_breadcrumb") as breadcrumb,
         ):
             new_scope.return_value.__enter__.return_value = scope
-            manager._capture_hardware_error(exc, "pid_request_failed", once=True)
-            manager._capture_hardware_error(exc, "pid_request_failed", once=True)
+            manager._capture_hardware_error(exc, "control_write_failed", once=True)
+            manager._capture_hardware_error(exc, "control_write_failed", once=True)
         assert scope.capture_exception.call_count == 1
         assert breadcrumb.call_count == 1
         assert "duplicate suppressed" in breadcrumb.call_args.kwargs["message"]
@@ -1357,21 +1243,8 @@ class TestHardwareAlertDedupe:
             manager._capture_hardware_error(exc, "connect_failed")
         assert scope.capture_exception.call_count == 2
 
-    async def test_pid_stop_success_allows_next_incident(self, manager):
-        class _Pid:
-            async def stop(self, reason: str = "user", *, mode: str = "hold", charge_age_s: float = 0.0) -> None:
-                return None
-
-            def state(self):
-                return {"state": "off", "error": None}
-
-        manager._pid = _Pid()
-        manager._hw_alerts_sent.add("pid_request_failed")
-        await manager.pid_stop("zero")
-        assert "pid_request_failed" not in manager._hw_alerts_sent
-
     async def test_disconnect_clears_sent_alerts(self, manager):
-        manager._hw_alerts_sent.add("pid_request_failed")
+        manager._hw_alerts_sent.add("control_write_failed")
         await manager.disconnect()
         assert manager._hw_alerts_sent == set()
 
@@ -1409,80 +1282,6 @@ class TestHardwareAlertDedupe:
         dumped = repr(scope.set_context.call_args_list)
         assert "10.0.0.2" not in dumped
         assert "COM3" not in dumped
-
-
-class TestSafetyAfterReconnect:
-    """재연결 safe-off는 PID가 화력을 잡고 있을 때만 — 껐다 둔 PID 객체가 남아 있어도 수동/Replay 화력을 덮지 않는다."""
-
-    class _Pid:
-        def __init__(self, state: str) -> None:
-            self.state_name = state
-            self.stopped: list[tuple[str, str]] = []
-
-        async def stop(self, reason: str = "user", *, mode: str = "hold") -> None:
-            self.stopped.append((reason, mode))
-
-    async def _connected(self, manager):
-        fake = FakeAdapter(readings=[make_reading(ts=time.monotonic())])
-        with patch("manager.make_adapter", return_value=fake):
-            await manager.connect("virtual", {})
-        return fake
-
-    async def test_pid_never_used_keeps_heater(self, manager):
-        fake = await self._connected(manager)
-        await manager._safety_after_reconnect()
-        assert fake.control_calls == []
-
-    async def test_pid_stopped_keeps_heater(self, manager):
-        fake = await self._connected(manager)
-        pid = self._Pid("off")
-        manager._pid = pid
-        await manager._safety_after_reconnect()
-        assert fake.control_calls == []
-        assert pid.stopped == []
-
-    async def test_pid_running_is_zeroed(self, manager):
-        fake = await self._connected(manager)
-        pid = self._Pid("running")
-        manager._pid = pid
-        await manager._safety_after_reconnect()
-        assert pid.stopped == [("reconnect", "zero")]
-        assert fake.control_calls == [{"heater": 0.0, "fan": None, "drum": None}]
-
-    async def test_failed_fallback_zero_reports_once_until_a_success(self, manager):
-        fake = await self._connected(manager)
-        manager._pid = self._Pid("running")
-        manager._last_applied = {"heater": 70.0}
-        failure = OSError("write failed")
-        fake.control = AsyncMock(side_effect=[failure, failure, None, failure])
-        scope = MagicMock()
-        with (
-            patch("manager.sentry_sdk.new_scope") as new_scope,
-            patch("slack_notify.notify_hardware_error"),
-        ):
-            new_scope.return_value.__enter__.return_value = scope
-            for _ in range(2):
-                await manager._safety_after_reconnect()
-                assert scope.capture_exception.call_count == 1
-                assert manager._last_applied == {"heater": 70.0}
-            await manager._safety_after_reconnect()
-            assert manager._last_applied == {"heater": 0.0}
-            await manager._safety_after_reconnect()
-            assert scope.capture_exception.call_count == 2
-        assert fake.control.call_args_list == [call(heater=0.0)] * 4
-        assert manager._pid.stopped == [("reconnect", "zero")] * 4
-        scope.set_tag.assert_any_call("event", "reconnect_safe_off_failed")
-
-    async def test_failed_fallback_zero_is_still_swallowed_when_sentry_raises(self, manager):
-        fake = await self._connected(manager)
-        manager._pid = self._Pid("running")
-        manager._last_applied = {"heater": 70.0}
-        fake.control = AsyncMock(side_effect=OSError("write failed"))
-        with patch("manager.sentry_sdk.new_scope", side_effect=RuntimeError("Sentry unavailable")):
-            await manager._safety_after_reconnect()
-        fake.control.assert_awaited_once_with(heater=0.0)
-        assert manager._connected
-        assert manager._last_applied == {"heater": 70.0}
 
 
 # ---------------------------------------------------------------------------
@@ -1524,7 +1323,10 @@ class TestSlowSensorRead:
         exc, event = capture.call_args.args
         assert event == "slow_sensor_read"
         assert "airflow" in str(exc)
-        assert capture.call_args.kwargs == {"once": True, "unanswered_extras": "airflow"}
+        assert capture.call_args.kwargs == {
+            "once": True, "unanswered_extras": "airflow",
+            "diagnostic_epoch": manager._connection_epoch,
+        }
 
     async def test_fast_reads_are_not_reported(self, manager, monkeypatch):
         capture = await self._run(manager, monkeypatch, delay=0.0, reads=config.SLOW_READ_WINDOW + 5)

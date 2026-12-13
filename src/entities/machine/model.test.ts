@@ -21,9 +21,85 @@ const legacyW60: Machine = {
         write_map: { heater: { db: 2, offset: 16, min: 1, max: 100 } },
     },
     capabilities: ['heater', 'fan', 'drum'],
-    pid: { Kp: 18, Ki: 0.01, Kd: 3 },
     createdAt: '2026-09-01T00:00:00.000Z',
 };
+
+describe('seeded simulators', () => {
+    beforeEach(() => {
+        localStorage.clear();
+        vi.resetModules();
+    });
+
+    afterEach(() => {
+        localStorage.clear();
+    });
+
+    it('seeds virtual presets in registry order with their metadata and existing capability exceptions', async () => {
+        const { useMachines, VIRTUAL_ID, VIRTUAL_READONLY_ID } = await import('./model');
+        const { ROASTER_REGISTRY } = await import('./roasterRegistry');
+        const presets = Object.entries(ROASTER_REGISTRY).filter(([, def]) => def.protocol === 'virtual');
+        const machines = useMachines.getState().machines;
+        expect(VIRTUAL_ID).toBe('__virtual__');
+        expect(VIRTUAL_READONLY_ID).toBe('__virtual_readonly__');
+        expect(machines.map((machine) => machine.roasterKey)).toEqual(presets.map(([key]) => key));
+        for (const [index, [key, def]] of presets.entries()) {
+            expect(machines[index]).toMatchObject({
+                id: `__${key}__`,
+                models: def.models,
+                brand: def.brand,
+                protocol: def.protocol,
+                connectionParams: {},
+                createdAt: '2024-01-01T00:00:00.000Z',
+            });
+            if (key !== 'virtual' && key !== 'virtual_readonly') {
+                expect(machines[index].displayName).toBe(def.display_name);
+            }
+            if (def.default_params.emulates) expect(machines[index].capabilities).toEqual([]);
+            else if (key !== 'virtual') expect(machines[index].capabilities).toEqual(def.capabilities);
+        }
+        expect(machines.find((machine) => machine.id === VIRTUAL_ID)).toMatchObject({
+            name: 'Virtual Machine',
+            displayName: 'Virtual Machine',
+            capabilities: [],
+        });
+        expect(machines.find((machine) => machine.id === VIRTUAL_READONLY_ID)).toMatchObject({
+            name: 'Virtual Machine (read only)',
+            displayName: 'Virtual Machine (read only)',
+            capabilities: ['heater', 'fan', 'drum'],
+        });
+    });
+
+    it('protects seeded simulators and only persists user machines, even with virtual-looking IDs', async () => {
+        const saved = { ...legacyW60, id: '__virtual_user_saved__' };
+        localStorage.setItem('fc_machines', JSON.stringify({ state: { machines: [saved] }, version: 1 }));
+        const { isSimulatorMachine, machinesForPicker, useMachines } = await import('./model');
+        const seeded = useMachines.getState().machines.slice(0, -1);
+        for (const machine of seeded) {
+            expect(isSimulatorMachine(machine.id)).toBe(true);
+            useMachines.getState().removeMachine(machine.id);
+        }
+        expect(isSimulatorMachine(saved.id)).toBe(false);
+        expect(isSimulatorMachine('__virtual_future__')).toBe(false);
+        expect(useMachines.getState().machines).toEqual([...seeded, saved]);
+        expect(useMachines.getState().machines.filter((machine) => !isSimulatorMachine(machine.id))).toEqual([saved]);
+        expect(machinesForPicker(useMachines.getState().machines, false)).toEqual([saved]);
+        expect(machinesForPicker(useMachines.getState().machines, true)).toEqual([...seeded, saved]);
+        useMachines.getState().updateMachine(saved.id, { name: 'Saved' });
+        expect(JSON.parse(localStorage.getItem('fc_machines') ?? '{}').state.machines).toEqual([
+            { ...saved, name: 'Saved' },
+        ]);
+        await useMachines.persist.rehydrate();
+        expect(useMachines.getState().machines).toEqual([...seeded, { ...saved, name: 'Saved' }]);
+        expect(machinesForPicker(useMachines.getState().machines, false)).toEqual([{ ...saved, name: 'Saved' }]);
+        expect(machinesForPicker(useMachines.getState().machines, true)).toEqual([
+            ...seeded,
+            { ...saved, name: 'Saved' },
+        ]);
+        useMachines.getState().removeMachine(saved.id);
+        expect(useMachines.getState().machines).toEqual(seeded);
+        expect(JSON.parse(localStorage.getItem('fc_machines') ?? '{}').state.machines).toEqual([]);
+    });
+});
 
 describe('saved machine migration', () => {
     beforeEach(() => {
@@ -70,6 +146,19 @@ describe('saved machine migration', () => {
         expect(
             machinesForPicker(seeded, true).some((machine) => machine.roasterKey === 'virtual_giesen_w45a_w60a'),
         ).toBe(true);
+        expect(
+            machinesForPicker(seeded, true).some((machine) => machine.roasterKey === 'virtual_giesen_standard'),
+        ).toBe(true);
+        for (const key of [
+            'aillio_r1',
+            'aillio_r1_ibts',
+            'aillio_r2',
+            'hb_standard',
+            'hb_model_s',
+            'loring_smart_roast',
+        ]) {
+            expect(machinesForPicker(seeded, true).filter((m) => m.roasterKey === `virtual_${key}`)).toHaveLength(1);
+        }
 
         vi.resetModules();
         const { useMachines: restarted } = await import('./model');
@@ -132,6 +221,34 @@ describe('saved machine migration', () => {
             legacyW60,
         ]);
     });
+
+    it('seeds the read-only Loring simulator on existing installs without persisting or deleting it', async () => {
+        localStorage.setItem('fc_machines', JSON.stringify({ state: { machines: [legacyW60] }, version: 1 }));
+        const { isSimulatorMachine, machinesForPicker, useMachines } = await import('./model');
+        await useMachines.persist.rehydrate();
+        const machines = useMachines.getState().machines;
+        const loring = machines.find((machine) => machine.roasterKey === 'virtual_loring_smart_roast');
+        expect(loring).toMatchObject({
+            id: '__virtual_loring_smart_roast__',
+            name: 'Loring Smart Roast (가상)',
+            protocol: 'virtual',
+            connectionParams: {},
+            capabilities: [],
+        });
+        if (!loring) throw new Error('Missing Loring simulator');
+        expect(isSimulatorMachine(loring.id)).toBe(true);
+        expect(machinesForPicker(machines, true).filter((machine) => machine.id === loring.id)).toHaveLength(1);
+        expect(machinesForPicker(machines, false)).toEqual([legacyW60]);
+        expect(
+            snapshotFromSidecar({ connected: true, roaster: loring.roasterKey, machine_id: loring.id }, machines),
+        ).toMatchObject({ machine_id: loring.id, machine_roaster_key: loring.roasterKey, machine_protocol: 'virtual' });
+        useMachines.getState().removeMachine(loring.id);
+        expect(useMachines.getState().machines).toContain(loring);
+        useMachines.getState().updateMachine(legacyW60.id, { name: 'Saved' });
+        expect(JSON.parse(localStorage.getItem('fc_machines') ?? '{}').state.machines).toEqual([
+            { ...legacyW60, name: 'Saved' },
+        ]);
+    });
 });
 
 describe('machine imports', () => {
@@ -149,7 +266,6 @@ describe('machine imports', () => {
         protocol: 'modbus',
         connectionParams: { modbus_type: 'rtu', port: '/dev/tty.example' },
         capabilities: [],
-        pid: null,
     };
 
     it('persists a batch together and restores it on reload', async () => {
@@ -162,7 +278,14 @@ describe('machine imports', () => {
             'Virtual Machine',
             'Virtual Machine (read only)',
             'Giesen W1A (가상)',
+            'Giesen W6A (가상)',
             'Giesen W45A / W60A (가상)',
+            'Aillio Bullet R1 (가상)',
+            'Aillio Bullet R1 IBTS (가상)',
+            'Aillio Bullet R2 (가상)',
+            'HB-Roaster Standard (가상)',
+            'HB-Roaster Model S (가상)',
+            'Loring Smart Roast (가상)',
             'Imported',
             'Second',
         ]);

@@ -1,0 +1,24 @@
+name: Documentation
+
+# A code-only rename can also break a documentation link.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Test documentation checks
+        run: node --test scripts/check-docs.test.mjs
+      - name: Check documentation index and local links
+        run: node scripts/check-docs.mjs

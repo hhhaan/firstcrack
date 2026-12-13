@@ -1,3 +1,4 @@
+export { type MachineIncidentAlertBody, notifyMachineIncident } from './api';
 export type { ArtisanMachineIssue, ArtisanMachineMapping } from './artisan';
 export { mapArtisanMachine } from './artisan';
 export type { CropsterMachineMapping } from './cropster';
@@ -16,8 +17,10 @@ export {
     initRoasterFormParams,
     invalidSupportedAddressField,
     isCustomConnectKey,
+    isLoringRoasterKey,
     isRoasterFieldVisible,
     isSameSidecarStatus,
+    LORING_MODEL_HOSTS,
     listProtocols,
     nestAddressMaps,
     networkScanProtocol,
@@ -56,10 +59,6 @@ export type {
     Machine,
     MachineSnapshot,
     NetworkHost,
-    PidCapability,
-    PidRuntime,
-    PidState,
-    PidUntil,
     RoasterDef,
     RoasterFormField,
     RoastersResponse,

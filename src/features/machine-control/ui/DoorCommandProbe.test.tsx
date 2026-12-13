@@ -86,7 +86,7 @@ describe('DoorCommandProbe equipment popover', () => {
     it.each([null, 'giesen_w6a', 'giesen_sample', 'giesen_w6a_pro'])('hides unsupported roaster %s', (roaster) => {
         expect(renderProbe(roaster).host.textContent).toBe('');
     });
-    it.each(['giesen_w1', 'giesen_standard', 'giesen_w15e', 'giesen_w30a'])(
+    it.each(['giesen_w1', 'giesen_standard', 'giesen_w15e', 'giesen_w30a', 'virtual_giesen_standard'])(
         'shows only the cooling fan and stirrer on %s',
         async (roaster) => {
             renderProbe(roaster);

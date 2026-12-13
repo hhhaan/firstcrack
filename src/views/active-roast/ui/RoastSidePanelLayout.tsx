@@ -6,6 +6,7 @@ import { Minus, Plus } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { ReadingsVisibility } from './ReadingsVisibility';
 import { type ReferenceRoastLog, RoastLogViewer } from './RoastLogViewer';
 
 const SIDE_PANEL_NARROW_PX = 192;
@@ -20,6 +21,7 @@ export const RoastSidePanelLayout = ({
     editableEvent,
     referenceLog,
     machineId,
+    readingsAtTop = false,
 }: {
     children: ReactNode;
     roastLogDisplayEntries: LogEntry[];
@@ -31,6 +33,7 @@ export const RoastSidePanelLayout = ({
     editableEvent?: (event: string) => boolean;
     referenceLog?: ReferenceRoastLog;
     machineId?: string | null;
+    readingsAtTop?: boolean;
 }) => {
     'use memo';
     const { t } = useTranslation();
@@ -39,6 +42,7 @@ export const RoastSidePanelLayout = ({
     const logPanelId = useId();
     const sidePanelId = useId();
     const [sidePanelWidth, setSidePanelWidth] = useState(SIDE_PANEL_NARROW_PX);
+    const [readingsScrolled, setReadingsScrolled] = useState(false);
     const logTriggerRef = useRef<HTMLButtonElement>(null);
     const logCloseRef = useRef<HTMLButtonElement>(null);
     const wasExpandedRef = useRef(logExpanded);
@@ -52,9 +56,10 @@ export const RoastSidePanelLayout = ({
             <div
                 id={sidePanelId}
                 data-testid="roast-side-panel"
-                className="@container/readings relative flex min-h-0 shrink-0 flex-col self-stretch border-l border-border-subtle"
+                className="group/readings @container/readings relative flex min-h-0 shrink-0 flex-col self-stretch border-l border-border-subtle"
                 style={{ width: sidePanelWidth }}
             >
+                <ReadingsVisibility aboveContent={!readingsAtTop || readingsScrolled} />
                 <PanelResizeHandle
                     label={t('activeRoast.readings.resize')}
                     controls={sidePanelId}
@@ -66,7 +71,10 @@ export const RoastSidePanelLayout = ({
                         flushSync(() => setSidePanelWidth(next));
                     }}
                 />
-                <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-3 pb-5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                <div
+                    onScroll={(event) => setReadingsScrolled(event.currentTarget.scrollTop > 0)}
+                    className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-3 pb-5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                >
                     {children}
                     {!logExpanded && (
                         <>

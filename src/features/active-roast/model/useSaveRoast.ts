@@ -1,5 +1,5 @@
 import { beanKeys } from '@entities/bean/queries';
-import { recomputeInventoryAlerts, stockEventKeys } from '@entities/bean-stock-event';
+import { stockEventKeys } from '@entities/bean-stock-event';
 import type { BlendWithComponents } from '@entities/blend';
 import { blendKeys } from '@entities/blend/queries';
 import { copyMachineSnapshot, EMPTY_MACHINE_SNAPSHOT } from '@entities/machine';
@@ -11,6 +11,7 @@ import { determineStockDeduction } from '@features/active-roast/lib/determine-st
 import { buildRoastedInbound } from '@features/active-roast/lib/roastedInbound';
 import { serializeRoastEvents } from '@features/active-roast/lib/serialize-roast-events';
 import { i18n } from '@shared/i18n';
+import { roastStockMoved } from '@shared/lib/cache-events';
 import { ensureSession } from '@shared/lib/ensureSession';
 import {
     BatchLimitError,
@@ -27,6 +28,7 @@ import { useAuthStore } from '@shared/store/auth';
 import type { Bean, PlanBatchHandoff, RoastSession } from '@shared/types/database.types';
 import type { LogEntry } from '@shared/types/roast';
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
+import { format } from 'date-fns';
 import { useCallback, useMemo, useState } from 'react';
 import { splitBatchBbp } from '../lib/batch-timeline';
 import { resumePendingRoastSave } from '../lib/resumePendingRoastSave';
@@ -158,6 +160,9 @@ export async function saveRoastCore(deps: SaveRoastDeps, params: SaveRoastParams
         profile_id: payloadParams.targetProfileId,
         batch_title_numbering: payloadParams.batchTitleNumbering ?? 'none',
         batch_title_prefix: normalizeTotalBatchPrefix(payloadParams.totalBatchPrefix),
+        batch_title_daily: payloadParams.batchTitleDaily ?? false,
+        // Local date of the roast, not of the save: a recovered save keeps yesterday's day.
+        roast_day: roastedAt ? format(new Date(roastedAt), 'yyyy-MM-dd') : null,
         tsv_path: null,
         bbp_tsv_path: null,
         bbp_seconds: bbpSummary?.seconds ?? null,
@@ -236,15 +241,7 @@ export async function saveRoastCore(deps: SaveRoastDeps, params: SaveRoastParams
 export async function refreshCachesAfterRoastSave(qc: QueryClient, saved: RoastSession): Promise<void> {
     void qc.invalidateQueries({ queryKey: roastChargeKeys.all(saved.user_id) });
     invalidateScheduledBatchQueries(qc);
-    for (const queryKey of [
-        inventoryQueryRoots.beanStockSummaries,
-        inventoryQueryRoots.beanStockSummary,
-        inventoryQueryRoots.beanStockEvents,
-        roastedStockKeys.byUser(saved.user_id),
-    ]) {
-        void qc.invalidateQueries({ queryKey, refetchType: 'all' });
-    }
-    recomputeInventoryAlerts(qc, saved.user_id);
+    void roastStockMoved(qc, saved.user_id, { refetchType: 'all' });
     // QueryCache reports refetch errors; the coordinator retains pending without another capture.
     await invalidateRoastSessionQueries(qc, saved.user_id, { throwOnError: true });
 }

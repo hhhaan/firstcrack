@@ -50,7 +50,6 @@ const discharge = (patch: Partial<DischargeOpenInput> = {}): DischargeOpenInput 
     roasting: true,
     roastFinished: false,
     sidecarConnected: true,
-    pidEngaged: false,
     afterTurningPoint: true,
     floorPassed: true,
     doorWritable: true,
@@ -111,7 +110,7 @@ describe('hopperOpenDue', () => {
 });
 
 describe('dischargeOpenDue', () => {
-    it('opens at or above the target after TP and the floor, PID off', () => {
+    it('opens at or above the target after TP and the floor', () => {
         expect(dischargeOpenDue(discharge())).toBe(true);
         expect(dischargeOpenDue(discharge({ reading: reading({ liveBt: 400 }) }))).toBe(true);
     });
@@ -121,7 +120,6 @@ describe('dischargeOpenDue', () => {
         ['no roast is running', { roasting: false }],
         ['the roast finished', { roastFinished: true }],
         ['the sidecar is disconnected', { sidecarConnected: false }],
-        ['PID holds the heater', { pidEngaged: true }],
         ['actual TP is not confirmed', { afterTurningPoint: false }],
         ['the 180-second floor has not passed', { floorPassed: false }],
         ['the door cannot be written', { doorWritable: false }],

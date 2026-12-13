@@ -1,3 +1,42 @@
+import type { Json, RoastSession } from '@shared/types/database.types';
+import type { ProfileReferenceBatch } from '../api';
+
+export const profileBatchSourceSession = (batch: ProfileReferenceBatch) => ({
+    tsv_path: batch.tsv_path,
+    bbp_tsv_path: batch.bbp_tsv_path,
+    bbp_seconds: batch.bbp_seconds,
+    events: null as Json | null,
+    ...(batch.heater_events !== undefined && { heater_events: batch.heater_events }),
+    ...(batch.duration_seconds !== undefined && { duration_seconds: batch.duration_seconds }),
+});
+
+/** Keep the selected record's identity and cached curve together. */
+export const profileReferenceSelection = (
+    profileId: string,
+    selected:
+        | { kind: 'profile-batch'; record: ProfileReferenceBatch }
+        | {
+              kind: 'history';
+              record: Pick<
+                  RoastSession,
+                  'id' | 'tsv_path' | 'bbp_tsv_path' | 'bbp_seconds' | 'events' | 'heater_events'
+              >;
+          },
+) => ({
+    id: profileId,
+    sourceSessionId: selected.record.id,
+    sourceSession:
+        selected.kind === 'profile-batch'
+            ? profileBatchSourceSession(selected.record)
+            : {
+                  tsv_path: selected.record.tsv_path,
+                  bbp_tsv_path: selected.record.bbp_tsv_path,
+                  bbp_seconds: selected.record.bbp_seconds,
+                  events: selected.record.events,
+                  heater_events: selected.record.heater_events,
+              },
+});
+
 export type SourceSessionSnapshot = {
     tsv_path: string | null;
     bbp_tsv_path?: string | null;

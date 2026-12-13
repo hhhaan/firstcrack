@@ -15,7 +15,7 @@ export type DoorAutoState = {
     status: FillAutoStatus | DischargeAutoStatus | null;
 };
 
-const WAITING = new Set(['notReady', 'fall', 'floor', 'tp', 'pid', 'reconnected']);
+const WAITING = new Set(['notReady', 'fall', 'floor', 'tp', 'reconnected']);
 const FAILED = new Set(['failed', 'unavailable']);
 
 const formatBt = (c: number, unit: 'C' | 'F') => String(Number(toDisplayTemp(c, unit).toFixed(BT_DECIMALS)));

@@ -305,5 +305,15 @@ assert.equal(await scalar("SELECT has_function_privilege('anon','record_roast_ch
 assert.equal(await scalar("SELECT pg_get_function_result('public.record_roast_charge(uuid,uuid,timestamptz)'::regprocedure)"),'void');
 assert.equal(await scalar("SELECT relrowsecurity FROM pg_class WHERE oid='trial_event_grants'::regclass"),true);
 assert.deepEqual((await db.query("SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='trial_event_grants' ORDER BY column_name")).rows.map((r: {column_name:string})=>r.column_name), ['ends_at','reserved_batches','started_at','used_batches','user_id']);
+// Ops Console end date, on the real constraint names: reopens an expired grant without touching usage.
+await sql('../migrations/20261106150000_trial_event_batch_cap.sql');
+await sql('../migrations/20261210120000_trial_event_end_date.sql');
+await db.query("UPDATE profiles SET plan='trial-event' WHERE id=$1",[owner]);
+await db.query("UPDATE trial_event_grants SET batch_cap=200, started_at=now()-interval '91 days', ends_at=now()-interval '1 day' WHERE user_id=$1",[owner]);
+const denial = () => scalar('SELECT denial_code FROM private.roast_charge_usage($1)',[owner]);
+assert.equal(await denial(),'trial_event_expired');
+await db.query("SELECT admin_set_trial_event_end($1,(now()+interval '30 days')::date)",[owner]);
+assert.equal(await denial(),null);
+assert.deepEqual(await counters(),{used_batches:100,reserved_batches:0});
 await db.close();
 console.log('Charge usage: baseline, all plan caps, unlimited/offline, permissions, discard/retry/rollback, expiry/months, late saves, stock, deletion and Polar passed');

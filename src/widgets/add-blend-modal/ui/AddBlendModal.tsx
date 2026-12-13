@@ -6,7 +6,6 @@ import { blendTotalRatio } from '@entities/blend/lib';
 import { useActiveWorkspace } from '@entities/organization';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
-import { formatMutationError, resolveMutationErrorText } from '@shared/lib/mutationErrorMessage';
 import { formErrorCls, inputCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
 import { LinkButton } from '@shared/ui/LinkButton';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
@@ -15,7 +14,7 @@ import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { BlendComponentRow } from '@widgets/add-blend-modal/ui/BlendComponentRow';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { type BlendForm, buildBlendFormSchema } from '../lib/schema';
@@ -38,8 +37,6 @@ export const AddBlendModal = ({ open, onClose, editing }: Props) => {
     const createBlend = useCreateBlend(userId);
     const updateBlend = useUpdateBlend(userId);
     const submitting = useRef(false);
-    const [submitError, setSubmitError] = useState<string | null>(null);
-    if (!open && submitError !== null) setSubmitError(null);
 
     const {
         register,
@@ -88,7 +85,6 @@ export const AddBlendModal = ({ open, onClose, editing }: Props) => {
     const onSubmit = async (data: BlendForm) => {
         if (submitting.current) return;
         submitting.current = true;
-        setSubmitError(null);
         try {
             const blend = { name: data.name.trim(), description: data.description.trim() || null };
             if (editing) {
@@ -97,8 +93,8 @@ export const AddBlendModal = ({ open, onClose, editing }: Props) => {
                 await createBlend.mutateAsync({ fields: blend, components: data.components });
             }
             onClose();
-        } catch (error) {
-            setSubmitError(formatMutationError(t, resolveMutationErrorText(error)));
+        } catch {
+            // The global mutation toast reports it; the modal stays open.
         } finally {
             submitting.current = false;
         }
@@ -179,11 +175,6 @@ export const AddBlendModal = ({ open, onClose, editing }: Props) => {
                             {t('beans.blend.modal.addComponent')}
                         </LinkButton>
                     </div>
-                    {submitError && (
-                        <p role="alert" className="text-sm text-danger">
-                            {submitError}
-                        </p>
-                    )}
                 </ModalScrollBody>
 
                 <ModalFooter

@@ -1,7 +1,7 @@
-import { logger } from '@shared/lib/logger';
+import { recomputeInventoryAlerts } from '@shared/lib/cache-events';
 import { isOptimisticId } from '@shared/lib/optimistic-id';
-import { dashboardKeys, inventoryQueryRoots, orderKeys, SHARED_STOCK_FRESHNESS } from '@shared/lib/query-keys';
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { dashboardKeys, inventoryQueryRoots, SHARED_STOCK_FRESHNESS } from '@shared/lib/query-keys';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BeanStockEventInsert, StockSummary } from './api';
 import { beanStockEventApi } from './api';
 
@@ -17,21 +17,7 @@ export const applyStockEventDelta = (summary: StockSummary, event: BeanStockEven
     };
 };
 
-/**
- * Recompute alerts after a stock change without blocking it: the stock write already committed,
- * so an alert RPC failure is reported here (outside the React Query caches) and never surfaces as a failed write.
- */
-export const recomputeInventoryAlerts = (qc: QueryClient, workspaceOwnerId: string): void => {
-    void beanStockEventApi
-        .computeInventoryAlerts(workspaceOwnerId)
-        .catch((error: unknown) => {
-            logger.capture(error, { feature: 'inventory', rpc: 'compute_inventory_alerts' });
-        })
-        .finally(() => {
-            void qc.invalidateQueries({ queryKey: inventoryQueryRoots.inventoryAlerts });
-            void qc.invalidateQueries({ queryKey: orderKeys.requirements(workspaceOwnerId) });
-        });
-};
+export { recomputeInventoryAlerts };
 
 export const stockEventKeys = {
     byBean: (beanId: string) => [...inventoryQueryRoots.beanStockEvents, beanId] as const,

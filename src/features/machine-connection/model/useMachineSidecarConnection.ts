@@ -22,9 +22,18 @@ import {
     settleUserMachineDisconnect,
 } from '../lib/machineLinkNotice';
 
+export const disconnectMachine = async () => {
+    noteUserMachineDisconnect();
+    const status = await sidecar.disconnect().catch(() => null);
+    const released = status?.connected === false;
+    settleUserMachineDisconnect(released);
+    return { status, released };
+};
+
 const POLL_INTERVAL_MS = 3000;
 
 type Params = {
+    getRoastPhase?: () => string;
     isActive: boolean;
     modalOpen: boolean;
     machines: Machine[];
@@ -36,7 +45,13 @@ type Params = {
  * Machines page sidecar connection: status fetch, temp poll, connect/disconnect.
  * Roasting-store phase handoff stays in the view (avoids features→features).
  */
-export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onConnectedMachineId }: Params) => {
+export const useMachineSidecarConnection = ({
+    isActive,
+    modalOpen,
+    machines,
+    onConnectedMachineId,
+    getRoastPhase,
+}: Params) => {
     const { t } = useTranslation();
     const accountPlan = useAccountPlan();
     const [sidecarStatus, setSidecarStatus] = useState<SidecarStatus | null>(null);
@@ -55,7 +70,15 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
             if (cancelled) return;
             if (status) {
                 setSidecarStatus(status);
-                observeMachineLink({ connected: status.connected, reconnecting: Boolean(status.reconnecting) }, epoch);
+                observeMachineLink(
+                    {
+                        connected: status.connected,
+                        reconnecting: Boolean(status.reconnecting),
+                        incidentId: status.incident_id,
+                        phase: getRoastPhase?.(),
+                    },
+                    epoch,
+                );
             }
             setSidecarReady(true);
         };
@@ -86,19 +109,17 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
             cancelled = true;
             unlisten?.();
         };
-    }, [isActive, modalOpen]);
+    }, [isActive, modalOpen, getRoastPhase]);
 
     useEffect(() => {
-        if (!isActive || !sidecarStatus?.connected || modalOpen) {
-            if (!sidecarStatus?.connected) setTemps(null);
-            return;
-        }
+        if (!sidecarStatus?.connected) setTemps(null);
+        if (!isActive || (!sidecarStatus?.connected && !sidecarStatus?.reconnecting) || modalOpen) return;
 
         let cancelled = false;
         const poll = async () => {
             const epoch = captureLinkEpoch();
             const [nextTemps, nextStatus] = await Promise.all([
-                sidecar.getTemperatures().catch(() => null),
+                sidecarStatus.connected ? sidecar.getTemperatures().catch(() => null) : null,
                 sidecar.getStatus().catch(() => null),
             ]);
             if (cancelled) return;
@@ -108,6 +129,9 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
                     reconnecting: Boolean(nextStatus?.reconnecting || nextTemps?.reconnecting),
                     observation: machineTemperatureQuality(nextTemps),
                     bt: nextTemps?.bt,
+                    incidentId: nextTemps ? nextTemps.incident_id : nextStatus?.incident_id,
+                    deviceTimestamp: nextTemps?.timestamp,
+                    phase: getRoastPhase?.(),
                 },
                 epoch,
             );
@@ -124,7 +148,7 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
             cancelled = true;
             clearInterval(id);
         };
-    }, [isActive, sidecarStatus?.connected, modalOpen]);
+    }, [isActive, sidecarStatus?.connected, sidecarStatus?.reconnecting, modalOpen, getRoastPhase]);
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: only re-run on connection change (user can reselect)
     useEffect(() => {
@@ -207,7 +231,8 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
                         brand: machine.brand,
                         capabilities: [],
                         uptime: 0,
-                        error: validationMessage,
+                        // The toast below is the one report; the Machines panel box stays for standing errors.
+                        error: null,
                         machine_id: machine.id,
                     });
                     useToastStore.getState().show(validationMessage, 'error');
@@ -226,11 +251,8 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
     );
 
     const handleDisconnect = useCallback(async () => {
-        noteUserMachineDisconnect();
         const prevStatus = sidecarStatus;
-        const status = await sidecar.disconnect().catch(() => null);
-        const released = status?.connected === false;
-        settleUserMachineDisconnect(released);
+        const { status, released } = await disconnectMachine();
         if (released) emitExplicitMachineDisconnect();
         if (status) setSidecarStatus(status);
         setTemps(null);

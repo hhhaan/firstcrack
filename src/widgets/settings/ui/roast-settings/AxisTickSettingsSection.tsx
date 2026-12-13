@@ -3,6 +3,7 @@ import {
     fromDisplayTempDelta,
     parseRorTicks,
     parseTemperatureTicks,
+    ROAST_SETTING_FIELDS,
     rorUnitLabel,
     type TemperatureUnit,
     toDisplayRoR,
@@ -86,7 +87,7 @@ const RorTickListField = ({ unit, suffix }: { unit: TemperatureUnit; suffix: str
                 value={
                     draft?.unit === unit ? draft.value : roastSettings.rorTicksC.map((value) => show(value)).join(', ')
                 }
-                placeholder="-5, 0, 5, 10, 15, 20"
+                placeholder={[-5, 0, 5, 10, 15, 20].map(show).join(', ')}
                 aria-invalid={invalid}
                 aria-describedby="roast-ror-ticks-hint"
                 className={cn(inputSmCls, 'w-full')}
@@ -108,7 +109,12 @@ const RorTickListField = ({ unit, suffix }: { unit: TemperatureUnit; suffix: str
                 role={invalid ? 'alert' : undefined}
                 className={`text-xs ${invalid ? 'text-danger' : 'text-muted'}`}
             >
-                {tk(invalid ? 'customRorTicksError' : 'customRorTicksDescription')}
+                {t(
+                    invalid
+                        ? 'settings.tabs.roast.customRorTicksError'
+                        : 'settings.tabs.roast.customRorTicksDescription',
+                    { min: show(-100), max: show(300), unit: suffix, example: [-5, 0, 5, 10].map(show).join(', ') },
+                )}
             </p>
         </div>
     );
@@ -129,7 +135,7 @@ const RorLabelIntervalRow = () => {
                 value={Number(toDisplayRoR(roastSettings.rorLabelInterval, unit).toFixed(6))}
                 onChange={(value) => updateRoastSettings({ rorLabelInterval: fromDisplayRoR(value, unit) })}
                 min={1}
-                max={toDisplayRoR(10000, unit)}
+                max={toDisplayRoR(ROAST_SETTING_FIELDS.rorLabelInterval.max, unit)}
                 suffix={rorUnitLabel(unit)}
             />
         </SettingsOptionRow>
@@ -183,14 +189,14 @@ const HorizontalGridIntervalRow = () => {
                         id="roast-horizontal-grid-interval"
                         integer
                         step={1}
-                        value={Math.round(show(roastSettings.horizontalGridInterval))}
+                        value={show(roastSettings.horizontalGridInterval)}
                         onChange={(value) =>
                             updateRoastSettings({
                                 horizontalGridInterval: fromDisplayTempDelta(Math.round(value), unit),
                             })
                         }
                         min={1}
-                        max={Math.round(show(100))}
+                        max={Math.round(show(ROAST_SETTING_FIELDS.horizontalGridInterval.max))}
                         suffix={suffix}
                     />
                 )}
@@ -228,11 +234,19 @@ export const AxisTickSettingsSection = () => {
     const [ticksDraft, setTicksDraft] = useState<{ value: string; unit: TemperatureUnit } | null>(null);
     const [ticksError, setTicksError] = useState(false);
     const unit = roastSettings.temperatureUnit;
+    const dispT = (v: number) => Number(toDisplayTemp(v, unit).toFixed(6));
     const ticksInvalid = ticksError && ticksDraft?.unit === unit;
     const tempSuffix = `°${unit}`;
     return (
         <SettingsSection group="axes">
-            <SettingsSection.Header title={tk('axisTicks')} description={tk('axisTicksDescription')} />
+            <SettingsSection.Header
+                title={tk('axisTicks')}
+                description={t('settings.tabs.roast.axisTicksDescription', {
+                    grid: toDisplayTempDelta(10, unit) + tempSuffix,
+                    temperature: toDisplayTempDelta(50, unit) + tempSuffix,
+                    ror: toDisplayRoR(2, unit) + rorUnitLabel(unit),
+                })}
+            />
             <SettingsSection.Body className="grid gap-1.5">
                 <HorizontalGridIntervalRow />
                 <TickModeTabs
@@ -256,8 +270,8 @@ export const AxisTickSettingsSection = () => {
                                 id="roast-temp-label-interval"
                                 value={roastSettings.tempLabelInterval}
                                 onChange={(value) => updateRoastSettings({ tempLabelInterval: value })}
-                                min={1}
-                                max={250000}
+                                min={ROAST_SETTING_FIELDS.tempLabelInterval.min}
+                                max={ROAST_SETTING_FIELDS.tempLabelInterval.max}
                                 suffix={tempSuffix}
                             />
                         </SettingsOptionRow>
@@ -277,7 +291,7 @@ export const AxisTickSettingsSection = () => {
                                               .map((value) => Number(toDisplayTemp(value, unit).toFixed(6)))
                                               .join(', ')
                                 }
-                                placeholder="100, 150, 180, 200, 250"
+                                placeholder={[100, 150, 180, 200, 250].map(dispT).join(', ')}
                                 aria-invalid={ticksInvalid}
                                 aria-describedby="roast-temp-ticks-hint"
                                 className={cn(inputSmCls, 'w-full')}
@@ -301,7 +315,17 @@ export const AxisTickSettingsSection = () => {
                                 role={ticksInvalid ? 'alert' : undefined}
                                 className={`text-xs ${ticksInvalid ? 'text-danger' : 'text-muted'}`}
                             >
-                                {tk(ticksInvalid ? 'customTempTicksError' : 'customTempTicksDescription')}
+                                {t(
+                                    ticksInvalid
+                                        ? 'settings.tabs.roast.customTempTicksError'
+                                        : 'settings.tabs.roast.customTempTicksDescription',
+                                    {
+                                        min: dispT(0),
+                                        max: dispT(500),
+                                        unit: tempSuffix,
+                                        example: [100, 150, 180].map(dispT).join(', '),
+                                    },
+                                )}
                             </p>
                         </div>
                     )}
@@ -346,8 +370,8 @@ export const AxisTickSettingsSection = () => {
                                 id="roast-timeTickIntervalSec-custom"
                                 value={roastSettings.timeTickIntervalSec}
                                 onChange={(value) => updateRoastSettings({ timeTickIntervalSec: Math.round(value) })}
-                                min={1}
-                                max={3600}
+                                min={ROAST_SETTING_FIELDS.timeTickIntervalSec.min}
+                                max={ROAST_SETTING_FIELDS.timeTickIntervalSec.max}
                                 suffix={tk('axisTickSeconds')}
                             />
                         )}

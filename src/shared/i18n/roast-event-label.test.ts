@@ -54,13 +54,13 @@ describe('roast event locale labels', () => {
         expect(roastEventLabel('Mystery')).toBe('Mystery');
 
         await i18n.changeLanguage('ja');
-        expect(roastEventLabel('Charge')).toBe('Charge');
-        expect(roastEventLabel('FC Start')).toBe('FC Start');
-        expect(endRoastLabel()).toBe('End Roast');
+        expect(roastEventLabel('Charge')).toBe('投入');
+        expect(roastEventLabel('FC Start')).toBe('1ハゼ開始');
+        expect(endRoastLabel()).toBe('ロースト終了');
 
         await i18n.changeLanguage('zh-CN');
-        expect(roastEventLabel('Drop')).toBe('Drop');
-        expect(markDropLabel()).toBe('Mark Drop');
+        expect(roastEventLabel('Drop')).toBe('下豆');
+        expect(markDropLabel()).toBe('标记下豆');
 
         await i18n.changeLanguage('en');
         expect(eventLabelText('FC Start', 480, '196.0°C')).toBe('FC Start|08:00|196.0°C');

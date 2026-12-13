@@ -108,8 +108,6 @@ vi.mock('@shared/lib/sidecar', async (importOriginal) => {
             resetRoast: vi.fn().mockResolvedValue({ ok: true }),
             enterStandby: vi.fn().mockResolvedValue(undefined),
             setControl: vi.fn().mockResolvedValue({ applied: {} }),
-            pidOff: vi.fn().mockResolvedValue({ ok: true }),
-            pidOn: vi.fn().mockResolvedValue({ ok: true }),
         },
     };
 });

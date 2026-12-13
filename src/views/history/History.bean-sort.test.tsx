@@ -26,7 +26,9 @@ const sessions: RoastSessionWithRelations[] = NAMES.map((name, index) => {
     } as unknown as RoastSessionWithRelations;
 });
 
-const paginatedCalls = vi.hoisted(() => [] as Array<{ enabled?: boolean; sortKey?: string; page?: number }>);
+const paginatedCalls = vi.hoisted(
+    () => [] as Array<{ enabled?: boolean; sortKey?: string; page?: number; pageSize?: number }>,
+);
 const listCalls = vi.hoisted(() => [] as Array<{ enabled?: boolean } | undefined>);
 
 vi.mock('@entities/organization', () => ({
@@ -74,16 +76,22 @@ vi.mock('./ui/HistoryTable', () => ({
         sessions: rows,
         onSort,
         onPageChange,
+        onPageSizeChange,
     }: {
         sessions: Array<{ id: string; beans?: { name: string } | null }>;
         onSort: (key: string) => void;
         onPageChange: (page: number) => void;
+        onPageSizeChange: (size: number) => void;
     }) =>
         createElement(
             'div',
             null,
             createElement('button', { type: 'button', onClick: () => onSort('bean') }, 'sort-bean'),
+            createElement('button', { type: 'button', onClick: () => onSort('profile') }, 'sort-profile'),
+            createElement('button', { type: 'button', onClick: () => onSort('level') }, 'sort-level'),
             createElement('button', { type: 'button', onClick: () => onPageChange(2) }, 'page-2'),
+            createElement('button', { type: 'button', onClick: () => onPageSizeChange(10) }, 'size-10'),
+            createElement('button', { type: 'button', onClick: () => onPageSizeChange(50) }, 'size-50'),
             ...rows.map((session) =>
                 createElement('div', { key: session.id, 'data-testid': 'history-bean' }, session.beans?.name ?? ''),
             ),
@@ -121,8 +129,60 @@ describe('History bean sort', () => {
         });
     };
 
+    it('sorts by profile name on the full list, since the name is a join', async () => {
+        await render();
+        click('sort-profile');
+        expect(paginatedCalls[paginatedCalls.length - 1]).toMatchObject({ enabled: false, sortKey: 'profile' });
+        expect(listCalls[listCalls.length - 1]?.enabled).toBe(true);
+    });
+
+    it('keeps the server page for a level sort, which is a session column', async () => {
+        await render();
+        click('sort-level');
+        expect(paginatedCalls[paginatedCalls.length - 1]).toMatchObject({ enabled: true, sortKey: 'level' });
+        expect(listCalls[listCalls.length - 1]?.enabled).toBe(false);
+    });
+
+    it('defaults to 25 rows and resets the server page when the page size changes', async () => {
+        await render();
+        expect(paginatedCalls[paginatedCalls.length - 1]).toMatchObject({ enabled: true, page: 1, pageSize: 25 });
+        expect(beanNamesOnPage(host)).toHaveLength(11);
+
+        click('size-10');
+        expect(beanNamesOnPage(host)).toHaveLength(10);
+        click('page-2');
+        expect(beanNamesOnPage(host)).toEqual(['Fig']);
+
+        click('size-50');
+        expect(paginatedCalls[paginatedCalls.length - 1]).toMatchObject({ enabled: true, page: 1, pageSize: 50 });
+        expect(beanNamesOnPage(host)).toHaveLength(11);
+    });
+
+    it('resets the client page and retains the selected size when filters change', async () => {
+        await render();
+        click('sort-bean');
+        click('size-10');
+        click('page-2');
+        expect(beanNamesOnPage(host)).toEqual(['Apple']);
+
+        click('size-50');
+        expect(paginatedCalls[paginatedCalls.length - 1]).toMatchObject({ enabled: false, page: 1, pageSize: 50 });
+        expect(beanNamesOnPage(host)).toHaveLength(11);
+        expect(beanNamesOnPage(host)[0]).toBe('Zebra');
+
+        const search = host.querySelector('input[placeholder="history.searchPlaceholder"]');
+        act(() => {
+            const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+            setter?.call(search, 'Fig');
+            search?.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        expect(paginatedCalls[paginatedCalls.length - 1]).toMatchObject({ page: 1, pageSize: 50 });
+        expect(beanNamesOnPage(host)).toEqual(['Fig']);
+    });
+
     it('sorts the filtered list, not the current date page', async () => {
         await render();
+        click('size-10');
 
         expect(paginatedCalls[paginatedCalls.length - 1]?.enabled).toBe(true);
         expect(listCalls[listCalls.length - 1]?.enabled).toBe(false);

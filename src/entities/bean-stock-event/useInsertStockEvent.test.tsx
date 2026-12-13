@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { inventoryAlertsApi } from '@shared/lib/inventory-alerts';
 import { logger } from '@shared/lib/logger';
 import { inventoryQueryRoots } from '@shared/lib/query-keys';
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,7 +20,7 @@ describe('useInsertStockEvent', () => {
     it('resolves a committed insert when the alert recompute fails, keeping the optimistic stock', async () => {
         vi.spyOn(beanStockEventApi, 'insert').mockResolvedValue({} as never);
         vi.spyOn(beanStockEventApi, 'getStockSummary').mockImplementation(() => new Promise(() => {}));
-        vi.spyOn(beanStockEventApi, 'computeInventoryAlerts').mockRejectedValue(new Error('alerts rpc down'));
+        vi.spyOn(inventoryAlertsApi, 'compute').mockRejectedValue(new Error('alerts rpc down'));
         const capture = vi.spyOn(logger, 'capture').mockImplementation(() => {});
         const mutationError = vi.fn();
         const qc = new QueryClient({

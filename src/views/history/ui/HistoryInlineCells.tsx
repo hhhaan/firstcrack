@@ -1,4 +1,3 @@
-import { useActiveWorkspace } from '@entities/organization';
 import { ROAST_LEVELS } from '@entities/profile';
 import { useSetRoastLevel, useUpdateRoastSession } from '@entities/roast';
 import {
@@ -14,17 +13,10 @@ import { Badge } from '@shared/ui/Badge';
 import { ChevronDown } from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useRecordWriteAccess } from '../hooks/useRecordWriteAccess';
 
 /** Editing a cell must not open the record (row click). */
 const stopRowClick = (event: { stopPropagation: () => void }) => event.stopPropagation();
-
-const useCanWrite = (session: RoastSessionWithRelations) => {
-    const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
-    return {
-        workspaceOwnerId,
-        canWrite: isWorkspaceReady && !!workspaceOwnerId && session.user_id === workspaceOwnerId,
-    };
-};
 
 type InlineTextCellProps = {
     /** Raw text the input starts from. */
@@ -125,7 +117,7 @@ const InlineTextCell = ({
 
 export const TitleCell = ({ session }: { session: RoastSessionWithRelations }) => {
     const { t } = useTranslation();
-    const { canWrite, workspaceOwnerId } = useCanWrite(session);
+    const { canWrite, workspaceOwnerId } = useRecordWriteAccess(session);
     const { mutateAsync } = useUpdateRoastSession(workspaceOwnerId);
     const shown = sessionRoastTitle(session);
     return (
@@ -156,7 +148,7 @@ export const ColorCell = ({
     column: 'color_whole' | 'color_ground';
 }) => {
     const { t } = useTranslation();
-    const { canWrite, workspaceOwnerId } = useCanWrite(session);
+    const { canWrite, workspaceOwnerId } = useRecordWriteAccess(session);
     const { mutateAsync } = useUpdateRoastSession(workspaceOwnerId);
     const stored = session[column];
     return (
@@ -193,7 +185,7 @@ type LevelCellProps = {
 /** Badge with a transparent native select over it: one click opens the OS picker. */
 export const LevelCell = ({ session, levelColor, levelBg }: LevelCellProps) => {
     const { t } = useTranslation();
-    const { canWrite, workspaceOwnerId } = useCanWrite(session);
+    const { canWrite, workspaceOwnerId } = useRecordWriteAccess(session);
     const { mutate, isPending } = useSetRoastLevel(workspaceOwnerId);
     const level = session.roast_level;
     const badge = level ? (

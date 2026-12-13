@@ -1,3 +1,4 @@
+import { catalogChanged } from '@shared/lib/cache-events';
 import { beanQueryRoots, blendQueryRoots } from '@shared/lib/query-keys';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type BlendComponentInput, type BlendFields, blendApi } from './api';
@@ -51,6 +52,7 @@ export const useUpdateBlend = (userId: string) => {
         meta: { feature: 'blend', rpc: 'save_blend' },
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: blendKeys.all(userId) });
+            void catalogChanged(qc, userId);
         },
     });
 };

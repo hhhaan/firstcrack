@@ -1,5 +1,4 @@
 import { createDevicePreference } from './device-preference';
-import { logger } from './logger';
 
 export const PRICING_FIXED_OVERHEADS_KEY = 'pricing.fixedOverheads';
 
@@ -34,8 +33,8 @@ const readLocal = (): StoredFixedOverhead[] => {
         const raw = localStorage.getItem(PRICING_FIXED_OVERHEADS_KEY);
         if (!raw) return [];
         return normalize(JSON.parse(raw));
-    } catch (err) {
-        logger.capture(err, { scope: 'pricingStore.readLocal' });
+    } catch {
+        // Expected local storage/locale failure; the fallback covers it.
         return [];
     }
 };

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 export const HostField = ({
     id,
+    describedBy,
     value,
     onChange,
     hosts,
@@ -16,6 +17,7 @@ export const HostField = ({
     scannedOnce,
 }: {
     id?: string;
+    describedBy?: string;
     value: string;
     onChange: (v: string) => void;
     hosts: NetworkHost[];
@@ -32,6 +34,7 @@ export const HostField = ({
             <div className="flex items-center gap-2">
                 <input
                     id={id}
+                    aria-describedby={describedBy}
                     className={inputCls}
                     type="text"
                     list={listId}

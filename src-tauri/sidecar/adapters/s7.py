@@ -580,6 +580,7 @@ class S7Adapter:
                         "label": channel.get("label") or channel["role"],
                         "unit": channel.get("unit", ""),
                         "value": values.get(channel["role"]),
+                        **({"record_only": True} if channel.get("record_only") else {}),
                     }
                     for channel in self._extra_channels
                 ]
@@ -601,7 +602,7 @@ class S7Adapter:
 
     async def read_raw_channel(self, role: str) -> float | None:
         """읽기 채널 하나만 조회. heater 피드백(Giesen DB2.48)처럼 Reading에 담기지 않는
-        값을 PID engage/release 시점에 확인하는 용도. 미연결/미매핑이면 None."""
+        값을 확인하는 용도. 미연결/미매핑이면 None."""
         ch = next((c for c in self._channels if c.get("role") == role), None)
         if ch is None or self._plc is None:
             return None
@@ -938,12 +939,34 @@ class S7Adapter:
         ]
         if not targets:
             return
+        await self._write_targets(
+            targets, "retry_control" if _confirm_first else "control",
+            confirm_first=_confirm_first, is_current=_is_current,
+        )
+
+    async def set_temperature_setpoint(self, value: float, spec: dict[str, Any]) -> None:
+        """Machine air temperature SV (Giesen DB2.10). Separate from heater duty, PID and Replay."""
+        if not spec or not isinstance(spec.get("db"), int) or not isinstance(spec.get("offset"), int):
+            raise ControlUnavailable("이 머신은 온도 설정을 지원하지 않습니다.")
+        if not math.isfinite(value) or not spec["min"] <= value <= spec["max"]:
+            raise ValueError("온도 설정 범위 밖입니다.")
+        await self._write_targets([("temperature_setpoint", spec, float(value))], "temperature_setpoint")
+
+    async def _write_targets(
+        self,
+        targets: list[tuple[str, dict[str, Any], float]],
+        label: str,
+        *,
+        confirm_first: bool = False,
+        is_current: Callable[[], bool] | None = None,
+    ) -> None:
+        _confirm_first, _is_current = confirm_first, is_current
         if self._plc is None:
             raise ConnectionError("S7 PLC가 연결되지 않음")
         plc = self._plc
         session = self._session
 
-        diagnostics = S7Diagnostics("retry_control" if _confirm_first else "control")
+        diagnostics = S7Diagnostics(label)
 
         def _check_session() -> None:
             if session != self._session or plc is not self._plc:

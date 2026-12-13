@@ -7,7 +7,12 @@ import {
     useRoastSessions,
     useRoastSessionsPaginated,
 } from '@entities/roast';
-import { useCreateRoastProfile, useRoastProfiles, useSetProfileReference } from '@entities/roast-profile';
+import {
+    profileReferenceSelection,
+    useCreateRoastProfile,
+    useRoastProfiles,
+    useSetProfileReference,
+} from '@entities/roast-profile';
 import { useExportXlsx } from '@features/export-xlsx';
 import { COMPARE_COLORS } from '@shared/lib/compare-style';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
@@ -15,6 +20,7 @@ import { formatDateTimeShort } from '@shared/lib/format';
 import {
     filterSessions,
     filterSessionsByDateRange,
+    isServerSortKey,
     localYearMonth,
     paginateSessions,
     sortSessions,
@@ -44,7 +50,6 @@ import { HistorySessionDetail } from './ui/HistorySessionDetail';
 import { HistorySkeleton } from './ui/HistorySkeleton';
 import { HistoryTable } from './ui/HistoryTable';
 
-const PAGE_SIZE = 10;
 const REFRESH_THROTTLE_MS = 3000;
 
 const findById = <T extends { id: string }>(id: string | null, ...lists: T[][]): T | null => {
@@ -63,7 +68,6 @@ export const History = () => {
     const [selectedId, setSelectedId] = useState<string | null>(focus?.sessionId ?? null);
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
     const [deletingIds, setDeletingIds] = useState<string[]>([]);
-    const [deleteError, setDeleteError] = useState<string | null>(null);
     const [deletePending, setDeletePending] = useState(false);
     const [compareMode, setCompareMode] = useState(false);
     const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -80,6 +84,7 @@ export const History = () => {
         fromYM,
         toYM,
         page,
+        pageSize,
         sortKey,
         sortAsc,
         filterCriteria,
@@ -92,6 +97,7 @@ export const History = () => {
         setToYM,
         setSort,
         setPage,
+        setPageSize,
     } = useHistoryFilters();
 
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
@@ -101,16 +107,12 @@ export const History = () => {
     }
 
     const useClientPagination =
-        search.length > 0 ||
-        originFilter !== 'all' ||
-        profileFilter !== 'all' ||
-        sortKey === 'duration' ||
-        sortKey === 'bean';
+        search.length > 0 || originFilter !== 'all' || profileFilter !== 'all' || !isServerSortKey(sortKey);
     const [exportOpen, setExportOpen] = useState(false);
     // 전체 목록이 아직 없을 때의 export 요청 — 목록이 도착하면 effect가 집어간다
     const [pendingExportRange, setPendingExportRange] = useState<ExportDateRange | null>(null);
-    // Full list when client search/filter, duration sort (Drop-first, not duration_seconds),
-    // bean sort (display name is a join, not a session column), compare, or export.
+    // Full list when client search/filter, a sort the server cannot order by (Drop-first duration,
+    // bean and profile names from joins), compare, or export.
     const needFullList = useClientPagination || compareMode || pendingExportRange !== null || focus != null;
 
     const {
@@ -121,7 +123,7 @@ export const History = () => {
         userId: workspaceOwnerId,
         status: 'completed',
         page: Math.max(1, page),
-        pageSize: PAGE_SIZE,
+        pageSize,
         sortKey,
         sortAsc,
         level: levelFilter === 'all' ? null : levelFilter,
@@ -179,15 +181,15 @@ export const History = () => {
 
     const displayTotal = useClientPagination ? clientFiltered.length : (paginatedResult?.total ?? 0);
 
-    const totalPages = Math.max(1, Math.ceil(displayTotal / PAGE_SIZE));
+    const totalPages = Math.max(1, Math.ceil(displayTotal / pageSize));
     const safePage = Math.min(page, totalPages);
 
     const displaySessions = useMemo(() => {
         if (useClientPagination) {
-            return paginateSessions(clientSorted, safePage, PAGE_SIZE);
+            return paginateSessions(clientSorted, safePage, pageSize);
         }
         return paginatedResult?.data ?? [];
-    }, [useClientPagination, clientSorted, safePage, paginatedResult]);
+    }, [useClientPagination, clientSorted, safePage, pageSize, paginatedResult]);
 
     const isLoading = useClientPagination ? isRawLoading : isPaginatedLoading;
     const isError = useClientPagination ? isRawError : isPaginatedError;
@@ -314,12 +316,10 @@ export const History = () => {
     const handleCloseDelete = useCallback(() => {
         if (deletePending) return;
         setDeletingIds([]);
-        setDeleteError(null);
     }, [deletePending]);
     const handleConfirmDelete = useCallback(async () => {
         if (deletingIds.length === 0) return;
         setDeletePending(true);
-        setDeleteError(null);
         const results = await Promise.allSettled(deletingIds.map((id) => deleteSessionAsync(id)));
         setDeletePending(false);
         const failed = deletingIds.filter((_, i) => results[i]?.status === 'rejected');
@@ -332,7 +332,7 @@ export const History = () => {
         const blocked = results.some(
             (r) => r.status === 'rejected' && (r.reason as { code?: string } | null)?.code === '23503',
         );
-        setDeleteError(blocked ? t('history.delete.blockedByProfile') : t('history.delete.failed'));
+        useToastStore.getState().show(blocked ? t('history.delete.blockedByProfile') : t('history.delete.failed'));
     }, [deletingIds, deleteSessionAsync, t]);
 
     const renderContent = (): React.ReactNode => {
@@ -362,14 +362,15 @@ export const History = () => {
                 onSort={setSort}
                 page={safePage}
                 totalPages={totalPages}
-                pageSize={PAGE_SIZE}
+                pageSize={pageSize}
+                onPageSizeChange={setPageSize}
                 onPageChange={setPage}
             />
         );
     };
 
     return (
-        <PageLayout maxWidth="none">
+        <PageLayout maxWidth="none" fill={!selectedSession && !showCompare}>
             <div data-testid="history-page" className="contents">
                 {showCompare && compareSessions.length >= 2 ? (
                     <SessionCompareModal
@@ -393,17 +394,12 @@ export const History = () => {
                                 ? () => {
                                       const profileId = referenceProfileId;
                                       if (settingReference || !profileId) return;
-                                      void setReference({
-                                          id: profileId,
-                                          sourceSessionId: selectedSession.id,
-                                          sourceSession: {
-                                              tsv_path: selectedSession.tsv_path,
-                                              bbp_tsv_path: selectedSession.bbp_tsv_path,
-                                              bbp_seconds: selectedSession.bbp_seconds,
-                                              events: selectedSession.events,
-                                              heater_events: selectedSession.heater_events,
-                                          },
-                                      }).catch(() => {
+                                      void setReference(
+                                          profileReferenceSelection(profileId, {
+                                              kind: 'history',
+                                              record: selectedSession,
+                                          }),
+                                      ).catch(() => {
                                           useToastStore.getState().show(t('profiles.detail.referenceFailed'));
                                       });
                                   }
@@ -421,7 +417,7 @@ export const History = () => {
                                     ? t('history.subtitleLoading')
                                     : t('history.subtitle', { count: totalSessions })
                             }
-                            className="flex-col gap-4 md:flex-row"
+                            className="shrink-0 flex-col gap-4 md:flex-row"
                             actions={
                                 <div className="flex items-center gap-2">
                                     {!compareMode && checkedIds.length > 0 && (
@@ -482,7 +478,7 @@ export const History = () => {
                             }
                         />
 
-                        <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center">
+                        <div className="mb-6 flex shrink-0 flex-col gap-3 lg:flex-row lg:items-center">
                             <div className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-64 h-10 rounded-xl border border-border bg-input-bg px-3 py-2 shadow-xs focus-within:border-secondary">
                                 <Search size={14} strokeWidth={2} className="text-muted" />
                                 <input
@@ -535,8 +531,6 @@ export const History = () => {
                                         className={refreshing ? 'animate-spin' : undefined}
                                     />
                                 </button>
-                            </div>
-                            <div className="lg:ml-auto">
                                 <HistoryColumnsMenu />
                             </div>
                         </div>
@@ -570,7 +564,6 @@ export const History = () => {
                     confirmLabel={t('history.delete.confirm')}
                     pendingLabel={`${t('history.delete.confirm')}…`}
                     isLoading={deletePending}
-                    error={deleteError}
                     onClose={handleCloseDelete}
                     onConfirm={() => void handleConfirmDelete()}
                 />

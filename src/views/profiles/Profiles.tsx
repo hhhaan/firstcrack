@@ -16,7 +16,6 @@ import { generateProfileCurve } from '@shared/data/roast-profiles';
 import { COMPARE_COLORS } from '@shared/lib/compare-style';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDuration } from '@shared/lib/format';
-import { logger } from '@shared/lib/logger';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import { useNavigationStore } from '@shared/store/navigation';
@@ -226,8 +225,8 @@ export const Profiles = () => {
                 roastProfileCopyInsert(profile, `${profile.name} (${t('profiles.detail.duplicate')})`),
             );
             setSelectedId(created.id);
-        } catch (err) {
-            logger.capture(new Error('Roast profile duplication failed'), { reason: String(err) });
+        } catch {
+            // MutationCache reports the failure.
             useToastStore.getState().show(t('profiles.detail.duplicateFailed'));
         }
     };

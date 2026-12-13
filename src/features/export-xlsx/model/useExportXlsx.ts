@@ -7,6 +7,7 @@ import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { useQueryClient } from '@tanstack/react-query';
 import { downloadDir, join } from '@tauri-apps/api/path';
 import { confirm, message } from '@tauri-apps/plugin-dialog';
+import { format } from 'date-fns';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { composeRoastWorkbook, type ExportBatch, WorkbookRowLimitError } from '../lib/workbook';
@@ -29,7 +30,7 @@ export const useExportXlsx = () => {
                     await message(t('history.exportNoSessions'), { title: t('history.exportTitle'), kind: 'info' });
                     return;
                 }
-                const filename = `roast-history-${new Date().toISOString().slice(0, 10)}.xlsx`;
+                const filename = `roast-history-${format(new Date(), 'yyyy-MM-dd')}.xlsx`;
                 if ('__TAURI_INTERNALS__' in window || '__TAURI__' in window) {
                     const path = await join(await downloadDir(), filename);
                     if (

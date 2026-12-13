@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { i18n } from '@shared/i18n';
+import * as diagnostics from '@shared/lib/sentry';
 import { useToastStore } from '@shared/store/toast';
 import type { LogEntry } from '@shared/types/roast';
 import { act, createElement } from 'react';
@@ -13,6 +14,7 @@ import { useAutoDetection } from './useAutoDetection';
 type Point = { time: number; bt: number; btRaw?: number | null };
 
 type Props = {
+    unit?: 'C' | 'F';
     livePoints: Point[];
     markEvent: (
         event: string,
@@ -36,6 +38,7 @@ type Props = {
 const noop = () => {};
 const roots: ReturnType<typeof createRoot>[] = [];
 afterEach(() => {
+    vi.restoreAllMocks();
     vi.useRealTimers();
     act(() => {
         for (const root of roots.splice(0)) root.unmount();
@@ -63,7 +66,7 @@ const renderAutoDetection = (initial: Props) => {
             autoDropMode: p.autoDropMode ?? 'standard',
             autoDropStartMin: p.autoDropStartMin ?? 7,
             yellowTempC: 150,
-            unit: 'C',
+            unit: p.unit ?? 'C',
             markEvent: p.markEvent,
             logEntries: p.logEntries ?? [],
             autoYellowEnabled: p.autoYellowEnabled ?? true,
@@ -800,6 +803,16 @@ describe('useAutoDetection — raw BT slope breaks (#448)', () => {
         expect(onAutoDrop).toHaveBeenCalledTimes(1);
     });
 
+    it.each([160, 160.1])('keeps the strict Drop threshold and pending bend when switching to °F at %s°C', (peak) => {
+        const h = setup('roasting', 430, { pollIntervalMs: 1000 });
+        for (let i = 0; i <= 6; i++) sample(421 + i, peak - Math.max(0, i - 4));
+        expect(h.onAutoDrop).not.toHaveBeenCalled();
+        h.render({ ...h.props, unit: 'F' });
+        sample(428, peak - 3);
+        if (peak === 160) expect(h.onAutoDrop).not.toHaveBeenCalled();
+        else expect(h.onAutoDrop).toHaveBeenCalledWith({ timeSec: 425, bt: peak });
+    });
+
     it('does not drop before 7 min, below 160 C, or from display-only BT', () => {
         const early = setup('roasting', 170);
         for (let i = 0; i <= 16; i++) sample(i, 200 - Math.max(0, i - 10));
@@ -1042,7 +1055,7 @@ describe('raw BT observation regressions', () => {
     });
 });
 
-describe('Loring Smart Roast Auto bit', () => {
+describe.each(['loring_smart_roast_auto', 'virtual_loring_smart_roast'])('%s auto bit', (roasterKey) => {
     const origin = 1_800_000_000_000;
     const bit = (t: number, bt: number, autoStatus: number | null) => {
         act(() =>
@@ -1061,12 +1074,13 @@ describe('Loring Smart Roast Auto bit', () => {
                 elapsed,
                 roastStartMs: origin,
                 sidecarConnected: true,
-                machineSnapshot: { machine_roaster_key: 'loring_smart_roast_auto' } as never,
+                machineSnapshot: { machine_roaster_key: roasterKey } as never,
             }),
         );
     };
 
     it('charges on the bit and drops when it falls, before the temperature gate', () => {
+        const diagnostic = vi.spyOn(diagnostics, 'recordAutoDetection');
         connect('standby');
         const onAutoCharge = vi.fn();
         const onAutoDrop = vi.fn();
@@ -1079,6 +1093,14 @@ describe('Loring Smart Roast Auto bit', () => {
         bit(3, 200, 1);
         bit(4, 200, 0);
         expect(onAutoDrop).toHaveBeenCalledExactlyOnceWith({ timeSec: 4, bt: 200 });
+        expect(diagnostic).toHaveBeenCalledWith(
+            expect.objectContaining({ kind: 'charge', action: 'fired', source: 'machine_signal' }),
+            false,
+        );
+        expect(diagnostic).toHaveBeenCalledWith(
+            expect.objectContaining({ kind: 'drop', action: 'fired', source: 'machine_signal' }),
+            false,
+        );
     });
 
     it('holds a BT drop while the bit stays on, then drops on the fall', () => {
@@ -1093,11 +1115,50 @@ describe('Loring Smart Roast Auto bit', () => {
     });
 
     it('uses the BT dip when the auto channel stays off', () => {
+        const diagnostic = vi.spyOn(diagnostics, 'recordAutoDetection');
         connect('standby');
         const onAutoCharge = vi.fn();
         const props: Props = { livePoints: [], markEvent: noop, onAutoCharge };
         renderAutoDetection(props);
         for (let i = 0; i <= 16; i++) bit(i / 2, 200 - Math.max(0, i - 8), 0);
         expect(onAutoCharge).toHaveBeenCalledTimes(1);
+        expect(diagnostic).toHaveBeenCalledWith(
+            expect.objectContaining({ kind: 'charge', action: 'fired', source: 'temperature' }),
+            false,
+        );
+    });
+
+    it('respects the automatic Charge and Drop switches', () => {
+        connect('standby');
+        const onAutoCharge = vi.fn();
+        const onAutoDrop = vi.fn();
+        renderAutoDetection({
+            livePoints: [],
+            markEvent: noop,
+            onAutoCharge,
+            onAutoDrop,
+            autoChargeEnabled: false,
+            autoDropEnabled: false,
+        });
+        bit(1, 190, 0);
+        bit(2, 190, 1);
+        act(() => useRoastingStore.setState({ phase: 'roasting', elapsed: 30 }));
+        bit(3, 200, 0);
+        expect(onAutoCharge).not.toHaveBeenCalled();
+        expect(onAutoDrop).not.toHaveBeenCalled();
+    });
+
+    it('forgets the previous link bit on reconnect', () => {
+        connect('roasting', 30);
+        const onAutoDrop = vi.fn();
+        renderAutoDetection({ livePoints: [], markEvent: noop, onAutoDrop });
+        bit(1, 190, 1);
+        act(() => useRoastingStore.setState({ sidecarConnected: false }));
+        act(() => useRoastingStore.setState({ sidecarConnected: true }));
+        bit(2, 190, 0);
+        expect(onAutoDrop).not.toHaveBeenCalled();
+        bit(3, 190, 1);
+        bit(4, 190, 0);
+        expect(onAutoDrop).toHaveBeenCalledExactlyOnceWith({ timeSec: 4, bt: 190 });
     });
 });

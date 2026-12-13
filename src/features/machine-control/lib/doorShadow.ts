@@ -3,7 +3,7 @@ import type { DoorShadowContext } from '@shared/types/sidecar';
 /**
  * What the door card knows that the sidecar does not, for the sidecar's shadow door judgment
  * (`door_shadow.py`). `enabled` folds every frontend-only gate into one flag: the switch armed on
- * this connection, the roast state, a writable door. The sidecar judges BT, clocks and PID itself.
+ * this connection, the roast state, a writable door. The sidecar judges BT and clocks itself.
  */
 export type DoorShadowFacts = {
     /** The Charge wait, tracked with the switch off too. null = no wait. */

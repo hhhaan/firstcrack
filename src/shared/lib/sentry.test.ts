@@ -407,6 +407,7 @@ describe('captureSidecarRequestFailure', () => {
     it('uses a fixed message, fingerprint, and route tags only', () => {
         captureSidecarRequestFailure({ route: '/control', method: 'POST', status: 503 });
         expect(Sentry.captureMessage).toHaveBeenCalledWith('sidecar request failed', {
+            contexts: { machine_environment: expect.any(Object) },
             level: 'error',
             fingerprint: ['sidecar', '/control', '503'],
             tags: {
@@ -430,6 +431,7 @@ describe('sidecar readiness and probe diagnostics', () => {
             errorType: 'SidecarHttpError',
         });
         expect(Sentry.captureMessage).toHaveBeenCalledWith('sidecar readiness failed (episode 1)', {
+            contexts: { machine_environment: expect.any(Object) },
             level: 'error',
             fingerprint: ['sidecar-readiness', 'network', 'false'],
             tags: { feature: 'sidecar', 'sidecar.route': '/status', 'http.status': 'network' },

@@ -9,7 +9,7 @@ class Reading:
     fan: float | None  # Read-map unit: motor output (%) or airflow pressure (Pa); None = no feedback
     drum: float | None  # RPM or %. None = 이 머신에 드럼 피드백 채널이 없다
     timestamp: float # time.monotonic()
-    extra_readings: list[dict[str, str | float | None]] = dataclasses.field(
+    extra_readings: list[dict[str, str | float | bool | None]] = dataclasses.field(
         default_factory=list
     )
     et_timestamp: float | None = None  # Independent ET acquisition time; None uses timestamp.

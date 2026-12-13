@@ -1,3 +1,4 @@
+import { SERVER_SORT_COLUMN, type SessionSortKey } from '@shared/lib/sessionFilter';
 import { supabase } from '@shared/lib/supabase';
 import type { Database, Json, RoastSession, RoastSessionWithRelations } from '@shared/types/database.types';
 import type { BatchTitleNumbering } from '@shared/types/roast';
@@ -17,7 +18,13 @@ export type RoastSessionInsert = Omit<
     | 'batch_name'
     | 'profile_batch_number'
     | 'total_batch_number'
+    | 'roast_day'
+    | 'day_batch_number'
+    | 'day_profile_batch_number'
 > & {
+    /** Roaster's local date (yyyy-MM-dd). null → no daily numbers. */
+    roast_day?: string | null;
+    batch_title_daily?: boolean;
     /** Client session uuid — save_roast_op idempotency key. Omit → server generates. */
     id?: string;
     batch_name?: string | null;
@@ -29,7 +36,16 @@ export type RoastSessionInsert = Omit<
 type RoastSessionUpdate = { id: string } & Partial<
     Omit<
         RoastSession,
-        'id' | 'created_at' | 'updated_at' | 'user_id' | 'profile_id' | 'profile_batch_number' | 'total_batch_number'
+        | 'id'
+        | 'created_at'
+        | 'updated_at'
+        | 'user_id'
+        | 'profile_id'
+        | 'profile_batch_number'
+        | 'total_batch_number'
+        | 'roast_day'
+        | 'day_batch_number'
+        | 'day_profile_batch_number'
     >
 >;
 
@@ -207,14 +223,7 @@ export const roastSessionApi = {
             query = query.lt('roasted_at', format(nextMonthStart, 'yyyy-MM-dd'));
         }
 
-        const sortCol =
-            sortKey === 'date'
-                ? 'roasted_at'
-                : sortKey === 'drop'
-                  ? 'drop_temp_celsius'
-                  : sortKey === 'duration'
-                    ? 'duration_seconds'
-                    : 'roasted_at';
+        const sortCol = (sortKey && SERVER_SORT_COLUMN[sortKey as SessionSortKey]) || 'roasted_at';
         query = query.order(sortCol, { ascending: sortAsc ?? false, nullsFirst: true });
 
         const { data, count, error } = await query;

@@ -103,6 +103,8 @@ const enqueue = (sessionId: string, task: () => Promise<void>): void => {
     q.chain = q.chain.then(task).catch((err) => {
         q.appendError ??= err instanceof Error ? err : new Error(String(err ?? 'TSV append failed'));
         captureIo(err, 'tsv-writer', sessionId);
+        // Rethrown by flush/replace; callers and React Query must not report it again.
+        Object.assign(q.appendError, { sentryReported: true });
     });
 };
 

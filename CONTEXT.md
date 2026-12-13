@@ -1,15 +1,13 @@
 # Roast language
 
-Ubiquitous language for a roast session: what the probes report, the phase marks, the operator controls, and the replay terms. Read this before naming temperatures, phases, controls, or replay behavior.
-
 ## Measurement
 
 **Probe measurement**:
-A temperature value reported by the connected roaster or probe, expressed in physical units. It is the application's measurement source before application smoothing; it does not mean unconverted PLC bytes or a direct measurement of every bean's internal temperature.
+A temperature in physical units reported by the connected roaster or probe before application smoothing.
 _Avoid_: Display temperature as a synonym for measurement source.
 
 **Displayed roast curve**:
-The temperature and RoR curve presented to the operator after the selected processing. It describes the operator's view of a roast and can differ from the probe measurement series.
+The temperature and RoR curve the operator sees after processing. It can differ from the probe measurements.
 _Avoid_: Raw curve when the series has been smoothed.
 
 **Drop mark**:
@@ -26,6 +24,9 @@ _Avoid_: Measured heating power as a replacement for recorded commands.
 
 ## Temperatures
 
+**Temperature unit**:
+Measurements, automatic detection and stored temperatures use °C. Display units apply at input and presentation. Temperature differences and RoR use the scale factor alone.
+
 **BT**:
 Bean temperature (빈 온도). The probe inside the drum.
 _Avoid_: Exhaust or inlet temperature.
@@ -39,7 +40,7 @@ Inlet temperature (입구 온도). Used mainly on air roasters.
 _Avoid_: Bean temperature, exhaust temperature.
 
 **RoR**:
-Rate of rise (온도 상승 속도), in °C/min, over a 30-second or 1-minute window. Its meaning depends on the temperature channel and the processing applied to that series.
+Rate of rise (온도 상승 속도), the slope of a temperature channel over the selected time window. Internal values use °C/min.
 _Avoid_: A second temperature measurement.
 
 ## Phases
@@ -87,7 +88,7 @@ _Avoid_: The cooling that follows. Cooling is a different track.
 _Avoid_: Heat feedback. Airflow.
 
 **Charge gas**:
-투입 화력. The gas setting in effect when beans enter the drum; it can have been established before Charge. It does not imply that a new Heat set command was issued at Charge.
+투입 화력. The gas setting in effect when beans enter the drum. It may have been set before Charge.
 _Avoid_: A command automatically issued on Charge.
 
 **Airflow**:
@@ -102,7 +103,7 @@ _Avoid_: Airflow.
 배기 통로 개도.
 _Avoid_: Airflow. The fan strength and the exhaust-path opening are different controls.
 
-## Control
+## Automatic control
 
 **PID**:
 비례·적분·미분 제어. Adjusts automatically from the error between target and actual.
@@ -135,11 +136,11 @@ _Avoid_: Feedforward.
 _Avoid_: The live batch. The account profile.
 
 **Profile source roast**:
-기준 로스트. 프로파일이 가리키는 완료된 로스트 기록이다. 곡선과 화력은 그 기록의 것이고, 프로파일은 화력을 따로 갖지 않는다. 기준을 바꾸면 보이는 화력은 그 기록의 화력이다. 저장된 기준이 그 프로파일의 완료 로스트에 없으면 가장 최근 완료 로스트가 기준이 된다. 완료 로스트가 없으면 새로 지정하지 않는다.
+기준 로스트. 프로파일에 표시할 곡선과 화력의 출처가 되는 완료된 로스트 기록이다.
 _Avoid_: Reference roast. 또 다른 프로파일. A second heat plan stored on the profile.
 
 **Recorded heat set**:
-기록된 화력 명령. A Heat set retained from a reference roast, together with the elapsed time from Charge and BT at which it was recorded. Those observations describe the past command; they do not by themselves define its replay condition.
+기록된 화력 명령. A Heat set from a reference roast, recorded with its elapsed time from Charge and BT. The Replay condition determines when to apply it again.
 _Avoid_: Heat feedback. A future replay instruction.
 
 **Replay plan**:
@@ -159,8 +160,12 @@ _Avoid_: Cooling of the discharged coffee. The BBP recorded on a reference batch
 _Avoid_: Detected bean entry. Confirmed door movement. A heater setpoint.
 
 **Between-batch reheat**:
-배치 사이 재가열. An optional control-panel switch with one operator heat value, in the machine's heater unit, and an optional reheat BT. After Drop it watches the Waiting period's evidence for an upward crossing of the reheat BT after two consecutive valid readings below it. The crossing must already be a rise above the bottom, and it immediately triggers the one-time heat write without another confirming sample. An exact BT match is unnecessary. A trigger below the bottom, the way down, or a crossing before the 5°C rebound never fires later merely because BT is above the trigger; a qualifying recross is required. With no reheat BT two rises alone are enough. Changing the trigger or heat, disabling control, an unwritable heater or invalid/stale BT discards the bottom, including the cached reading; the first minute already served stays served. It never writes on a timer: after three minutes without a write it only reports the bottom as unconfirmed, or the BT trigger as unconfirmed. A replaced connection restarts the search. It never retries a failed write, a write still queued is cancelled when the operator takes the heater, and a manual heat change ends it for that waiting period; the next Drop starts it again. Reaching the hopper target without Charge keeps the heat and relies on the Charge-temperature alarm, which follows the hopper card's target. Between batches that alarm rings once, 5°C before the target, when two consecutive raw readings are there and above the Waiting period's bottom by a rise; the first batch, which has no bottom, keeps the held-in-band rule. It replaces the hidden wait-PID entry; a running PID still shows so it can be turned off.
+배치 사이 재가열. An optional control-panel switch with one operator heat value, in the machine's heater unit, and an optional reheat BT. After Drop it watches the Waiting period's evidence for an upward crossing of the reheat BT after two consecutive valid readings below it. The crossing must already be a rise above the bottom, and it immediately triggers the one-time heat write without another confirming sample. An exact BT match is unnecessary. A trigger below the bottom, the way down, or a crossing before the 5°C rebound never fires later merely because BT is above the trigger; a qualifying recross is required. With no reheat BT two rises alone are enough. Changing the trigger or heat, disabling control, an unwritable heater or invalid/stale BT discards the bottom, including the cached reading; the first minute already served stays served. It never writes on a timer: after three minutes without a write it only reports the bottom as unconfirmed, or the BT trigger as unconfirmed. A replaced connection restarts the search. It never retries a failed write, a write still queued is cancelled when the operator takes the heater, and a manual heat change ends it for that waiting period; the next Drop starts it again. Reaching the hopper target without Charge keeps the heat and relies on the Charge-temperature alarm, which follows the hopper card's target. Between batches that alarm rings once, 5°C before the target, when two consecutive raw readings are there and above the Waiting period's bottom by a rise; the first batch, which has no bottom, keeps the held-in-band rule.
 _Avoid_: PID. Automatic Charge. A heat setpoint that holds BT.
+
+**Explicit machine disconnect**:
+머신 연결 해제. A confirmed release of the roaster connection when the operator chooses Disconnect or removes the connected machine. Between Charge and Drop, this leaves an Interrupted roast.
+_Avoid_: An unexpected loss of communication, a cancelled request, or closing a test connection.
 
 **Interrupted roast**:
 중단된 로스팅. A Charge with no Drop or End behind it when the app starts again, or when the operator disconnects mid-roast: beans may still be in the drum. A local marker written at Charge and cleared at Drop, End or reset detects it. No confirmation is asked. Until the next Charge, neither automatic hopper opening nor reheat runs, the preheat reheat included; the manual hopper button and manual heat work. Automatic Charge starts in the same hold as after a Drop.
@@ -175,7 +180,7 @@ _Avoid_: A phase check. The sidecar knows door commands, not Charge or Drop.
 _Avoid_: A second door command. The Door interlock, which refuses commands. A backup that opens the door when the frontend does not.
 
 **Discharge-open action**:
-배출문 열기. The discharge door card's automatic switch, independent of Replay assist. The target BT defaults to the selected profile's Drop temperature, else the reference's recorded Drop event, and stays empty without either; a typed value replaces it until another reference is selected. One physical command attempt, with PID off, never before 180 seconds of roast time on both the host clock and the sidecar read clock (counted from the first reading seen in that session) and only after confirmed actual TP, with fresh valid BT observations continuously at or above the threshold for at least one second. Both the sidecar read-clock and receipt clock must span that second; adjacent readings and observation age must stay within 1.5 polling intervals. Missing timing, invalid/repeated/out-of-order readings, a below-threshold BT, or an interrupted Replay/TP/plan/session/connection reset confirmation. Elapsed ticks alone never complete it. It is attempted at most once per live Charge session, including view remount, reconnect, OFF/ON and Drop undo. A failed, timed-out, aborted, or uncertain delivery is never a Drop and is never automatically retried. Roast settings supply how far below the target BT one stirrer-on and one cooler-on run, under the same TP and 180-second gates. With discharge assist off, neither those outputs nor a later close run. They do not move the discharge. After an acknowledged open, the same settings wait before one discharge-close. That wait defaults to 10 seconds, and 0 closes on the next timer turn. Failure, timeout, abort, or assist off does not close, and a failed close is not retried. Acknowledged delivery marks Drop at the issuing sample and then applies the existing heat-off policy. It does not confirm physical opening. A later temperature detection does not move that boundary. A replacement connection holds it until the switch is turned off and on. Stored replay plans may still hold a retired `discharge_open` row; it is skipped and never runs.
+배출문 열기. The discharge door card's automatic switch, independent of Replay assist. The target BT defaults to the selected profile's Drop temperature, else the reference's recorded Drop event, and stays empty without either; a typed value replaces it until another reference is selected. One physical command attempt, never before 180 seconds of roast time on both the host clock and the sidecar read clock (counted from the first reading seen in that session) and only after confirmed actual TP, with fresh valid BT observations continuously at or above the threshold for at least one second. Both the sidecar read-clock and receipt clock must span that second; adjacent readings and observation age must stay within 1.5 polling intervals. Missing timing, invalid/repeated/out-of-order readings, a below-threshold BT, or an interrupted Replay/TP/plan/session/connection reset confirmation. Elapsed ticks alone never complete it. It is attempted at most once per live Charge session, including view remount, reconnect, OFF/ON and Drop undo. A failed, timed-out, aborted, or uncertain delivery is never a Drop and is never automatically retried. Roast settings supply how far below the target BT one stirrer-on and one cooler-on run, under the same TP and 180-second gates. With discharge assist off, neither those outputs nor a later close run. They do not move the discharge. After an acknowledged open, the same settings wait before one discharge-close. That wait defaults to 10 seconds, and 0 closes on the next timer turn. Failure, timeout, abort, or assist off does not close, and a failed close is not retried. Acknowledged delivery marks Drop at the issuing sample and then applies the existing heat-off policy. It does not confirm physical opening. A later temperature detection does not move that boundary. A replacement connection holds it until the switch is turned off and on. Stored replay plans may still hold a retired `discharge_open` row; it is skipped and never runs.
 _Avoid_: Automatic Drop detection. Confirmed door movement. A heater setpoint.
 
 **Replay assist**:
@@ -211,7 +216,7 @@ _Avoid_: The live wait. A heat-replay plan.
 ## Quality
 
 **Saved-roast correction**:
-An operator's correction to an already saved roast's charge weight, measured output, or roast level. Measured output takes precedence over an estimate; correcting a roast does not repeat its plan-batch stock deduction.
+An operator's correction to a saved roast's charge weight, measured output or roast level.
 _Avoid_: A new roast save, a rewrite of the recorded measurement series, or a Saved-record edit.
 
 **Saved-record edit**:

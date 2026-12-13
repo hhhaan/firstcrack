@@ -1,4 +1,4 @@
-import type { MachineSnapshot, PidRuntime } from '@entities/machine';
+import type { MachineSnapshot } from '@entities/machine';
 import { registerHopperOpenGuard } from '@shared/lib/hopperOpenGuard';
 import type { LiveRoastPoint, LogEntry } from '@shared/types/roast';
 import type { ExtraSensorReading, TemperatureProcessing } from '@shared/types/sidecar';
@@ -53,8 +53,6 @@ export interface RoastingState extends BatchState, BatchActions {
     /** Display-stream quality, independent of optional raw BT used for machine control. */
     displayObservation: SensorObservation | null;
     updateDisplayObservation: (observation: SensorObservation | null) => void;
-    /** 사이드카 PID 런타임 상태 (/temperatures에 실려 온다). PID 미사용이면 null. */
-    pid: PidRuntime | null;
     reconnecting: boolean;
 
     enterPreheating: (capabilities?: string[]) => void;
@@ -65,7 +63,6 @@ export interface RoastingState extends BatchState, BatchActions {
     setError: (error: string | null) => void;
     setReconnecting: (reconnecting: boolean) => void;
     updateLiveData: (data: LiveData) => void;
-    setPid: (pid: PidRuntime | null) => void;
     setPendingBean: (beanId: string | null, beanName?: string | null) => void;
     setPendingProfile: (profileId: string | null, source?: BatchState['pendingProfileSource']) => void;
     rememberMachineSnapshot: (snapshot: MachineSnapshot) => void;
@@ -86,7 +83,6 @@ const initialState = {
     rawTemperature: null as RawTemperatureSample | null,
     observation: null as SensorObservation | null,
     displayObservation: null as SensorObservation | null,
-    pid: null as PidRuntime | null,
     pendingBeanId: null as string | null,
     pendingBeanName: null as string | null,
     pendingProfileId: null as string | null,
@@ -222,24 +218,6 @@ export const useRoastingStore = create<RoastingState>((set, get) => ({
         )
             return;
         set({ liveData: data });
-    },
-
-    setPid: (pid) => {
-        const current = get().pid;
-        // 폴링마다 새 객체가 오므로 값이 같으면 리렌더를 막는다
-        if (
-            current?.state === pid?.state &&
-            current?.until === pid?.until &&
-            current?.sv === pid?.sv &&
-            current?.duty === pid?.duty &&
-            current?.pv === pid?.pv &&
-            current?.p === pid?.p &&
-            current?.i === pid?.i &&
-            current?.d === pid?.d &&
-            current?.error === pid?.error
-        )
-            return;
-        set({ pid });
     },
 
     reset: () => {

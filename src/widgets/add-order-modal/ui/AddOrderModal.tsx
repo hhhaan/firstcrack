@@ -2,10 +2,10 @@ import { useCreateOrder } from '@entities/order';
 import { useActiveWorkspace } from '@entities/organization';
 import { type Product, useProducts } from '@entities/product';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { orderChanged } from '@shared/lib/cache-events';
 import { cn } from '@shared/lib/cn';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { resolveMutationErrorText } from '@shared/lib/mutationErrorMessage';
-import { orderKeys } from '@shared/lib/query-keys';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { formErrorCls, inputCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
@@ -70,8 +70,7 @@ export const AddOrderModal = ({ open, onClose }: Props) => {
         } catch (error) {
             // The first attempt committed but its response was lost: the order exists, so show it and close.
             if (resolveMutationErrorText(error).key !== 'errors.orderAlreadySaved') throw error;
-            void qc.invalidateQueries({ queryKey: orderKeys.all(userId) });
-            void qc.invalidateQueries({ queryKey: orderKeys.requirements(userId) });
+            void orderChanged(qc, userId);
         }
         onClose();
     };

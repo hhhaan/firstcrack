@@ -40,8 +40,8 @@ pub(crate) mod native {
     use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
     use std::cell::RefCell;
 
-    const WIDTHS: [f64; 4] = [56.0, 56.0, 30.0, 36.0];
-    const GAP: f64 = 12.0;
+    const WIDTHS: [f64; 4] = [56.0, 56.0, 46.0, 36.0];
+    const GAP: f64 = 8.0;
     const PAD: f64 = 2.0;
 
     struct Metrics {
@@ -125,12 +125,17 @@ pub(crate) mod native {
                         NSFontWeightRegular
                     })));
                     field.setStringValue(&NSString::from_str(&text));
-                    let natural_width = field.intrinsicContentSize().width;
-                    if natural_width > width {
-                        field.setFont(Some(&NSFont::systemFontOfSize_weight(
-                            12.0 * width / natural_width,
-                            unsafe { NSFontWeightRegular },
-                        )));
+                    let mut font_size = 12.0;
+                    // Cell padding and pixel rounding do not scale with the font.
+                    for _ in 0..4 {
+                        let natural_width = field.intrinsicContentSize().width;
+                        if natural_width <= width - 1.0 {
+                            break;
+                        }
+                        font_size *= (width - 2.0) / natural_width;
+                        field.setFont(Some(&NSFont::systemFontOfSize_weight(font_size, unsafe {
+                            NSFontWeightRegular
+                        })));
                     }
                 }
             }

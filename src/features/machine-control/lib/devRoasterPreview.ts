@@ -13,6 +13,7 @@ export function devRoasterControl(): ControlCapability | null {
     const key = import.meta.env.VITE_DEV_ROASTER?.trim();
     const def = key ? ROASTER_REGISTRY[key] : undefined;
     if (!key || !def || !WRITABLE_PROTOCOLS.has(def.protocol)) return null;
+    if (def.protocol === 'virtual' && def.default_params.emulates) return null;
 
     const limits: ControlCapability['limits'] = {};
     for (const role of CHANNELS) {
@@ -20,9 +21,5 @@ export function devRoasterControl(): ControlCapability | null {
     }
     if (Object.keys(limits).length === 0) return null;
 
-    return {
-        writable: true,
-        limits,
-        ...(def.pid && limits.heater ? { pid: { supported: true, sv_min: 50, sv_max: 250 } } : {}),
-    };
+    return { writable: true, limits };
 }

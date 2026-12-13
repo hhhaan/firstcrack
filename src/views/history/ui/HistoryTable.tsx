@@ -9,9 +9,10 @@ import { computeRoastWeights } from '@shared/lib/roastWeight';
 import { sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { Card } from '@shared/ui/Card';
+import { FormSelect } from '@shared/ui/FormSelect';
 import { TablePagination } from '@shared/ui/TablePagination';
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HISTORY_COLUMN_LABEL_KEYS, type HistoryColumnId, useHistoryColumns } from '../model/history-columns';
 import { ColorCell, LevelCell, TitleCell } from './HistoryInlineCells';
@@ -37,7 +38,7 @@ type Column = {
     render: (s: RoastSessionWithRelations) => ReactNode;
 };
 
-const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string): Column[] => [
+const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string, daily: boolean): Column[] => [
     { key: 'date', id: 'date', width: '112px', sortable: true, render: (s) => formatDateShort(s.roasted_at) },
     {
         key: null,
@@ -57,7 +58,7 @@ const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string): Column[] =
         id: 'batchNumbers',
         width: '140px',
         sortable: false,
-        render: (s) => sessionBatchNumberLabel(s, totalBatchPrefix) ?? '—',
+        render: (s) => sessionBatchNumberLabel(s, totalBatchPrefix, daily) ?? '—',
     },
     {
         key: 'profile',
@@ -181,6 +182,7 @@ interface HistoryTableProps {
     page: number;
     totalPages: number;
     pageSize: number;
+    onPageSizeChange: (size: number) => void;
     onPageChange: (p: number) => void;
 }
 
@@ -200,12 +202,14 @@ export const HistoryTable = ({
     page,
     totalPages,
     pageSize,
+    onPageSizeChange,
     onPageChange,
 }: HistoryTableProps): ReactNode => {
     const { t } = useTranslation();
-    const { temperatureUnit: unit, totalBatchPrefix } = useRoastSettings();
+    const scrollRef = useRef<HTMLDivElement>(null);
+    const { temperatureUnit: unit, totalBatchPrefix, batchTitleDaily } = useRoastSettings();
     const { order, hidden } = useHistoryColumns();
-    const byId = new Map(columnsFor(unit, totalBatchPrefix).map((col) => [col.id, col]));
+    const byId = new Map(columnsFor(unit, totalBatchPrefix, batchTitleDaily).map((col) => [col.id, col]));
     const columns = order.filter((id) => !hidden.includes(id)).flatMap((id) => byId.get(id) ?? []);
     // Bean has no width so it absorbs leftover. Other columns stay at their px width.
     const beanMinPx = 180;
@@ -226,8 +230,8 @@ export const HistoryTable = ({
     };
 
     return (
-        <Card padding="none" className="@container overflow-hidden">
-            <div className="overflow-x-auto [-webkit-overflow-scrolling:touch]">
+        <Card padding="none" className="@container flex min-h-0 flex-col overflow-hidden">
+            <div ref={scrollRef} className="min-h-0 overflow-auto [-webkit-overflow-scrolling:touch]">
                 <table className="w-full table-fixed border-collapse" style={{ minWidth: tableMinPx }}>
                     <colgroup>
                         <col style={{ width: SELECT_COL_PX }} />
@@ -235,7 +239,7 @@ export const HistoryTable = ({
                             <col key={col.id} style={col.width ? { width: col.width } : undefined} />
                         ))}
                     </colgroup>
-                    <thead>
+                    <thead className="sticky top-0 z-10 bg-main-bg">
                         <tr className="border-b border-divider">
                             <th className="px-3 py-0">
                                 {!compareMode && (
@@ -344,14 +348,42 @@ export const HistoryTable = ({
                 </table>
             </div>
 
-            <div className="flex flex-col gap-3 border-t border-divider px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-h-12 shrink-0 flex-col gap-2 border-t border-divider px-3 py-1 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-xs tracking-[0.14px] text-muted">
                     {filteredTotal === 0
                         ? t('history.noSessionsFound')
                         : `${t('history.pagination', { start, end, total: filteredTotal })}${filteredTotal < total ? t('history.filteredFrom', { count: total }) : ''}`}
                 </span>
 
-                <TablePagination page={page} totalPages={totalPages} onPageChange={onPageChange} />
+                <div className="flex items-center gap-3">
+                    <label className="flex items-center gap-2 whitespace-nowrap text-xs text-muted">
+                        {t('history.pageSize')}
+                        <FormSelect
+                            aria-label={t('history.pageSize')}
+                            value={pageSize}
+                            onChange={(event) => {
+                                if (scrollRef.current) scrollRef.current.scrollTop = 0;
+                                onPageSizeChange(Number(event.target.value));
+                            }}
+                            wrapperClassName="w-20 shrink-0"
+                            className="h-7 min-h-7 rounded-lg px-2 py-0 text-xs"
+                        >
+                            {[10, 25, 50, 100].map((size) => (
+                                <option key={size} value={size}>
+                                    {size}
+                                </option>
+                            ))}
+                        </FormSelect>
+                    </label>
+                    <TablePagination
+                        page={page}
+                        totalPages={totalPages}
+                        onPageChange={(nextPage) => {
+                            if (scrollRef.current) scrollRef.current.scrollTop = 0;
+                            onPageChange(nextPage);
+                        }}
+                    />
+                </div>
             </div>
         </Card>
     );

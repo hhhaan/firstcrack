@@ -56,7 +56,7 @@ describe('hopper opening admission', () => {
 });
 
 describe('startCharge after Drop (#484)', () => {
-    it('clears Charge-wait and heat hold so PID/Replay can run on the next batch only after Charge', () => {
+    it('clears Charge-wait and heat hold so Replay can run on the next batch only after Charge', () => {
         useRoastingStore.setState({ awaitingNextCharge: true, heatHoldAfterDrop: true });
         useRoastingStore.getState().startCharge();
         expect(useRoastingStore.getState().awaitingNextCharge).toBe(false);
@@ -215,14 +215,5 @@ describe('useRoastingStore observation vs display', () => {
         useRoastingStore.getState().reset();
         expect(useRoastingStore.getState().observation).toBeNull();
         expect(useRoastingStore.getState().displayObservation).toBeNull();
-    });
-});
-
-describe('PID runtime', () => {
-    it('replaces the runtime when only what ends the run changes', () => {
-        const run = { state: 'running', sv: 200, duty: 40, pv: 198, p: 40, i: 0, d: 0, error: null } as const;
-        useRoastingStore.getState().setPid({ ...run, until: 'drop' });
-        useRoastingStore.getState().setPid({ ...run, until: 'charge' });
-        expect(useRoastingStore.getState().pid?.until).toBe('charge');
     });
 });

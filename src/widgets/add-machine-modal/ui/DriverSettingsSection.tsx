@@ -42,6 +42,9 @@ const phidgetPlatform = (): 'windows' | 'macos' => {
 type Props = {
     /** Top of the left column: roaster model picker or custom fields. */
     roasterPicker: ReactNode;
+    modelPicker?: ReactNode;
+    hostHint?: string;
+    connectionTestControl?: ReactNode;
     selectedDef: RoasterDef | null;
     isCustom: boolean;
     params: Record<string, string>;
@@ -58,6 +61,9 @@ type Props = {
 
 export const DriverSettingsSection = ({
     roasterPicker,
+    modelPicker,
+    hostHint,
+    connectionTestControl,
     selectedDef,
     isCustom,
     params,
@@ -109,19 +115,16 @@ export const DriverSettingsSection = ({
                                     {cap}
                                 </Badge>
                             ))}
-                            {selectedDef.pid && (
-                                <Badge tone="soft" className="px-2.5 font-semibold">
-                                    PID Kp={selectedDef.pid.Kp} Ki={selectedDef.pid.Ki} Kd={selectedDef.pid.Kd}
-                                </Badge>
-                            )}
                         </div>
-                        {selectedDef.models.length > 0 && (
+                        {!modelPicker && selectedDef.models.length > 0 && (
                             <div className="text-xs text-muted w-full">
                                 {[...selectedDef.models].sort((a, b) => a.localeCompare(b)).join(' · ')}
                             </div>
                         )}
                     </div>
                 )}
+
+                {modelPicker}
 
                 {/* Driver settings: custom protocol capabilities */}
                 {selectedDef && isCustom && selectedDef.capabilities.length > 0 && (
@@ -137,13 +140,21 @@ export const DriverSettingsSection = ({
                 {/* Driver settings: connection form fields */}
                 {selectedDef && selectedDef.protocol !== 'phidget' && selectedDef.form_fields.length > 0 && (
                     <section aria-label={t('addMachine.connectionSettings')}>
-                        <div className="grid grid-cols-2 gap-3">
+                        <div
+                            className={cn(
+                                'grid gap-3',
+                                modelPicker && (params.mode === 'tcp' || params.mode === 'udp')
+                                    ? 'grid-cols-[minmax(0,1fr)_82px]'
+                                    : 'grid-cols-2',
+                            )}
+                        >
                             {selectedDef.form_fields
                                 .filter((f) => isRoasterFieldVisible(f.key, params.mode))
                                 .map((field) => (
                                     <FormField
                                         key={field.key}
                                         field={field}
+                                        hint={field.key === 'host' ? hostHint : undefined}
                                         value={params[field.key] ?? ''}
                                         onChange={(v) => setParam(field.key, v)}
                                         serialPorts={serialPorts}
@@ -158,6 +169,7 @@ export const DriverSettingsSection = ({
                                     />
                                 ))}
                         </div>
+                        {connectionTestControl}
                     </section>
                 )}
             </div>

@@ -133,3 +133,28 @@ async def test_giesen_virtual_uses_source_limits(key: str, source: str):
     assert spec["fan"]["min"] <= sample["fan"] <= spec["fan"]["max"]
     assert spec["drum"]["min"] <= sample["drum"] <= spec["drum"]["max"]
     assert manager.read_units() != RoasterManager().read_units()
+
+
+@pytest.mark.asyncio
+async def test_giesen_w6a_virtual_matches_the_real_key():
+    """The stand-in writes and reads what the real W6A key does: heat, airflow Pa, drum Hz."""
+    key = "virtual_giesen_standard"
+    manager = RoasterManager()
+    await manager.connect(key, {})
+    live = RoasterManager()
+    live._protocol, live._roaster_key = "s7", "giesen_standard"
+    live._merged_params = ROASTER_REGISTRY["giesen_standard"]["default_params"]
+    assert manager.read_units() == live.read_units()
+    real_writes = live._merged_params["write_map"]
+    assert manager.status()["control"]["limits"] == {
+        role: {k: spec[k] for k in ("min", "max", "unit")} for role, spec in real_writes.items()
+    }
+    sample = await manager.read_temperatures()
+    assert sample["fan"] is not None and sample["drum"] is not None
+    # Same readout strip as the real key: every extra channel, in order, with a value.
+    extras = [c for c in live._merged_params["channels"] if c["role"] not in {"BT", "ET", "heater", "fan", "drum"}]
+    assert [(r["id"], r["label"], r["unit"], bool(r.get("record_only"))) for r in sample["extra_readings"]] == [
+        (c["role"], c["label"], c["unit"], bool(c.get("record_only"))) for c in extras
+    ]
+    assert all(r["value"] is not None for r in sample["extra_readings"])
+

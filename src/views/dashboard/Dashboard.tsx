@@ -48,7 +48,13 @@ export const Dashboard = ({ canUseProductionTools = true }: DashboardProps) => {
             {canUseProductionTools && (
                 <Card padding="none" className="mt-8 grid overflow-hidden lg:grid-cols-2">
                     <UpcomingBatches data={db.upcomingBatches} loading={db.loading} />
-                    <InventoryAlerts data={db.inventoryAlerts} loading={db.loading} />
+                    <InventoryAlerts
+                        data={db.inventoryAlerts}
+                        loading={db.inventoryAlertsState.loading}
+                        error={db.inventoryAlertsState.error}
+                        refreshing={db.inventoryAlertsState.refreshing}
+                        onRetry={db.inventoryAlertsState.retry}
+                    />
                 </Card>
             )}
         </PageLayout>

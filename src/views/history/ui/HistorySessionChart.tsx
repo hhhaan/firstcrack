@@ -10,8 +10,6 @@ import {
     useRoastingStore,
     useRoastSettings,
 } from '@features/active-roast';
-import type { EventMarkerPatch } from '@features/active-roast/lib/event-marker-drag';
-import { dropStoredControlRole, patchStoredControl } from '@features/active-roast/lib/fan-drum-markers';
 import {
     referenceCurveFromPoints,
     referenceHasControls,
@@ -21,7 +19,6 @@ import { savedChartControls } from '@features/active-roast/lib/saved-chart-contr
 import { savedControlsVisible } from '@features/active-roast/lib/saved-chart-presentation';
 import {
     parseStoredRoastEvents,
-    patchStoredNoteEvent,
     storedEventsToControlChanges,
     storedEventsToLogEntries,
     storedEventsToMarkers,
@@ -29,11 +26,7 @@ import {
 import { manualNotesToControlChanges, virtualControlLinesAllowed } from '@features/active-roast/lib/virtual-controls';
 import { RoastTempChart, type RoastTempChartHandle } from '@features/active-roast/ui/RoastTempChart';
 import { SavedCurveLegend } from '@features/active-roast/ui/SavedCurveLegend';
-import {
-    patchHeaterPlanMarker,
-    patchStoredHeaterEvent,
-    profileHeaterBounds,
-} from '@features/machine-control/lib/heater-events';
+import { profileHeaterBounds } from '@features/machine-control/lib/heater-events';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDuration } from '@shared/lib/format';
 import { sessionRoastMetrics } from '@shared/lib/roast-delta';
@@ -47,7 +40,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useHistoryPdfExport } from '../hooks/useHistoryPdfExport';
-import { useRoastRecordSave } from '../hooks/useRoastRecordSave';
 import {
     curveStatusKey,
     historyPrintTempBounds,
@@ -192,41 +184,6 @@ export function HistorySessionChart({
     const printTarget = useMemo(() => targetCurve(profileCurvePoints).points, [targetCurve, profileCurvePoints]);
     const machines = useMachines((s) => s.machines);
     const heaterUnit = profileHeaterBounds(session, machines, ROASTER_REGISTRY).unit;
-    const record = useRoastRecordSave(session);
-    const [markerError, setMarkerError] = useState<string | null>(null);
-    const onEventMarkerEdit = useCallback(
-        (logId: string, patch: EventMarkerPatch) => {
-            const control = patchStoredControl(session.events, logId, patch);
-            const plan = control ? null : patchHeaterPlanMarker(session.heater_events, logId, patch);
-            const events = control || plan ? null : patchStoredHeaterEvent(session.events, logId, patch);
-            const noted = control || plan || events ? null : patchStoredNoteEvent(session.events, logId, patch);
-            const next = control ?? events ?? noted;
-            if (plan) {
-                void record.saveHeater(plan).then(
-                    () => setMarkerError(null),
-                    (error: unknown) => setMarkerError(record.errorText(error)),
-                );
-                return;
-            }
-            if (!next) return;
-            void record.saveEvents(next).then(
-                () => setMarkerError(null),
-                (error: unknown) => setMarkerError(record.errorText(error)),
-            );
-        },
-        [record, session.events, session.heater_events],
-    );
-    const onEventMarkerDelete = useCallback(
-        (logId: string) => {
-            const next = dropStoredControlRole(session.events, logId);
-            if (!next) return;
-            void record.saveEvents(next).then(
-                () => setMarkerError(null),
-                (error: unknown) => setMarkerError(record.errorText(error)),
-            );
-        },
-        [record, session.events],
-    );
     const storedEvents = useMemo(() => parseStoredRoastEvents(session.events), [session.events]);
     const eventMarkers = useMemo(() => {
         void resolvedTheme;
@@ -390,8 +347,6 @@ export function HistorySessionChart({
                             showTargetCurve={targetVisible}
                             currentTimeSec={0}
                             eventMarkers={eventMarkers}
-                            onEventMarkerEdit={record.canWrite ? onEventMarkerEdit : undefined}
-                            onEventMarkerDelete={record.canWrite ? onEventMarkerDelete : undefined}
                             machineId={session.machine_id}
                             xViewMin={xView.min}
                             xViewMax={xView.max}
@@ -405,11 +360,6 @@ export function HistorySessionChart({
                         />
                     </div>
                 </div>
-            )}
-            {markerError && (
-                <p role="alert" className="mt-2 text-xs text-error">
-                    {markerError}
-                </p>
             )}
             {points.length === 0 && (
                 <div

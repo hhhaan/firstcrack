@@ -5,6 +5,10 @@ import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import { HistoryTable } from './HistoryTable';
 
+vi.mock('@shared/lib/features', async (original) => ({
+    ...(await original<typeof import('@shared/lib/features')>()),
+    useWriteAccess: () => true,
+}));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('@shared/lib/settings-store', () => ({
     settingsGet: vi.fn(async () => null),
@@ -73,6 +77,7 @@ it('shows the roast title, linked green bean and profile in distinct cells witho
                     page: 1,
                     totalPages: 1,
                     pageSize: 10,
+                    onPageSizeChange: vi.fn(),
                     onPageChange: vi.fn(),
                 }),
             ),

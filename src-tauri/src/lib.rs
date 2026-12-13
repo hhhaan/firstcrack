@@ -2,12 +2,16 @@ mod app_nap;
 #[cfg(desktop)]
 mod menu_bar_metrics;
 mod browser_defaults;
+#[cfg(desktop)]
+mod app_pin;
 mod webview_environment;
 #[cfg(desktop)]
 mod roast_monitor;
 #[cfg(desktop)]
 mod poll_clock;
 mod sentry_config;
+#[cfg(desktop)]
+mod shortcut_hook;
 #[cfg(any(desktop, test))]
 mod sidecar_diagnostics;
 #[cfg(any(target_os = "windows", test))]
@@ -16,6 +20,9 @@ mod window_chrome;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod roasting_import;
 mod cropster_workbook;
+mod environment_snapshot;
+#[cfg(desktop)]
+mod power_diagnostics;
 
 use tauri::RunEvent;
 #[cfg(desktop)]
@@ -392,10 +399,13 @@ fn spawn_and_watch_sidecar(app: &tauri::App) {
         }
         Err(e) => {
             eprintln!("[sidecar] 최초 spawn 실패 (앱은 계속 기동): {e}");
-            sidecar_hub.capture_message(
-                &format!("[sidecar-spawn-failed] 최초 spawn 실패: {e}"),
-                sentry::Level::Error,
-            );
+            // The restart loop below retries; [sidecar-dead] reports only if every retry fails.
+            sidecar_hub.add_breadcrumb(sentry::Breadcrumb {
+                category: Some("sidecar".into()),
+                level: sentry::Level::Error,
+                message: Some(format!("[sidecar-spawn-failed] 최초 spawn 실패: {e}")),
+                ..Default::default()
+            });
             None
         }
     };
@@ -583,6 +593,11 @@ pub fn run() {
             roast_monitor::sync_roast_monitor,
             roast_monitor::show_roast_main,
             menu_bar_metrics::update_menu_bar_metrics,
+            environment_snapshot::environment_snapshot,
+            shortcut_hook::hold_shortcut_hook,
+            shortcut_hook::release_shortcut_hook,
+            app_pin::app_pin_target,
+            app_pin::pin_to_dock,
             roasting_import::read_firescope_settings,
             roasting_import::read_artisan_settings,
             roasting_import::read_cropster_settings,

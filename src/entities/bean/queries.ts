@@ -1,3 +1,4 @@
+import { catalogChanged } from '@shared/lib/cache-events';
 import { beanQueryRoots, inventoryQueryRoots } from '@shared/lib/query-keys';
 import type { Bean } from '@shared/types/database.types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -87,6 +88,7 @@ export const useUpdateBean = (userId: string) => {
             qc.setQueryData<Bean[]>(beanKeys.all(userId), (old = []) =>
                 old.map((b) => (b.id === updated.id ? updated : b)),
             );
+            void catalogChanged(qc, userId);
         },
     });
 };

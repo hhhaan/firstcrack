@@ -1,7 +1,7 @@
 /**
  * Between batches, BT has bottomed out after Drop once it rises this far above its lowest valid
- * reading. Shared by the automatic Charge rearm, the automatic hopper, reheat, the Charge-temperature
- * alarm and the PID loop. Mirrored with the first-minute floor in the sidecar's `door_shadow.py`.
+ * reading. Shared by the automatic Charge rearm, the automatic hopper, reheat and the Charge-temperature
+ * alarm. Mirrored with the first-minute floor in the sidecar's `door_shadow.py`.
  */
 export const TURNAROUND_RISE_C = 5;
 

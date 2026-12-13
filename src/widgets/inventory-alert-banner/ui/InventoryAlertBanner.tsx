@@ -1,7 +1,6 @@
 import { type InventoryAlert, useDismissInventoryAlert, useInventoryAlerts } from '@entities/inventory-alert';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
-import { alertColor } from '@shared/lib/inventory-alert-styles';
-import { logger } from '@shared/lib/logger';
+import { inventoryAlertStyle } from '@shared/lib/inventory-alert-styles';
 import { useNavigationStore } from '@shared/store/navigation';
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -13,8 +12,8 @@ const loadDismissed = (): Set<string> => {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
         return new Set<string>(raw ? JSON.parse(raw) : []);
-    } catch (err) {
-        logger.capture(err, { scope: 'inventoryAlertBanner.readDismissed' });
+    } catch {
+        // Expected local storage/locale failure; the fallback covers it.
         return new Set<string>();
     }
 };
@@ -26,12 +25,6 @@ const persistDismissed = (ids: Set<string>) => {
 interface InventoryAlertBannerProps {
     userId: string;
 }
-
-const reasonLabelKey = (reason: InventoryAlert['reason']) => {
-    if (reason === 'out') return 'dashboard.outOfStock';
-    if (reason === 'schedule') return 'dashboard.scheduleStockAlert';
-    return 'dashboard.lowStock';
-};
 
 export const InventoryAlertBanner = ({ userId }: InventoryAlertBannerProps) => {
     const { t } = useTranslation();
@@ -64,15 +57,12 @@ export const InventoryAlertBanner = ({ userId }: InventoryAlertBannerProps) => {
     return (
         <div className="fixed bottom-6 right-6 z-[9999] min-w-[280px] max-w-[360px] space-y-1.5">
             {top.map((item) => {
-                const color = alertColor[item.reason] ?? '#FFFF54';
+                const { Icon, label, className } = inventoryAlertStyle(item.reason);
                 const name = item.beans?.name ?? t('dashboard.inventoryAlerts');
                 return (
                     <div
                         key={item.id}
-                        className="flex items-center gap-3 rounded-xl px-3 py-2.5 shadow-lg"
-                        style={{
-                            background: `color-mix(in srgb, ${color} 15%, var(--color-surface))`,
-                        }}
+                        className={`flex items-center gap-3 rounded-xl px-3 py-2.5 shadow-lg ${className}`}
                     >
                         <button
                             type="button"
@@ -82,13 +72,34 @@ export const InventoryAlertBanner = ({ userId }: InventoryAlertBannerProps) => {
                             }}
                             className="flex-1 min-w-0 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
                         >
-                            <div className="text-[13px] font-medium text-primary truncate leading-snug">{name}</div>
-                            <div className="text-xs text-muted leading-snug mt-0.5">
-                                {t(reasonLabelKey(item.reason))}
-                                {' · '}
-                                {t('dashboard.kgRemaining', {
-                                    kg: (item.effective_grams / 1000).toFixed(2),
-                                })}
+                            <div className="flex items-center gap-1.5">
+                                <Icon size={14} aria-hidden="true" />
+                                <span className="text-[13px] font-medium text-primary truncate leading-snug">
+                                    {name}
+                                </span>
+                            </div>
+                            <div className="text-xs leading-snug mt-0.5">
+                                {item.effective_grams < 0 ? (
+                                    <>
+                                        {item.reason !== 'schedule' && <>{t(label)} · </>}
+                                        {t(
+                                            item.reason === 'schedule'
+                                                ? 'dashboard.scheduleReservedShortfall'
+                                                : 'dashboard.kgShort',
+                                            {
+                                                kg: (Math.abs(item.effective_grams) / 1000).toFixed(2),
+                                            },
+                                        )}
+                                    </>
+                                ) : (
+                                    <>
+                                        {t(label)}
+                                        {' · '}
+                                        {t('dashboard.kgRemaining', {
+                                            kg: (item.effective_grams / 1000).toFixed(2),
+                                        })}
+                                    </>
+                                )}
                             </div>
                         </button>
                         <button
@@ -97,7 +108,7 @@ export const InventoryAlertBanner = ({ userId }: InventoryAlertBannerProps) => {
                             className="shrink-0 p-1 rounded-full hover:bg-black/10 transition-colors"
                             aria-label={t('common.dismiss')}
                         >
-                            <X size={14} style={{ color }} />
+                            <X size={14} aria-hidden="true" />
                         </button>
                     </div>
                 );

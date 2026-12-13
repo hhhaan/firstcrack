@@ -1,19 +1,21 @@
-import type { Machine, RoasterDef } from '@entities/machine';
-import { roasterLock, roasterLockMessageKey } from '@entities/machine';
+import type { RoasterDef } from '@entities/machine';
+import { isLoringRoasterKey, roasterLock, roasterLockMessageKey } from '@entities/machine';
+import { getRoastSettings } from '@features/active-roast';
+import { disconnectMachine } from '@features/machine-connection';
 import {
     beginMachineConnectAttempt,
     endMachineConnectAttempt,
-    noteUserMachineDisconnect,
-    settleUserMachineDisconnect,
 } from '@features/machine-connection/lib/machineLinkNotice';
 import { useAccountPlan } from '@shared/lib/features/useAccountPlan';
 import { logger } from '@shared/lib/logger';
 import { sidecar } from '@shared/lib/sidecar';
 import { sidecarErrorText } from '@shared/lib/sidecarErrorText';
-import { useMemo, useState } from 'react';
+import { formatCompactTemp } from '@shared/lib/temperature';
+import { useToastStore } from '@shared/store/toast';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { assembleConnectionParams } from './assembleConnectionParams';
-import type { CommitAction, ConnectionTest, SuccessActions } from './types';
+import type { AddMachineFormArgs, CommitAction, ConnectionTest, SuccessActions } from './types';
 
 type Args = {
     isEdit: boolean;
@@ -23,18 +25,15 @@ type Args = {
     customName: string;
     customBrand: string;
     params: Record<string, string>;
+    loringModel?: string;
     showAddressMap: boolean;
     includeWriteMap: boolean;
-    editing: Machine | null | undefined;
-    onEdit?: (id: string, params: Record<string, unknown>, keepConnection?: boolean) => Promise<void>;
-    onAdd: (
-        roasterKey: string,
-        def: RoasterDef,
-        params: Record<string, unknown>,
-        meta?: { id?: string; name?: string; brand?: string },
-    ) => void;
-    onClose: () => void;
+    editing: AddMachineFormArgs['editing'];
+    onEdit?: AddMachineFormArgs['onEdit'];
+    onAdd: AddMachineFormArgs['onAdd'];
+    onClose: AddMachineFormArgs['onClose'];
     testConnectedRef: { current: boolean };
+    testRevisionRef?: { current: number };
     setSaving: (v: boolean) => void;
     setError: (v: string) => void;
     setConnectionTest: (value: ConnectionTest) => void;
@@ -48,6 +47,7 @@ export const useMachineFormActions = ({
     customName,
     customBrand,
     params,
+    loringModel,
     showAddressMap,
     includeWriteMap,
     editing,
@@ -55,6 +55,7 @@ export const useMachineFormActions = ({
     onAdd,
     onClose,
     testConnectedRef,
+    testRevisionRef,
     setSaving,
     setError,
     setConnectionTest,
@@ -62,8 +63,13 @@ export const useMachineFormActions = ({
     const { t } = useTranslation();
     const accountPlan = useAccountPlan();
     const [machineId, setMachineId] = useState(() => editing?.id ?? crypto.randomUUID());
+    const fallbackRevision = useRef(0);
+    const revision = testRevisionRef ?? fallbackRevision;
+    const testingRef = useRef(false);
+    const [testInFlight, setTestInFlight] = useState(false);
 
     const commit = async (action: CommitAction) => {
+        if (testingRef.current) return;
         if (!selectedDef || !connectKey) return;
         if (isCustom && !isEdit && !customName.trim()) {
             setError(t('addMachine.fieldRequired', { field: t('addMachine.customName') }));
@@ -98,33 +104,33 @@ export const useMachineFormActions = ({
         setError('');
         try {
             if (!keepTest && testConnectedRef.current) {
-                noteUserMachineDisconnect();
-                const status = await sidecar.disconnect().catch(() => null);
-                settleUserMachineDisconnect(status?.connected === false);
+                await disconnectMachine();
                 testConnectedRef.current = false;
             }
             if (isSave) {
                 // biome-ignore lint/style/noNonNullAssertion: error already checked above
-                await onEdit!(editing!.id, assembled.typed, keepTest);
+                await onEdit!(editing!.id, assembled.typed, keepTest, loringModel || undefined);
             } else {
                 onAdd(connectKey, selectedDef, assembled.typed, {
                     id: machineId,
+                    ...(loringModel ? { loringModel } : {}),
                     ...(isCustom ? { name: customName.trim(), brand: customBrand.trim() || 'Custom' } : {}),
                 });
                 if (action === 'addAndConnect') testConnectedRef.current = false;
                 setMachineId(crypto.randomUUID());
             }
-            if (!keepTest) onClose();
+            if (isLoringRoasterKey(connectKey) && keepTest) testConnectedRef.current = false;
+            if (!keepTest || isLoringRoasterKey(connectKey)) onClose();
         } catch (err) {
             logger.capture(err, { scope: 'machineForm.commit' });
-            setError(t(isEdit ? 'addMachine.failedToSave' : 'addMachine.failedToAdd'));
+            useToastStore.getState().show(t(isEdit ? 'addMachine.failedToSave' : 'addMachine.failedToAdd'));
         } finally {
             setSaving(false);
         }
     };
 
     const handleTestConnection = async () => {
-        if (!connectKey || !selectedDef) return;
+        if (testingRef.current || !connectKey || !selectedDef) return;
         if (isCustom && !connectKey) {
             setError(t('addMachine.fieldRequired', { field: t('addMachine.protocol') }));
             return;
@@ -146,13 +152,6 @@ export const useMachineFormActions = ({
             return;
         }
 
-        if (testConnectedRef.current) {
-            noteUserMachineDisconnect();
-            const status = await sidecar.disconnect().catch(() => null);
-            settleUserMachineDisconnect(status?.connected === false);
-            testConnectedRef.current = false;
-        }
-
         const lock = roasterLock(connectKey, accountPlan);
         if (lock) {
             setConnectionTest({ status: 'failed', message: t(roasterLockMessageKey(lock)) });
@@ -161,15 +160,25 @@ export const useMachineFormActions = ({
 
         setConnectionTest({ status: 'testing' });
         setError('');
+        const testRevision = revision.current;
+        const isCurrent = () => revision.current === testRevision;
+        testingRef.current = true;
+        setTestInFlight(true);
 
         let connected = false;
         beginMachineConnectAttempt();
         try {
+            if (testConnectedRef.current) {
+                await disconnectMachine();
+                testConnectedRef.current = false;
+            }
+            if (!isCurrent()) return;
             const status = await sidecar.connect(connectKey, assembled.typed, machineId);
             connected = status.connected;
-            testConnectedRef.current = connected;
+            if (!isCurrent()) return;
             if (status.connected) {
                 const temps = await sidecar.getTemperatures().catch(() => null);
+                if (!isCurrent()) return;
                 const isPhidget = selectedDef.protocol === 'phidget';
                 const validBt =
                     typeof temps?.bt === 'number' &&
@@ -183,7 +192,14 @@ export const useMachineFormActions = ({
                         temps.et >= 0 &&
                         (temps.et_raw === undefined ||
                             (typeof temps.et_raw === 'number' && Number.isFinite(temps.et_raw) && temps.et_raw >= 0)));
-                if (!validBt || !validEt || temps.stale || temps.reconnecting || status.reconnecting) {
+                if (
+                    temps?.bt == null ||
+                    !validBt ||
+                    !validEt ||
+                    temps.stale ||
+                    temps.reconnecting ||
+                    status.reconnecting
+                ) {
                     if (isPhidget) throw new Error(t('addMachine.phidgetReadingFailed'));
                     // A wrong unit ID or address connects fine and fails on the first read; the sidecar words that.
                     const after = await sidecar.getStatus().catch(() => null);
@@ -191,7 +207,9 @@ export const useMachineFormActions = ({
                 }
                 setConnectionTest({
                     status: 'success',
-                    message: t('addMachine.connectedWithBt', { bt: temps.bt }),
+                    message: t('addMachine.connectedWithBt', {
+                        bt: formatCompactTemp(temps.bt, getRoastSettings().temperatureUnit),
+                    }),
                 });
                 testConnectedRef.current = true;
             } else {
@@ -207,11 +225,20 @@ export const useMachineFormActions = ({
             const disconnected = await sidecar.disconnect().catch(() => null);
             connected = disconnected?.connected ?? connected;
             testConnectedRef.current = connected;
-            setConnectionTest({
-                status: 'failed',
-                message: sidecarErrorText(e, t('addMachine.connectionFailed')),
-            });
+            if (isCurrent()) {
+                setConnectionTest({
+                    status: 'failed',
+                    message: sidecarErrorText(e, t('addMachine.connectionFailed')),
+                });
+            }
         } finally {
+            if (!isCurrent() && connected) {
+                const { status } = await disconnectMachine();
+                connected = status?.connected ?? connected;
+                testConnectedRef.current = connected;
+            }
+            testingRef.current = false;
+            setTestInFlight(false);
             endMachineConnectAttempt(connected);
         }
     };
@@ -238,5 +265,5 @@ export const useMachineFormActions = ({
         [isEdit, t],
     );
 
-    return { commit, handleTestConnection, successActions };
+    return { commit, handleTestConnection, successActions, testInFlight };
 };

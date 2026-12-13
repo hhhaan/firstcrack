@@ -12,10 +12,11 @@ pub fn start(app: AppHandle) {
         let mut interval = tokio::time::interval(Duration::from_millis(INTERVAL_MS));
         interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         interval.tick().await;
+        let _ = crate::power_diagnostics::power_clock_observation();
         eprintln!("[poll-clock] {INTERVAL_MS}ms {EVENT}");
         loop {
             interval.tick().await;
-            let _ = app.emit(EVENT, ());
+            let _ = app.emit(EVENT, crate::power_diagnostics::power_clock_observation());
         }
     });
 }

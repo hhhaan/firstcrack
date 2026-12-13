@@ -8,10 +8,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const api = vi.hoisted(() => ({ create: vi.fn(), delete: vi.fn() }));
+const api = vi.hoisted(() => ({ create: vi.fn(), delete: vi.fn(), update: vi.fn() }));
 vi.mock('./api', () => ({ beanApi: api }));
 
-import { beanKeys, useCreateBean, useDeleteBean } from './queries';
+import { beanKeys, useCreateBean, useDeleteBean, useUpdateBean } from './queries';
 
 const mountHook = async <T,>(qc: QueryClient, use: () => T): Promise<{ current: T }> => {
     const ref = {} as { current: T };
@@ -82,5 +82,21 @@ describe('useDeleteBean', () => {
 
         await act(async () => hook.current.mutateAsync(CLIENT_ID).catch(() => {}));
         expect(qc.getQueryData<Bean[]>(beanKeys.all('owner'))).toEqual(cached);
+    });
+});
+
+describe('useUpdateBean', () => {
+    it('marks saved roasts stale, since they join the bean name and origin', async () => {
+        api.update.mockResolvedValueOnce({ id: 'b1', name: 'Kenya AA' } as Bean);
+        const qc = new QueryClient();
+        qc.setQueryData<Bean[]>(beanKeys.all('owner'), [{ id: 'b1', name: 'Kenya' } as Bean]);
+        qc.setQueryData(['roast_sessions', 'owner', 'paginated'], { data: [], total: 0 });
+        const hook = await mountHook(qc, () => useUpdateBean('owner'));
+
+        await act(async () => {
+            await hook.current.mutateAsync({ id: 'b1', name: 'Kenya AA' });
+        });
+
+        expect(qc.getQueryState(['roast_sessions', 'owner', 'paginated'])?.isInvalidated).toBe(true);
     });
 });

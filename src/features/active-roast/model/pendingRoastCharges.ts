@@ -6,6 +6,13 @@ export const pendingChargeEvent = 'fc-pending-roast-charge';
 // Memory fallback preserves recording if device storage is temporarily unavailable.
 const memory = new Map<string, PendingRoastCharge>();
 const identity = (item: PendingRoastCharge) => `${item.owner}:${item.id}`;
+// Every enqueue/acknowledge re-reads storage, so a broken store would report on each call.
+let storageFailureReported = false;
+const reportStorageFailure = (error: unknown) => {
+    if (storageFailureReported) return;
+    storageFailureReported = true;
+    logger.capture(error, { feature: 'roast-charge-outbox' });
+};
 
 export function listPendingRoastCharges(): PendingRoastCharge[] {
     const records = new Map<string, PendingRoastCharge>();
@@ -25,7 +32,7 @@ export function listPendingRoastCharges(): PendingRoastCharge[] {
             }
         }
     } catch (error) {
-        logger.capture(error, { feature: 'roast-charge-outbox' });
+        reportStorageFailure(error);
     }
     for (const [id, item] of memory) records.set(id, item);
     return [...records.values()];
@@ -39,7 +46,7 @@ export function enqueueRoastCharge(item: PendingRoastCharge) {
     try {
         localStorage.setItem(key, JSON.stringify(records));
     } catch (error) {
-        logger.capture(error, { feature: 'roast-charge-outbox' });
+        reportStorageFailure(error);
     }
     window.dispatchEvent(new Event(pendingChargeEvent));
 }
@@ -51,6 +58,6 @@ export function acknowledgeRoastCharge(item: PendingRoastCharge) {
         localStorage.setItem(key, JSON.stringify(records));
     } catch (error) {
         // A retained durable entry is safe: the server deduplicates by session UUID.
-        logger.capture(error, { feature: 'roast-charge-outbox' });
+        reportStorageFailure(error);
     }
 }

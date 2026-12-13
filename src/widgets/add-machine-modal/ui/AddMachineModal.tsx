@@ -1,29 +1,19 @@
-import type { Machine, RoasterDef } from '@entities/machine';
-import { modalTitleCls } from '@shared/ui/form-styles';
+import { LORING_MODEL_HOSTS } from '@entities/machine';
+import { labelCls, modalTitleCls } from '@shared/ui/form-styles';
 import { ModalCloseButton } from '@shared/ui/modal-shell/ModalCloseButton';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
+import { SegmentedControl } from '@shared/ui/SegmentedControl';
 import { useTranslation } from 'react-i18next';
+import type { AddMachineFormArgs } from '../model/types';
 import { useAddMachineForm } from '../model/useAddMachineForm';
 import { ConfirmStepFooter } from './ConfirmStepFooter';
 import { ConnectionMethodSection, RoasterModelPicker } from './ConnectionMethodSection';
+import { ConnectionTestControl } from './ConnectionTestControl';
 import { DriverSettingsSection } from './DriverSettingsSection';
 
-interface AddMachineModalProps {
-    open: boolean;
-    onClose: () => void;
-    onAdd: (
-        roasterKey: string,
-        def: RoasterDef,
-        params: Record<string, unknown>,
-        meta?: { id?: string; name?: string; brand?: string },
-    ) => void;
-    editing?: Machine | null;
-    onEdit?: (id: string, params: Record<string, unknown>, keepConnection?: boolean) => Promise<void>;
-}
-
-export const AddMachineModal = ({ open, onClose, onAdd, editing, onEdit }: AddMachineModalProps) => {
+export const AddMachineModal = ({ open, onClose, onAdd, editing, onEdit }: AddMachineFormArgs) => {
     const { t } = useTranslation();
     const form = useAddMachineForm({ open, onClose, onAdd, editing, onEdit });
 
@@ -69,6 +59,45 @@ export const AddMachineModal = ({ open, onClose, onAdd, editing, onEdit }: AddMa
                                 selectCustomProtocol={form.selectCustomProtocol}
                             />
                         }
+                        modelPicker={
+                            form.isLoring ? (
+                                <div>
+                                    <div className={labelCls}>{t('addMachine.loringModel')}</div>
+                                    <SegmentedControl
+                                        value={form.loringModel}
+                                        onValueChange={form.selectLoringModel}
+                                        aria-label={t('addMachine.loringModel')}
+                                        fill
+                                        options={Object.keys(LORING_MODEL_HOSTS).map((model) => ({
+                                            value: model,
+                                            label: model,
+                                        }))}
+                                    />
+                                    {form.loringModel &&
+                                        !Object.keys(LORING_MODEL_HOSTS).includes(form.loringModel) && (
+                                            <p className="mt-1 text-xs text-muted">
+                                                {t('addMachine.loringSavedModel', { model: form.loringModel })}
+                                            </p>
+                                        )}
+                                </div>
+                            ) : undefined
+                        }
+                        hostHint={
+                            form.isLoring
+                                ? form.loringHostEdited
+                                    ? t('addMachine.loringCustomHost')
+                                    : t('addMachine.loringDefaultHost', { model: form.loringModel })
+                                : undefined
+                        }
+                        connectionTestControl={
+                            form.isLoring ? (
+                                <ConnectionTestControl
+                                    connectionTest={form.connectionTest}
+                                    disabled={!form.canCommit || form.saving || form.testInFlight}
+                                    onTest={() => void form.handleTestConnection()}
+                                />
+                            ) : undefined
+                        }
                         selectedDef={form.selectedDef}
                         isCustom={form.isCustom}
                         params={form.params}
@@ -92,10 +121,12 @@ export const AddMachineModal = ({ open, onClose, onAdd, editing, onEdit }: AddMa
             </ModalScrollBody>
 
             <ConfirmStepFooter
+                inlineTest={form.isLoring}
                 isEdit={form.isEdit}
                 connectionTest={form.connectionTest}
                 canCommit={form.canCommit}
                 saving={form.saving}
+                testInFlight={form.testInFlight}
                 successActions={form.successActions}
                 onTest={() => void form.handleTestConnection()}
                 onClose={() => void form.handleClose()}

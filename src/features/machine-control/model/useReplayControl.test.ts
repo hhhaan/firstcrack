@@ -31,7 +31,6 @@ const BASE: Omit<ReplayControlInputs, 'writeHeater' | 'cancelUnsentHeater'> = {
     roasting: true,
     confirmedTurningPoint: null,
     heaterWritable: true,
-    pidEngaged: false,
     roastFinished: false,
     sidecarConnected: true,
     safeOffUnacknowledged: false,
@@ -260,7 +259,7 @@ describe('Replay retries retain step ownership', () => {
         h.unmount();
     });
 
-    it.each(['manual', 'pid', 'drop', 'connection', 'observation', 'profile', 'batch', 'unmount'] as const)(
+    it.each(['manual', 'drop', 'connection', 'observation', 'profile', 'batch', 'unmount'] as const)(
         'cancels a scheduled retry on %s',
         async (boundary) => {
             const retryHeater = vi.fn(async () => 80);
@@ -269,7 +268,6 @@ describe('Replay retries retain step ownership', () => {
             h.writeHeater.mockResolvedValueOnce(null);
             await act(async () => h.get().toggle());
             if (boundary === 'manual') await act(async () => h.get().stop());
-            if (boundary === 'pid') await h.rerender({ ...inputs, pidEngaged: true });
             if (boundary === 'drop') await h.rerender({ ...inputs, roastFinished: true });
             if (boundary === 'connection') await h.rerender({ ...inputs, connectionEpoch: 2, reconnecting: true });
             if (boundary === 'observation') await h.rerender({ ...inputs, observationQuality: 'spike' });
@@ -661,14 +659,6 @@ describe('useReplayControl', () => {
         h.unmount();
     });
 
-    it('PID가 켜지면 즉시 중지된다', async () => {
-        const h = await renderReplay();
-        await act(async () => h.get().toggle());
-        await h.rerender({ pidEngaged: true });
-        expect(h.get().active).toBe(false);
-        h.unmount();
-    });
-
     it('연결 끊김 / 배출 시 중지된다', async () => {
         for (const cut of [{ sidecarConnected: false }, { roastFinished: true }]) {
             const h = await renderReplay();
@@ -690,9 +680,9 @@ describe('useReplayControl', () => {
     });
 
     it('중지 조건과 새 샘플이 같은 커밋에 오면 쓰지 않는다 — stale write 회귀', async () => {
-        // PID·연결·제어 권한은 새 liveBt와 같은 커밋에 바뀔 수 있다.
+        // 연결·제어 권한은 새 liveBt와 같은 커밋에 바뀔 수 있다.
         // setActive(false)는 다음 렌더에나 반영되므로 판정 effect의 stopCause 가드가 막아야 한다.
-        for (const cut of [{ pidEngaged: true }, { sidecarConnected: false }, { heaterWritable: false }]) {
+        for (const cut of [{ sidecarConnected: false }, { heaterWritable: false }]) {
             const h = await renderReplay();
             await act(async () => h.get().toggle()); // t=0 이벤트 발화
             h.writeHeater.mockClear();
@@ -703,8 +693,8 @@ describe('useReplayControl', () => {
         }
     });
 
-    it('PID가 켜져 있으면 blocked=true — UI가 체크박스를 disabled로 보여야 한다', async () => {
-        const h = await renderReplay({ pidEngaged: true });
+    it('쓰기 불가면 blocked=true — UI가 체크박스를 disabled로 보여야 한다', async () => {
+        const h = await renderReplay({ heaterWritable: false });
         expect(h.get().blocked).toBe(true);
         await act(async () => h.get().toggle());
         expect(h.get().active).toBe(false);
@@ -838,9 +828,9 @@ describe('useReplayControl', () => {
     it('자동 중지 시 사유가 남고, 다시 켜면 지워진다', async () => {
         const h = await renderReplay();
         await act(async () => h.get().toggle());
-        await h.rerender({ pidEngaged: true });
-        expect(h.get().stopReason).toBe('pid');
-        await h.rerender({ pidEngaged: false });
+        await h.rerender({ heaterWritable: false });
+        expect(h.get().stopReason).toBe('unwritable');
+        await h.rerender({ heaterWritable: true });
         await act(async () => h.get().toggle());
         expect(h.get().active).toBe(true);
         expect(h.get().stopReason).toBeNull();
@@ -1387,34 +1377,34 @@ describe('useReplayControl', () => {
             h.unmount();
         });
 
-        it('write pending → PID 중단 → 늦은 실패: writeFailed가 pid를 덮지 않는다', async () => {
+        it('write pending → 쓰기 불가 중단 → 늦은 실패: writeFailed가 unwritable을 덮지 않는다', async () => {
             const h = await renderReplay();
             let resolveWrite!: (applied: number | null) => void;
             h.writeHeater.mockImplementationOnce(() => new Promise<number | null>((r) => (resolveWrite = r)));
             await act(async () => h.get().toggle());
-            await h.rerender({ pidEngaged: true });
+            await h.rerender({ heaterWritable: false });
             expect(h.get().active).toBe(false);
-            expect(h.get().stopReason).toBe('pid');
+            expect(h.get().stopReason).toBe('unwritable');
 
             await act(async () => resolveWrite(null));
             expect(h.get().active).toBe(false);
-            expect(h.get().stopReason).toBe('pid');
+            expect(h.get().stopReason).toBe('unwritable');
             h.unmount();
         });
 
-        it('write pending → PID 중단 → 늦은 성공: index를 소비하지 않는다', async () => {
+        it('write pending → 쓰기 불가 중단 → 늦은 성공: index를 소비하지 않는다', async () => {
             const h = await renderReplay();
             let resolveWrite!: (applied: number | null) => void;
             h.writeHeater.mockImplementationOnce(() => new Promise<number | null>((r) => (resolveWrite = r)));
             await act(async () => h.get().toggle());
-            await h.rerender({ pidEngaged: true });
-            expect(h.get().stopReason).toBe('pid');
+            await h.rerender({ heaterWritable: false });
+            expect(h.get().stopReason).toBe('unwritable');
 
             await act(async () => resolveWrite(80));
             expect(h.get().active).toBe(false);
-            expect(h.get().stopReason).toBe('pid');
+            expect(h.get().stopReason).toBe('unwritable');
 
-            await h.rerender({ pidEngaged: false });
+            await h.rerender({ heaterWritable: true });
             h.writeHeater.mockClear();
             await act(async () => h.get().toggle());
             expect(h.writeHeater).toHaveBeenCalledWith(80);
@@ -1468,7 +1458,7 @@ describe('useReplayControl', () => {
     });
 
     describe('중단 시 미전송 heater 취소 연결 (#368 R03)', () => {
-        it('toggle OFF / 수동 / PID / 프로파일·배치에서 cancelUnsentHeater를 호출한다', async () => {
+        it('toggle OFF / 수동 / 프로파일·배치에서 cancelUnsentHeater를 호출한다', async () => {
             const h = await renderReplay();
             await act(async () => h.get().toggle());
             h.cancelUnsentHeater.mockClear();
@@ -1482,13 +1472,6 @@ describe('useReplayControl', () => {
             await act(async () => manual.get().stop());
             expect(manual.cancelUnsentHeater).toHaveBeenCalled();
             manual.unmount();
-
-            const pid = await renderReplay();
-            await act(async () => pid.get().toggle());
-            pid.cancelUnsentHeater.mockClear();
-            await pid.rerender({ pidEngaged: true });
-            expect(pid.cancelUnsentHeater).toHaveBeenCalled();
-            pid.unmount();
 
             const profile = await renderReplay();
             await act(async () => profile.get().toggle());
@@ -1657,7 +1640,7 @@ describe('useReplayControl', () => {
             h.unmount();
         });
 
-        it('복구 중 PID가 켜지면 재개를 막는다', async () => {
+        it('복구 중 쓰기 불가가 되면 재개를 막는다', async () => {
             const h = await renderReplay(clock(LAST));
             await act(async () => h.get().toggle());
             await h.rerender(
@@ -1669,9 +1652,9 @@ describe('useReplayControl', () => {
             );
             expect(h.get().active).toBe(true);
             h.writeHeater.mockClear();
-            await h.rerender(recovered({ elapsed: 8, liveBt: 150, pidEngaged: true }));
+            await h.rerender(recovered({ elapsed: 8, liveBt: 150, heaterWritable: false }));
             expect(h.get().active).toBe(false);
-            expect(h.get().stopReason).toBe('pid');
+            expect(h.get().stopReason).toBe('unwritable');
             expect(h.writeHeater).not.toHaveBeenCalled();
             await act(async () => h.get().toggle());
             expect(h.get().active).toBe(false);

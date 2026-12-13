@@ -6,6 +6,7 @@ import {
     useStartCafe24OAuth,
 } from '@entities/sales-channel';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useToastStore } from '@shared/store/toast';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
 import { formErrorBoxCls, inputCls, labelCls } from '@shared/ui/form-styles';
@@ -103,7 +104,8 @@ const ConnectChannelModalBody = ({ platform, onClose }: { platform: ChannelPlatf
             }
         } catch (e) {
             oauthWait.stop();
-            setError(e instanceof Error ? e.message : String(e));
+            // Both mutations are silent, so this toast is the one report.
+            useToastStore.getState().show(e instanceof Error ? e.message : String(e));
         }
     };
 

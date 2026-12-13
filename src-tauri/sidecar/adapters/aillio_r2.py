@@ -2,7 +2,16 @@
 
 Protocol reference: Artisan artisanlib/aillio_r2.py (0483:a4cd, interface 1).
 The roaster streams 64-byte packets without a command handshake. A0 contains
-IBTS bean temperature at byte 4 (float32 LE) and exhaust air at byte 38 (u16 /10).
+IBTS bean temperature at byte 4 (float32 LE) and exhaust air at byte 38 (u16 /10),
+which stay BT and ET. Everything else Artisan decodes is reported too:
+  A0  power / fan / drum level (bytes 50, 51, 53; ×10 like Artisan, P7 → 70; steps,
+      so the unit is unspecified), bean probe, hot air, inlet air, fan RPM, both
+      rates of rise, IBTS ambient, energy, air pressures, humidity
+  A1  drum RPM (bytes 48:50)
+  A2  active power, power setpoint, mains voltage, current, line frequency
+A1 and A2 arrive between temperature packets; their last values ride on the next
+A0 reading. Artisan gives no unit for energy and the two pressures, so none is
+claimed. Status, error, button, and per-fan duty fields are not reported.
 No roast-control commands are sent. Requires USB for RoasTime mode; close other
 roast software before connecting. Hardware validation is still required.
 """
@@ -37,6 +46,65 @@ def parse_temperature_frame(frame: bytes) -> tuple[float, float]:
     return round(bt, 1), et
 
 
+def _extra(reading_id: str, label: str, unit: str, value: float, low: float, high: float, shown: bool = False) -> dict[str, Any]:
+    ok = math.isfinite(value) and low <= value <= high
+    item: dict[str, Any] = {"id": reading_id, "label": label, "unit": unit, "value": round(value, 1) if ok else None}
+    return item if shown else {**item, "record_only": True}  # Saved with the roast, kept off the live panel.
+
+
+def _u16(frame: bytes, offset: int, divisor: float = 1.0) -> float:
+    return struct.unpack_from("<H", frame, offset)[0] / divisor
+
+
+def _f32(frame: bytes, offset: int) -> float:
+    return struct.unpack_from("<f", frame, offset)[0]
+
+
+def parse_aux_frame(frame: bytes) -> list[dict[str, Any]]:
+    """A1 (fans) / A2 (power) packet → extras. Other packet types give nothing."""
+    if len(frame) != _FRAME_SIZE:
+        return []
+    if frame[0] == 0xA1:
+        return [_extra("drum_rpm", "Drum RPM", "RPM", _u16(frame, 48), 0, 1000, shown=True)]
+    if frame[0] == 0xA2:
+        return [
+            _extra("power", "Power", "W", _u16(frame, 22, 10), 0, 5000, shown=True),
+            _extra("voltage", "Voltage", "V", _u16(frame, 28, 10), 0, 300, shown=True),
+            _extra("power_setpoint", "Power setpoint", "W", _u16(frame, 4), 0, 5000),
+            _extra("current", "Current", "A", _u16(frame, 30, 1000), 0, 50),
+            _extra("line_frequency", "Line frequency", "Hz", _u16(frame, 6, 100), 0, 100),
+        ]
+    return []
+
+
+def parse_reading(frame: bytes, aux: list[dict[str, Any]] | None = None) -> Reading:
+    """A0 packet (plus the last A1/A2 extras) → Reading."""
+    bt, et = parse_temperature_frame(frame)
+    return Reading(
+        bt=bt,
+        et=et,
+        heater=frame[50] * 10.0,
+        fan=frame[51] * 10.0,
+        drum=frame[53] * 10.0,
+        timestamp=time.monotonic(),
+        extra_readings=[
+            _extra("bean_probe", "Bean probe", "°C", _f32(frame, 16), -50, 1000, shown=True),
+            _extra("hot_air", "Hot air", "°C", _u16(frame, 36, 10), 0, 1000, shown=True),
+            _extra("inlet_air", "Inlet air", "°C", _u16(frame, 34, 10), 0, 1000, shown=True),
+            _extra("fan_rpm", "Fan RPM", "RPM", _u16(frame, 32), 0, 30000, shown=True),
+            *(aux or []),
+            _extra("ibts_ror", "IBTS RoR", "°C/min", _f32(frame, 8), -500, 500),
+            _extra("probe_ror", "Probe RoR", "°C/min", _f32(frame, 20), -500, 500),
+            _extra("ibts_ambient", "IBTS ambient", "°C", _f32(frame, 12), -50, 1000),
+            _extra("humidity", "Humidity", "%", _u16(frame, 42, 10), 0, 100),
+            _extra("humidity_temp", "Humidity sensor temp", "°C", _u16(frame, 44, 10), 0, 1000),
+            _extra("energy", "Energy", "", _f32(frame, 24), 0, 1e6),
+            _extra("air_pressure_diff", "Air pressure diff", "", _f32(frame, 28), -1e5, 1e5),
+            _extra("atm_pressure", "Atm pressure", "", _u16(frame, 40, 10), 0, 6553.5),
+        ],
+    )
+
+
 class AillioR2Adapter:
     def __init__(self, **_: Any) -> None:
         self._device: Any = None
@@ -44,6 +112,7 @@ class AillioR2Adapter:
         self._claimed = False
         self._detached = False
         self._latest: Reading | None = None
+        self._aux: dict[int, list[dict[str, Any]]] = {}  # Last A1/A2 extras; touched only by the reader.
         self._error: Exception | None = None
         self._worker: threading.Thread | None = None
         self._stop = threading.Event()
@@ -84,6 +153,7 @@ class AillioR2Adapter:
                 raise TimeoutError("Aillio R2: USB reader has not stopped")
             self._worker = None
         self._close_locked()
+        self._aux = {}
         with self._state_lock:
             self._latest = None
             self._error = None
@@ -110,9 +180,11 @@ class AillioR2Adapter:
             if len(frame) != _FRAME_SIZE:
                 raise ValueError("Aillio R2: incomplete USB packet")
             if frame[0] != 0xA0:
+                extras = parse_aux_frame(frame)
+                if extras:
+                    self._aux[frame[0]] = extras
                 continue
-            bt, et = parse_temperature_frame(frame)
-            return Reading(bt=bt, et=et, heater=None, fan=None, drum=None, timestamp=time.monotonic())
+            return parse_reading(frame, [item for key in sorted(self._aux) for item in self._aux[key]])
         raise TimeoutError("Aillio R2: no temperature packet received")
 
     def _open(self) -> None:

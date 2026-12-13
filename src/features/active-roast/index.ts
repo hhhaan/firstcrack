@@ -1,8 +1,10 @@
+export { AUTO_DROP_MIN_BT_C } from './lib/autoCharge';
 // model
 
 export { ALERT_SOUND_KINDS, type AlertSoundKind, isAlertSoundKind, playAlertSound } from './lib/alertSound';
 export { artisanTemperatureUnit, mapArtisanGraphSettings } from './lib/artisan-settings';
 export type { RawTemperatureSample } from './lib/autoCharge';
+export { automaticBatchTitle } from './lib/batch-title';
 export type { ChargeOnset, ChargeSample } from './lib/chargeOnset';
 export { detectChargeOnset } from './lib/chargeOnset';
 export type { RoastEventMarker } from './lib/chart-option';
@@ -61,7 +63,7 @@ export {
 export type { TurningPoint } from './lib/turningPoints';
 export { detectTurningPoints } from './lib/turningPoints';
 export type { BbpPoint, BbpSample, BbpSummary } from './model/bbp';
-export { BBP_INPROGRESS_ID, BBP_MAX_SECONDS, BBP_WINDOW_MIN_MAX, BBP_WINDOW_MIN_MIN, useBbpStore } from './model/bbp';
+export { BBP_INPROGRESS_ID, BBP_MAX_SECONDS, useBbpStore } from './model/bbp';
 export type {
     EventMarkerStyle,
     FontScalePct,
@@ -72,12 +74,9 @@ export type {
     TemperatureUnit,
 } from './model/settings';
 export {
-    AUTO_DROP_START_MIN_MAX,
     btSmoothingToAlpha,
     chartSpanSec,
     coercePollIntervalForPlan,
-    DISCHARGE_ASSIST_LEAD_C_MAX,
-    DISCHARGE_ASSIST_SEC_MAX,
     FONT_SLIDER_MAX,
     FONT_SLIDER_MIN,
     fontScaleToSlider,
@@ -85,6 +84,7 @@ export {
     importArtisanGraphSettings,
     importCropsterGraphSettings,
     importFirescopeGraphSettings,
+    ROAST_SETTING_FIELDS,
     resetCurveStyles,
     sliderToFontScale,
     TIME_RANGE_MIN_DEFAULT,

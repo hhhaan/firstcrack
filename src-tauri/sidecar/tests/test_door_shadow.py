@@ -26,9 +26,9 @@ def _discharge(
     return DoorFacts(id=session, target_bt=target, enabled=enabled, age_s=age, after_tp=after_tp)
 
 
-def _feed(shadow: DoorShadow, readings: list[tuple[float, float]], *, epoch: int = 1, pid: str = "off") -> list[tuple[float, str]]:
+def _feed(shadow: DoorShadow, readings: list[tuple[float, float]], *, epoch: int = 1) -> list[tuple[float, str]]:
     """Feed (read clock, BT) pairs. Returns (read clock, action) for each shadow decision."""
-    return [(ts, action) for ts, bt in readings for action in shadow.observe(ts, bt, epoch=epoch, pid=pid)]
+    return [(ts, action) for ts, bt in readings for action in shadow.observe(ts, bt, epoch=epoch)]
 
 
 def _ramp(start: float, bts: list[float]) -> list[tuple[float, float]]:
@@ -79,13 +79,6 @@ class TestHopper:
         shadow.set_context(_context(fill=_fill(200.0, age=61.5)), now=1061.5)
         assert _feed(shadow, _ramp(1061.5, [200.0, 200.0, 200.0])) == [(1062.5, "fill_open")]
 
-    def test_a_roast_pid_holds_the_hopper_and_a_wait_pid_does_not(self):
-        readings = [190.0, 190.0, 200.0, 200.0, 200.0]
-        for pid, opens in (("roast", False), ("wait", True)):
-            shadow = DoorShadow()
-            shadow.set_context(_context(fill=_fill(200.0)), now=1000.0)
-            assert bool(_feed(shadow, _ramp(1060.0, readings), pid=pid)) is opens
-
     def test_another_connection_starts_the_bottom_over(self):
         shadow = DoorShadow()
         shadow.set_context(_context(fill=_fill(200.0)), now=1000.0)
@@ -108,19 +101,17 @@ class TestDischarge:
         assert _feed(shadow, _ramp(1180.0, [215.0, 215.5, 216.0])) == [(1181.0, "discharge_open")]
 
     @pytest.mark.parametrize(
-        "facts,pid",
+        "facts",
         [
-            (_discharge(215.0, after_tp=False), "off"),
-            (_discharge(215.0, enabled=False), "off"),
-            (_discharge(None), "off"),
-            (_discharge(215.0), "roast"),
-            (_discharge(215.0), "wait"),
+            _discharge(215.0, after_tp=False),
+            _discharge(215.0, enabled=False),
+            _discharge(None),
         ],
     )
-    def test_never_opens_without_tp_the_switch_a_target_or_with_pid_on(self, facts, pid):
+    def test_never_opens_without_tp_the_switch_or_a_target(self, facts):
         shadow = DoorShadow()
         shadow.set_context(_context(discharge=facts), now=1000.0)
-        assert _feed(shadow, _ramp(1200.0, [216.0] * 6), pid=pid) == []
+        assert _feed(shadow, _ramp(1200.0, [216.0] * 6)) == []
 
     def test_charge_age_sets_the_floor_when_the_switch_turns_on_mid_roast(self):
         shadow = DoorShadow()

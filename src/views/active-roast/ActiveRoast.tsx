@@ -3,10 +3,7 @@ import { roasterLock } from '@entities/machine';
 import { useActiveWorkspace } from '@entities/organization';
 import { useProfile, useUpdateProfile } from '@entities/profile';
 import {
-    btSmoothingToAlpha,
-    formatTemp,
     isRoastShortcutBaseEnabled,
-    rorUnitLabel,
     selectHopperOpenAllowed,
     updateRoastSettings,
     useBbpStore,
@@ -21,26 +18,21 @@ import { registeredNoteControlIds } from '@features/active-roast/lib/virtual-con
 import { selectDropCancelable, selectReviewSnapshot, selectRoastSelection } from '@features/active-roast/model/batch';
 import { isChargedPhase, useRoastingStore } from '@features/active-roast/model/status';
 import { useAutoDetection } from '@features/active-roast/model/useAutoDetection';
-import { useMenuBarMetrics } from '@features/active-roast/model/useMenuBarMetrics';
 import { useRoastAlerts } from '@features/active-roast/model/useRoastAlerts';
 import { useRoastChargeAdmission } from '@features/active-roast/model/useRoastChargeAdmission';
 import { useRoastLog } from '@features/active-roast/model/useRoastLog';
-import { useRoastMonitorBridge } from '@features/active-roast/model/useRoastMonitorBridge';
 import { ActiveRoastOnboarding } from '@features/active-roast/ui/ActiveRoastOnboarding';
 import { MachineControlPanel, useMachineControlComposition } from '@features/machine-control';
 import type { ReplayStopReason } from '@features/machine-control/model/useReplayControl';
 import { useWeather } from '@shared/api/weather';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { subscribeExplicitMachineDisconnect } from '@shared/lib/explicitMachineDisconnect';
-import { FEATURE, STARTER_MAX_DOSE_GRAMS, useEffectivePlan, useFeature } from '@shared/lib/features';
+import { FEATURE, useEffectivePlan, useFeature } from '@shared/lib/features';
 import { formatElapsed } from '@shared/lib/format';
-import { sidecar } from '@shared/lib/sidecar';
 import { useAuthStore } from '@shared/store/auth';
 import { useNavigationStore } from '@shared/store/navigation';
-import { Button } from '@shared/ui/Button';
-import { getCurrentWindow } from '@tauri-apps/api/window';
 import { HistoryReferencePicker } from '@widgets/history-reference/ui/HistoryReferencePicker';
-import { useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
@@ -52,7 +44,6 @@ import {
     bbpElapsedWhenEnabled,
     bbpFeatureEnabled,
     formatDisplayRoR,
-    liveWindowTitle,
     orNull,
     profileSelectionEpoch,
 } from './lib/active-roast-screen';
@@ -85,6 +76,8 @@ import { useRoastLifecycle } from './model/useRoastLifecycle';
 import { useRoastProfileSelection } from './model/useRoastProfileSelection';
 import { useRoastSaveFlow } from './model/useRoastSaveFlow';
 import { useRoastSourceCandidates } from './model/useRoastSourceCandidates';
+import { useRoastStatusOutputs } from './model/useRoastStatusOutputs';
+import { useSidecarSmoothingSync } from './model/useSidecarSmoothingSync';
 import { ActiveRoastSensorNotices } from './ui/ActiveRoastSensorNotices';
 import { EndRoastModal } from './ui/EndRoastModal';
 import { PlanBatchContinueModal } from './ui/PlanBatchContinueModal';
@@ -94,6 +87,7 @@ import { RoastChartContainer } from './ui/RoastChartContainer';
 import { RoastHeader } from './ui/RoastHeader';
 import { RoastSidePanel } from './ui/RoastSidePanel';
 import { RoastSummaryModal, type RoastSummaryModalHandle } from './ui/RoastSummaryModal';
+import { StarterDoseBar } from './ui/StarterDoseBar';
 
 interface ActiveRoastProps {
     isActive: boolean;
@@ -103,7 +97,7 @@ interface ActiveRoastProps {
 const chartOnlyPreheatBootMs = Date.now();
 
 export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
     const hasRawTemperature = useRoastingStore((state) => state.rawTemperature !== null);
     // ── 설정 ──────────────────────────────────────────────────────
     const roastSettings = useRoastSettings();
@@ -132,9 +126,7 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
     const {
         phase,
         elapsed,
-        roastStartMs,
         liveData,
-        pid: pidRuntime,
         sessionId,
         sidecarConnected,
         reconnecting,
@@ -148,9 +140,7 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
         useShallow((s) => ({
             phase: s.phase,
             elapsed: s.elapsed,
-            roastStartMs: s.roastStartMs,
             liveData: s.liveData,
-            pid: s.pid,
             sessionId: s.sessionId,
             sidecarConnected: s.sidecarConnected,
             reconnecting: s.reconnecting,
@@ -322,12 +312,6 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
     const disableAutoDropRef = useRef<() => void>(() => {});
     const rearmAutoChargeRef = useRef<() => void>(() => {});
     const triggerChargeRef = useRef<(bt?: number | null, chargeTimeMs?: number) => void>(() => {});
-    const starterDoseId = useId();
-    const [starterDose, setStarterDose] = useState({ owner: '', value: '' });
-    const starterDoseValue = starterDose.owner === workspaceOwnerId ? starterDose.value : '';
-    const draftWeightGrams = Math.round(Number(starterDoseValue) * 1000);
-    const starterDoseOverLimit = draftWeightGrams > STARTER_MAX_DOSE_GRAMS;
-    const validStarterDose = Number.isSafeInteger(draftWeightGrams) && draftWeightGrams > 0 && !starterDoseOverLimit;
     const [confirmedStarterDose, setConfirmedStarterDose] = useState<{
         owner: string;
         machineId: string;
@@ -573,26 +557,7 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
         ],
     );
 
-    // ── Effect: 온도 처리 설정을 연결/변경 시 사이드카에 전달 ────
-    useEffect(() => {
-        if (!sidecarConnected) return;
-        sidecar
-            .updateSettings({
-                ror_window_sec: roastSettings.rorSpanSec,
-                bt_display_ema_alpha: btSmoothingToAlpha(roastSettings.btSmoothing),
-                et_display_ema_alpha: btSmoothingToAlpha(roastSettings.etSmoothing),
-                ror_ema_alpha: btSmoothingToAlpha(roastSettings.rorSmoothing),
-                et_ror_ema_alpha: btSmoothingToAlpha(roastSettings.etRorSmoothing),
-            })
-            .catch(() => {});
-    }, [
-        sidecarConnected,
-        roastSettings.rorSpanSec,
-        roastSettings.btSmoothing,
-        roastSettings.etSmoothing,
-        roastSettings.rorSmoothing,
-        roastSettings.etRorSmoothing,
-    ]);
+    useSidecarSmoothingSync(sidecarConnected, roastSettings);
 
     // ── Effect: 링크가 끊기면 예열·대기만 초기화 ──────────────────
     // 로스팅 중 장애는 세션을 보존한다. 재연결되면 끊긴 구간만 비고 커브가 이어진다.
@@ -615,62 +580,39 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
         [setLogEntries, chart.setZoomRange, chart.setHoveredChartIndex],
     );
 
-    // ── Effect: 타이틀바에 실시간 온도 표시 ─────────────────────
-    useEffect(() => {
-        if (!('__TAURI_INTERNALS__' in window)) return;
-        void getCurrentWindow().setTitle(
-            liveWindowTitle({
-                bbpElapsed: bbpTimer,
-                btLabel: formatTemp(rawBT, unit),
-                etLabel: formatTemp(rawET, unit),
-                roastElapsed: timeStr,
-                activePhase: phase === 'roasting' || phase === 'preheating' || phase === 'standby',
-            }),
-        );
-    }, [phase, rawBT, rawET, timeStr, unit, bbpTimer]);
-
     // ── 단계 표시 및 파생값 ──────────────────────────────────────
     const roastPhaseName = getRoastPhaseName(charged, phase, elapsed, logEntries, bbpChargeWait);
     const roastPhaseColor = getRoastPhaseColor(charged, roastPhaseName);
     const displayRoR = formatDisplayRoR(liveData?.ror, unit);
-    const lastDrop = useRoastingStore((state) =>
-        state.completed?.snapshot.logEntries.find((entry) => entry.event === 'Drop'),
-    );
-    const monitorBbpTime = phase === 'roasting' ? null : bbpTimer;
-    useRoastMonitorBridge({
-        snapshot: {
-            sessionId,
-            bt: formatTemp(rawBT, unit),
-            et: formatTemp(rawET, unit),
-            ror: displayRoR,
-            rorUnit: rorUnitLabel(unit),
-            time: monitorBbpTime ?? (charged ? timeStr : (lastDrop?.time ?? '—')),
-            phase: roastPhaseName,
-            phaseColor: roastPhaseColor,
-            development: charged ? devTimeOnly : '—',
-            dtr: charged && dtrPct != null ? `${dtrPct.toFixed(1)}%` : '',
-            bbpTime: monitorBbpTime,
-            connected: sidecarConnected && !reconnecting,
-            stale: liveData == null || liveData.stale === true,
-            canDrop:
-                phase === 'roasting' &&
-                sessionId != null &&
-                sidecarConnected &&
-                !reconnecting &&
-                !saveFlow.flow.endRoastModal &&
-                !saveFlow.flow.summaryModal &&
-                !saveFlow.flow.continueModal,
-            dropTime: !charged && monitorBbpTime == null ? (lastDrop?.time ?? null) : null,
-            language: i18n.language,
-        },
+    // ── 화면 밖 표시: 타이틀바, 모니터 창, 메뉴 막대 ─────────────
+    useRoastStatusOutputs({
+        isActive,
+        phase,
+        charged,
+        sessionId,
+        rawBT,
+        rawET,
+        unit,
+        timeStr,
+        bbpTimer,
+        displayRoR,
+        roastPhaseName,
+        roastPhaseColor,
+        devTimeOnly,
+        dtrPct,
+        connected: sidecarConnected && !reconnecting,
+        stale: liveData == null || liveData.stale === true,
+        modalOpen: saveFlow.flow.modalOpen,
         onDrop: markDrop,
-        onShowMain: () => useNavigationStore.getState().showView('roast'),
     });
-    useMenuBarMetrics(
-        isActive ? { et: formatTemp(rawET, unit), bt: formatTemp(rawBT, unit), ror: displayRoR, time: timeStr } : null,
-    );
 
     // ── 키보드 단축키 ─────────────────────────────────────────────
+    const shortcutsEnabled = isRoastShortcutBaseEnabled({
+        isActive,
+        showEndRoastModal: saveFlow.flow.endRoastModal,
+        showSummaryModal: saveFlow.flow.summaryModal,
+        showContinueModal: saveFlow.flow.continueModal,
+    });
     useRoastKeyboardShortcuts({
         isActive,
         isFullscreen,
@@ -700,10 +642,7 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
     });
 
     useChartKeyboard({
-        isActive,
-        showEndRoastModal: saveFlow.flow.endRoastModal,
-        showSummaryModal: saveFlow.flow.summaryModal,
-        showContinueModal: saveFlow.flow.continueModal,
+        shortcutsEnabled,
         minTime: chart.minTime,
         maxTime: chart.maxTime,
         zoomRange: chart.effectiveZoomRange,
@@ -785,14 +724,12 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
         sidecarConnected,
         reconnecting,
         liveData,
-        pidRuntime,
         roastFinished: batchRoastFinished(
             heatHoldAfterDrop,
             roastEnded,
             logEntries.some((e) => e.event === 'Drop'),
         ),
         pidDropBehavior: roastSettings.pidDropBehavior,
-        chargeOriginMs: roastStartMs > 0 ? roastStartMs : null,
         replayPoints,
         replayMachineMismatch,
         replayDropTime,
@@ -958,56 +895,20 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
                 />
             )}
 
-            {isStarter && (phase === 'preheating' || phase === 'standby') && (
-                <div className="flex items-center gap-3 border-y border-border px-3 py-2 text-xs">
-                    <label htmlFor={starterDoseId} className="font-medium text-primary">
-                        {t('planGate.starter_dose')}
-                    </label>
-                    <input
-                        id={starterDoseId}
-                        type="number"
-                        min="0.001"
-                        max={STARTER_MAX_DOSE_GRAMS / 1000}
-                        step="0.001"
-                        value={starterDoseValue}
-                        onChange={(event) => {
-                            setConfirmedStarterDose(null);
-                            setStarterDose({ owner: workspaceOwnerId, value: event.target.value });
-                        }}
-                        className="w-24 rounded border border-border bg-surface px-2 py-1 text-right text-primary"
-                    />
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={!starterMachineId || !validStarterDose || starterWeightGrams === draftWeightGrams}
-                        onClick={() => {
-                            if (!starterMachineId || !validStarterDose) return;
-                            setConfirmedStarterDose({
-                                owner: workspaceOwnerId,
-                                machineId: starterMachineId,
-                                weightGrams: draftWeightGrams,
-                            });
-                        }}
-                    >
-                        {t('planGate.starter_confirm_dose')}
-                    </Button>
-                    <p aria-live="polite" className="m-0 text-muted">
-                        {t(
-                            !hasStarterMachine
-                                ? 'planGate.starter_connect_machine'
-                                : chargeAdmission.ready
-                                  ? 'planGate.starter_ready'
-                                  : starterWeightGrams != null
-                                    ? `planGate.${chargeAdmission.refusalCode ?? 'charge_preparing'}`
-                                    : validStarterDose
-                                      ? 'planGate.starter_confirm_before_charge'
-                                      : starterDoseOverLimit
-                                        ? 'planGate.starter_dose_limit'
-                                        : 'planGate.starter_weight_required',
-                        )}
-                    </p>
-                </div>
-            )}
+            <StarterDoseBar
+                show={isStarter && (phase === 'preheating' || phase === 'standby')}
+                workspaceOwnerId={workspaceOwnerId}
+                machineId={starterMachineId}
+                confirmedWeightGrams={starterWeightGrams}
+                admission={chargeAdmission}
+                onConfirmedChange={(weightGrams) =>
+                    setConfirmedStarterDose(
+                        weightGrams != null && starterMachineId
+                            ? { owner: workspaceOwnerId, machineId: starterMachineId, weightGrams }
+                            : null,
+                    )
+                }
+            />
 
             <ActiveRoastSensorNotices
                 showAutoChargeUnavailable={autoChargeUnavailable(
@@ -1028,6 +929,7 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
             >
                 <div className="flex gap-0 flex-1 min-h-0 flex-row">
                     <RoastChartContainer
+                        paused={!isActive}
                         bbpRange={chartFrame.bbpRange}
                         chartAreaRef={chart.chartAreaRef}
                         mainChartHeight={chart.mainChartHeight}
@@ -1081,12 +983,7 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
                         hopperOpenAllowed={hopperOpenAllowed && chargeAdmission.ready}
                         prepareFillCharge={prepareFillCharge}
                         fillClose={fillClose}
-                        hotkeysEnabled={isRoastShortcutBaseEnabled({
-                            isActive,
-                            showEndRoastModal: saveFlow.flow.endRoastModal,
-                            showSummaryModal: saveFlow.flow.summaryModal,
-                            showContinueModal: saveFlow.flow.continueModal,
-                        })}
+                        hotkeysEnabled={shortcutsEnabled}
                     />
 
                     <RoastSidePanel
@@ -1098,6 +995,7 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
                         unit={unit}
                         phase={phase}
                         readFeedback={<ReadFeedback />}
+                        readingsStale={reconnecting || liveData?.stale === true}
                         charged={charged}
                         roastEnded={roastEnded}
                         // deltaBT={deltaBT}

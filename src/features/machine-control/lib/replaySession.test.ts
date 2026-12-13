@@ -41,7 +41,6 @@ const INPUTS: ReplaySessionInputs = {
     rawEvents: EVENTS,
     hasPlan: true,
     armOnCharge: false,
-    armAfterWaitPid: false,
     referenceMachineMismatch: false,
 };
 
@@ -67,13 +66,12 @@ const inFlight = (heater = 80, nextIndex = 1): Partial<ReplaySessionSnapshot> =>
 });
 
 describe('replayStopCause', () => {
-    const ok = { sidecarConnected: true, pidEngaged: false, heaterWritable: true, roastFinished: false };
+    const ok = { sidecarConnected: true, heaterWritable: true, roastFinished: false };
     it.each([
         [{}, null],
         [{ roastFinished: true }, 'finished'],
         [{ heaterWritable: false, roastFinished: true }, 'unwritable'],
-        [{ pidEngaged: true, heaterWritable: false }, 'pid'],
-        [{ sidecarConnected: false, pidEngaged: true }, 'disconnected'],
+        [{ sidecarConnected: false, heaterWritable: false }, 'disconnected'],
     ] as const)('%j → %s', (change, cause) => {
         expect(replayStopCause({ ...ok, ...change })).toBe(cause);
     });
@@ -122,13 +120,13 @@ describe('replaySessionTransitions', () => {
 
     describe('stop cause', () => {
         it('stops an active Replay with the cause', () => {
-            expect(step({}, { stopCause: 'pid' })).toEqual({
+            expect(step({}, { stopCause: 'unwritable' })).toEqual({
                 ...NONE,
-                stop: { reason: 'pid', clearWriting: false, safeOff: false },
+                stop: { reason: 'unwritable', clearWriting: false, safeOff: false },
             });
-            expect(step(inFlight(), { stopCause: 'pid' })).toEqual({
+            expect(step(inFlight(), { stopCause: 'unwritable' })).toEqual({
                 ...NONE,
-                stop: { reason: 'pid', clearWriting: true, safeOff: false },
+                stop: { reason: 'unwritable', clearWriting: true, safeOff: false },
             });
         });
 
@@ -145,7 +143,7 @@ describe('replaySessionTransitions', () => {
         });
 
         it('does nothing while Off', () => {
-            expect(step({ active: false }, { stopCause: 'pid' })).toEqual(NONE);
+            expect(step({ active: false }, { stopCause: 'unwritable' })).toEqual(NONE);
         });
     });
 
@@ -213,8 +211,8 @@ describe('replaySessionTransitions', () => {
     });
 
     describe('batch edge', () => {
-        it.each([{ armOnCharge: true }, { armAfterWaitPid: true }])('arms on Charge: %j', (arm) => {
-            expect(step({ active: false, prevRoasting: false }, arm)).toEqual({
+        it('arms on Charge', () => {
+            expect(step({ active: false, prevRoasting: false }, { armOnCharge: true })).toEqual({
                 ...NONE,
                 batchEdge: { endsBatch: false, arm: true },
             });
@@ -239,9 +237,10 @@ describe('replaySessionTransitions', () => {
             });
         });
 
-        it('arms even with PID engaged; the stop cause of the next pass turns it Off', () => {
+        it('arms even with a stop cause; the next pass turns it Off', () => {
             expect(
-                step({ active: false, prevRoasting: false }, { armOnCharge: true, stopCause: 'pid' }).batchEdge?.arm,
+                step({ active: false, prevRoasting: false }, { armOnCharge: true, stopCause: 'unwritable' }).batchEdge
+                    ?.arm,
             ).toBe(true);
         });
     });
@@ -263,9 +262,9 @@ describe('replaySessionTransitions', () => {
         });
 
         it('leaves the jump to the stop cause when one is present', () => {
-            expect(step({}, { elapsed: 300, stopCause: 'pid' })).toEqual({
+            expect(step({}, { elapsed: 300, stopCause: 'unwritable' })).toEqual({
                 ...NONE,
-                stop: { reason: 'pid', clearWriting: false, safeOff: false },
+                stop: { reason: 'unwritable', clearWriting: false, safeOff: false },
                 elapsedMoved: { timingGap: false },
             });
         });

@@ -12,8 +12,8 @@ import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
 import { capsLabelCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { currencySymbol, formatAmount } from '@widgets/cost-calculator/lib/format';
-import { ArchiveRestore, Edit3, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { ArchiveRestore, ArrowDownLeft, ArrowUpRight, ChevronDown, ChevronUp, Edit3, Trash2 } from 'lucide-react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BeanDeleteBlockedModal } from './BeanDeleteBlockedModal';
 
@@ -82,6 +82,9 @@ export const BeanDetail = ({
 }: BeanDetailProps) => {
     const { t, i18n } = useTranslation();
     const [confirming, setConfirming] = useState(false);
+    const historyId = useId();
+    const [history, setHistory] = useState({ beanId: bean?.id, expanded: false });
+    if (history.beanId !== bean?.id) setHistory({ beanId: bean?.id, expanded: false });
     const { data: summary } = useBeanStockSummary(bean?.id ?? '');
     const { data: events = EMPTY_ARRAY } = useBeanStockEvents(bean?.id ?? '');
     // remove_bean refuses a bean that an active blend still uses; ask first so the user sees which blends.
@@ -188,7 +191,7 @@ export const BeanDetail = ({
                 </div>
 
                 <div className="mb-6 pr-10">
-                    <h2 className="font-(--font-display) text-3xl font-normal leading-9 text-primary tracking-[0.24px] mb-1">
+                    <h2 className="font-heading text-3xl font-normal leading-9 text-primary tracking-[0.24px] mb-1">
                         {bean.name}
                     </h2>
                     <div className="flex gap-1.5">
@@ -319,21 +322,40 @@ export const BeanDetail = ({
                 </div>
 
                 <div className="mt-6 space-y-3">
-                    <p className="text-xs font-medium text-gray-500">{t('beanDetail.stockHistory.title')}</p>
+                    <div className="flex items-center justify-between">
+                        <p className="text-xs font-medium text-gray-500">{t('beanDetail.stockHistory.title')}</p>
+                        {events.length > 3 && (
+                            <IconButton
+                                size="sm"
+                                aria-label={t(`beanDetail.stockHistory.${history.expanded ? 'showLess' : 'showMore'}`)}
+                                aria-expanded={history.expanded}
+                                aria-controls={historyId}
+                                onClick={() => setHistory({ beanId: bean.id, expanded: !history.expanded })}
+                            >
+                                {history.expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                            </IconButton>
+                        )}
+                    </div>
                     {events.length === 0 && (
                         <p className="text-xs text-gray-300">{t('beanDetail.stockHistory.empty')}</p>
                     )}
                     {events.length > 0 && (
-                        <div
-                            className={events.length > 3 ? 'max-h-[76px] overflow-y-auto space-y-3 pr-1' : 'space-y-3'}
-                        >
-                            {events.map((ev) => (
+                        <div id={historyId} className="space-y-3">
+                            {(history.expanded ? events : events.slice(0, 3)).map((ev) => (
                                 <div key={ev.id} className="flex items-start gap-3 text-xs">
-                                    <span
-                                        className={`mt-1 w-2 h-2 rounded-full flex-shrink-0 ${
-                                            ev.delta_grams > 0 ? 'bg-palette-green' : 'bg-palette-purple'
-                                        }`}
-                                    />
+                                    {ev.delta_grams > 0 ? (
+                                        <ArrowDownLeft
+                                            size={14}
+                                            className="mt-px shrink-0 text-slate-500"
+                                            aria-hidden="true"
+                                        />
+                                    ) : (
+                                        <ArrowUpRight
+                                            size={14}
+                                            className="mt-px shrink-0 text-slate-500"
+                                            aria-hidden="true"
+                                        />
+                                    )}
                                     <div className="flex-1">
                                         <span className="font-medium">
                                             {ev.delta_grams > 0 ? `+${ev.delta_grams}g` : `${ev.delta_grams}g`}

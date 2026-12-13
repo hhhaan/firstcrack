@@ -1,0 +1,5868 @@
+{
+  "registry": {
+    "virtual": {
+      "display_name": "가상 머신",
+      "brand": "Internal",
+      "models": [
+        "가상 머신"
+      ],
+      "protocol": "virtual",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "C"
+      }
+    },
+    "virtual_readonly": {
+      "display_name": "가상 머신 (읽기 전용)",
+      "brand": "Internal",
+      "models": [
+        "읽기 전용"
+      ],
+      "protocol": "virtual",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "C"
+      }
+    },
+    "custom_modbus": {
+      "display_name": "Custom Modbus",
+      "brand": "Internal",
+      "models": [
+        "Custom"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "tcp",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1
+      }
+    },
+    "custom_s7": {
+      "display_name": "Custom S7",
+      "brand": "Internal",
+      "models": [
+        "Custom"
+      ],
+      "protocol": "s7",
+      "capabilities": [],
+      "default_params": {
+        "host": "192.168.1.100",
+        "port": 102,
+        "rack": 0,
+        "slot": 0
+      }
+    },
+    "custom_phidget": {
+      "display_name": "Custom Phidget",
+      "brand": "Internal",
+      "models": [
+        "Custom"
+      ],
+      "protocol": "phidget",
+      "capabilities": [],
+      "default_params": {
+        "device_type": "TMP1101",
+        "channel_bt": 0,
+        "channel_et": 1
+      }
+    },
+    "custom_kaleido": {
+      "display_name": "Custom Kaleido",
+      "brand": "Internal",
+      "models": [
+        "Custom"
+      ],
+      "protocol": "kaleido",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "TCP",
+        "host": "127.0.0.1",
+        "port": 80,
+        "comport": "",
+        "baudrate": 57600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1
+      }
+    },
+    "custom_probat_ws": {
+      "display_name": "Custom Probat WS",
+      "brand": "Internal",
+      "models": [
+        "Custom"
+      ],
+      "protocol": "probat_ws",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "127.0.0.1",
+        "port": 80
+      }
+    },
+    "giesen_w1": {
+      "display_name": "Giesen W1A / W1E",
+      "brand": "Giesen",
+      "models": [
+        "W1A",
+        "W1E"
+      ],
+      "protocol": "s7",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "172.30.30.30",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 3,
+        "bt_offset": 118,
+        "et_db": 3,
+        "et_offset": 114
+      }
+    },
+    "giesen_standard": {
+      "display_name": "Giesen W6A / W6E",
+      "brand": "Giesen",
+      "models": [
+        "W6A",
+        "W6E"
+      ],
+      "protocol": "s7",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "172.30.30.50",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 3,
+        "bt_offset": 116,
+        "et_db": 3,
+        "et_offset": 112
+      }
+    },
+    "giesen_w15e": {
+      "display_name": "Giesen W15E",
+      "brand": "Giesen",
+      "models": [
+        "W15E"
+      ],
+      "protocol": "s7",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "172.30.30.50",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 3,
+        "bt_offset": 116,
+        "et_db": 3,
+        "et_offset": 112
+      }
+    },
+    "giesen_w30a_pro": {
+      "display_name": "Giesen W30A PRO",
+      "brand": "Giesen",
+      "models": [
+        "W30A PRO"
+      ],
+      "protocol": "s7",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "172.30.30.70",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 3,
+        "bt_offset": 116,
+        "et_db": 3,
+        "et_offset": 112
+      }
+    },
+    "giesen_w140a_v2": {
+      "display_name": "Giesen W140A (v2)",
+      "brand": "Giesen",
+      "models": [
+        "W140A v2"
+      ],
+      "protocol": "s7",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "172.30.30.110",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 3,
+        "bt_offset": 196,
+        "et_db": 3,
+        "et_offset": 192
+      }
+    },
+    "giesen_w6a_pro": {
+      "display_name": "Giesen W6A PRO",
+      "brand": "Giesen",
+      "models": [
+        "W6A PRO"
+      ],
+      "protocol": "s7",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "172.30.30.50",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 1006,
+        "bt_offset": 30,
+        "et_db": 1006,
+        "et_offset": 16
+      }
+    },
+    "giesen_wxa": {
+      "display_name": "Giesen WxA / WxA IR",
+      "brand": "Giesen",
+      "models": [
+        "WxA",
+        "WxA IR",
+        "WxA IR Env"
+      ],
+      "protocol": "s7",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "192.168.2.180",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 2,
+        "bt_offset": 38,
+        "et_db": 2,
+        "et_offset": 36
+      }
+    },
+    "giesen_wxa_plus": {
+      "display_name": "Giesen WxA+ / WxA+ IR",
+      "brand": "Giesen",
+      "models": [
+        "WxA+",
+        "WxA+ IR",
+        "WxA+ IR Env"
+      ],
+      "protocol": "s7",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "192.168.2.180",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 4,
+        "bt_offset": 10,
+        "et_db": 4,
+        "et_offset": 6
+      }
+    },
+    "buhler_rm20_simatic": {
+      "display_name": "Bühler Roastmaster RM20 Simatic",
+      "brand": "Bühler",
+      "models": [
+        "RM20 Simatic"
+      ],
+      "protocol": "s7",
+      "capabilities": [],
+      "default_params": {
+        "host": "192.168.1.10",
+        "port": 102,
+        "rack": 0,
+        "slot": 1,
+        "bt_db": 1604,
+        "bt_offset": 16,
+        "et_db": 1604,
+        "et_offset": 12
+      }
+    },
+    "buhler_rm20_simatic_legacy": {
+      "display_name": "Bühler Roastmaster RM20 Simatic Legacy",
+      "brand": "Bühler",
+      "models": [
+        "RM20 Simatic Legacy"
+      ],
+      "protocol": "s7",
+      "capabilities": [],
+      "default_params": {
+        "host": "192.168.1.10",
+        "port": 102,
+        "rack": 0,
+        "slot": 1,
+        "bt_db": 1604,
+        "bt_offset": 16,
+        "et_db": 1604,
+        "et_offset": 12
+      }
+    },
+    "buhler_rm20_playone": {
+      "display_name": "Bühler Roastmaster RM20 Playone",
+      "brand": "Bühler",
+      "models": [
+        "RM20 Playone"
+      ],
+      "protocol": "s7",
+      "capabilities": [],
+      "default_params": {
+        "host": "192.168.1.10",
+        "port": 102,
+        "rack": 0,
+        "slot": 1,
+        "bt_db": 1606,
+        "bt_offset": 244,
+        "et_db": 1606,
+        "et_offset": 240
+      }
+    },
+    "buhler_rm60_240": {
+      "display_name": "Bühler Roastmaster RM60 / RM120 / RM240",
+      "brand": "Bühler",
+      "models": [
+        "RM60",
+        "RM120",
+        "RM240"
+      ],
+      "protocol": "s7",
+      "capabilities": [],
+      "default_params": {
+        "host": "192.168.1.10",
+        "port": 102,
+        "rack": 0,
+        "slot": 1,
+        "bt_db": 84,
+        "bt_offset": 8,
+        "et_db": 84,
+        "et_offset": 100
+      }
+    },
+    "probat_gug_s7": {
+      "display_name": "Probat G / UG (S7)",
+      "brand": "Probat",
+      "models": [
+        "G Series",
+        "UG Series"
+      ],
+      "protocol": "s7",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "10.32.176.124",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 100,
+        "bt_offset": 4,
+        "et_db": 100,
+        "et_offset": 8
+      }
+    },
+    "probat_gug_control_s7": {
+      "display_name": "Probat G / UG Control (S7)",
+      "brand": "Probat",
+      "models": [
+        "G_UG_control"
+      ],
+      "protocol": "s7",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "10.32.176.124",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 200,
+        "bt_offset": 18,
+        "et_db": 200,
+        "et_offset": 22
+      }
+    },
+    "probat_ws": {
+      "display_name": "Probat G / UG / P-Series (WebSocket)",
+      "brand": "Probat",
+      "models": [
+        "G_UG WebSockets",
+        "P Series III"
+      ],
+      "protocol": "probat_ws",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "127.0.0.1",
+        "port": 80
+      }
+    },
+    "probat_sample_ws": {
+      "display_name": "Probat Sample Roaster (WebSocket)",
+      "brand": "Probat",
+      "models": [
+        "Sample Roaster"
+      ],
+      "protocol": "probat_ws",
+      "capabilities": [
+        "heater"
+      ],
+      "default_params": {
+        "host": "127.0.0.1",
+        "port": 80
+      }
+    },
+    "probat_probatone": {
+      "display_name": "Probat Probatone",
+      "brand": "Probat",
+      "models": [
+        "Probatone"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "tcp",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 12392
+      }
+    },
+    "probat_probatone_control": {
+      "display_name": "Probat Probatone (control)",
+      "brand": "Probat",
+      "models": [
+        "Probatone"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 12392
+      }
+    },
+    "probat_probatone_7": {
+      "display_name": "Probat Probatone 7\"",
+      "brand": "Probat",
+      "models": [
+        "Probatone 7\""
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "tcp",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 12392,
+        "et_register": 12393
+      }
+    },
+    "kaleido": {
+      "display_name": "Kaleido",
+      "brand": "Kaleido",
+      "models": [
+        "M2",
+        "M6",
+        "M10",
+        "M15",
+        "M30",
+        "Network",
+        "Serial"
+      ],
+      "protocol": "kaleido",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "TCP",
+        "host": "127.0.0.1",
+        "port": 80,
+        "comport": "",
+        "baudrate": 57600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1
+      }
+    },
+    "aillio_r2": {
+      "display_name": "Aillio Bullet R2 / R2 Pro (USB)",
+      "brand": "Aillio",
+      "models": [
+        "Bullet R2",
+        "Bullet R2 Pro"
+      ],
+      "protocol": "aillio_r2",
+      "capabilities": [],
+      "default_params": {}
+    },
+    "aillio_r1": {
+      "display_name": "Aillio Bullet R1 (USB)",
+      "brand": "Aillio",
+      "models": [
+        "Bullet R1"
+      ],
+      "protocol": "aillio_r1",
+      "capabilities": [],
+      "default_params": {
+        "ibts": false
+      }
+    },
+    "aillio_r1_ibts": {
+      "display_name": "Aillio Bullet R1 IBTS (USB)",
+      "brand": "Aillio",
+      "models": [
+        "Bullet R1 V1.5 (IBTS)",
+        "Bullet R1 V2"
+      ],
+      "protocol": "aillio_r1",
+      "capabilities": [],
+      "default_params": {
+        "ibts": true
+      }
+    },
+    "hb_standard": {
+      "display_name": "HB-Roaster Standard (USB)",
+      "brand": "HB",
+      "models": [
+        "M2",
+        "M6",
+        "L2",
+        "L6"
+      ],
+      "protocol": "tc4",
+      "capabilities": [],
+      "default_params": {
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "chan": "1300",
+        "bt_channel": 3,
+        "et_channel": 1,
+        "extra_chan": "2400",
+        "extra_labels": [
+          "CH2",
+          "CH4"
+        ],
+        "interval": 1
+      }
+    },
+    "hb_model_s": {
+      "display_name": "HB-Roaster Model S (USB)",
+      "brand": "HB",
+      "models": [
+        "M2S",
+        "M6S",
+        "L2S",
+        "L3S",
+        "L6S"
+      ],
+      "protocol": "tc4",
+      "capabilities": [],
+      "default_params": {
+        "comport": "",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "chan": "3400",
+        "bt_channel": 3,
+        "et_channel": 4,
+        "extra_chan": "1200",
+        "extra_labels": [
+          "Exhaust",
+          "Inlet"
+        ],
+        "interval": 1
+      }
+    },
+    "santoker_rx": {
+      "display_name": "Santoker RX5 Master / Cube / Q Series (Bluetooth / WiFi)",
+      "brand": "Santoker",
+      "models": [
+        "RX5 Master",
+        "Cube",
+        "Cube PID",
+        "Q Series Bluetooth",
+        "Q Series WiFi"
+      ],
+      "protocol": "santoker_rx",
+      "capabilities": [],
+      "default_params": {
+        "mode": "ble",
+        "address": "",
+        "host": "10.10.100.254",
+        "port": 20001
+      }
+    },
+    "santoker_r_usb": {
+      "display_name": "Santoker R Series USB",
+      "brand": "Santoker",
+      "models": [
+        "R Series",
+        "WS-3",
+        "R3"
+      ],
+      "protocol": "center301",
+      "capabilities": [],
+      "default_params": {
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1
+      }
+    },
+    "diedrich_cr": {
+      "display_name": "Diedrich CR",
+      "brand": "Diedrich",
+      "models": [
+        "CR"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.251.202",
+        "port": 8010,
+        "comport": "",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 4
+      }
+    },
+    "diedrich_dr": {
+      "display_name": "Diedrich DR",
+      "brand": "Diedrich",
+      "models": [
+        "DR"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.251.202",
+        "port": 8010,
+        "comport": "",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 4
+      }
+    },
+    "nordic_plc": {
+      "display_name": "Nordic PLC",
+      "brand": "Nordic",
+      "models": [
+        "PLC"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.97.7",
+        "port": 8888,
+        "comport": "",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 18176,
+        "et_register": 18176
+      }
+    },
+    "nordic_delta_dta": {
+      "display_name": "Nordic Delta DTA",
+      "brand": "Nordic",
+      "models": [
+        "Delta DTA"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "ascii",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 7,
+        "parity": "E",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 18176,
+        "et_register": 18176
+      }
+    },
+    "nordic_delta_dtk": {
+      "display_name": "Nordic Delta DTK",
+      "brand": "Nordic",
+      "models": [
+        "Delta DTK"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "ascii",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 7,
+        "parity": "E",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 4096,
+        "et_register": 4096
+      }
+    },
+    "diedrich_phidget_4ch": {
+      "display_name": "Diedrich 4-Sensor Data Logging",
+      "brand": "Diedrich",
+      "models": [
+        "4 Sensor Data Logging"
+      ],
+      "protocol": "phidget",
+      "capabilities": [],
+      "default_params": {
+        "device_type": "1048",
+        "channel_bt": 0,
+        "channel_et": 1,
+        "serial_number": null
+      }
+    },
+    "diedrich_phidget_6ch": {
+      "display_name": "Diedrich 6-Sensor Data Logging",
+      "brand": "Diedrich",
+      "models": [
+        "6 Sensor Data Logging",
+        "6 Sensor Data Logging Pre-2018"
+      ],
+      "protocol": "phidget",
+      "capabilities": [],
+      "default_params": {
+        "device_type": "1048",
+        "channel_bt": 0,
+        "channel_et": 1,
+        "serial_number": null
+      }
+    },
+    "besca_bsc_manual_v1": {
+      "display_name": "BESCA 15 (Manual USB v1)",
+      "brand": "Besca",
+      "models": [
+        "BSC 15 Manual USB v1"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "10.0.0.9",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 3,
+        "bt_register": 0,
+        "et_register": 0
+      }
+    },
+    "besca_bsc_manual_v2": {
+      "display_name": "BESCA 15 (Manual USB v2)",
+      "brand": "Besca",
+      "models": [
+        "BSC 15 Manual USB v2 (Touch)"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "10.0.0.9",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 3,
+        "bt_register": 45,
+        "et_register": 46
+      }
+    },
+    "besca_bsc_automatic": {
+      "display_name": "BESCA 15 (Automatic LAN)",
+      "brand": "Besca",
+      "models": [
+        "BSC 15 Automatic / Full Automatic"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "10.0.0.9",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 6,
+        "et_register": 7
+      }
+    },
+    "besca_bee": {
+      "display_name": "Besca Bee",
+      "brand": "Besca",
+      "models": [
+        "Bee"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "10.0.0.9",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 3,
+        "bt_register": 0,
+        "et_register": 10
+      }
+    },
+    "coffeetech_ghibli_usb": {
+      "display_name": "Coffee-Tech Ghibli 15 (USB)",
+      "brand": "Coffee-Tech",
+      "models": [
+        "Ghibli 15 USB"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 2,
+        "bt_register": 0,
+        "et_register": 0
+      }
+    },
+    "coffeetech_ghibli_touch": {
+      "display_name": "Coffee-Tech Ghibli 15 (Touch)",
+      "brand": "Coffee-Tech",
+      "models": [
+        "Ghibli 15 Touch"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.1.27",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 3,
+        "et_register": 1
+      }
+    },
+    "coffeetool_r": {
+      "display_name": "Coffeetool R",
+      "brand": "Coffeetool",
+      "models": [
+        "R"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.1.200",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 4,
+        "et_register": 2
+      }
+    },
+    "easyster": {
+      "display_name": "Easyster (Standard)",
+      "brand": "Easyster",
+      "models": [
+        "2Temp",
+        "3Temp",
+        "AirPressure"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 1000,
+        "et_register": 1000
+      }
+    },
+    "easyster_smart": {
+      "display_name": "Easyster Smart",
+      "brand": "Easyster",
+      "models": [
+        "Smart"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.0.2",
+        "port": 3000,
+        "comport": "",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 3,
+        "et_register": 4
+      }
+    },
+    "proaster": {
+      "display_name": "Proaster (Standard)",
+      "brand": "Proaster",
+      "models": [
+        "2Temp",
+        "3Temp",
+        "AirPressure"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 1000,
+        "et_register": 1000
+      }
+    },
+    "proaster_thcr01a": {
+      "display_name": "Proaster THCR-01A",
+      "brand": "Proaster",
+      "models": [
+        "THCR-01A"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 38400,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 2
+      }
+    },
+    "trinitas_t2": {
+      "display_name": "Trinitas T2",
+      "brand": "Trinitas",
+      "models": [
+        "T2",
+        "T2 Legacy"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 1000,
+        "et_register": 1000
+      }
+    },
+    "trinitas_t2_air": {
+      "display_name": "Trinitas T2 Air",
+      "brand": "Trinitas",
+      "models": [
+        "T2 Air"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 1000,
+        "et_register": 1000
+      }
+    },
+    "trinitas_t7": {
+      "display_name": "Trinitas T7",
+      "brand": "Trinitas",
+      "models": [
+        "T7",
+        "T7 Gas",
+        "T7 Legacy"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 1,
+        "et_register": 0
+      }
+    },
+    "buja_smart_electric": {
+      "display_name": "Buja Smart Electric",
+      "brand": "Buja Roaster",
+      "models": [
+        "Smart Electric"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 0.5,
+        "bt_register": 1000,
+        "et_register": 1000
+      }
+    },
+    "buja_manual_hanyoung_nux": {
+      "display_name": "Buja Manual (Hanyoung Nux)",
+      "brand": "Buja Roaster",
+      "models": [
+        "Hanyoung Nux"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 0.5,
+        "bt_register": 0,
+        "et_register": 0
+      }
+    },
+    "buja_manual_autonics": {
+      "display_name": "Buja Manual (Autonics)",
+      "brand": "Buja Roaster",
+      "models": [
+        "Autonics"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 0.5,
+        "bt_register": 1000,
+        "et_register": 1000
+      }
+    },
+    "buja_smart_gas": {
+      "display_name": "Buja Smart Gas",
+      "brand": "Buja Roaster",
+      "models": [
+        "Smart Gas",
+        "Smart Gas Control"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.10.220",
+        "port": 502,
+        "interval": 0.5,
+        "bt_register": 19,
+        "et_register": 20
+      }
+    },
+    "phidget_tmp1101": {
+      "display_name": "Phidget TMP1101 (4x TC)",
+      "brand": "Phidget",
+      "models": [
+        "TMP1101"
+      ],
+      "protocol": "phidget",
+      "capabilities": [],
+      "default_params": {
+        "device_type": "TMP1101",
+        "channel_bt": 0,
+        "channel_et": 1,
+        "serial_number": null
+      }
+    },
+    "phidget_tmp1200": {
+      "display_name": "Phidget TMP1200 (1x RTD)",
+      "brand": "Phidget",
+      "models": [
+        "TMP1200"
+      ],
+      "protocol": "phidget",
+      "capabilities": [],
+      "default_params": {
+        "device_type": "TMP1200",
+        "channel_bt": 0,
+        "channel_et": null,
+        "serial_number": null
+      }
+    },
+    "phidget_tmp1202": {
+      "display_name": "Phidget TMP1202 (1x RTD)",
+      "brand": "Phidget",
+      "models": [
+        "TMP1202"
+      ],
+      "protocol": "phidget",
+      "capabilities": [],
+      "default_params": {
+        "device_type": "TMP1202",
+        "channel_bt": 0,
+        "channel_et": null,
+        "serial_number": null
+      }
+    },
+    "phidget_1048": {
+      "display_name": "Phidget 1048 (4x TC, USB)",
+      "brand": "Phidget",
+      "models": [
+        "1048"
+      ],
+      "protocol": "phidget",
+      "capabilities": [],
+      "default_params": {
+        "device_type": "1048",
+        "channel_bt": 0,
+        "channel_et": 1,
+        "serial_number": null
+      }
+    },
+    "phidget_1046": {
+      "display_name": "Phidget 1046 (4x RTD bridge, USB)",
+      "brand": "Phidget",
+      "models": [
+        "1046"
+      ],
+      "protocol": "phidget",
+      "capabilities": [],
+      "default_params": {
+        "device_type": "1046",
+        "channel_bt": 0,
+        "channel_et": 1,
+        "serial_number": null
+      }
+    },
+    "loring_smart_roast": {
+      "display_name": "Loring Smart Roast",
+      "brand": "Loring",
+      "models": [
+        "S7",
+        "S15",
+        "S35",
+        "S70",
+        "S135",
+        "Smart Roast"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.1.199",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 768,
+        "et_register": 774
+      }
+    },
+    "loring_smart_roast_auto": {
+      "display_name": "Loring Smart Roast Auto",
+      "brand": "Loring",
+      "models": [
+        "S7 Auto",
+        "S15 Auto",
+        "S35 Auto",
+        "S70 Auto",
+        "S135 Auto",
+        "Smart Roast Auto"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.1.199",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 768,
+        "et_register": 774
+      }
+    },
+    "toper_plc": {
+      "display_name": "Toper TKM-SX / Cafemino",
+      "brand": "Toper",
+      "models": [
+        "TKM-SX",
+        "Cafemino"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.137.90",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 2
+      }
+    },
+    "toper_v2": {
+      "display_name": "Toper TKM-SX Control (Version 2)",
+      "brand": "Toper",
+      "models": [
+        "TKM-SX Control"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.137.90",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 2
+      }
+    },
+    "typhoon_hybrid": {
+      "display_name": "Typhoon Hybrid",
+      "brand": "Typhoon",
+      "models": [
+        "Hybrid"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.0.210",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 819,
+        "et_register": 820
+      }
+    },
+    "typhoon_shoproaster": {
+      "display_name": "Typhoon Shoproaster",
+      "brand": "Typhoon",
+      "models": [
+        "Shoproaster"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.0.210",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 53,
+        "et_register": 54
+      }
+    },
+    "irm_mitsubishi": {
+      "display_name": "iRm Series (Mitsubishi PLC)",
+      "brand": "iRm",
+      "models": [
+        "iRm Series Mitsubishi"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "10.100.0.15",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 2,
+        "et_register": 0
+      }
+    },
+    "irm_omron": {
+      "display_name": "iRm Series (Omron PLC)",
+      "brand": "iRm",
+      "models": [
+        "iRm Series Omron"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "10.100.0.15",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 2,
+        "et_register": 3
+      }
+    },
+    "imf_rm": {
+      "display_name": "IMF RM",
+      "brand": "IMF",
+      "models": [
+        "RM"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.2.32",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 10,
+        "et_register": 12
+      }
+    },
+    "imf_rm_auto": {
+      "display_name": "IMF RM Auto",
+      "brand": "IMF",
+      "models": [
+        "RM Auto"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.2.32",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 10,
+        "et_register": 12
+      }
+    },
+    "imf_rm_control": {
+      "display_name": "IMF RM Control",
+      "brand": "IMF",
+      "models": [
+        "RM Control"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.2.32",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 10,
+        "et_register": 12
+      }
+    },
+    "imf_rm_legacy": {
+      "display_name": "IMF RM Legacy",
+      "brand": "IMF",
+      "models": [
+        "RM Legacy"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.2.32",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 1
+      }
+    },
+    "petroncini_asem": {
+      "display_name": "Petroncini TT ASEM",
+      "brand": "Petroncini",
+      "models": [
+        "TT ASEM"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.5.11",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 10408,
+        "et_register": 10404
+      }
+    },
+    "neuhaus_neoroast": {
+      "display_name": "Neuhaus Neotec Neoroast",
+      "brand": "Neuhaus Neotec",
+      "models": [
+        "Neoroast"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.5.89",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 2,
+        "et_register": 1
+      }
+    },
+    "neuhaus_rfb": {
+      "display_name": "Neuhaus Neotec RFB",
+      "brand": "Neuhaus Neotec",
+      "models": [
+        "RFB"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "udp",
+        "host": "192.168.111.99",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 2,
+        "et_register": 1
+      }
+    },
+    "yoshan_ys": {
+      "display_name": "Yoshan YS",
+      "brand": "Yoshan",
+      "models": [
+        "YS"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.0.20",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 1,
+        "et_register": 3
+      }
+    },
+    "yoshan_br_by_dy": {
+      "display_name": "Yoshan BR / BY / DY",
+      "brand": "Yoshan",
+      "models": [
+        "BR",
+        "BY",
+        "DY"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 2
+      }
+    },
+    "yoshan_x": {
+      "display_name": "Yoshan X (EC-500)",
+      "brand": "Yoshan",
+      "models": [
+        "X",
+        "EC-500"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "O",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 4,
+        "et_register": 6
+      }
+    },
+    "ozturk_oks": {
+      "display_name": "Öztürk OKS",
+      "brand": "Öztürk",
+      "models": [
+        "OKS"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 0
+      }
+    },
+    "petroncini_maestro": {
+      "display_name": "Petroncini TT Maestro",
+      "brand": "Petroncini",
+      "models": [
+        "TT Maestro"
+      ],
+      "protocol": "s7",
+      "capabilities": [],
+      "default_params": {
+        "host": "192.168.100.1",
+        "port": 102,
+        "rack": 0,
+        "slot": 1,
+        "bt_db": 0,
+        "bt_offset": 32,
+        "et_db": 0,
+        "et_offset": 34
+      }
+    },
+    "petroncini_traditional": {
+      "display_name": "Petroncini TT Traditional",
+      "brand": "Petroncini",
+      "models": [
+        "TT Traditional"
+      ],
+      "protocol": "s7",
+      "capabilities": [],
+      "default_params": {
+        "host": "192.168.100.1",
+        "port": 102,
+        "rack": 0,
+        "slot": 1,
+        "bt_db": 0,
+        "bt_offset": 40,
+        "et_db": 0,
+        "et_offset": 42
+      }
+    },
+    "petroncini_maestro_i06": {
+      "display_name": "Petroncini TT Maestro i06",
+      "brand": "Petroncini",
+      "models": [
+        "TT Maestro i06"
+      ],
+      "protocol": "s7",
+      "capabilities": [],
+      "default_params": {
+        "host": "192.168.100.1",
+        "port": 102,
+        "rack": 0,
+        "slot": 1,
+        "bt_db": 31,
+        "bt_offset": 0,
+        "et_db": 31,
+        "et_offset": 8
+      }
+    },
+    "atilla_gold_plus": {
+      "display_name": "Atilla Gold Plus",
+      "brand": "Atilla",
+      "models": [
+        "Gold Plus"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.0.20",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 2
+      }
+    },
+    "bellatw_evo": {
+      "display_name": "Bella TW EVO",
+      "brand": "Bella TW",
+      "models": [
+        "EVO"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "O",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 138,
+        "et_register": 138
+      }
+    },
+    "vortecs_pro": {
+      "display_name": "Vortecs Pro",
+      "brand": "Vortecs",
+      "models": [
+        "Pro"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "O",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 138,
+        "et_register": 138
+      }
+    },
+    "yangchia_8xxn": {
+      "display_name": "Yang-Chia 8xxN",
+      "brand": "Yang-Chia",
+      "models": [
+        "8xxN"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "O",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 138,
+        "et_register": 138
+      }
+    },
+    "berto_pids": {
+      "display_name": "Berto Essential / Autonics Control",
+      "brand": "Berto",
+      "models": [
+        "Essential",
+        "Autonics Control"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan"
+      ],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 1000,
+        "et_register": 1000
+      }
+    },
+    "caparao_prime_line": {
+      "display_name": "Caparaó Prime Line",
+      "brand": "Caparaó",
+      "models": [
+        "Prime Line"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.5.11",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 58,
+        "et_register": 60
+      }
+    },
+    "carmomaq_plc": {
+      "display_name": "Carmomaq 2.0 (PLC)",
+      "brand": "Carmomaq",
+      "models": [
+        "Caloratto 2.0",
+        "Masteratto 2.0",
+        "Speciatto 2.0",
+        "Stratto 2.0",
+        "Stratto Lab"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.5.11",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 43,
+        "et_register": 44
+      }
+    },
+    "coffed_automatic": {
+      "display_name": "Coffed SR Automatic",
+      "brand": "Coffed",
+      "models": [
+        "SR5 Automatic",
+        "SR15 Automatic",
+        "SR25 Automatic",
+        "SR60 Automatic"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "10.0.0.100",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 10
+      }
+    },
+    "coffed_sr3_manual": {
+      "display_name": "Coffed SR3 Manual",
+      "brand": "Coffed",
+      "models": [
+        "SR3 Manual"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 52,
+        "et_register": 52
+      }
+    },
+    "coffed_sr3_manual_delta": {
+      "display_name": "Coffed SR3 Manual (Delta)",
+      "brand": "Coffed",
+      "models": [
+        "SR3 Manual Delta"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 4096,
+        "et_register": 4096
+      }
+    },
+    "cogen_series_c": {
+      "display_name": "Cogen Series C",
+      "brand": "Cogen",
+      "models": [
+        "Series C"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.1.42",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 2
+      }
+    },
+    "cogen_series_c_v2": {
+      "display_name": "Cogen Series C V2",
+      "brand": "Cogen",
+      "models": [
+        "Series C V2"
+      ],
+      "protocol": "s7",
+      "capabilities": [
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "192.168.1.100",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 6,
+        "bt_offset": 400,
+        "et_db": 6,
+        "et_offset": 404
+      }
+    },
+    "fabrica_roasters": {
+      "display_name": "Fabrica Roasters",
+      "brand": "Fabrica",
+      "models": [
+        "Roasters"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "ascii",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 4096,
+        "et_register": 4096
+      }
+    },
+    "garanti_gkpx": {
+      "display_name": "Garanti GKPX",
+      "brand": "Garanti",
+      "models": [
+        "GKPX"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 4096,
+        "et_register": 4096
+      }
+    },
+    "joper_plc": {
+      "display_name": "Joper PLC",
+      "brand": "Joper",
+      "models": [
+        "PLC"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.100.20",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 979,
+        "et_register": 980
+      }
+    },
+    "kapok_usb": {
+      "display_name": "KapoK USB",
+      "brand": "KapoK",
+      "models": [
+        "USB",
+        "USB Inlet"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "ascii",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 18176,
+        "et_register": 18176
+      }
+    },
+    "kraffe_plc": {
+      "display_name": "Kraffe PLC",
+      "brand": "Kraffe",
+      "models": [
+        "PLC"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 22,
+        "et_register": 23
+      }
+    },
+    "lilla_plc": {
+      "display_name": "Lilla PLC",
+      "brand": "Lilla",
+      "models": [
+        "PLC"
+      ],
+      "protocol": "s7",
+      "capabilities": [],
+      "default_params": {
+        "host": "192.168.1.100",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 100,
+        "bt_offset": 0,
+        "et_db": 100,
+        "et_offset": 8
+      }
+    },
+    "mill_city_dcp_c": {
+      "display_name": "Mill City Digital Control Panel (°C)",
+      "brand": "Mill City Roasters",
+      "models": [
+        "Digital Control Panel 1000",
+        "Digital Control Panel 1200"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 19200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 4098,
+        "et_register": 4096
+      }
+    },
+    "mill_city_dcp_f": {
+      "display_name": "Mill City Digital Control Panel (°F)",
+      "brand": "Mill City Roasters",
+      "models": [
+        "Digital Control Panel 1000",
+        "Digital Control Panel 1200"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 19200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 4098,
+        "et_register": 4096
+      }
+    },
+    "mill_city_scp_delta_c": {
+      "display_name": "Mill City Standard Control Panel, Delta (°C)",
+      "brand": "Mill City Roasters",
+      "models": [
+        "Standard Control Panel (Delta)"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 3
+      }
+    },
+    "mill_city_scp_delta_f": {
+      "display_name": "Mill City Standard Control Panel, Delta (°F)",
+      "brand": "Mill City Roasters",
+      "models": [
+        "Standard Control Panel (Delta)"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 3
+      }
+    },
+    "mill_city_scp_fotek_c": {
+      "display_name": "Mill City Standard Control Panel, Fotek (°C)",
+      "brand": "Mill City Roasters",
+      "models": [
+        "Standard Control Panel (Fotek)"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 3
+      }
+    },
+    "mill_city_scp_fotek_f": {
+      "display_name": "Mill City Standard Control Panel, Fotek (°F)",
+      "brand": "Mill City Roasters",
+      "models": [
+        "Standard Control Panel (Fotek)"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 3
+      }
+    },
+    "rce_automatyka": {
+      "display_name": "RCE Automatyka PLC",
+      "brand": "RCE Automatyka",
+      "models": [
+        "PLC"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 231,
+        "et_register": 233
+      }
+    },
+    "schuilenburg_plc": {
+      "display_name": "Schuilenburg PLC",
+      "brand": "Schuilenburg",
+      "models": [
+        "PLC"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 500,
+        "et_register": 501
+      }
+    },
+    "sivetz_srm": {
+      "display_name": "Sivetz SRM",
+      "brand": "Sivetz",
+      "models": [
+        "SRM"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "tcp",
+        "host": "10.0.0.100",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 28674,
+        "et_register": 28676
+      }
+    },
+    "san_franciscan_watlow": {
+      "display_name": "San Franciscan (Watlow EZ-ZONE)",
+      "brand": "San Franciscan",
+      "models": [
+        "Watlow EZ-ZONE"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 450,
+        "et_register": 360
+      }
+    },
+    "san_franciscan_eurotherm": {
+      "display_name": "San Franciscan (Eurotherm EPC3008)",
+      "brand": "San Franciscan",
+      "models": [
+        "Eurotherm EPC3008"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 19200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 289,
+        "et_register": 290
+      }
+    },
+    "ambex_ym": {
+      "display_name": "Ambex YM",
+      "brand": "Ambex",
+      "models": [
+        "YM"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 38400,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 360,
+        "et_register": 440
+      }
+    },
+    "bc_roaster": {
+      "display_name": "BC Roaster",
+      "brand": "BC",
+      "models": [
+        "Roaster"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 2,
+        "et_register": 0
+      }
+    },
+    "beango_cube_x": {
+      "display_name": "BeanGo Cube X",
+      "brand": "BeanGo",
+      "models": [
+        "Cube X"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.0.1",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 1
+      }
+    },
+    "berto_r": {
+      "display_name": "Berto R",
+      "brand": "Berto",
+      "models": [
+        "R"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.2.10",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 510,
+        "et_register": 511
+      }
+    },
+    "bideli_roaster": {
+      "display_name": "Bideli Roaster (Fuji PXF)",
+      "brand": "Bideli",
+      "models": [
+        "Roaster"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "O",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 2000,
+        "et_register": 2000
+      }
+    },
+    "blueking_bk": {
+      "display_name": "BlueKing BK",
+      "brand": "BlueKing",
+      "models": [
+        "BK"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 2,
+        "et_register": 0
+      }
+    },
+    "carmomaq_legacy": {
+      "display_name": "Carmomaq Caloratto / Masteratto Legacy",
+      "brand": "Carmomaq",
+      "models": [
+        "Caloratto Legacy",
+        "Masteratto Legacy"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.0.10",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 8000,
+        "et_register": 8001
+      }
+    },
+    "cms_1": {
+      "display_name": "Coffee Machines Sale CMS-1",
+      "brand": "Coffee Machines Sale",
+      "models": [
+        "CMS-1"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 4096,
+        "et_register": 4096
+      }
+    },
+    "cms_6_30": {
+      "display_name": "Coffee Machines Sale CMS-6-30",
+      "brand": "Coffee Machines Sale",
+      "models": [
+        "CMS-6-30"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 4096,
+        "et_register": 4096
+      }
+    },
+    "coffeetech_fz94": {
+      "display_name": "Coffee-Tech FZ94",
+      "brand": "Coffee-Tech",
+      "models": [
+        "FZ94"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 19200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 0
+      }
+    },
+    "coffeetech_fz94_evo": {
+      "display_name": "Coffee-Tech FZ94 EVO",
+      "brand": "Coffee-Tech",
+      "models": [
+        "FZ94 EVO"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.1.2",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 100,
+        "et_register": 80
+      }
+    },
+    "craftsmith_craft": {
+      "display_name": "Craftsmith Craft",
+      "brand": "Craftsmith",
+      "models": [
+        "Craft"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "O",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 138,
+        "et_register": 138
+      }
+    },
+    "craftsmith_craft_air": {
+      "display_name": "Craftsmith Craft Air",
+      "brand": "Craftsmith",
+      "models": [
+        "Craft Air"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "O",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 138,
+        "et_register": 138
+      }
+    },
+    "daetgen_dr_dw": {
+      "display_name": "Dätgen DR / DW",
+      "brand": "Dätgen",
+      "models": [
+        "DR",
+        "DW"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "ascii",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 7,
+        "parity": "E",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 18176,
+        "et_register": 18176
+      }
+    },
+    "dutch_master_dmr5a": {
+      "display_name": "Dutch Master DMR5-A",
+      "brand": "Dutch Master Roaster",
+      "models": [
+        "DMR5-A"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.3.159",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 32770,
+        "et_register": 32769
+      }
+    },
+    "dutch_master_dmr15a": {
+      "display_name": "Dutch Master DMR15-A",
+      "brand": "Dutch Master Roaster",
+      "models": [
+        "DMR15-A"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.3.159",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 32770,
+        "et_register": 32769
+      }
+    },
+    "froco_fra_advanced": {
+      "display_name": "Froco FRA Advanced",
+      "brand": "Froco",
+      "models": [
+        "FRA Advanced"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 1000,
+        "et_register": 1000
+      }
+    },
+    "froco_fra_improved": {
+      "display_name": "Froco FRA Improved",
+      "brand": "Froco",
+      "models": [
+        "FRA Improved"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 1000,
+        "et_register": 1000
+      }
+    },
+    "golden_roasters_2xemko": {
+      "display_name": "Golden Roasters GR 2xEMKO",
+      "brand": "Golden Roasters",
+      "models": [
+        "GR 2xEMKO"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 0
+      }
+    },
+    "golden_roasters_automatic": {
+      "display_name": "Golden Roasters GR Automatic",
+      "brand": "Golden Roasters",
+      "models": [
+        "GR Automatic"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 19200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 102,
+        "et_register": 101
+      }
+    },
+    "golden_roasters_delta": {
+      "display_name": "Golden Roasters GR Delta",
+      "brand": "Golden Roasters",
+      "models": [
+        "GR Delta"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "ascii",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 7,
+        "parity": "E",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 18176,
+        "et_register": 18176
+      }
+    },
+    "golden_roasters_legacy": {
+      "display_name": "Golden Roasters GR Legacy",
+      "brand": "Golden Roasters",
+      "models": [
+        "GR Legacy"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 2,
+        "et_register": 0
+      }
+    },
+    "golden_roasters_manual": {
+      "display_name": "Golden Roasters GR Manual",
+      "brand": "Golden Roasters",
+      "models": [
+        "GR Manual"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 0
+      }
+    },
+    "has_garanti": {
+      "display_name": "Has Garanti HGS / HSR",
+      "brand": "Has Garanti",
+      "models": [
+        "HGS",
+        "HSR"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 0
+      }
+    },
+    "kaldi_fortis": {
+      "display_name": "Kaldi Fortis",
+      "brand": "Kaldi",
+      "models": [
+        "Fortis"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "O",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 1000,
+        "et_register": 1000
+      }
+    },
+    "kuban_supreme_manual": {
+      "display_name": "Kuban Supreme (Manual)",
+      "brand": "Kuban",
+      "models": [
+        "Supreme Manual"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 7100,
+        "et_register": 7101
+      }
+    },
+    "nor_extension_modbus": {
+      "display_name": "NOR Extension MODBUS",
+      "brand": "NOR",
+      "models": [
+        "Extension MODBUS"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 19200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 2,
+        "et_register": 3
+      }
+    },
+    "nor_n_series": {
+      "display_name": "NOR N Series",
+      "brand": "NOR",
+      "models": [
+        "N Series"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 1000,
+        "et_register": 1000
+      }
+    },
+    "opp_mr": {
+      "display_name": "Opp MR",
+      "brand": "Opp",
+      "models": [
+        "MR"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "ascii",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 2400,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 18176,
+        "et_register": 18176
+      }
+    },
+    "otesla_roaster": {
+      "display_name": "OTesla Roaster",
+      "brand": "OTesla",
+      "models": [
+        "Roaster"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "ascii",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 18176,
+        "et_register": 18176
+      }
+    },
+    "phoenix_oro": {
+      "display_name": "Phoenix ORO (Fuji PXR)",
+      "brand": "Phoenix",
+      "models": [
+        "ORO"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "O",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 1000,
+        "et_register": 1000
+      }
+    },
+    "phoenix_oro_pxf": {
+      "display_name": "Phoenix ORO (Fuji PXF)",
+      "brand": "Phoenix",
+      "models": [
+        "ORO PXF"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "O",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 2000,
+        "et_register": 2000
+      }
+    },
+    "plugin_roast_2": {
+      "display_name": "Plugin Roast 2.0",
+      "brand": "Plugin",
+      "models": [
+        "Roast 2.0"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 1,
+        "et_register": 2
+      }
+    },
+    "pratter_autonics": {
+      "display_name": "Pratter Autonics",
+      "brand": "Pratter",
+      "models": [
+        "Autonics"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 1000,
+        "et_register": 1000
+      }
+    },
+    "pratter_plc": {
+      "display_name": "Pratter PLC",
+      "brand": "Pratter",
+      "models": [
+        "PLC"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 1000
+      }
+    },
+    "primo_xr": {
+      "display_name": "Primo Xr",
+      "brand": "Primo",
+      "models": [
+        "Xr"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater"
+      ],
+      "default_params": {
+        "mode": "ascii",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "E",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 4096
+      }
+    },
+    "prisma_usb": {
+      "display_name": "Prisma USB",
+      "brand": "Prisma",
+      "models": [
+        "USB"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 38400,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 100,
+        "et_register": 102
+      }
+    },
+    "prometheus_ignis": {
+      "display_name": "Prometheus Ignis",
+      "brand": "Prometheus",
+      "models": [
+        "Ignis"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 57600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 1
+      }
+    },
+    "rr_automatic": {
+      "display_name": "R&R R/RV Automatic",
+      "brand": "R&R",
+      "models": [
+        "R/RV Automatic"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 7,
+        "parity": "E",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 406,
+        "et_register": 407
+      }
+    },
+    "rr_manual": {
+      "display_name": "R&R R/RV Manual",
+      "brand": "R&R",
+      "models": [
+        "R/RV Manual"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 0
+      }
+    },
+    "rasco_mac_crma": {
+      "display_name": "Rasco Mac CRMA",
+      "brand": "Rasco Mac",
+      "models": [
+        "CRMA"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.1.5",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 140,
+        "et_register": 120
+      }
+    },
+    "roastmax": {
+      "display_name": "Roastmax",
+      "brand": "Roastmax",
+      "models": [
+        "Roasters"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 0
+      }
+    },
+    "rolltech_el": {
+      "display_name": "Rolltech EL",
+      "brand": "Rolltech",
+      "models": [
+        "EL"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 19200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 257
+      }
+    },
+    "santoker_1xpxr": {
+      "display_name": "Santoker 1xPXR",
+      "brand": "Santoker",
+      "models": [
+        "1xPXR"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 1000,
+        "et_register": 64
+      }
+    },
+    "santoker_2xpxf": {
+      "display_name": "Santoker 2xPXF",
+      "brand": "Santoker",
+      "models": [
+        "2xPXF"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "O",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 2000,
+        "et_register": 2000
+      }
+    },
+    "santoker_2xpxr": {
+      "display_name": "Santoker 2xPXR",
+      "brand": "Santoker",
+      "models": [
+        "2xPXR"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "O",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 1000,
+        "et_register": 1000
+      }
+    },
+    "sedona_elite_pxr": {
+      "display_name": "Sedona Elite (Fuji PXR)",
+      "brand": "Sedona Elite",
+      "models": [
+        "Roaster"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "O",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 1000,
+        "et_register": 1000
+      }
+    },
+    "sedona_elite_pxf": {
+      "display_name": "Sedona Elite (Fuji PXF)",
+      "brand": "Sedona Elite",
+      "models": [
+        "Roaster PXF"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "O",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 2000,
+        "et_register": 2000
+      }
+    },
+    "sevvalusa_susa": {
+      "display_name": "SEVVALUSA SUSA",
+      "brand": "SEVVALUSA",
+      "models": [
+        "SUSA"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 0
+      }
+    },
+    "sivetz_srm_legacy": {
+      "display_name": "Sivetz SRM (legacy)",
+      "brand": "Sivetz",
+      "models": [
+        "SRM legacy"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "tcp",
+        "host": "10.0.0.10",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 109,
+        "et_register": 119
+      }
+    },
+    "toper_usb": {
+      "display_name": "Toper USB",
+      "brand": "Toper",
+      "models": [
+        "USB"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 19200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 0
+      }
+    },
+    "twino_ozstar": {
+      "display_name": "Twino / Ozstar",
+      "brand": "Twino",
+      "models": [
+        "Ozstar"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.2.180",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 1,
+        "et_register": 2
+      }
+    },
+    "us_roaster_corp_rtu": {
+      "display_name": "US Roaster Corp (RTU)",
+      "brand": "US Roaster Corp",
+      "models": [
+        "RTU"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "E",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 4096
+      }
+    },
+    "vnt_pid": {
+      "display_name": "VNT PID",
+      "brand": "VNT",
+      "models": [
+        "PID"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 0
+      }
+    },
+    "wintop_fuji": {
+      "display_name": "Wintop WB / WS (Fuji PXF)",
+      "brand": "Wintop",
+      "models": [
+        "WB",
+        "WS Fuji"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "O",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 2000,
+        "et_register": 2000
+      }
+    },
+    "wintop_wk": {
+      "display_name": "Wintop WK",
+      "brand": "Wintop",
+      "models": [
+        "WK"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 2,
+        "et_register": 0
+      }
+    },
+    "brambati_plc": {
+      "display_name": "Brambati PLC",
+      "brand": "Brambati",
+      "models": [
+        "PLC"
+      ],
+      "protocol": "s7",
+      "capabilities": [],
+      "default_params": {
+        "host": "192.168.112.232",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 14,
+        "bt_offset": 64,
+        "et_db": 14,
+        "et_offset": 68
+      }
+    },
+    "kuban_supreme_automatic": {
+      "display_name": "Kuban Supreme (Automatic)",
+      "brand": "Kuban",
+      "models": [
+        "Supreme Automatic"
+      ],
+      "protocol": "s7",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "192.168.0.5",
+        "port": 102,
+        "rack": 0,
+        "slot": 1,
+        "bt_db": 94,
+        "bt_offset": 0,
+        "et_db": 94,
+        "et_offset": 4
+      }
+    },
+    "mill_city_phidget": {
+      "display_name": "Mill City Roasters (Phidget 1048)",
+      "brand": "Mill City Roasters",
+      "models": [
+        "Phidget"
+      ],
+      "protocol": "phidget",
+      "capabilities": [],
+      "default_params": {
+        "device_type": "1048",
+        "channel_bt": 0,
+        "channel_et": 1,
+        "serial_number": null
+      }
+    },
+    "titanium_tgx": {
+      "display_name": "Titanium TGX (Phidget 1048)",
+      "brand": "Titanium",
+      "models": [
+        "TGX"
+      ],
+      "protocol": "phidget",
+      "capabilities": [],
+      "default_params": {
+        "device_type": "1048",
+        "channel_bt": 0,
+        "channel_et": 1,
+        "serial_number": null
+      }
+    },
+    "tostabar_genius": {
+      "display_name": "Tostabar Genius (Phidget 1048)",
+      "brand": "Tostabar",
+      "models": [
+        "Genius"
+      ],
+      "protocol": "phidget",
+      "capabilities": [],
+      "default_params": {
+        "device_type": "1048",
+        "channel_bt": 0,
+        "channel_et": 1,
+        "serial_number": null
+      }
+    },
+    "vnt_phidget": {
+      "display_name": "VNT (Phidget 1048)",
+      "brand": "VNT",
+      "models": [
+        "Phidget"
+      ],
+      "protocol": "phidget",
+      "capabilities": [],
+      "default_params": {
+        "device_type": "1048",
+        "channel_bt": 0,
+        "channel_et": 1,
+        "serial_number": null
+      }
+    },
+    "phidget_tmp1200_2xrtd": {
+      "display_name": "Phidget TMP1200 x2 (2x RTD)",
+      "brand": "Phidget",
+      "models": [
+        "VINT TMP1200 2xRTD"
+      ],
+      "protocol": "phidget",
+      "capabilities": [],
+      "default_params": {
+        "device_type": "TMP1200",
+        "channel_bt": 0,
+        "channel_et": 0,
+        "serial_number": null
+      }
+    },
+    "sedona_elite_2in1": {
+      "display_name": "Sedona Elite 2in1",
+      "brand": "Sedona Elite",
+      "models": [
+        "Roaster 2in1"
+      ],
+      "protocol": "center301",
+      "capabilities": [],
+      "default_params": {
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "timeout": 1
+      }
+    },
+    "wintop_ws_2in1": {
+      "display_name": "Wintop WS 2in1",
+      "brand": "Wintop",
+      "models": [
+        "WS 2in1"
+      ],
+      "protocol": "center301",
+      "capabilities": [],
+      "default_params": {
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1
+      }
+    },
+    "north_scp_fotek_c": {
+      "display_name": "North Standard Control Panel, Fotek (°C)",
+      "brand": "North",
+      "models": [
+        "Standard Control Panel (Fotek)"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 3
+      }
+    },
+    "north_scp_fotek_f": {
+      "display_name": "North Standard Control Panel, Fotek (°F)",
+      "brand": "North",
+      "models": [
+        "Standard Control Panel (Fotek)"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 0,
+        "et_register": 3
+      }
+    },
+    "giesen_sample": {
+      "display_name": "Giesen Sample WPE / WPG",
+      "brand": "Giesen",
+      "models": [
+        "Sample WPE",
+        "Sample WPG"
+      ],
+      "protocol": "s7",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "172.30.30.10",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 3,
+        "bt_offset": 118,
+        "et_db": 3,
+        "et_offset": 114
+      }
+    },
+    "giesen_w15a": {
+      "display_name": "Giesen W15A",
+      "brand": "Giesen",
+      "models": [
+        "W15A"
+      ],
+      "protocol": "s7",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "172.30.30.50",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 3,
+        "bt_offset": 116,
+        "et_db": 3,
+        "et_offset": 112
+      }
+    },
+    "giesen_w30a": {
+      "display_name": "Giesen W30A",
+      "brand": "Giesen",
+      "models": [
+        "W30A"
+      ],
+      "protocol": "s7",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "172.30.30.70",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 3,
+        "bt_offset": 116,
+        "et_db": 3,
+        "et_offset": 112
+      }
+    },
+    "giesen_w45a_w60a": {
+      "display_name": "Giesen W45A / W60A",
+      "brand": "Giesen",
+      "models": [
+        "W45A",
+        "W60A"
+      ],
+      "protocol": "s7",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "172.30.30.90",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 3,
+        "bt_offset": 116,
+        "et_db": 3,
+        "et_offset": 112
+      }
+    },
+    "giesen_w140a_v1": {
+      "display_name": "Giesen W140A (v1)",
+      "brand": "Giesen",
+      "models": [
+        "W140A v1"
+      ],
+      "protocol": "s7",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "172.30.30.110",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 3,
+        "bt_offset": 116,
+        "et_db": 3,
+        "et_offset": 112
+      }
+    },
+    "giesen_wxa_coarse": {
+      "display_name": "Giesen WxA coarse",
+      "brand": "Giesen",
+      "models": [
+        "WxA coarse"
+      ],
+      "protocol": "s7",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "192.168.3.230",
+        "port": 102,
+        "rack": 0,
+        "slot": 0,
+        "bt_db": 2,
+        "bt_offset": 38,
+        "et_db": 2,
+        "et_offset": 36
+      }
+    },
+    "coffed_sr5_manual": {
+      "display_name": "Coffed SR5 Manual",
+      "brand": "Coffed",
+      "models": [
+        "SR5 Manual"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan"
+      ],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 52,
+        "et_register": 52
+      }
+    },
+    "coffed_sr5_manual_delta": {
+      "display_name": "Coffed SR5 Manual (Delta)",
+      "brand": "Coffed",
+      "models": [
+        "SR5 Manual Delta"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan"
+      ],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 4096,
+        "et_register": 4096
+      }
+    },
+    "coffed_sr15_manual_delta": {
+      "display_name": "Coffed SR15 Manual (Delta)",
+      "brand": "Coffed",
+      "models": [
+        "SR15 Manual Delta"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan"
+      ],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 4096,
+        "et_register": 4096
+      }
+    },
+    "coffed_sr3_manual_delta_ebm": {
+      "display_name": "Coffed SR3 Manual (Delta+, EBM-Papst)",
+      "brand": "Coffed",
+      "models": [
+        "SR3 Manual Delta+ EBM-Papst"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 4096,
+        "et_register": 4096
+      }
+    },
+    "coffed_sr3_manual_delta_honeywell": {
+      "display_name": "Coffed SR3 Manual (Delta+, Honeywell)",
+      "brand": "Coffed",
+      "models": [
+        "SR3 Manual Delta+ Honeywell"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 4096,
+        "et_register": 4096
+      }
+    },
+    "coffed_sr5_manual_delta_ebm": {
+      "display_name": "Coffed SR5 Manual (Delta+, EBM-Papst)",
+      "brand": "Coffed",
+      "models": [
+        "SR5 Manual Delta+ EBM-Papst"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 4096,
+        "et_register": 4096
+      }
+    },
+    "coffed_sr5_manual_delta_honeywell": {
+      "display_name": "Coffed SR5 Manual (Delta+, Honeywell)",
+      "brand": "Coffed",
+      "models": [
+        "SR5 Manual Delta+ Honeywell"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 4096,
+        "et_register": 4096
+      }
+    },
+    "atilla_gold_plus_ii_control": {
+      "display_name": "Atilla Gold Plus II Control",
+      "brand": "Atilla",
+      "models": [
+        "Gold Plus II Control",
+        "Gold Plus II Control Auto"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.0.20",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 2000,
+        "et_register": 2002
+      }
+    },
+    "nor_a_series": {
+      "display_name": "NOR A Series",
+      "brand": "NOR",
+      "models": [
+        "A Series"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater"
+      ],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "bt_register": 1000,
+        "et_register": 1000
+      }
+    },
+    "sweet_coffee_gemma_2ind": {
+      "display_name": "Sweet Coffee Italia Gemma 2IND",
+      "brand": "Sweet Coffee Italia",
+      "models": [
+        "Gemma 2IND"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.103.200",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 5000,
+        "et_register": 5004
+      }
+    },
+    "sweet_coffee_gemma_6_8ind": {
+      "display_name": "Sweet Coffee Italia Gemma 6-8IND",
+      "brand": "Sweet Coffee Italia",
+      "models": [
+        "Gemma 6-8IND"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.103.200",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 5000,
+        "et_register": 5004
+      }
+    },
+    "sweet_coffee_gemma_26_30ind": {
+      "display_name": "Sweet Coffee Italia Gemma 26-30IND",
+      "brand": "Sweet Coffee Italia",
+      "models": [
+        "Gemma 26-30IND"
+      ],
+      "protocol": "modbus",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "tcp",
+        "host": "192.168.103.200",
+        "port": 502,
+        "comport": "COM5",
+        "baudrate": 115200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 1,
+        "interval": 1,
+        "bt_register": 5004,
+        "et_register": 5000
+      }
+    },
+    "mill_city_phidget_delta_back": {
+      "display_name": "Mill City Roasters Phidget & Delta (port on the back)",
+      "brand": "Mill City Roasters",
+      "models": [
+        "Phidget & Delta controls (port on the back)"
+      ],
+      "protocol": "phidget_modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 19200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "device_type": "1048",
+        "channel_bt": 0,
+        "serial_number": null,
+        "channel_et": 1,
+        "channel_it": 2,
+        "it_label": "IT"
+      }
+    },
+    "mill_city_phidget_shihlin_back": {
+      "display_name": "Mill City Roasters Phidget & Shihlin (port on the back)",
+      "brand": "Mill City Roasters",
+      "models": [
+        "Phidget & Shihlin controls (port on the back)"
+      ],
+      "protocol": "phidget_modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 19200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "device_type": "1048",
+        "channel_bt": 0,
+        "serial_number": null,
+        "channel_et": 1,
+        "channel_it": 2,
+        "it_label": "IT"
+      }
+    },
+    "mill_city_phidget_delta_right_c": {
+      "display_name": "Mill City Roasters Phidget & Delta (port on the right, °C)",
+      "brand": "Mill City Roasters",
+      "models": [
+        "Phidget & Delta controls (port on the right) C"
+      ],
+      "protocol": "phidget_modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 19200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "device_type": "1048",
+        "channel_bt": 0,
+        "serial_number": null,
+        "channel_et": null
+      }
+    },
+    "mill_city_phidget_delta_right_f": {
+      "display_name": "Mill City Roasters Phidget & Delta (port on the right, °F)",
+      "brand": "Mill City Roasters",
+      "models": [
+        "Phidget & Delta controls (port on the right) F"
+      ],
+      "protocol": "phidget_modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "host": "127.0.0.1",
+        "port": 502,
+        "comport": "",
+        "baudrate": 19200,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 1,
+        "device_type": "1048",
+        "channel_bt": 0,
+        "serial_number": null,
+        "channel_et": null
+      }
+    },
+    "hive_data_dome": {
+      "display_name": "Hive Roaster Data Dome (Phidget 1051)",
+      "brand": "Hive Roaster",
+      "models": [
+        "Data Dome"
+      ],
+      "protocol": "phidget",
+      "capabilities": [],
+      "default_params": {
+        "device_type": "1051",
+        "channel_bt": 0,
+        "channel_et": null,
+        "serial_number": null
+      }
+    },
+    "prisma_plc": {
+      "display_name": "Prisma PLC (WebSocket)",
+      "brand": "Prisma",
+      "models": [
+        "PLC"
+      ],
+      "protocol": "probat_ws",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "host": "192.168.4.1",
+        "port": 8080
+      }
+    },
+    "virtual_giesen_w1": {
+      "display_name": "가상 머신 (Giesen W1A)",
+      "brand": "Internal",
+      "models": [
+        "W1A"
+      ],
+      "protocol": "virtual",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "C",
+        "read_channels": {
+          "heater": {
+            "unit": "%"
+          },
+          "fan": {
+            "unit": "Pa"
+          },
+          "drum": {
+            "unit": "Hz"
+          }
+        },
+        "extra_channels": [
+          {
+            "id": "fan_output",
+            "label": "Fan output",
+            "unit": "%"
+          },
+          {
+            "id": "airflow_setpoint",
+            "label": "Airflow setpoint",
+            "unit": "Pa",
+            "record_only": true
+          },
+          {
+            "id": "temperature_setpoint",
+            "label": "Air temperature setpoint",
+            "unit": "°C",
+            "record_only": true
+          },
+          {
+            "id": "heater_setpoint",
+            "label": "Machine gas setpoint",
+            "unit": "%",
+            "record_only": true
+          }
+        ]
+      }
+    },
+    "virtual_giesen_standard": {
+      "display_name": "가상 머신 (Giesen W6A / W6E / W15A)",
+      "brand": "Internal",
+      "models": [
+        "W6A",
+        "W6E",
+        "W15A"
+      ],
+      "protocol": "virtual",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "C",
+        "read_channels": {
+          "heater": {
+            "unit": "%"
+          },
+          "fan": {
+            "unit": "Pa"
+          },
+          "drum": {
+            "unit": "Hz"
+          }
+        },
+        "extra_channels": [
+          {
+            "id": "fan_output",
+            "label": "Fan output",
+            "unit": "%"
+          },
+          {
+            "id": "airflow_setpoint",
+            "label": "Airflow setpoint",
+            "unit": "Pa",
+            "record_only": true
+          },
+          {
+            "id": "temperature_setpoint",
+            "label": "Air temperature setpoint",
+            "unit": "°C",
+            "record_only": true
+          },
+          {
+            "id": "heater_setpoint",
+            "label": "Machine gas setpoint",
+            "unit": "%",
+            "record_only": true
+          }
+        ]
+      }
+    },
+    "virtual_giesen_w45a_w60a": {
+      "display_name": "가상 머신 (Giesen W45A / W60A)",
+      "brand": "Internal",
+      "models": [
+        "W45A",
+        "W60A"
+      ],
+      "protocol": "virtual",
+      "capabilities": [
+        "heater",
+        "fan",
+        "drum"
+      ],
+      "default_params": {
+        "mode": "C",
+        "read_channels": {
+          "heater": {
+            "unit": "%"
+          },
+          "fan": {
+            "unit": "Pa"
+          },
+          "drum": {
+            "unit": "Hz"
+          }
+        },
+        "extra_channels": [
+          {
+            "id": "fan_output",
+            "label": "Fan output",
+            "unit": "%"
+          },
+          {
+            "id": "airflow_setpoint",
+            "label": "Airflow setpoint",
+            "unit": "Pa",
+            "record_only": true
+          },
+          {
+            "id": "temperature_setpoint",
+            "label": "Air temperature setpoint",
+            "unit": "°C",
+            "record_only": true
+          },
+          {
+            "id": "heater_setpoint",
+            "label": "Machine gas setpoint",
+            "unit": "%",
+            "record_only": true
+          }
+        ]
+      }
+    },
+    "virtual_aillio_r1": {
+      "display_name": "가상 머신 (Aillio Bullet R1)",
+      "brand": "Internal",
+      "models": [
+        "Bullet R1"
+      ],
+      "protocol": "virtual",
+      "capabilities": [],
+      "default_params": {
+        "emulates": "aillio_r1",
+        "device_params": {
+          "ibts": false
+        }
+      }
+    },
+    "virtual_aillio_r1_ibts": {
+      "display_name": "가상 머신 (Aillio Bullet R1 IBTS)",
+      "brand": "Internal",
+      "models": [
+        "Bullet R1 V1.5 (IBTS)",
+        "Bullet R1 V2"
+      ],
+      "protocol": "virtual",
+      "capabilities": [],
+      "default_params": {
+        "emulates": "aillio_r1",
+        "device_params": {
+          "ibts": true
+        }
+      }
+    },
+    "virtual_aillio_r2": {
+      "display_name": "가상 머신 (Aillio Bullet R2 / R2 Pro)",
+      "brand": "Internal",
+      "models": [
+        "Bullet R2",
+        "Bullet R2 Pro"
+      ],
+      "protocol": "virtual",
+      "capabilities": [],
+      "default_params": {
+        "emulates": "aillio_r2",
+        "device_params": {}
+      }
+    },
+    "virtual_hb_standard": {
+      "display_name": "가상 머신 (HB-Roaster Standard)",
+      "brand": "Internal",
+      "models": [
+        "M2",
+        "M6",
+        "L2",
+        "L6"
+      ],
+      "protocol": "virtual",
+      "capabilities": [],
+      "default_params": {
+        "emulates": "tc4",
+        "device_params": {
+          "comport": "",
+          "baudrate": 9600,
+          "bytesize": 8,
+          "parity": "N",
+          "stopbits": 1,
+          "chan": "1300",
+          "bt_channel": 3,
+          "et_channel": 1,
+          "extra_chan": "2400",
+          "extra_labels": [
+            "CH2",
+            "CH4"
+          ],
+          "interval": 1
+        }
+      }
+    },
+    "virtual_hb_model_s": {
+      "display_name": "가상 머신 (HB-Roaster Model S)",
+      "brand": "Internal",
+      "models": [
+        "M2S",
+        "M6S",
+        "L2S",
+        "L3S",
+        "L6S"
+      ],
+      "protocol": "virtual",
+      "capabilities": [],
+      "default_params": {
+        "emulates": "tc4",
+        "device_params": {
+          "comport": "",
+          "baudrate": 115200,
+          "bytesize": 8,
+          "parity": "N",
+          "stopbits": 1,
+          "chan": "3400",
+          "bt_channel": 3,
+          "et_channel": 4,
+          "extra_chan": "1200",
+          "extra_labels": [
+            "Exhaust",
+            "Inlet"
+          ],
+          "interval": 1
+        }
+      }
+    },
+    "virtual_loring_smart_roast": {
+      "display_name": "가상 머신 (Loring Smart Roast)",
+      "brand": "Internal",
+      "models": [
+        "S7",
+        "S15",
+        "S35",
+        "S70",
+        "S135",
+        "Smart Roast"
+      ],
+      "protocol": "virtual",
+      "capabilities": [
+        "heater"
+      ],
+      "default_params": {
+        "emulates": "modbus"
+      }
+    }
+  },
+  "form_fields": {
+    "aillio_r2": [],
+    "aillio_r1": [],
+    "tc4": [
+      {
+        "key": "comport",
+        "label": "Serial Port",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "baudrate",
+        "label": "Baud Rate",
+        "type": "number",
+        "required": false,
+        "options": [
+          {
+            "value": "1200",
+            "label": "1200"
+          },
+          {
+            "value": "2400",
+            "label": "2400"
+          },
+          {
+            "value": "4800",
+            "label": "4800"
+          },
+          {
+            "value": "9600",
+            "label": "9600"
+          },
+          {
+            "value": "19200",
+            "label": "19200"
+          },
+          {
+            "value": "38400",
+            "label": "38400"
+          },
+          {
+            "value": "57600",
+            "label": "57600"
+          },
+          {
+            "value": "115200",
+            "label": "115200"
+          },
+          {
+            "value": "230400",
+            "label": "230400"
+          }
+        ]
+      },
+      {
+        "key": "bytesize",
+        "label": "Byte Size",
+        "type": "number",
+        "required": false,
+        "options": [
+          {
+            "value": "5",
+            "label": "5"
+          },
+          {
+            "value": "6",
+            "label": "6"
+          },
+          {
+            "value": "7",
+            "label": "7"
+          },
+          {
+            "value": "8",
+            "label": "8"
+          }
+        ]
+      },
+      {
+        "key": "parity",
+        "label": "Parity",
+        "type": "select",
+        "required": false,
+        "options": [
+          {
+            "value": "N",
+            "label": "None (N)"
+          },
+          {
+            "value": "E",
+            "label": "Even (E)"
+          },
+          {
+            "value": "O",
+            "label": "Odd (O)"
+          },
+          {
+            "value": "M",
+            "label": "Mark (M)"
+          },
+          {
+            "value": "S",
+            "label": "Space (S)"
+          }
+        ]
+      },
+      {
+        "key": "stopbits",
+        "label": "Stop Bits",
+        "type": "number",
+        "required": false,
+        "options": [
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "1.5",
+            "label": "1.5"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          }
+        ]
+      }
+    ],
+    "santoker_rx": [
+      {
+        "key": "mode",
+        "label": "Connection",
+        "type": "select",
+        "required": true,
+        "options": [
+          {
+            "value": "ble",
+            "label": "Bluetooth LE"
+          },
+          {
+            "value": "tcp",
+            "label": "WiFi (TCP/IP)"
+          }
+        ]
+      },
+      {
+        "key": "address",
+        "label": "Bluetooth Address / UUID (optional)",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "host",
+        "label": "IP Address",
+        "type": "text",
+        "required": true,
+        "placeholder": "10.10.100.254"
+      },
+      {
+        "key": "port",
+        "label": "Port",
+        "type": "number",
+        "required": false,
+        "placeholder": "20001"
+      }
+    ],
+    "s7": [
+      {
+        "key": "host",
+        "label": "PLC IP Address",
+        "type": "text",
+        "required": true,
+        "placeholder": "192.168.1.100"
+      },
+      {
+        "key": "port",
+        "label": "Port",
+        "type": "number",
+        "required": false,
+        "placeholder": "102"
+      },
+      {
+        "key": "rack",
+        "label": "Rack",
+        "type": "number",
+        "required": false,
+        "placeholder": "0"
+      },
+      {
+        "key": "slot",
+        "label": "Slot",
+        "type": "number",
+        "required": false,
+        "placeholder": "0"
+      }
+    ],
+    "kaleido": [
+      {
+        "key": "mode",
+        "label": "Connection Mode",
+        "type": "select",
+        "required": true,
+        "options": [
+          {
+            "value": "TCP",
+            "label": "Network (WebSocket)"
+          },
+          {
+            "value": "Serial",
+            "label": "Serial (MODBUS)"
+          }
+        ]
+      },
+      {
+        "key": "host",
+        "label": "IP Address",
+        "type": "text",
+        "required": false,
+        "placeholder": "127.0.0.1"
+      },
+      {
+        "key": "port",
+        "label": "Port",
+        "type": "number",
+        "required": false,
+        "placeholder": "80"
+      },
+      {
+        "key": "comport",
+        "label": "Serial Port",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "baudrate",
+        "label": "Baud Rate",
+        "type": "number",
+        "required": false,
+        "options": [
+          {
+            "value": "1200",
+            "label": "1200"
+          },
+          {
+            "value": "2400",
+            "label": "2400"
+          },
+          {
+            "value": "4800",
+            "label": "4800"
+          },
+          {
+            "value": "9600",
+            "label": "9600"
+          },
+          {
+            "value": "19200",
+            "label": "19200"
+          },
+          {
+            "value": "38400",
+            "label": "38400"
+          },
+          {
+            "value": "57600",
+            "label": "57600"
+          },
+          {
+            "value": "115200",
+            "label": "115200"
+          },
+          {
+            "value": "230400",
+            "label": "230400"
+          }
+        ]
+      },
+      {
+        "key": "bytesize",
+        "label": "Byte Size",
+        "type": "number",
+        "required": false,
+        "options": [
+          {
+            "value": "5",
+            "label": "5"
+          },
+          {
+            "value": "6",
+            "label": "6"
+          },
+          {
+            "value": "7",
+            "label": "7"
+          },
+          {
+            "value": "8",
+            "label": "8"
+          }
+        ]
+      },
+      {
+        "key": "parity",
+        "label": "Parity",
+        "type": "select",
+        "required": false,
+        "options": [
+          {
+            "value": "N",
+            "label": "None (N)"
+          },
+          {
+            "value": "E",
+            "label": "Even (E)"
+          },
+          {
+            "value": "O",
+            "label": "Odd (O)"
+          },
+          {
+            "value": "M",
+            "label": "Mark (M)"
+          },
+          {
+            "value": "S",
+            "label": "Space (S)"
+          }
+        ]
+      },
+      {
+        "key": "stopbits",
+        "label": "Stop Bits",
+        "type": "number",
+        "required": false,
+        "options": [
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "1.5",
+            "label": "1.5"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          }
+        ]
+      }
+    ],
+    "probat_ws": [
+      {
+        "key": "host",
+        "label": "IP Address",
+        "type": "text",
+        "required": true,
+        "placeholder": "127.0.0.1"
+      },
+      {
+        "key": "port",
+        "label": "Port",
+        "type": "number",
+        "required": false,
+        "placeholder": "80"
+      }
+    ],
+    "modbus": [
+      {
+        "key": "mode",
+        "label": "Connection",
+        "type": "select",
+        "required": true,
+        "options": [
+          {
+            "value": "tcp",
+            "label": "TCP/IP"
+          },
+          {
+            "value": "udp",
+            "label": "UDP"
+          },
+          {
+            "value": "rtu",
+            "label": "Serial RTU"
+          },
+          {
+            "value": "ascii",
+            "label": "Serial ASCII"
+          }
+        ]
+      },
+      {
+        "key": "host",
+        "label": "IP Address",
+        "type": "text",
+        "required": false,
+        "placeholder": "127.0.0.1"
+      },
+      {
+        "key": "port",
+        "label": "Port",
+        "type": "number",
+        "required": false,
+        "placeholder": "502"
+      },
+      {
+        "key": "comport",
+        "label": "Serial Port",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "baudrate",
+        "label": "Baud Rate",
+        "type": "number",
+        "required": false,
+        "options": [
+          {
+            "value": "1200",
+            "label": "1200"
+          },
+          {
+            "value": "2400",
+            "label": "2400"
+          },
+          {
+            "value": "4800",
+            "label": "4800"
+          },
+          {
+            "value": "9600",
+            "label": "9600"
+          },
+          {
+            "value": "19200",
+            "label": "19200"
+          },
+          {
+            "value": "38400",
+            "label": "38400"
+          },
+          {
+            "value": "57600",
+            "label": "57600"
+          },
+          {
+            "value": "115200",
+            "label": "115200"
+          },
+          {
+            "value": "230400",
+            "label": "230400"
+          }
+        ]
+      },
+      {
+        "key": "bytesize",
+        "label": "Byte Size",
+        "type": "number",
+        "required": false,
+        "options": [
+          {
+            "value": "5",
+            "label": "5"
+          },
+          {
+            "value": "6",
+            "label": "6"
+          },
+          {
+            "value": "7",
+            "label": "7"
+          },
+          {
+            "value": "8",
+            "label": "8"
+          }
+        ]
+      },
+      {
+        "key": "parity",
+        "label": "Parity",
+        "type": "select",
+        "required": false,
+        "options": [
+          {
+            "value": "N",
+            "label": "None (N)"
+          },
+          {
+            "value": "E",
+            "label": "Even (E)"
+          },
+          {
+            "value": "O",
+            "label": "Odd (O)"
+          },
+          {
+            "value": "M",
+            "label": "Mark (M)"
+          },
+          {
+            "value": "S",
+            "label": "Space (S)"
+          }
+        ]
+      },
+      {
+        "key": "stopbits",
+        "label": "Stop Bits",
+        "type": "number",
+        "required": false,
+        "options": [
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "1.5",
+            "label": "1.5"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          }
+        ]
+      }
+    ],
+    "phidget": [
+      {
+        "key": "device_type",
+        "label": "Phidget Model",
+        "type": "select",
+        "required": true,
+        "options": [
+          {
+            "value": "TMP1100",
+            "label": "TMP1100 (1x TC)"
+          },
+          {
+            "value": "TMP1101",
+            "label": "TMP1101 (4x TC)"
+          },
+          {
+            "value": "TMP1200",
+            "label": "TMP1200 (1x RTD)"
+          },
+          {
+            "value": "TMP1202",
+            "label": "TMP1202 (1x RTD)"
+          },
+          {
+            "value": "1048",
+            "label": "1048 (4x TC, USB)"
+          },
+          {
+            "value": "1046",
+            "label": "1046 (4x RTD bridge, USB)"
+          },
+          {
+            "value": "1051",
+            "label": "1051 (1x TC, USB)"
+          }
+        ]
+      },
+      {
+        "key": "channel_bt",
+        "label": "BT Channel (0-3)",
+        "type": "number",
+        "required": true,
+        "placeholder": "0"
+      },
+      {
+        "key": "channel_et",
+        "label": "ET Channel (0-3)",
+        "type": "number",
+        "required": false,
+        "placeholder": "1"
+      },
+      {
+        "key": "serial_number",
+        "label": "Serial Number (optional)",
+        "type": "number",
+        "required": false
+      },
+      {
+        "key": "server_host",
+        "label": "Network Hub Address (optional)",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "server_port",
+        "label": "Network Hub Port",
+        "type": "number",
+        "required": false,
+        "placeholder": "5661"
+      },
+      {
+        "key": "bt_device_type",
+        "label": "BT Model",
+        "type": "select",
+        "required": false
+      },
+      {
+        "key": "bt_serial_number",
+        "label": "BT Serial Number (optional)",
+        "type": "number",
+        "required": false
+      },
+      {
+        "key": "bt_hub_port",
+        "label": "BT Hub Port (optional)",
+        "type": "number",
+        "required": false
+      },
+      {
+        "key": "bt_thermocouple_type",
+        "label": "BT Thermocouple Type",
+        "type": "select",
+        "required": false
+      },
+      {
+        "key": "bt_rtd_type",
+        "label": "BT RTD Type",
+        "type": "select",
+        "required": false
+      },
+      {
+        "key": "bt_rtd_wire_setup",
+        "label": "BT RTD Wires",
+        "type": "number",
+        "required": false
+      },
+      {
+        "key": "bt_bridge_type",
+        "label": "BT RTD Circuit",
+        "type": "select",
+        "required": false,
+        "options": [
+          {
+            "value": "divider",
+            "label": "1 kΩ voltage divider"
+          },
+          {
+            "value": "wheatstone",
+            "label": "Wheatstone bridge"
+          }
+        ]
+      },
+      {
+        "key": "bt_bridge_polarity",
+        "label": "BT Bridge Polarity",
+        "type": "select",
+        "required": false,
+        "options": [
+          {
+            "value": "normal",
+            "label": "Normal"
+          },
+          {
+            "value": "reversed",
+            "label": "Reversed"
+          }
+        ]
+      },
+      {
+        "key": "bt_bridge_gain",
+        "label": "BT Bridge Gain",
+        "type": "number",
+        "required": false
+      },
+      {
+        "key": "bt_data_interval",
+        "label": "BT Data Interval (ms)",
+        "type": "number",
+        "required": false
+      },
+      {
+        "key": "et_device_type",
+        "label": "ET Model",
+        "type": "select",
+        "required": false
+      },
+      {
+        "key": "et_serial_number",
+        "label": "ET Serial Number (optional)",
+        "type": "number",
+        "required": false
+      },
+      {
+        "key": "et_hub_port",
+        "label": "ET Hub Port (optional)",
+        "type": "number",
+        "required": false
+      },
+      {
+        "key": "et_thermocouple_type",
+        "label": "ET Thermocouple Type",
+        "type": "select",
+        "required": false
+      },
+      {
+        "key": "et_rtd_type",
+        "label": "ET RTD Type",
+        "type": "select",
+        "required": false
+      },
+      {
+        "key": "et_rtd_wire_setup",
+        "label": "ET RTD Wires",
+        "type": "number",
+        "required": false
+      },
+      {
+        "key": "et_bridge_type",
+        "label": "ET RTD Circuit",
+        "type": "select",
+        "required": false,
+        "options": [
+          {
+            "value": "divider",
+            "label": "1 kΩ voltage divider"
+          },
+          {
+            "value": "wheatstone",
+            "label": "Wheatstone bridge"
+          }
+        ]
+      },
+      {
+        "key": "et_bridge_polarity",
+        "label": "ET Bridge Polarity",
+        "type": "select",
+        "required": false,
+        "options": [
+          {
+            "value": "normal",
+            "label": "Normal"
+          },
+          {
+            "value": "reversed",
+            "label": "Reversed"
+          }
+        ]
+      },
+      {
+        "key": "et_bridge_gain",
+        "label": "ET Bridge Gain",
+        "type": "number",
+        "required": false
+      },
+      {
+        "key": "et_data_interval",
+        "label": "ET Data Interval (ms)",
+        "type": "number",
+        "required": false
+      }
+    ],
+    "center301": [
+      {
+        "key": "comport",
+        "label": "Serial Port",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "baudrate",
+        "label": "Baud Rate",
+        "type": "number",
+        "required": false,
+        "options": [
+          {
+            "value": "1200",
+            "label": "1200"
+          },
+          {
+            "value": "2400",
+            "label": "2400"
+          },
+          {
+            "value": "4800",
+            "label": "4800"
+          },
+          {
+            "value": "9600",
+            "label": "9600"
+          },
+          {
+            "value": "19200",
+            "label": "19200"
+          },
+          {
+            "value": "38400",
+            "label": "38400"
+          },
+          {
+            "value": "57600",
+            "label": "57600"
+          },
+          {
+            "value": "115200",
+            "label": "115200"
+          },
+          {
+            "value": "230400",
+            "label": "230400"
+          }
+        ]
+      },
+      {
+        "key": "bytesize",
+        "label": "Byte Size",
+        "type": "number",
+        "required": false,
+        "options": [
+          {
+            "value": "5",
+            "label": "5"
+          },
+          {
+            "value": "6",
+            "label": "6"
+          },
+          {
+            "value": "7",
+            "label": "7"
+          },
+          {
+            "value": "8",
+            "label": "8"
+          }
+        ]
+      },
+      {
+        "key": "parity",
+        "label": "Parity",
+        "type": "select",
+        "required": false,
+        "options": [
+          {
+            "value": "N",
+            "label": "None (N)"
+          },
+          {
+            "value": "E",
+            "label": "Even (E)"
+          },
+          {
+            "value": "O",
+            "label": "Odd (O)"
+          },
+          {
+            "value": "M",
+            "label": "Mark (M)"
+          },
+          {
+            "value": "S",
+            "label": "Space (S)"
+          }
+        ]
+      },
+      {
+        "key": "stopbits",
+        "label": "Stop Bits",
+        "type": "number",
+        "required": false,
+        "options": [
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "1.5",
+            "label": "1.5"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          }
+        ]
+      }
+    ],
+    "phidget_modbus": [
+      {
+        "key": "serial_number",
+        "label": "Phidget Serial Number (optional)",
+        "type": "number",
+        "required": false
+      },
+      {
+        "key": "comport",
+        "label": "Serial Port",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "baudrate",
+        "label": "Baud Rate",
+        "type": "number",
+        "required": false,
+        "options": [
+          {
+            "value": "1200",
+            "label": "1200"
+          },
+          {
+            "value": "2400",
+            "label": "2400"
+          },
+          {
+            "value": "4800",
+            "label": "4800"
+          },
+          {
+            "value": "9600",
+            "label": "9600"
+          },
+          {
+            "value": "19200",
+            "label": "19200"
+          },
+          {
+            "value": "38400",
+            "label": "38400"
+          },
+          {
+            "value": "57600",
+            "label": "57600"
+          },
+          {
+            "value": "115200",
+            "label": "115200"
+          },
+          {
+            "value": "230400",
+            "label": "230400"
+          }
+        ]
+      },
+      {
+        "key": "bytesize",
+        "label": "Byte Size",
+        "type": "number",
+        "required": false,
+        "options": [
+          {
+            "value": "5",
+            "label": "5"
+          },
+          {
+            "value": "6",
+            "label": "6"
+          },
+          {
+            "value": "7",
+            "label": "7"
+          },
+          {
+            "value": "8",
+            "label": "8"
+          }
+        ]
+      },
+      {
+        "key": "parity",
+        "label": "Parity",
+        "type": "select",
+        "required": false,
+        "options": [
+          {
+            "value": "N",
+            "label": "None (N)"
+          },
+          {
+            "value": "E",
+            "label": "Even (E)"
+          },
+          {
+            "value": "O",
+            "label": "Odd (O)"
+          },
+          {
+            "value": "M",
+            "label": "Mark (M)"
+          },
+          {
+            "value": "S",
+            "label": "Space (S)"
+          }
+        ]
+      },
+      {
+        "key": "stopbits",
+        "label": "Stop Bits",
+        "type": "number",
+        "required": false,
+        "options": [
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "1.5",
+            "label": "1.5"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          }
+        ]
+      }
+    ],
+    "virtual": []
+  }
+}

@@ -1,4 +1,3 @@
-import { useActiveWorkspace } from '@entities/organization';
 import { useUpdateRoastSession } from '@entities/roast';
 import { formatRoastNote } from '@features/active-roast/lib/roast-note';
 import { cn } from '@shared/lib/cn';
@@ -8,6 +7,7 @@ import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { inputSmCls } from '@shared/ui/form-styles';
 import { type CompositionEvent, type FocusEvent, type KeyboardEvent, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useRecordWriteAccess } from '../hooks/useRecordWriteAccess';
 import { useRoastRecordSave } from '../hooks/useRoastRecordSave';
 import { insertRecordedNote, recordedNotes, removeRecordedNote, updateRecordedNote } from '../lib/recorded-notes';
 
@@ -23,7 +23,7 @@ const loggedTimes = (logged: ReturnType<typeof recordedNotes>): Record<string, s
 /** Session summary note, plus the notes recorded on the roast log. */
 export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelations }) => {
     const { t } = useTranslation();
-    const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
+    const { workspaceOwnerId, canWrite: canWriteSummary } = useRecordWriteAccess(session);
     const { mutateAsync, isPending: summaryPending } = useUpdateRoastSession(workspaceOwnerId);
     const record = useRoastRecordSave(session);
     const stored = session.notes ?? '';
@@ -59,7 +59,6 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
     const composingInputs = useRef(new WeakSet<HTMLElement>());
     const blurWait = useRef(new WeakMap<HTMLElement, () => void>());
     const addAfterIme = useRef(false);
-    const canWriteSummary = isWorkspaceReady && !!workspaceOwnerId && session.user_id === workspaceOwnerId;
     const showSummary = stored.trim() !== '' || logged.length === 0;
     const writeLine = record.canWrite
         ? 'underline decoration-border decoration-1 underline-offset-4'
@@ -100,8 +99,8 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
         try {
             await mutateAsync({ id: session.id, notes: next });
             if (el.isConnected) el.value = next ?? '';
-        } catch (err) {
-            setError(record.errorText(err));
+        } catch {
+            // The global mutation toast reports it; the textarea keeps the typed text.
         } finally {
             saving.current = false;
         }

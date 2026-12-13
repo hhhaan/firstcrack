@@ -19,6 +19,15 @@
     font-display: swap;
 }
 
+/* Inter fixed at wght 400 + opsz 32: older WebKit renders the variable opsz axis lighter on large titles. */
+@font-face {
+    font-family: "FC Title";
+    src: url("/fonts/FC-Title-Regular.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
 @font-face {
     font-family: "SUIT";
     src: url("/fonts/SUIT-Variable.woff2") format("woff2-variations");
@@ -51,8 +60,9 @@
 @theme {
     --font-display: "Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     --font-body: "Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-mono: monospace;
+    --font-mono: "SUIT", "Inter", system-ui, sans-serif;
     --font-inconsolata: "Inconsolata", monospace;
+    --font-heading: "FC Title", var(--font-display);
 
     --color-main-bg: #ffffff;
     --color-roast-bg: #ffffff;
@@ -78,11 +88,13 @@
 
     /* Status colors: the only reds, ambers and greens screens use for state. */
     --color-danger: #dc2626;
+    --color-danger-text: #b91c1c;
     --color-danger-bg: rgba(220, 38, 38, 0.1);
     --color-warning: #b45309;
     --color-warning-bg: #fffbeb;
     --color-warning-solid: #fbbf24;
     --color-success: #16a34a;
+    --color-success-text: #166534;
     --color-success-bg: rgba(22, 163, 74, 0.12);
 
     --color-palette-black: #0b0b0b;
@@ -250,6 +262,28 @@ html[lang="en"] {
 *::before,
 *::after {
     font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* First-run pin card: the card rises, then the app icon drops into the Dock or taskbar. */
+@media (prefers-reduced-motion: no-preference) {
+    .app-pin-enter {
+        animation: app-pin-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .app-pin-drop {
+        animation: app-pin-drop 700ms 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+}
+@keyframes app-pin-enter {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+@keyframes app-pin-drop {
+    from {
+        opacity: 0;
+        transform: translateY(-54px);
+    }
 }
 
 @keyframes door-probe {

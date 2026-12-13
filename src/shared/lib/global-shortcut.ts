@@ -1,5 +1,6 @@
 import { logger } from '@shared/lib/logger';
 import { parseShortcut, shortcutChord } from '@shared/lib/shortcut-key';
+import { Channel, invoke } from '@tauri-apps/api/core';
 import { register, unregister } from '@tauri-apps/plugin-global-shortcut';
 
 /**
@@ -63,9 +64,12 @@ export function bindingAccelerator(shortcut: string): string | null {
 
 const isDesktop = (): boolean => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
-/** The one accelerator this app holds, and the handler the plugin calls for each edge. */
+type Edge = 'Pressed' | 'Released';
+
+/** The one accelerator this app holds, how to let go of it, and the handler for each edge. */
 let heldAccelerator: string | null = null;
-let edgeHandler: ((state: 'Pressed' | 'Released') => void) | null = null;
+let release: () => Promise<unknown> = () => Promise.resolve();
+let edgeHandler: ((state: Edge) => void) | null = null;
 let reportedRegistrationFailure = false;
 /** Registrations are async and OS state is global — run them one at a time, in order. */
 let queue: Promise<unknown> = Promise.resolve();
@@ -76,23 +80,46 @@ const serialize = <T>(task: () => Promise<T>): Promise<T> => {
     return run;
 };
 
+const holdWithPlugin = async (accelerator: string) => {
+    // Pressed and Released both go to the caller. A single Drop ignores the release.
+    // A double Drop needs the release so a held key is not a second press.
+    await register(accelerator, (event) => edgeHandler?.(event.state));
+    return () => unregister(accelerator);
+};
+
+/** Holds the accelerator and returns how to let go of it. */
+const hold = async (accelerator: string): Promise<() => Promise<unknown>> => {
+    try {
+        return await holdWithPlugin(accelerator);
+    } catch (refused) {
+        // Unregistering only succeeds for our own leftover registration (a reloaded webview).
+        const wasOurs = await unregister(accelerator).then(
+            () => true,
+            () => false,
+        );
+        if (wasOurs) return holdWithPlugin(accelerator);
+        // Another program owns the combo. On Windows a keyboard hook gets the key first; other
+        // platforms reject the command, and the refusal above is the error worth reporting.
+        const onEdge = new Channel<Edge>((state) => edgeHandler?.(state));
+        await invoke('hold_shortcut_hook', { accelerator, onEdge }).catch(() => {
+            throw refused;
+        });
+        return () => invoke('release_shortcut_hook');
+    }
+};
+
 const apply = async (accelerator: string | null): Promise<boolean> => {
     if (heldAccelerator === accelerator) return accelerator !== null;
     if (heldAccelerator) {
-        const previous = heldAccelerator;
         heldAccelerator = null;
-        await unregister(previous).catch(() => undefined);
+        await release().catch(() => undefined);
     }
     if (!accelerator) return false;
     try {
-        // Pressed and Released both go to the caller. A single Drop ignores the release.
-        // A double Drop needs the release so a held key is not a second press.
-        await register(accelerator, (event) => {
-            edgeHandler?.(event.state);
-        });
+        release = await hold(accelerator);
     } catch (error) {
-        // Registration can be refused by the OS (combo taken by another app). The webview
-        // hotkey still works while focused, so this is degraded, not broken — report it once.
+        // Not held at OS level. On Windows the program that owns the combo can keep it from our
+        // focused window too, so the Drop button may be the only way left — report it once.
         if (!reportedRegistrationFailure) {
             reportedRegistrationFailure = true;
             logger.capture(error, { feature: 'active-roast', action: 'globalShortcut.register' });
@@ -107,10 +134,7 @@ const apply = async (accelerator: string | null): Promise<boolean> => {
  * Hold `accelerator` (or nothing when `null`) at OS level. Returns whether it is held now.
  * `onEdge` is read at event time, so a re-render does not need a re-registration.
  */
-export function syncGlobalShortcut(
-    accelerator: string | null,
-    onEdge: (state: 'Pressed' | 'Released') => void,
-): Promise<boolean> {
+export function syncGlobalShortcut(accelerator: string | null, onEdge: (state: Edge) => void): Promise<boolean> {
     edgeHandler = onEdge;
     if (!isDesktop()) return Promise.resolve(false);
     return serialize(() => apply(accelerator));

@@ -95,6 +95,12 @@ class PhidgetModbusAdapter:
         self._modbus_failures = 0
         self._reconnect_task: asyncio.Task[None] | None = None
 
+    def diagnostic_history(self) -> list[dict[str, Any]]:
+        events = self._phidget.diagnostic_history()
+        if self._it is not None:
+            events += [{**event, "channel": "it"} for event in self._it.diagnostic_history()]
+        return sorted(events, key=lambda event: event["age_ms"])[:12]
+
     async def connect(self) -> None:
         session = self._session
         modbus = asyncio.create_task(self._connect_modbus())

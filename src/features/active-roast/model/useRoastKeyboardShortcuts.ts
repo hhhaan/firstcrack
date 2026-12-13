@@ -229,6 +229,7 @@ export const useRoastKeyboardShortcuts = ({
     useHotkeys(
         exitFullscreenHotkey,
         (e) => {
+            if (e.defaultPrevented || e.isComposing) return;
             e.preventDefault();
             onExitFullscreen();
         },

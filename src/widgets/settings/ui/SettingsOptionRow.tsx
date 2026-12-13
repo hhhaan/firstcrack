@@ -50,6 +50,8 @@ type SettingsCheckRowProps = {
     name?: string;
     /** Right-aligned decoration (lock icon, plan badge, …) */
     trailing?: ReactNode;
+    /** Sits in a horizontal row of options, as radios do. */
+    inline?: boolean;
 } & Pick<InputHTMLAttributes<HTMLInputElement>, 'disabled'>;
 
 /** Switches for preferences; native checkboxes and radios for selection. */
@@ -62,9 +64,10 @@ export function SettingsCheckRow({
     name,
     disabled,
     trailing,
+    inline = type === 'radio',
 }: SettingsCheckRowProps) {
     return (
-        <SettingsOptionRow as="label" interactive className={type === 'radio' ? 'border-b-0 py-0!' : undefined}>
+        <SettingsOptionRow as="label" interactive className={inline ? 'border-b-0 py-0!' : undefined}>
             {description ? (
                 <div className="min-w-0 flex-1">
                     <div className={labelCls}>{label}</div>

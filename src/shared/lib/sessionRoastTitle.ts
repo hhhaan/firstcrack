@@ -15,14 +15,22 @@ export const normalizeTotalBatchPrefix = (value: unknown): string => {
 export const totalBatchMark = (total: number, prefix: unknown = DEFAULT_TOTAL_BATCH_PREFIX): string =>
     `${normalizeTotalBatchPrefix(prefix)}${total}`;
 
+/** `D17-3`: the day's 17th roast and the 3rd of the day on that profile. */
+export const dayBatchMark = (day?: number | null, dayProfile?: number | null): string =>
+    day ? `D${day}${dayProfile ? `-${dayProfile}` : ''}` : '';
+
 /** Saved metadata survives title edits and hidden title numbering. */
 export const sessionBatchNumberLabel = (
-    session: Pick<RoastSession, 'profile_batch_number' | 'total_batch_number'>,
+    session: Pick<RoastSession, 'profile_batch_number' | 'total_batch_number'> &
+        Partial<Pick<RoastSession, 'day_batch_number' | 'day_profile_batch_number'>>,
     prefix: unknown = DEFAULT_TOTAL_BATCH_PREFIX,
+    /** The daily mark is opt-in on screen as in the title. */
+    daily = false,
 ): string | null =>
     [
         session.profile_batch_number != null ? `#${session.profile_batch_number}` : null,
         session.total_batch_number != null ? totalBatchMark(session.total_batch_number, prefix) : null,
+        daily ? dayBatchMark(session.day_batch_number, session.day_profile_batch_number) : null,
     ]
         .filter(Boolean)
         .join(' · ') || null;

@@ -83,7 +83,7 @@ export const SourcePanel = ({
     return (
         <PricingSection step="01" title={t('pricing.source.title')}>
             <SegmentedControl
-                className="mb-6"
+                className="mb-6 self-start"
                 value={mode}
                 onValueChange={onModeChange}
                 options={(['single', 'blend'] as const).map((m) => ({

@@ -3,13 +3,25 @@ import { Badge, type BadgeTone } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
 import { IconButton } from '@shared/ui/IconButton';
-import { AlertTriangle, Check, ChevronDown, ChevronUp, Clock, Package, Pencil, Play, Trash2 } from 'lucide-react';
+import {
+    AlertTriangle,
+    Check,
+    ChevronDown,
+    ChevronUp,
+    CircleCheck,
+    Clock,
+    Package,
+    Pencil,
+    Play,
+    Repeat2,
+    Trash2,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { batchStatus, getRecurrenceLabel } from './lib';
 
 const statusTone: Record<string, BadgeTone> = {
     pending: 'muted',
-    'in-progress': 'blue',
+    'in-progress': 'neutral',
     done: 'good',
     skipped: 'muted',
 };
@@ -69,7 +81,7 @@ export const BatchCard = ({
                         </Badge>
                     )}
                     {isRecurring && (
-                        <Badge size="sm" tone="lavender">
+                        <Badge size="sm" tone="neutral" icon={<Repeat2 size={10} strokeWidth={2} aria-hidden="true" />}>
                             {t(`schedule.recurrence.${recurrenceKey}`)}
                         </Badge>
                     )}
@@ -77,6 +89,11 @@ export const BatchCard = ({
                 <div className="flex items-center gap-2 shrink-0">
                     <Badge
                         tone={statusTone[status] ?? 'neutral'}
+                        icon={
+                            status === 'done' ? (
+                                <CircleCheck size={11} strokeWidth={1.75} aria-hidden="true" />
+                            ) : undefined
+                        }
                         className={`px-1.5${status === 'done' ? '' : ' rounded-md'}${status === 'skipped' ? ' line-through' : ''}`}
                     >
                         {statusText}

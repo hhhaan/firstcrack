@@ -323,6 +323,8 @@ describe('tsv-writer', () => {
         enqueueTsvRow('s1', 'a\n');
         enqueueTsvRow('s1', 'b\n');
         await expect(flushTsv('s1')).rejects.toThrow('disk full');
+        // Already captured here; callers and React Query skip errors marked sentryReported.
+        await expect(flushTsv('s1')).rejects.toMatchObject({ sentryReported: true });
         await expect(flushTsv()).rejects.toThrow('disk full');
         await expect(initSessionTsv('s1')).rejects.toThrow('disk full');
         await expect(deleteSessionTsv('s1')).rejects.toThrow('disk full');

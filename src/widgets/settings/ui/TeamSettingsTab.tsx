@@ -2,7 +2,6 @@ import { useActiveWorkspace, useMyOrganization, useRevokeOrgInvite } from '@enti
 import { useCreateInvite, useRedeemInvite, useRemoveMember } from '@features/team-invite';
 import { cn } from '@shared/lib/cn';
 import { FEATURE, useFeature } from '@shared/lib/features';
-import { logger } from '@shared/lib/logger';
 import { Button } from '@shared/ui/Button';
 import { capsLabelCls, inputCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
@@ -58,8 +57,8 @@ export function TeamSettingsTab() {
             await navigator.clipboard.writeText(token);
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
-        } catch (err) {
-            logger.capture(err, { scope: 'teamSettings.copyInvite' });
+        } catch {
+            // Clipboard permission denial; the error text tells the user.
             setErrorKey('generic');
         }
     };

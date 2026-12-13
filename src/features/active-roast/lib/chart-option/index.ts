@@ -63,6 +63,52 @@ export const withoutReferenceSeries = (option: EChartsOption): EChartsOption => 
     };
 };
 
+const seriesPresent = (values: readonly (number | null)[] | undefined): number =>
+    values?.some((value) => value != null) ? 1 : 0;
+
+/**
+ * Changes when the set of grids, axes or series changes. The chart then replaces the option (`notMerge`)
+ * and otherwise merges. Read from the same parameters the option is built from, so the two cannot drift.
+ */
+export const chartStructureKey = (params: Omit<ChartOptionParams, 'colors' | 'print'>): string =>
+    [
+        !!params.report,
+        params.charged,
+        params.eventMarkerStyle,
+        params.eventMarkers.length,
+        params.turningPoints.length,
+        params.showET,
+        params.showTargetCurve,
+        !!params.showTargetDeltaLabel,
+        params.showRoR,
+        params.showRoRET,
+        params.mergeControlChart,
+        !!params.controlData,
+        !!params.controlData?.heatSet?.some((value) => value != null),
+        params.showControlDrum,
+        params.showControlHeat,
+        params.showControlFan,
+        params.showProfileBt,
+        params.showProfileEt,
+        params.showProfileRor,
+        params.showProfileEtRor,
+        params.showProfileDrum,
+        params.showProfileHeat,
+        params.showProfileFan,
+        params.phaseSegments.length > 0,
+        params.showFcBand,
+        !!(params.targetXs?.length && params.targetBt?.length),
+        seriesPresent(params.targetEt),
+        seriesPresent(params.targetRor),
+        seriesPresent(params.targetEtRor),
+        seriesPresent(params.controlData?.reference?.heater),
+        seriesPresent(params.controlData?.reference?.fan),
+        seriesPresent(params.controlData?.reference?.drum),
+        !!params.bbpRange,
+        !!params.hideChargeLabel,
+        params.fontScale,
+    ].join('|');
+
 export const buildRoastChartOption = (params: ChartOptionParams): EChartsOption => {
     const printEnd = params.eventMarkers.find((marker) => !marker.reference && marker.event === 'Drop')?.timeSec;
     const paper = params.print
@@ -427,6 +473,7 @@ export const buildRoastChartOption = (params: ChartOptionParams): EChartsOption 
                 borderWidth: 1,
                 borderColor: colors.tooltipBorder,
                 extraCssText: 'box-shadow: none; z-index: 15;',
+                transitionDuration: 0,
                 axisPointer: tooltipCrossPointer,
                 formatter: formatAxisTooltip,
             },
@@ -482,6 +529,7 @@ export const buildRoastChartOption = (params: ChartOptionParams): EChartsOption 
             borderWidth: 1,
             borderColor: colors.tooltipBorder,
             extraCssText: 'box-shadow: none; z-index: 15;',
+            transitionDuration: 0,
             axisPointer: tooltipCrossPointer,
             formatter: formatAxisTooltip,
         },

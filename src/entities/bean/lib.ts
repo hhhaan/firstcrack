@@ -21,7 +21,7 @@ export const stockLevelPct = (currentGrams: number, capacityGrams: number): numb
 };
 
 export const stockBarClass: Record<BeanStatus, string> = {
-    Good: 'bg-primary',
+    Good: 'bg-palette-green',
     Low: 'bg-palette-yellow',
     Out: 'bg-palette-violet',
 };

@@ -1,7 +1,7 @@
 import { snapshotFromSidecar, useMachines } from '@entities/machine';
 import type { RawTemperatureSample } from '@features/active-roast';
 import { splitBatchBbp } from '@features/active-roast/lib/batch-timeline';
-import { autoStatusFromReadings } from '@features/active-roast/lib/machineAutoEvent';
+import { autoStatusFromReadings, isMachineAutoRoaster } from '@features/active-roast/lib/machineAutoEvent';
 import { reduceSensorObservation, sensorObservationTick } from '@features/active-roast/lib/sensorObservation';
 import { BBP_INPROGRESS_ID, type BbpSample, bbpPointsToTsv, useBbpStore } from '@features/active-roast/model/bbp';
 import { useRoastingStore } from '@features/active-roast/model/status';
@@ -11,6 +11,7 @@ import {
     observeRoastLink,
     setRoastLinkWatch,
 } from '@features/machine-connection/lib/machineLinkNotice';
+import { recordAutoDetectionInput } from '@shared/lib/autoDetectionCapture';
 import { createBtFilter } from '@shared/lib/btFilter';
 import { errorMessage } from '@shared/lib/errorMessage';
 import { formatElapsed } from '@shared/lib/format';
@@ -90,6 +91,7 @@ interface Params {
 export const IDLE_STATUS_POLL_MS = 5000;
 
 type SidecarStatusLike = {
+    incident_id?: string;
     connected: boolean;
     reconnecting?: boolean;
     error?: string | null;
@@ -118,9 +120,10 @@ export async function checkSidecarAndRecoverIdle(deps: {
     stillCurrent?: () => boolean;
 }): Promise<void> {
     const epoch = captureLinkEpoch();
-    const report = (connected: boolean, reconnecting: boolean) => {
+    const phaseAtRequest = deps.getPhase();
+    const report = (connected: boolean, reconnecting: boolean, incidentId?: string) => {
         if (!deps.reportLink) return;
-        observeRoastLink({ connected, reconnecting }, epoch);
+        observeRoastLink({ connected, reconnecting, phase: phaseAtRequest, incidentId }, epoch);
     };
     try {
         const s = await deps.getStatus();
@@ -131,7 +134,7 @@ export async function checkSidecarAndRecoverIdle(deps: {
             deps.setError?.(null);
             deps.setConnected(true, s.capabilities);
             deps.onConnectedStatus?.(s);
-            report(true, false);
+            report(true, false, s.incident_id);
             if (deps.getPhase() === 'idle') {
                 deps.enterPreheating(s.capabilities);
             }
@@ -145,7 +148,7 @@ export async function checkSidecarAndRecoverIdle(deps: {
         deps.setReconnecting?.(decision.reconnecting);
         deps.setError?.(decision.error);
         deps.setConnected(decision.connected);
-        report(decision.connected, decision.reconnecting);
+        report(decision.connected, decision.reconnecting, s.incident_id);
         // reconnecting hold: do not enter preheating from idle until link is solid
     } catch (err) {
         if (isUnauthorizedSidecar(err)) return;
@@ -409,6 +412,32 @@ export const useSidecarPolling = ({
             let rawSample: RawTemperatureSample | null = null;
             let rawBt: number | null = null;
             let observationTick: ReturnType<typeof sensorObservationTick> | null = null;
+            let sidecarIncidentId: string | undefined;
+            let captureRecorded = false;
+            const captureInput = (input: {
+                bt: number | null;
+                et: number | null;
+                timestamp: number | null;
+                quality: string;
+                autoStatus?: number | null;
+            }) => {
+                if (captureRecorded) return;
+                captureRecorded = true;
+                const state = useRoastingStore.getState();
+                try {
+                    recordAutoDetectionInput({
+                        ...input,
+                        sample: rawSample,
+                        phase,
+                        connected: state.sidecarConnected,
+                        reconnecting: state.reconnecting,
+                        elapsed: state.elapsed,
+                        machineSignal: isMachineAutoRoaster(state.machineSnapshot?.machine_roaster_key),
+                    });
+                } catch {
+                    /* Capture cannot interrupt sensor polling. */
+                }
+            };
             const isCurrentGeneration = () =>
                 !cancelled &&
                 phase === useRoastingStore.getState().phase &&
@@ -425,6 +454,7 @@ export const useSidecarPolling = ({
             };
             try {
                 const data = await sidecar.getTemperatures();
+                sidecarIncidentId = data.incident_id;
                 const receivedAtMs = Date.now();
                 if (!isCurrentGeneration()) return;
                 const deviceTimestamp = Number.isFinite(data.timestamp) ? data.timestamp : null;
@@ -446,10 +476,24 @@ export const useSidecarPolling = ({
                         ...(autoStatus !== undefined ? { autoStatus } : {}),
                     };
                 }
+                captureInput({
+                    bt: Number.isFinite(data.bt_raw) ? (data.bt_raw ?? null) : null,
+                    et: Number.isFinite(data.et_raw) ? (data.et_raw ?? null) : null,
+                    timestamp: deviceTimestamp,
+                    quality: data.reconnecting
+                        ? 'reconnecting'
+                        : data.stale
+                          ? 'stale'
+                          : data.bt_raw == null
+                            ? 'null'
+                            : 'valid',
+                    autoStatus: autoStatusFromReadings(data.extra_readings),
+                });
                 // bt가 null이면 연결 끊김 가능성 → /status로 이중 확인
                 if (data.bt === null || data.bt === undefined) {
                     publishObservation(tick({ bt: null }));
                     const status = await sidecar.getStatus().catch(() => null);
+                    sidecarIncidentId ??= status?.incident_id;
                     if (!isCurrentGeneration()) return;
                     const decision = classifySidecarConnection({
                         kind: 'null_bt',
@@ -470,7 +514,6 @@ export const useSidecarPolling = ({
                     return;
                 }
                 useRoastingStore.getState().updateLiveData({ ...data, bt });
-                useRoastingStore.getState().setPid(data.pid ?? null);
                 applyConnection(classifySidecarConnection({ kind: 'live', dataReconnecting: data.reconnecting }));
                 observationTick = tick({ bt });
                 if (bt === null) return;
@@ -531,6 +574,7 @@ export const useSidecarPolling = ({
                     ]);
                 }
             } catch (e) {
+                if (isCurrentGeneration()) captureInput({ bt: null, et: null, timestamp: null, quality: 'poll_error' });
                 rawSample = null;
                 logger.debug(e, 'sidecar polling error');
                 publishObservation(sensorObservationTick(Date.now(), { pollError: true }));
@@ -548,6 +592,7 @@ export const useSidecarPolling = ({
                     skipLinkNotice = true;
                     return;
                 }
+                sidecarIncidentId ??= status?.incident_id;
                 if (!isCurrentGeneration()) return;
                 applyConnection(
                     classifySidecarConnection({
@@ -587,6 +632,9 @@ export const useSidecarPolling = ({
                         // A repeated timestamp is still a non-stale temperature (`retransmit` in the store).
                         observeRoastLink(
                             {
+                                phase,
+                                incidentId: sidecarIncidentId,
+                                deviceTimestamp: observationTick?.deviceTimestamp ?? undefined,
                                 connected: decision?.connected,
                                 reconnecting: decision?.reconnecting,
                                 bt: observationTick?.bt,

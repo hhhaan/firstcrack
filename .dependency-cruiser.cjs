@@ -18,8 +18,7 @@ module.exports = {
         {
             name: 'no-circular',
             severity: 'error',
-            comment:
-                'No cycles. Slice internals import the defining module, not their own barrel.',
+            comment: 'No cycles. Slice internals import the defining module, not their own barrel.',
             from: { path: '^src/', pathNot: testFile },
             to: { circular: true },
         },
@@ -59,10 +58,10 @@ module.exports = {
             name: 'supabase-client-only-in-repositories',
             severity: 'error',
             comment:
-                'Table access stays in entities/*/api. Allowed callers: the client module, shared profile queryFn (profile + plan hooks share it without an entity import), R2 presign, auth session (store, ensureSession, features/auth), and the app shell.',
+                'Table access stays in entities/*/api. Allowed callers: the client module, shared profile queryFn (profile + plan hooks share it without an entity import), the inventory-alert recompute RPC (every stock-moving entity triggers it), R2 presign, auth session (store, ensureSession, features/auth), and the app shell.',
             from: {
                 path: '^src/',
-                pathNot: `${testFile}|^src/shared/lib/(supabase|profile|r2|ensureSession)\\.ts$|^src/shared/store/auth\\.ts$|^src/entities/[^/]+/api(\\.ts|/)|^src/features/auth/|^src/(App|main)\\.tsx$`,
+                pathNot: `${testFile}|^src/shared/lib/(supabase|profile|inventory-alerts|r2|ensureSession)\\.ts$|^src/shared/store/auth\\.ts$|^src/entities/[^/]+/api(\\.ts|/)|^src/features/auth/|^src/(App|main)\\.tsx$`,
             },
             to: { path: '^src/shared/lib/supabase\\.ts$' },
         },

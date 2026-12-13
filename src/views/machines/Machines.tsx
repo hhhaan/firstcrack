@@ -1,5 +1,6 @@
 import type { Machine } from '@entities/machine';
 import { isSimulatorMachine, useMachines, useVisibleMachines } from '@entities/machine';
+import { formatTemp, useRoastSettings } from '@features/active-roast';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { useMachineSidecarConnection } from '@features/machine-connection';
 import { cn } from '@shared/lib/cn';
@@ -22,9 +23,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { disconnectMachineWithRoastGuard, removeMachineWithDisconnect } from './lib/roastDisconnectConfirm';
 import { MachineConnectionDetails } from './ui/MachineConnectionDetails';
+import { MachineExtraReadings } from './ui/MachineExtraReadings';
+
+const getRoastPhase = () => useRoastingStore.getState().phase;
 
 export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
     const { t } = useTranslation();
+    const { temperatureUnit } = useRoastSettings();
     const removeMachine = useMachines((state) => state.removeMachine);
     const machines = useVisibleMachines();
     const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -44,6 +49,7 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
         modalOpen,
         machines,
         onConnectedMachineId: setSelectedId,
+        getRoastPhase,
     });
 
     const {
@@ -161,6 +167,12 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
                         <div className="flex flex-col gap-2">
                             {machines.map((machine) => {
                                 const isConnected = isThisMachineConnected(machine);
+                                // shortcut: only an active reconnect identifies loss; expand when status exposes a disconnect cause.
+                                const connectionLost =
+                                    !connecting &&
+                                    sidecarStatus?.reconnecting &&
+                                    sidecarStatus.machine_id === machine.id &&
+                                    sidecarStatus.roaster === machine.roasterKey;
                                 return (
                                     <div
                                         key={machine.id}
@@ -178,10 +190,20 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
                                             <Badge
                                                 size="sm"
                                                 uppercase
-                                                tone={isConnected ? 'good' : 'bad'}
-                                                className={isConnected ? undefined : 'px-1.75'}
+                                                tone={connectionLost ? 'bad' : isConnected ? 'good' : 'neutral'}
+                                                icon={
+                                                    connectionLost ? (
+                                                        <WifiOff size={12} aria-hidden="true" />
+                                                    ) : isConnected ? (
+                                                        <Wifi size={12} aria-hidden="true" />
+                                                    ) : undefined
+                                                }
                                             >
-                                                {isConnected ? t('common.live') : t('common.offline')}
+                                                {connectionLost
+                                                    ? t('machines.connectionLost')
+                                                    : isConnected
+                                                      ? t('common.live')
+                                                      : t('machines.notConnected')}
                                             </Badge>
                                         </div>
                                         <div className="flex gap-2.5">
@@ -200,7 +222,7 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
                             <Card padding="lg" className="h-fit">
                                 <div className="flex items-start justify-between mb-6">
                                     <div>
-                                        <h2 className="font-display text-3xl font-normal leading-9 text-primary tracking-[0.24px] mb-2">
+                                        <h2 className="font-heading text-3xl font-normal leading-9 text-primary tracking-[0.24px] mb-2">
                                             {selected.name}
                                         </h2>
                                         <div className="flex gap-2.5 flex-wrap">
@@ -246,37 +268,21 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
                                             {
                                                 key: 'bt',
                                                 label: t('machines.temperature.bean'),
-                                                value: isSelectedConnected && temps?.bt != null ? `${temps.bt}°C` : '—',
+                                                value: formatTemp(
+                                                    isSelectedConnected ? (temps?.bt ?? null) : null,
+                                                    temperatureUnit,
+                                                ),
                                                 sub: 'BT',
                                             },
                                             {
                                                 key: 'et',
                                                 label: t('machines.temperature.environment'),
-                                                value: isSelectedConnected && temps?.et != null ? `${temps.et}°C` : '—',
+                                                value: formatTemp(
+                                                    isSelectedConnected ? (temps?.et ?? null) : null,
+                                                    temperatureUnit,
+                                                ),
                                                 sub: 'ET',
                                             },
-                                            ...(isSelectedConnected ? (temps?.extra_readings ?? []) : []).map(
-                                                (reading) => ({
-                                                    key: reading.id,
-                                                    label:
-                                                        reading.id === 'auto_status'
-                                                            ? t('machines.loringAuto.label')
-                                                            : reading.label,
-                                                    value:
-                                                        reading.id === 'auto_status'
-                                                            ? reading.value == null
-                                                                ? '—'
-                                                                : t(
-                                                                      reading.value > 0
-                                                                          ? 'machines.loringAuto.on'
-                                                                          : 'machines.loringAuto.off',
-                                                                  )
-                                                            : reading.value != null
-                                                              ? `${reading.value}${reading.unit ? ` ${reading.unit}` : ''}`
-                                                              : '—',
-                                                    sub: reading.id === 'auto_status' ? '' : reading.id,
-                                                }),
-                                            ),
                                         ].map((s) => (
                                             <div key={s.key} className="bg-surface px-4 py-3.5 rounded-lg">
                                                 <div className={cn(capsLabelCls, 'mb-1.5')}>{s.label}</div>
@@ -289,11 +295,11 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
                                             </div>
                                         ))}
                                     </div>
-                                    {isSelectedConnected &&
-                                    temps?.extra_readings?.some((reading) => reading.id === 'auto_status') ? (
-                                        <p className="mt-3 mb-0 text-xs leading-5 text-muted">
-                                            {t('machines.loringAuto.hint')}
-                                        </p>
+                                    {isSelectedConnected && temps?.extra_readings?.length ? (
+                                        <MachineExtraReadings
+                                            readings={temps.extra_readings}
+                                            temperatureUnit={temperatureUnit}
+                                        />
                                     ) : null}
                                 </div>
 

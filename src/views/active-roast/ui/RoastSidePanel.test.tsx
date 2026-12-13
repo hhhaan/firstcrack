@@ -57,7 +57,7 @@ describe('RoastSidePanel live readings (#358)', () => {
     let root: Root;
 
     beforeEach(() => {
-        updateRoastSettings({ logExpanded: false });
+        updateRoastSettings({ logExpanded: false, hiddenReadings: [] });
         container = document.createElement('div');
         document.body.appendChild(container);
         root = createRoot(container);
@@ -71,6 +71,35 @@ describe('RoastSidePanel live readings (#358)', () => {
     const renderPanel = (override: Partial<ComponentProps<typeof RoastSidePanel>> = {}) => {
         void act(() => root.render(createElement(RoastSidePanel, { ...baseProps, ...override })));
     };
+
+    it('labels held readings once without changing sensor values or colors, and clears on recovery', () => {
+        renderPanel();
+        const original = container.querySelector('[data-roast-metric="BT"] > div:last-child');
+        const color = (original as HTMLElement).style.color;
+        renderPanel({ readingsStale: true });
+        const readings = container.querySelector('[data-testid="roast-readings"]');
+        expect(readings?.querySelectorAll('[role="status"]')).toHaveLength(1);
+        expect(readings?.querySelector('[role="status"]')?.textContent).toBe('lastReading');
+        expect(readings?.querySelector('svg')).toBeNull();
+        const bt = readings?.querySelector('[data-roast-metric="BT"] > div:last-child') as HTMLElement;
+        expect(bt.textContent).toBe('200.0');
+        expect(bt.style.color).toBe(color);
+        renderPanel({ readingsStale: false });
+        expect(container.querySelector('[data-testid="roast-readings"] [role="status"]')).toBeNull();
+    });
+
+    it('does not label saved review or absent temperatures as held live readings', () => {
+        renderPanel({ readingsStale: true, reviewing: true });
+        expect(container.querySelector('[data-testid="roast-readings"] [role="status"]')).toBeNull();
+        renderPanel({ readingsStale: true, rawBT: null, rawET: null, displayRoR: '—' });
+        expect(container.querySelector('[data-testid="roast-readings"] [role="status"]')).toBeNull();
+    });
+
+    it('does not label the clock when every sensor reading is hidden', () => {
+        updateRoastSettings({ hiddenReadings: ['et', 'bt', 'ror'] });
+        renderPanel({ readingsStale: true });
+        expect(container.querySelector('[data-testid="roast-readings"] [role="status"]')).toBeNull();
+    });
 
     it('hides 30-second probe deltas while keeping readings and session feedback', () => {
         renderPanel({
@@ -128,6 +157,48 @@ describe('RoastSidePanel live readings (#358)', () => {
         renderPanel({ dtrPct: 20.5, devTimeStr: '2:00' });
         expect(container.querySelector('[data-testid="dtr-row"]')?.textContent).toContain('20.5%');
         expect(container.querySelector('[data-testid="dev-row"]')?.textContent).toContain('2:00');
+    });
+
+    it('hides chosen readings in both widths and keeps choices across remounts', () => {
+        updateRoastSettings({ hiddenReadings: ['et', 'ror', 'dtr', 'target-delta', 'bbp'] });
+        const props = {
+            targetDelta: { deltaDisplay: 1.2, status: 'within' as const },
+            dtrPct: 20.5,
+            devTimeStr: '2:00',
+            bbpTimer: '1:05',
+        };
+        renderPanel(props);
+        const readings = container.querySelector('[data-testid="roast-readings"]');
+        expect(readings?.textContent).not.toContain('ET');
+        expect(readings?.textContent).not.toContain('RoR');
+        expect(readings?.querySelector('[data-roast-metric="BT"]')).not.toBeNull();
+        expect(readings?.querySelector('[data-roast-metric="Time"]')?.className).not.toContain('col-start-2');
+        expect(container.querySelector('[data-testid="dtr-row"]')).toBeNull();
+        expect(container.querySelector('[data-testid="dev-row"]')).not.toBeNull();
+        expect(container.querySelector('[data-testid="target-delta"]')).toBeNull();
+        expect(container.querySelector('[data-testid="bbp-timer"]')).toBeNull();
+        act(() => root.render(null));
+        renderPanel(props);
+        expect(container.querySelector('[data-roast-metric="ET"]')).toBeNull();
+        expect(container.querySelector('[data-testid="dev-row"]')).not.toBeNull();
+    });
+
+    it('keeps the display picker, alerts and roast actions when every reading is hidden', () => {
+        updateRoastSettings({ hiddenReadings: ['et', 'bt', 'ror', 'time', 'dtr', 'dev', 'target-delta', 'bbp'] });
+        renderPanel({
+            phase: 'standby',
+            charged: false,
+            dtrPct: 20.5,
+            devTimeStr: '2:00',
+            bbpTimer: '1:05',
+            activeAlerts: ['bt-over'],
+        });
+        expect(container.querySelector('[data-testid="roast-readings"]')).toBeNull();
+        expect(container.querySelector('[data-testid="roast-summary"]')).toBeNull();
+        expect(container.querySelector('[data-testid="reading-visibility-trigger"]')).not.toBeNull();
+        expect(container.querySelector('[role="status"]')?.textContent).toContain('btOver');
+        expect(container.querySelector('[data-testid="roast-charge"]')).not.toBeNull();
+        expect(container.querySelector('[data-testid="roast-end"]')).not.toBeNull();
     });
 
     it('keeps the complete development pair for long roasts', () => {
@@ -373,7 +444,7 @@ describe('RoastSidePanel live readings (#358)', () => {
         ];
         renderPanel({ roastLogDisplayEntries: entries, noteInput: 'draft', onRemoveLogEntry });
         const sidePanel = container.querySelector('[data-testid="roast-side-panel"]') as HTMLDivElement;
-        const trigger = sidePanel.querySelector('[aria-expanded]') as HTMLButtonElement;
+        const trigger = sidePanel.querySelector('[aria-label="expand"]') as HTMLButtonElement;
         const noteInput = sidePanel.querySelector('textarea');
         expect(noteInput?.compareDocumentPosition(trigger)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
         expect(sidePanel.textContent).toContain('aroma');
@@ -382,7 +453,7 @@ describe('RoastSidePanel live readings (#358)', () => {
         expect(log.parentElement).toBe(sidePanel.parentElement);
         expect(sidePanel.textContent).not.toContain('aroma');
         expect(trigger.getAttribute('aria-controls')).toBe(log.id);
-        expect(sidePanel.querySelector('[aria-expanded]')).toBeNull();
+        expect(sidePanel.querySelector('[aria-label="expand"]')).toBeNull();
         expect(sidePanel.textContent).not.toContain('title');
         expect((log.textContent ?? '').indexOf('0:00')).toBeLessThan((log.textContent ?? '').indexOf('aroma'));
         expect(document.activeElement).toBe(log.querySelector('button'));
@@ -394,19 +465,19 @@ describe('RoastSidePanel live readings (#358)', () => {
         expect(container.querySelector('[data-testid="roast-log-panel"]')).toBe(log);
         act(() => (log.querySelector('button') as HTMLButtonElement).click());
         expect(container.querySelector('[data-testid="roast-log-panel"]')).toBeNull();
-        const restoredTrigger = sidePanel.querySelector('[aria-expanded]') as HTMLButtonElement;
+        const restoredTrigger = sidePanel.querySelector('[aria-label="expand"]') as HTMLButtonElement;
         expect(document.activeElement).toBe(restoredTrigger);
         expect(restoredTrigger.getAttribute('aria-expanded')).toBe('false');
         expect(sidePanel.textContent).toContain('aroma');
         expect(noteInput?.value).toBe('draft');
         act(() => restoredTrigger.click());
         act(() => (container.querySelector('[data-testid="roast-log-panel"] button') as HTMLButtonElement).click());
-        expect(document.activeElement).toBe(sidePanel.querySelector('[aria-expanded]'));
+        expect(document.activeElement).toBe(sidePanel.querySelector('[aria-label="expand"]'));
         expect(container.querySelector('[data-testid="roast-log-panel"]')).toBeNull();
     });
     it('keeps expanded and collapsed log choices across remounts', () => {
         renderPanel();
-        act(() => (container.querySelector('[aria-expanded]') as HTMLButtonElement).click());
+        act(() => (container.querySelector('[aria-label="expand"]') as HTMLButtonElement).click());
         act(() => root.render(null));
         renderPanel();
         expect(container.querySelector('[data-testid="roast-log-panel"]')).not.toBeNull();
@@ -414,6 +485,6 @@ describe('RoastSidePanel live readings (#358)', () => {
         act(() => root.render(null));
         renderPanel();
         expect(container.querySelector('[data-testid="roast-log-panel"]')).toBeNull();
-        expect(container.querySelector('[aria-expanded]')?.getAttribute('aria-expanded')).toBe('false');
+        expect(container.querySelector('[aria-label="expand"]')?.getAttribute('aria-expanded')).toBe('false');
     });
 });

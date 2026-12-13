@@ -360,6 +360,7 @@ export const profileHeaterBounds = (
         key &&
         [
             'giesen_standard',
+            'giesen_w15a',
             'giesen_w30a',
             'giesen_w30a_pro',
             'giesen_w15e',

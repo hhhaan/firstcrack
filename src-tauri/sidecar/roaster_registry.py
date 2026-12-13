@@ -19,7 +19,8 @@ roaster_registry.py
   mqtt        → ROEST (100/200/P3000). 미지원, 추후 MqttAdapter 추가 시 여기에 항목 추가.
   opcua       → 산업용 대형 로스터 일부. 미지원.
   aillio_r2   → Aillio Bullet R2 / R2 Pro USB (읽기 전용)
-  usb_hid     → Aillio R1. 제외 결정.
+  aillio_r1   → Aillio Bullet R1 / R1 IBTS USB (읽기 전용)
+  tc4         → HB-Roaster Standard / Model S (Arduino TC4 시리얼, 읽기 전용)
   santoker_rx → Santoker RX5 Master Bluetooth LE / WiFi TCP (읽기 전용)
   async_serial → Hottop. 제외 결정.
   modbus      → Loring Smart Roast (S7/S15/S35/S70/S135). BCD 인코딩, °F 읽기 후 변환 필요.
@@ -45,10 +46,32 @@ _comport_placeholder = {"Darwin": "/dev/cu.usbserial-XXXX", "Windows": "COM3"}.g
 
 # ---------------------------------------------------------------------------
 # 프로토콜별 프론트엔드 폼 필드 정의
-# GET /roasters 응답에 포함 → AddMachineModal 동적 렌더링
+# 이 파일이 프리셋의 유일한 원본이다. 앱은 `pnpm gen:registry`가 만든
+# src/entities/machine/roasterRegistry.generated.json을 읽는다 (주소·쓰기 맵은 제외).
 # ---------------------------------------------------------------------------
 
-# 시리얼 공통 폼 필드 (kaleido/modbus 공유) — TS SERIAL_FORM_FIELDS와 미러.
+
+def _options(*values: str) -> list[dict[str, str]]:
+    return [{"value": v, "label": v} for v in values]
+
+
+_PARITY_OPTIONS = [
+    {"value": "N", "label": "None (N)"},
+    {"value": "E", "label": "Even (E)"},
+    {"value": "O", "label": "Odd (O)"},
+    {"value": "M", "label": "Mark (M)"},
+    {"value": "S", "label": "Space (S)"},
+]
+_BRIDGE_TYPE_OPTIONS = [
+    {"value": "divider", "label": "1 kΩ voltage divider"},
+    {"value": "wheatstone", "label": "Wheatstone bridge"},
+]
+_BRIDGE_POLARITY_OPTIONS = [
+    {"value": "normal", "label": "Normal"},
+    {"value": "reversed", "label": "Reversed"},
+]
+
+# 시리얼 공통 폼 필드 (kaleido/modbus 공유)
 _SERIAL_FORM_FIELDS: list[dict[str, Any]] = [
     {
         "key": "comport",
@@ -57,10 +80,16 @@ _SERIAL_FORM_FIELDS: list[dict[str, Any]] = [
         "required": False,
         "placeholder": _comport_placeholder,
     },
-    {"key": "baudrate", "label": "Baud Rate", "type": "number", "required": False},
-    {"key": "bytesize", "label": "Byte Size", "type": "number", "required": False},
-    {"key": "parity", "label": "Parity", "type": "select", "required": False},
-    {"key": "stopbits", "label": "Stop Bits", "type": "number", "required": False},
+    {
+        "key": "baudrate",
+        "label": "Baud Rate",
+        "type": "number",
+        "required": False,
+        "options": _options("1200", "2400", "4800", "9600", "19200", "38400", "57600", "115200", "230400"),
+    },
+    {"key": "bytesize", "label": "Byte Size", "type": "number", "required": False, "options": _options("5", "6", "7", "8")},
+    {"key": "parity", "label": "Parity", "type": "select", "required": False, "options": _PARITY_OPTIONS},
+    {"key": "stopbits", "label": "Stop Bits", "type": "number", "required": False, "options": _options("1", "1.5", "2")},
 ]
 
 # Modbus RTU/ASCII — comport required (#771-7); kaleido keeps optional serial fields.
@@ -71,6 +100,8 @@ _MODBUS_SERIAL_FORM_FIELDS: list[dict[str, Any]] = [
 
 PROTOCOL_FORM_FIELDS: dict[str, list[dict[str, Any]]] = {
     "aillio_r2": [],
+    "aillio_r1": [],
+    "tc4": _MODBUS_SERIAL_FORM_FIELDS,
     "santoker_rx": [
         {
             "key": "mode",
@@ -179,7 +210,7 @@ PROTOCOL_FORM_FIELDS: dict[str, list[dict[str, Any]]] = {
             "required": False,
             "placeholder": "127.0.0.1",
         },
-        {"key": "port", "label": "Port", "type": "number", "required": False},
+        {"key": "port", "label": "Port", "type": "number", "required": False, "placeholder": "502"},
         *_MODBUS_SERIAL_FORM_FIELDS,
     ],
     "phidget": [
@@ -226,8 +257,20 @@ PROTOCOL_FORM_FIELDS: dict[str, list[dict[str, Any]]] = {
         {"key": "bt_thermocouple_type", "label": "BT Thermocouple Type", "type": "select", "required": False},
         {"key": "bt_rtd_type", "label": "BT RTD Type", "type": "select", "required": False},
         {"key": "bt_rtd_wire_setup", "label": "BT RTD Wires", "type": "number", "required": False},
-        {"key": "bt_bridge_type", "label": "BT RTD Circuit", "type": "select", "required": False},
-        {"key": "bt_bridge_polarity", "label": "BT Bridge Polarity", "type": "select", "required": False},
+        {
+            "key": "bt_bridge_type",
+            "label": "BT RTD Circuit",
+            "type": "select",
+            "required": False,
+            "options": _BRIDGE_TYPE_OPTIONS,
+        },
+        {
+            "key": "bt_bridge_polarity",
+            "label": "BT Bridge Polarity",
+            "type": "select",
+            "required": False,
+            "options": _BRIDGE_POLARITY_OPTIONS,
+        },
         {"key": "bt_bridge_gain", "label": "BT Bridge Gain", "type": "number", "required": False},
         {"key": "bt_data_interval", "label": "BT Data Interval (ms)", "type": "number", "required": False},
         {"key": "et_device_type", "label": "ET Model", "type": "select", "required": False},
@@ -236,8 +279,20 @@ PROTOCOL_FORM_FIELDS: dict[str, list[dict[str, Any]]] = {
         {"key": "et_thermocouple_type", "label": "ET Thermocouple Type", "type": "select", "required": False},
         {"key": "et_rtd_type", "label": "ET RTD Type", "type": "select", "required": False},
         {"key": "et_rtd_wire_setup", "label": "ET RTD Wires", "type": "number", "required": False},
-        {"key": "et_bridge_type", "label": "ET RTD Circuit", "type": "select", "required": False},
-        {"key": "et_bridge_polarity", "label": "ET Bridge Polarity", "type": "select", "required": False},
+        {
+            "key": "et_bridge_type",
+            "label": "ET RTD Circuit",
+            "type": "select",
+            "required": False,
+            "options": _BRIDGE_TYPE_OPTIONS,
+        },
+        {
+            "key": "et_bridge_polarity",
+            "label": "ET Bridge Polarity",
+            "type": "select",
+            "required": False,
+            "options": _BRIDGE_POLARITY_OPTIONS,
+        },
         {"key": "et_bridge_gain", "label": "ET Bridge Gain", "type": "number", "required": False},
         {"key": "et_data_interval", "label": "ET Data Interval (ms)", "type": "number", "required": False},
     ],
@@ -427,7 +482,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             },
         },
         # 가상 머신 온도는 화력을 따라가지 않는다. 게인은 실기 값이 아니다.
-        "pid": {"Kp": 4, "Ki": 0.3, "Kd": 2},
         "capabilities": ["heater", "fan", "drum"],
     },
     # 읽기 전용 로스터의 우클릭 기록을 본다. 제어 칼럼은 가상 머신과 같이 열고,
@@ -445,7 +499,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 "drum": {"min": 0, "max": 100, "unit": "%"},
             },
         },
-        "pid": None,
         "capabilities": ["heater", "fan", "drum"],
     },
     # -----------------------------------------------------------------------
@@ -469,7 +522,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             # Client must supply modbus_registers on connect
             "modbus_registers": {},
         },
-        "pid": None,
         "capabilities": [],
     },
     "custom_s7": {
@@ -485,7 +537,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             # Client must supply channels on connect
             "channels": [],
         },
-        "pid": None,
         "capabilities": [],
     },
     "custom_phidget": {
@@ -498,7 +549,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             "channel_bt": 0,
             "channel_et": 1,
         },
-        "pid": None,
         "capabilities": [],
     },
     "custom_kaleido": {
@@ -518,7 +568,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             "stopbits": 1,
             "interval": 1,
         },
-        "pid": {"Kp": 15, "Ki": 0.07, "Kd": 0.06},
         "capabilities": ["heater", "fan", "drum"],
     },
     "custom_probat_ws": {
@@ -536,13 +585,12 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 "heater": "burner",
             },
         },
-        "pid": None,
         "capabilities": ["heater", "fan", "drum"],
     },
     # -----------------------------------------------------------------------
     # Giesen — S7 (8개 항목)
     # 출처: Giesen/*.aset
-    # 공통: port=102, rack=0, slot=0, div=0, PID Kp=20/Ki=0.01/Kd=3
+    # 공통: port=102, rack=0, slot=0, div=0
     # -----------------------------------------------------------------------
     # W1A, W1E (Sample WPE/WPG는 host가 달라 giesen_sample로 분리)
     # BT=db3/118/INT, ET=db3/114/INT
@@ -574,15 +622,14 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             ],
             "write_map": _GIESEN_DB2_WRITE_MAP,
         },
-        "pid": {"Kp": 20, "Ki": 0.01, "Kd": 3},
         "capabilities": ["heater", "fan", "drum"],
     },
-    # W6A, W6E, W15A (W30A→.70, W45A/W60A→.90 은 host가 달라 별도 항목)
+    # W6A, W6E (W15A는 드럼 범위가 달라 giesen_w15a, W30A→.70, W45A/W60A→.90 은 host가 달라 별도 항목)
     # BT=db3/116/INT, ET=db3/112/INT
     "giesen_standard": {
-        "display_name": "Giesen W6A / W6E / W15A",
+        "display_name": "Giesen W6A / W6E",
         "brand": "Giesen",
-        "models": ["W6A", "W6E", "W15A"],
+        "models": ["W6A", "W6E"],
         "protocol": "s7",
         "default_params": {
             "host": "172.30.30.50",
@@ -607,7 +654,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             ],
             "write_map": _GIESEN_DB2_WRITE_MAP,
         },
-        "pid": {"Kp": 20, "Ki": 0.01, "Kd": 3},
         "capabilities": ["heater", "fan", "drum"],
     },
     # W15E — BT/ET=standard와 동일, 추가 채널 db3/184 (W140A v1은 host .110로 분리)
@@ -647,7 +693,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             ],
             "write_map": _GIESEN_DB2_WRITE_MAP,
         },
-        "pid": {"Kp": 20, "Ki": 0.01, "Kd": 3},
         "capabilities": ["heater", "fan", "drum"],
     },
     # W30A PRO — BT/ET=standard와 동일
@@ -679,7 +724,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             ],
             "write_map": _GIESEN_DB2_WRITE_MAP,
         },
-        "pid": {"Kp": 20, "Ki": 0.01, "Kd": 3},
         "capabilities": ["heater", "fan", "drum"],
     },
     # W140A v2 — BT=db3/196/INT, ET=db3/192/INT (v1과 오프셋 완전히 다름)
@@ -711,7 +755,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             ],
             "write_map": _GIESEN_DB2_WRITE_MAP,
         },
-        "pid": {"Kp": 20, "Ki": 0.01, "Kd": 3},
         "capabilities": ["heater", "fan", "drum"],
     },
     # W6A PRO — 신형 PLC (DB 1006/1001), 기존 구조와 완전히 다름
@@ -771,16 +814,7 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             # aset SAMPLING: setDBbool(1003,0,0,0) — PLC watchdog.
             "control_session": {"db": 1003, "offset": 0, "bit": 0, "value": False},
             "write_map": _GIESEN_W6A_PRO_WRITE_MAP,
-            # ⚠️ 아래 두 값은 **쓰지 않는다**. 하드웨어 PID 경로처럼 보이지만 아니다:
-            #   1. Giesen 전 기종 .aset이 PID_area=0 — Artisan조차 Giesen을 PLC 내장
-            #      PID로 구동한 적이 없다. software PID + duty 쓰기가 유일한 경로다.
-            #   2. DB1001.24는 공기 온도 세트포인트(REAL, °C)다
-            #      (aset: 세 번째 슬라이더 SP 0-250 setDBfloat(1001,24,{})). INT로 쓰면 값이 깨진다.
-            # 레지스트리 이력 보존용으로만 남긴다. INTERNAL_KEYS에 있어 /roasters로도 안 나간다.
-            "pid_db": 1001,
-            "pid_sv_register": 24,
         },
-        "pid": {"Kp": 20, "Ki": 0.01, "Kd": 3},
         "capabilities": ["heater", "fan", "drum"],
     },
     # WxA, WxA_coarse, WxA_IR, WxA_IR_Env — db2, INT(type=0)
@@ -812,7 +846,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             ],
             "write_map": _GIESEN_DB2_WRITE_MAP,
         },
-        "pid": {"Kp": 20, "Ki": 0.01, "Kd": 3},
         "capabilities": ["heater", "drum"],
     },
     # WxA+, WxA+ IR, WxA+ IR Env — db4, REAL(type=1)
@@ -845,7 +878,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             ],
             "write_map": _GIESEN_DB2_WRITE_MAP,
         },
-        "pid": {"Kp": 20, "Ki": 0.01, "Kd": 3},
         "capabilities": ["heater", "drum"],
     },
     # -----------------------------------------------------------------------
@@ -877,7 +909,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 {"role": "drum", "db": 1604, "offset": 8, "area": 6, "type": 1, "div": 0},
             ],
         },
-        "pid": None,
         "capabilities": [],
     },
     # RM20 Simatic Legacy — same read map as Simatic (state channel disabled in Artisan)
@@ -899,7 +930,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 {"role": "drum", "db": 1604, "offset": 8, "area": 6, "type": 1, "div": 0},
             ],
         },
-        "pid": None,
         "capabilities": [],
     },
     # RM20 Playone — DB1606
@@ -921,7 +951,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 {"role": "drum", "db": 1606, "offset": 228, "area": 6, "type": 1, "div": 0},
             ],
         },
-        "pid": None,
         "capabilities": [],
     },
     # RM60 / RM120 / RM240
@@ -943,13 +972,11 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 {"role": "drum", "db": 84, "offset": 0, "area": 6, "type": 1, "div": 0},
             ],
         },
-        "pid": None,
         "capabilities": [],
     },
     # -----------------------------------------------------------------------
     # Probat — S7 (2개), WebSocket (2개), MODBUS (2개)
     # 출처: Probat/*.aset
-    # PID: 없음 (Probat 자체 PID 사용)
     # -----------------------------------------------------------------------
     # G_UG (S7) — db100
     # BT=db100/4/INT, ET=db100/8/INT
@@ -995,7 +1022,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 {"role": "inlet", "label": "Inlet", "unit": "°C", "db": 100, "offset": 0, "area": 6, "type": 1, "div": 0},
             ],
         },
-        "pid": None,
         "capabilities": ["heater", "fan", "drum"],
     },
     # G_UG_control (S7) — db200 (G_UG와 DB 번호, 오프셋 완전히 다름)
@@ -1089,7 +1115,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
             },
         },
-        "pid": None,
         "capabilities": ["heater", "fan", "drum"],
     },
     # G_UG_WebSockets + P_Series_III — WebSocket, 동일한 channel_nodes
@@ -1120,7 +1145,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 "heater": {"node": "burner", "min": 0, "max": 100, "unit": "%"},
             },
         },
-        "pid": None,
         "capabilities": ["heater", "fan", "drum"],
     },
     # Sample_Roaster — WebSocket, channel_nodes 일부 비어있음
@@ -1142,7 +1166,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 "heater": {"node": "burner", "min": 0, "max": 100, "unit": "%"},
             },
         },
-        "pid": None,
         "capabilities": ["heater"],
     },
     # Probatone — MODBUS RTU, BT만 읽힘 (ET deviceId=0 → 비활성)
@@ -1184,7 +1207,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
             },
         },
-        "pid": None,
         "capabilities": [],
     },
     # Probatone 화력 쓰기. Artisan Probat/Probatone.aset 그대로:
@@ -1242,7 +1264,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
             },
         },
-        "pid": None,
         "capabilities": ["heater"],
     },
     # Probatone 7'' — ET register가 Probatone과 다름 (12393, div=2)
@@ -1281,13 +1302,11 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
             },
         },
-        "pid": None,
         "capabilities": [],
     },
     # -----------------------------------------------------------------------
     # Kaleido — kaleido.py 전용 드라이버 (id=138)
     # 출처: Kaleido/Network.aset, Serial.aset
-    # PID: Kp=15, Ki=0.07, Kd=0.06 (전 모델 동일)
     # Legacy(id=19)는 ArduinoTC4 드라이버로 미지원
     # -----------------------------------------------------------------------
     "kaleido": {
@@ -1307,11 +1326,11 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             "stopbits": 1,
             "interval": 1,
         },
-        "pid": {"Kp": 15, "Ki": 0.07, "Kd": 0.06},
         "capabilities": ["heater", "fan", "drum"],
     },
     # -----------------------------------------------------------------------
-    # Aillio Bullet R2 / R2 Pro — USB for RoasTime, read-only BT/ET.
+    # Aillio Bullet R2 / R2 Pro — USB for RoasTime, 읽기 전용. BT=IBTS, ET=배기. 화력·팬·드럼 단계(×10)와
+    # 원두 프로브·열풍·흡기·RPM·전력 등 Artisan이 해석하는 값도 읽는다(aillio_r2.py 머리말).
     # Artisan aillio_r2.py는 R2 전 기종을 같은 USB id(0483:a4cd)로 찾는다.
     # -----------------------------------------------------------------------
     "aillio_r2": {
@@ -1320,7 +1339,77 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         "models": ["Bullet R2", "Bullet R2 Pro"],
         "protocol": "aillio_r2",
         "default_params": {},
-        "pid": None,
+        "capabilities": [],
+    },
+    # Aillio Bullet R1 — USB 0483:5741 (rev3 0483:a27e), read-only BT/ET.
+    # 출처: Artisan aillio_r1.py, Aillio/Bullet_R1.aset(id 83), Bullet_R1_IBTS.aset(id 99).
+    # 두 키는 같은 패킷을 읽고 BT/ET 자리만 다르다. R1: BT=원두 프로브, ET=드럼.
+    # R1 IBTS(V1.5/V2): BT=IBTS, ET=원두 프로브. 화력·팬·드럼 단계(×10)와 배기 온도·프로브 RoR·
+    # 팬 RPM·전압도 읽는다(읽기만, machine_capability.read_channels). 실기 미확인.
+    "aillio_r1": {
+        "display_name": "Aillio Bullet R1 (USB)",
+        "brand": "Aillio",
+        "models": ["Bullet R1"],
+        "protocol": "aillio_r1",
+        "default_params": {"ibts": False},
+        "capabilities": [],
+    },
+    "aillio_r1_ibts": {
+        "display_name": "Aillio Bullet R1 IBTS (USB)",
+        "brand": "Aillio",
+        "models": ["Bullet R1 V1.5 (IBTS)", "Bullet R1 V2"],
+        "protocol": "aillio_r1",
+        "default_params": {"ibts": True},
+        "capabilities": [],
+    },
+    # HB-Roaster — Arduino TC4 시리얼(CHAN/READ), read-only BT/ET. tc4.py.
+    # 출처: Artisan HB/Standard.aset(id 115 HB_BTET, CHAN;1300, 9600 8N1),
+    # HB/Model_S.aset(id 126 ARC_BTET, CHAN;3400, 115200 8N1). 모델 목록은 Artisan 문서
+    # (docs.artisan.tools/desktop/machines/hb)에 L3S를 더했다. L3S 근거는 제조사 문서다
+    # (docs/research/hb/): HB-L3S-G 사용 설명서와 Artisan 연결 설명서가 TC4·115200·CH340,
+    # 채널 1=배기, 2=열풍, 3=원두, 4=드럼 환경 온도를 적는다. Model S 맵과 같다.
+    # Standard: BT=채널 3, ET=채널 1(Inlet). Model S: BT=채널 3, ET=채널 4(Drum).
+    # 연결할 때 UNITS;C를 한 번 보낸다(제조사 설명서의 Artisan TC4 장치 흐름). 실기 미확인.
+    "hb_standard": {
+        "display_name": "HB-Roaster Standard (USB)",
+        "brand": "HB",
+        "models": ["M2", "M6", "L2", "L6"],
+        "protocol": "tc4",
+        "default_params": {
+            "comport": "",
+            "baudrate": 9600,
+            "bytesize": 8,
+            "parity": "N",
+            "stopbits": 1,
+            "chan": "1300",
+            "bt_channel": 3,
+            "et_channel": 1,
+            # Artisan HB_DTIT. 옛 시스템의 채널 이름은 출처마다 달라 번호로만 적는다.
+            "extra_chan": "2400",
+            "extra_labels": ["CH2", "CH4"],
+            "interval": 1,
+        },
+        "capabilities": [],
+    },
+    "hb_model_s": {
+        "display_name": "HB-Roaster Model S (USB)",
+        "brand": "HB",
+        "models": ["M2S", "M6S", "L2S", "L3S", "L6S"],
+        "protocol": "tc4",
+        "default_params": {
+            "comport": "",
+            "baudrate": 115200,
+            "bytesize": 8,
+            "parity": "N",
+            "stopbits": 1,
+            "chan": "3400",
+            "bt_channel": 3,
+            "et_channel": 4,
+            # Artisan ARC_METIT. 이름은 제조사 설명서: 1=배기, 2=열풍.
+            "extra_chan": "1200",
+            "extra_labels": ["Exhaust", "Inlet"],
+            "interval": 1,
+        },
         "capabilities": [],
     },
     # Santoker RX5 Master — Bluetooth LE / WiFi TCP, read-only BT/ET.
@@ -1333,7 +1422,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         "models": ["RX5 Master", "Cube", "Cube PID", "Q Series Bluetooth", "Q Series WiFi"],
         "protocol": "santoker_rx",
         "default_params": {"mode": "ble", "address": "", "host": "10.10.100.254", "port": 20001},
-        "pid": None,
         "capabilities": [],
     },
     # Santoker R 시리즈 USB — center301.py (Artisan id=9 CENTER301)
@@ -1353,13 +1441,12 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             "stopbits": 1,
             "interval": 1,
         },
-        "pid": None,
         "capabilities": [],
     },
     # -----------------------------------------------------------------------
     # Diedrich — MODBUS (CR/DR) + Phidget (Data Logging)
     # 출처: Artisan Diedrich/CR.aset, DR.aset (master 4ff0cb7). 둘은 host만 다르다.
-    # PID: 없음. 배출·호퍼·드럼 쓰기는 aset에 없다.
+    # 배출·호퍼·드럼 쓰기는 aset에 없다.
     # 슬라이더가 기준이다. 추가 곡선 제목 {0}/Air 는 레지스터 6, {3}/Burner 는
     # 레지스터 7이라 제목과 주소가 어긋나 있다.
     #   화력 slidercommands writeSingle(1,6), quantifier source = reg 6
@@ -1419,7 +1506,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 "fan": {**_DIEDRICH_PERCENT_WRITE, "register": 7},
             },
         },
-        "pid": None,
         "capabilities": ["heater", "fan"],
     },
     # DR — CR과 레지스터 동일, default host만 다름
@@ -1473,7 +1559,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 "fan": {**_DIEDRICH_PERCENT_WRITE, "register": 7},
             },
         },
-        "pid": None,
         "capabilities": ["heater", "fan"],
     },
     # Nordic — 출처: Artisan Nordic/PLC.aset, DeltaDTA.aset, DeltaDTK.aset (2026-04-13).
@@ -1503,7 +1588,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             # 읽기 전용: 팬 4608·드럼 4613 배정이 Artisan 조절 설정과 Cropster 상수·Artisan 곡선 이름에서 반대다.
             # 쓰기 4651/4648/4646도 같은 묶음이라 실기 확인 전에는 붙이지 않는다.
         },
-        "pid": None,
         "capabilities": ["heater"],
     },
     # Delta DTA/DTK 온도 컨트롤러 2대(BT unit 2, ET unit 1). Modbus ASCII 9600 7E1, PV ÷10. 읽기만.
@@ -1519,7 +1603,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 "ET": {**_NORDIC_PV_READ, "unit_id": 1},
             },
         },
-        "pid": None,
         "capabilities": [],
     },
     "nordic_delta_dtk": {
@@ -1534,7 +1617,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 "ET": {**_NORDIC_PV_READ, "register": 4096, "unit_id": 1},
             },
         },
-        "pid": None,
         "capabilities": [],
     },
     # 4/6 Sensor Data Logging — id=34, Phidget 1048 사용. 쓰기 없음.
@@ -1549,7 +1631,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             "channel_et": 1,
             "serial_number": None,
         },
-        "pid": None,
         "capabilities": [],
     },
     "diedrich_phidget_6ch": {
@@ -1563,7 +1644,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             "channel_et": 1,
             "serial_number": None,
         },
-        "pid": None,
         "capabilities": [],
     },
     # Besca/BSC_{manual_v1,manual_v2,automatic,full_automatic}.aset, Artisan 4f08875d09dd.
@@ -1588,7 +1668,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 "ET": {"register": 0, "func": 4, "unit_id": 2, "float": False, "div": 1, "mode": "C"},
             },
         },
-        "pid": None,
         "capabilities": [],
     },
     "besca_bsc_manual_v2": {
@@ -1612,7 +1691,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 "ET": {"register": 46, "func": 3, "unit_id": 1, "float": False, "div": 1, "mode": "C"},
             },
         },
-        "pid": None,
         "capabilities": [],
     },
     # Controls: Besca/BSC_{automatic,full_automatic}.aset sliders (both files the same) and Cropster 5.13.2
@@ -1656,7 +1734,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
             },
         },
-        "pid": None,
         "capabilities": ["heater", "drum"],
     },
     # Bee — 출처: Besca/Bee.aset + Cropster 5.13.2 BescaManualSource (BEE, 일치).
@@ -1683,7 +1760,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 "ET": {"register": 10, "func": 4, "unit_id": 1, "float": False, "div": 1, "mode": "C"},
             },
         },
-        "pid": None,
         "capabilities": [],
     },
     # Coffee-Tech/Ghibli_{USB,Touch}.aset, Artisan 4f08875d09dd.
@@ -1715,7 +1791,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         },
         # Trusted registry-only spec: saved connection params cannot change this machine limit.
         "temperature_setpoint_control": {"register": 5, "unit_id": 12, "single": True, "multiplier": 10, "min": 0, "max": 480, "unit": "C"},
-        "pid": None,
         "capabilities": ["fan", "drum"],
     },
     "coffeetech_ghibli_touch": {
@@ -1748,7 +1823,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 "drum": {"register": 9, "unit_id": 1, "float": True, "min": 30, "max": 70, "unit": "Hz"},
             },
         },
-        "pid": None,
         "capabilities": ["heater", "fan", "drum"],
     },
     # -----------------------------------------------------------------------
@@ -1788,13 +1862,11 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 "drum": {"register": 10, "unit_id": 1, "float": True, "min": 0, "max": 100, "unit": "%"},
             },
         },
-        "pid": None,
         "capabilities": ["heater", "fan", "drum"],
     },
     # -----------------------------------------------------------------------
     # Easyster — MODBUS (2개 항목)
     # 출처: Easyster/*.aset
-    # PID: 없음
     # -----------------------------------------------------------------------
     # 2Temp, 3Temp, AirPressure — baudrate=9600, port=502
     # 핵심: BT와 ET가 같은 레지스터(1000)인데 unit_id(slave address)로 구분
@@ -1835,7 +1907,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
             },
         },
-        "pid": None,
         "capabilities": [],
     },
     # Smart — host/port/baudrate 완전히 다름, 레지스터도 다름
@@ -1885,13 +1956,11 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 "drum": {"register": 6, "unit_id": 1, "single": True, "min": 10, "max": 90, "unit": "RPM"},
             },
         },
-        "pid": None,
         "capabilities": ["heater", "fan", "drum"],
     },
     # -----------------------------------------------------------------------
     # Proaster — MODBUS (2개 항목)
     # 출처: Proaster/*.aset
-    # PID: 없음
     # -----------------------------------------------------------------------
     # 2Temp, 3Temp, AirPressure — Easyster와 레지스터 동일
     # BT: register=1000, func=4(Input), unit_id=1, div=1(÷10)
@@ -1931,7 +2000,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
             },
         },
-        "pid": None,
         "capabilities": [],
     },
     # THCR-01A — baudrate=38400, 레지스터 완전히 다름
@@ -1971,13 +2039,11 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
             },
         },
-        "pid": None,
         "capabilities": [],
     },
     # -----------------------------------------------------------------------
     # Trinitas — MODBUS (2개 항목: T2계열 / T7계열은 레지스터 맵이 완전히 다름)
     # 출처: TRINITAS/*.aset. 읽기만(Artisan에도 쓰기 없음). 공식 문서: 풍량은 일부 T2·모든 T7, 가스는 일부 T7, 단위 %.
-    # PID: 없음
     # -----------------------------------------------------------------------
     # T2, T2_legacy — func=4(Input), register=1000, unit_id로 BT/ET 구분
     # Legacy는 별도 모델이 아니라 컨트롤러 세대 차이라 한 키로 둔다.
@@ -1990,7 +2056,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         "models": ["T2", "T2 Legacy"],
         "protocol": "modbus",
         "default_params": {**_TRINITAS_T2_PARAMS, "modbus_registers": dict(_TRINITAS_T2_TEMPS)},
-        "pid": None,
         "capabilities": [],
     },
     # T2 Air — T2와 같은 BT/ET에 풍량 하나.
@@ -2007,7 +2072,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 "airflow": {**_trinitas_read(106, unit_id=3), "label": "Airflow"},
             },
         },
-        "pid": None,
         "capabilities": [],
     },
     # T7, T7_gas, T7_legacy — func=3(Holding), 단일 unit_id=3, 레지스터 분리
@@ -2050,7 +2114,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 "airflow": {**_trinitas_read(2, unit_id=3), "label": "Airflow"},
             },
         },
-        "pid": None,
         "capabilities": [],
     },
     # -----------------------------------------------------------------------
@@ -2088,7 +2151,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
             },
         },
-        "pid": None,
         "capabilities": [],
     },
     "buja_manual_hanyoung_nux": {
@@ -2123,7 +2185,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
             },
         },
-        "pid": None,
         "capabilities": [],
     },
     "buja_manual_autonics": {
@@ -2158,7 +2219,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
             },
         },
-        "pid": None,
         "capabilities": [],
     },
     "buja_smart_gas": {
@@ -2206,13 +2266,12 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
             },
         },
-        "pid": None,
         "capabilities": [],
     },
     # -----------------------------------------------------------------------
     # Phidget — USB 센서 인터페이스 (범용)
     # 출처: Phidget/*.aset
-    # PID: 없음 (읽기 전용)
+    # 읽기 전용
     # -----------------------------------------------------------------------
     "phidget_tmp1101": {
         "display_name": "Phidget TMP1101 (4x TC)",
@@ -2225,7 +2284,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             "channel_et": 1,
             "serial_number": None,
         },
-        "pid": None,
         "capabilities": [],
     },
     "phidget_tmp1200": {
@@ -2239,7 +2297,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             "channel_et": None,
             "serial_number": None,
         },
-        "pid": None,
         "capabilities": [],
     },
     "phidget_tmp1202": {
@@ -2253,7 +2310,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             "channel_et": None,
             "serial_number": None,
         },
-        "pid": None,
         "capabilities": [],
     },
     "phidget_1048": {
@@ -2267,7 +2323,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             "channel_et": 1,
             "serial_number": None,
         },
-        "pid": None,
         "capabilities": [],
     },
     "phidget_1046": {
@@ -2281,7 +2336,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             "channel_et": 1,
             "serial_number": None,
         },
-        "pid": None,
         "capabilities": [],
     },
     # -----------------------------------------------------------------------
@@ -2293,7 +2347,8 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
     # 주의:
     #   - 온도는 32-bit BCD, div=1(÷10), mode=F → °C
     #   - 778은 {3}=Burner. 16-bit BCD 정수, div=0. 드럼이 아니다.
-    # Smart Roast Auto만 input6=284 func=2. extra "auto"는 bit(0,x).
+    # Artisan은 Smart Roast Auto만 input6=284 func=2. extra "auto"는 bit(0,x).
+    # 우리는 Cropster LoringPlcSource처럼 두 키 모두 284를 읽는다(선택 채널: 없는 PLC면 3회 실패 후 끔).
     # 알람: START 이후 비트>0 → CHARGE(action 16), CHARGE 이후 비트<1 → DROP(action 13).
     # 호퍼·배출구 별도 레지스터는 aset에 없다.
     # -----------------------------------------------------------------------
@@ -2338,6 +2393,8 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
                 "inlet": {
                     "register": 770,
+                    "label": "Inlet",
+                    "unit": "°C",
                     "func": 3,
                     "unit_id": 1,
                     "float": False,
@@ -2347,6 +2404,8 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
                 "stack": {
                     "register": 772,
+                    "label": "Stack",
+                    "unit": "°C",
                     "func": 3,
                     "unit_id": 1,
                     "float": False,
@@ -2365,12 +2424,20 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                     "div": 0,
                     "mode": "",
                 },
+                "auto_status": {
+                    "register": 284,
+                    "func": 2,
+                    "unit_id": 1,
+                    "float": False,
+                    "bcd": False,
+                    "div": 0,
+                    "mode": "",
+                },
             },
         },
-        "pid": None,
         "capabilities": ["heater"],
     },
-    # Smart Roast Auto — Smart Roast와 동일하나 자동 로스팅 상태 채널 추가
+    # Smart Roast Auto — 채널은 Smart Roast와 같다. 저장된 머신 호환을 위해 키를 유지한다.
     # auto_status: register=284, func=2(Discrete Input), unit_id=1, div=0
     #   → 비트 0 = 자동 로스팅 활성 여부 (artisan: bit(0,x))
     "loring_smart_roast_auto": {
@@ -2416,6 +2483,8 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
                 "inlet": {
                     "register": 770,
+                    "label": "Inlet",
+                    "unit": "°C",
                     "func": 3,
                     "unit_id": 1,
                     "float": False,
@@ -2425,6 +2494,8 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
                 "stack": {
                     "register": 772,
+                    "label": "Stack",
+                    "unit": "°C",
                     "func": 3,
                     "unit_id": 1,
                     "float": False,
@@ -2454,13 +2525,12 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
             },
         },
-        "pid": None,
         "capabilities": ["heater"],
     },
     # -----------------------------------------------------------------------
     # Toper PLC — MODBUS TCP. TKM-SX (Omron) / Cafemino (Schneider Modicon)
     # 출처: Toper/PLC.aset. Artisan comm.py: input1=BT, input2=ET.
-    # PID 없음. 샵·산업용 TKM-SX가 같은 맵이라 enterprise 게이트 안 함.
+    # 샵·산업용 TKM-SX가 같은 맵이라 enterprise 게이트 안 함.
     # PLC_Control.aset(2025+ 터치 제어)과 USB.aset(RTU)은 이 키가 아님.
     # ModbusAdapter.control()은 쓰기를 거부한다.
     # BT: register=0, func=3(Holding), unit_id=1, div=1(÷10), mode=C
@@ -2501,7 +2571,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
             },
         },
-        "pid": None,
         "capabilities": [],
     },
     # Toper Version 2 (TKM-SX Control) — 출처: Toper/PLC_Control.aset + Cropster 5.13.2 ToperV2Source.
@@ -2538,7 +2607,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 "fan": {"register": 1040, "unit_id": 1, "single": True, "min": 0, "max": 100, "unit": "%"},
             },
         },
-        "pid": None,
         "capabilities": ["heater", "fan"],
     },
     # -----------------------------------------------------------------------
@@ -2593,7 +2661,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
             },
         },
-        "pid": None,
         "capabilities": ["heater"],
     },
     "typhoon_shoproaster": {
@@ -2639,7 +2706,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 },
             },
         },
-        "pid": None,
         "capabilities": ["heater"],
     },
     # -----------------------------------------------------------------------
@@ -2650,7 +2716,7 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
     # (quantifiersource 4,5,_,6 = Air reg, Drum reg, Burner reg).
     #   Mitsubishi: BT 2, ET 0 (holding, float32) / Air 150, Drum 140, Burner 300
     #   Omron:      BT 2, ET 3 (input, ÷10)      / Air 30,  Drum 40,  Burner 50
-    # PID 게인은 aset pidKp/Ki/Kd. 미포함: 기기 PID(SV 500, on/off 502),
+    # 미포함: 기기 PID(SV 500, on/off 502),
     # Omron CHARGE/DROP 버튼(writeSingle 11, 514), extra 온도 입력 3·4.
     # -----------------------------------------------------------------------
     "irm_mitsubishi": {
@@ -2681,7 +2747,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 "drum": {**_IRM_PERCENT_WRITE, "register": 140},
             },
         },
-        "pid": {"Kp": 36, "Ki": 0.02, "Kd": 5.4},
         "capabilities": ["heater", "fan", "drum"],
     },
     "irm_omron": {
@@ -2712,7 +2777,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                 "drum": {**_IRM_PERCENT_WRITE, "register": 40},
             },
         },
-        "pid": {"Kp": 36, "Ki": 0.02, "Kd": 5.4},
         "capabilities": ["heater", "fan", "drum"],
     },
 }
@@ -2824,7 +2888,6 @@ def _factory_modbus(
         "models": models,
         "protocol": "modbus",
         "default_params": params,
-        "pid": None,
         "capabilities": capabilities or [],
     }
 
@@ -2842,7 +2905,6 @@ def _factory_s7(
         "models": models,
         "protocol": "s7",
         "default_params": params,
-        "pid": None,
         "capabilities": [],
     }
 
@@ -3399,7 +3461,7 @@ ROASTER_REGISTRY.update({
     # holding 108 드럼 압력 Pa, 114 드럼 RPM, 117 풍량 % (float), 168 가스 단계(정수 0–10).
     # unit: Cropster는 0(setUnitID 없음), aset은 1. TCP PLC는 unit을 보지 않으니 다른 프리셋처럼 1로 둔다.
     # 쓰기: 풍량 writeWord 117 0–100 %, 드럼 writeWord 114 0–68 RPM.
-    # 화력(writeSingle 168, 0–10 단계)은 넣지 않는다: % 아닌 화력을 자동 화력 경로(PID·Replay·배출 정책)가
+    # 화력(writeSingle 168, 0–10 단계)은 넣지 않는다: % 아닌 화력을 자동 화력 경로(Replay·배출 정책)가
     # 전부 단계 단위로 다루는지 확인하지 못했다.
     "cogen_series_c": _factory_modbus(
         display_name="Cogen Series C",
@@ -4591,7 +4653,6 @@ ROASTER_REGISTRY.update({
             "channel_et": 0,
             "serial_number": None,
         },
-        "pid": None,
         "capabilities": [],
     },
     # 출처: Sedona Elite/Roaster_2in1.aset (Artisan c86685ae9). CENTER 301, 9600 8N1, timeout 1. ET = T1, BT = T2.
@@ -4623,6 +4684,10 @@ ROASTER_REGISTRY.update({
     "giesen_sample": _giesen_variant(
         "giesen_w1", display_name="Giesen Sample WPE / WPG",
         models=["Sample WPE", "Sample WPG"], host="172.30.30.10",
+    ),
+    # Same map and host as W6A/W6E; its own key only for the 34–49 Hz drum slider (W15A.aset).
+    "giesen_w15a": _giesen_variant(
+        "giesen_standard", display_name="Giesen W15A", models=["W15A"], host="172.30.30.50",
     ),
     "giesen_w30a": _giesen_variant(
         "giesen_standard", display_name="Giesen W30A", models=["W30A"], host="172.30.30.70",
@@ -4792,7 +4857,6 @@ def _phidget_modbus_preset(display_name: str, model: str, params: dict[str, Any]
         "models": [model],
         "protocol": "phidget_modbus",
         "default_params": params,
-        "pid": None,
         "capabilities": [],
     }
 
@@ -4863,7 +4927,7 @@ ROASTER_REGISTRY.update({
     ),
     # NOR/A_Series.aset: Autonics BT unit 1 · ET unit 2 (input 1000, raw). Burner writeSingle(1,4) raw = 1.5·v+32,
     # 1–10 steps. The damper slider (reg 5, 5.3·v+20) has no role. Heater min is 1: a heater 0 command
-    # (Drop, PID off) is clamped to step 1 = raw 34, not burner off.
+    # (Drop) is clamped to step 1 = raw 34, not burner off.
     "nor_a_series": _factory_modbus(
         display_name="NOR A Series",
         brand="NOR",
@@ -4953,7 +5017,6 @@ ROASTER_REGISTRY.update({
             "channel_et": None,
             "serial_number": None,
         },
-        "pid": None,
         "capabilities": [],
     },
     # Prisma/PLC.aset: WebSocket ws://192.168.4.1:8080/ (path empty), getData, BTfunction/ETfunction x/10.
@@ -4984,7 +5047,6 @@ ROASTER_REGISTRY.update({
                 "heater": {"node": "quemador", "min": 0, "max": 100, "unit": "%"},
             },
         },
-        "pid": None,
         "capabilities": ["heater", "fan", "drum"],
     },
 })
@@ -4992,19 +5054,32 @@ ROASTER_REGISTRY.update({
 # Apply after constructing variants: WPE/WPG must not inherit W1 control ranges.
 # Source: Artisan 16455e39e1f6964f5578391afd8ff0cab830b2f1,
 # src/includes/Machines/Giesen/{W1A,W1E,W45A,W60A}.aset [S7]/[Sliders].
+# giesen_standard: W6A/W6E 80–150 Pa, 36–51 Hz; giesen_w15a: 80–150 Pa, 34–49 Hz.
 for _key, _pressure, _drum in (
     ("giesen_w1", (80, 150), (35, 60)),
+    ("giesen_standard", (80, 150), (36, 51)),
+    ("giesen_w15a", (80, 150), (34, 49)),
     ("giesen_w45a_w60a", (100, 170), (40, 55)),
 ):
     ROASTER_REGISTRY[_key]["default_params"] = with_airflow_controls(
         ROASTER_REGISTRY[_key]["default_params"], pressure=_pressure, drum=_drum,
     )
 
-# 나머지 Giesen: 배기압과 설정값을 읽기만 한다 (aset +S7 34/56/78). W1·W45A/W60A는 위에서 이미 갖는다.
+# W6A/W6E/W15A air temperature SV: Artisan slider setDBint(2,10,{}), 0–250 °C on all three .aset files.
+# Registry-only like the Modbus SVs: saved connection params cannot change it. Not part of heater or Replay.
+for _key in ("giesen_standard", "giesen_w15a"):
+    ROASTER_REGISTRY[_key]["temperature_setpoint_control"] = {
+        "db": 2, "offset": 10, "area": 6, "type": 0, "div": 0,
+        "min": 0, "max": 250, "unit": "C", "label": "Air temperature setpoint",
+    }
+
+# 나머지 Giesen: 배기압과 설정값을 읽기만 한다 (aset +S7 34/56/78). W1·W6A/W6E·W15A·W45A/W60A는 위에서 이미 갖는다.
 def _giesen_extra(role: str, label: str, unit: str, db: int, offset: int, type_: int = 0, compensation: int = 0) -> dict[str, Any]:
     return {
         "role": role, "label": label, "unit": unit, "db": db, "offset": offset, "area": 6, "type": type_, "div": 0,
         **({"compensation": compensation} if compensation else {}),
+        # Setpoints repeat what the sliders and measured values already show. Kept in the recording only.
+        **({"record_only": True} if role.endswith("_setpoint") else {}),
     }
 
 
@@ -5019,7 +5094,7 @@ def _giesen_db2_extras(pressure_db: int, pressure_offset: int, heater_unit: str 
 
 for _key, _extras in (
     *((k, _giesen_db2_extras(2, 52)) for k in (
-        "giesen_standard", "giesen_w15e", "giesen_w30a", "giesen_w30a_pro", "giesen_sample",
+        "giesen_w15e", "giesen_w30a", "giesen_w30a_pro", "giesen_sample",
         "giesen_w140a_v1", "giesen_w140a_v2", "giesen_wxa",
     )),
     ("giesen_wxa_coarse", _giesen_db2_extras(2, 52, heater_unit="step")),
@@ -5102,8 +5177,26 @@ def _virtual_giesen(source_key: str, *, display_name: str, models: list[str]) ->
                 for role, spec in write.items()
                 if role in {"heater", "fan", "drum"}
             },
+            # Feedback the real machine reads, with its units.
+            "read_channels": {
+                c["role"]: {"unit": c.get("unit", "")}
+                for c in source["default_params"]["channels"]
+                if c["role"] in {"heater", "fan", "drum"}
+            },
+            # The other readouts the real machine shows beside Heat / Fan / Drum (pressure, setpoints).
+            "extra_channels": [
+                {
+                    "id": c["role"], "label": c.get("label") or c["role"], "unit": c.get("unit", ""),
+                    **({"record_only": True} if c.get("record_only") else {}),
+                }
+                for c in source["default_params"]["channels"]
+                if c["role"] not in {"BT", "ET", "heater", "fan", "drum"}
+            ],
         },
-        "pid": dict(source["pid"]),
+        # Same air temperature SV field as the real key (limits and label only, no PLC address).
+        **({"temperature_setpoint_control": {
+            k: source["temperature_setpoint_control"][k] for k in ("min", "max", "unit", "label")
+        }} if "temperature_setpoint_control" in source else {}),
         "capabilities": ["heater", "fan", "drum"],
     }
 
@@ -5111,8 +5204,35 @@ def _virtual_giesen(source_key: str, *, display_name: str, models: list[str]) ->
 ROASTER_REGISTRY["virtual_giesen_w1"] = _virtual_giesen(
     "giesen_w1", display_name="가상 머신 (Giesen W1A)", models=["W1A"],
 )
+ROASTER_REGISTRY["virtual_giesen_standard"] = _virtual_giesen(
+    "giesen_standard", display_name="가상 머신 (Giesen W6A / W6E / W15A)", models=["W6A", "W6E", "W15A"],
+)
 ROASTER_REGISTRY["virtual_giesen_w45a_w60a"] = _virtual_giesen(
     "giesen_w45a_w60a",
     display_name="가상 머신 (Giesen W45A / W60A)",
     models=["W45A", "W60A"],
 )
+
+
+def _virtual_device(source_key: str) -> dict[str, Any]:
+    """Stand-in that runs the real read-only adapter on a fake device (adapters/virtual_devices.py)."""
+    source = ROASTER_REGISTRY[source_key]
+    return {
+        "display_name": f"가상 머신 ({source['display_name'].removesuffix(' (USB)')})",
+        "brand": "Internal",
+        "models": list(source["models"]),
+        "protocol": "virtual",
+        "default_params": {"emulates": source["protocol"], "device_params": dict(source["default_params"])},
+        "capabilities": [],
+    }
+
+
+for _key in ("aillio_r1", "aillio_r1_ibts", "aillio_r2", "hb_standard", "hb_model_s"):
+    ROASTER_REGISTRY[f"virtual_{_key}"] = _virtual_device(_key)
+
+_virtual_loring = _virtual_device("loring_smart_roast")
+_virtual_loring["capabilities"] = ["heater"]
+_virtual_loring["default_params"]["device_params"] = copy.deepcopy(ROASTER_REGISTRY["loring_smart_roast"]["default_params"])
+_virtual_loring_regs = _virtual_loring["default_params"]["device_params"]["modbus_registers"]
+_virtual_loring_regs["heater"]["unit"] = "%"
+ROASTER_REGISTRY["virtual_loring_smart_roast"] = _virtual_loring

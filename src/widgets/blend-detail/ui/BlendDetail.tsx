@@ -118,7 +118,7 @@ export const BlendDetail = ({
             </div>
 
             <div className="mb-6 pr-10">
-                <h2 className="font-(--font-display) text-3xl font-normal leading-9 text-primary tracking-[0.24px] mb-1">
+                <h2 className="font-heading text-3xl font-normal leading-9 text-primary tracking-[0.24px] mb-1">
                     {blend.name}
                 </h2>
                 <div className="flex gap-1.5 flex-wrap">
