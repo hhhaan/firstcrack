@@ -1,6 +1,7 @@
 // Sentry 초기화는 이 모듈 import의 side effect다 — App보다 먼저 평가되어야 한다.
 import { createAppQueryClient } from '@shared/lib/createAppQueryClient';
 import { logger } from '@shared/lib/logger';
+import { startMachineEnvironmentDiagnostics } from '@shared/lib/machineEnvironmentDiagnostics';
 import { captureActionable, reactRootOptions } from '@shared/lib/sentry';
 import { isSupabaseConfigured, MISSING_SUPABASE_ENV } from '@shared/lib/supabase';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -15,6 +16,7 @@ const queryClient = createAppQueryClient();
 bindAuthQueryClient(queryClient);
 
 const bootstrap = async () => {
+    startMachineEnvironmentDiagnostics();
     await initI18n();
 
     const root = ReactDOM.createRoot(

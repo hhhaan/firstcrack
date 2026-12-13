@@ -126,6 +126,33 @@ describe('sidecar.waitUntilReady', () => {
         expect(blob).not.toContain('10.0.0.2');
     });
 
+    it('records bounded request timing before a machine failure is captured', async () => {
+        const { machineEnvironmentContext } = await import('./machineEnvironmentDiagnostics');
+        let captured: Record<string, unknown> = {};
+        captureSidecar.mockImplementation(() => {
+            captured = machineEnvironmentContext();
+        });
+        vi.stubGlobal(
+            'fetch',
+            vi
+                .fn()
+                .mockResolvedValue(
+                    new Response(JSON.stringify({ error: 'private-host private-token' }), { status: 503 }),
+                ),
+        );
+        await expect(sidecar.getStatus()).rejects.toMatchObject({ status: 503 });
+        expect(captureSidecar).toHaveBeenCalledOnce();
+        expect(JSON.parse(captured.request_history_json as string)[0]).toEqual([
+            expect.any(Number),
+            '/status',
+            expect.any(Number),
+            expect.any(Number),
+            'http_error',
+            503,
+        ]);
+        expect(JSON.stringify(captured)).not.toMatch(/private-host|private-token/);
+    });
+
     it('does not report 502 or opaque network failures', async () => {
         vi.stubGlobal(
             'fetch',

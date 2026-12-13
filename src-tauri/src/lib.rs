@@ -21,6 +21,8 @@ mod window_chrome;
 mod roasting_import;
 mod cropster_workbook;
 mod environment_snapshot;
+#[cfg(desktop)]
+mod power_diagnostics;
 
 use tauri::RunEvent;
 #[cfg(desktop)]

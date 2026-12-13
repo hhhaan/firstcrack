@@ -10,6 +10,7 @@ import type {
 import { invoke } from '@tauri-apps/api/core';
 import { isOpaqueNetworkError, isSidecarStartingError } from './errorMessage';
 import { canOpenHopper } from './hopperOpenGuard';
+import { beginMachineRequest } from './machineEnvironmentDiagnostics';
 import {
     captureActionable,
     captureSidecarReadinessFailure,
@@ -131,9 +132,25 @@ async function request<T>(
 ): Promise<T> {
     const route = routeWithoutQuery(path);
     const method = init?.method ?? 'GET';
+    let recordTiming: ReturnType<typeof beginMachineRequest> | null = null;
+    let timingRecorded = false;
+    const finishTiming = (
+        outcome: Parameters<ReturnType<typeof beginMachineRequest>>[0],
+        status: number | null = null,
+    ) => {
+        if (timingRecorded || !recordTiming) return;
+        timingRecorded = true;
+        try {
+            recordTiming(outcome, status);
+        } catch {
+            /* Diagnostics must not affect I/O. */
+        }
+    };
+    let responseStatus: number | null = null;
     try {
         const token = await getSidecarToken();
         beforeDispatch?.();
+        recordTiming = beginMachineRequest(route);
         const res = await fetch(`${SIDECAR_BASE}${path}`, {
             // Live BT/status must not be reused from the HTTP cache. A cached 200
             // while /temperatures is blocked looks like a healthy reading and
@@ -148,15 +165,31 @@ async function request<T>(
                 ? AbortSignal.any([init.signal, AbortSignal.timeout(timeoutMs)])
                 : AbortSignal.timeout(timeoutMs),
         });
+        responseStatus = res.status;
         if (!res.ok) {
+            finishTiming('http_error', res.status);
             const body = await res.json().catch(() => ({}));
             const msg = (body as { error?: string }).error ?? `HTTP ${res.status}`;
             const reported = reportErrors ? reportSidecarFailure(route, method, res.status) : false;
             if (reportErrors) devSidecarLog(`[sidecar] ${method} ${path} 실패:`, msg);
             throw new SidecarHttpError(route, res.status, msg, reported);
         }
-        return await (res.json() as Promise<T>);
+        const result = await (res.json() as Promise<T>);
+        finishTiming('success', res.status);
+        return result;
     } catch (err) {
+        finishTiming(
+            err instanceof DOMException && err.name === 'AbortError'
+                ? 'aborted'
+                : responseStatus !== null
+                  ? 'decode_error'
+                  : networkStatus(err) === 'timeout'
+                    ? 'timeout'
+                    : isOpaqueNetworkError(err)
+                      ? 'network'
+                      : 'unknown',
+            responseStatus,
+        );
         if (err instanceof SidecarHttpError) throw err;
         if (isOpaqueNetworkError(err)) {
             throw new SidecarHttpError(route, 'network', 'network error', false);
