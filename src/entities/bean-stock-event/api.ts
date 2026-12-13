@@ -21,11 +21,11 @@ export type RoastedInboundEvent = {
 
 export type StockSummary = StockSummaryValues;
 
-const mapSummariesRecord = (raw: Record<string, unknown> | null): Record<string, StockSummary> => {
+const mapSummariesRecord = (raw: Record<string, unknown> | null, horizonDays: number): Record<string, StockSummary> => {
     if (!raw) return {};
     const out: Record<string, StockSummary> = {};
     for (const [beanId, value] of Object.entries(raw)) {
-        out[beanId] = parseStockSummaryJson(value ?? {});
+        out[beanId] = { ...parseStockSummaryJson(value ?? {}), horizonDays };
     }
     return out;
 };
@@ -127,7 +127,7 @@ export const beanStockEventApi = {
             p_horizon_days: horizon,
         });
         if (error) throw error;
-        return mapSummariesRecord((data ?? {}) as Record<string, unknown>);
+        return mapSummariesRecord((data ?? {}) as Record<string, unknown>, horizon);
     },
 
     /** Purchase events with cost — client WAC input (minimal columns). */

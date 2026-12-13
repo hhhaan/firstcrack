@@ -1,7 +1,12 @@
 import type { StockSummary } from '@entities/bean-stock-event';
 import type { BlendWithComponents } from '@entities/blend';
-import { isRecurringHorizonStockShort, recurringHorizonGreenNeededGrams } from '@shared/lib/batch-stock';
+import {
+    editedBatchReservedGrams,
+    isRecurringHorizonStockShort,
+    recurringHorizonGreenNeededGrams,
+} from '@shared/lib/batch-stock';
 import type { RecurrenceInterval } from '@shared/lib/rrule';
+import type { PlanBatchWithProgress } from '@shared/types/database.types';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BatchType } from '../lib/types';
@@ -19,6 +24,7 @@ type Params = {
     date: Date | undefined;
     batchSizeNum: number;
     batchCount: number;
+    editingBatch?: PlanBatchWithProgress | null;
 };
 
 export const useBatchStockChecks = ({
@@ -33,6 +39,7 @@ export const useBatchStockChecks = ({
     date,
     batchSizeNum,
     batchCount,
+    editingBatch,
 }: Params) => {
     const { t } = useTranslation();
     const isBlendType = batchType === 'Pre-roast Blend' || batchType === 'Post-roast Blend';
@@ -57,11 +64,17 @@ export const useBatchStockChecks = ({
         });
     }, [blendComponents, plannedGrams, stockSummaries, t]);
 
-    const effectiveStockKg = (stockSummary?.effectiveGrams ?? 0) / 1000;
+    // The server already reserved the edited batch; count its own reservation as available once.
+    const ownReservedGrams =
+        editingBatch && stockSummary
+            ? editedBatchReservedGrams(editingBatch, selectedBeanId, stockSummary.horizonDays)
+            : 0;
+    const availableGrams = (stockSummary?.effectiveGrams ?? 0) + ownReservedGrams;
+    const effectiveStockKg = availableGrams / 1000;
     const greenNeeded = plannedGrams > 0 ? plannedGrams / 1000 : 0;
     const stockSufficient = !stockSummary || greenNeeded === 0 || effectiveStockKg >= greenNeeded;
     const stockPct = greenNeeded > 0 ? Math.min(100, (effectiveStockKg / greenNeeded) * 100) : 100;
-    const isShortage = !!stockSummary && plannedGrams > 0 && stockSummary.effectiveGrams < plannedGrams;
+    const isShortage = !!stockSummary && plannedGrams > 0 && availableGrams < plannedGrams;
 
     const recurringHorizonShort = useMemo(() => {
         if (!stockSummary || !recurringInterval || batchType !== 'Single Origin' || !beanId || !date) return null;
@@ -85,6 +98,7 @@ export const useBatchStockChecks = ({
         stockSufficient,
         stockPct,
         isShortage,
+        availableGrams: stockSummary ? availableGrams : undefined,
         recurringHorizonShort,
         selectedBeanId,
     };
