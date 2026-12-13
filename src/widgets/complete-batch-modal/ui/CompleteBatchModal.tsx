@@ -6,7 +6,7 @@ import { checkboxCls } from '@shared/ui/form-styles';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { Check } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface CompleteBatchModalProps {
@@ -18,40 +18,32 @@ interface CompleteBatchModalProps {
     confirmDisabled?: boolean;
 }
 
-export const CompleteBatchModal = ({ open, batch, onClose, onConfirm, confirmDisabled }: CompleteBatchModalProps) => {
+/** The body mounts on open, so the stock checkbox and the confirm lock start fresh each time. */
+export const CompleteBatchModal = ({ open, batch, ...props }: CompleteBatchModalProps) =>
+    open && batch ? <CompleteBatchModalBody key={batch.id} batch={batch} {...props} /> : null;
+
+type BodyProps = Omit<CompleteBatchModalProps, 'open' | 'batch'> & { batch: PlanBatchWithProgress };
+
+const CompleteBatchModalBody = ({ batch, onClose, onConfirm, confirmDisabled }: BodyProps) => {
     const { t } = useTranslation();
     const [deductStock, setDeductStock] = useState(false);
     const [busy, setBusy] = useState(false);
     const locked = useRef(false);
 
-    useEffect(() => {
-        if (!open) return;
-        locked.current = false;
-        setBusy(false);
-    }, [open]);
-
-    if (!open || !batch) return null;
-
     const remainingSessions = Math.max(0, batch.batch_count - batch.completed_sessions);
     const deductionKg = (batchGreenNeededGramsFromBatch(batch) / 1000).toFixed(1);
     const canDeductStock = remainingSessions > 0 && Boolean(batch.bean_id || batch.blend_id);
-
-    const handleClose = () => {
-        setDeductStock(false);
-        onClose();
-    };
 
     const handleConfirm = () => {
         if (locked.current || confirmDisabled) return;
         locked.current = true;
         setBusy(true);
         onConfirm(deductStock && canDeductStock);
-        setDeductStock(false);
     };
 
     return (
         <ModalShell
-            onClose={handleClose}
+            onClose={onClose}
             labelledBy="complete-batch-title"
             overlayClassName="z-[10000]"
             contentClassName={modalPanel.sm}
@@ -104,7 +96,7 @@ export const CompleteBatchModal = ({ open, batch, onClose, onConfirm, confirmDis
             </label>
 
             <div className="flex gap-2">
-                <Button onClick={handleClose} variant="secondary" className="flex-1">
+                <Button onClick={onClose} variant="secondary" className="flex-1">
                     {t('schedule.completeBatch.cancel')}
                 </Button>
                 <Button onClick={handleConfirm} disabled={confirmDisabled || busy} className="flex-1">

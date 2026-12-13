@@ -19,11 +19,15 @@ type Props = {
     onClose: () => void;
 };
 
-export const BlendRoastedModal = ({ open, onClose }: Props) => {
+/** The body mounts on open, so every open starts from an empty form. */
+export const BlendRoastedModal = ({ open, onClose }: Props) =>
+    open ? <BlendRoastedModalBody onClose={onClose} /> : null;
+
+const BlendRoastedModalBody = ({ onClose }: Pick<Props, 'onClose'>) => {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
     const { data: blends = EMPTY_ARRAY } = useBlends(userId);
-    const { data: stock = EMPTY_OBJECT } = useRoastedStock(userId, open);
+    const { data: stock = EMPTY_OBJECT } = useRoastedStock(userId, true);
     const { blendRoasted, isPending } = useBlendRoasted();
 
     const [blendId, setBlendId] = useState('');
@@ -48,22 +52,9 @@ export const BlendRoastedModal = ({ open, onClose }: Props) => {
         if (!outputTouched) setOutputGrams(targetGrams);
     }, [selected, targetGrams, outputTouched]);
 
-    useEffect(() => {
-        if (!open) {
-            setBlendId('');
-            setTargetGrams(5000);
-            setInputs({});
-            setOutputGrams(5000);
-            setNote('');
-            setOutputTouched(false);
-        }
-    }, [open]);
-
     const inputSum = useMemo(() => Object.values(inputs).reduce((a, b) => a + (b || 0), 0), [inputs]);
     const outputOverInput = outputGrams > inputSum;
     const canSubmit = !!blendId && !!selected && inputSum > 0 && outputGrams > 0 && !outputOverInput && !isPending;
-
-    if (!open) return null;
 
     const submit = async () => {
         if (!blendId || !selected || !canSubmit) return;

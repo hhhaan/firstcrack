@@ -5,7 +5,7 @@ import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { parseAdjustUnits } from '../lib/parseAdjustUnits';
 import { useAdjustStock } from '../model/useAdjustStock';
@@ -34,25 +34,18 @@ type RoastedProps = BaseProps & {
 
 export type AdjustStockModalProps = ProductProps | RoastedProps;
 
-export const AdjustStockModal = (props: AdjustStockModalProps) => {
-    const { open, onClose, name, kind } = props;
+/** The body mounts on open, so every open starts from an empty form. */
+export const AdjustStockModal = (props: AdjustStockModalProps) =>
+    props.open ? <AdjustStockModalBody {...props} /> : null;
+
+const AdjustStockModalBody = (props: AdjustStockModalProps) => {
+    const { onClose, name, kind } = props;
     const { t } = useTranslation();
     const { mutateAsync, isPending } = useAdjustStock();
     const [type, setType] = useState<AdjustStockType>('adjustment');
     const [sign, setSign] = useState<AdjustStockSign>('+');
     const [amount, setAmount] = useState('');
     const [note, setNote] = useState('');
-
-    useEffect(() => {
-        if (!open) {
-            setType('adjustment');
-            setSign('+');
-            setAmount('');
-            setNote('');
-        }
-    }, [open]);
-
-    if (!open) return null;
 
     const isProduct = kind === 'product';
     const parsed = parseFloat(amount);

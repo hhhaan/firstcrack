@@ -14,17 +14,7 @@
             "count": 1
         }
     },
-    "src/features/adjust-stock/ui/AdjustStockModal.tsx": {
-        "react-hooks/set-state-in-effect": {
-            "count": 1
-        }
-    },
     "src/features/blend-roasted/ui/BlendRoastedModal.tsx": {
-        "react-hooks/set-state-in-effect": {
-            "count": 2
-        }
-    },
-    "src/features/dispatch-order/ui/DispatchModal.tsx": {
         "react-hooks/set-state-in-effect": {
             "count": 1
         }
@@ -47,11 +37,6 @@
     "src/features/machine-control/model/useReplayControl.ts": {
         "react-hooks/set-state-in-effect": {
             "count": 3
-        }
-    },
-    "src/features/map-channel-product/ui/LinkOrderLineModal.tsx": {
-        "react-hooks/set-state-in-effect": {
-            "count": 1
         }
     },
     "src/features/map-channel-product/ui/MapChannelProductModal.tsx": {
@@ -84,11 +69,6 @@
             "count": 1
         }
     },
-    "src/views/history/ui/ExportXlsxModal.tsx": {
-        "react-hooks/set-state-in-effect": {
-            "count": 1
-        }
-    },
     "src/views/history/ui/SummaryMetaEditor.tsx": {
         "react-hooks/set-state-in-effect": {
             "count": 1
@@ -110,11 +90,6 @@
         }
     },
     "src/widgets/add-batch-modal/ui/SearchableSelect.tsx": {
-        "react-hooks/set-state-in-effect": {
-            "count": 1
-        }
-    },
-    "src/widgets/complete-batch-modal/ui/CompleteBatchModal.tsx": {
         "react-hooks/set-state-in-effect": {
             "count": 1
         }

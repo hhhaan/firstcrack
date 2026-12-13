@@ -7,7 +7,7 @@ import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { DATE_PRESETS, type DatePreset, getPresetYMRange, YearMonthRangeFields } from '@widgets/date-range-filter';
 import { Download } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export type ExportDateRange = { fromYM: string; toYM: string };
@@ -27,22 +27,32 @@ const resolveRange = (preset: DatePreset, fromYM: string, toYM: string): ExportD
     return { fromYM: range?.fromYM ?? '', toYM: range?.toYM ?? '' };
 };
 
-export const ExportXlsxModal = ({ open, onClose, monthOptions, sessionsMeta, onConfirm }: ExportXlsxModalProps) => {
-    const { t } = useTranslation();
+/**
+ * The body mounts on open, so every open starts from the full range. It also starts over when the
+ * first or last available month changes, because the custom range is seeded from them.
+ */
+export const ExportXlsxModal = ({ open, ...props }: ExportXlsxModalProps) =>
+    open ? (
+        <ExportXlsxModalBody
+            key={`${props.monthOptions[0]}:${props.monthOptions[props.monthOptions.length - 1]}`}
+            {...props}
+        />
+    ) : null;
 
-    const [preset, setPreset] = useState<DatePreset>('all');
-    const [fromYM, setFromYM] = useState('');
-    const [toYM, setToYM] = useState('');
+const ExportXlsxModalBody = ({
+    onClose,
+    monthOptions,
+    sessionsMeta,
+    onConfirm,
+}: Omit<ExportXlsxModalProps, 'open'>) => {
+    const { t } = useTranslation();
 
     const initFrom = monthOptions[0] ?? '';
     const initTo = monthOptions[monthOptions.length - 1] ?? '';
 
-    useEffect(() => {
-        if (!open) return;
-        setPreset('all');
-        setFromYM(initFrom);
-        setToYM(initTo);
-    }, [open, initFrom, initTo]);
+    const [preset, setPreset] = useState<DatePreset>('all');
+    const [fromYM, setFromYM] = useState(initFrom);
+    const [toYM, setToYM] = useState(initTo);
 
     const range = useMemo(() => resolveRange(preset, fromYM, toYM), [preset, fromYM, toYM]);
 
@@ -66,8 +76,6 @@ export const ExportXlsxModal = ({ open, onClose, monthOptions, sessionsMeta, onC
         if (!canExport) return;
         onConfirm(range);
     };
-
-    if (!open) return null;
 
     return (
         <ModalShell
