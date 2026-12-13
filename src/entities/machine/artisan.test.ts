@@ -54,6 +54,23 @@ describe('mapArtisanMachine', () => {
         expect(mapped.draft?.connectionParams).not.toHaveProperty('write_map');
     });
 
+    it('keeps curve names that the Windows registry decoded as numbers or booleans', () => {
+        const mapped = mapArtisanMachine(
+            snapshot({
+                ...trinitasT7Gas,
+                roastertype_setup: '',
+                'ExtraDev/extraname1': [2],
+                'ExtraDev/extraname2': [true],
+            }),
+            '4.2.0',
+        );
+        expect(mapped.issues).toEqual([]);
+        expect(mapped.draft?.connectionParams.modbus_registers).toMatchObject({
+            extra_3: { label: '2' },
+            extra_4: { label: 'true' },
+        });
+    });
+
     it('imports a locked Artisan machine setup as its preset so the plan lock applies', () => {
         const mapped = mapArtisanMachine(snapshot(trinitasT7Gas), '4.2.0');
         expect(mapped.draft).toMatchObject({ roasterKey: 'trinitas_t7', brand: 'Trinitas', protocol: 'modbus' });
@@ -219,6 +236,18 @@ describe('mapArtisanMachine', () => {
                 'Modbus/input3deviceId': 3,
                 'ExtraDev/extradevices': [33],
                 'ExtraDev/extramathexpression1': ['x/2'],
+            },
+            'ExtraDev/extramathexpression1',
+            'unsupported-calibration',
+        ],
+        // Windows REG_MULTI_SZ items decode like scalars, so an expression "2" arrives as a number.
+        [
+            {
+                'Device/id': 29,
+                'Modbus/input1deviceId': 1,
+                'Modbus/input3deviceId': 3,
+                'ExtraDev/extradevices': [33],
+                'ExtraDev/extramathexpression1': [2],
             },
             'ExtraDev/extramathexpression1',
             'unsupported-calibration',

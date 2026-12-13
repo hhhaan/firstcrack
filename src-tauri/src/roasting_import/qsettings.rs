@@ -1,12 +1,15 @@
 //! Values Qt's QSettings writes to the Windows registry, decoded to JSON.
 //!
-//! Qt stores ints as REG_DWORD/REG_QWORD and string lists as REG_MULTI_SZ. Everything else
+//! Qt stores ints as REG_DWORD/REG_QWORD and lists as REG_MULTI_SZ of item text. Everything else
 //! goes through its string form: `true`/`false`, plain numbers, or `@Variant(...)` holding a
 //! QDataStream (Qt 4.0 format) of the value; a string that contains NUL becomes REG_BINARY
 //! UTF-16LE. Only the variant types settings import reads are decoded; others become null.
 //! Pure Rust so it is tested on every platform.
 
 use serde_json::{Map, Number, Value};
+
+/// Same nesting limit as the macOS plist reader.
+const MAX_VARIANT_DEPTH: usize = 64;
 
 #[derive(Clone, Copy)]
 pub(super) enum RegKind {
@@ -29,11 +32,12 @@ pub(super) fn registry_value(kind: RegKind, bytes: &[u8]) -> Value {
             .map(|b| i64::from_le_bytes(b.try_into().unwrap()).into())
             .unwrap_or(Value::Null),
         RegKind::String | RegKind::Binary => string_value(&utf16le(bytes)),
+        // Qt writes every QVariantList item in its string form, so items decode like scalars.
         RegKind::MultiString => Value::Array(
             utf16le(bytes)
                 .split('\0')
                 .filter(|item| !item.is_empty())
-                .map(|item| Value::String(item.to_owned()))
+                .map(string_value)
                 .collect(),
         ),
         RegKind::Other => Value::Null,
@@ -73,7 +77,7 @@ pub(super) fn string_value(text: &str) -> Value {
                     bytes: &bytes,
                     at: 0,
                 }
-                .variant()
+                .variant(0)
             })
             .unwrap_or(Value::Null);
     }
@@ -147,7 +151,11 @@ impl Stream<'_> {
         (count <= self.bytes.len()).then_some(count)
     }
 
-    fn variant(&mut self) -> Option<Value> {
+    fn variant(&mut self, depth: usize) -> Option<Value> {
+        // Nested lists and maps recurse; a crafted value must not overflow the stack.
+        if depth > MAX_VARIANT_DEPTH {
+            return None;
+        }
         // Qt 4.0 streams have no is-null byte (added in 4.2); QSettings writes Qt 4.0.
         let kind = self.u32()?;
         Some(match kind {
@@ -164,13 +172,17 @@ impl Stream<'_> {
                     let Value::String(key) = self.string()? else {
                         return None;
                     };
-                    map.insert(key, self.variant()?);
+                    map.insert(key, self.variant(depth + 1)?);
                 }
                 Value::Object(map)
             }
             9 => {
                 let count = self.count()?;
-                Value::Array((0..count).map(|_| self.variant()).collect::<Option<_>>()?)
+                Value::Array(
+                    (0..count)
+                        .map(|_| self.variant(depth + 1))
+                        .collect::<Option<_>>()?,
+                )
             }
             10 => self.string()?,
             11 => {
@@ -228,6 +240,52 @@ mod tests {
         );
         let binary = utf16("@Variant(\0\0\0\t\0\0\0\u{1}\0\0\0\u{2}\0\0\0!)");
         assert_eq!(registry_value(RegKind::Binary, &binary), json!([33]));
+    }
+
+    #[test]
+    fn decodes_multi_string_items_like_scalars() {
+        // Qt writes QVariantList items as text in REG_MULTI_SZ: ints, doubles and bools lose type.
+        assert_eq!(
+            registry_value(RegKind::MultiString, &utf16(concat!("33\0", "0\0"))),
+            json!([33, 0])
+        );
+        assert_eq!(
+            registry_value(
+                RegKind::MultiString,
+                &utf16(concat!("0\0", "1.5\0", "true\0"))
+            ),
+            json!([0, 1.5, true])
+        );
+        assert_eq!(
+            registry_value(RegKind::MultiString, &utf16("Airflow\0x/2\0")),
+            json!(["Airflow", "x/2"])
+        );
+        // A Qt 4.0 stream always holds NUL, so `@Variant` lists go to REG_BINARY instead.
+        assert_eq!(
+            registry_value(RegKind::MultiString, &utf16("@Invalid()\0{0}\0")),
+            json!([null, "{0}"])
+        );
+        assert_eq!(
+            registry_value(RegKind::MultiString, &utf16("\0")),
+            json!([])
+        );
+    }
+
+    #[test]
+    fn rejects_variants_nested_past_the_depth_limit() {
+        let nested = |depth: usize| {
+            let mut stream = "\0\0\0\t\0\0\0\u{1}".repeat(depth);
+            stream.push_str("\0\0\0\u{2}\0\0\0!");
+            format!("@Variant({stream})")
+        };
+        assert_eq!(string_value(&nested(3)), json!([[[33]]]));
+        let deep = nested(10_000);
+        let result = std::thread::Builder::new()
+            .stack_size(2 * 1024 * 1024)
+            .spawn(move || string_value(&deep))
+            .unwrap()
+            .join();
+        assert_eq!(result.unwrap(), Value::Null);
     }
 
     #[test]

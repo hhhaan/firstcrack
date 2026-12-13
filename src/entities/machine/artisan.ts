@@ -48,7 +48,11 @@ const knownVersion = (source: ArtisanSettingsSnapshot, confirmed: '4.2.0' | null
 const MODBUS_EXTRA_FIRST_INPUT: Record<number, number> = { 33: 3, 55: 5, 109: 7, 150: 9 };
 /** Artisan's default event type names for `{0}`–`{3}` in extra curve names. */
 const EVENT_TYPE_NAMES = ['Air', 'Drum', 'Damper', 'Burner'];
-const listItem = (list: unknown, index: number): unknown => (Array.isArray(list) ? list[index] : undefined);
+// Windows stores list items as text and decodes "2"/"true" like scalars; names and expressions are text.
+const listItem = (list: unknown, index: number): unknown => {
+    const item: unknown = Array.isArray(list) ? list[index] : undefined;
+    return typeof item === 'number' || typeof item === 'boolean' ? String(item) : item;
+};
 const extraName = (raw: unknown, input: number): string =>
     nonempty(
         typeof raw === 'string'
