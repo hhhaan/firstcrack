@@ -4,7 +4,9 @@ export const PCT_DECIMALS = 2;
 export const formatAmount = (value: number, lang?: string): string => {
     if (!Number.isFinite(value)) return '';
     const locale = lang?.split('-')[0] || undefined;
-    return Math.round(value).toLocaleString(locale);
+    const digits = moneyDecimals(lang);
+    if (digits === 0) return Math.round(value).toLocaleString(locale);
+    return value.toLocaleString(locale, { maximumFractionDigits: digits });
 };
 
 /** ko→₩, ja→¥, zh→¥, else→$ (USD fallback). */
@@ -15,6 +17,9 @@ export const currencySymbol = (lang?: string): string => {
     if (l.startsWith('zh')) return '¥';
     return '$';
 };
+
+/** Fraction digits for `currencySymbol`: only the $ fallback has cents. ₩ and ¥ stay whole (zh ¥ = CNY not decided yet). */
+export const moneyDecimals = (lang?: string): number => (currencySymbol(lang) === '$' ? 2 : 0);
 
 export const formatKrw = (value: number, lang?: string): string => {
     if (!Number.isFinite(value) || value <= 0) return '—';
@@ -45,6 +50,14 @@ export const parseDecimalInput = (raw: string): number => {
     if (!cleaned) return 0;
     const parsed = parseFloat(cleaned);
     return Number.isFinite(parsed) ? parsed : 0;
+};
+
+/** Whole-unit currencies keep digit-only parsing, so "12,000" still reads as 12000. */
+export const parseMoneyInput = (raw: string, lang?: string): number => {
+    const digits = moneyDecimals(lang);
+    if (digits === 0) return parseNumericInput(raw);
+    const factor = 10 ** digits;
+    return Math.round(parseDecimalInput(raw) * factor) / factor;
 };
 
 export const parsePctInput = (raw: string, lang?: string): number => normalizePct(parseDecimalInput(raw), lang);
