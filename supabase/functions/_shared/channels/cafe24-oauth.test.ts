@@ -22,4 +22,36 @@ describe('Cafe24 OAuth state', () => {
         vi.stubGlobal('Deno', { env: { get: () => undefined } });
         await expect(verifyCafe24OAuthState(signed)).rejects.toThrow('secret not configured');
     });
+
+    it.each(['커피 로스터스', 'Roasters ☕🔥', 'plain ascii'])('keeps displayName %s intact', async (displayName) => {
+        vi.stubGlobal('Deno', { env: { get: () => 'state-secret' } });
+        const signed = await signCafe24OAuthState({
+            userId: 'owner',
+            mallId: 'demo',
+            displayName,
+            nonce: 'n',
+            exp: Date.now() + 600_000,
+        });
+        await expect(verifyCafe24OAuthState(signed)).resolves.toMatchObject({ displayName });
+    });
+
+    it('rejects a tampered non-ASCII payload', async () => {
+        vi.stubGlobal('Deno', { env: { get: () => 'state-secret' } });
+        const signed = await signCafe24OAuthState({
+            userId: 'owner',
+            mallId: 'demo',
+            displayName: '커피',
+            nonce: 'n',
+            exp: Date.now() + 600_000,
+        });
+        const [, signature] = signed.split('.');
+        const other = await signCafe24OAuthState({
+            userId: 'owner',
+            mallId: 'demo',
+            displayName: '차',
+            nonce: 'n',
+            exp: Date.now() + 600_000,
+        });
+        await expect(verifyCafe24OAuthState(`${other.split('.')[0]}.${signature}`)).rejects.toThrow('signature');
+    });
 });
