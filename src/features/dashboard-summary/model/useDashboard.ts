@@ -115,7 +115,7 @@ const fetchDashboard = async (userId: string) => {
     const completed = completedRows.filter(
         (s): s is (typeof completedRows)[number] & { roasted_at: string } => !!s.roasted_at,
     );
-    const monthStats = dashboardMonthStats(completed, now);
+    const monthStats = dashboardMonthStats(monthlyRows, now);
     const toRecent = (s: (typeof completed)[number]): DashboardRecentSession => ({
         id: s.id,
         roasted_at: s.roasted_at,

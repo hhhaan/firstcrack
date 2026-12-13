@@ -2,6 +2,7 @@
 
 import { inventoryAlertApi } from '@entities/inventory-alert/api';
 import { inventoryAlertKeys } from '@entities/inventory-alert/queries';
+import { roastSessionApi } from '@entities/roast';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -16,7 +17,10 @@ vi.mock('@entities/bean-stock-event', () => ({
 }));
 vi.mock('@entities/plan', () => ({ batchStatus: vi.fn(), planBatchApi: { listForDateRange: async () => [] } }));
 vi.mock('@entities/roast', () => ({
-    roastSessionApi: { listCompletedDashboard: async () => [], listCompletedWeightsSince: async () => [] },
+    roastSessionApi: {
+        listCompletedDashboard: vi.fn(async () => []),
+        listCompletedWeightsSince: vi.fn(async () => []),
+    },
 }));
 
 describe('dashboard inventory query state', () => {
@@ -30,6 +34,8 @@ describe('dashboard inventory query state', () => {
     }
     beforeEach(() => {
         vi.resetAllMocks();
+        vi.mocked(roastSessionApi.listCompletedDashboard).mockResolvedValue([]);
+        vi.mocked(roastSessionApi.listCompletedWeightsSince).mockResolvedValue([]);
         userId = 'owner';
         qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         root = createRoot(document.createElement('div'));
@@ -52,6 +58,29 @@ describe('dashboard inventory query state', () => {
             await new Promise((resolve) => setTimeout(resolve, 10));
         });
     };
+
+    it('uses the complete lightweight dataset for current and previous month totals and daily counts', async () => {
+        const now = new Date();
+        const current = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+        const previous = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString();
+        const weights = [
+            ...Array.from({ length: 1001 }, () => ({ roasted_at: current, weight_grams: 1000 })),
+            ...Array.from({ length: 12 }, () => ({ roasted_at: previous, weight_grams: 2000 })),
+        ];
+        vi.mocked(roastSessionApi.listCompletedWeightsSince).mockResolvedValue(weights);
+        await mount();
+        await settle();
+        expect(result).toMatchObject({
+            batchesThisMonth: 1001,
+            batchesLastMonth: 12,
+            kgRoastedThisMonth: 1001,
+            kgRoastedLastMonth: 24,
+            recentSessions: [],
+        });
+        expect(result.dailyMetrics[0]).toMatchObject({ batches: 1001, kgRoasted: 1001 });
+        expect(result.monthlyBatches[result.monthlyBatches.length - 1]?.batches).toBe(1001);
+        expect(result.monthlyBatches[result.monthlyBatches.length - 2]?.batches).toBe(12);
+    });
 
     it('does not report a successful empty inventory before an owner is ready', async () => {
         userId = '';

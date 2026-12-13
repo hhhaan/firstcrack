@@ -9,6 +9,8 @@ The desktop app uses React Query with background refetch disabled by default. In
 - Keep Zustand stores in `src/shared/store/` or `entities/<slice>/model.ts`. For persisted lists, prefix keys with `fc_`, exclude transient fields with `partialize` and reconcile rehydrated state with `merge`. Keep auth, live roast sessions and sensor state in memory.
 - Place hooks by responsibility within a slice. Use `model` for domain state, `lib` for reusable utilities, `api` for queries and mutations, and `ui` for local render state.
 
+Dashboard totals, daily metrics and the six-month chart share the same lightweight completed-roast rows. Reads page through the PostgREST row cap with date/id ordering; any failed page fails the read. The event/bean/profile query is limited to the five recent sessions, retaining the previous-month cutoff.
+
 ## Primary paths
 
 | Concern | Path |
