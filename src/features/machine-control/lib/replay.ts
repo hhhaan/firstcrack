@@ -41,8 +41,12 @@ export interface HeaterReplayEvent {
 export type ReplayEvent = HeaterReplayEvent;
 
 /** Mirrors DOOR_COMMAND_ROASTERS in the sidecar control_guard.py. Change both together. */
+/** Mirrors door_action_support in machine_capability.py. The W45A/W60A stand-in takes the same commands. */
 export const supportsDischargeOpen = (roaster: string | null | undefined): boolean =>
-    roaster === 'giesen_w45a_w60a' || roaster === 'giesen_w30a_pro' || roaster === 'virtual';
+    roaster === 'giesen_w45a_w60a' ||
+    roaster === 'giesen_w30a_pro' ||
+    roaster === 'virtual' ||
+    roaster === 'virtual_giesen_w45a_w60a';
 
 /** Classic Giesen with a cooling fan and stirrer but no doors. Mirrors COOLING_BIT_ROASTERS in control_guard.py. */
 const COOLING_BIT_ROASTERS = new Set(['giesen_w1', 'giesen_standard', 'giesen_w15a', 'giesen_w15e', 'giesen_w30a']);

@@ -121,12 +121,12 @@ def publishes_control(protocol: str, roaster_key: str, params: Mapping[str, Any]
 def door_action_support(protocol: str, roaster_key: str, action: str) -> tuple[bool, bool]:
     """(이 프로토콜·로스터가 action을 받는가, 쿨링·교반기 비트만 쓰는 변형인가).
 
-    W45A/W60A·W30A PRO(S7)와 가상 시뮬레이터는 모든 문·냉각 명령을 받는다.
+    W45A/W60A·W30A PRO(S7)와 가상 시뮬레이터(virtual, virtual_giesen_w45a_w60a)는 모든 문·냉각 명령을 받는다.
     W1·W6·W15·W30A(S7)는 쿨링팬·교반기 비트만 받는다. 문 명령과 read는 거절한다.
     그 기종의 가상 머신(virtual_giesen_w1 등)도 같은 버튼만 받는다. 가상 어댑터에는 비트 변형이 없다.
     """
     giesen = roaster_key in DOOR_COMMAND_ROASTERS and protocol == "s7"
-    simulator = roaster_key == "virtual" and protocol == "virtual"
+    simulator = roaster_key in {"virtual", "virtual_giesen_w45a_w60a"} and protocol == "virtual"
     bit_action = action in _BIT_ACTIONS
     bit_only = roaster_key in COOLING_BIT_ROASTERS and protocol == "s7" and bit_action
     virtual_bits = (
