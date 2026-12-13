@@ -76,14 +76,16 @@ describe('SessionScorecard charge vs drop (#492)', () => {
         await act(async () => root.unmount());
     });
     it.each([
-        { temp: 171, duration: 510, delta: '+2.0°C', timeDelta: '+0:30', color: 'text-success-text', outside: false },
-        { temp: 172, duration: 511, delta: '+3.0°C', timeDelta: '+0:31', color: 'text-success-text', outside: true },
-        { temp: 167, duration: 450, delta: '−2.0°C', timeDelta: '−0:30', color: 'text-danger-text', outside: false },
-        { temp: 166, duration: 449, delta: '−3.0°C', timeDelta: '−0:31', color: 'text-danger-text', outside: true },
-        { temp: 169, duration: 480, delta: '+0.0°C', timeDelta: '+0:00', color: 'text-muted', outside: false },
-        { temp: null, duration: 480, delta: '—', timeDelta: '+0:00', color: 'text-muted', outside: false },
-        { temp: 169.04, duration: 480.4, delta: '+0.0°C', timeDelta: '+0:00', color: 'text-muted', outside: false },
-        { temp: 168.96, duration: 479.6, delta: '−0.0°C', timeDelta: '−0:00', color: 'text-muted', outside: false },
+        { temp: 170, duration: 525, delta: '+1.0°C', timeDelta: '+0:45', color: 'text-success-text' },
+        { temp: 168, duration: 435, delta: '−1.0°C', timeDelta: '−0:45', color: 'text-danger-text' },
+        { temp: 171, duration: 510, delta: '+2.0°C', timeDelta: '+0:30', color: 'text-success-text' },
+        { temp: 172, duration: 511, delta: '+3.0°C', timeDelta: '+0:31', color: 'text-success-text' },
+        { temp: 167, duration: 450, delta: '−2.0°C', timeDelta: '−0:30', color: 'text-danger-text' },
+        { temp: 166, duration: 449, delta: '−3.0°C', timeDelta: '−0:31', color: 'text-danger-text' },
+        { temp: 169, duration: 480, delta: '+0.0°C', timeDelta: '+0:00', color: 'text-muted' },
+        { temp: null, duration: 480, delta: '—', timeDelta: '+0:00', color: 'text-muted' },
+        { temp: 169.04, duration: 480.4, delta: '+0.0°C', timeDelta: '+0:00', color: 'text-muted' },
+        { temp: 168.96, duration: 479.6, delta: '−0.0°C', timeDelta: '−0:00', color: 'text-muted' },
     ])('colors signed deltas by direction at $delta and $timeDelta', async (example) => {
         const container = document.createElement('div');
         const root = createRoot(container);
@@ -107,12 +109,13 @@ describe('SessionScorecard charge vs drop (#492)', () => {
         );
         for (const delta of [dropDelta, timeDelta]) {
             expect(delta?.classList.contains(example.color)).toBe(true);
-            expect(delta?.classList.contains('border')).toBe(example.outside);
-            expect(delta?.classList.contains('font-semibold')).toBe(example.outside);
             if (example.color === 'text-muted') {
                 expect(delta?.className).not.toMatch(/bg-|rounded/);
+            } else {
+                expect(delta?.classList.contains('rounded-full')).toBe(true);
             }
         }
+        expect(timeDelta?.className).toBe(dropDelta?.className);
         expect(block('history.table.chargeTemp')?.textContent).toContain('−1.0°C');
         expect(block('history.table.chargeTemp')?.querySelector('.text-danger-text')).toBeTruthy();
         expect(container.querySelector('svg')).toBeNull();

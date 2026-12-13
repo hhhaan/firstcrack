@@ -9,9 +9,6 @@ import { Badge } from '@shared/ui/Badge';
 import { Card } from '@shared/ui/Card';
 import { useTranslation } from 'react-i18next';
 
-// ponytail: 허용 밴드 하드코드 — 설정화는 수요 생기면 (Roast Settings로)
-const BANDS = { chargeTemp: 2, dropTemp: 2, duration: 30, devTime: 15, devPct: 2 } as const;
-
 const signed = (d: number, body: string): string => `${d >= 0 ? '+' : '−'}${body}`;
 
 type Row = {
@@ -19,7 +16,6 @@ type Row = {
     labelKey: string;
     actual: number | null;
     target: number | null;
-    band: number;
     format: (v: number) => string;
     formatDelta: (d: number) => string;
 };
@@ -43,7 +39,6 @@ export const SessionScorecard = ({ session }: { session: RoastSessionWithRelatio
             labelKey: 'history.table.chargeTemp',
             actual: summary.charge_temp_celsius,
             target: profile.charge_temp_celsius,
-            band: BANDS.chargeTemp,
             format: (v) => formatTemp(v, unit),
             formatDelta: (d) => signed(d, `${Math.abs(toDisplayTempDelta(d, unit)).toFixed(1)}${tempUnitLabel(unit)}`),
         },
@@ -52,7 +47,6 @@ export const SessionScorecard = ({ session }: { session: RoastSessionWithRelatio
             labelKey: 'history.table.dropTemp',
             actual: session.drop_temp_celsius,
             target: profile.drop_temp_celsius,
-            band: BANDS.dropTemp,
             format: (v) => formatTemp(v, unit),
             formatDelta: (d) => signed(d, `${Math.abs(toDisplayTempDelta(d, unit)).toFixed(1)}${tempUnitLabel(unit)}`),
         },
@@ -61,7 +55,6 @@ export const SessionScorecard = ({ session }: { session: RoastSessionWithRelatio
             labelKey: 'history.table.duration',
             actual: metrics.roastDurationSec,
             target: profile.duration_sec,
-            band: BANDS.duration,
             format: fmtSec,
             formatDelta: fmtSecDelta,
         },
@@ -70,7 +63,6 @@ export const SessionScorecard = ({ session }: { session: RoastSessionWithRelatio
             labelKey: 'history.scorecard.devTime',
             actual: metrics.devTimeSec,
             target: profile.dev_time_sec,
-            band: BANDS.devTime,
             format: fmtSec,
             formatDelta: fmtSecDelta,
         },
@@ -79,7 +71,6 @@ export const SessionScorecard = ({ session }: { session: RoastSessionWithRelatio
             labelKey: 'history.scorecard.devPct',
             actual: metrics.dtrPct,
             target: profile.dev_pct,
-            band: BANDS.devPct,
             format: (v) => `${v.toFixed(1)}%`,
             formatDelta: (d) => signed(d, `${Math.abs(d).toFixed(1)}%`),
         },
@@ -93,7 +84,6 @@ export const SessionScorecard = ({ session }: { session: RoastSessionWithRelatio
             <div className="grid grid-cols-2 gap-x-6 gap-y-5 @min-[640px]:grid-cols-3">
                 {rows.map((row) => {
                     const d = deltaOrNull(row.actual, row.target);
-                    const inBand = d != null && Math.abs(d) <= row.band;
                     const deltaText = d == null ? '—' : row.formatDelta(d);
                     const isZero = d != null && deltaText.slice(1) === row.formatDelta(0).slice(1);
                     return (
@@ -107,18 +97,8 @@ export const SessionScorecard = ({ session }: { session: RoastSessionWithRelatio
                                 </span>
                                 {d == null || isZero ? (
                                     <span className="text-[11px] text-muted">{deltaText}</span>
-                                ) : inBand ? (
-                                    <Badge tone={d > 0 ? 'good' : 'bad'}>{deltaText}</Badge>
                                 ) : (
-                                    <span
-                                        className={`rounded border px-1.5 py-0.5 text-[11px] font-semibold ${
-                                            d > 0
-                                                ? 'border-success-text/30 bg-success-bg text-success-text'
-                                                : 'border-danger-text/30 bg-danger-bg text-danger-text'
-                                        }`}
-                                    >
-                                        {deltaText}
-                                    </span>
+                                    <Badge tone={d > 0 ? 'good' : 'bad'}>{deltaText}</Badge>
                                 )}
                             </div>
                         </div>
