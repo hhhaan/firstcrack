@@ -3,7 +3,9 @@ import { inputCls, labelCls } from '@shared/ui/form-styles';
 import { NUMERIC_INPUT_PROPS } from '@shared/ui/numeric-input';
 import { Scale } from 'lucide-react';
 import { useEffect, useRef } from 'react';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import type { StockMoveForm } from '../lib/stock-move-schema';
 import type { BeanPickerProps } from '../lib/types';
 import { BeanSelector } from './BeanSelector';
 import { WarmActionPanel } from './WarmActionPanel';
@@ -14,36 +16,25 @@ const sanitizeDecimal = (value: string): string => {
     return dot === -1 ? cleaned : cleaned.slice(0, dot + 1) + cleaned.slice(dot + 1).replace(/\./g, '');
 };
 
-type Props = BeanPickerProps & {
-    restockAmount: string;
-    onRestockAmountChange: (amount: string) => void;
-    restockCost: string;
-    onRestockCostChange: (cost: string) => void;
-};
-
-export const BeanRestockTab = ({
-    selectedBeanId,
-    restockAmount,
-    onRestockAmountChange,
-    restockCost,
-    onRestockCostChange,
-    ...pickerProps
-}: Props) => {
+/** Reads and writes the restock fields of the surrounding stock move form. */
+export const BeanRestockTab = ({ selectedBeanId, ...pickerProps }: BeanPickerProps) => {
     const { t } = useTranslation();
+    const { control, setValue } = useFormContext<StockMoveForm>();
+    const [restockAmount, restockCost] = useWatch({ control, name: ['restockAmount', 'restockCost'] });
     const lastFilledBeanId = useRef<string | null | undefined>(undefined);
 
     // Auto-fill cost from selected bean's cost_per_kg, but only when the bean actually changes.
     useEffect(() => {
         if (!selectedBeanId) {
-            onRestockCostChange('');
+            setValue('restockCost', '');
             lastFilledBeanId.current = undefined;
             return;
         }
         if (lastFilledBeanId.current === selectedBeanId) return;
         lastFilledBeanId.current = selectedBeanId;
         const bean = pickerProps.visibleBeans.find((b) => b.id === selectedBeanId);
-        onRestockCostChange(bean?.cost_per_kg != null ? bean.cost_per_kg.toString() : '');
-    }, [selectedBeanId, pickerProps.visibleBeans, onRestockCostChange]);
+        setValue('restockCost', bean?.cost_per_kg != null ? bean.cost_per_kg.toString() : '');
+    }, [selectedBeanId, pickerProps.visibleBeans, setValue]);
 
     return (
         <div className="flex flex-col gap-6">
@@ -63,7 +54,7 @@ export const BeanRestockTab = ({
                         className={`${inputCls} text-2xl font-semibold p-4`}
                         placeholder="0"
                         value={restockAmount}
-                        onChange={(e) => onRestockAmountChange(sanitizeDecimal(e.target.value))}
+                        onChange={(e) => setValue('restockAmount', sanitizeDecimal(e.target.value))}
                     />
                     <div className="text-lg font-medium text-muted">kg</div>
                 </div>
@@ -76,7 +67,7 @@ export const BeanRestockTab = ({
                     className={inputCls}
                     placeholder={t('addBeanModal.form.costPlaceholder')}
                     value={restockCost}
-                    onChange={(e) => onRestockCostChange(sanitizeDecimal(e.target.value))}
+                    onChange={(e) => setValue('restockCost', sanitizeDecimal(e.target.value))}
                 />
 
                 <div className="flex gap-2 mt-4">
@@ -88,7 +79,7 @@ export const BeanRestockTab = ({
                             key={amount}
                             onClick={() => {
                                 const parsed = parseFloat(restockAmount) || 0;
-                                onRestockAmountChange((Math.round((parsed + amount) * 1000) / 1000).toString());
+                                setValue('restockAmount', (Math.round((parsed + amount) * 1000) / 1000).toString());
                             }}
                             variant="outline"
                             shape="rect"
@@ -97,7 +88,7 @@ export const BeanRestockTab = ({
                             {label}
                         </Button>
                     ))}
-                    <Button onClick={() => onRestockAmountChange('')} variant="danger" shape="rect">
+                    <Button onClick={() => setValue('restockAmount', '')} variant="danger" shape="rect">
                         {t('addBeanModal.restock.clear')}
                     </Button>
                 </div>

@@ -13,10 +13,11 @@ import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { SegmentedControl } from '@shared/ui/SegmentedControl';
 import { useMemo, useState } from 'react';
-import { FormProvider, useForm } from 'react-hook-form';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { beanFormDefaults, beanStockKg } from '../lib/bean-form-values';
 import { buildBeanFormSchema } from '../lib/schema';
+import { EMPTY_STOCK_MOVE_FORM, stockMoveFormSchema, typedKgToGrams } from '../lib/stock-move-schema';
 import { BEAN_LIST_LIMIT, type BeanModalTab } from '../lib/types';
 import { BeanAdjustTab } from './BeanAdjustTab';
 import { BeanFormFields } from './BeanFormFields';
@@ -62,12 +63,16 @@ const AddBeanModalBody = ({
     const [formBean] = useState(() => (initialTab === 'edit' || initialTab === 'new' ? initialData : null));
     const [tab, setTab] = useState<BeanModalTab>(initialTab);
     const [selectedBeanId, setSelectedBeanId] = useState<string | null>(() => persistedId(initialBeanId));
-    const [restockAmount, setRestockAmount] = useState('');
-    const [restockCost, setRestockCost] = useState('');
-    const [adjustType, setAdjustType] = useState<'adjustment' | 'write_off'>('adjustment');
-    const [adjustSign, setAdjustSign] = useState<'+' | '-'>('+');
-    const [adjustAmount, setAdjustAmount] = useState('');
-    const [adjustNote, setAdjustNote] = useState('');
+    // One form for both stock tabs, so what was typed survives switching between them.
+    const stockMoveForm = useForm({
+        resolver: zodResolver(stockMoveFormSchema),
+        defaultValues: EMPTY_STOCK_MOVE_FORM,
+    });
+    const stockMove = useWatch({ control: stockMoveForm.control });
+    const { restockAmount, restockCost, adjustType, adjustSign, adjustAmount, adjustNote } = {
+        ...EMPTY_STOCK_MOVE_FORM,
+        ...stockMove,
+    };
     const [nameIsAuto, setNameIsAuto] = useState(!formBean);
     const [showAllBeans, setShowAllBeans] = useState(false);
 
@@ -103,8 +108,8 @@ const AddBeanModalBody = ({
 
     useSyncUntouchedBeanStock({ bean: formBean, stockSummaries, getValues, setValue });
 
-    const restockGrams = Math.round((parseFloat(restockAmount) || 0) * 1000);
-    const adjustGrams = Math.round((parseFloat(adjustAmount) || 0) * 1000);
+    const restockGrams = typedKgToGrams(restockAmount);
+    const adjustGrams = typedKgToGrams(adjustAmount);
 
     const isSubmitDisabled =
         isSubmitting ||
@@ -167,19 +172,9 @@ const AddBeanModalBody = ({
 
             <ModalScrollBody contentClassName={isBeanForm ? 'px-8 py-6' : 'p-8'}>
                 {tab === 'adjust' ? (
-                    <BeanAdjustTab
-                        {...pickerProps}
-                        selectedBeanId={selectedBeanId}
-                        adjustType={adjustType}
-                        adjustSign={adjustSign}
-                        adjustAmount={adjustAmount}
-                        adjustNote={adjustNote}
-                        adjustGrams={adjustGrams}
-                        onAdjustTypeChange={setAdjustType}
-                        onAdjustSignChange={setAdjustSign}
-                        onAdjustAmountChange={setAdjustAmount}
-                        onAdjustNoteChange={setAdjustNote}
-                    />
+                    <FormProvider {...stockMoveForm}>
+                        <BeanAdjustTab {...pickerProps} selectedBeanId={selectedBeanId} />
+                    </FormProvider>
                 ) : isBeanForm ? (
                     <FormProvider {...form}>
                         <BeanFormFields
@@ -194,14 +189,9 @@ const AddBeanModalBody = ({
                         />
                     </FormProvider>
                 ) : (
-                    <BeanRestockTab
-                        {...pickerProps}
-                        selectedBeanId={selectedBeanId}
-                        restockAmount={restockAmount}
-                        onRestockAmountChange={setRestockAmount}
-                        restockCost={restockCost}
-                        onRestockCostChange={setRestockCost}
-                    />
+                    <FormProvider {...stockMoveForm}>
+                        <BeanRestockTab {...pickerProps} selectedBeanId={selectedBeanId} />
+                    </FormProvider>
                 )}
             </ModalScrollBody>
 

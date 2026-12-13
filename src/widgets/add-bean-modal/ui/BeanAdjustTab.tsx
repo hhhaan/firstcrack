@@ -2,38 +2,22 @@ import { inputCls, labelCls } from '@shared/ui/form-styles';
 import { NUMERIC_INPUT_PROPS } from '@shared/ui/numeric-input';
 import { SegmentedControl } from '@shared/ui/SegmentedControl';
 import { Info, Scale } from 'lucide-react';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { type StockMoveForm, typedKgToGrams } from '../lib/stock-move-schema';
 import type { BeanPickerProps } from '../lib/types';
 import { BeanSelector } from './BeanSelector';
 import { WarmActionPanel } from './WarmActionPanel';
 
-type Props = BeanPickerProps & {
-    adjustType: 'adjustment' | 'write_off';
-    adjustSign: '+' | '-';
-    adjustAmount: string;
-    adjustNote: string;
-    adjustGrams: number;
-    onAdjustTypeChange: (type: 'adjustment' | 'write_off') => void;
-    onAdjustSignChange: (sign: '+' | '-') => void;
-    onAdjustAmountChange: (amount: string) => void;
-    onAdjustNoteChange: (note: string) => void;
-};
-
-export const BeanAdjustTab = ({
-    selectedBeanId,
-    adjustType,
-    adjustSign,
-    adjustAmount,
-    adjustNote,
-    adjustGrams,
-    stockSummaries,
-    onAdjustTypeChange,
-    onAdjustSignChange,
-    onAdjustAmountChange,
-    onAdjustNoteChange,
-    ...pickerProps
-}: Props) => {
+/** Reads and writes the adjust fields of the surrounding stock move form. */
+export const BeanAdjustTab = ({ selectedBeanId, stockSummaries, ...pickerProps }: BeanPickerProps) => {
     const { t } = useTranslation();
+    const { control, register, setValue } = useFormContext<StockMoveForm>();
+    const [adjustType, adjustSign, adjustAmount] = useWatch({
+        control,
+        name: ['adjustType', 'adjustSign', 'adjustAmount'],
+    });
+    const adjustGrams = typedKgToGrams(adjustAmount);
     const isDeduction = adjustType === 'write_off' || (adjustType === 'adjustment' && adjustSign === '-');
     // Negative inventory is allowed: warn when the deduction goes below recorded stock, never block.
     const currentGrams = selectedBeanId ? (stockSummaries[selectedBeanId]?.currentGrams ?? 0) : 0;
@@ -53,8 +37,8 @@ export const BeanAdjustTab = ({
                     fill
                     value={adjustType}
                     onValueChange={(next) => {
-                        onAdjustTypeChange(next);
-                        if (next === 'write_off') onAdjustSignChange('+');
+                        setValue('adjustType', next);
+                        if (next === 'write_off') setValue('adjustSign', '+');
                     }}
                     options={[
                         { value: 'adjustment', label: t('addBeanModal.adjust.adjustment') },
@@ -73,7 +57,7 @@ export const BeanAdjustTab = ({
                                     <button
                                         key={sign}
                                         type="button"
-                                        onClick={() => onAdjustSignChange(sign)}
+                                        onClick={() => setValue('adjustSign', sign)}
                                         className={`w-11 h-full text-lg font-semibold transition-all duration-150 ${
                                             adjustSign === sign ? 'bg-action text-on-action' : 'bg-white/80 text-muted'
                                         }`}
@@ -88,7 +72,7 @@ export const BeanAdjustTab = ({
                             className={`${inputCls} text-2xl font-semibold p-4`}
                             placeholder="0"
                             value={adjustAmount}
-                            onChange={(e) => onAdjustAmountChange(e.target.value.replace(/[^0-9.]/g, ''))}
+                            onChange={(e) => setValue('adjustAmount', e.target.value.replace(/[^0-9.]/g, ''))}
                         />
                         <div className="text-lg font-medium text-muted shrink-0">kg</div>
                     </div>
@@ -112,8 +96,7 @@ export const BeanAdjustTab = ({
                                 ? t('addBeanModal.adjust.writeOffPlaceholder')
                                 : t('addBeanModal.adjust.adjustPlaceholder')
                         }
-                        value={adjustNote}
-                        onChange={(e) => onAdjustNoteChange(e.target.value)}
+                        {...register('adjustNote')}
                     />
                 </div>
             </WarmActionPanel>
