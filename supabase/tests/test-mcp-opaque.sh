@@ -20,7 +20,9 @@ done
 "${docker_cmd[@]}" exec "$container" mkdir -p /tmp/mcp/tests /tmp/mcp/migrations
 "${docker_cmd[@]}" cp supabase/tests/mcp-opaque-fixture.sql "$container:/tmp/mcp/tests/fixture.sql"
 "${docker_cmd[@]}" cp supabase/migrations/20261026120000_firstcrack_mcp_read_issuer.sql "$container:/tmp/mcp/migrations/20261026120000_firstcrack_mcp_read_issuer.sql"
+"${docker_cmd[@]}" cp supabase/migrations/20261214220000_mcp_workspaces_personal_fallback.sql "$container:/tmp/mcp/migrations/20261214220000_mcp_workspaces_personal_fallback.sql"
 "${docker_cmd[@]}" exec "$container" psql -v ON_ERROR_STOP=1 -U postgres -f /tmp/mcp/tests/fixture.sql >/dev/null
+"${docker_cmd[@]}" exec "$container" psql -v ON_ERROR_STOP=1 -U postgres -f /tmp/mcp/migrations/20261214220000_mcp_workspaces_personal_fallback.sql >/dev/null
 port=$("${docker_cmd[@]}" inspect -f '{{(index (index .NetworkSettings.Ports "5432/tcp") 0).HostPort}}' "$container")
 pnpm --config.verify-deps-before-run=false dlx deno@2.9.6 run -A --no-lock --node-modules-dir=none \
     supabase/tests/mcp-opaque.integration.ts "$port" "$landing_root"
