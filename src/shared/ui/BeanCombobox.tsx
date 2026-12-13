@@ -1,3 +1,4 @@
+import { cn } from '@shared/lib/cn';
 import { Check, ChevronDown } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ComboboxPopover } from './ComboboxPopover';
@@ -21,6 +22,7 @@ type BeanComboboxProps = {
     className?: string;
     emptyLabel?: string;
     compact?: boolean;
+    variant?: 'default' | 'filled';
     /** aria-label for the dropdown chevron */
     listToggleLabel?: string;
     'data-testid'?: string;
@@ -43,6 +45,7 @@ export const BeanCombobox = ({
     className = '',
     emptyLabel = '',
     compact = false,
+    variant = 'default',
     listToggleLabel = 'Toggle list',
     'data-testid': testId,
 }: BeanComboboxProps) => {
@@ -134,7 +137,11 @@ export const BeanCombobox = ({
                             aria-controls={listId}
                             aria-autocomplete="list"
                             disabled={disabled}
-                            className={inputClass}
+                            className={cn(
+                                inputClass,
+                                variant === 'filled' &&
+                                    'min-h-10 rounded-lg border-none bg-surface px-6 py-2.5 pr-12 text-[13px] shadow-none focus-visible:ring-2 focus-visible:ring-strong-border/40',
+                            )}
                             placeholder={placeholder}
                             value={query}
                             maxLength={120}
@@ -177,7 +184,10 @@ export const BeanCombobox = ({
                             tabIndex={-1}
                             disabled={disabled}
                             aria-label={listToggleLabel}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 border-none bg-transparent text-muted cursor-pointer disabled:cursor-not-allowed"
+                            className={cn(
+                                'absolute right-2 top-1/2 -translate-y-1/2 p-0.5 border-none bg-transparent text-muted cursor-pointer disabled:cursor-not-allowed',
+                                variant === 'filled' && 'right-4 p-2',
+                            )}
                             onMouseDown={(e) => {
                                 e.preventDefault();
                                 if (disabled) return;
@@ -187,8 +197,8 @@ export const BeanCombobox = ({
                             }}
                         >
                             <ChevronDown
-                                size={compact ? 14 : 16}
-                                strokeWidth={2}
+                                size={variant === 'filled' ? 11 : compact ? 14 : 16}
+                                strokeWidth={variant === 'filled' ? 2.5 : 2}
                                 className={`transition-transform ${open ? 'rotate-180' : ''}`}
                             />
                         </button>

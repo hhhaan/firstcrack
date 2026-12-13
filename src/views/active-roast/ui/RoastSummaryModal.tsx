@@ -529,6 +529,7 @@ export const RoastSummaryModal = ({
                                         >
                                             <BeanCombobox
                                                 key={beanFieldEpoch}
+                                                variant="filled"
                                                 data-testid="roast-summary-bean"
                                                 items={beanComboboxItems}
                                                 selectedId={formBlendId ? `blend:${formBlendId}` : (formBeanId ?? '')}
