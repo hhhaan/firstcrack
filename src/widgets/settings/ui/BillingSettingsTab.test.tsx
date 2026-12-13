@@ -6,6 +6,7 @@ import { BillingSettingsTab } from './BillingSettingsTab';
 const mocks = vi.hoisted(() => ({
     plan: 'trial-event',
     workspaceReady: true,
+    usageError: null as Error | null,
     now: Date.parse('2026-11-06T00:00:00Z'),
     usage: undefined as
         | {
@@ -28,7 +29,7 @@ vi.mock('@entities/profile', () => ({ useProfile: () => ({ data: { plan: mocks.p
 vi.mock('@shared/lib/features', () => ({
     TRIAL_BATCH_CAP: 20,
     TRIAL_EVENT_BATCH_CAP: 100,
-    useRoastChargeUsage: () => ({ data: mocks.usage }),
+    useRoastChargeUsage: () => ({ data: mocks.usage, error: mocks.usageError, isError: mocks.usageError != null }),
 }));
 vi.mock('@shared/lib/features/useExpiryClock', () => ({ useExpiryClock: () => mocks.now }));
 vi.mock('@shared/lib/logger', () => ({ logger: { capture: vi.fn() } }));
@@ -47,6 +48,7 @@ describe('BillingSettingsTab trial batch remainder', () => {
     beforeEach(() => {
         mocks.plan = 'trial-event';
         mocks.workspaceReady = true;
+        mocks.usageError = null;
         mocks.usage = {
             batch_cap: 200,
             used_batches: 1,
@@ -101,6 +103,18 @@ describe('BillingSettingsTab trial batch remainder', () => {
         const html = render();
         expect(html).toContain('settings.tabs.billing.trialEventLoading');
         expect(html).not.toContain(trialStatus);
+    });
+
+    it.each([
+        ['loading', null],
+        ['failed', new Error('usage read failed')],
+    ])('names a trial plan Trial while usage is %s', (_, error) => {
+        mocks.plan = 'trial';
+        mocks.usage = undefined;
+        mocks.usageError = error;
+        const html = render();
+        expect(html).toContain('settings.tabs.billing.trial<');
+        expect(html).not.toContain('settings.tabs.billing.readOnly<');
     });
 
     it('keeps the workspace-loading skeleton before the workspace is ready', () => {

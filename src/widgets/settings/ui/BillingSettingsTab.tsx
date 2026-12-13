@@ -64,7 +64,9 @@ export function BillingSettingsTab() {
     const planName = isEvent
         ? t('settings.tabs.billing.trialEvent')
         : (PLAN_NAMES[currentPlan] ??
-          (trialActive ? t('settings.tabs.billing.trial') : t('settings.tabs.billing.readOnly')));
+          (trialActive || (isTrial && !usage)
+              ? t('settings.tabs.billing.trial')
+              : t('settings.tabs.billing.readOnly')));
     const detailKey = PLAN_DESC[currentPlan];
     const detail =
         isTrial && !usage
