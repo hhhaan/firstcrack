@@ -85,8 +85,15 @@ export function TeamSettingsTab() {
 
     const handleRevoke = async (inviteId: string) => {
         setErrorKey(null);
+        // Look the token up before the mutation: the refetch drops the invite from the list.
+        const revokedToken = org?.invites.find((i) => i.id === inviteId)?.token;
         try {
             await revokeInvite.mutateAsync(inviteId);
+            // Stop offering a code that no longer works.
+            if (revokedToken && revokedToken === lastToken) {
+                setLastToken(null);
+                setSuccessKey(null);
+            }
         } catch {
             setErrorKey('generic');
         }
