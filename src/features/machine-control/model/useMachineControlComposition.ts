@@ -155,6 +155,9 @@ export const useMachineControlComposition = ({
         reconnecting,
     );
     useEffect(() => {
+        // capabilities also lists writable roles; read_units keys are the channels actually read back.
+        // A sidecar without read_units keeps the older capabilities check.
+        const readUnits = machine.connectionStatus?.read_units;
         gasOffDiagnostics.updateContext({
             sessionId: diagnostics?.sessionId ?? null,
             receivedAtMs: diagnostics?.receivedAtMs ?? null,
@@ -163,7 +166,10 @@ export const useMachineControlComposition = ({
             connectionEpoch: machine.connectionStatus?.connection_epoch ?? null,
             connected: sidecarConnected,
             reconnecting,
-            heaterReadable: (machine.connectionStatus?.capabilities ?? []).includes('heater'),
+            heaterReadable:
+                readUnits != null
+                    ? 'heater' in readUnits
+                    : (machine.connectionStatus?.capabilities ?? []).includes('heater'),
             elapsed,
             bt: liveBt,
         });
