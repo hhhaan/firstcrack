@@ -116,6 +116,8 @@ Blend grams: `save_roast_op` and `deduct_plan_batch_remaining` both order compon
 
 Helpers: `ensureRoastedStock` / `ensureProductStock` (cache-first). Invalidation roots: `src/shared/lib/query-keys.ts` → `inventoryQueryRoots`.
 
+Bean detail shows the three newest stock events by default. For longer histories, the heading's expand/collapse button shows all fetched events; selecting another bean collapses the list again. `listByBean` orders events newest first without a client-side fetch limit.
+
 ---
 
 ## 7. Known limits
