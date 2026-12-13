@@ -15,6 +15,7 @@ vi.mock('@entities/organization', () => ({
 vi.mock('@entities/roast', () => ({
     useDeleteRoastSession: () => ({ mutateAsync: vi.fn() }),
     useRefreshRoastSessions: () => vi.fn(),
+    useRoastSession: () => ({ data: null, isLoading: false, isSuccess: false, isError: false, error: null }),
     useRoastSessionFilterMeta: () => ({ data: [] }),
     useRoastSessions: () => ({ data: [], isLoading: false, isError: false }),
     useRoastSessionsPaginated: () => ({ data: { data: [], total: 0 }, isLoading: false, isError: false }),

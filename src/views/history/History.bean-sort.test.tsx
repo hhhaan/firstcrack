@@ -40,6 +40,7 @@ vi.mock('@entities/roast', () => ({
         session.beans?.name ?? session.bean_label ?? null,
     useDeleteRoastSession: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }),
     useRefreshRoastSessions: () => vi.fn(),
+    useRoastSession: () => ({ data: null, isLoading: false, isSuccess: false, isError: false, error: null }),
     useRoastSessionFilterMeta: () => ({
         data: sessions.map((session) => ({ roasted_at: session.roasted_at, beans: { origin: 'Ethiopia' } })),
     }),

@@ -107,3 +107,69 @@ it('shows the roast title, linked green bean and profile in distinct cells witho
         host.remove();
     }
 });
+
+it('names compare checkboxes by record, announces checked state and toggles each activation once', () => {
+    const session = {
+        id: 'roast-one',
+        batch_name: 'Batch C',
+        total_batch_number: 13,
+        roasted_at: '2026-10-19T14:35:47',
+        weight_grams: 1000,
+        duration_seconds: 600,
+        events: [],
+    } as unknown as RoastSessionWithRelations;
+    const props = {
+        sessions: [session, { ...session, id: 'roast-two', total_batch_number: 14 }],
+        total: 2,
+        filteredTotal: 2,
+        compareMode: true,
+        compareIds: ['roast-one'],
+        selectedIds: [],
+        onRowClick: vi.fn(),
+        onToggleSelect: vi.fn(),
+        onToggleSelectAll: vi.fn(),
+        sortKey: 'date' as const,
+        sortAsc: false,
+        onSort: vi.fn(),
+        page: 1,
+        totalPages: 1,
+        pageSize: 10,
+        onPageSizeChange: vi.fn(),
+        onPageChange: vi.fn(),
+    };
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    try {
+        act(() => root.render(createElement(HistoryTable, props)));
+        const checkboxes = host.querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]');
+        expect(checkboxes).toHaveLength(2);
+        expect(checkboxes[0].checked).toBe(true);
+        expect(checkboxes[1].checked).toBe(false);
+        const label = checkboxes[0].getAttribute('aria-label');
+        expect(label).toContain('history.compare.button');
+        expect(label).toContain('Batch C');
+        expect(label).toContain('26-10-19 14:35');
+        expect(label).toContain('PR13');
+        expect(checkboxes[1].getAttribute('aria-label')).not.toBe(label);
+        checkboxes[1].focus();
+        expect(document.activeElement).toBe(checkboxes[1]);
+        act(() => checkboxes[1].click());
+        expect(props.onRowClick).toHaveBeenCalledExactlyOnceWith('roast-two');
+        const indicator = checkboxes[0].nextElementSibling as HTMLElement;
+        act(() => indicator.click());
+        expect(props.onRowClick).toHaveBeenCalledTimes(2);
+        expect(props.onRowClick).toHaveBeenLastCalledWith('roast-one');
+        const row = checkboxes[0].closest('tr');
+        for (const key of ['Enter', ' ']) {
+            act(() => row?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })));
+        }
+        expect(props.onRowClick).toHaveBeenCalledTimes(4);
+        act(() => root.render(createElement(HistoryTable, { ...props, compareIds: ['roast-two'] })));
+        expect(checkboxes[0].checked).toBe(false);
+        expect(checkboxes[1].checked).toBe(true);
+    } finally {
+        act(() => root.unmount());
+        host.remove();
+    }
+});
