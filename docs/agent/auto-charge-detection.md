@@ -1,5 +1,9 @@
 # Raw BT automatic event detection
 
+For a suspected missed mark, see [automatic Charge and Drop replay](sentry.md#automatic-charge-and-drop-replay).
+Compare the recorded raw inputs, resets and machine signal with the detector result.
+The displayed curve has already been smoothed and cannot establish which samples the detector accepted.
+
 ## Input and clocks
 
 - `/temperatures.bt_raw` is the unsmoothed sensor input; `bt` is the independently configurable display EMA. Automatic event detection never uses the display smoothing setting.

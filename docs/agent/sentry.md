@@ -34,6 +34,7 @@ an issue. Several outages can share a fingerprint, and one outage can produce se
 | `event:connection_prolonged` | Check for a later `connection_recovered` with the same incident ID. After 60 seconds, another failure or a cached reading during a reported outage triggers one warning. This requires continued polling or retries. |
 | `event:connect_failed`, `event:first_read_failed`, `event:read_failed_disconnected`, `event:reconnect_failed` | Compare protocol, failure stage and reason across releases. Separate initial connection failures from failure to read after connecting. Check the attachment when present. |
 | `event:auto_detection_blocked` | Inspect charge/drop, phase, reason and recent decisions. A blocked machine signal alone does not establish a missed physical event. |
+| `event:auto_detection_missed` | A manual mark followed a recent candidate or repeated poor samples. Check the attachment and recent decisions before treating this as a detector failure. |
 
 Compare the sidecar `connection_incident.incident_id` with the optional sidecar incident ID in
 the webview event details. These transient IDs stay out of fingerprints. A failed HTTP poll
@@ -49,6 +50,24 @@ Charge and Drop decisions leave breadcrumbs. UI incidents include up to 20 recen
 from the last minute, without raw temperature values. Disabled detection and signals outside
 the relevant phase do not open issues. Repeated blocked signals with the same kind and reason
 are limited to one report per minute. A missing signal cannot be inferred from silence alone.
+
+## Reading the connection timeline
+
+Start with the event time. Each `age_ms` is relative to that event. Compare the
+webview's `machine_environment` with Python's `connection_environment` for the same
+incident. A gap in either stream can mean that process stopped making observations.
+
+| Question | Evidence and limits |
+| --- | --- |
+| Did the serial adapter move? | Check `serial_presence`, `serial_history`, `serial_sample_age_ms` and `serial_scan_pending`. A channel can disappear between observations. A unique device match at another port is diagnostic only. The app never switches ports based on this observation. |
+| Was a USB channel lost? | Check `phidget_channels` for attach/detach transitions or `usb_failures` for Bullet driver errors. A remote Phidget detach can originate on the network. A busy device or access error alone does not establish an unplug. |
+| Which part slowed down? | Compare the app's local `/temperatures` and `/status` durations with the sidecar's `adapter_io` read and connect durations. The latter include adapter work. Neither measures network round-trip time alone. The browser online flag only describes the host's connectivity estimate. |
+| Did the computer sleep? | Check native sleep duration and the observation window on macOS or Windows. The app compares a clock that advances through sleep with one that counts awake time. A delayed app tick or sidecar `clock_gaps` entry alone can also reflect scheduling delays or wall-clock adjustments. |
+
+These histories are bounded and use existing requests and host ticks. Serial discovery
+runs separately from device reads. Physical identifiers used to compare ports stay
+in memory and are excluded from these histories. No additional machine command or
+network probe is required. Check whether a sample predates the failure before using it.
 
 ## Machine alerts in Slack
 
@@ -102,6 +121,26 @@ The local file works offline. Event lookup uses a [Sentry project read token](ht
 The Python sidecar adds `fc-sidecar-v1.json.gz` to an existing `read_failed_disconnected`, `first_read_failed`, `slow_sensor_read` or `reconnect_failed` event when relevant frames are available. It keeps up to 30 seconds and 128 frames in memory. The gzip limit is 32 KiB and the JSON limit is 64 KiB. Attachment failures leave error reporting and sensor polling intact. Repeated attachments of one event type have a 60-second cooldown across automatic reconnects. Older releases, cooldown, expired recordings or exhausted attachment quota can leave an event without a file.
 
 The only frame fields are relative milliseconds, displayed BT, ET, RoR, stale and reconnecting flags. Temperature history may reveal roasting technique. Treat it as customer data. The attachment has its own field allowlist because the event scrubber does not sanitize arbitrary binary payloads. Never include device addresses, identifiers, control commands or free text. This uses Sentry event attachments without enabling Session Replay or adding an R2 upload.
+
+## Automatic Charge and Drop replay
+
+For a suspected missed automatic mark, select the webview event with
+`fc-auto-detection-v1.json`. Use the same read-only attachment credentials as above
+or replay a downloaded file offline.
+
+```sh
+pnpm repro:auto <32-hex-event-id>
+pnpm repro:auto "/path/to/fc-auto-detection-v1.json"
+```
+
+Blocked signals and suspected misses share a one-minute attachment limit per kind within a capture session.
+The recording covers up to 30 seconds of raw sensor input and detector operations, capped at 256 rows and 24 KiB.
+It can include unsmoothed BT and ET, relative sample times, signal states, phase,
+detector settings and reset points. Treat this as customer data. Keep it outside
+the checkout and out of Slack. Replaying the recorded operations tests how the
+current detector evaluates those samples. Missing earlier history, different code
+versions and a deliberate manual mark limit what can be inferred about the incident.
+The existing `pnpm repro` command still handles the separate sidecar display recording.
 
 ## Environment
 

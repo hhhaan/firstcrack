@@ -10,7 +10,7 @@
 | Compare a live wait with a saved batch | [BBP timeline](agent/bbp-viewing.md) |
 | Save or edit a roast, preserve its curve or trace a stock deduction | [Roast save and stock](agent/active-roast-save.md) |
 | Check sensor fields, connections or machine commands | [Sidecar HTTP reference](sidecar-api.md) |
-| Replay a machine read failure from Sentry (`pnpm repro`) | [fc-repro](../.agents/skills/fc-repro/SKILL.md) |
+| Replay a machine read failure (`pnpm repro`) or automatic Charge/Drop decision (`pnpm repro:auto`) | [fc-repro](../.agents/skills/fc-repro/SKILL.md) |
 | Set up a Phidget sensor | [Phidget drivers](phidget-driver-setup.md) |
 | Import graph and machine settings | [Settings import](roasting-settings-import.md) |
 
