@@ -31,12 +31,12 @@ const show = (value: unknown): string => {
 /** Keys whose value differs between two results, `∅` for a key only one side has. */
 const diff = (base: Raw, out: Raw, skip?: string): string =>
     [...new Set([...Object.keys(base), ...Object.keys(out)])]
-        .sort()
         .filter(
             (key) =>
                 key !== skip &&
                 (key in base !== key in out || (!Object.is(base[key], out[key]) && show(base[key]) !== show(out[key]))),
         )
+        .sort()
         .map((key) => `${key}: ${key in out ? show(out[key]) : '∅'}`)
         .join(', ');
 
