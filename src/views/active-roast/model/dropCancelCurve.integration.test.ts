@@ -299,6 +299,35 @@ describe('End after a failed TSV append', () => {
             harness.unmount();
         }
     });
+
+    it('End after Drop keeps the Drop-clipped file', async () => {
+        const harness = renderRoast();
+        try {
+            const sessionId = await chargeAndPlant(harness);
+            dropPlanted(harness, true);
+            readingBt = 210;
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(1000);
+            });
+            await act(async () => {
+                await flushTsv(sessionId);
+            });
+            const clipped = files.get(sessionTsvPath(sessionId));
+            act(() => {
+                harness.lifecycle.confirmEndRoast(() => undefined);
+            });
+            await act(async () => {
+                await flushTsv();
+            });
+            expect(files.get(sessionTsvPath(sessionId))).toBe(clipped);
+            expect(clipped).not.toContain('12.00\t100\t');
+            expect([...files.keys()].filter((path) => path.startsWith('session_'))).toEqual([
+                sessionTsvPath(sessionId),
+            ]);
+        } finally {
+            harness.unmount();
+        }
+    });
 });
 
 describe('Drop cancel keeps the roast curve (#638)', () => {

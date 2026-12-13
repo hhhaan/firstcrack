@@ -179,6 +179,21 @@ describe('confirmEndRoast roast metrics (#514)', () => {
         }
     });
 
+    it('rewrites the curve file only for a roast that recorded one', () => {
+        vi.mocked(replaceSessionTsv).mockClear();
+        useRoastingStore.setState({ sessionId: null });
+        const h = renderLifecycle([log('Charge', 0)]);
+        try {
+            void act(() => {
+                h.result.confirmEndRoast();
+            });
+            expect(useRoastingStore.getState().completed?.snapshot.curveRecorded).toBe(false);
+            expect(replaceSessionTsv).not.toHaveBeenCalled();
+        } finally {
+            h.unmount();
+        }
+    });
+
     it('no Drop uses End elapsed 11:00 / 3:00 (~27.3%)', () => {
         const h = renderLifecycle([log('Charge', 0), log('FC Start', 480)]);
         try {
