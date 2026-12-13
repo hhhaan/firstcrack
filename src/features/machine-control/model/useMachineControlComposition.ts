@@ -145,9 +145,14 @@ export const useMachineControlComposition = ({
         },
         [onCommitted, onHeaterCommitted],
     );
+    // A missing fan/drum reading stays 0 here: it preserves the pre-existing settle and command start point (not changed here).
+    const machineFeedback = useMemo(
+        () => liveData && { heater: liveData.heater, fan: liveData.fan ?? 0, drum: liveData.drum ?? 0 },
+        [liveData],
+    );
     const machine = useMachineControl(
         sidecarConnected,
-        liveData,
+        machineFeedback,
         handleCommitted,
         onApplied,
         gasOffDiagnostics,
