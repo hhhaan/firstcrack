@@ -76,22 +76,31 @@ export async function listForDateRange(
             rule.until ? new Date(`${rule.until}T23:59:59`) : rangeEnd,
         );
 
-        // Filter exceptions for this rule
-        const ruleExceptions = exceptions
-            .filter((ex) => ex.recurrence_rule_id === rule.id)
-            .map((ex) => ({
-                original_date: ex.original_date ?? '',
-                scheduled_date: ex.scheduled_date ?? '',
-                exception_type: ex.exception_type as 'modified' | 'cancelled',
-                batch_size_kg: ex.batch_size_kg,
-                target_roasted_kg: ex.target_roasted_kg,
-                bean_id: ex.bean_id,
-                bean_name: ex.bean_name,
-                machine_id: ex.machine_id,
-                roast_profile_id: ex.roast_profile_id,
-                notes: ex.notes,
-                status: ex.status,
-            }));
+        // Filter exceptions for this rule. An untouched edited occurrence past a "this and following"
+        // cut belongs to the abandoned rule — drop it; done, skipped or started ones stay as history.
+        const ruleRows = exceptions.filter(
+            (ex) =>
+                ex.recurrence_rule_id === rule.id &&
+                !(
+                    rule.until &&
+                    (ex.original_date ?? '') > rule.until &&
+                    ex.status === 'pending' &&
+                    ex.completed_sessions === 0
+                ),
+        );
+        const ruleExceptions = ruleRows.map((ex) => ({
+            original_date: ex.original_date ?? '',
+            scheduled_date: ex.scheduled_date ?? '',
+            exception_type: ex.exception_type as 'modified' | 'cancelled',
+            batch_size_kg: ex.batch_size_kg,
+            target_roasted_kg: ex.target_roasted_kg,
+            bean_id: ex.bean_id,
+            bean_name: ex.bean_name,
+            machine_id: ex.machine_id,
+            roast_profile_id: ex.roast_profile_id,
+            notes: ex.notes,
+            status: ex.status,
+        }));
 
         // Merge
         const instances = mergeRecurrenceExceptions(expandedDates, ruleExceptions);
@@ -102,7 +111,7 @@ export async function listForDateRange(
 
             if (instance.exceptionType === 'modified' && instance.exception) {
                 // Use exception data
-                const exBatch = exceptions.find((e) => e.original_date === instance.originalDate);
+                const exBatch = ruleRows.find((e) => e.original_date === instance.originalDate);
                 // Exception rows may not store rrule; use master rule
                 if (exBatch) result.push({ ...exBatch, rrule: exBatch.rrule ?? rule.rrule });
             } else if (instance.exceptionType === 'normal') {
