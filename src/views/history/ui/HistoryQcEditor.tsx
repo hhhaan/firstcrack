@@ -1,4 +1,3 @@
-import { useActiveWorkspace } from '@entities/organization';
 import { useSetChargeWeight, useUpdateRoastSession } from '@entities/roast';
 import { MAX_BATCH_WEIGHT_KG } from '@features/active-roast/lib/roastSummarySchema';
 import { useRoastSettings } from '@features/active-roast/model/settings';
@@ -8,6 +7,7 @@ import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { formErrorCls } from '@shared/ui/form-styles';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useRecordWriteAccess } from '../hooks/useRecordWriteAccess';
 import { useFieldDraft } from './useFieldDraft';
 
 const CHARGE_MAX_GRAMS = MAX_BATCH_WEIGHT_KG * 1000;
@@ -70,7 +70,7 @@ const MEASUREMENTS: {
  */
 export const ChargeWeightEditor = ({ session }: { session: RoastSessionWithRelations }) => {
     const { t } = useTranslation();
-    const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
+    const { workspaceOwnerId, canWrite } = useRecordWriteAccess(session);
     const { mutateAsync: setChargeWeight, isPending } = useSetChargeWeight(workspaceOwnerId);
     const { draft, setDraft, dirty, conflict, resetDraft } = useFieldDraft(String(session.weight_grams));
     const [invalid, setInvalid] = useState(false);
@@ -95,7 +95,7 @@ export const ChargeWeightEditor = ({ session }: { session: RoastSessionWithRelat
             resetDraft();
             return;
         }
-        if (!isWorkspaceReady || !workspaceOwnerId) return;
+        if (!canWrite) return;
         setDraft(String(next));
         try {
             await setChargeWeight({
@@ -121,7 +121,7 @@ export const ChargeWeightEditor = ({ session }: { session: RoastSessionWithRelat
                 max={CHARGE_MAX_GRAMS}
                 step={1}
                 value={draft}
-                disabled={isPending}
+                disabled={isPending || !canWrite}
                 aria-label={t('history.expanded.chargeWeight')}
                 onChange={(e) => {
                     if (!isDecimalDraft(e.target.value, 0)) {
@@ -175,7 +175,7 @@ const MeasurementField = ({
     signed?: boolean;
 }) => {
     const { t } = useTranslation();
-    const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
+    const { workspaceOwnerId, canWrite } = useRecordWriteAccess(session);
     const { mutateAsync: updateSession, isPending } = useUpdateRoastSession(workspaceOwnerId);
     const stored = session[column];
     const show = (value: number) => (unit ? Number(toDisplayTemp(value, unit).toFixed(1)) : value);
@@ -200,7 +200,7 @@ const MeasurementField = ({
             resetDraft();
             return;
         }
-        if (!isWorkspaceReady || !workspaceOwnerId) return;
+        if (!canWrite) return;
         setDraft(next == null ? '' : String(show(next)));
         try {
             await updateSession({ id: session.id, [column]: next });
@@ -223,7 +223,7 @@ const MeasurementField = ({
                 max={max}
                 step={0.1}
                 value={draft}
-                disabled={isPending}
+                disabled={isPending || !canWrite}
                 placeholder="—"
                 aria-label={label}
                 onChange={(e) => {

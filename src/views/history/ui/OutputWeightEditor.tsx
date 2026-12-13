@@ -1,4 +1,3 @@
-import { useActiveWorkspace } from '@entities/organization';
 import { useSetOutputWeight } from '@entities/roast';
 import { isDecimalDraft } from '@features/machine-control/lib/heater-events';
 import { computeRoastWeights } from '@shared/lib/roastWeight';
@@ -6,6 +5,7 @@ import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { formErrorCls } from '@shared/ui/form-styles';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useRecordWriteAccess } from '../hooks/useRecordWriteAccess';
 import { useFieldDraft } from './useFieldDraft';
 
 interface OutputWeightEditorProps {
@@ -19,7 +19,7 @@ interface OutputWeightEditorProps {
  */
 export const OutputWeightEditor = ({ session }: OutputWeightEditorProps) => {
     const { t } = useTranslation();
-    const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
+    const { workspaceOwnerId, canWrite } = useRecordWriteAccess(session);
     const { mutateAsync: setOutputWeight, isPending } = useSetOutputWeight(workspaceOwnerId);
 
     const { draft, setDraft, dirty, conflict, resetDraft } = useFieldDraft(
@@ -58,7 +58,7 @@ export const OutputWeightEditor = ({ session }: OutputWeightEditorProps) => {
             resetDraft();
             return;
         }
-        if (!isWorkspaceReady || !workspaceOwnerId) return;
+        if (!canWrite) return;
         setDraft(next == null ? '' : String(next));
         try {
             await setOutputWeight({
@@ -85,7 +85,7 @@ export const OutputWeightEditor = ({ session }: OutputWeightEditorProps) => {
                 min={hasCharge ? 1 : undefined}
                 max={hasCharge ? charge : undefined}
                 value={draft}
-                disabled={isPending}
+                disabled={isPending || !canWrite}
                 placeholder="—"
                 aria-label={t('history.expanded.outputWeight')}
                 onChange={(e) => {

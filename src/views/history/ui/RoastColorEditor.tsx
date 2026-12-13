@@ -1,4 +1,3 @@
-import { useActiveWorkspace } from '@entities/organization';
 import { useUpdateRoastSession } from '@entities/roast';
 import {
     isRoastColorTooLong,
@@ -11,6 +10,7 @@ import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { formErrorCls } from '@shared/ui/form-styles';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useRecordWriteAccess } from '../hooks/useRecordWriteAccess';
 import { useFieldDraft } from './useFieldDraft';
 
 type ColorColumn = 'color_whole' | 'color_ground';
@@ -27,7 +27,7 @@ const ColorField = ({
     testId: string;
 }) => {
     const { t } = useTranslation();
-    const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
+    const { workspaceOwnerId, canWrite } = useRecordWriteAccess(session);
     const { mutateAsync: updateSession, isPending } = useUpdateRoastSession(workspaceOwnerId);
     const stored = session[column];
     const { draft, setDraft, dirty, conflict, resetDraft } = useFieldDraft(stored ?? '');
@@ -53,7 +53,7 @@ const ColorField = ({
             return;
         }
         setInvalidNumbers(false);
-        if (!isWorkspaceReady || !workspaceOwnerId) return;
+        if (!canWrite) return;
         setDraft(next ?? '');
         try {
             await updateSession({ id: session.id, [column]: next });
@@ -87,7 +87,7 @@ const ColorField = ({
                 type="text"
                 inputMode="decimal"
                 value={draft}
-                disabled={isPending}
+                disabled={isPending || !canWrite}
                 placeholder="58.4, 59.1"
                 aria-label={t(labelKey)}
                 maxLength={ROAST_COLOR_INPUT_MAX_LENGTH}
