@@ -49,6 +49,8 @@ or product definitions, edit orders/payments, blend green coffee or control hard
   and INVOKER mode; only their four actor lookups use this function. The writer has
   no Auth-schema USAGE or native-role membership. The generated public type includes
   this helper.
+- Every function `private.mcp_write` reaches needs EXECUTE for `firstcrack_mcp_writer`
+  and must not reference the `auth` schema (use `public.request_user_id()`).
 
 ## Atomicity, concurrency and audit
 

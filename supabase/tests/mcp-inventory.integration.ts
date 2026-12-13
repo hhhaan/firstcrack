@@ -109,8 +109,26 @@ try {
             new URL('../migrations/20261101051354_mcp_inventory_production_write.sql', import.meta.url),
         ),
     );
+    // Replay the later live chain that reaches the writer: the trial-event plan gate calls
+    // profile_write_error, the advisor fix revokes its EXECUTE, and #1194 redefines
+    // upsert_roasted_inbound with auth.uid() again.
+    await actualFunction('20261104150333_trial_event_access.sql', 'profile_write_error');
+    const trialEvent = await Deno.readTextFile(
+        new URL('../migrations/20261104150333_trial_event_access.sql', import.meta.url),
+    );
+    const gateRewrite = /\nDO \$migration\$[\s\S]*?\n\$migration\$;/.exec(trialEvent);
+    if (!gateRewrite) throw new Error('Missing mcp_write plan gate rewrite in 20261104150333');
+    await admin.unsafe(gateRewrite[0]);
     await admin.unsafe(
         await Deno.readTextFile(new URL('../migrations/20261127000000_allow_negative_inventory.sql', import.meta.url)),
+    );
+    // 20261202000000 revokes these together; the fixture defines only profile_write_error.
+    await admin.unsafe('REVOKE EXECUTE ON FUNCTION public.profile_write_error(uuid) FROM PUBLIC, anon, authenticated');
+    await actualFunction('20261205120000_inventory_ledger_1194.sql', 'upsert_roasted_inbound');
+    await admin.unsafe(
+        await Deno.readTextFile(
+            new URL('../migrations/20261214120000_mcp_writer_gate_and_inbound_actor.sql', import.meta.url),
+        ),
     );
 
     const rw = await connect();

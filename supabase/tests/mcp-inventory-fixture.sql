@@ -42,7 +42,8 @@ ALTER TABLE roast_sessions
  ADD COLUMN machine_protocol text,
  ADD COLUMN created_by uuid DEFAULT auth.uid() REFERENCES auth.users,
  ADD COLUMN profile_batch_number integer,
- ADD COLUMN total_batch_number integer;
+ ADD COLUMN total_batch_number integer,
+ ADD COLUMN created_at timestamptz NOT NULL DEFAULT now();
 ALTER TABLE roast_plan_batches
  ADD COLUMN bean_id uuid REFERENCES beans,
  ADD COLUMN blend_id uuid REFERENCES blends,
