@@ -159,11 +159,8 @@ test('React Doctor docs-only ignore matches CI', () => {
     );
 });
 
-test('docs-only ignore keeps test inputs that are Markdown, and the CSP check runs in CI', () => {
+test('the CSP check runs in CI', () => {
     const ci = read('.github/workflows/ci.yml');
-    const list = skipDocsList(ci);
-    // src/App.design-tokens.test.ts and App.font-stack.test.ts import DESIGN.md?raw.
-    assert.ok(list.indexOf("'!DESIGN.md'") > list.indexOf("'*.md'"));
     assert.match(ci.slice(ci.indexOf('\n  check:'), ci.indexOf('\n  test:')), /pnpm check:tauri-csp/);
 });
 

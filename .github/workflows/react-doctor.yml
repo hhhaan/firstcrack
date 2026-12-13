@@ -13,7 +13,6 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore: &skip-docs
       - '*.md'
-      - '!DESIGN.md'
       - 'docs/**'
       - 'plans/**'
       - '.agents/**'
