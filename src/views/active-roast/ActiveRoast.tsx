@@ -602,11 +602,17 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
         dtrPct,
         connected: sidecarConnected && !reconnecting,
         stale: liveData == null || liveData.stale === true,
-        modalOpen: Boolean(saveFlow.flow.endRoastModal || saveFlow.flow.summaryModal || saveFlow.flow.continueModal),
+        modalOpen: saveFlow.flow.modalOpen,
         onDrop: markDrop,
     });
 
     // ── 키보드 단축키 ─────────────────────────────────────────────
+    const shortcutsEnabled = isRoastShortcutBaseEnabled({
+        isActive,
+        showEndRoastModal: saveFlow.flow.endRoastModal,
+        showSummaryModal: saveFlow.flow.summaryModal,
+        showContinueModal: saveFlow.flow.continueModal,
+    });
     useRoastKeyboardShortcuts({
         isActive,
         isFullscreen,
@@ -636,10 +642,7 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
     });
 
     useChartKeyboard({
-        isActive,
-        showEndRoastModal: saveFlow.flow.endRoastModal,
-        showSummaryModal: saveFlow.flow.summaryModal,
-        showContinueModal: saveFlow.flow.continueModal,
+        shortcutsEnabled,
         minTime: chart.minTime,
         maxTime: chart.maxTime,
         zoomRange: chart.effectiveZoomRange,
@@ -980,12 +983,7 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
                         hopperOpenAllowed={hopperOpenAllowed && chargeAdmission.ready}
                         prepareFillCharge={prepareFillCharge}
                         fillClose={fillClose}
-                        hotkeysEnabled={isRoastShortcutBaseEnabled({
-                            isActive,
-                            showEndRoastModal: saveFlow.flow.endRoastModal,
-                            showSummaryModal: saveFlow.flow.summaryModal,
-                            showContinueModal: saveFlow.flow.continueModal,
-                        })}
+                        hotkeysEnabled={shortcutsEnabled}
                     />
 
                     <RoastSidePanel
