@@ -355,6 +355,7 @@ class TestReadTemperatures:
         assert result["et"] is None
         assert result["et_raw"] is None
         assert result["ror"] == 0.0
+        assert result["fan"] is None and result["drum"] is None
 
     async def test_normal_read_returns_values(self, manager):
         reading = make_reading(bt=185.0, et=220.0, ts=time.monotonic())

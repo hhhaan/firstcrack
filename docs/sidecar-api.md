@@ -65,8 +65,8 @@ interface TemperatureReading {
     ror: number | null; // null during warmup (first reads after connect, reconnect, Charge)
     ror_et: number | null;
     heater: number | null;
-    fan: number;
-    drum: number;
+    fan: number | null;
+    drum: number | null;
     heater_set?: number | null;
     timestamp: number;
     sensor_clock?: string; // sidecar instance UUID + connection epoch
@@ -101,8 +101,8 @@ interface TemperatureReading {
 | `ror`       | BT의 RoR(°C/min). 계산 구간은 `processing.ror_window_sec`를 따른다. |
 | `ror_et`    | ET의 RoR(°C/min). 계산 구간은 `processing.ror_window_sec`를 따른다. |
 | `heater`    | 히터/버너 출력 값. adapter에 따라 0-100 또는 장비 raw 값. 화력 피드백 채널이 없는 머신(Phidget, heater 미매핑 Modbus/Probat WS)은 `null`. |
-| `fan`       | 팬 출력 값. adapter에 따라 0-100 또는 장비 raw 값.                               |
-| `drum`      | 드럼 속도 값. adapter에 따라 0-100, RPM %, 또는 raw speed.                       |
+| `fan`       | 팬 출력 값. adapter에 따라 0-100 또는 장비 raw 값. 팬 피드백 채널이 없거나 연결이 없으면 `null`(0이 아니다). |
+| `drum`      | 드럼 속도 값. adapter에 따라 0-100, RPM %, 또는 raw speed. 드럼 피드백 채널이 없거나 연결이 없으면 `null`(0이 아니다). |
 | `heater_set` | 사이드카가 이 연결에서 마지막으로 쓴 heater 세트포인트(클램프 후). 수동 `/control`·Replay 쓰기 모두 포함. 쓰기 전·쓰기 맵 없는 머신·해제 후는 `null`. 본체 조작반에서 돌린 값은 반영되지 않는다. |
 | `timestamp` | Python `time.monotonic()` 값.                                                    |
 | `stale`     | 직전 read가 실패해 이전 성공 값을 그대로 반환 중임 (fail-open, 최대 `STALE_TOLERANCE_READS`회). |
@@ -120,8 +120,8 @@ interface TemperatureReading {
     "ror": 0.0,
     "ror_et": 0.0,
     "heater": null,
-    "fan": 0,
-    "drum": 0,
+    "fan": null,
+    "drum": null,
     "heater_set": null,
     "stale": false,
     "reconnecting": false,

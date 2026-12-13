@@ -934,8 +934,8 @@ class RoasterManager:
             "ror": 0.0,
             "ror_et": 0.0,
             "heater": None,
-            "fan": 0,
-            "drum": 0,
+            "fan": None,
+            "drum": None,
             "timestamp": time.monotonic(),
             "stale": False,
             "reconnecting": reconnecting,
@@ -1171,7 +1171,7 @@ class RoasterManager:
             raise ControlUnavailable("로스터 초기화 중입니다.")
         if not self._connected or adapter is None:
             raise ControlUnavailable("머신이 연결되지 않았습니다.")
-        if not machine_capability.protocol_writable(self._protocol):
+        if not self._control_writable():
             raise ControlUnavailable("이 머신은 제어 쓰기를 지원하지 않습니다.")
 
         write_map = self.write_limits()

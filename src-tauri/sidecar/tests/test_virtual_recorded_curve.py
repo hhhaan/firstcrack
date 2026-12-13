@@ -2,8 +2,10 @@
 
 import pytest
 
+import machine_capability
 from adapters.virtual import VirtualMachineAdapter, _BBP_END, _BBP_PROFILE, _ROAST_PROFILE
 from manager import RoasterManager
+from control_guard import ControlUnavailable
 from roaster_registry import ROASTER_REGISTRY
 
 
@@ -70,12 +72,24 @@ async def test_readonly_virtual_publishes_temperatures_without_controls():
     control = manager.status()["control"]
     assert control["writable"] is False
     assert set(control["limits"]) == {"heater", "fan", "drum"}
+    with pytest.raises(ControlUnavailable):
+        await manager.control(heater=50)
+    assert manager.last_applied() == {}
 
     writable = RoasterManager()
     await writable.connect("virtual", {})
     commanded = await writable.read_temperatures()
     assert commanded["heater"] == 60
     assert writable.status()["control"]["writable"] is True
+
+
+@pytest.mark.parametrize("key", sorted(k for k in ROASTER_REGISTRY if k != "virtual_readonly"))
+def test_control_gate_matches_status_predicate_for_every_other_preset(key):
+    """control()가 control_writable로 바뀌어도 실제 기종의 쓰기 가능 여부는 그대로다."""
+    reg = ROASTER_REGISTRY[key]
+    protocol, params = reg["protocol"], reg["default_params"]
+    old_gate = machine_capability.protocol_writable(protocol) and bool(machine_capability.write_limits(protocol, params))
+    assert machine_capability.control_writable(protocol, key, params) == old_gate
 
 
 @pytest.mark.asyncio
