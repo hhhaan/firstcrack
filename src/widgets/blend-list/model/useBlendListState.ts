@@ -13,7 +13,8 @@ import { useTranslation } from 'react-i18next';
 export const useBlendListState = () => {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { data: allBlends = EMPTY_ARRAY, isLoading } = useBlends(userId);
+    const blendsQuery = useBlends(userId);
+    const { data: allBlends = EMPTY_ARRAY, isLoading } = blendsQuery;
     const { data: stockSummaries = EMPTY_OBJECT } = useBeanStockSummaries(userId);
     const canRoasted = useFeature(FEATURE.roastedInventory);
     const { data: roastedStock } = useRoastedStock(userId, canRoasted);
@@ -71,6 +72,8 @@ export const useBlendListState = () => {
         viewingArchived,
         toggleArchived: () => setShowArchived((v) => !v),
         isLoading,
+        // A failed first read must not look like "no blends yet" with an add button.
+        listFailed: blendsQuery.isError && !blendsQuery.data,
         selected,
         selectedId,
         setSelectedId,

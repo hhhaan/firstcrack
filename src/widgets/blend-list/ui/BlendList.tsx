@@ -1,4 +1,5 @@
 import type { BlendWithComponents } from '@entities/blend';
+import { Card } from '@shared/ui/Card';
 import { Chip } from '@shared/ui/Chip';
 import { MasterDetailLayout } from '@shared/ui/MasterDetailLayout';
 import { BlendDetail } from '@widgets/blend-detail/ui/BlendDetail';
@@ -24,6 +25,7 @@ export const BlendList = ({ hasBeans, onAddOpen, onNeedBeans, onEditOpen }: Blen
         viewingArchived,
         toggleArchived,
         isLoading,
+        listFailed,
         selected,
         setSelectedId,
         roastableByBlendId,
@@ -59,7 +61,11 @@ export const BlendList = ({ hasBeans, onAddOpen, onNeedBeans, onEditOpen }: Blen
 
     return (
         <>
-            {!isLoading && !hasAnyBlend ? (
+            {listFailed ? (
+                <Card role="alert" padding="lg" className="text-center text-sm text-muted">
+                    {t('dashboard.inventoryLoadFailed')}
+                </Card>
+            ) : !isLoading && !hasAnyBlend ? (
                 <BlendListEmpty hasBeans={hasBeans} onAdd={onAddOpen} onNeedBeans={onNeedBeans} />
             ) : (
                 <MasterDetailLayout
