@@ -86,6 +86,7 @@ serveWithSentry('get-cupping-session', async (req) => {
             .from('cupping_samples')
             .select('event_id')
             .eq('id', invite.sample_id)
+            .eq('user_id', invite.user_id)
             .maybeSingle();
         if (sampleError) return respondServerError('get-cupping-session', 'lookup failed', sampleError);
         if (!sample) return jsonResponse({ error: 'sample_not_found' }, 404);
@@ -101,6 +102,7 @@ serveWithSentry('get-cupping-session', async (req) => {
             .from('cupping_events')
             .select('id, title, ended_at, results_token, form_snapshot')
             .eq('id', eventId)
+            .eq('user_id', invite.user_id)
             .maybeSingle();
         if (eventError) return respondServerError('get-cupping-session', 'lookup failed', eventError);
         if (!event) return jsonResponse({ error: 'event_not_found' }, 404);
@@ -124,6 +126,7 @@ serveWithSentry('get-cupping-session', async (req) => {
             .from('cupping_samples')
             .select('id, label, sort_order, roast_session_id')
             .eq('event_id', eventId)
+            .eq('user_id', invite.user_id)
             .order('sort_order', { ascending: true })
             .order('created_at', { ascending: true });
         if (samplesError) return respondServerError('get-cupping-session', 'lookup failed', samplesError);
@@ -135,7 +138,8 @@ serveWithSentry('get-cupping-session', async (req) => {
             const { data: sessions } = await supabase
                 .from('roast_sessions')
                 .select('id, beans(name, origin, region, variety, process, farm)')
-                .in('id', roastIds);
+                .in('id', roastIds)
+                .eq('user_id', invite.user_id);
             for (const s of sessions ?? []) {
                 const beans = beanMetaFromJoin(s.beans);
                 if (beans) beanByRoast.set(s.id, beans);
@@ -154,6 +158,7 @@ serveWithSentry('get-cupping-session', async (req) => {
             .from('cupping_samples')
             .select('id, label, roast_session_id')
             .eq('id', invite.sample_id)
+            .eq('user_id', invite.user_id)
             .maybeSingle();
         if (sample) {
             let bean: BeanMeta | null = null;
@@ -162,6 +167,7 @@ serveWithSentry('get-cupping-session', async (req) => {
                     .from('roast_sessions')
                     .select('beans(name, origin, region, variety, process, farm)')
                     .eq('id', sample.roast_session_id)
+                    .eq('user_id', invite.user_id)
                     .maybeSingle();
                 bean = beanMetaFromJoin(session?.beans);
             }
@@ -196,6 +202,7 @@ serveWithSentry('get-cupping-session', async (req) => {
             .from('cuppings')
             .select('id, sample_id, scores, defects, notes, descriptors, total_score, cupped_at')
             .eq('invite_id', invite.id)
+            .eq('user_id', invite.user_id)
             .eq('cupped_by', cuppedBy);
         submissions = (rows ?? []).map((row) => ({
             id: row.id,

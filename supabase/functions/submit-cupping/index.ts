@@ -117,7 +117,7 @@ async function handleInvite(supabase: Sb, body: Body): Promise<Response> {
 
     if (action === 'claim') {
         if (seat.participant.published_at) {
-            const submissions = await loadSubmissions(supabase, invite.id, seat.participant.cupped_by);
+            const submissions = await loadSubmissions(supabase, invite, seat.participant.cupped_by);
             if (submissions instanceof Response) return submissions;
             return jsonResponse({
                 participantId: seat.participant.id,
@@ -134,7 +134,7 @@ async function handleInvite(supabase: Sb, body: Body): Promise<Response> {
     }
 
     if (seat.participant.published_at) {
-        const submissions = await loadSubmissions(supabase, invite.id, seat.participant.cupped_by);
+        const submissions = await loadSubmissions(supabase, invite, seat.participant.cupped_by);
         if (submissions instanceof Response) return submissions;
         return jsonResponse(
             {
@@ -261,6 +261,7 @@ async function resolveInviteContext(
             .from('cupping_events')
             .select('ended_at, form_snapshot')
             .eq('id', invite.event_id)
+            .eq('user_id', invite.user_id)
             .maybeSingle();
         if (eventError) return respondServerError('submit-cupping', 'lookup failed', eventError);
         if (!event) return jsonResponse({ error: 'event_not_found' }, 404);
@@ -269,7 +270,8 @@ async function resolveInviteContext(
         const { data: rows, error: samplesError } = await supabase
             .from('cupping_samples')
             .select('id, roast_session_id, event_id')
-            .eq('event_id', invite.event_id);
+            .eq('event_id', invite.event_id)
+            .eq('user_id', invite.user_id);
         if (samplesError) return respondServerError('submit-cupping', 'lookup failed', samplesError);
         for (const row of rows ?? []) sampleById.set(row.id, row);
         return { schema, sampleById, allowedIds: new Set(sampleById.keys()) };
@@ -282,6 +284,7 @@ async function resolveInviteContext(
             .from('cupping_samples')
             .select('id, roast_session_id, event_id')
             .eq('id', invite.sample_id)
+            .eq('user_id', invite.user_id)
             .maybeSingle();
         if (sampleError) return respondServerError('submit-cupping', 'lookup failed', sampleError);
         if (!sample) return jsonResponse({ error: 'sample_not_found' }, 404);
@@ -294,6 +297,7 @@ async function resolveInviteContext(
             .from('cupping_samples')
             .select('id, roast_session_id, event_id')
             .eq('id', sampleId)
+            .eq('user_id', invite.user_id)
             .maybeSingle();
         if (sampleError) return respondServerError('submit-cupping', 'lookup failed', sampleError);
         if (!sample) return jsonResponse({ error: 'sample_not_found' }, 404);
@@ -307,6 +311,7 @@ async function resolveInviteContext(
             .from('cupping_events')
             .select('ended_at, form_snapshot')
             .eq('id', eventId)
+            .eq('user_id', invite.user_id)
             .maybeSingle();
         if (eventError) return respondServerError('submit-cupping', 'lookup failed', eventError);
         if (!event) return jsonResponse({ error: 'event_not_found' }, 404);
@@ -379,6 +384,7 @@ async function ensureSeat(
         .from('cuppings')
         .select('id')
         .eq('invite_id', invite.id)
+        .eq('user_id', invite.user_id)
         .eq('cupped_by', cuppedBy)
         .limit(1)
         .maybeSingle();
@@ -467,11 +473,12 @@ async function writeScorecards(
     }
 }
 
-async function loadSubmissions(supabase: Sb, inviteId: string, cuppedBy: string) {
+async function loadSubmissions(supabase: Sb, invite: Pick<InviteRow, 'id' | 'user_id'>, cuppedBy: string) {
     const { data, error } = await supabase
         .from('cuppings')
         .select('id, sample_id, scores, defects, notes, descriptors, total_score, cupped_at')
-        .eq('invite_id', inviteId)
+        .eq('invite_id', invite.id)
+        .eq('user_id', invite.user_id)
         .eq('cupped_by', cuppedBy);
     if (error) {
         console.error('[submit-cupping] submissions', error);
