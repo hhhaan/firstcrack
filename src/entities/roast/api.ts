@@ -342,17 +342,20 @@ export const roastSessionApi = {
             roast_profiles: { name: string; target_level: string | null } | null;
         }>
     > => {
-        const { data, error } = await supabase
-            .from('roast_sessions')
-            .select(
-                'id, roasted_at, weight_grams, duration_seconds, events, drop_temp_celsius, roast_level, bean_label, beans(name, origin), roast_profiles!profile_id(name, target_level)',
-            )
-            .eq('user_id', userId)
-            .eq('status', 'completed')
-            .gte('roasted_at', sinceIso)
-            .order('roasted_at', { ascending: false });
-        if (error) throw error;
-        return data ?? [];
+        // Ties on roasted_at are broken by id so pages never skip or repeat rows.
+        return fetchAllRows(async (from, to) =>
+            supabase
+                .from('roast_sessions')
+                .select(
+                    'id, roasted_at, weight_grams, duration_seconds, events, drop_temp_celsius, roast_level, bean_label, beans(name, origin), roast_profiles!profile_id(name, target_level)',
+                )
+                .eq('user_id', userId)
+                .eq('status', 'completed')
+                .gte('roasted_at', sinceIso)
+                .order('roasted_at', { ascending: false })
+                .order('id', { ascending: false })
+                .range(from, to),
+        );
     },
 
     /**
@@ -364,16 +367,17 @@ export const roastSessionApi = {
         sinceIso: string,
         untilIso?: string,
     ): Promise<Array<{ roasted_at: string | null; weight_grams: number }>> => {
-        let query = supabase
-            .from('roast_sessions')
-            .select('roasted_at, weight_grams')
-            .eq('user_id', userId)
-            .eq('status', 'completed')
-            .gte('roasted_at', sinceIso);
-        if (untilIso) query = query.lt('roasted_at', untilIso);
-        const { data, error } = await query.order('roasted_at', { ascending: true });
-        if (error) throw error;
-        return data ?? [];
+        // Ties on roasted_at are broken by id so pages never skip or repeat rows.
+        return fetchAllRows(async (from, to) => {
+            let query = supabase
+                .from('roast_sessions')
+                .select('roasted_at, weight_grams')
+                .eq('user_id', userId)
+                .eq('status', 'completed')
+                .gte('roasted_at', sinceIso);
+            if (untilIso) query = query.lt('roasted_at', untilIso);
+            return query.order('roasted_at', { ascending: true }).order('id', { ascending: true }).range(from, to);
+        });
     },
 
     /** Green roast deduct or roasted inbound for session/plan reference — History relink guard. */
