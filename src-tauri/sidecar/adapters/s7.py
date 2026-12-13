@@ -840,24 +840,18 @@ class S7Adapter:
             TRACE.record("err", "s7", f"write_readback mismatch role={role}")
             raise CommandReadbackMismatch(f"S7 설정값 확인 불일치: role={role}")
 
-    def _write_channel_sync(
-        self, role: str, spec: dict[str, Any], value: float, plc: Any,
-        *, confirm_first: bool = False, check_current: Callable[[], None] | None = None,
-        diagnostics: S7Diagnostics | None = None,
-    ) -> int | float:
-        """스레드에서 실행. clamp → div 역스케일 → value_offset → 인코딩 → db_write.
+    def _encode_command(
+        self, role: str, spec: dict[str, Any], value: float,
+    ) -> tuple[float, int | float, bytearray]:
+        """clamp → div 역스케일 → value_offset → 인코딩. PLC를 건드리지 않는다.
 
-        읽기의 역순이다(읽기는 ÷10^div, 쓰기는 ×10^div).
-        verify_readback 맵은 같은 셀을 새로 읽어 인코딩 바이트까지 확인한다.
-        반환값은 PLC에 쓴 raw 값이며 실측 화력 확인은 아니다.
+        control은 모든 role을 이것으로 먼저 검증한 뒤 첫 쓰기를 보낸다.
         """
         from snap7.util.setters import set_int, set_real  # type: ignore[import]
 
         if not math.isfinite(value):
             raise ValueError(f"쓰기 값이 유한하지 않음: role={role} value={value}")
 
-        db: int = spec["db"]
-        offset: int = spec["offset"]
         ch_type: int = spec.get("type", 0)
         div: int = spec.get("div", 0)
 
@@ -881,13 +875,32 @@ class S7Adapter:
         if ch_type == 1:
             raw = float(scaled)
             command_payload = bytearray(4)
-            set_real(command_payload, 0, raw)
+            try:
+                set_real(command_payload, 0, raw)
+            except OverflowError:
+                raise ValueError(f"REAL32 범위 초과: role={role} raw={raw}") from None
         else:
             raw = int(round(scaled))
             if not (self._INT16_MIN <= raw <= self._INT16_MAX):
                 raise ValueError(f"INT16 범위 초과: role={role} raw={raw}")
             command_payload = bytearray(2)
             set_int(command_payload, 0, raw)
+        return value, raw, command_payload
+
+    def _write_channel_sync(
+        self, role: str, spec: dict[str, Any], value: float, plc: Any,
+        *, confirm_first: bool = False, check_current: Callable[[], None] | None = None,
+        diagnostics: S7Diagnostics | None = None,
+    ) -> int | float:
+        """스레드에서 실행. clamp → div 역스케일 → value_offset → 인코딩 → db_write.
+
+        읽기의 역순이다(읽기는 ÷10^div, 쓰기는 ×10^div).
+        verify_readback 맵은 같은 셀을 새로 읽어 인코딩 바이트까지 확인한다.
+        반환값은 PLC에 쓴 raw 값이며 실측 화력 확인은 아니다.
+        """
+        value, raw, command_payload = self._encode_command(role, spec, value)
+        db: int = spec["db"]
+        offset: int = spec["offset"]
 
         if confirm_first and spec.get("verify_readback") is True:
             try:
@@ -963,6 +976,10 @@ class S7Adapter:
         _confirm_first, _is_current = confirm_first, is_current
         if self._plc is None:
             raise ConnectionError("S7 PLC가 연결되지 않음")
+        # Every role is encoded and range-checked before the first write (session bit included):
+        # a refused drum value must not leave the heater value already sent.
+        for role, spec, value in targets:
+            self._encode_command(role, spec, value)
         plc = self._plc
         session = self._session
 

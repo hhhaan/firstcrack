@@ -630,8 +630,9 @@ Notes:
   `burner`만 지원한다. WebSocket 쓰기 맵은 유효한 `node`가 있어야 하며 범위만 있으면 쓰기 미지원이다.
   `setControlParams` 성공은 소켓 전송 완료를 뜻하며, 기기의 수락 응답이나 실제 동작을 확인하지 않는다.
 - 어댑터 쓰기 순서: `min`/`max` 클램프 → `div` 역스케일(읽기의 ÷10/÷100 반대) → `value_offset` 추가 →
-  INT16 반올림·범위 검사 → `db_write`. 유한하지 않은 값(NaN/Inf)과 INT16 초과는
-  `ValueError`로 거부한다.
+  INT16 반올림·범위 검사 → `db_write`. 유한하지 않은 값(NaN/Inf), INT16 초과와 REAL32(float32) 초과는
+  `ValueError`로 거부한다. 요청한 모든 role을 먼저 변환·검사한 뒤 첫 쓰기(원격 제어 세션 비트 포함)를 보내므로,
+  한 role이 거부되면 아무것도 쓰지 않는다.
 - S7은 읽기와 쓰기가 같은 snap7 클라이언트를 쓰므로 어댑터 내부 스레드 락으로 직렬화한다.
 - Kaleido/Phidget adapter는 제어 쓰기를 지원하지 않는다. Modbus는 `write_map`이 있으면 쓴다. Virtual은
   명령값을 저장해 이후 판독에 반영한다(실기 없이 제어 UI를 확인하는 용도).
