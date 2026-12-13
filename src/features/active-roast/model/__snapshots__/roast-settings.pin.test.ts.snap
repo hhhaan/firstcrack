@@ -314,10 +314,6 @@ exports[`roast settings normalization (pinned) > applies the same values as an e
     "500": "250",
     "=": "500 1000",
   },
-  "preChargeDisplaySec": {
-    "60": "missing",
-    "=": "everything else",
-  },
   "recordVirtualControls": {
     "=": "true false",
     "true": "everything else",
@@ -359,8 +355,8 @@ exports[`roast settings normalization (pinned) > applies the same values as an e
     "=": "0 1 2 3 5 7 10 11 12 13 15 20 21 30 31 40 41 49 50 60 90 99 100",
   },
   "rorSpanSec": {
-    "30": "missing",
-    "=": "everything else",
+    "30": "everything else",
+    "=": "15 30 60",
   },
   "rorTickMode": {
     ""list"": "everything else",
@@ -385,8 +381,8 @@ exports[`roast settings normalization (pinned) > applies the same values as an e
     "=": "-100 -99.5 -51 -50 -21 -20 -5 -1 -0.4 -0 0 0.2 0.4 0.5 1 1.5 2 2.5 3 3.5 5 0.5555555555555556 5.555555555555555 7 10 11 12 13 15 20 21",
   },
   "showControlChart": {
-    "=": "everything else",
-    "true": "missing",
+    "=": "true false",
+    "true": "everything else",
   },
   "showControlDrum": {
     "=": "true false",
@@ -401,16 +397,16 @@ exports[`roast settings normalization (pinned) > applies the same values as an e
     "true": "everything else",
   },
   "showET": {
-    "=": "everything else",
-    "true": "missing",
+    "=": "true false",
+    "true": "everything else",
   },
   "showFcBand": {
     "=": "true false",
     "true": "everything else",
   },
   "showPhaseBar": {
-    "=": "everything else",
-    "true": "missing",
+    "=": "true false",
+    "true": "everything else",
   },
   "showProfileBt": {
     "=": "true false",
@@ -441,16 +437,16 @@ exports[`roast settings normalization (pinned) > applies the same values as an e
     "true": "everything else",
   },
   "showRoRChart": {
-    "=": "everything else",
-    "true": "missing",
+    "=": "true false",
+    "true": "everything else",
   },
   "showRoRET": {
-    "=": "everything else",
-    "false": "missing",
+    "=": "true false",
+    "false": "everything else",
   },
   "showTargetCurve": {
-    "=": "everything else",
-    "true": "missing",
+    "=": "true false",
+    "true": "everything else",
   },
   "showTargetDeltaLabel": {
     "=": "true false",
@@ -466,11 +462,15 @@ exports[`roast settings normalization (pinned) > applies the same values as an e
   },
   "tempMaxC": {
     "240": "missing",
-    "=": "everything else",
+    "260": "everything else",
+    "500": "501 1000 3600 3601 10000 10001 250000 250001 1000000000",
+    "=": "100.5 101 120 121 130 150 180 181 200 201 240 250 300 301 400 401 500",
   },
   "tempMinC": {
+    "-100": "-1000000000 -101",
+    "100": "everything else",
     "130": "missing",
-    "=": "everything else",
+    "=": "-100 -99.5 -51 -50 -21 -20 -5 -1 -0.4 -0 0 0.2 0.4 0.5 1 1.5 2 2.5 3 3.5 5 0.5555555555555556 5.555555555555555 7 10 11 12 13 15 20 21 30 31 40 41 49 50 60 90 99 100 100.5 101 120 121 130 150 180 181 200 201 240 250",
   },
   "tempTickMode": {
     ""list"": "everything else",
@@ -483,8 +483,8 @@ exports[`roast settings normalization (pinned) > applies the same values as an e
     "[]": "missing",
   },
   "temperatureUnit": {
-    ""C"": "missing",
-    "=": "everything else",
+    ""C"": "everything else",
+    "=": ""C" "F"",
   },
   "timeMinorTickIntervalSec": {
     "15": "everything else",
@@ -678,7 +678,6 @@ exports[`roast settings normalization (pinned) > lists every setting with its de
   "mergeControlChart": "false",
   "pidDropBehavior": ""hold"",
   "pollIntervalMs": "1000",
-  "preChargeDisplaySec": "60",
   "recordVirtualControls": "true",
   "reheatEnabled": "false",
   "reheatHeater": "null",
@@ -1066,10 +1065,6 @@ exports[`roast settings normalization (pinned) > loads each stored field: missin
     "500": "250",
     "=": "500 1000",
   },
-  "preChargeDisplaySec": {
-    "60": "missing",
-    "=": "everything else",
-  },
   "recordVirtualControls": {
     "=": "true false",
     "true": "everything else",
@@ -1111,8 +1106,8 @@ exports[`roast settings normalization (pinned) > loads each stored field: missin
     "=": "0 1 2 3 5 7 10 11 12 13 15 20 21 30 31 40 41 49 50 60 90 99 100",
   },
   "rorSpanSec": {
-    "30": "missing",
-    "=": "everything else",
+    "30": "everything else",
+    "=": "15 30 60",
   },
   "rorTickMode": {
     ""interval"": "everything else",
@@ -1134,8 +1129,8 @@ exports[`roast settings normalization (pinned) > loads each stored field: missin
     "=": "-100 -99.5 -51 -50 -21 -20 -5 -1 -0.4 -0 0 0.2 0.4 0.5 1 1.5 2 2.5 3 3.5 5 0.5555555555555556 5.555555555555555 7 10 11 12 13 15",
   },
   "showControlChart": {
-    "=": "everything else",
-    "true": "missing",
+    "=": "true false",
+    "true": "everything else",
   },
   "showControlDrum": {
     "=": "true false",
@@ -1150,16 +1145,16 @@ exports[`roast settings normalization (pinned) > loads each stored field: missin
     "true": "everything else",
   },
   "showET": {
-    "=": "everything else",
-    "true": "missing",
+    "=": "true false",
+    "true": "everything else",
   },
   "showFcBand": {
     "=": "true false",
     "true": "everything else",
   },
   "showPhaseBar": {
-    "=": "everything else",
-    "true": "missing",
+    "=": "true false",
+    "true": "everything else",
   },
   "showProfileBt": {
     "=": "true false",
@@ -1190,16 +1185,16 @@ exports[`roast settings normalization (pinned) > loads each stored field: missin
     "true": "everything else",
   },
   "showRoRChart": {
-    "=": "everything else",
-    "true": "missing",
+    "=": "true false",
+    "true": "everything else",
   },
   "showRoRET": {
-    "=": "everything else",
-    "false": "missing",
+    "=": "true false",
+    "false": "everything else",
   },
   "showTargetCurve": {
-    "=": "everything else",
-    "true": "missing",
+    "=": "true false",
+    "true": "everything else",
   },
   "showTargetDeltaLabel": {
     "=": "true false",
@@ -1214,12 +1209,14 @@ exports[`roast settings normalization (pinned) > loads each stored field: missin
     "=": "1 1.5 2 2.5 3 3.5 5 5.555555555555555 7 10 11 12 13 15 20 21 30 31 40 41 49 50 60 90 99 100 100.5 101 120 121 130 150 180 181 200 201 240 250 300 301 400 401 500 501 1000 3600 3601 10000 10001 250000",
   },
   "tempMaxC": {
-    "240": "missing",
-    "=": "everything else",
+    "240": "everything else",
+    "500": "501 1000 3600 3601 10000 10001 250000 250001 1000000000",
+    "=": "150 180 181 200 201 240 250 300 301 400 401 500",
   },
   "tempMinC": {
-    "130": "missing",
-    "=": "everything else",
+    "-100": "-1000000000 -101",
+    "130": "everything else",
+    "=": "-100 -99.5 -51 -50 -21 -20 -5 -1 -0.4 -0 0 0.2 0.4 0.5 1 1.5 2 2.5 3 3.5 5 0.5555555555555556 5.555555555555555 7 10 11 12 13 15 20 21 30 31 40 41 49 50 60 90 99 100 100.5 101 120 121 130 150 180 181 200 201",
   },
   "tempTickMode": {
     ""interval"": "everything else",
@@ -1232,8 +1229,8 @@ exports[`roast settings normalization (pinned) > loads each stored field: missin
     "[]": "everything else",
   },
   "temperatureUnit": {
-    ""C"": "missing",
-    "=": "everything else",
+    ""C"": "everything else",
+    "=": ""C" "F"",
   },
   "timeMinorTickIntervalSec": {
     "=": "null 1 2 3 5 7 10 11 12 13 15 20 21 30 31 40 41 49 50 60 90 99 100 101 120 121 130 150 180 181 200 201 240 250 300 301 400 401 500 501 1000 3600",

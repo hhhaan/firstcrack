@@ -113,9 +113,6 @@ const guarded = <T>(fallback: T, isValid: (value: unknown) => value is T): Rule<
 
 const derived = <T>(fallback: T): Derived<T> => ({ default: fallback, derived: true });
 
-/** Stored as given. Each use is a field with no validation yet. */
-const unchecked = <T>(fallback: T): Rule<T> => ({ default: fallback, parse: (value) => value as T });
-
 const finiteOrNull = (value: unknown): number | null => (isFiniteNumber(value) ? value : null);
 
 /** A removed 250 ms option moves to 500 ms. */
@@ -158,18 +155,18 @@ export const ROAST_SETTING_FIELDS = {
     /** Appends the daily mark (`D17-3`) to the saved title, next to the numbering above. */
     batchTitleDaily: flag(false),
     pollIntervalMs: always<PollIntervalMs>(1000, pollIntervalOf),
-    rorSpanSec: unchecked<RorSpanSec>(30),
+    rorSpanSec: oneOf<RorSpanSec>([15, 30, 60], 30),
     /** Display smoothing strength, 0–100. 0 shows the sensor sample. */
     btSmoothing: clampWhole(0, 0, 100),
     etSmoothing: clampWhole(0, 0, 100),
     /** RoR EMA strength, 0–100. 0 feeds sensor samples into the RoR span. */
     rorSmoothing: clampWhole(0, 0, 100),
     etRorSmoothing: clampWhole(0, 0, 100),
-    temperatureUnit: unchecked<TemperatureUnit>('C'),
+    temperatureUnit: oneOf<TemperatureUnit>(['C', 'F'], 'C'),
     /** Stored chart scale: 100–200. Default 100 (slider 1%, actual 1×). */
     fontScalePct: whole(100, 100, 200),
-    showET: unchecked(true),
-    showTargetCurve: unchecked(true),
+    showET: flag(true),
+    showTargetCurve: flag(true),
     /** Stored-profile channels. Independent of the live series toggles. */
     showProfileBt: flag(true),
     showProfileEt: flag(true),
@@ -182,9 +179,9 @@ export const ROAST_SETTING_FIELDS = {
     showTargetDeltaLabel: flag(false),
     /** Ask before discarding an unsaved roast from the summary modal (#317). */
     confirmDiscard: flag(true),
-    showRoRChart: unchecked(true),
-    showRoRET: unchecked(false),
-    showControlChart: unchecked(true),
+    showRoRChart: flag(true),
+    showRoRET: flag(false),
+    showControlChart: flag(true),
     logExpanded: flag(false),
     /** Side-panel display only; channels keep recording and plotting when hidden. */
     hiddenReadings: always<string[]>([], hiddenReadingsOf),
@@ -198,7 +195,7 @@ export const ROAST_SETTING_FIELDS = {
     /** Shared control Y-axis range (Drum RPM / Heat% / Fan%). The pair is kept at least 1 apart. */
     controlYMin: clamp(0, -50, 500),
     controlYMax: clamp(100, -50, 500),
-    showPhaseBar: unchecked(true),
+    showPhaseBar: flag(true),
     /** FC Start–End vertical band on the temp chart */
     showFcBand: flag(true),
     bbpEnabled: flag(true),
@@ -222,8 +219,9 @@ export const ROAST_SETTING_FIELDS = {
     curveStyles: always<CurveStyles>(DEFAULT_CURVE_STYLES, normalizeCurveStyles),
     /** Target profile stroke: the live channel color, or gray. Both draw at reference opacity. */
     targetCurveTone: oneOf(TARGET_CURVE_TONES, 'color'),
-    tempMinC: unchecked(130),
-    tempMaxC: unchecked(240),
+    /** Temperature-axis range. −100 is the lowest an imported axis may start. An inverted pair returns to the previous pair. */
+    tempMinC: clamp(130, -100, 500, KEEP),
+    tempMaxC: clamp(240, -100, 500, KEEP),
     /** Numeric label spacing in the displayed temperature unit. */
     tempLabelInterval: { ...derived(20), min: 1, max: 250000 },
     timeTickPresetSec: oneOf<number>([30, 60, 90, 120], 60, KEEP),
@@ -304,7 +302,6 @@ export const ROAST_SETTING_FIELDS = {
         parse: (value: unknown) => (isFiniteNumber(value) && value > 0 ? Math.min(30, Math.max(1, value)) : INVALID),
         ...KEEP,
     },
-    preChargeDisplaySec: unchecked(60),
     /** Live threshold alarms (RoR crash / BT ceiling). */
     alertsEnabled: flag(true),
     alertSoundEnabled: flag(true),
@@ -332,6 +329,8 @@ export const ROAST_SETTING_FIELDS = {
 } satisfies Record<string, Rule<unknown> | Derived<unknown>>;
 
 type Fields = typeof ROAST_SETTING_FIELDS;
+/** Axis ranges whose min and max are checked together. */
+type PairKey = 'controlYMin' | 'controlYMax' | 'rorYMin' | 'rorYMax' | 'tempMinC' | 'tempMaxC';
 type DerivedKey = { [K in keyof Fields]: Fields[K] extends Derived<unknown> ? K : never }[keyof Fields];
 
 /** Stored roast-screen settings. */
@@ -418,11 +417,11 @@ const crossFieldRules = (
     merged: Stored,
     own: Omit<RoastSettings, DerivedKey>,
     previous: RoastSettings | undefined,
-): Pick<RoastSettings, DerivedKey | 'controlYMin' | 'controlYMax' | 'rorYMin' | 'rorYMax'> => {
+): Pick<RoastSettings, DerivedKey | PairKey> => {
     const defaults = DEFAULT_ROAST_SETTINGS;
-    const unit = merged.temperatureUnit as TemperatureUnit;
+    const unit = own.temperatureUnit;
 
-    let { controlYMin, controlYMax, rorYMin, rorYMax } = own;
+    let { controlYMin, controlYMax, rorYMin, rorYMax, tempMinC, tempMaxC } = own;
     if (controlYMax <= controlYMin) {
         controlYMax = Math.min(ROAST_SETTING_FIELDS.controlYMax.max, controlYMin + 1);
         controlYMin = Math.max(ROAST_SETTING_FIELDS.controlYMin.min, controlYMax - 1);
@@ -430,6 +429,10 @@ const crossFieldRules = (
     if (rorYMax <= rorYMin) {
         rorYMin = previous?.rorYMin ?? defaults.rorYMin;
         rorYMax = previous?.rorYMax ?? defaults.rorYMax;
+    }
+    if (tempMaxC <= tempMinC) {
+        tempMinC = previous?.tempMinC ?? defaults.tempMinC;
+        tempMaxC = previous?.tempMaxC ?? defaults.tempMaxC;
     }
 
     const horizontalGridInterval = normalizeDeltaInterval(
@@ -487,6 +490,8 @@ const crossFieldRules = (
         controlYMax,
         rorYMin,
         rorYMax,
+        tempMinC,
+        tempMaxC,
         horizontalGridInterval,
         horizontalGridMode,
         tempLabelInterval: stepOr(

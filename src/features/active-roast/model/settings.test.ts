@@ -891,3 +891,33 @@ it('defaults to separated controls and persists the merged chart preference', ()
         updateRoastSettings(original);
     }
 });
+
+describe('normalize — fields that used to load unchecked', () => {
+    it('reads a corrupt chart switch, RoR span or temperature unit as its default', () => {
+        expect(
+            normalizeRoastSettings({ showET: 'no', showRoRET: 1, rorSpanSec: 45, temperatureUnit: 'K' } as never),
+        ).toMatchObject({ showET: true, showRoRET: false, rorSpanSec: 30, temperatureUnit: 'C' });
+        expect(normalizeRoastSettings({ showET: false, rorSpanSec: 60, temperatureUnit: 'F' })).toMatchObject({
+            showET: false,
+            rorSpanSec: 60,
+            temperatureUnit: 'F',
+        });
+    });
+
+    it('keeps the temperature axis inside −100…500 °C and restores an inverted range', () => {
+        expect(normalizeRoastSettings({ tempMinC: -500, tempMaxC: 900 })).toMatchObject({
+            tempMinC: -100,
+            tempMaxC: 500,
+        });
+        expect(normalizeRoastSettings({ tempMinC: 250, tempMaxC: 200 })).toMatchObject({
+            tempMinC: 130,
+            tempMaxC: 240,
+        });
+        const previous = normalizeRoastSettings({ tempMinC: 100, tempMaxC: 260 });
+        expect(normalizeRoastSettings({ ...previous, tempMinC: 260 }, previous)).toMatchObject({
+            tempMinC: 100,
+            tempMaxC: 260,
+        });
+        expect(normalizeRoastSettings({ ...previous, tempMaxC: Number.NaN }, previous).tempMaxC).toBe(260);
+    });
+});
