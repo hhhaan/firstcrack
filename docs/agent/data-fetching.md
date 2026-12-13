@@ -101,7 +101,7 @@ onSuccess: (ownerId) => void orderStockMoved(qc, ownerId),
 
 Keys private to one slice (`salesChannelKeys`, `orderDispatchKeys`) stay in that slice's mutation. Roast-session reads still go through `invalidateRoastSessionQueries`, inside `finishOptimisticRoastSessionEdit` when the write is optimistic. When a write fits no event, add the event instead of an inline list.
 
-Still inline (single-slice or product/roasted-stock writes): `useSetOutputWeight`, `useSetRoastLevel`, `usePackageProduct`, `useAdjustStock`, `useBlendRoasted`, the first-pass block in `saveRoastCore`.
+Still inline (single-slice or product/roasted-stock writes): `useUpdateProduct` and `useUpdateBlend` (roasting requirements, plus bean stock summaries for blends, by shared root key), `useSetOutputWeight`, `useSetRoastLevel`, `usePackageProduct`, `useAdjustStock`, `useBlendRoasted`, the first-pass block in `saveRoastCore`.
 
 ---
 

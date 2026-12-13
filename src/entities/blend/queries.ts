@@ -1,5 +1,5 @@
 import { catalogChanged } from '@shared/lib/cache-events';
-import { beanQueryRoots, blendQueryRoots } from '@shared/lib/query-keys';
+import { beanQueryRoots, blendQueryRoots, inventoryQueryRoots, orderKeys } from '@shared/lib/query-keys';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type BlendComponentInput, type BlendFields, blendApi } from './api';
 
@@ -53,6 +53,10 @@ export const useUpdateBlend = (userId: string) => {
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: blendKeys.all(userId) });
             void catalogChanged(qc, userId);
+            // Component ratios feed the roasting requirements and the per-bean reservations.
+            void qc.invalidateQueries({ queryKey: orderKeys.requirements(userId) });
+            void qc.invalidateQueries({ queryKey: inventoryQueryRoots.beanStockSummaries });
+            void qc.invalidateQueries({ queryKey: inventoryQueryRoots.beanStockSummary });
         },
     });
 };
