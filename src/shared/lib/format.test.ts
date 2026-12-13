@@ -1,13 +1,45 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
     formatDateShort,
     formatDateTimeShort,
     formatDuration,
     formatElapsed,
     formatSignedElapsed,
+    localMonthStartIso,
     pctChange,
     sanitizeDecimal,
 } from './format';
+
+describe('localMonthStartIso', () => {
+    it('constructs the exclusive bound independently when DST skips the starting midnight', () => {
+        vi.stubEnv('TZ', 'America/Asuncion');
+        try {
+            expect(localMonthStartIso('2023-10')).toBe('2023-10-01T04:00:00.000Z');
+            expect(localMonthStartIso('2023-10', 1)).toBe('2023-11-01T03:00:00.000Z');
+        } finally {
+            vi.unstubAllEnvs();
+        }
+    });
+
+    it.each(['', 'invalid', '2023', '2023-1', '2023-00', '2023-13', '2023-10-01', '0000-01'])(
+        'rejects malformed months instead of rolling them: %s',
+        (ym) => expect(() => localMonthStartIso(ym)).toThrow(RangeError),
+    );
+
+    it.each([
+        ['2023-12', 1, 2024, 0],
+        ['2024-01', -1, 2023, 11],
+        ['0099-12', 1, 100, 0],
+        ['0001-01', 0, 1, 0],
+    ] as const)('constructs the target calendar month for %s + %i', (ym, offset, year, month) => {
+        const boundary = new Date(localMonthStartIso(ym, offset));
+        expect(boundary.getFullYear()).toBe(year);
+        expect(boundary.getMonth()).toBe(month);
+        expect(boundary.getDate()).toBe(1);
+        expect(boundary.getHours()).toBe(0);
+        expect(boundary.getMinutes()).toBe(0);
+    });
+});
 
 describe('sanitizeDecimal', () => {
     it('strips non-digits and keeps a single decimal point', () => {

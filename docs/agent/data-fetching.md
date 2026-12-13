@@ -127,7 +127,7 @@ Inventory stock reads (bean summaries, inventory alerts, roasted stock, product 
 
 ---
 
-History and Orders month filters use the computer’s local calendar, matching displayed dates and History client-side filtering. Server reads send the local start of the selected month as an inclusive ISO timestamp and the local start of the next month as an exclusive timestamp. Each boundary is converted separately so DST changes are preserved.
+History and Orders month filters use the computer’s local calendar, matching displayed dates and History client-side filtering. Server reads send the local start of the selected month as an inclusive ISO timestamp and the local start of the next month as an exclusive timestamp. Each boundary is constructed independently from its target calendar month: a DST-skipped midnight at the start must not carry 01:00 into the next month’s bound. Malformed `YYYY-MM` values are rejected rather than rolled into another month.
 
 ## Agent invariants
 

@@ -1,8 +1,13 @@
-import { addMonths, parse } from 'date-fns';
-
 /** Local month boundary as an absolute timestamp; offset 1 is the next month's exclusive bound. */
-export const localMonthStartIso = (ym: string, offset = 0): string =>
-    addMonths(parse(ym, 'yyyy-MM', new Date()), offset).toISOString();
+export const localMonthStartIso = (ym: string, offset = 0): string => {
+    const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(ym);
+    if (!match || match[1] === '0000') throw new RangeError('Invalid calendar month');
+    const boundary = new Date(0);
+    // setFullYear avoids Date's special 1900 offset for years below 100.
+    boundary.setFullYear(Number(match[1]), Number(match[2]) - 1 + offset, 1);
+    boundary.setHours(0, 0, 0, 0);
+    return boundary.toISOString();
+};
 
 export const sanitizeDecimal = (v: string) => v.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1');
 

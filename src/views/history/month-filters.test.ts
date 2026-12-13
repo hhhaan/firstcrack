@@ -31,7 +31,7 @@ const sources = [
 describe.each(sources)('$name local calendar month queries', ({ column, read }) => {
     beforeEach(() => fromMock.mockReset());
 
-    it.each(['2026-03', '2026-11', '2026-12', '2024-02'])(
+    it.each(['2026-03', '2026-11', '2026-12', '2024-02', '2023-10'])(
         'includes the same boundary records as local filtering in %s',
         async (ym) => {
             const [year, month] = ym.split('-').map(Number);
