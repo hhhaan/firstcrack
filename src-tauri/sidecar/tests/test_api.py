@@ -73,6 +73,12 @@ class TestConnectEndpoint:
         )
         assert resp.status == 400
 
+    async def test_mistyped_adapter_param_returns_400(self, client):
+        # custom_modbus "mode" must be a string; building the adapter used to raise AttributeError → 500.
+        resp = await client.post("/connect", json={"roaster": "custom_modbus", "mode": 5})
+        assert resp.status == 400
+        assert "error" in await resp.json()
+
     async def test_successful_connect_returns_status(self, client):
         fake = FakeAdapter(readings=[make_reading(bt=150.0)])
         with patch("manager.make_adapter", return_value=fake):
@@ -469,3 +475,17 @@ class TestDisconnectDuringConnect:
         assert data["connected"] is False
         assert data["error"] is None, "취소는 실패가 아니다"
         assert fake.connect_cancelled is True
+
+
+# ---------------------------------------------------------------------------
+# Every POST that reads a JSON body rejects a non-object body with 400
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("path", [
+    "/connect", "/settings", "/control", "/temperature-setpoint", "/door-probe", "/door-shadow", "/debug/trace",
+])
+@pytest.mark.parametrize("body", [b"[]", b"[1]", b"5", b'"x"', b"true", b"null"])
+async def test_non_object_json_body_returns_400(client, path, body):
+    resp = await client.post(path, data=body, headers={"Content-Type": "application/json"})
+    assert resp.status == 400
+    assert "error" in await resp.json()
