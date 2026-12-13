@@ -53,7 +53,13 @@ export function AccountProfileForm({ userId, email, defaultValues }: AccountProf
     const updateProfile = useUpdateProfile(userId);
     const schema = useMemo(() => buildAccountProfileSchema(t), [t]);
 
-    const { register, handleSubmit, control, reset } = useForm<AccountProfileValues>({
+    const {
+        register,
+        handleSubmit,
+        control,
+        reset,
+        formState: { errors },
+    } = useForm<AccountProfileValues>({
         resolver: zodResolver(schema),
         mode: 'onChange',
         defaultValues,
@@ -166,7 +172,8 @@ export function AccountProfileForm({ userId, email, defaultValues }: AccountProf
                     id="account-location"
                     {...register('location')}
                     placeholder={tk('locationPlaceholder')}
-                    className={`${valueCls} tabular-nums`}
+                    aria-invalid={Boolean(errors.location)}
+                    className={cn(valueCls, 'tabular-nums', errors.location && 'border-danger')}
                 />
             </FieldRow>
             <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border-subtle pt-4">
