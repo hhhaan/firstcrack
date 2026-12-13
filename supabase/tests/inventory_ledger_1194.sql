@@ -1,7 +1,7 @@
 -- Local only. Rolls back. Run with psql -v ON_ERROR_STOP=1.
 -- #1194: batch complete counts sessions under the batch lock (#891), session output
 -- after a batch estimate (#894/#917), bulk in roasting requirements (#895),
--- blend output capped by inputs (#897).
+-- blend output capped by inputs (#897), one payload per blend op reference (20261214180000).
 BEGIN;
 ALTER TABLE auth.users DISABLE TRIGGER on_auth_user_created_slack;
 
@@ -10,6 +10,9 @@ DECLARE
   owner_id uuid := gen_random_uuid();
   v_bean uuid;
   bean_b uuid;
+  bean_c uuid;
+  blend_ref uuid := gen_random_uuid();
+  dup_ref uuid := gen_random_uuid();
   v_blend uuid;
   plan_id uuid;
   batch_id uuid;
@@ -28,6 +31,7 @@ BEGIN
   PERFORM set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated')::text, true);
   INSERT INTO public.beans(user_id, name) VALUES (owner_id, 'A') RETURNING id INTO v_bean;
   INSERT INTO public.beans(user_id, name) VALUES (owner_id, 'B') RETURNING id INTO bean_b;
+  INSERT INTO public.beans(user_id, name) VALUES (owner_id, 'C') RETURNING id INTO bean_c;
   INSERT INTO public.blends(user_id, name) VALUES (owner_id, 'House') RETURNING id INTO v_blend;
   INSERT INTO public.blend_components(blend_id, bean_id, ratio_pct) VALUES (v_blend, v_bean, 60), (v_blend, bean_b, 40);
   INSERT INTO public.roast_day_plans(user_id, date) VALUES (owner_id, '2099-03-01') RETURNING id INTO plan_id;
@@ -137,6 +141,75 @@ BEGIN
   ASSERT (v_req->'beans'->0->>'roasted_grams_needed')::integer = 690,
     format('bulk covers 1310 of 2000g, got %s', v_req->'beans');
   ASSERT (v_req->'products'->0->>'shortfall_units')::integer = 10, 'finished-goods shortfall unchanged';
+  RESET ROLE;
+
+  -- A blend op reference applies one payload. The first call committed but its response was
+  -- lost; the resubmit under the same op id carries edited inputs.
+  SET LOCAL ROLE authenticated;
+  PERFORM public.insert_roasted_stock_events_batch(jsonb_build_array(
+    jsonb_build_object('user_id', owner_id, 'bean_id', v_bean, 'delta_grams', -600,
+                       'event_type', 'blend_consume', 'reference_id', blend_ref),
+    jsonb_build_object('user_id', owner_id, 'bean_id', bean_b, 'delta_grams', -400,
+                       'event_type', 'blend_consume', 'reference_id', blend_ref),
+    jsonb_build_object('user_id', owner_id, 'blend_id', v_blend, 'delta_grams', 1000,
+                       'event_type', 'blend_produce', 'reference_id', blend_ref)));
+  -- The same rows in another order are a retry: no error, nothing added.
+  PERFORM public.insert_roasted_stock_events_batch(jsonb_build_array(
+    jsonb_build_object('user_id', owner_id, 'blend_id', v_blend, 'delta_grams', 1000,
+                       'event_type', 'blend_produce', 'reference_id', blend_ref),
+    jsonb_build_object('user_id', owner_id, 'bean_id', bean_b, 'delta_grams', -400,
+                       'event_type', 'blend_consume', 'reference_id', blend_ref),
+    jsonb_build_object('user_id', owner_id, 'bean_id', v_bean, 'delta_grams', -600,
+                       'event_type', 'blend_consume', 'reference_id', blend_ref)));
+  ASSERT (SELECT count(*) FROM public.roasted_stock_events WHERE reference_id = blend_ref) = 3,
+    'identical retry adds nothing';
+  v_raised := false;
+  BEGIN
+    PERFORM public.insert_roasted_stock_events_batch(jsonb_build_array(
+      jsonb_build_object('user_id', owner_id, 'bean_id', v_bean, 'delta_grams', -300,
+                         'event_type', 'blend_consume', 'reference_id', blend_ref),
+      jsonb_build_object('user_id', owner_id, 'bean_id', bean_c, 'delta_grams', -300,
+                         'event_type', 'blend_consume', 'reference_id', blend_ref),
+      jsonb_build_object('user_id', owner_id, 'blend_id', v_blend, 'delta_grams', 600,
+                         'event_type', 'blend_produce', 'reference_id', blend_ref)));
+  EXCEPTION WHEN unique_violation THEN
+    v_raised := SQLERRM = 'op_reference_reused';
+  END;
+  ASSERT v_raised, 'edited payload under a used reference is refused';
+  ASSERT (SELECT count(*) = 3
+            AND -sum(delta_grams) FILTER (WHERE event_type = 'blend_consume') = 1000
+            AND sum(delta_grams) FILTER (WHERE event_type = 'blend_produce') = 1000
+          FROM public.roasted_stock_events WHERE reference_id = blend_ref),
+    format('reference keeps only the first op: %s', (SELECT jsonb_agg(jsonb_build_array(event_type, delta_grams))
+      FROM public.roasted_stock_events WHERE reference_id = blend_ref));
+  -- The edited blend under a fresh op id applies.
+  PERFORM public.insert_roasted_stock_events_batch((
+    WITH op AS (SELECT gen_random_uuid() AS ref)
+    SELECT jsonb_build_array(
+      jsonb_build_object('user_id', owner_id, 'bean_id', v_bean, 'delta_grams', -300,
+                         'event_type', 'blend_consume', 'reference_id', op.ref),
+      jsonb_build_object('user_id', owner_id, 'bean_id', bean_c, 'delta_grams', -300,
+                         'event_type', 'blend_consume', 'reference_id', op.ref),
+      jsonb_build_object('user_id', owner_id, 'blend_id', v_blend, 'delta_grams', 600,
+                         'event_type', 'blend_produce', 'reference_id', op.ref))
+    FROM op));
+  ASSERT (SELECT sum(delta_grams) FROM public.roasted_stock_events
+          WHERE roasted_stock_events.bean_id = bean_c AND event_type = 'blend_consume') = -300, 'fresh op applies';
+  -- Two rows for one bean cannot both be stored under one reference: refused whole.
+  v_raised := false;
+  BEGIN
+    PERFORM public.insert_roasted_stock_events_batch(jsonb_build_array(
+      jsonb_build_object('user_id', owner_id, 'bean_id', bean_b, 'delta_grams', -300,
+                         'event_type', 'blend_consume', 'reference_id', dup_ref),
+      jsonb_build_object('user_id', owner_id, 'bean_id', bean_b, 'delta_grams', -200,
+                         'event_type', 'blend_consume', 'reference_id', dup_ref),
+      jsonb_build_object('user_id', owner_id, 'blend_id', v_blend, 'delta_grams', 500,
+                         'event_type', 'blend_produce', 'reference_id', dup_ref)));
+  EXCEPTION WHEN unique_violation THEN
+    v_raised := SQLERRM = 'op_reference_reused';
+  END;
+  ASSERT v_raised AND NOT EXISTS (SELECT 1 FROM public.roasted_stock_events WHERE reference_id = dup_ref),
+    'duplicate bean rows are refused whole';
   RESET ROLE;
 
   -- Cancelled batch refuses the complete deduction.

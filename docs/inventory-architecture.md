@@ -76,6 +76,8 @@ Retries must not double-count. Pattern: partial unique + `ON CONFLICT DO NOTHING
 
 Manual `purchase` / adjust with `reference_id` null has **no** DB idempotency — client submit guards only.
 
+A blend op reference applies one payload (`20261214180000`). `insert_roasted_stock_events_batch` locks each blend reference, inserts, then compares the stored `blend_consume` / `blend_produce` rows (user, type, bean, blend, grams) with the payload. The same rows are a retry and add nothing. Different rows under a used reference raise `op_reference_reused` (23505) and nothing of the call is applied. Packaging cannot apply part of an op either: a new row under a used packaging reference raises `production_exists`.
+
 ---
 
 ## 4. RLS
