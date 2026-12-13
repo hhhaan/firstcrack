@@ -195,8 +195,8 @@ export const useDashboard = (userId: string): DashboardData => {
                     status: b.status,
                     date: b.scheduled_date ?? today ?? '',
                     isRecurring: recurring,
-                    stockShort:
-                        recurring && isBatchStockShort(b, b.bean_id ? stockSummaries.data?.[b.bean_id] : undefined),
+                    // Blend batches carry no bean_id; component stock isn't summarised here (Schedule skips them too).
+                    stockShort: recurring && !!b.bean_id && isBatchStockShort(b, stockSummaries.data?.[b.bean_id]),
                 };
             }),
         [upcoming, today, stockSummaries.data],
