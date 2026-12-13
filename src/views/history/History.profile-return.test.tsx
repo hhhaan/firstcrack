@@ -12,6 +12,8 @@ import { History } from './History';
 
 const initialSession = {
     id: 's-current',
+    user_id: 'owner-1',
+    status: 'completed',
     roasted_at: '2026-01-11T00:00:00Z',
     roast_level: 'Medium',
     duration_seconds: 600,
@@ -35,18 +37,44 @@ const profiles = vi.hoisted(() => ({
     sourceSessionId: 's-current',
 }));
 
+const queries = vi.hoisted(() => ({
+    onPage: true,
+    loading: false,
+    error: null as { code?: string; status?: number } | null,
+    ownerId: 'owner-1',
+    fullList: vi.fn(),
+    detail: vi.fn(),
+}));
+
 const setReference = vi.fn<(_variables: unknown) => Promise<void>>(() => Promise.resolve());
 
 vi.mock('@entities/organization', () => ({
-    useActiveWorkspace: () => ({ workspaceOwnerId: 'owner-1' }),
+    useActiveWorkspace: () => ({ workspaceOwnerId: queries.ownerId }),
 }));
 
 vi.mock('@entities/roast', () => ({
     useDeleteRoastSession: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }),
     useRefreshRoastSessions: () => vi.fn(),
     useRoastSessionFilterMeta: () => ({ data: [{ roasted_at: session.roasted_at, beans: { origin: 'Ethiopia' } }] }),
-    useRoastSessions: () => ({ data: [session], isLoading: false, isError: false }),
-    useRoastSessionsPaginated: () => ({ data: { data: [session], total: 1 }, isLoading: false, isError: false }),
+    useRoastSessions: (...args: unknown[]) => {
+        queries.fullList(...args);
+        return { data: [], isLoading: false, isError: false };
+    },
+    useRoastSession: (...args: unknown[]) => {
+        queries.detail(...args);
+        return {
+            data: queries.loading || queries.error ? undefined : session,
+            isLoading: queries.loading,
+            isSuccess: !queries.loading && !queries.error,
+            isError: !!queries.error,
+            error: queries.error,
+        };
+    },
+    useRoastSessionsPaginated: () => ({
+        data: { data: queries.onPage ? [session] : [], total: 100 },
+        isLoading: false,
+        isError: false,
+    }),
 }));
 
 vi.mock('@entities/roast-profile', async (original) => ({
@@ -63,7 +91,12 @@ vi.mock('@features/export-xlsx', () => ({ useExportXlsx: () => ({ exportSessions
 vi.mock('@widgets/new-profile-modal', () => ({ NewProfileModal: () => null }));
 vi.mock('@widgets/session-compare/ui/SessionCompareModal', () => ({ SessionCompareModal: () => null }));
 vi.mock('./ui/HistoryTable', () => ({
-    HistoryTable: () => createElement('div', { 'data-testid': 'history-table' }),
+    HistoryTable: ({ onRowClick }: { onRowClick: (id: string) => void }) =>
+        createElement('button', {
+            type: 'button',
+            'data-testid': 'history-table',
+            onClick: () => onRowClick('s-current'),
+        }),
 }));
 vi.mock('./ui/HistorySessionDetail', () => ({
     HistorySessionDetail: (props: NonNullable<(typeof detailProps)['current']>) => {
@@ -87,16 +120,23 @@ describe('History opened from a profile', () => {
         detailProps.current = null;
         profiles.sourceSessionId = 's-current';
         session = initialSession;
+        queries.onPage = true;
+        queries.loading = false;
+        queries.error = null;
+        queries.ownerId = 'owner-1';
+        queries.fullList.mockClear();
+        queries.detail.mockClear();
         setReference.mockReset();
         setReference.mockImplementation(() => Promise.resolve());
         for (const toast of useToastStore.getState().toasts) useToastStore.getState().dismiss(toast.id);
         useNavigationStore.setState(useNavigationStore.getInitialState(), true);
     });
 
-    const render = async (returnToProfile: () => void) => {
+    const render = async (returnToProfile: () => void, fromProfile = true) => {
         useNavigationStore.setState({
             view: 'history',
-            historyFocus: { sessionId: 's-current', profileId: 'p1' },
+            historyFocus: fromProfile ? { sessionId: 's-current', profileId: 'p1' } : null,
+            historySessionId: fromProfile ? 's-current' : null,
             returnToProfile,
         });
         host = document.createElement('div');
@@ -131,6 +171,67 @@ describe('History opened from a profile', () => {
         expect(detailProps.current?.isCurrentReference).toBe(false);
         expect(detailProps.current?.onSetReference).toEqual(expect.any(Function));
         expect(detailProps.current?.backLabel).toBe('Filter 1');
+    });
+
+    it('restores an ordinary detail outside the current page through Settings and reentry without a full list', async () => {
+        await render(vi.fn(), false);
+        act(() => host.querySelector<HTMLButtonElement>('[data-testid="history-table"]')?.click());
+        expect(useNavigationStore.getState().historySessionId).toBe('s-current');
+        await act(async () => root.render(null));
+        queries.onPage = false;
+        useNavigationStore.getState().setView('settings');
+        useNavigationStore.getState().setView('history');
+        await act(async () => root.render(createElement(History)));
+        expect(host.querySelector('[data-testid="history-back"]')).not.toBeNull();
+        expect(detailProps.current?.backLabel).toBeUndefined();
+        expect(queries.detail).toHaveBeenLastCalledWith('owner-1', 's-current');
+        expect(queries.fullList.mock.calls.every((call) => call[2]?.enabled === false)).toBe(true);
+
+        await act(async () => root.render(null));
+        useNavigationStore.getState().showView('dashboard');
+        useNavigationStore.getState().showView('history');
+        await act(async () => root.render(createElement(History)));
+        expect(host.querySelector('[data-testid="history-back"]')).not.toBeNull();
+        act(() => detailProps.current?.onBack());
+        expect(useNavigationStore.getState().historySessionId).toBeNull();
+        await act(async () => root.render(null));
+        await act(async () => root.render(createElement(History)));
+        expect(host.querySelector('[data-testid="history-back"]')).toBeNull();
+    });
+
+    it('retains the selected id while a page-independent detail loads', async () => {
+        queries.onPage = false;
+        queries.loading = true;
+        await render(vi.fn());
+        expect(useNavigationStore.getState().historySessionId).toBe('s-current');
+        expect(host.querySelector('[data-testid="history-table"]')).toBeNull();
+        queries.loading = false;
+        await act(async () => root.render(createElement(History)));
+        expect(host.querySelector('[data-testid="history-back"]')).not.toBeNull();
+    });
+
+    it('clears a missing detail instead of reopening it indefinitely', async () => {
+        queries.onPage = false;
+        queries.error = { code: 'PGRST116' };
+        await render(vi.fn());
+        expect(useNavigationStore.getState().historySessionId).toBeNull();
+        expect(useNavigationStore.getState().historyFocus).toBeNull();
+        expect(host.querySelector('[data-testid="history-table"]')).not.toBeNull();
+    });
+
+    it('keeps the selected id when a detail request fails temporarily', async () => {
+        queries.onPage = false;
+        queries.error = { status: 503 };
+        await render(vi.fn());
+        expect(useNavigationStore.getState().historySessionId).toBe('s-current');
+        expect(host.textContent).toContain('history.error');
+    });
+
+    it('does not restore a detail belonging to a different workspace', async () => {
+        queries.ownerId = 'other-owner';
+        await render(vi.fn());
+        expect(host.querySelector('[data-testid="history-back"]')).toBeNull();
+        expect(useNavigationStore.getState().historySessionId).toBeNull();
     });
 
     it.each([{ heat: undefined }, { heat: null }, { heat: [{ heater: 8 }] }])(

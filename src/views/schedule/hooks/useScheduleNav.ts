@@ -1,26 +1,35 @@
 import { getDateFnsLocale, i18n } from '@shared/i18n';
+import { useNavigationStore } from '@shared/store/navigation';
 import { addDays, addMonths, addWeeks, endOfWeek, format, isToday, startOfWeek } from 'date-fns';
-import { useCallback, useState } from 'react';
-import type { ViewMode } from '../lib';
+import { useCallback, useEffect } from 'react';
 
 export const useScheduleNav = () => {
-    const [view, setView] = useState<ViewMode>('day');
-    const [selectedDate, setSelectedDate] = useState(new Date());
+    const view = useNavigationStore((state) => state.scheduleView);
+    const setView = useNavigationStore((state) => state.setScheduleView);
+    const savedDate = useNavigationStore((state) => state.scheduleDate);
+    const selectedDate = savedDate ?? new Date();
+    const setSelectedDate = useNavigationStore((state) => state.setScheduleDate);
 
-    const handleSelectDay = useCallback((d: Date) => {
-        setSelectedDate(d);
-        setView('day');
-    }, []);
+    useEffect(() => {
+        if (!savedDate) setSelectedDate(new Date());
+    }, [savedDate, setSelectedDate]);
+
+    const handleSelectDay = useCallback(
+        (d: Date) => {
+            setSelectedDate(d);
+            setView('day');
+        },
+        [setSelectedDate, setView],
+    );
 
     const handleNav = useCallback(
         (dir: 1 | -1) => {
-            setSelectedDate((prev) => {
-                if (view === 'day') return addDays(prev, dir);
-                if (view === 'week') return addWeeks(prev, dir);
-                return addMonths(prev, dir);
-            });
+            const date = useNavigationStore.getState().scheduleDate ?? new Date();
+            setSelectedDate(
+                view === 'day' ? addDays(date, dir) : view === 'week' ? addWeeks(date, dir) : addMonths(date, dir),
+            );
         },
-        [view],
+        [view, setSelectedDate],
     );
 
     const navLabel = (() => {
@@ -38,7 +47,7 @@ export const useScheduleNav = () => {
 
     const goToday = useCallback(() => {
         setSelectedDate(new Date());
-    }, []);
+    }, [setSelectedDate]);
 
     return { view, setView, selectedDate, handleSelectDay, handleNav, navLabel, isTodaySelected, goToday };
 };

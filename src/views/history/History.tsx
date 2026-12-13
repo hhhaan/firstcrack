@@ -3,6 +3,7 @@ import { ROAST_LEVELS } from '@entities/profile';
 import {
     useDeleteRoastSession,
     useRefreshRoastSessions,
+    useRoastSession,
     useRoastSessionFilterMeta,
     useRoastSessions,
     useRoastSessionsPaginated,
@@ -65,7 +66,8 @@ export const History = () => {
     const { t } = useTranslation();
     // Set when this detail was opened from a profile. Back returns there.
     const focus = useNavigationStore((state) => state.historyFocus);
-    const [selectedId, setSelectedId] = useState<string | null>(focus?.sessionId ?? null);
+    const selectedId = useNavigationStore((state) => state.historySessionId);
+    const setSelectedId = useNavigationStore((state) => state.selectHistorySession);
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
     const [deletingIds, setDeletingIds] = useState<string[]>([]);
     const [deletePending, setDeletePending] = useState(false);
@@ -113,7 +115,7 @@ export const History = () => {
     const [pendingExportRange, setPendingExportRange] = useState<ExportDateRange | null>(null);
     // Full list when client search/filter, a sort the server cannot order by (Drop-first duration,
     // bean and profile names from joins), compare, or export.
-    const needFullList = useClientPagination || compareMode || pendingExportRange !== null || focus != null;
+    const needFullList = useClientPagination || compareMode || pendingExportRange !== null;
 
     const {
         data: paginatedResult,
@@ -194,10 +196,35 @@ export const History = () => {
     const isLoading = useClientPagination ? isRawLoading : isPaginatedLoading;
     const isError = useClientPagination ? isRawError : isPaginatedError;
 
-    const selectedSession = useMemo(
-        () => (selectedId && !compareMode ? findById(selectedId, displaySessions, rawSessions) : null),
-        [selectedId, compareMode, displaySessions, rawSessions],
-    );
+    const listedSession = useMemo(() => {
+        const session = selectedId && !compareMode ? findById(selectedId, displaySessions, rawSessions) : null;
+        return session?.user_id === workspaceOwnerId && session.status === 'completed' ? session : null;
+    }, [selectedId, compareMode, displaySessions, rawSessions, workspaceOwnerId]);
+    const {
+        data: restoredSession,
+        isLoading: isDetailLoading,
+        isSuccess: detailReady,
+        isError: isDetailError,
+        error: detailError,
+    } = useRoastSession(workspaceOwnerId, !listedSession && !compareMode ? (selectedId ?? '') : '');
+    const selectedSession =
+        listedSession ??
+        (selectedId &&
+        !compareMode &&
+        restoredSession?.id === selectedId &&
+        restoredSession.user_id === workspaceOwnerId &&
+        restoredSession.status === 'completed'
+            ? restoredSession
+            : null);
+    const missingDetail =
+        (detailError as { code?: string } | null)?.code === 'PGRST116' ||
+        (detailError as { status?: number } | null)?.status === 404;
+
+    useEffect(() => {
+        if (selectedId && !compareMode && !listedSession && ((detailReady && !selectedSession) || missingDetail)) {
+            setSelectedId(null);
+        }
+    }, [selectedId, compareMode, listedSession, detailReady, selectedSession, missingDetail, setSelectedId]);
 
     const { exportSessions, exporting } = useExportXlsx();
     const refreshSessions = useRefreshRoastSessions(workspaceOwnerId);
@@ -225,7 +252,7 @@ export const History = () => {
         focus && selectedSession && focusProfile?.source_session_id === selectedSession.id,
     );
     const referenceProfileId = focus?.profileId ?? null;
-    const canSetReference = Boolean(referenceProfileId && profilesReady && !isCurrentReference);
+    const canSetReference = Boolean(focusProfile && profilesReady && !isCurrentReference);
 
     const handleProfileCreated = useCallback(
         async (profileData: RoastProfile) => {
@@ -268,7 +295,7 @@ export const History = () => {
             checkedIds.length > 0 ? checkedIds.slice(0, COMPARE_COLORS.length) : selectedId ? [selectedId] : [],
         );
         setSelectedId(null);
-    }, [compareMode, selectedId, checkedIds]);
+    }, [compareMode, selectedId, checkedIds, setSelectedId]);
 
     const compareSessions = useMemo(
         () => compareIds.map((id) => findById(id, rawSessions, displaySessions)).filter((session) => session != null),
@@ -325,7 +352,8 @@ export const History = () => {
         const failed = deletingIds.filter((_, i) => results[i]?.status === 'rejected');
         const deleted = new Set(deletingIds.filter((id) => !failed.includes(id)));
         setCheckedIds((prev) => prev.filter((id) => !deleted.has(id)));
-        setSelectedId((prev) => (prev && deleted.has(prev) ? null : prev));
+        const selected = useNavigationStore.getState().historySessionId;
+        if (selected && deleted.has(selected)) setSelectedId(null);
         setDeletingIds(failed);
         if (failed.length === 0) return;
         // 23503 = FK violation: a profile still points at this session (RESTRICT, #352)
@@ -333,10 +361,10 @@ export const History = () => {
             (r) => r.status === 'rejected' && (r.reason as { code?: string } | null)?.code === '23503',
         );
         useToastStore.getState().show(blocked ? t('history.delete.blockedByProfile') : t('history.delete.failed'));
-    }, [deletingIds, deleteSessionAsync, t]);
+    }, [deletingIds, deleteSessionAsync, setSelectedId, t]);
 
     const renderContent = (): React.ReactNode => {
-        if (isError) {
+        if (isError || (selectedId && isDetailError && !missingDetail)) {
             return (
                 <div className="rounded-2xl border border-border bg-main-bg p-8 text-center text-sm text-muted">
                     {t('history.error')}
@@ -406,7 +434,7 @@ export const History = () => {
                                 : undefined
                         }
                     />
-                ) : selectedId && (isRawLoading || isPaginatedLoading) ? (
+                ) : selectedId && isDetailLoading ? (
                     <HistorySkeleton />
                 ) : (
                     <>

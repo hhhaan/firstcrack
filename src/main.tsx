@@ -10,10 +10,12 @@ import ReactDOM from 'react-dom/client';
 import { App } from './App';
 import { initI18n } from './shared/i18n';
 import { bindAuthQueryClient } from './shared/store/auth';
+import { bindNavigationIdentity } from './shared/store/navigation';
 import { ToastViewport } from './shared/ui/ToastViewport';
 
 const queryClient = createAppQueryClient();
 bindAuthQueryClient(queryClient);
+bindNavigationIdentity();
 
 const bootstrap = async () => {
     startMachineEnvironmentDiagnostics();

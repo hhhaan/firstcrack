@@ -20,6 +20,7 @@ import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import { useNavigationStore } from '@shared/store/navigation';
 import { useToastStore } from '@shared/store/toast';
+import { useWorkspaceStore } from '@shared/store/workspace';
 import type { RoastProfile, RoastSessionWithRelations } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
 import { Card } from '@shared/ui/Card';
@@ -109,6 +110,7 @@ export const Profiles = () => {
     const { t } = useTranslation();
     const unit = useRoastSettings().temperatureUnit;
     const user = useAuthStore((s) => s.user);
+    const activeOwnerId = useWorkspaceStore((s) => s.activeOwnerId);
     const { workspaceOwnerId } = useActiveWorkspace();
     const { data: profiles = EMPTY_ARRAY, batchCounters, isLoading, isError } = useRoastProfiles(workspaceOwnerId);
     const listFailed = isError && !isLoading && profiles.length === 0;
@@ -118,8 +120,8 @@ export const Profiles = () => {
     const { data: userProfile } = useProfile(user?.id ?? '');
     const { mutate: updateProfile } = useUpdateProfile(user?.id ?? '');
 
-    // The profile a batch detail was opened from is selected again on return.
-    const [selectedId, setSelectedId] = useState(() => useNavigationStore.getState().profileReturnId);
+    const selectedId = useNavigationStore((state) => state.selectedProfileId);
+    const setSelectedId = useNavigationStore((state) => state.selectProfile);
     const defaultId = userProfile?.default_roast_profile_id ?? null;
     const [comparison, setComparison] = useState<string[] | null>(null);
     const compareMode = comparison !== null;
@@ -140,12 +142,11 @@ export const Profiles = () => {
     const [showHidden, setShowHidden] = useState(false);
     const { hidden, setHidden } = useCatalogVisibility(user?.id ?? '', workspaceOwnerId, 'profiles');
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: intentional dependency array
     useEffect(() => {
-        if (profiles.length > 0 && !selectedId) {
-            setSelectedId(profiles[0].id);
+        if (!isLoading && !isError && !profiles.some((profile) => profile.id === selectedId)) {
+            setSelectedId(profiles[0]?.id ?? null);
         }
-    }, [profiles.length, selectedId]);
+    }, [profiles, isLoading, isError, selectedId, setSelectedId]);
 
     const sortedProfiles = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -210,13 +211,22 @@ export const Profiles = () => {
         setSelectedId(id);
     };
 
+    const selectCreatedProfile = (id: string) => {
+        if (
+            useAuthStore.getState().user?.id !== user?.id ||
+            useWorkspaceStore.getState().activeOwnerId !== activeOwnerId
+        )
+            return;
+        setSelectedId(id);
+    };
+
     const handleCreated = async (profileData: RoastProfile) => {
         const { id: _id, created_at: _createdAt, updated_at: _updatedAt, ...insert } = profileData;
         void _id;
         void _createdAt;
         void _updatedAt;
         const created = await createProfile(insert);
-        setSelectedId(created.id);
+        selectCreatedProfile(created.id);
     };
 
     const handleDuplicate = async (profile: RoastProfileWithSource) => {
@@ -224,7 +234,7 @@ export const Profiles = () => {
             const created = await createProfile(
                 roastProfileCopyInsert(profile, `${profile.name} (${t('profiles.detail.duplicate')})`),
             );
-            setSelectedId(created.id);
+            selectCreatedProfile(created.id);
         } catch {
             // MutationCache reports the failure.
             useToastStore.getState().show(t('profiles.detail.duplicateFailed'));

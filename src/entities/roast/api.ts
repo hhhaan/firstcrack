@@ -137,11 +137,12 @@ export const roastSessionApi = {
         );
     },
 
-    get: async (id: string): Promise<RoastSessionWithRelations> => {
+    get: async (userId: string, id: string): Promise<RoastSessionWithRelations> => {
         const { data, error } = await supabase
             .from('roast_sessions')
             .select(SELECT_WITH_RELATIONS)
             .eq('id', id)
+            .eq('user_id', userId)
             .single();
         if (error) throw error;
         return data;

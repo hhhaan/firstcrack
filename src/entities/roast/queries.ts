@@ -136,7 +136,7 @@ export const useLatestCompletedRoast = (userId: string, machineId: string | null
 export const useRoastSession = (userId: string, id: string) =>
     useQuery({
         queryKey: roastSessionKeys.detail(userId, id),
-        queryFn: () => roastSessionApi.get(id),
+        queryFn: () => roastSessionApi.get(userId, id),
         enabled: !!userId && !!id,
     });
 

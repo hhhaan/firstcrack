@@ -46,6 +46,15 @@ describe('roastSessionApi dashboard reads', () => {
         expect(String(chain.select.mock.calls[0]?.[0])).toContain('events');
     });
 
+    it('scopes restored session details to their workspace owner', async () => {
+        await roastSessionApi.get('owner-1', 'session-1');
+        const chain = fromMock.mock.results[0]?.value as { eq: { mock: { calls: unknown[][] } } };
+        expect(chain.eq.mock.calls).toEqual([
+            ['id', 'session-1'],
+            ['user_id', 'owner-1'],
+        ]);
+    });
+
     it('exposes listCompletedWeightsSince for monthly chart series', async () => {
         expect(typeof roastSessionApi.listCompletedWeightsSince).toBe('function');
         const rows = await roastSessionApi.listCompletedWeightsSince('user-1', '2025-07-01T00:00:00.000Z');
