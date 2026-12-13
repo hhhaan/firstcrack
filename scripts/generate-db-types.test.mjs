@@ -129,7 +129,13 @@ test('accepts an installed absolute CLI path containing spaces', (t) => {
 
 test('alias append failure preserves existing types and removes temporary output', (t) => {
     const f = fixture(t, `process.stdout.write(${JSON.stringify(generated)});`);
-    writeFileSync(join(f.cwd, 'scripts/append-db-aliases.mjs'), "throw new Error('alias append failed');\n");
+    writeFileSync(
+        join(f.cwd, 'scripts/append-db-aliases.mjs'),
+        `import assert from 'node:assert/strict';
+        assert.deepEqual(process.argv.slice(2), ['--stdout']);
+        process.stdout.write('partial aliases');
+        throw new Error('alias append failed');\n`,
+    );
     const result = f.run();
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /alias append failed/);
@@ -145,16 +151,27 @@ test('alias-only command keeps its default destination', (t) => {
     assert.equal(f.contents().match(/export type Bean =/g)?.length, 1);
 });
 
-test('alias-only command accepts an explicit destination', (t) => {
+test('fixed stdout option emits aliases without modifying the types file', (t) => {
     const f = fixture(t, 'process.exit(99);');
-    const result = f.run('node scripts/append-db-aliases.mjs src/shared/types/generated.ts');
+    const result = f.run('node scripts/append-db-aliases.mjs --stdout');
     assert.equal(result.status, 0, result.stderr);
     assert.equal(f.contents(), original);
-    assert.equal(
-        readFileSync(join(f.cwd, 'src/shared/types/generated.ts'), 'utf8').match(/export type Bean =/g)?.length,
-        1,
-    );
+    assert.equal(result.stdout.match(/export type Bean =/g)?.length, 1);
+    assert.ok(result.stdout.includes('export type MachineConnectionLogInsert ='));
+    f.clean();
 });
+
+for (const args of ['src/shared/types/generated.ts', '--unknown', '--stdout extra', '--stdout --stdout']) {
+    test(`alias command rejects unsupported arguments: ${args}`, (t) => {
+        const f = fixture(t, 'process.exit(99);');
+        const result = f.run(`node scripts/append-db-aliases.mjs ${args}`);
+        assert.notEqual(result.status, 0);
+        assert.match(result.stderr, /Usage:/);
+        assert.equal(result.stdout, '');
+        assert.equal(f.contents(), original);
+        f.clean();
+    });
+}
 
 test('optional setup generation failure leaves checked-in types intact', (t) => {
     const f = fixture(t, `process.stdout.write('partial schema'); process.exit(1);`);

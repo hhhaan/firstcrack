@@ -20,5 +20,5 @@ if [[ ! -s "$temporary" ]]; then
     echo 'error: Supabase type generation returned no types' >&2
     exit 1
 fi
-node scripts/append-db-aliases.mjs "$temporary"
+node scripts/append-db-aliases.mjs --stdout >> "$temporary"
 mv -- "$temporary" src/shared/types/database.types.ts

@@ -1,6 +1,4 @@
 import { appendFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 const ALIASES = `
 // ── Convenience aliases ──────────────────────────────────────────────────────
@@ -55,10 +53,10 @@ export type MachineConnectionLog = Database['public']['Tables']['machine_connect
 export type MachineConnectionLogInsert = Database['public']['Tables']['machine_connection_logs']['Insert']
 `;
 
-export function appendDbAliases(path = 'src/shared/types/database.types.ts') {
-    appendFileSync(path, ALIASES);
-}
-
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-    appendDbAliases(process.argv[2]);
+const args = process.argv.slice(2);
+if (args.length === 0) appendFileSync('src/shared/types/database.types.ts', ALIASES);
+else if (args.length === 1 && args[0] === '--stdout') process.stdout.write(ALIASES);
+else {
+    console.error('Usage: node scripts/append-db-aliases.mjs [--stdout]');
+    process.exitCode = 1;
 }
