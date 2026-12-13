@@ -230,8 +230,8 @@ export const HistoryTable = ({
     };
 
     return (
-        <Card padding="none" className="@container flex min-h-0 flex-1 flex-col overflow-hidden">
-            <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto [-webkit-overflow-scrolling:touch]">
+        <Card padding="none" className="@container flex min-h-0 flex-col overflow-hidden">
+            <div ref={scrollRef} className="min-h-0 overflow-auto [-webkit-overflow-scrolling:touch]">
                 <table className="w-full table-fixed border-collapse" style={{ minWidth: tableMinPx }}>
                     <colgroup>
                         <col style={{ width: SELECT_COL_PX }} />
