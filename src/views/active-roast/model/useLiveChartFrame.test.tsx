@@ -47,19 +47,21 @@ const chart = {
     visibleTargetHeater: [],
     visibleTargetFan: [],
 };
-const snapshot = (elapsed: number) =>
-    ({ sessionId: 's1', elapsed, livePoints, logEntries: [] }) as unknown as Params['review']['snapshot'];
+const snapshot = (elapsed: number, points = livePoints) =>
+    ({ sessionId: 's1', elapsed, livePoints: points, logEntries: [] }) as unknown as Params['review']['snapshot'];
 
 const frameFor = ({
     entries,
     reviewing = true,
     heaterEvents = [{ t: 0, bt: 200, heater: 70 }],
     elapsed = 40,
+    points = livePoints,
 }: {
     entries: LogEntry[];
     reviewing?: boolean;
     heaterEvents?: unknown;
     elapsed?: number;
+    points?: typeof livePoints;
 }) => {
     const params = {
         isFullscreen: false,
@@ -89,7 +91,7 @@ const frameFor = ({
         },
         // Production passes one elapsed to both: ActiveRoast curveElapsed = reviewSnapshot?.elapsed ?? elapsed.
         curve: { entries, elapsed, durationSec: null },
-        review: { snapshot: reviewing ? snapshot(elapsed) : null, heaterEvents },
+        review: { snapshot: reviewing ? snapshot(elapsed, points) : null, heaterEvents },
         machineRoasterKey: null,
     } as unknown as Params;
     let frame: ReturnType<typeof useLiveChartFrame> | undefined;
@@ -116,6 +118,16 @@ describe('useLiveChartFrame review curve', () => {
         expect(frameFor({ entries: [entry('TP', 12), entry('Drop', 25)] }).turningPoints).toEqual([
             { timeSec: 10, temp: 90 },
         ]);
+    });
+
+    it.each([2, 3])('finds the TP of a curve polled every %i s when none is logged', (stepSec) => {
+        // Gentle 0.2 °C/s slopes around the 30 s valley so it is not an isolated one-reading dip.
+        const points = Array.from({ length: Math.floor(60 / stepSec) + 1 }, (_, i) => i * stepSec).map((time) => ({
+            ...livePoints[0],
+            time,
+            bt: time <= 20 ? 160 - 4 * time : 70 + 0.2 * Math.abs(time - 30),
+        }));
+        expect(frameFor({ entries: [], points, elapsed: 60 }).turningPoints).toEqual([{ timeSec: 30, temp: 70 }]);
     });
 
     it('detects TP up to the snapshot elapsed time without a Drop mark', () => {

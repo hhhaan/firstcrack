@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectTurningPoints } from './turningPoints';
+import { detectTurningPoints, turningPointGapSec } from './turningPoints';
 
 /** Build monotonic time axis 0..n-1 sec with given BT series. */
 const axis = (bt: number[]) => ({
@@ -172,5 +172,51 @@ describe('raw BT turning-point regressions', () => {
         expect(detectTurningPoints([20, 20.5, 21, 24], [140, 139, 139.1, 139.2])).toEqual([]);
         expect(detectTurningPoints([20, 21, 22, 23, 24], [140, 139, NaN, 139.3, 139.8])).toEqual([]);
         expect(detectTurningPoints([20, 21, 21, 24], [140, 139, 139.1, 140])).toEqual([]);
+    });
+});
+
+/**
+ * V curve sampled every `dt` s: valley 100 °C at 30 s, gentle 0.2 °C/s slopes so no valley sample
+ * counts as an isolated one-reading dip once the gap tolerance is wide enough to apply that rule.
+ */
+const vCurve = (dt: number) => {
+    const xs: number[] = [];
+    const bt: number[] = [];
+    for (let t = 0; t <= 60; t += dt) {
+        xs.push(t);
+        bt.push(100 + 0.2 * Math.abs(t - 30));
+    }
+    return { xs, bt };
+};
+
+describe('detectTurningPoints on slow-poll curves', () => {
+    it.each([2, 3])('needs a gap scaled to a %i s poll; the default 1.5 s gap sees nothing', (dt) => {
+        const { xs, bt } = vCurve(dt);
+        // Every sample gap exceeds the default maxGapSec, so the rise cannot be confirmed.
+        expect(detectTurningPoints(xs, bt)).toEqual([]);
+        expect(detectTurningPoints(xs, bt, turningPointGapSec(xs))).toEqual([{ timeSec: 30, temp: 100 }]);
+    });
+
+    it('still finds the TP of a 1 s curve with the derived gap', () => {
+        const { xs, bt } = vCurve(1);
+        expect(detectTurningPoints(xs, bt, turningPointGapSec(xs))).toEqual([{ timeSec: 30, temp: 100 }]);
+    });
+});
+
+describe('turningPointGapSec', () => {
+    it('scales the median sample spacing by 1.5 and never drops below the 1.5 s default', () => {
+        expect(turningPointGapSec([0, 1, 2, 3])).toBe(1.5);
+        expect(turningPointGapSec([0, 0.5, 1, 1.5])).toBe(1.5);
+        expect(turningPointGapSec([0, 2, 4, 6])).toBe(3);
+        expect(turningPointGapSec([0, 3, 6, 9])).toBe(4.5);
+    });
+
+    it('falls back to the default without at least two samples', () => {
+        expect(turningPointGapSec([])).toBe(1.5);
+        expect(turningPointGapSec([5])).toBe(1.5);
+    });
+
+    it('uses the median so one dropout does not widen the gap', () => {
+        expect(turningPointGapSec([0, 2, 4, 6, 8, 20, 22])).toBe(3);
     });
 });

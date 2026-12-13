@@ -17,7 +17,23 @@ const TP_ISOLATED_DIP_C = 1;
 const TP_TEMP_MIN_C = 50; // Artisan sanity range: 실기 TP 골짜기는 50~150°C
 const TP_TEMP_MAX_C = 150;
 
-export const detectTurningPoints = (xs: number[], bt: number[], maxGapSec = 1.5): TurningPoint[] => {
+const TP_DEFAULT_GAP_SEC = 1.5;
+
+/** Gap tolerance for a saved curve: 1.5x its median sample spacing, never below the 1 s-poll default. */
+export const turningPointGapSec = (xs: number[]): number => {
+    const steps: number[] = [];
+    for (let i = 1; i < xs.length; i++) {
+        const dt = xs[i] - xs[i - 1];
+        if (Number.isFinite(dt) && dt > 0) steps.push(dt);
+    }
+    if (steps.length === 0) return TP_DEFAULT_GAP_SEC;
+    steps.sort((a, b) => a - b);
+    const mid = steps.length >> 1;
+    const median = steps.length % 2 ? steps[mid] : (steps[mid - 1] + steps[mid]) / 2;
+    return Math.max(TP_DEFAULT_GAP_SEC, median * 1.5);
+};
+
+export const detectTurningPoints = (xs: number[], bt: number[], maxGapSec = TP_DEFAULT_GAP_SEC): TurningPoint[] => {
     const last = xs.length - 1;
     if (
         last < 1 ||

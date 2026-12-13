@@ -1,5 +1,5 @@
 import { computePhaseSegments, formatTemp, useRoastSettings } from '@features/active-roast';
-import { detectTurningPoints } from '@features/active-roast/lib/turningPoints';
+import { detectTurningPoints, turningPointGapSec } from '@features/active-roast/lib/turningPoints';
 import { manualNotesToControlChanges, virtualControlLinesAllowed } from '@features/active-roast/lib/virtual-controls';
 import type { selectReviewSnapshot } from '@features/active-roast/model/batch';
 import type { useAutoDetection } from '@features/active-roast/model/useAutoDetection';
@@ -146,7 +146,7 @@ export const useLiveChartFrame = ({
             xs.push(point.time);
             bt.push(point.bt);
         }
-        return detectTurningPoints(xs, bt)
+        return detectTurningPoints(xs, bt, turningPointGapSec(xs))
             .slice(0, 1)
             .map(({ timeSec, temp }) => ({ timeSec, temp }));
     }, [reviewSnapshot, curveEntries]);
