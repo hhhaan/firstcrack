@@ -119,6 +119,8 @@ export const buildRoastWorkbook = (batches: ExportBatch[]): Sheet<Blob>[] => {
 
     for (const { session: s, curve, bbp } of batches) {
         const weights = computeRoastWeights(s.weight_grams, s.output_weight_grams, s.roast_level);
+        // A charge weight of 0 means "not entered": leave derived cells blank rather than export invented zeros.
+        const hasInput = weights.inputKg > 0;
         const metrics = sessionRoastMetrics(s);
         summary.push(
             row([
@@ -127,11 +129,11 @@ export const buildRoastWorkbook = (batches: ExportBatch[]): Sheet<Blob>[] => {
                 sessionBeanName(s),
                 s.beans?.origin,
                 s.roast_profiles?.name,
-                s.weight_grams,
-                weights.inputKg,
-                weights.outputKg,
-                weights.lossRate,
-                weights.measured ? 'measured' : 'estimated',
+                hasInput ? s.weight_grams : null,
+                hasInput ? weights.inputKg : null,
+                hasInput || weights.measured ? weights.outputKg : null,
+                hasInput ? weights.lossRate : null,
+                hasInput ? (weights.measured ? 'measured' : 'estimated') : null,
                 s.roast_level,
                 s.drop_temp_celsius,
                 metrics.roastDurationSec,
