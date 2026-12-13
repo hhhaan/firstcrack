@@ -6,8 +6,9 @@ import type { LucideIcon } from 'lucide-react';
 import { Flame, Leaf, Package, Plus, Receipt, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatAmount, formatKrw, formatPctValue, parseNumericInput, parsePctInput } from '../lib/format';
+import { formatAmount, formatKrw, parseNumericInput } from '../lib/format';
 import type { FixedOverheadItem } from '../lib/types';
+import { PctInput } from './PctInput';
 import { PricingSection } from './PricingSection';
 
 type CostBreakdownProps = {
@@ -83,13 +84,11 @@ export const CostBreakdown = ({
                 />
                 <MetricTile label={t('pricing.cost.yield')} icon={Flame}>
                     <div className="flex items-center gap-1.5">
-                        <input
+                        <PctInput
                             id="yield-pct"
-                            type="text"
-                            inputMode="decimal"
                             className={`${inputCls} max-w-[80px] text-right text-lg font-semibold font-mono py-2 tracking-[-0.3px]`}
-                            value={formatPctValue(yieldPct, lang)}
-                            onChange={(e) => onYieldChange(parsePctInput(e.target.value, lang))}
+                            value={yieldPct}
+                            onChange={onYieldChange}
                         />
                         <span className="text-sm text-muted font-medium">%</span>
                     </div>

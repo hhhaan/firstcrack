@@ -10,8 +10,9 @@ import { BlendCompositionBar, coloredSegmentsFromSources } from '@widgets/blend-
 import { AlertTriangle, Plus, X } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatAmount, formatPctValue, normalizePct, parseNumericInput, parsePctInput } from '../lib/format';
+import { formatAmount, normalizePct, parseNumericInput } from '../lib/format';
 import type { BlendComponentCost, BlendSourceMode, SourceMode } from '../lib/types';
+import { PctInput } from './PctInput';
 import { PricingSection } from './PricingSection';
 
 type BlendOption = { id: string; name: string };
@@ -209,17 +210,11 @@ export const SourcePanel = ({
                                     disabled={blendSource === 'saved'}
                                     compact
                                 />
-                                <input
-                                    type="text"
-                                    inputMode="decimal"
+                                <PctInput
                                     className={`${inputCls} text-right text-[13px] py-2`}
                                     placeholder="%"
-                                    value={formatPctValue(row.ratioPct, lang)}
-                                    onChange={(e) =>
-                                        onBlendComponentChange(row.id, {
-                                            ratioPct: parsePctInput(e.target.value, lang),
-                                        })
-                                    }
+                                    value={row.ratioPct}
+                                    onChange={(ratioPct) => onBlendComponentChange(row.id, { ratioPct })}
                                     disabled={blendSource === 'saved'}
                                 />
                                 <input
