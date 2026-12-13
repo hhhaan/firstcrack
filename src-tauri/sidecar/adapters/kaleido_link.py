@@ -157,9 +157,14 @@ class KaleidoLink:
         self._closed = False
         self._stopped = False
         self._broken = False
+        self._failure: Exception | None = None
 
     def snapshot(self) -> dict[str, str | int | float]:
         return dict(self._values)
+
+    def failure(self) -> Exception | None:
+        """세션을 끊은 예외. 끊기지 않았으면 None."""
+        return self._failure
 
     async def start_session(
         self,
@@ -230,8 +235,9 @@ class KaleidoLink:
             await self._bring_up(unit)
         except asyncio.CancelledError:
             raise
-        except Exception:
+        except Exception as error:
             _log.exception("kaleido session failed to open")
+            self._failure = error
             self._broken = True
 
     async def _bring_up(self, unit: str) -> None:
@@ -287,8 +293,9 @@ class KaleidoLink:
                         waiter.set()
         except asyncio.CancelledError:
             raise
-        except Exception:
+        except Exception as error:
             _log.exception("kaleido session read ended")
+            self._failure = error
             self._broken = True
 
     async def _halt(self) -> None:
