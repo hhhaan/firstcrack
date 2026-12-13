@@ -161,13 +161,46 @@ async def test_connect_requires_temperature_then_reads_fresh_packet(usb_device):
     assert usb_device.events == ["claim", "release", "dispose"]
 
 
-async def test_connect_failure_closes_resources(usb_device):
-    usb_device.endpoint.frames = []
+@pytest.mark.parametrize("silence", ["usb_timeout", "aux_only"])
+async def test_connect_failure_closes_resources(usb_device, monkeypatch, silence):
+    from manager import _format_connection_error
+
+    if silence == "usb_timeout":
+        usb_device.endpoint.frames = []
+    else:
+        # Packets arrive, but never a temperature one, until the read budget runs out.
+        monkeypatch.setattr("adapters.aillio_r2._READ_BUDGET", 0.05)
+        usb_device.endpoint.frames = []
+        usb_device.endpoint.before_read = lambda: usb_device.endpoint.frames.put(bytes([0xA1]) + bytes(63))
     adapter = AillioR2Adapter()
-    with pytest.raises(usb.core.USBTimeoutError):
+    with pytest.raises(ConnectionError, match="USB 응답 없음") as caught:
         await adapter.connect()
     assert not adapter.connected
     assert usb_device.events == ["claim", "release", "dispose"]
+    # The user sees a USB hint, not the network one with an empty host.
+    message = _format_connection_error(caught.value, "aillio_r2", {})
+    assert message.startswith("Aillio R2: USB 응답 없음") and "네트워크" not in message
+
+
+@pytest.mark.parametrize("error", [
+    usb.core.USBError("Access denied (insufficient permissions)", errno=13),
+    usb.core.USBError("Resource busy", errno=16),
+])
+async def test_claim_failure_tells_the_user_to_close_other_software(usb_device, monkeypatch, error):
+    from manager import _format_connection_error
+
+    def refuse_claim(dev, index):
+        raise error
+
+    monkeypatch.setattr("usb.util.claim_interface", refuse_claim)
+    adapter = AillioR2Adapter()
+    with pytest.raises(ConnectionError, match="RoasTime") as caught:
+        await adapter.connect()
+    assert caught.value.__cause__ is error
+    assert not adapter.connected
+    assert usb_device.events == ["dispose"]
+    message = _format_connection_error(caught.value, "aillio_r2", {})
+    assert "Errno" not in message and "RoasTime" in message
 
 
 async def test_missing_input_endpoint_closes_resources(usb_device):
