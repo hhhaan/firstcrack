@@ -164,3 +164,11 @@ test('sender error survives lease-release transport failure', async () => {
         (error) => error === original,
     );
 });
+test('escapes Slack control characters in Polar-supplied fields', () => {
+    const { text } = polarNotificationPayload('order.paid', {
+        metadata: { user_id: '<!channel> <https://evil.example|x> & co' },
+        status: 'paid',
+    });
+    assert.match(text, /• user: `&lt;!channel&gt; &lt;https:\/\/evil\.example\|x&gt; &amp; co`/u);
+    assert.doesNotMatch(text, /<!|<https/u);
+});
