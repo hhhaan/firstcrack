@@ -14,6 +14,8 @@ The [commit hook](../../.husky/pre-commit) checks staged release versions and mi
 
 The [push hook](../../.husky/pre-push) runs `pnpm verify:push` using outgoing Git refs. A clean, known range containing only `README.md`, `AGENTS.md`, `CONTEXT.md` and Markdown under `docs/` runs just the documentation check. Scoped frontend changes use related tests. Dirty trees, new branches and uncertain ranges trigger full verification.
 
+Run `pnpm types:gen` to regenerate database types and convenience aliases. Generation writes a temporary file beside the destination and replaces it only after the CLI succeeds with nonempty output and aliases are appended. Failed generation, including the optional setup step, preserves the existing types. `node scripts/append-db-aliases.mjs` still appends aliases to the default types file.
+
 ## Hook exceptions
 
 Local skips leave remote workflow filters unchanged. Skipped checks remain unverified.
