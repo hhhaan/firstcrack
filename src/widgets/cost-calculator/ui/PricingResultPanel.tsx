@@ -1,9 +1,10 @@
 import { cn } from '@shared/lib/cn';
 import { capsLabelCls, inputCls, labelCls } from '@shared/ui/form-styles';
 import { useTranslation } from 'react-i18next';
-import { formatAmount, formatKrw, parseNumericInput } from '../lib/format';
+import { formatKrw } from '../lib/format';
 import { CostFlowStrip } from './CostFlowStrip';
 import { MarginSlider } from './MarginSlider';
+import { MoneyInput } from './MoneyInput';
 import { PricingSection } from './PricingSection';
 
 type PricingResultPanelProps = {
@@ -60,14 +61,12 @@ export const PricingResultPanel = ({
                     <label className={labelCls} htmlFor="selling-price-edit">
                         {t('pricing.selling.priceEdit')}
                     </label>
-                    <input
+                    <MoneyInput
                         id="selling-price-edit"
-                        type="text"
-                        inputMode="numeric"
                         className={inputCls}
                         placeholder={t('pricing.selling.pricePlaceholder')}
-                        value={sellingPricePerKg > 0 ? formatAmount(sellingPricePerKg, lang) : ''}
-                        onChange={(e) => onSellingPriceChange(parseNumericInput(e.target.value))}
+                        value={sellingPricePerKg > 0 ? sellingPricePerKg : null}
+                        onChange={(value) => onSellingPriceChange(value ?? 0)}
                     />
                 </div>
 

@@ -10,8 +10,9 @@ import { BlendCompositionBar, coloredSegmentsFromSources } from '@widgets/blend-
 import { AlertTriangle, Plus, X } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatAmount, normalizePct, parseNumericInput } from '../lib/format';
+import { normalizePct } from '../lib/format';
 import type { BlendComponentCost, BlendSourceMode, SourceMode } from '../lib/types';
+import { MoneyInput } from './MoneyInput';
 import { PctInput } from './PctInput';
 import { PricingSection } from './PricingSection';
 
@@ -117,14 +118,12 @@ export const SourcePanel = ({
                         <label className={labelCls} htmlFor="pricing-green-cost">
                             {t('pricing.source.greenCost')}
                         </label>
-                        <input
+                        <MoneyInput
                             id="pricing-green-cost"
-                            type="text"
-                            inputMode="numeric"
                             className={inputCls}
                             placeholder={t('pricing.source.greenCostPlaceholder')}
-                            value={greenCostPerKg > 0 ? formatAmount(greenCostPerKg, lang) : ''}
-                            onChange={(e) => onGreenCostChange(parseNumericInput(e.target.value))}
+                            value={greenCostPerKg > 0 ? greenCostPerKg : null}
+                            onChange={(value) => onGreenCostChange(value ?? 0)}
                         />
                     </div>
                     {missingBeanCost && (
@@ -217,17 +216,11 @@ export const SourcePanel = ({
                                     onChange={(ratioPct) => onBlendComponentChange(row.id, { ratioPct })}
                                     disabled={blendSource === 'saved'}
                                 />
-                                <input
-                                    type="text"
-                                    inputMode="numeric"
+                                <MoneyInput
                                     className={`${inputCls} text-right text-[13px] py-2`}
                                     placeholder={t('pricing.source.greenCostPlaceholder')}
-                                    value={row.costPerKg != null ? formatAmount(row.costPerKg, lang) : ''}
-                                    onChange={(e) =>
-                                        onBlendComponentChange(row.id, {
-                                            costPerKg: e.target.value === '' ? null : parseNumericInput(e.target.value),
-                                        })
-                                    }
+                                    value={row.costPerKg}
+                                    onChange={(costPerKg) => onBlendComponentChange(row.id, { costPerKg })}
                                 />
                                 {blendSource === 'custom' && blendComponents.length > 1 ? (
                                     <IconButton

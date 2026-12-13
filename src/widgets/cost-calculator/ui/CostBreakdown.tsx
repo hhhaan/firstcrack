@@ -6,8 +6,9 @@ import type { LucideIcon } from 'lucide-react';
 import { Flame, Leaf, Package, Plus, Receipt, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatAmount, formatKrw, parseNumericInput } from '../lib/format';
+import { formatKrw } from '../lib/format';
 import type { FixedOverheadItem } from '../lib/types';
+import { MoneyInput } from './MoneyInput';
 import { PctInput } from './PctInput';
 import { PricingSection } from './PricingSection';
 
@@ -137,17 +138,11 @@ export const CostBreakdown = ({
                                 value={row.name}
                                 onChange={(e) => onOverheadItemChange(row.id, { name: e.target.value })}
                             />
-                            <input
-                                type="text"
-                                inputMode="numeric"
+                            <MoneyInput
                                 className={`${inputCls} text-right text-[13px] py-2 font-mono`}
                                 placeholder={t('pricing.cost.itemAmountPlaceholder')}
-                                value={row.amountPerKg > 0 ? formatAmount(row.amountPerKg, lang) : ''}
-                                onChange={(e) =>
-                                    onOverheadItemChange(row.id, {
-                                        amountPerKg: parseNumericInput(e.target.value),
-                                    })
-                                }
+                                value={row.amountPerKg > 0 ? row.amountPerKg : null}
+                                onChange={(value) => onOverheadItemChange(row.id, { amountPerKg: value ?? 0 })}
                             />
                             <IconButton
                                 variant="surface"
