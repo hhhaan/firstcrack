@@ -68,6 +68,7 @@
         "tp": "TP"
     },
     "common": {
+        "copyError": "Could not copy. Please copy the text manually.",
         "cancel": "Cancel",
         "quit": "Quit",
         "quitConfirmTitle": "Quit First Crack?",

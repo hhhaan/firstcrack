@@ -82,7 +82,6 @@ export const BlendRoastedModal = ({ open, onClose }: Props) => {
                     titleId="blend-roasted-title"
                     title={t('inventory.blending.title')}
                     onClose={onClose}
-                    closeLabel={t('common.close')}
                     className="px-8 pt-6 pb-5"
                 />
             </div>
@@ -231,7 +230,6 @@ export const BlendRoastedModal = ({ open, onClose }: Props) => {
 
             <ModalFooter
                 onCancel={onClose}
-                cancelLabel={t('common.cancel')}
                 onPrimary={() => void submit()}
                 primaryDisabled={!canSubmit}
                 primaryLabel={t('inventory.blending.submit')}

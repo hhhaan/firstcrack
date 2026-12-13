@@ -31,6 +31,7 @@ import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { Spinner } from '@shared/ui/Spinner';
+import { UnitInput } from '@shared/ui/UnitInput';
 import { format } from 'date-fns';
 import { Check, Coffee } from 'lucide-react';
 import { type Ref, useImperativeHandle, useMemo, useState } from 'react';
@@ -605,38 +606,30 @@ export const RoastSummaryModal = ({
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="min-w-0">
                                     <div className={sectionLabelClass}>{t('activeRoast.summary.batchWeight')}</div>
-                                    <div className="relative">
-                                        <input
-                                            type="number"
-                                            min={0}
-                                            max={MAX_BATCH_WEIGHT_KG}
-                                            step={0.1}
-                                            data-testid="roast-summary-weight"
-                                            {...register('weightGrams', { valueAsNumber: true })}
-                                            placeholder="0.0"
-                                            className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                                        />
-                                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted font-semibold tracking-[0.3px]">
-                                            kg
-                                        </span>
-                                    </div>
+                                    <UnitInput
+                                        unit="kg"
+                                        type="number"
+                                        min={0}
+                                        max={MAX_BATCH_WEIGHT_KG}
+                                        step={0.1}
+                                        data-testid="roast-summary-weight"
+                                        {...register('weightGrams', { valueAsNumber: true })}
+                                        placeholder="0.0"
+                                        className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                    />
                                 </div>
                                 <div className="min-w-0">
                                     <div className={sectionLabelClass}>{t('activeRoast.summary.outputWeight')} </div>
-                                    <div className="relative">
-                                        <input
-                                            type="number"
-                                            min={0}
-                                            max={MAX_BATCH_WEIGHT_KG}
-                                            step={0.01}
-                                            {...register('outputWeightKg', { valueAsNumber: true })}
-                                            placeholder="0.00"
-                                            className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                                        />
-                                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted font-semibold tracking-[0.3px]">
-                                            kg
-                                        </span>
-                                    </div>
+                                    <UnitInput
+                                        unit="kg"
+                                        type="number"
+                                        min={0}
+                                        max={MAX_BATCH_WEIGHT_KG}
+                                        step={0.01}
+                                        {...register('outputWeightKg', { valueAsNumber: true })}
+                                        placeholder="0.00"
+                                        className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                    />
                                 </div>
                             </div>
                             {errors.weightGrams && <p className={formErrorCls}>{errors.weightGrams.message}</p>}

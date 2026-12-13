@@ -139,7 +139,6 @@ export const CuppingAddSamplesForm = ({ userId, eventId, onClose, sample }: Cupp
                     titleId={isEdit ? 'cupping-edit-title' : 'cupping-add-title'}
                     title={t(isEdit ? 'cupping.editSample' : 'cupping.addSamples')}
                     onClose={onClose}
-                    closeLabel={t('common.close')}
                     className="px-8 pt-6 pb-4"
                 />
                 <div className="px-8 pb-5">

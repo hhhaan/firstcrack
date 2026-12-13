@@ -14,6 +14,7 @@ import { ModalCloseButton } from '@shared/ui/modal-shell/ModalCloseButton';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
+import { UnitInput } from '@shared/ui/UnitInput';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { type ProductForm, productFormDefaults, productFormSchema, toProductPayload } from '../lib/schema';
@@ -95,36 +96,30 @@ const AddProductForm = ({ onClose, editing }: Omit<Props, 'open'>) => {
                             <label className={`${sectionLabelCls} block`} htmlFor="product-net-weight">
                                 {t('orders.product.netWeight')}
                             </label>
-                            <div className="relative">
-                                <input
-                                    id="product-net-weight"
-                                    type="number"
-                                    min={1}
-                                    {...register('netWeight')}
-                                    className={`${filledInputCls} pr-10`}
-                                />
-                                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted">
-                                    g
-                                </span>
-                            </div>
+                            <UnitInput
+                                unit="g"
+                                unitClassName="text-xs font-medium text-muted"
+                                id="product-net-weight"
+                                type="number"
+                                min={1}
+                                {...register('netWeight')}
+                                className={`${filledInputCls} pr-10`}
+                            />
                         </div>
                         <div>
                             <label className={`${sectionLabelCls} block`} htmlFor="product-yield">
                                 {t('orders.product.yield')}
                             </label>
-                            <div className="relative">
-                                <input
-                                    id="product-yield"
-                                    type="number"
-                                    min={1}
-                                    max={100}
-                                    {...register('yieldPct')}
-                                    className={`${filledInputCls} pr-10`}
-                                />
-                                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted">
-                                    %
-                                </span>
-                            </div>
+                            <UnitInput
+                                unit="%"
+                                unitClassName="text-xs font-medium text-muted"
+                                id="product-yield"
+                                type="number"
+                                min={1}
+                                max={100}
+                                {...register('yieldPct')}
+                                className={`${filledInputCls} pr-10`}
+                            />
                         </div>
                     </div>
 

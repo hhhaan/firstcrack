@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+    currencySymbol,
+    formatAmount,
     formatDateShort,
     formatDateTimeShort,
     formatDuration,
@@ -84,5 +86,31 @@ describe('pctChange', () => {
         expect(pctChange(90, 100)).toBe('-10%');
         expect(pctChange(50, 0)).toBe('—');
         expect(pctChange(100, 100)).toBe('+0%');
+    });
+});
+
+describe('formatAmount', () => {
+    it('rounds and groups amounts with the language locale', () => {
+        expect(formatAmount(1234.6, 'ko-KR')).toBe('1,235');
+        expect(formatAmount(-1234.6, 'en-US')).toBe('-1,235');
+        expect(formatAmount(1234.6, 'de-DE')).toBe('1.235');
+        expect(formatAmount(0, 'ja-JP')).toBe('0');
+    });
+
+    it('hides non-finite amounts', () => {
+        expect(formatAmount(Number.NaN, 'en')).toBe('');
+        expect(formatAmount(Number.POSITIVE_INFINITY, 'en')).toBe('');
+        expect(formatAmount(Number.NEGATIVE_INFINITY, 'en')).toBe('');
+    });
+});
+
+describe('currencySymbol', () => {
+    it('uses the locale currency symbol with a dollar fallback', () => {
+        expect(currencySymbol('KO-KR')).toBe('₩');
+        expect(currencySymbol('ja-JP')).toBe('¥');
+        expect(currencySymbol('zh-CN')).toBe('¥');
+        expect(currencySymbol('en-US')).toBe('$');
+        expect(currencySymbol('de-DE')).toBe('$');
+        expect(currencySymbol()).toBe('$');
     });
 });

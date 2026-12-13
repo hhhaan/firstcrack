@@ -68,6 +68,7 @@
         "tp": "TP"
     },
     "common": {
+        "copyError": "无法复制，请手动复制文本。",
         "cancel": "取消",
         "quit": "退出",
         "quitConfirmTitle": "退出 First Crack？",

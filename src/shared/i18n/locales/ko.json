@@ -68,6 +68,7 @@
         "tp": "터닝 포인트"
     },
     "common": {
+        "copyError": "복사하지 못했습니다. 텍스트를 직접 복사해 주세요.",
         "cancel": "취소",
         "quit": "종료",
         "quitConfirmTitle": "First Crack 종료?",

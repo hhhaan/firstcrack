@@ -87,7 +87,6 @@ function MapChannelProductBody({ product, onClose }: { product: Product; onClose
                     title={t('orders.mapping.title')}
                     subtitle={<p className="mt-1 text-[13px] tracking-[0.14px] text-muted">{product.name}</p>}
                     onClose={onClose}
-                    closeLabel={t('common.close')}
                     className="px-8 pt-6 pb-5"
                 />
             </div>

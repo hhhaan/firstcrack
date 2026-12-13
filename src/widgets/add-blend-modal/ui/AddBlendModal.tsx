@@ -107,7 +107,6 @@ export const AddBlendModal = ({ open, onClose, editing }: Props) => {
                     titleId="add-blend-modal-title"
                     title={editing ? t('beans.blend.modal.titleEdit') : t('beans.blend.modal.titleCreate')}
                     onClose={onClose}
-                    closeLabel={t('common.close')}
                     className="px-8 pt-6 pb-5"
                 />
             </div>

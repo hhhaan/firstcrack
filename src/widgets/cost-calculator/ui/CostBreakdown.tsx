@@ -1,4 +1,5 @@
 import { cn } from '@shared/lib/cn';
+import { formatAmount } from '@shared/lib/format';
 import { capsLabelCls, inputCls, labelCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { LinkButton } from '@shared/ui/LinkButton';
@@ -6,7 +7,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Flame, Leaf, Package, Plus, Receipt, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatAmount, formatKrw, formatPctValue, parseNumericInput, parsePctInput } from '../lib/format';
+import { formatKrw, formatPctValue, parseNumericInput, parsePctInput } from '../lib/format';
 import type { FixedOverheadItem } from '../lib/types';
 import { PricingSection } from './PricingSection';
 

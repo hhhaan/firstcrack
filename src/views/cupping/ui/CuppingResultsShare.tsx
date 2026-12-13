@@ -1,4 +1,5 @@
 import { type CuppingEventSummary, cuppingResultsUrl, useCuppingEvent, useEnsureResultsToken } from '@entities/cupping';
+import { useClipboard } from '@shared/lib/useClipboard';
 import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
@@ -19,8 +20,7 @@ export const CuppingResultsShare = ({ eventId, userId, listEvent }: CuppingResul
     const requestedEventRef = useRef<string | null>(null);
     const resultsToken = detail?.results_token ?? listEvent?.results_token ?? null;
     const [showQr, setShowQr] = useState(false);
-    const [copied, setCopied] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const { copy, copied, error, reset: resetCopy } = useClipboard();
 
     useEffect(() => {
         if (resultsToken || requestedEventRef.current === eventId) return;
@@ -29,27 +29,10 @@ export const CuppingResultsShare = ({ eventId, userId, listEvent }: CuppingResul
         ensureToken(eventId);
     }, [eventId, resultsToken, ensureToken]);
 
-    useEffect(() => {
-        if (!copied) return;
-        const id = window.setTimeout(() => setCopied(false), 1500);
-        return () => window.clearTimeout(id);
-    }, [copied]);
-
     const url = useMemo(() => (resultsToken ? cuppingResultsUrl(resultsToken) : null), [resultsToken]);
     const qrSrc = url
         ? `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}`
         : null;
-
-    const copy = async () => {
-        if (!url) return;
-        try {
-            await navigator.clipboard.writeText(url);
-            setCopied(true);
-        } catch {
-            // Clipboard permission denial; the error text tells the user.
-            setError(t('cupping.resultsLinkError'));
-        }
-    };
 
     return (
         <>
@@ -74,11 +57,19 @@ export const CuppingResultsShare = ({ eventId, userId, listEvent }: CuppingResul
                         )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <Button disabled={!url} onClick={() => void copy()} variant="outline" size="sm">
+                        <Button disabled={!url} onClick={() => url && void copy(url)} variant="outline" size="sm">
                             {copied ? <Check size={14} strokeWidth={1.75} /> : <Copy size={14} strokeWidth={1.75} />}
                             {copied ? t('cupping.copied') : t('cupping.copyLink')}
                         </Button>
-                        <Button disabled={!url} onClick={() => setShowQr(true)} variant="outline" size="sm">
+                        <Button
+                            disabled={!url}
+                            onClick={() => {
+                                resetCopy();
+                                setShowQr(true);
+                            }}
+                            variant="outline"
+                            size="sm"
+                        >
                             <QrCode size={14} strokeWidth={1.75} />
                             {t('cupping.resultsQr')}
                         </Button>
@@ -114,8 +105,13 @@ export const CuppingResultsShare = ({ eventId, userId, listEvent }: CuppingResul
                             />
                         ) : null}
                         <div className="mb-3 break-all font-mono text-[11px] text-secondary">{url}</div>
+                        {error ? (
+                            <p role="alert" className="mb-3 text-xs text-danger">
+                                {error}
+                            </p>
+                        ) : null}
                         <div className="flex flex-wrap gap-2">
-                            <Button onClick={() => void copy()} variant="outline" size="sm">
+                            <Button onClick={() => void copy(url)} variant="outline" size="sm">
                                 {copied ? <Check size={14} /> : <Copy size={14} />}
                                 {copied ? t('cupping.copied') : t('cupping.copyLink')}
                             </Button>

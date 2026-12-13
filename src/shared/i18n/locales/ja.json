@@ -68,6 +68,7 @@
         "tp": "TP"
     },
     "common": {
+        "copyError": "コピーできませんでした。テキストを手動でコピーしてください。",
         "cancel": "キャンセル",
         "quit": "終了",
         "quitConfirmTitle": "First Crackを終了しますか？",

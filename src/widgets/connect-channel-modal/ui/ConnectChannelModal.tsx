@@ -152,7 +152,6 @@ const ConnectChannelModalBody = ({ platform, onClose }: { platform: ChannelPlatf
                         </div>
                     }
                     onClose={onClose}
-                    closeLabel={t('common.close')}
                     className="px-8 pt-6 pb-5"
                 />
             </div>

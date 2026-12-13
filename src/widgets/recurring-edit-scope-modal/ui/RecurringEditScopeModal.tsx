@@ -78,7 +78,6 @@ const RecurringScopeDialog = ({
                 title={t(`${KEYS[intent]}.title`)}
                 titleId={titleId}
                 onClose={onClose}
-                closeLabel={t('common.close')}
                 className="items-start"
                 titleClassName="m-0 text-xl font-semibold leading-7 tracking-tight text-primary"
                 subtitle={<p className="mt-1 break-words text-xs leading-5 text-muted">{batchLabel}</p>}

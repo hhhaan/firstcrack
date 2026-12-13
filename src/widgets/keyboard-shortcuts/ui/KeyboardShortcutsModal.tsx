@@ -106,7 +106,6 @@ export function KeyboardShortcutsModal() {
                     title={t('shortcuts.title')}
                     titleId="keyboard-shortcuts-title"
                     onClose={() => setDialogOpen(false)}
-                    closeLabel={t('common.close')}
                     className="px-6 pt-8 pb-4 sm:px-8"
                     titleClassName="m-0 font-(--font-display) text-[28px] font-light tracking-[-0.03em] text-primary"
                 />

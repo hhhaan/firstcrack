@@ -111,7 +111,6 @@ const AddOrderForm = ({ products, pending, onSubmit, onClose }: FormProps) => {
                     titleId="add-order-modal-title"
                     title={t('orders.order.newTitle')}
                     onClose={onClose}
-                    closeLabel={t('common.close')}
                     className="px-8 pt-6 pb-5"
                 />
             </div>
@@ -207,7 +206,6 @@ const AddOrderForm = ({ products, pending, onSubmit, onClose }: FormProps) => {
 
                 <ModalFooter
                     onCancel={onClose}
-                    cancelLabel={t('common.cancel')}
                     primaryType="submit"
                     primaryDisabled={!isValid || pending}
                     primaryLabel={t('common.add')}
