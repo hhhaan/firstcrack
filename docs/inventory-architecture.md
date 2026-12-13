@@ -50,6 +50,8 @@ All stock is the **SUM of append-only events**. There are no denormalized quanti
 | Packaging | `src/features/package-product/model/usePackageProduct.ts` → `insert_packaging_op` | bulk `packaging` − + product `roast_inbound` + **one TX** |
 | Blending | `src/features/blend-roasted/model/useBlendRoasted.ts` → `insert_roasted_stock_events_batch` | `blend_consume` − (per component bean) + `blend_produce` +, shared op id. Output ≤ input sum; the RPC raises `blend_output_exceeds_input` (#897) |
 
+The bulk-blending form initializes component inputs from the selected recipe and target. Editing measured output preserves manually weighed component inputs; changing the target refills the recipe while keeping an already measured output.
+
 ### product_stock_events (finished goods)
 
 | Action | Code | Event |
