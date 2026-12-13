@@ -1,8 +1,8 @@
+import { localMonthStartIso } from '@shared/lib/format';
 import { SERVER_SORT_COLUMN, type SessionSortKey } from '@shared/lib/sessionFilter';
 import { supabase } from '@shared/lib/supabase';
 import type { Database, Json, RoastSession, RoastSessionWithRelations } from '@shared/types/database.types';
 import type { BatchTitleNumbering } from '@shared/types/roast';
-import { addMonths, format, parse } from 'date-fns';
 
 const SELECT_WITH_RELATIONS =
     '*, blends(name), beans(name, origin, region, variety, process, farm), roast_profiles!profile_id(name, target_level)';
@@ -213,15 +213,9 @@ export const roastSessionApi = {
 
         if (status) query = query.eq('status', status);
         if (level) query = query.eq('roast_level', level);
-        if (fromYM) query = query.gte('roasted_at', `${fromYM}-01`);
+        if (fromYM) query = query.gte('roasted_at', localMonthStartIso(fromYM));
 
-        if (toYM) {
-            // Half-open interval [startOfMonth, startOfNextMonth).
-            // lt(startOfNextMonth) safely includes the full target month regardless of days in month.
-            const monthStart = parse(toYM, 'yyyy-MM', new Date());
-            const nextMonthStart = addMonths(monthStart, 1);
-            query = query.lt('roasted_at', format(nextMonthStart, 'yyyy-MM-dd'));
-        }
+        if (toYM) query = query.lt('roasted_at', localMonthStartIso(toYM, 1));
 
         const sortCol = (sortKey && SERVER_SORT_COLUMN[sortKey as SessionSortKey]) || 'roasted_at';
         query = query.order(sortCol, { ascending: sortAsc ?? false, nullsFirst: true });

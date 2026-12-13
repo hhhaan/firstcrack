@@ -1,6 +1,6 @@
+import { localMonthStartIso } from '@shared/lib/format';
 import { supabase } from '@shared/lib/supabase';
 import type { Database, Json } from '@shared/types/database.types';
-import { addMonths, format, parse } from 'date-fns';
 
 export type Order = Database['public']['Tables']['orders']['Row'];
 export type OrderInsert = Database['public']['Tables']['orders']['Insert'];
@@ -89,13 +89,8 @@ export const orderApi = {
             query = query.is('fulfilled_at', null).not('status', 'in', `(${TERMINAL_STATUSES.join(',')})`);
 
         if (platform) query = query.eq('platform', platform);
-        if (fromYM) query = query.gte('ordered_at', `${fromYM}-01`);
-        if (toYM) {
-            // Half-open interval [startOfMonth, startOfNextMonth) — same idiom as roastSessionApi
-            // so a month boundary never depends on how many days that month has.
-            const nextMonthStart = addMonths(parse(toYM, 'yyyy-MM', new Date()), 1);
-            query = query.lt('ordered_at', format(nextMonthStart, 'yyyy-MM-dd'));
-        }
+        if (fromYM) query = query.gte('ordered_at', localMonthStartIso(fromYM));
+        if (toYM) query = query.lt('ordered_at', localMonthStartIso(toYM, 1));
 
         const term = search ? sanitizeOrTerm(search) : '';
         if (term) query = query.or(`buyer_name.ilike.%${term}%,platform_order_id.ilike.%${term}%`);

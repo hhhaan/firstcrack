@@ -1,3 +1,9 @@
+import { addMonths, parse } from 'date-fns';
+
+/** Local month boundary as an absolute timestamp; offset 1 is the next month's exclusive bound. */
+export const localMonthStartIso = (ym: string, offset = 0): string =>
+    addMonths(parse(ym, 'yyyy-MM', new Date()), offset).toISOString();
+
 export const sanitizeDecimal = (v: string) => v.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1');
 
 /** Live elapsed clock: floor fractional seconds. 90.6 → "1:30" */

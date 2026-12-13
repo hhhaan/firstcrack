@@ -127,6 +127,8 @@ Inventory stock reads (bean summaries, inventory alerts, roasted stock, product 
 
 ---
 
+History and Orders month filters use the computer’s local calendar, matching displayed dates and History client-side filtering. Server reads send the local start of the selected month as an inclusive ISO timestamp and the local start of the next month as an exclusive timestamp. Each boundary is converted separately so DST changes are preserved.
+
 ## Agent invariants
 
 1. Never introduce `useEffect` + axios/supabase fetch in views.
