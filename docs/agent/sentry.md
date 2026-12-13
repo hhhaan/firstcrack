@@ -158,6 +158,15 @@ the action attached. Successful transmission is not proof of physical movement.
 Repeated failures during one control command's retries are deduplicated. One captured failure alone
 does not establish successful recovery or whether the HMI changed the setting.
 
+Reconnect outcomes: search `event:reconnect_result`. Each automatic reconnect episode after a read
+or reset failure ends with one info message tagged `outcome`: `recovered` when the link came back on
+its own, `cancelled` when the episode ended without recovery (user disconnect, manual reconnect,
+or shutdown). Context `reconnect` holds `attempts` and `outage_ms`, measured from the start of the
+reconnect loop, which is about when the original failure happened. Pair it with the preceding
+`read_failed_disconnected` or `reconnect_failed` from the same device to tell transient USB drops from
+lost links. Quitting the app may end the process before the `cancelled` event is sent. `recovered`
+means the adapter connected again, not that the missing samples were backfilled.
+
 Search hardware incidents by `event` and `protocol` as well as release. Production Python events have
 been observed with `runtime=CPython ...`, so `runtime:sidecar` alone can miss them.
 

@@ -88,8 +88,12 @@ async def test_reconnect_errors_do_not_bypass_incident_dedupe(envelopes, monkeyp
     monkeypatch.setattr(config, "RECONNECT_BACKOFFS", [0])
     await manager._reconnect_loop()
     assert attempts == 3
-    assert len(envelopes) == 1
-    assert envelopes[0]["tags"]["event"] == "reconnect_failed"
+    errors = [e for e in envelopes if e["level"] == "error"]
+    assert len(errors) == 1
+    assert errors[0]["tags"]["event"] == "reconnect_failed"
+    results = [e for e in envelopes if e["tags"]["event"] == "reconnect_result"]
+    assert [(e["level"], e["tags"]["outcome"]) for e in results] == [("info", "recovered")]
+    assert len(envelopes) == 2
     assert "reconnect_failed" not in manager._hw_alerts_sent
 
 

@@ -740,6 +740,10 @@ class RoasterManager:
         사용자가 /disconnect 하면 _disconnect_internal()이 이 태스크를 취소한다.
         """
         attempt = 0
+        # Captured up front: _disconnect_internal clears these before the finally runs.
+        roaster, protocol = self._roaster_key, self._protocol
+        started = time.monotonic()
+        outcome = "cancelled"
         try:
             while True:
                 delay = config.RECONNECT_BACKOFFS[
@@ -776,6 +780,7 @@ class RoasterManager:
                             message=f"reconnected: {self._roaster_key} ({self._protocol}) after {attempt} attempts",
                             level="info",
                         )
+                        outcome = "recovered"
                         return
                     except ConnectCancelled:
                         # 사용자가 /disconnect 했다. 여기서는 어댑터를 건드리지 않는다 —
@@ -799,6 +804,48 @@ class RoasterManager:
                         self._capture_hardware_error(exc, "reconnect_failed", once=True)
         finally:
             self._reconnect_attempt = 0
+            self._report_reconnect_result(
+                outcome,
+                roaster=roaster,
+                protocol=protocol,
+                attempts=attempt,
+                outage_s=time.monotonic() - started,
+            )
+
+    def _report_reconnect_result(
+        self,
+        outcome: str,
+        *,
+        roaster: str,
+        protocol: str,
+        attempts: int,
+        outage_s: float,
+    ) -> None:
+        """One info event per automatic reconnect episode.
+
+        Successes otherwise leave only a breadcrumb, so Sentry cannot tell whether a
+        read_failed_disconnected was followed by recovery. recovered: the link came
+        back on its own. cancelled: the episode ended without it (user disconnect,
+        manual reconnect, or shutdown).
+        """
+        try:
+            with sentry_sdk.new_scope() as scope:
+                scope.set_tag("roaster", roaster)
+                scope.set_tag("protocol", protocol)
+                scope.set_tag("event", "reconnect_result")
+                scope.set_tag("outcome", outcome)
+                scope.set_context(
+                    "reconnect",
+                    {
+                        "outcome": outcome,
+                        "attempts": attempts,
+                        "outage_ms": round(outage_s * 1000),
+                    },
+                )
+                scope.fingerprint = ["reconnect-result", outcome, protocol]
+                scope.capture_message("sensor reconnect result", level="info")
+        except Exception:
+            _log.exception("reconnect result sentry record failed")
 
     def _reconnecting(self) -> bool:
         return self._reconnect_task is not None and not self._reconnect_task.done()

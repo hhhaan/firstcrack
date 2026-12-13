@@ -668,6 +668,74 @@ class TestInfiniteReconnect:
         assert getattr(adapter, "control_calls", []) == []
 
 
+class TestReconnectResultReport:
+    """FC-6/FC-7: a recovered reconnect used to leave only a breadcrumb."""
+
+    def _prepare(self, manager, adapter):
+        manager._adapter = adapter
+        manager._connected = False
+        manager._roaster_key = "hb_model_s"
+        manager._protocol = "tc4"
+        manager._merged_params = {}
+
+    def _results(self, new_scope):
+        scope = new_scope.return_value.__enter__.return_value
+        tags = {call.args[0]: call.args[1] for call in scope.set_tag.call_args_list}
+        context = next(
+            call.args[1] for call in scope.set_context.call_args_list if call.args[0] == "reconnect"
+        )
+        return scope, tags, context
+
+    async def test_recovery_reports_one_info_event(self, manager, monkeypatch):
+        import config
+        monkeypatch.setattr(config, "RECONNECT_BACKOFFS", [0.01])
+        self._prepare(manager, FlakyConnectAdapter(fail_times=2))
+        with patch("manager.sentry_sdk.new_scope") as new_scope:
+            await asyncio.wait_for(manager._reconnect_loop(), timeout=2.0)
+        scope, tags, context = self._results(new_scope)
+        scope.capture_message.assert_called_once_with("sensor reconnect result", level="info")
+        assert tags["event"] == "reconnect_result"
+        assert tags["outcome"] == "recovered"
+        assert tags["roaster"] == "hb_model_s"
+        assert tags["protocol"] == "tc4"
+        assert context["attempts"] == 3
+        assert context["outage_ms"] >= 0
+        assert scope.fingerprint == ["reconnect-result", "recovered", "tc4"]
+
+    async def test_user_disconnect_reports_cancelled(self, manager, monkeypatch):
+        import config
+        monkeypatch.setattr(config, "RECONNECT_BACKOFFS", [0.01])
+        self._prepare(manager, FlakyConnectAdapter(fail_times=10_000))
+        with patch("manager.sentry_sdk.new_scope") as new_scope:
+            task = asyncio.create_task(manager._reconnect_loop())
+            await asyncio.sleep(0.05)
+            manager._adapter = None
+            manager._roaster_key = ""
+            manager._protocol = ""
+            await asyncio.wait_for(task, timeout=2.0)
+        scope = new_scope.return_value.__enter__.return_value
+        messages = [c for c in scope.capture_message.call_args_list if c.args[0] == "sensor reconnect result"]
+        assert len(messages) == 1
+        _, tags, context = self._results(new_scope)
+        assert tags["outcome"] == "cancelled"
+        assert tags["roaster"] == "hb_model_s"
+        assert context["attempts"] >= 2
+
+    async def test_task_cancel_reports_cancelled(self, manager, monkeypatch):
+        import config
+        monkeypatch.setattr(config, "RECONNECT_BACKOFFS", [10.0])
+        self._prepare(manager, FlakyConnectAdapter(fail_times=0))
+        with patch("manager.sentry_sdk.new_scope") as new_scope:
+            task = asyncio.create_task(manager._reconnect_loop())
+            await asyncio.sleep(0.01)
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+        _, tags, context = self._results(new_scope)
+        assert tags["outcome"] == "cancelled"
+        assert context["attempts"] == 1
+
+
 # ---------------------------------------------------------------------------
 # TestReconnectStateReset — RoR/EMA cleared on successful auto-reconnect
 # ---------------------------------------------------------------------------
