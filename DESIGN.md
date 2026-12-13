@@ -448,7 +448,7 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 7. Body tracking 기본: `0.24px`. 버튼은 레퍼런스의 `0.14px`
 
 **Dashboard** — 통합 지표·추이 패널 + 전체 너비 최근 로스팅 + 예정 배치/재고 알림 분할 패널
-**History** — 필터/검색/CSV/테이블/페이지네이션  
+**History** — 필터/검색/CSV/테이블/페이지네이션. 목록 카드는 남은 화면 높이를 채우고 테이블만 내부 스크롤한다. 열 헤더와 하단 페이지 컨트롤은 계속 보인다. 페이지당 25개가 기본이며 하단에서 10/25/50/100개로 바꾸면 첫 페이지로 돌아간다. 검색·필터·정렬에도 같은 페이지 크기를 적용하며 화면을 떠나면 기본값으로 돌아간다.\
 **Active Roast** — 센서 차트(ECharts) + 이벤트 + 머신 컨트롤  
 **Bean / Profiles / Machines** — 마스터-디테일 (`MasterDetailLayout`): 1024px 미만 한 열, 이후 300px 목록 + 유동 상세, 1280px 이상 목록 350px. 상세는 큰 화면에서만 sticky
 **Schedule** — 공통 페이지 제목 + 일·주·월 토글, 테두리 패널 안 날짜 탐색·캘린더. 배치 목록은 패널 안에서 독립 스크롤

@@ -1713,6 +1713,7 @@
         "error": "セッションの読み込みに失敗しました。もう一度お試しください。",
         "noSessionsFound": "セッションが見つかりません",
         "filteredFrom": " (全{{count}}件からフィルター)",
+        "pageSize": "1ページの表示件数",
         "pagination": "{{start}}～{{end}} / 全{{total}}",
         "noNotes": "記録されたノートはありません。",
         "searchPlaceholder": "豆、プロファイル、産地で検索...",

@@ -1713,6 +1713,7 @@
         "error": "加载会话失败，请重试。",
         "noSessionsFound": "未找到会话",
         "filteredFrom": "（从{{count}}条中筛选）",
+        "pageSize": "每页条数",
         "pagination": "第{{start}}–{{end}}条，共{{total}}条",
         "noNotes": "无备注记录。",
         "searchPlaceholder": "搜索生豆、曲线或产地...",

@@ -50,7 +50,6 @@ import { HistorySessionDetail } from './ui/HistorySessionDetail';
 import { HistorySkeleton } from './ui/HistorySkeleton';
 import { HistoryTable } from './ui/HistoryTable';
 
-const PAGE_SIZE = 10;
 const REFRESH_THROTTLE_MS = 3000;
 
 const findById = <T extends { id: string }>(id: string | null, ...lists: T[][]): T | null => {
@@ -85,6 +84,7 @@ export const History = () => {
         fromYM,
         toYM,
         page,
+        pageSize,
         sortKey,
         sortAsc,
         filterCriteria,
@@ -97,6 +97,7 @@ export const History = () => {
         setToYM,
         setSort,
         setPage,
+        setPageSize,
     } = useHistoryFilters();
 
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
@@ -122,7 +123,7 @@ export const History = () => {
         userId: workspaceOwnerId,
         status: 'completed',
         page: Math.max(1, page),
-        pageSize: PAGE_SIZE,
+        pageSize,
         sortKey,
         sortAsc,
         level: levelFilter === 'all' ? null : levelFilter,
@@ -180,15 +181,15 @@ export const History = () => {
 
     const displayTotal = useClientPagination ? clientFiltered.length : (paginatedResult?.total ?? 0);
 
-    const totalPages = Math.max(1, Math.ceil(displayTotal / PAGE_SIZE));
+    const totalPages = Math.max(1, Math.ceil(displayTotal / pageSize));
     const safePage = Math.min(page, totalPages);
 
     const displaySessions = useMemo(() => {
         if (useClientPagination) {
-            return paginateSessions(clientSorted, safePage, PAGE_SIZE);
+            return paginateSessions(clientSorted, safePage, pageSize);
         }
         return paginatedResult?.data ?? [];
-    }, [useClientPagination, clientSorted, safePage, paginatedResult]);
+    }, [useClientPagination, clientSorted, safePage, pageSize, paginatedResult]);
 
     const isLoading = useClientPagination ? isRawLoading : isPaginatedLoading;
     const isError = useClientPagination ? isRawError : isPaginatedError;
@@ -361,14 +362,15 @@ export const History = () => {
                 onSort={setSort}
                 page={safePage}
                 totalPages={totalPages}
-                pageSize={PAGE_SIZE}
+                pageSize={pageSize}
+                onPageSizeChange={setPageSize}
                 onPageChange={setPage}
             />
         );
     };
 
     return (
-        <PageLayout maxWidth="none">
+        <PageLayout maxWidth="none" fill={!selectedSession && !showCompare}>
             <div data-testid="history-page" className="contents">
                 {showCompare && compareSessions.length >= 2 ? (
                     <SessionCompareModal
@@ -415,7 +417,7 @@ export const History = () => {
                                     ? t('history.subtitleLoading')
                                     : t('history.subtitle', { count: totalSessions })
                             }
-                            className="flex-col gap-4 md:flex-row"
+                            className="shrink-0 flex-col gap-4 md:flex-row"
                             actions={
                                 <div className="flex items-center gap-2">
                                     {!compareMode && checkedIds.length > 0 && (
@@ -476,7 +478,7 @@ export const History = () => {
                             }
                         />
 
-                        <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center">
+                        <div className="mb-6 flex shrink-0 flex-col gap-3 lg:flex-row lg:items-center">
                             <div className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-64 h-10 rounded-xl border border-border bg-input-bg px-3 py-2 shadow-xs focus-within:border-secondary">
                                 <Search size={14} strokeWidth={2} className="text-muted" />
                                 <input

@@ -12,6 +12,7 @@ interface HistoryFilterState {
     fromYM: string;
     toYM: string;
     page: number;
+    pageSize: number;
     sortKey: SortKey;
     sortAsc: boolean;
 }
@@ -25,6 +26,7 @@ const INITIAL: HistoryFilterState = {
     fromYM: '',
     toYM: '',
     page: 1,
+    pageSize: 25,
     sortKey: 'date',
     sortAsc: false,
 };
@@ -32,8 +34,19 @@ const INITIAL: HistoryFilterState = {
 export const useHistoryFilters = () => {
     const [state, setState] = useState<HistoryFilterState>(INITIAL);
 
-    const { search, levelFilter, originFilter, profileFilter, datePreset, fromYM, toYM, page, sortKey, sortAsc } =
-        state;
+    const {
+        search,
+        levelFilter,
+        originFilter,
+        profileFilter,
+        datePreset,
+        fromYM,
+        toYM,
+        page,
+        pageSize,
+        sortKey,
+        sortAsc,
+    } = state;
 
     const filterCriteria: SessionFilterCriteria = useMemo(
         () => ({ search, levelFilter, fromYM, toYM, originFilter, profileFilter }),
@@ -53,9 +66,11 @@ export const useHistoryFilters = () => {
         fromYM,
         toYM,
         page,
+        pageSize,
         sortKey,
         sortAsc,
         filterCriteria,
+        setPageSize: (value: number) => patch({ pageSize: value }),
         setSearch: (value: string) => patch({ search: value }),
         setLevelFilter: (value: string) => patch({ levelFilter: value }),
         setOriginFilter: (value: string) => patch({ originFilter: value }),

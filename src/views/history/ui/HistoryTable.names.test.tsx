@@ -77,6 +77,7 @@ it('shows the roast title, linked green bean and profile in distinct cells witho
                     page: 1,
                     totalPages: 1,
                     pageSize: 10,
+                    onPageSizeChange: vi.fn(),
                     onPageChange: vi.fn(),
                 }),
             ),

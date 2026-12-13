@@ -1713,6 +1713,7 @@
         "error": "Failed to load sessions. Please try again.",
         "noSessionsFound": "No sessions found",
         "filteredFrom": " (filtered from {{count}})",
+        "pageSize": "Rows per page",
         "pagination": "{{start}}–{{end}} of {{total}}",
         "noNotes": "No notes recorded.",
         "searchPlaceholder": "Search by bean, profile, or origin...",
