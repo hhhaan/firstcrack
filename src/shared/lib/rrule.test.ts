@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    buildRRule,
-    expandRRuleInRange,
-    formatDateLocal,
-    mergeRecurrenceExceptions,
-    parseRruleToInterval,
-} from './rrule';
+import { buildRRule, expandRRuleInRange, formatDateLocal, parseRruleToInterval } from './rrule';
 
 describe('buildRRule / parseRruleToInterval', () => {
     it('builds FREQ for each interval', () => {
@@ -73,34 +67,5 @@ describe('expandRRuleInRange dtstart anchor', () => {
         const rangeEnd = new Date(2026, 3, 30);
         const dates = expandRRuleInRange('FREQ=MONTHLY', dtstart, rangeStart, rangeEnd).map(formatDateLocal);
         expect(dates).toEqual(['2026-01-15', '2026-02-15', '2026-03-15', '2026-04-15']);
-    });
-});
-
-describe('mergeRecurrenceExceptions', () => {
-    const week = [new Date(2026, 6, 6), new Date(2026, 6, 13), new Date(2026, 6, 20)];
-
-    it('drops cancelled originals', () => {
-        const instances = mergeRecurrenceExceptions(week, [
-            { original_date: '2026-07-13', scheduled_date: '2026-07-13', exception_type: 'cancelled' },
-        ]);
-        expect(instances.map((i) => i.date)).toEqual(['2026-07-06', '2026-07-20']);
-    });
-
-    it('includes moved modified outside expanded range', () => {
-        const instances = mergeRecurrenceExceptions(
-            [new Date(2026, 6, 6)],
-            [
-                {
-                    original_date: '2026-07-13',
-                    scheduled_date: '2026-07-14',
-                    exception_type: 'modified',
-                    bean_name: 'Moved',
-                },
-            ],
-        );
-        const moved = instances.find((i) => i.originalDate === '2026-07-13');
-        expect(moved?.date).toBe('2026-07-14');
-        expect(moved?.exceptionType).toBe('modified');
-        expect(moved?.exception?.bean_name).toBe('Moved');
     });
 });

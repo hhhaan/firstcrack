@@ -1,4 +1,4 @@
-import { expandRRuleInRange, mergeRecurrenceExceptions } from '@shared/lib/rrule';
+import { expandRRuleInRange, formatDateLocal } from '@shared/lib/rrule';
 import { calcPlanBatchCount } from '@shared/lib/stock-calc';
 import { supabase } from '@shared/lib/supabase';
 import type { PlanBatch, PlanBatchWithProgress } from '@shared/types/database.types';
@@ -34,10 +34,12 @@ export async function listForDateRange(
             .lte('date', endDate),
         supabase
             .from('roast_plan_batches')
-            .select('*, roast_sessions(count)')
+            .select('*, roast_sessions(count), roast_day_plans!inner(user_id)')
+            .eq('roast_day_plans.user_id', userId)
             .not('recurrence_rule_id', 'is', null)
-            .gte('scheduled_date', startDate)
-            .lte('scheduled_date', endDate),
+            .or(
+                `and(original_date.gte.${startDate},original_date.lte.${endDate}),and(scheduled_date.gte.${startDate},scheduled_date.lte.${endDate})`,
+            ),
         supabase
             .from('roast_plan_batches')
             .select('*, roast_sessions(count), roast_day_plans!inner(date)')
@@ -52,7 +54,9 @@ export async function listForDateRange(
     if (oneOffResult.error) throw oneOffResult.error;
 
     const dateToPlanId = new Map((plans ?? []).map((p) => [p.date, p.id]));
-    const exceptions: PlanBatchWithProgress[] = (exceptionsResult.data ?? []).map(withProgress);
+    const exceptions: PlanBatchWithProgress[] = (exceptionsResult.data ?? []).map(({ roast_day_plans, ...row }) =>
+        withProgress(row),
+    );
 
     // One-off rows never store scheduled_date (recurrence-exception column) —
     // derive it from the owning plan's date so date-keyed consumers see them.
@@ -66,7 +70,6 @@ export async function listForDateRange(
 
     for (const rule of rules) {
         const ruleStart = new Date(`${rule.dtstart}T00:00:00`);
-        if (rule.until && new Date(`${rule.until}T23:59:59`) < rangeStart) continue;
 
         // Expand dates in range
         const expandedDates = expandRRuleInRange(
@@ -76,70 +79,65 @@ export async function listForDateRange(
             rule.until ? new Date(`${rule.until}T23:59:59`) : rangeEnd,
         );
 
-        // Filter exceptions for this rule
-        const ruleExceptions = exceptions
-            .filter((ex) => ex.recurrence_rule_id === rule.id)
-            .map((ex) => ({
-                original_date: ex.original_date ?? '',
-                scheduled_date: ex.scheduled_date ?? '',
-                exception_type: ex.exception_type as 'modified' | 'cancelled',
-                batch_size_kg: ex.batch_size_kg,
-                target_roasted_kg: ex.target_roasted_kg,
-                bean_id: ex.bean_id,
-                bean_name: ex.bean_name,
-                machine_id: ex.machine_id,
-                roast_profile_id: ex.roast_profile_id,
-                notes: ex.notes,
-                status: ex.status,
-            }));
-
-        // Merge
-        const instances = mergeRecurrenceExceptions(expandedDates, ruleExceptions);
-
-        // For each instance, get or create the day plan and produce a batch-like row
-        for (const instance of instances) {
-            if (instance.exceptionType === 'cancelled') continue;
-
-            if (instance.exceptionType === 'modified' && instance.exception) {
-                // Use exception data
-                const exBatch = exceptions.find((e) => e.original_date === instance.originalDate);
-                // Exception rows may not store rrule; use master rule
-                if (exBatch) result.push({ ...exBatch, rrule: exBatch.rrule ?? rule.rrule });
-            } else if (instance.exceptionType === 'normal') {
-                const planId = dateToPlanId.get(instance.date) ?? '';
-
-                const batchSize = Number(rule.batch_size_kg) || 0;
-                const targetKg = Number(rule.target_roasted_kg) || 0;
-                const batchCount = calcPlanBatchCount(targetKg, batchSize, Number(rule.yield_pct) || 1);
-
-                result.push({
-                    id: `${rule.id}:${instance.originalDate}`,
-                    plan_id: planId,
-                    bean_name: rule.bean_name,
-                    bean_id: rule.bean_id,
-                    blend_id: rule.blend_id ?? null,
-                    batch_type: rule.batch_type,
-                    batch_size_kg: rule.batch_size_kg,
-                    target_roasted_kg: rule.target_roasted_kg,
-                    batch_count: batchCount,
-                    yield_pct: rule.yield_pct,
-                    order_index: 0,
-                    machine_id: rule.machine_id,
-                    roast_profile_id: rule.roast_profile_id,
-                    rrule: rule.rrule,
-                    recurrence_group_id: null,
-                    recurrence_rule_id: rule.id,
-                    scheduled_date: instance.date,
-                    original_date: instance.originalDate,
-                    exception_type: null,
-                    notes: rule.notes,
-                    green_lot: rule.green_lot,
-                    status: 'pending',
-                    created_at: rule.created_at,
-                    updated_at: rule.updated_at,
-                    completed_sessions: 0,
-                });
+        const overriddenDates = new Set<string | null>();
+        for (const batch of exceptions.filter((row) => row.recurrence_rule_id === rule.id)) {
+            // Truncation removes future plans, while recorded or completed batches remain history.
+            if (
+                rule.until &&
+                batch.original_date &&
+                batch.original_date > rule.until &&
+                batch.status === 'pending' &&
+                batch.completed_sessions === 0
+            )
+                continue;
+            if (batch.exception_type === 'modified' || batch.exception_type === 'cancelled') {
+                overriddenDates.add(batch.original_date);
             }
+            if (
+                batch.exception_type === 'modified' &&
+                batch.scheduled_date &&
+                batch.scheduled_date >= startDate &&
+                batch.scheduled_date <= endDate
+            ) {
+                result.push({ ...batch, rrule: batch.rrule ?? rule.rrule });
+            }
+        }
+
+        for (const expandedDate of expandedDates) {
+            const date = formatDateLocal(expandedDate);
+            if (overriddenDates.has(date)) continue;
+            const planId = dateToPlanId.get(date) ?? '';
+            const batchSize = Number(rule.batch_size_kg) || 0;
+            const targetKg = Number(rule.target_roasted_kg) || 0;
+            const batchCount = calcPlanBatchCount(targetKg, batchSize, Number(rule.yield_pct) || 1);
+
+            result.push({
+                id: `${rule.id}:${date}`,
+                plan_id: planId,
+                bean_name: rule.bean_name,
+                bean_id: rule.bean_id,
+                blend_id: rule.blend_id ?? null,
+                batch_type: rule.batch_type,
+                batch_size_kg: rule.batch_size_kg,
+                target_roasted_kg: rule.target_roasted_kg,
+                batch_count: batchCount,
+                yield_pct: rule.yield_pct,
+                order_index: 0,
+                machine_id: rule.machine_id,
+                roast_profile_id: rule.roast_profile_id,
+                rrule: rule.rrule,
+                recurrence_group_id: null,
+                recurrence_rule_id: rule.id,
+                scheduled_date: date,
+                original_date: date,
+                exception_type: null,
+                notes: rule.notes,
+                green_lot: rule.green_lot,
+                status: 'pending',
+                created_at: rule.created_at,
+                updated_at: rule.updated_at,
+                completed_sessions: 0,
+            });
         }
     }
 
