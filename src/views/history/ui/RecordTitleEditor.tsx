@@ -1,5 +1,6 @@
 import { useUpdateRoastSession } from '@entities/roast';
 import { formatDateTimeShort } from '@shared/lib/format';
+import { isImeKey } from '@shared/lib/ime';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -72,6 +73,7 @@ export const RecordTitleEditor = ({ session }: { session: RoastSessionWithRelati
             onChange={(event) => setDraft(event.target.value)}
             onBlur={() => void commit()}
             onKeyDown={(event) => {
+                if (isImeKey(event)) return;
                 if (event.key === 'Enter') {
                     event.preventDefault();
                     event.currentTarget.blur();

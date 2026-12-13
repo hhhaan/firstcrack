@@ -1,18 +1,16 @@
 import { useUpdateRoastSession } from '@entities/roast';
 import { formatRoastNote } from '@features/active-roast/lib/roast-note';
 import { cn } from '@shared/lib/cn';
+import { isImeKey } from '@shared/lib/ime';
 import { commitEditTime, isPartialTime, parseEditTime } from '@shared/lib/time-edit';
 import { useTimeEditRoot } from '@shared/lib/useTimeEditRoot';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { inputSmCls } from '@shared/ui/form-styles';
-import { type CompositionEvent, type FocusEvent, type KeyboardEvent, useMemo, useRef, useState } from 'react';
+import { type CompositionEvent, type FocusEvent, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRecordWriteAccess } from '../hooks/useRecordWriteAccess';
 import { useRoastRecordSave } from '../hooks/useRoastRecordSave';
 import { insertRecordedNote, recordedNotes, removeRecordedNote, updateRecordedNote } from '../lib/recorded-notes';
-
-const isImeKey = (event: KeyboardEvent) =>
-    event.nativeEvent.isComposing || event.key === 'Process' || event.nativeEvent.keyCode === 229;
 
 const inputIsComposing = (event: { nativeEvent: Event }) =>
     'isComposing' in event.nativeEvent && Boolean(event.nativeEvent.isComposing);

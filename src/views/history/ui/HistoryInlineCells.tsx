@@ -7,6 +7,7 @@ import {
     ROAST_COLOR_INPUT_MAX_LENGTH,
     roastColorDisplay,
 } from '@features/active-roast/lib/roastColorText';
+import { isImeKey } from '@shared/lib/ime';
 import { sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
@@ -85,6 +86,7 @@ const InlineTextCell = ({
                 }}
                 onBlur={() => void commit()}
                 onKeyDown={(event) => {
+                    if (isImeKey(event)) return;
                     if (event.key === 'Enter') event.currentTarget.blur();
                     if (event.key === 'Escape') {
                         skipBlur.current = true;

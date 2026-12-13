@@ -10,6 +10,7 @@ import {
 } from '@features/active-roast';
 import { markDropLabel, roastEventLabel } from '@shared/i18n/roast-event-label';
 import { cn } from '@shared/lib/cn';
+import { isImeKey } from '@shared/lib/ime';
 import { useShortcutCapture } from '@shared/lib/useShortcutCapture';
 import {
     formatShortcut,
@@ -170,6 +171,7 @@ export function EventButtonSection() {
                             if (error) setError(null);
                         }}
                         onKeyDown={(event) => {
+                            if (isImeKey(event)) return;
                             if (event.key === 'Enter') {
                                 event.preventDefault();
                                 add();

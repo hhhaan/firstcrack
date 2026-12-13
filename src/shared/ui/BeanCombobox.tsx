@@ -1,4 +1,5 @@
 import { cn } from '@shared/lib/cn';
+import { isImeKey } from '@shared/lib/ime';
 import { Check, ChevronDown } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ComboboxPopover } from './ComboboxPopover';
@@ -157,7 +158,7 @@ export const BeanCombobox = ({
                             onKeyDown={(e) => {
                                 if (e.key === 'Enter') {
                                     // 한글 조합 확정 Enter는 선택/커밋으로 소비하지 않는다 (#317)
-                                    if (e.nativeEvent.isComposing) return;
+                                    if (isImeKey(e)) return;
                                     e.preventDefault();
                                     if (matches.length === 1) {
                                         onSelect(matches[0].id);

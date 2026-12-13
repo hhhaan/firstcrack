@@ -235,6 +235,45 @@ describe('added control fields', () => {
     });
 });
 
+describe('new control name', () => {
+    const nameField = () => {
+        const el = host.querySelector<HTMLInputElement>('input[aria-label="settings.tabs.roast.manualControlName"]');
+        if (!el) throw new Error('Missing name field');
+        return el;
+    };
+    const valueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    const labels = () => (getRoastSettings().manualControlsByMachine.current ?? []).map((row) => row.label);
+    const typeAndEnter = (init: KeyboardEventInit) => {
+        act(() => {
+            valueSetter?.call(nameField(), '배기');
+            nameField().dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        act(() => {
+            nameField().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, ...init }));
+        });
+    };
+
+    beforeEach(() => {
+        updateRoastSettings({ manualControlsByMachine: { current: [...DEFAULT_MANUAL_CONTROLS] } });
+    });
+
+    it.each([
+        { isComposing: true, keyCode: 229 },
+        { isComposing: false, keyCode: 229 },
+    ])('ignores the Enter that confirms IME text (%o)', async (ime) => {
+        await renderSection();
+        typeAndEnter(ime);
+        expect(labels()).not.toContain('배기');
+        expect(nameField().value).toBe('배기');
+    });
+
+    it('adds on a plain Enter', async () => {
+        await renderSection();
+        typeAndEnter({});
+        expect(labels()).toContain('배기');
+    });
+});
+
 it('does not match another registered machine by model when connection identity is missing', async () => {
     flags.simulator = false;
     useRoastingStore.setState({ machineSnapshot: null });
