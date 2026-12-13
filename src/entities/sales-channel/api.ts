@@ -1,4 +1,5 @@
 import { supabase } from '@shared/lib/supabase';
+import { FunctionsHttpError } from '@supabase/supabase-js';
 
 export type ChannelPlatform = 'naver' | 'cafe24' | 'shopify';
 export type ChannelStatus = 'pending' | 'active' | 'error' | 'disabled';
@@ -34,6 +35,19 @@ export interface ChannelListing {
     title: string;
     sku: string | null;
 }
+
+type SyncNowResult = { results: Array<{ connectionId: string; ok: boolean; upserted: number; error?: string }> };
+
+/** Reads the `results` body of a non-2xx order-sync reply. Clones so the rethrown error stays readable. */
+const readSyncResults = async (error: unknown): Promise<SyncNowResult | null> => {
+    if (!(error instanceof FunctionsHttpError) || !(error.context instanceof Response)) return null;
+    try {
+        const body = await error.context.clone().json();
+        return Array.isArray(body?.results) ? (body as SyncNowResult) : null;
+    } catch {
+        return null;
+    }
+};
 
 export const salesChannelApi = {
     list: async (userId: string): Promise<SalesChannelConnection[]> => {
@@ -97,19 +111,22 @@ export const salesChannelApi = {
      * before trusting it — filtering on auth.uid() instead shows a workspace
      * member zero connections.
      */
-    syncNow: async (
-        connectionId?: string,
-        workspaceOwnerId?: string,
-    ): Promise<{ results: Array<{ connectionId: string; ok: boolean; upserted: number; error?: string }> }> => {
+    syncNow: async (connectionId?: string, workspaceOwnerId?: string): Promise<SyncNowResult> => {
         const { data, error } = await supabase.functions.invoke('order-sync', {
             body: {
                 ...(connectionId ? { connectionId } : {}),
                 ...(workspaceOwnerId ? { workspaceOwnerId } : {}),
             },
         });
-        if (error) throw error;
+        if (error) {
+            // order-sync answers 500 when any connection failed but still lists every result; without
+            // this the successful connections' counts and the real error text are lost.
+            const partial = await readSyncResults(error);
+            if (partial) return partial;
+            throw error;
+        }
         if (data?.error) throw new Error(data.error);
-        return data as { results: Array<{ connectionId: string; ok: boolean; upserted: number; error?: string }> };
+        return data as SyncNowResult;
     },
 
     /** Platform catalog for a mapping picker. Naver returns [] until its product API is wired. */
