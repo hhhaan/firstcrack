@@ -729,6 +729,7 @@ Status:
 Notes:
 
 - 구현: `scanner.py` (`asyncio.open_connection`, semaphore ~100, timeout 0.5s)
+- 로컬 `/24`를 최대 4개까지 각각 전부 스캔한다(기본 경로 인터페이스 먼저). 최악 약 5.5s로 앱의 10s 타임아웃 안이다.
 - Windows 방화벽이 첫 스캔 시 프롬프트를 띄울 수 있음 → 거부 시 빈 목록
 - Phase 1: 오픈 포트만 표시 (로스터 식별 없음)
 

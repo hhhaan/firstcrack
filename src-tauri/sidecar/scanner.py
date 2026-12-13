@@ -25,10 +25,17 @@ CONNECT_TIMEOUT_S = 0.5
 SEMAPHORE_LIMIT = 100
 # Phase 1: only /24 (or tighter). Skip larger nets.
 MAX_NETWORK_HOSTS = 256
+# Several /24s (Wi-Fi + a direct roaster link) are each scanned in full. Bounded so the
+# worst case, ceil(4*254/SEMAPHORE_LIMIT) waves * CONNECT_TIMEOUT_S = 5.5 s, stays under
+# the app's 10 s /scan-network timeout.
+MAX_NETWORKS = 4
 
 
 def local_ipv4_networks() -> list[ipaddress.IPv4Network]:
-    """Derive /24 networks from local non-loopback IPv4 addresses (no hardcode)."""
+    """Derive /24 networks from local non-loopback IPv4 addresses (no hardcode).
+
+    Order: primary outbound interface, then hostname addresses in resolver order.
+    """
     networks: list[ipaddress.IPv4Network] = []
     seen: set[str] = set()
 
@@ -45,14 +52,8 @@ def local_ipv4_networks() -> list[ipaddress.IPv4Network]:
             seen.add(key)
             networks.append(net)
 
-    try:
-        hostname = socket.gethostname()
-        for info in socket.getaddrinfo(hostname, None, family=socket.AF_INET):
-            _add(info[4][0])
-    except OSError:
-        _log.warning("local hostname IPv4 enumerate failed", exc_info=True)
-
-    # Primary outbound interface (works when hostname has no useful A record)
+    # Primary outbound interface first: candidate_hosts keeps the first MAX_NETWORKS.
+    # (Also works when hostname has no useful A record.)
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
             s.connect(("8.8.8.8", 80))
@@ -62,6 +63,13 @@ def local_ipv4_networks() -> list[ipaddress.IPv4Network]:
         _log.warning("local_ipv4_networks: primary outbound interface probe failed", exc_info=True)
         pass
 
+    try:
+        hostname = socket.gethostname()
+        for info in socket.getaddrinfo(hostname, None, family=socket.AF_INET):
+            _add(info[4][0])
+    except OSError:
+        _log.warning("local hostname IPv4 enumerate failed", exc_info=True)
+
     return networks
 
 
@@ -70,19 +78,27 @@ def candidate_hosts(
     *,
     max_hosts: int = MAX_NETWORK_HOSTS,
 ) -> list[str]:
+    """Hosts of the first MAX_NETWORKS small networks, in the given order, each capped at max_hosts."""
     hosts: list[str] = []
     seen: set[str] = set()
+    scanned = 0
     for net in networks:
         if net.num_addresses > MAX_NETWORK_HOSTS:
             continue
+        if scanned >= MAX_NETWORKS:
+            _log.info("candidate_hosts: skipping %s beyond %d networks", net, MAX_NETWORKS)
+            continue
+        scanned += 1
+        added = 0
         for host in net.hosts():
             h = str(host)
             if h in seen:
                 continue
             seen.add(h)
             hosts.append(h)
-            if len(hosts) >= max_hosts:
-                return hosts
+            added += 1
+            if added >= max_hosts:
+                break
     return hosts
 
 

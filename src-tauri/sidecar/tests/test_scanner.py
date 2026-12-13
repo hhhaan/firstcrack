@@ -8,7 +8,10 @@ import socket
 
 import pytest
 
+import scanner
+
 from scanner import (
+    MAX_NETWORKS,
     PROTOCOL_PORTS,
     candidate_hosts,
     scan_port,
@@ -35,6 +38,50 @@ def test_candidate_hosts_enumerates_24():
     assert "192.168.50.254" in hosts
     assert "192.168.50.0" not in hosts
     assert "192.168.50.255" not in hosts
+
+
+def test_candidate_hosts_covers_every_local_24():
+    # Wi-Fi plus a direct Ethernet link to the roaster: both subnets are scanned in full.
+    wifi = ipaddress.IPv4Network("192.168.0.0/24")
+    direct = ipaddress.IPv4Network("10.0.0.0/24")
+    hosts = candidate_hosts([wifi, direct])
+    assert len(hosts) == 2 * 254
+    assert "192.168.0.254" in hosts
+    assert "10.0.0.1" in hosts
+    assert "10.0.0.254" in hosts
+
+
+def test_candidate_hosts_bounds_network_count():
+    nets = [ipaddress.IPv4Network(f"10.0.{i}.0/24") for i in range(MAX_NETWORKS + 2)]
+    hosts = candidate_hosts(nets)
+    assert len(hosts) == MAX_NETWORKS * 254
+    assert f"10.0.{MAX_NETWORKS - 1}.254" in hosts
+    assert f"10.0.{MAX_NETWORKS}.1" not in hosts
+
+
+def test_local_networks_put_primary_outbound_first(monkeypatch):
+    class _Udp:
+        def __init__(self, *_a):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_a):
+            return False
+
+        def connect(self, _addr):
+            pass
+
+        def getsockname(self):
+            return ("192.168.7.20", 5000)
+
+    resolved = [f"10.{i}.0.5" for i in range(MAX_NETWORKS + 1)]
+    monkeypatch.setattr(scanner.socket, "getaddrinfo", lambda *_a, **_k: [(0, 0, 0, "", (ip, 0)) for ip in resolved])
+    monkeypatch.setattr(scanner.socket, "socket", _Udp)
+    nets = scanner.local_ipv4_networks()
+    assert nets[0] == ipaddress.IPv4Network("192.168.7.0/24")
+    assert "192.168.7.254" in candidate_hosts(nets)
 
 
 async def test_scan_protocol_unknown():
