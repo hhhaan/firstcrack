@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import { useBbpStore } from '@features/active-roast/model/bbp';
 import { useRoastingStore } from '@features/active-roast/model/status';
-import { _resetTsvWriterForTests, flushTsv, sessionTsvPath } from '@shared/lib/tsv-writer';
+import {
+    _resetTsvWriterForTests,
+    flushTsv,
+    formatRoastTsvRow,
+    formatTsvRows,
+    sessionTsvPath,
+    TSV_HEADER,
+} from '@shared/lib/tsv-writer';
 import type { LogEntry } from '@shared/types/roast';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -250,6 +257,49 @@ const dropPlanted = (harness: Harness, onset: boolean) => {
         });
     });
 };
+
+describe('End after a failed TSV append', () => {
+    it('rewrites the full curve so the save flush no longer rejects', async () => {
+        let appends = 0;
+        _resetTsvWriterForTests({
+            write: async (path, contents, options) => {
+                if (options.append && ++appends === 2) throw new Error('EBUSY (os error 32)');
+                files.set(path, options.append ? (files.get(path) ?? '') + contents : contents);
+            },
+        });
+        const harness = renderRoast();
+        try {
+            await flush();
+            await act(async () => {
+                harness.setLogs([chargeLog(200)]);
+                useRoastingStore.getState().startCharge(Date.now(), 'owner');
+            });
+            const sessionId = useRoastingStore.getState().sessionId as string;
+            for (const bt of [201, 202, 203, 204]) {
+                readingBt = bt;
+                await act(async () => {
+                    await vi.advanceTimersByTimeAsync(1000);
+                });
+            }
+            await expect(flushTsv(sessionId)).rejects.toThrow('EBUSY');
+
+            act(() => {
+                harness.lifecycle.confirmEndRoast(() => undefined);
+            });
+            await act(async () => {
+                await expect(flushTsv(sessionId)).resolves.toBeUndefined();
+            });
+            const snapshot = useRoastingStore.getState().completed?.snapshot;
+            expect(snapshot?.sessionId).toBe(sessionId);
+            expect(snapshot?.livePoints.length).toBeGreaterThan(3);
+            expect(files.get(sessionTsvPath(sessionId))).toBe(
+                `${TSV_HEADER}${formatTsvRows(snapshot?.livePoints ?? [], formatRoastTsvRow)}`,
+            );
+        } finally {
+            harness.unmount();
+        }
+    });
+});
 
 describe('Drop cancel keeps the roast curve (#638)', () => {
     it.each([true, false])('30s Drop + 20s wait resumes at 50s with a continuous saved curve (BBP %s)', async (bbp) => {

@@ -179,6 +179,15 @@ export const useRoastLifecycle = (params: UseRoastLifecycleParams): UseRoastLife
     const confirmEndRoast = useCallback(
         (commitSummary?: (summary: RoastSummaryData) => void): RoastSummaryData => {
             const summary = useRoastingStore.getState().abortRoast(rawBT, unit);
+            const snapshot = useRoastingStore.getState().completed?.snapshot;
+            // Like Drop: a full rewrite clears an earlier failed append so Save can flush the curve.
+            if (snapshot?.curveRecorded) {
+                void replaceSessionTsv(snapshot.sessionId, formatTsvRows(snapshot.livePoints, formatRoastTsvRow)).catch(
+                    () => {
+                        // tsv-writer reports the write failure.
+                    },
+                );
+            }
             commitSummary?.(summary);
             if (bbpEnabled) useBbpStore.getState().begin(Date.now());
             if (commitSummary) resetEffects();

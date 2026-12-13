@@ -106,6 +106,28 @@ describe('tsv-writer', () => {
         expect(file.split('\n')[1].split('\t')[10]).toBe('4');
     });
 
+    it('keeps a failed append sticky until replaceSessionTsv rewrites the whole curve', async () => {
+        const files = new Map<string, string>();
+        let appends = 0;
+        _resetTsvWriterForTests({
+            write: async (path, contents, options) => {
+                if (options.append && ++appends === 2) throw new Error('EBUSY (os error 32)');
+                files.set(path, options.append ? (files.get(path) ?? '') + contents : contents);
+            },
+        });
+        const rows = [0, 1, 2].map((time) =>
+            formatRoastTsvRow({ time, bt: 200 + time, et: 210, heater: 50, fan: 40, drum: 60 }),
+        );
+        await initSessionTsv('s1');
+        for (const row of rows) enqueueTsvRow('s1', row);
+        await expect(flushTsv('s1')).rejects.toThrow('EBUSY');
+        await expect(flushTsv('s1')).rejects.toThrow('EBUSY');
+
+        await replaceSessionTsv('s1', rows.join(''));
+        await expect(flushTsv('s1')).resolves.toBeUndefined();
+        expect(files.get(sessionTsvPath('s1'))).toBe(`${TSV_HEADER}${rows.join('')}`);
+    });
+
     it('keeps processing changes through buffered writes and Drop replacement', async () => {
         const point = { time: 1, bt: 200, et: 210, heater: null, fan: 0, drum: 0, processing };
         const changed = { ...processing, ror_window_sec: 45 };
