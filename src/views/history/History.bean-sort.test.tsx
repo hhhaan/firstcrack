@@ -145,7 +145,7 @@ describe('History bean sort', () => {
 
     it('defaults to 25 rows and resets the server page when the page size changes', async () => {
         await render();
-        expect(paginatedCalls.at(-1)).toMatchObject({ enabled: true, page: 1, pageSize: 25 });
+        expect(paginatedCalls[paginatedCalls.length - 1]).toMatchObject({ enabled: true, page: 1, pageSize: 25 });
         expect(beanNamesOnPage(host)).toHaveLength(11);
 
         click('size-10');
@@ -154,7 +154,7 @@ describe('History bean sort', () => {
         expect(beanNamesOnPage(host)).toEqual(['Fig']);
 
         click('size-50');
-        expect(paginatedCalls.at(-1)).toMatchObject({ enabled: true, page: 1, pageSize: 50 });
+        expect(paginatedCalls[paginatedCalls.length - 1]).toMatchObject({ enabled: true, page: 1, pageSize: 50 });
         expect(beanNamesOnPage(host)).toHaveLength(11);
     });
 
@@ -166,7 +166,7 @@ describe('History bean sort', () => {
         expect(beanNamesOnPage(host)).toEqual(['Apple']);
 
         click('size-50');
-        expect(paginatedCalls.at(-1)).toMatchObject({ enabled: false, page: 1, pageSize: 50 });
+        expect(paginatedCalls[paginatedCalls.length - 1]).toMatchObject({ enabled: false, page: 1, pageSize: 50 });
         expect(beanNamesOnPage(host)).toHaveLength(11);
         expect(beanNamesOnPage(host)[0]).toBe('Zebra');
 
@@ -176,7 +176,7 @@ describe('History bean sort', () => {
             setter?.call(search, 'Fig');
             search?.dispatchEvent(new Event('input', { bubbles: true }));
         });
-        expect(paginatedCalls.at(-1)).toMatchObject({ page: 1, pageSize: 50 });
+        expect(paginatedCalls[paginatedCalls.length - 1]).toMatchObject({ page: 1, pageSize: 50 });
         expect(beanNamesOnPage(host)).toEqual(['Fig']);
     });
 
