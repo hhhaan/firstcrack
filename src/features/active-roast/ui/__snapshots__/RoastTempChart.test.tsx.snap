@@ -1,0 +1,14 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`RoastTempChart Heat set lifecycle > merges one appended sample without replacing the structure or resending stored curves 1`] = `
+[
+  "BT Actual",
+  "ET Actual",
+  "RoR",
+  "Drum",
+  "Heat set",
+  "Heat",
+  "Fan",
+  "Event curve labels",
+]
+`;

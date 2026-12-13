@@ -279,6 +279,69 @@ describe('RoastTempChart Heat set lifecycle', () => {
         const series = (option as { series: { data?: unknown }[] }).series;
         expect(series.some((s) => JSON.stringify(s.data ?? []).includes('[180,193]'))).toBe(true);
     });
+
+    it('sends nothing when the parent renders again with the same inputs', () => {
+        const data = controlData([50, 60]);
+        const render = () => act(() => root.render(createElement(RoastTempChart, { ...baseProps, controlData: data })));
+        render();
+        setOption.mockClear();
+        render();
+        render();
+        expect(setOption).not.toHaveBeenCalled();
+    });
+
+    it('merges one appended sample without replacing the structure or resending stored curves', () => {
+        const data = controlData([50, 60]);
+        const target = { targetXs: [0, 60], targetBt: [170, 180] };
+        act(() => root.render(createElement(RoastTempChart, { ...baseProps, ...target, controlData: data })));
+        setOption.mockClear();
+        act(() =>
+            root.render(
+                createElement(RoastTempChart, {
+                    ...baseProps,
+                    ...target,
+                    controlData: data,
+                    xs: [0, 60, 61],
+                    btActual: [180, 185, 186],
+                    etActual: [200, 205, 206],
+                    rorActual: [5, 5, 5],
+                    currentTimeSec: 61,
+                }),
+            ),
+        );
+        expect(setOption).toHaveBeenCalledOnce();
+        const [option, opts] = setOption.mock.calls[0] ?? [];
+        expect(opts).toEqual({ notMerge: false, lazyUpdate: true });
+        const names = (option as { series: { name?: string; id?: string }[] }).series.map((s) => s.name ?? s.id);
+        expect(names).toMatchSnapshot();
+    });
+
+    it.each([
+        ['showET', { showET: false }],
+        ['showRoRChart', { showRoRChart: false }],
+        ['showRoRET', { showRoRET: true }],
+        ['showFcBand', { showFcBand: false }],
+        ['showProfileBt', { showProfileBt: false }],
+        ['showProfileHeat', { showProfileHeat: false }],
+        ['temperatureUnit', { temperatureUnit: 'F' }],
+        ['eventMarkerStyle', { eventMarkerStyle: 'callout' }],
+        ['tempMinC', { tempMinC: 100 }],
+        ['tempMaxC', { tempMaxC: 260 }],
+        ['rorYMin', { rorYMin: -10 }],
+        ['rorYMax', { rorYMax: 40 }],
+        ['controlYMin', { controlYMin: 10 }],
+        ['controlYMax', { controlYMax: 90 }],
+        ['controlChartHeightPct', { controlChartHeightPct: 30 }],
+        ['fontScalePct', { fontScalePct: 120 }],
+        ['targetCurveTone', { targetCurveTone: 'gray' }],
+        ['tempLabelInterval', { tempLabelInterval: 10 }],
+        ['timeTickCustom', { timeTickCustom: true, timeTickIntervalSec: 120 }],
+    ] as const)('redraws when the %s setting changes', (_name, patch) => {
+        renderChart([50, 60], { targetXs: [0, 60], targetBt: [170, 180] });
+        setOption.mockClear();
+        act(() => updateRoastSettings(patch as Parameters<typeof updateRoastSettings>[0]));
+        expect(setOption).toHaveBeenCalled();
+    });
 });
 
 describe('RoastTempChart interactions', () => {
