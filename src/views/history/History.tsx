@@ -117,6 +117,7 @@ export const History = () => {
 
     const {
         data: paginatedResult,
+        isPlaceholderData: isPaginatedPlaceholder,
         isLoading: isPaginatedLoading,
         isError: isPaginatedError,
     } = useRoastSessionsPaginated({
@@ -183,6 +184,11 @@ export const History = () => {
 
     const totalPages = Math.max(1, Math.ceil(displayTotal / pageSize));
     const safePage = Math.min(page, totalPages);
+    // A delete can leave the server page past the end. Ask for the last real page; placeholder rows belong to
+    // another query and their total must not move the page.
+    if (!useClientPagination && paginatedResult && !isPaginatedPlaceholder && page > totalPages) {
+        setPage(totalPages);
+    }
 
     const displaySessions = useMemo(() => {
         if (useClientPagination) {
