@@ -1,5 +1,6 @@
 import { i18n } from '@shared/i18n';
 import { createBtFilter } from '@shared/lib/btFilter';
+import { captureMachineLinkIncident } from '@shared/lib/sentry';
 import { useToastStore } from '@shared/store/toast';
 
 /**
@@ -15,6 +16,8 @@ export const LINK_FAULT_THRESHOLD = 3;
 export type LinkReadingQuality = 'valid' | 'stale' | 'retransmit' | 'null' | 'spike' | 'poll_error' | 'reconnecting';
 
 export type LinkSample = {
+    phase?: string;
+    incidentId?: string;
     connected?: boolean;
     reconnecting?: boolean;
     observation?: LinkReadingQuality;
@@ -44,6 +47,35 @@ let roastWatch = false;
 let linkGeneration = 0;
 /** After an explicit disconnect, ignore connected samples until one reports disconnected. */
 let ignoreConnected = false;
+let lastHealthyAt: number | null = null;
+let lastPhase = 'unknown';
+let suspectAt: number | null = null;
+let pendingCounts: Parameters<typeof captureMachineLinkIncident>[0]['counts'] = {};
+let incident: {
+    id: string;
+    sidecarId?: string;
+    startedAt: number;
+    reason: string;
+    source: 'active_roast' | 'machines';
+    phase: string;
+    counts: Parameters<typeof captureMachineLinkIncident>[0]['counts'];
+} | null = null;
+
+const reportIncident = (outcome: Parameters<typeof captureMachineLinkIncident>[0]['outcome']) => {
+    if (!incident) return;
+    captureMachineLinkIncident({
+        incident: incident.id,
+        sidecar_incident_id: incident.sidecarId,
+        outcome,
+        source: incident.source,
+        reason: incident.reason,
+        phase: incident.phase,
+        elapsed_ms: Math.max(0, Date.now() - incident.startedAt),
+        last_healthy_age_ms: lastHealthyAt == null ? null : Math.max(0, Date.now() - lastHealthyAt),
+        consecutive: link.consecutive,
+        counts: { ...incident.counts },
+    });
+};
 
 export const captureLinkEpoch = (): number => linkGeneration;
 
@@ -59,6 +91,11 @@ export const resetMachineLinkNotice = (): void => {
     roastWatch = false;
     linkGeneration = 0;
     ignoreConnected = false;
+    incident = null;
+    suspectAt = null;
+    lastHealthyAt = null;
+    lastPhase = 'unknown';
+    pendingCounts = {};
 };
 
 /** Live-roast polling owns spike filtering. A machines spike must not reset that streak. */
@@ -67,6 +104,12 @@ export const setRoastLinkWatch = (active: boolean): void => {
 };
 
 export const noteUserMachineDisconnect = (): void => {
+    reportIncident('user_disconnect');
+    incident = null;
+    suspectAt = null;
+    pendingCounts = {};
+    lastHealthyAt = null;
+    lastPhase = 'unknown';
     bumpGeneration();
     link = fresh();
     filterBt = createBtFilter();
@@ -87,6 +130,14 @@ export const beginMachineConnectAttempt = (): void => {
 };
 
 export const endMachineConnectAttempt = (connected: boolean): void => {
+    if (!connected) {
+        reportIncident('connect_failed');
+        incident = null;
+    }
+    lastHealthyAt = null;
+    lastPhase = 'unknown';
+    suspectAt = null;
+    pendingCounts = {};
     bumpGeneration();
     ignoreConnected = false;
     link = {
@@ -155,13 +206,64 @@ const reduceLinkSample = (state: LinkState, sample: LinkSample): { state: LinkSt
     return { state: current, notify: false };
 };
 
-const commit = (sample: LinkSample) => {
+const commit = (sample: LinkSample, source: 'active_roast' | 'machines') => {
     if (ignoreConnected) {
         if (sample.connected !== false) return;
         ignoreConnected = false;
     }
     const result = reduceLinkSample(link, sample);
+    const previous = link;
     link = result.state;
+    try {
+        if (!link.connectAttempt) {
+            if (sample.phase) lastPhase = sample.phase;
+            const reason =
+                sample.observation === 'poll_error'
+                    ? 'poll_error'
+                    : isReconnecting(sample)
+                      ? 'reconnecting'
+                      : sample.connected === false
+                        ? 'disconnected'
+                        : (sample.observation ?? 'status');
+            if (
+                link.confirmed &&
+                (COMM_FAULT.has(reason as LinkReadingQuality) || isReconnecting(sample) || sample.connected === false)
+            ) {
+                suspectAt ??= Date.now();
+                if (!incident) pendingCounts[reason] = (pendingCounts[reason] ?? 0) + 1;
+            }
+            if (result.notify) {
+                incident = {
+                    id: crypto.randomUUID().replace(/-/g, ''),
+                    startedAt: suspectAt ?? Date.now(),
+                    reason,
+                    source,
+                    phase: lastPhase,
+                    counts: { ...pendingCounts },
+                };
+            }
+            if (incident) {
+                if (sample.incidentId && /^[a-f0-9]{32}$/.test(sample.incidentId))
+                    incident.sidecarId = sample.incidentId;
+                if (!result.notify) incident.counts[reason] = (incident.counts[reason] ?? 0) + 1;
+                if (result.notify) reportIncident('opened');
+                else if (previous.faultOpen && !result.state.faultOpen) {
+                    reportIncident('recovered');
+                    incident = null;
+                }
+            }
+            if (temperatureRecovered(sample)) {
+                lastHealthyAt = Date.now();
+                suspectAt = null;
+                pendingCounts = {};
+            } else if (!result.state.faultOpen && result.state.consecutive === 0) {
+                suspectAt = null;
+                pendingCounts = {};
+            }
+        }
+    } catch {
+        // Observability must not alter the notice or connection state.
+    }
     if (result.notify) notify();
 };
 
@@ -172,7 +274,7 @@ export const observeRoastLink = (sample: LinkSample, epoch?: number): void => {
         filterBt = createBtFilter();
         filterBt(sample.bt, Date.now());
     }
-    commit(sample);
+    commit(sample, 'active_roast');
 };
 
 export const observeMachineLink = (sample: LinkSample, epoch?: number): void => {
@@ -189,7 +291,7 @@ export const observeMachineLink = (sample: LinkSample, epoch?: number): void => 
     // faults waits on that loop until a reload clears the flag. Spikes still
     // stay with the roast baseline filter and must not re-arm.
     if (roastWatch && reading.observation === 'spike') return;
-    commit(reading);
+    commit(reading, 'machines');
 };
 
 /**

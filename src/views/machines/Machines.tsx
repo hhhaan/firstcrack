@@ -25,6 +25,8 @@ import { disconnectMachineWithRoastGuard, removeMachineWithDisconnect } from './
 import { MachineConnectionDetails } from './ui/MachineConnectionDetails';
 import { MachineExtraReadings } from './ui/MachineExtraReadings';
 
+const getRoastPhase = () => useRoastingStore.getState().phase;
+
 export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
     const { t } = useTranslation();
     const { temperatureUnit } = useRoastSettings();
@@ -47,6 +49,7 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
         modalOpen,
         machines,
         onConnectedMachineId: setSelectedId,
+        getRoastPhase,
     });
 
     const {

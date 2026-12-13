@@ -90,6 +90,7 @@ interface Params {
 export const IDLE_STATUS_POLL_MS = 5000;
 
 type SidecarStatusLike = {
+    incident_id?: string;
     connected: boolean;
     reconnecting?: boolean;
     error?: string | null;
@@ -118,9 +119,10 @@ export async function checkSidecarAndRecoverIdle(deps: {
     stillCurrent?: () => boolean;
 }): Promise<void> {
     const epoch = captureLinkEpoch();
-    const report = (connected: boolean, reconnecting: boolean) => {
+    const phaseAtRequest = deps.getPhase();
+    const report = (connected: boolean, reconnecting: boolean, incidentId?: string) => {
         if (!deps.reportLink) return;
-        observeRoastLink({ connected, reconnecting }, epoch);
+        observeRoastLink({ connected, reconnecting, phase: phaseAtRequest, incidentId }, epoch);
     };
     try {
         const s = await deps.getStatus();
@@ -131,7 +133,7 @@ export async function checkSidecarAndRecoverIdle(deps: {
             deps.setError?.(null);
             deps.setConnected(true, s.capabilities);
             deps.onConnectedStatus?.(s);
-            report(true, false);
+            report(true, false, s.incident_id);
             if (deps.getPhase() === 'idle') {
                 deps.enterPreheating(s.capabilities);
             }
@@ -145,7 +147,7 @@ export async function checkSidecarAndRecoverIdle(deps: {
         deps.setReconnecting?.(decision.reconnecting);
         deps.setError?.(decision.error);
         deps.setConnected(decision.connected);
-        report(decision.connected, decision.reconnecting);
+        report(decision.connected, decision.reconnecting, s.incident_id);
         // reconnecting hold: do not enter preheating from idle until link is solid
     } catch (err) {
         if (isUnauthorizedSidecar(err)) return;
@@ -409,6 +411,7 @@ export const useSidecarPolling = ({
             let rawSample: RawTemperatureSample | null = null;
             let rawBt: number | null = null;
             let observationTick: ReturnType<typeof sensorObservationTick> | null = null;
+            let sidecarIncidentId: string | undefined;
             const isCurrentGeneration = () =>
                 !cancelled &&
                 phase === useRoastingStore.getState().phase &&
@@ -425,6 +428,7 @@ export const useSidecarPolling = ({
             };
             try {
                 const data = await sidecar.getTemperatures();
+                sidecarIncidentId = data.incident_id;
                 const receivedAtMs = Date.now();
                 if (!isCurrentGeneration()) return;
                 const deviceTimestamp = Number.isFinite(data.timestamp) ? data.timestamp : null;
@@ -450,6 +454,7 @@ export const useSidecarPolling = ({
                 if (data.bt === null || data.bt === undefined) {
                     publishObservation(tick({ bt: null }));
                     const status = await sidecar.getStatus().catch(() => null);
+                    sidecarIncidentId ??= status?.incident_id;
                     if (!isCurrentGeneration()) return;
                     const decision = classifySidecarConnection({
                         kind: 'null_bt',
@@ -547,6 +552,7 @@ export const useSidecarPolling = ({
                     skipLinkNotice = true;
                     return;
                 }
+                sidecarIncidentId ??= status?.incident_id;
                 if (!isCurrentGeneration()) return;
                 applyConnection(
                     classifySidecarConnection({
@@ -586,6 +592,8 @@ export const useSidecarPolling = ({
                         // A repeated timestamp is still a non-stale temperature (`retransmit` in the store).
                         observeRoastLink(
                             {
+                                phase,
+                                incidentId: sidecarIncidentId,
                                 connected: decision?.connected,
                                 reconnecting: decision?.reconnecting,
                                 bt: observationTick?.bt,

@@ -1,4 +1,5 @@
 import { i18n } from '@shared/i18n';
+import * as diagnostics from '@shared/lib/sentry';
 import { useToastStore } from '@shared/store/toast';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import en from '../../../shared/i18n/locales/en.json';
@@ -46,9 +47,69 @@ afterEach(() => {
     clearToasts();
     resetMachineLinkNotice();
     vi.useRealTimers();
+    vi.restoreAllMocks();
 });
 
 describe('machine link instability notice', () => {
+    it('reports UI-only faults once, retaining counts, phase, duration and a recovery without another error', () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(100_000);
+        const capture = vi.spyOn(diagnostics, 'captureMachineLinkIncident').mockImplementation(() => {});
+        observeRoastLink({ connected: true, observation: 'valid', phase: 'roasting' });
+        vi.advanceTimersByTime(500);
+        observeRoastLink({ connected: true, observation: 'stale' });
+        vi.advanceTimersByTime(500);
+        observeRoastLink({ connected: true, observation: 'poll_error' });
+        vi.advanceTimersByTime(500);
+        observeRoastLink({ connected: true, observation: 'null', incidentId: 'a'.repeat(32) });
+        expect(capture).toHaveBeenCalledTimes(1);
+        expect(capture.mock.calls[0][0]).toMatchObject({
+            outcome: 'opened',
+            source: 'active_roast',
+            reason: 'null',
+            phase: 'roasting',
+            elapsed_ms: 1000,
+            consecutive: 3,
+            last_healthy_age_ms: 1500,
+            counts: { stale: 1, poll_error: 1, null: 1 },
+            sidecar_incident_id: 'a'.repeat(32),
+        });
+        observeMachineLink({ connected: false, reconnecting: true });
+        expect(capture).toHaveBeenCalledTimes(1);
+        vi.advanceTimersByTime(1000);
+        observeMachineLink({ connected: true, observation: 'valid' });
+        expect(capture).toHaveBeenCalledTimes(2);
+        expect(capture.mock.calls[1][0]).toMatchObject({
+            outcome: 'recovered',
+            elapsed_ms: 2000,
+            sidecar_incident_id: 'a'.repeat(32),
+            incident: capture.mock.calls[0][0].incident,
+        });
+        expect(capture.mock.calls[0][0].incident).toMatch(/^[a-f0-9]{32}$/);
+    });
+
+    it('does not reuse broken streak duration, prior connection phase, or unvalidated IDs', () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(100_000);
+        const capture = vi.spyOn(diagnostics, 'captureMachineLinkIncident').mockImplementation(() => {});
+        observeRoastLink({ connected: true, observation: 'valid', phase: 'roasting' });
+        beginMachineConnectAttempt();
+        endMachineConnectAttempt(true);
+        observeMachineLink({ connected: true, observation: 'stale' });
+        vi.advanceTimersByTime(5000);
+        observeMachineLink({ connected: true, observation: 'spike' });
+        for (let i = 0; i < 3; i++)
+            observeMachineLink({ connected: true, observation: 'stale', incidentId: 'host=private' });
+        expect(capture).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({
+                phase: 'unknown',
+                last_healthy_age_ms: null,
+                elapsed_ms: 0,
+                counts: { stale: 3 },
+                sidecar_incident_id: undefined,
+            }),
+        );
+    });
     it('ships the unstable-link copy in ko, en, ja, and zh-CN', () => {
         expect(ko.machines.linkUnstable).toBe('머신 연결이 불안정합니다. 케이블과 네트워크 상태를 확인해 주세요.');
         expect(en.machines.linkUnstable).toBe('Machine connection is unstable. Check the cable and network.');

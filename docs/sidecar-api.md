@@ -40,6 +40,7 @@ interface SidecarStatus {
     connected: boolean;
     reconnecting: boolean;
     reconnect_attempt: number;
+    incident_id?: string;
     roaster: string;
     display_name: string;
     brand: string;
@@ -85,6 +86,7 @@ interface TemperatureReading {
     };
     stale?: boolean;
     reconnecting?: boolean;
+    incident_id?: string;
 }
 ```
 
@@ -104,6 +106,7 @@ interface TemperatureReading {
 | `heater_set` | 사이드카가 이 연결에서 마지막으로 쓴 heater 세트포인트(클램프 후). 수동 `/control`·Replay 쓰기 모두 포함. 쓰기 전·쓰기 맵 없는 머신·해제 후는 `null`. 본체 조작반에서 돌린 값은 반영되지 않는다. |
 | `timestamp` | Python `time.monotonic()` 값.                                                    |
 | `stale`     | 직전 read가 실패해 이전 성공 값을 그대로 반환 중임 (fail-open, 최대 `STALE_TOLERANCE_READS`회). |
+| `incident_id` | 연결 장애 중 상태·온도 응답에 포함될 수 있는 임시 32자리 소문자 16진수 값. 앱과 사이드카의 [Sentry 기록](agent/sentry.md)을 대조할 때만 쓴다. 기기 식별이나 연결·제어 판단에 사용하지 않는다. |
 | `reconnecting` | 백그라운드 자동 재연결 태스크가 동작 중임.                                    |
 
 연결이 없을 때의 응답 예시다. 일시적인 읽기 실패 시에는 직전 성공값을 제한적으로 재사용한다.

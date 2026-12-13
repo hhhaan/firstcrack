@@ -458,6 +458,141 @@ export const captureHeaterDeliveryResult = (input: {
     }
 };
 
+export type AutoDetectionDiagnostic = {
+    kind: 'charge' | 'drop';
+    action: 'blocked' | 'armed' | 'reset' | 'fired';
+    reason:
+        | 'disabled'
+        | 'phase'
+        | 'disconnected'
+        | 'reconnecting'
+        | 'already_fired'
+        | 'cooldown'
+        | 'machine_signal_high'
+        | 'command_pending'
+        | 'start_minute'
+        | 'invalid_sample'
+        | 'collecting'
+        | 'machine_signal'
+        | 'temperature'
+        | 'link_changed'
+        | 'phase_changed'
+        | 'configuration'
+        | 'manual'
+        | 'rearm'
+        | 'recovery_hold'
+        | 'recovery_ready'
+        | 'reset'
+        | 'candidate_armed'
+        | 'rebound'
+        | 'sample_gap'
+        | 'repeated_sample'
+        | 'burst_sample'
+        | 'spike';
+    phase: string;
+    source?: 'machine_signal' | 'temperature';
+    mode?: 'standard' | 'sensitive';
+    poll_ms?: number;
+    sample_age_ms?: number | null;
+    sample_gap_ms?: number | null;
+    quality?: string | null;
+    elapsed_s?: number;
+    start_minute?: number;
+    auto_status?: 'absent' | 'unread' | 'high' | 'low';
+    onset_lag_ms?: number;
+};
+
+const autoDetectionHistory: (AutoDetectionDiagnostic & { at: number })[] = [];
+const blockedSignalReportAt = new Map<string, number>();
+export const clearAutoDetectionDiagnostics = () => {
+    autoDetectionHistory.length = 0;
+    blockedSignalReportAt.clear();
+};
+const recentAutoDetection = () =>
+    autoDetectionHistory
+        .filter((entry) => Date.now() - entry.at <= 60_000)
+        .map(({ at, ...entry }) => ({ ...entry, age_ms: Math.max(0, Date.now() - at) }));
+
+/** Transitions only; polling and successful detections never create issues. */
+export const recordAutoDetection = (input: AutoDetectionDiagnostic, blockedSignal = false) => {
+    try {
+        autoDetectionHistory.push({ ...input, at: Date.now() });
+        if (autoDetectionHistory.length > 20) autoDetectionHistory.shift();
+        Sentry.addBreadcrumb({
+            category: 'auto-detection',
+            message: `${input.kind}:${input.action}:${input.reason}`,
+            data: input,
+        });
+        const key = `${input.kind}:${input.reason}`;
+        const previousReport = blockedSignalReportAt.get(key);
+        if (
+            blockedSignal &&
+            input.reason !== 'disabled' &&
+            input.reason !== 'phase' &&
+            (previousReport == null || Date.now() - previousReport >= 60_000)
+        ) {
+            blockedSignalReportAt.set(key, Date.now());
+            Sentry.captureMessage(`automatic ${input.kind} signal blocked (${crypto.randomUUID()})`, {
+                level: 'info',
+                fingerprint: ['auto-detection-blocked', input.kind, input.reason],
+                tags: {
+                    feature: 'auto-detection',
+                    event: 'auto_detection_blocked',
+                    kind: input.kind,
+                    reason: input.reason,
+                },
+                extra: { ...input, recent_auto_detection: recentAutoDetection() },
+            });
+        }
+    } catch {
+        // Diagnostics must not interrupt detection or machine polling.
+    }
+};
+
+/** The UI fault is independently observable even when no exception follows it. */
+export const captureMachineLinkIncident = (input: {
+    incident: string;
+    sidecar_incident_id?: string;
+    outcome: 'opened' | 'recovered' | 'user_disconnect' | 'connect_failed';
+    source: 'active_roast' | 'machines';
+    reason: string;
+    phase: string;
+    elapsed_ms: number;
+    last_healthy_age_ms: number | null;
+    consecutive: number;
+    counts: Partial<
+        Record<
+            | 'valid'
+            | 'stale'
+            | 'retransmit'
+            | 'null'
+            | 'spike'
+            | 'poll_error'
+            | 'reconnecting'
+            | 'disconnected'
+            | 'status',
+            number
+        >
+    >;
+}) => {
+    try {
+        Sentry.captureMessage(`machine link ${input.outcome} (${crypto.randomUUID()})`, {
+            level: input.outcome === 'opened' ? 'warning' : 'info',
+            fingerprint: ['machine-link-incident', input.outcome, input.reason],
+            tags: {
+                feature: 'machine-connection',
+                event: 'machine_link_incident',
+                outcome: input.outcome,
+                reason: input.reason,
+                phase: input.phase,
+            },
+            extra: { ...input, recent_auto_detection: recentAutoDetection() },
+        });
+    } catch {
+        // A reporting failure must never hide the operator notice.
+    }
+};
+
 const classOnlyCaptureError = (error: unknown): Error => {
     const name = error instanceof Error ? error.name : 'Error';
     const reported = new Error(name);
@@ -552,7 +687,12 @@ export const reportTsvRestoreDroppedRows = (droppedRows: number) => {
 };
 
 /** 사용자 식별은 id만. workspace는 태그(검색)와 컨텍스트(가독성) 양쪽에 남긴다. */
+let diagnosticIdentity: { userId?: string | null; workspaceId?: string | null } = {};
 export const setSentryIdentity = (userId?: string | null, workspaceId?: string | null) => {
+    if (diagnosticIdentity.userId !== userId || diagnosticIdentity.workspaceId !== workspaceId) {
+        clearAutoDetectionDiagnostics();
+        diagnosticIdentity = { userId, workspaceId };
+    }
     Sentry.setUser(userId ? { id: userId } : null);
     // After the user is known, so the daily environment event is attributable.
     if (userId && isSentryEnabled) void reportEnvironmentDaily();

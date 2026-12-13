@@ -16,6 +16,16 @@ export type RawTemperatureSample = {
 
 type BtBreakKind = 'charge' | 'drop';
 type PollMs = 500 | 1000;
+export type AutoDetectionTransition =
+    | 'candidate_armed'
+    | 'rebound'
+    | 'invalid_sample'
+    | 'sample_gap'
+    | 'repeated_sample'
+    | 'burst_sample'
+    | 'spike'
+    | 'collecting';
+type OnTransition = (reason: AutoDetectionTransition, details: { sample_gap_ms?: number }) => void;
 
 /**
  * Artisan canvas.py btbreak_params — Standard/Sensitive × delay>=1000 / 500<=delay<1000.
@@ -57,7 +67,12 @@ const checkStepHold = (points: RawTemperatureSample[]): RawTemperatureSample | n
     return null;
 };
 
-const createBtBreakDetector = (kind: BtBreakKind, mode: AutoDetectMode, pollIntervalMs: PollMs) => {
+const createBtBreakDetector = (
+    kind: BtBreakKind,
+    mode: AutoDetectMode,
+    pollIntervalMs: PollMs,
+    onTransition?: OnTransition,
+) => {
     const period = pollIntervalMs / 1000;
     const minimum = MINIMUM[kind][mode][pollIntervalMs];
     const offset = OFFSET[kind][mode][pollIntervalMs];
@@ -69,8 +84,19 @@ const createBtBreakDetector = (kind: BtBreakKind, mode: AutoDetectMode, pollInte
     let filter = createBtFilter();
     let candidate: { onset: RawTemperatureSample; dipBt: number; armedAt: number } | null = null;
     let held: RawTemperatureSample | null = null;
+    let diagnostic: AutoDetectionTransition | null = null;
+    const note = (reason: AutoDetectionTransition, details: { sample_gap_ms?: number } = {}) => {
+        if (diagnostic === reason) return;
+        diagnostic = reason;
+        try {
+            onTransition?.(reason, details);
+        } catch {
+            /* Observers must not change detection. */
+        }
+    };
 
-    const reset = () => {
+    const reset = (resetDiagnostic = true) => {
+        if (resetDiagnostic) diagnostic = null;
         history = [];
         lastTimestamp = null;
         filter = createBtFilter();
@@ -103,6 +129,7 @@ const createBtBreakDetector = (kind: BtBreakKind, mode: AutoDetectMode, pollInte
     return {
         reset,
         push(sample: RawTemperatureSample | null): RawTemperatureSample | null {
+            const previousDiagnostic = diagnostic;
             if (
                 !sample ||
                 !Number.isFinite(sample.timestamp) ||
@@ -113,18 +140,27 @@ const createBtBreakDetector = (kind: BtBreakKind, mode: AutoDetectMode, pollInte
                 sample.bt <= 0 ||
                 sample.bt >= 400
             ) {
-                reset();
+                reset(false);
+                note('invalid_sample');
                 return null;
             }
             if (lastTimestamp !== null) {
                 const dt = sample.timestamp - lastTimestamp;
-                if (dt <= 0) return null; // duplicate or late response; reconnect clears state separately
-                if (dt > 3 * period)
-                    reset(); // no interpolation across an extended sampling gap
-                else if (dt < period / 2) return null; // exclude burst samples
+                if (dt <= 0) {
+                    note('repeated_sample', { sample_gap_ms: dt * 1000 });
+                    return null; // duplicate or late response; reconnect clears state separately
+                }
+                if (dt > 3 * period) {
+                    reset(false); // no interpolation across an extended sampling gap
+                    note('sample_gap', { sample_gap_ms: dt * 1000 });
+                } else if (dt < period / 2) {
+                    note('burst_sample', { sample_gap_ms: dt * 1000 });
+                    return null; // exclude burst samples
+                }
             }
             lastTimestamp = sample.timestamp;
             if (filter(sample.bt, sample.timestamp * 1000) === null) {
+                note('spike');
                 held ??= sample;
                 return null;
             }
@@ -141,8 +177,10 @@ const createBtBreakDetector = (kind: BtBreakKind, mode: AutoDetectMode, pollInte
             history.push(sample);
             if (history.length > 11) history.shift();
             if (candidate) {
-                if (sample.bt > candidate.dipBt + RECOVERY_C) candidate = null;
-                else if (
+                if (sample.bt > candidate.dipBt + RECOVERY_C) {
+                    candidate = null;
+                    note('rebound');
+                } else if (
                     sample.timestamp - candidate.armedAt >= CONFIRM_SPAN_S &&
                     candidate.onset.bt - sample.bt >= CONFIRM_FALL_C[mode]
                 ) {
@@ -159,6 +197,9 @@ const createBtBreakDetector = (kind: BtBreakKind, mode: AutoDetectMode, pollInte
             const hit = check(1) ?? check(2);
             if (hit && hit.bt > minBt) {
                 candidate = { onset: hit, dipBt: sample.bt, armedAt: sample.timestamp };
+                note('candidate_armed');
+            } else if (diagnostic === previousDiagnostic) {
+                note('collecting');
             }
             return null;
         },
@@ -166,9 +207,9 @@ const createBtBreakDetector = (kind: BtBreakKind, mode: AutoDetectMode, pollInte
 };
 
 /** Confirm a slope break against recovery; report the original bend. */
-export const createAutoChargeDetector = (mode: AutoChargeMode, pollIntervalMs: PollMs) =>
-    createBtBreakDetector('charge', mode, pollIntervalMs);
+export const createAutoChargeDetector = (mode: AutoChargeMode, pollIntervalMs: PollMs, onTransition?: OnTransition) =>
+    createBtBreakDetector('charge', mode, pollIntervalMs, onTransition);
 
 /** Drop uses the same confirmation, including a held rapid step below 160°C. */
-export const createAutoDropDetector = (mode: AutoDropMode, pollIntervalMs: PollMs) =>
-    createBtBreakDetector('drop', mode, pollIntervalMs);
+export const createAutoDropDetector = (mode: AutoDropMode, pollIntervalMs: PollMs, onTransition?: OnTransition) =>
+    createBtBreakDetector('drop', mode, pollIntervalMs, onTransition);

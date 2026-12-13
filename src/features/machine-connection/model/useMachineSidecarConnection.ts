@@ -33,6 +33,7 @@ export const disconnectMachine = async () => {
 const POLL_INTERVAL_MS = 3000;
 
 type Params = {
+    getRoastPhase?: () => string;
     isActive: boolean;
     modalOpen: boolean;
     machines: Machine[];
@@ -44,7 +45,13 @@ type Params = {
  * Machines page sidecar connection: status fetch, temp poll, connect/disconnect.
  * Roasting-store phase handoff stays in the view (avoids features→features).
  */
-export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onConnectedMachineId }: Params) => {
+export const useMachineSidecarConnection = ({
+    isActive,
+    modalOpen,
+    machines,
+    onConnectedMachineId,
+    getRoastPhase,
+}: Params) => {
     const { t } = useTranslation();
     const accountPlan = useAccountPlan();
     const [sidecarStatus, setSidecarStatus] = useState<SidecarStatus | null>(null);
@@ -63,7 +70,15 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
             if (cancelled) return;
             if (status) {
                 setSidecarStatus(status);
-                observeMachineLink({ connected: status.connected, reconnecting: Boolean(status.reconnecting) }, epoch);
+                observeMachineLink(
+                    {
+                        connected: status.connected,
+                        reconnecting: Boolean(status.reconnecting),
+                        incidentId: status.incident_id,
+                        phase: getRoastPhase?.(),
+                    },
+                    epoch,
+                );
             }
             setSidecarReady(true);
         };
@@ -94,7 +109,7 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
             cancelled = true;
             unlisten?.();
         };
-    }, [isActive, modalOpen]);
+    }, [isActive, modalOpen, getRoastPhase]);
 
     useEffect(() => {
         if (!sidecarStatus?.connected) setTemps(null);
@@ -114,6 +129,8 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
                     reconnecting: Boolean(nextStatus?.reconnecting || nextTemps?.reconnecting),
                     observation: machineTemperatureQuality(nextTemps),
                     bt: nextTemps?.bt,
+                    incidentId: nextTemps?.incident_id ?? nextStatus?.incident_id,
+                    phase: getRoastPhase?.(),
                 },
                 epoch,
             );
@@ -130,7 +147,7 @@ export const useMachineSidecarConnection = ({ isActive, modalOpen, machines, onC
             cancelled = true;
             clearInterval(id);
         };
-    }, [isActive, sidecarStatus?.connected, sidecarStatus?.reconnecting, modalOpen]);
+    }, [isActive, sidecarStatus?.connected, sidecarStatus?.reconnecting, modalOpen, getRoastPhase]);
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: only re-run on connection change (user can reselect)
     useEffect(() => {

@@ -66,11 +66,46 @@ async def test_connect_error_is_one_classified_event(envelopes):
     event = envelopes[0]
     assert event["tags"]["event"] == "connect_failed"
     assert event["tags"]["roaster"] == "giesen_w45a_w60a"
-    assert event["fingerprint"] == ["hardware", "connect_failed"]
+    assert event["fingerprint"] == ["hardware", "connect_failed", "s7", "tcp_probe", "timeout"]
     facts = event["contexts"]["s7_operation"]
     assert facts["stage"] == "tcp_probe"
     assert facts["status"] == "failed"
     assert facts["first_failure"]["error_type"] == "TimeoutError"
+    incident = event["contexts"]["connection_incident"]
+    assert incident["incident_id"] == manager.status()["incident_id"]
+    assert incident["initial_stage"] == "tcp_probe"
+    assert incident["initial_reason"] == "timeout"
+    assert incident["last_good_age_ms"] is None
+    assert incident["duration_ms"] >= event["contexts"]["sidecar"]["connect_duration_ms"] >= 0
+
+
+async def test_recovery_is_a_real_info_event_with_the_original_incident(envelopes, monkeypatch):
+    from tests.conftest import make_reading
+
+    manager = RoasterManager()
+    manager._roaster_key, manager._protocol = "giesen_w45a_w60a", "s7"
+    manager._connected = True
+    calls = 0
+
+    async def read():
+        nonlocal calls
+        calls += 1
+        return make_reading(bt=0 if calls == 1 else 150)
+
+    manager._adapter = SimpleNamespace(read=read, connect=AsyncMock(), disconnect=AsyncMock())
+    monkeypatch.setattr(config, "RECONNECT_BACKOFFS", [0])
+    payload = await manager.read_temperatures()
+    await manager._reconnect_task
+    assert len(envelopes) == 1
+    await manager.read_temperatures()
+    assert len(envelopes) == 2
+    failure, recovery = envelopes
+    assert recovery["tags"]["event"] == "connection_recovered"
+    assert recovery["level"] == "info"
+    assert recovery["contexts"]["connection_incident"]["fresh_read_validated"] is True
+    assert failure["contexts"]["connection_incident"]["incident_id"] == payload["incident_id"]
+    assert recovery["contexts"]["connection_incident"]["incident_id"] == payload["incident_id"]
+    assert payload["incident_id"] not in repr(recovery["fingerprint"])
 
 
 async def test_reconnect_errors_do_not_bypass_incident_dedupe(envelopes, monkeypatch):

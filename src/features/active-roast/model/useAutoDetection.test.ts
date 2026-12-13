@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { i18n } from '@shared/i18n';
+import * as diagnostics from '@shared/lib/sentry';
 import { useToastStore } from '@shared/store/toast';
 import type { LogEntry } from '@shared/types/roast';
 import { act, createElement } from 'react';
@@ -37,6 +38,7 @@ type Props = {
 const noop = () => {};
 const roots: ReturnType<typeof createRoot>[] = [];
 afterEach(() => {
+    vi.restoreAllMocks();
     vi.useRealTimers();
     act(() => {
         for (const root of roots.splice(0)) root.unmount();
@@ -1078,6 +1080,7 @@ describe.each(['loring_smart_roast_auto', 'virtual_loring_smart_roast'])('%s aut
     };
 
     it('charges on the bit and drops when it falls, before the temperature gate', () => {
+        const diagnostic = vi.spyOn(diagnostics, 'recordAutoDetection');
         connect('standby');
         const onAutoCharge = vi.fn();
         const onAutoDrop = vi.fn();
@@ -1090,6 +1093,14 @@ describe.each(['loring_smart_roast_auto', 'virtual_loring_smart_roast'])('%s aut
         bit(3, 200, 1);
         bit(4, 200, 0);
         expect(onAutoDrop).toHaveBeenCalledExactlyOnceWith({ timeSec: 4, bt: 200 });
+        expect(diagnostic).toHaveBeenCalledWith(
+            expect.objectContaining({ kind: 'charge', action: 'fired', source: 'machine_signal' }),
+            false,
+        );
+        expect(diagnostic).toHaveBeenCalledWith(
+            expect.objectContaining({ kind: 'drop', action: 'fired', source: 'machine_signal' }),
+            false,
+        );
     });
 
     it('holds a BT drop while the bit stays on, then drops on the fall', () => {
@@ -1104,12 +1115,17 @@ describe.each(['loring_smart_roast_auto', 'virtual_loring_smart_roast'])('%s aut
     });
 
     it('uses the BT dip when the auto channel stays off', () => {
+        const diagnostic = vi.spyOn(diagnostics, 'recordAutoDetection');
         connect('standby');
         const onAutoCharge = vi.fn();
         const props: Props = { livePoints: [], markEvent: noop, onAutoCharge };
         renderAutoDetection(props);
         for (let i = 0; i <= 16; i++) bit(i / 2, 200 - Math.max(0, i - 8), 0);
         expect(onAutoCharge).toHaveBeenCalledTimes(1);
+        expect(diagnostic).toHaveBeenCalledWith(
+            expect.objectContaining({ kind: 'charge', action: 'fired', source: 'temperature' }),
+            false,
+        );
     });
 
     it('respects the automatic Charge and Drop switches', () => {

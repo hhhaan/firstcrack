@@ -3,16 +3,22 @@ import { createTransport } from '@sentry/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
     captureHeaterDeliveryResult,
+    captureMachineLinkIncident,
     captureSidecarReadinessFailure,
     captureSidecarRequestFailure,
+    clearAutoDetectionDiagnostics,
+    recordAutoDetection,
     resetSidecarFailureRateLimitForTests,
 } from './sentry';
 
 describe('fixed-message capture fingerprints vs Dedupe integration', () => {
     let sent = 0;
+    let bodies: string[] = [];
 
     beforeEach(async () => {
         sent = 0;
+        bodies = [];
+        clearAutoDetectionDiagnostics();
         resetSidecarFailureRateLimitForTests();
         await Sentry.close();
         Sentry.init({
@@ -21,6 +27,7 @@ describe('fixed-message capture fingerprints vs Dedupe integration', () => {
             transport: (options) =>
                 createTransport(options, (request) => {
                     sent += request.body ? 1 : 0;
+                    if (typeof request.body === 'string') bodies.push(request.body);
                     return Promise.resolve({ statusCode: 200 });
                 }),
         });
@@ -28,6 +35,30 @@ describe('fixed-message capture fingerprints vs Dedupe integration', () => {
 
     afterEach(async () => {
         await Sentry.close();
+    });
+
+    it('sends repeated link incidents and retains bounded decision history after SDK normalization', async () => {
+        recordAutoDetection({ kind: 'charge', action: 'blocked', reason: 'cooldown', phase: 'standby' });
+        for (let i = 0; i < 2; i++) {
+            captureMachineLinkIncident({
+                incident: String(i),
+                outcome: 'opened',
+                source: 'active_roast',
+                reason: 'stale',
+                phase: 'roasting',
+                elapsed_ms: 2000,
+                last_healthy_age_ms: 3000,
+                consecutive: 3,
+                counts: { stale: 3 },
+            });
+        }
+        await Sentry.flush(2000);
+        expect(sent).toBe(2);
+        const events = bodies.map((body) => JSON.parse(body.split('\n')[2]) as Sentry.Event);
+        expect(events[0].extra?.recent_auto_detection).toEqual([
+            expect.objectContaining({ kind: 'charge', reason: 'cooldown', phase: 'standby' }),
+        ]);
+        expect(events[0].fingerprint).toEqual(events[1].fingerprint);
     });
 
     it('keeps distinct sidecar route/status failures as separate events', async () => {

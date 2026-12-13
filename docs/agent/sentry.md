@@ -23,6 +23,46 @@ The original secrets (`SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`) were 
 
 Sidecar reporting is on when packaged or spawned by Tauri, or with `SIDECAR_SENTRY_SMOKE`; `SIDECAR_DISABLE_SENTRY` wins.
 
+## Machine incident triage
+
+Filter to `environment:production` and the affected release. Check individual events within
+an issue. Several outages can share a fingerprint, and one outage can produce several events.
+
+| Signal | Operator action |
+| --- | --- |
+| `event:machine_link_incident outcome:opened phase:roasting` | Check immediately. The operator saw a link warning during a roast. Inspect the source, reason, last healthy sample age and detection history. |
+| `event:connection_prolonged` | Check for a later `connection_recovered` with the same incident ID. After 60 seconds, another failure or a cached reading during a reported outage triggers one warning. This requires continued polling or retries. |
+| `event:connect_failed`, `event:first_read_failed`, `event:read_failed_disconnected`, `event:reconnect_failed` | Compare protocol, failure stage and reason across releases. Separate initial connection failures from failure to read after connecting. Check the attachment when present. |
+| `event:auto_detection_blocked` | Inspect charge/drop, phase, reason and recent decisions. A blocked machine signal alone does not establish a missed physical event. |
+
+Compare the sidecar `connection_incident.incident_id` with the optional sidecar incident ID in
+the webview event details. These transient IDs stay out of fingerprints. A failed HTTP poll
+can leave the UI without an ID from the sidecar. In that case use the UI incident and timestamps,
+and check for sidecar readiness or process exit events before attributing it to hardware.
+
+Treat a UI recovery and a fresh sensor acquisition separately. The UI can accept a retransmitted
+temperature. The sidecar waits for a validated new sample after reconnect. Compare elapsed time
+with `transport_restored_ms` to see how long readings took to resume. Missing recovery can also
+mean the app closed, the operator disconnected, or telemetry failed. Confirm impact before outreach.
+
+For paging, route prolonged outages and mid-roast openings to the on-call destination in Sentry.
+Keep informational recoveries out of paging. Verify routing separately in each organization after
+a project switch. Client instrumentation alone does not install a Sentry rule.
+The optional sidecar `SLACK_WEBHOOK_URL` sends classified hardware failures only when configured.
+Keep webhooks out of shipped builds. Configure production delivery on the server.
+
+For [Slack delivery](https://docs.sentry.io/integrations/notification-incidents/slack/),
+use separate alert conditions for the first two rows above. Scope both to production and
+project `fc`. Match events on existing issues too, since priority rarely changes on recurrence.
+Choose an approved destination and include the available tags `event`, `phase`, `reason`,
+`protocol`, `failure_stage` and `failure_reason`. Check the action cooldown before testing two
+outages in the same group. Never copy a temperature attachment into a channel.
+
+Charge and Drop decisions leave breadcrumbs. UI incidents include up to 20 recent decisions
+from the last minute, without raw temperature values. Disabled detection and signals outside
+the relevant phase do not open issues. Repeated blocked signals with the same kind and reason
+are limited to one report per minute. A missing signal cannot be inferred from silence alone.
+
 ## Machine read diagnostics
 
 For the shared [Codex and Claude Code workflow](../../.agents/skills/fc-repro/SKILL.md), run from the repository root with dependencies and Playwright Chromium installed.

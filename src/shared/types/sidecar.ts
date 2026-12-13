@@ -87,6 +87,7 @@ export interface ControlCapability {
 }
 
 export interface SidecarStatus {
+    incident_id?: string;
     machine_id?: string | null;
     connection_epoch?: number;
     read_units?: ReadUnits;
@@ -130,6 +131,7 @@ export interface ExtraSensorReading {
 }
 
 export interface TemperatureReading {
+    incident_id?: string;
     bt: number | null;
     /** Unsmoothed sensor BT for Charge detection; absent on older sidecars. */
     bt_raw?: number | null;
