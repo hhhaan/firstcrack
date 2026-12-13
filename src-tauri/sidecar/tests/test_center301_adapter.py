@@ -1,5 +1,8 @@
 """Center301Adapter: Artisan CENTER303temperature와 같은 프레임 해석, 읽기 전용."""
 
+import asyncio
+import threading
+
 import pytest
 
 from adapters.center301 import Center301Adapter, parse_frame
@@ -54,6 +57,66 @@ async def test_silent_device_fails_connect(monkeypatch):
     with pytest.raises(ConnectionError):
         await adapter.connect()
     assert not adapter.connected
+
+
+class _BlockingPort:
+    """read blocks on an Event, like a device that never answers."""
+
+    def __init__(self, entered: threading.Event, release: threading.Event) -> None:
+        self.entered, self.release, self.closed = entered, release, False
+
+    def reset_input_buffer(self) -> None: ...
+    def flush(self) -> None: ...
+    def write(self, data: bytes) -> None: ...
+
+    def close(self) -> None:
+        self.closed = True
+
+    def read(self, n: int) -> bytes:
+        self.entered.set()
+        self.release.wait(5)
+        return b""
+
+async def test_cancelled_connect_during_the_exchange_closes_the_port(monkeypatch):
+    monkeypatch.setattr("adapters.center301._RESPONSE_WAIT", 0)
+    entered, release = threading.Event(), threading.Event()
+    port = _BlockingPort(entered, release)
+    monkeypatch.setattr("serial.Serial", lambda **_: port)
+    adapter = Center301Adapter(comport="/dev/null")
+    task = asyncio.create_task(adapter.connect())
+    assert await asyncio.to_thread(entered.wait, 5)
+    task.cancel()
+    release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert adapter._port is None
+    assert port.closed
+
+
+async def test_cancelled_connect_while_the_port_is_opening_closes_the_late_port(monkeypatch):
+    monkeypatch.setattr("adapters.center301._RESPONSE_WAIT", 0)
+    entered, release = threading.Event(), threading.Event()
+    opened: list[_BlockingPort] = []
+
+    def slow_serial(**_):
+        entered.set()
+        release.wait(5)  # asyncio.to_thread cannot interrupt this; the constructor returns after the cancel.
+        opened.append(_BlockingPort(threading.Event(), threading.Event()))
+        return opened[0]
+
+    monkeypatch.setattr("serial.Serial", slow_serial)
+    adapter = Center301Adapter(comport="/dev/null")
+    task = asyncio.create_task(adapter.connect())
+    assert await asyncio.to_thread(entered.wait, 5)
+    task.cancel()
+    release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    # _open holds _io_lock until the constructor returned and stored the port.
+    await asyncio.to_thread(adapter._io_lock.acquire)
+    adapter._io_lock.release()
+    assert adapter._port is None
+    assert opened[0].closed
 
 
 async def test_control_is_refused():

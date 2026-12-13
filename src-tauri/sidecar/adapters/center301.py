@@ -104,8 +104,8 @@ class Center301Adapter:
             raise ConnectionError(f"Center 301 응답 없음 또는 손상 ({frame.hex() or 'empty'})")
 
     async def connect(self) -> None:
-        await asyncio.to_thread(self._open)
         try:
+            await asyncio.to_thread(self._open)
             # 포트만 열리고 기기가 말을 안 하면 연결로 치지 않는다.
             await asyncio.to_thread(self._exchange)
         except BaseException:
