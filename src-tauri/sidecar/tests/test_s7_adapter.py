@@ -736,6 +736,98 @@ async def test_extra_failure_keeps_core_reading():
     ]
 
 
+def _dead_extra_adapter(fail=lambda offset, poll: offset == 10):
+    """BT at DB1.0 and one optional channel at DB1.10, not touching, so no block covers them."""
+    channels = [
+        {"role": "BT", "db": 1, "offset": 0, "type": 0, "div": 0},
+        {"role": "extra_0", "db": 1, "offset": 10, "type": 0, "div": 0},
+    ]
+    adapter = S7Adapter(channels=channels)
+    calls: list[int] = []
+    poll = {"n": 0}
+
+    def read(_db, offset, _size):
+        calls.append(offset)
+        if fail(offset, poll["n"]):
+            raise IOError("no answer")
+        return _int_bytes(180 if offset == 0 else 7)
+
+    plc = MagicMock()
+    plc.get_connected.return_value = True
+    plc.get_cpu_state.return_value = "S7CpuStatusRun"
+    plc.db_read.side_effect = read
+    adapter._plc = plc
+    adapter._bt_ch = channels[0]
+    adapter._min_interval = 0
+    return adapter, plc, calls, poll
+
+
+async def test_dead_extra_gives_up_after_modbus_threshold():
+    adapter, _plc, calls, _poll = _dead_extra_adapter()
+
+    readings = [await adapter.read() for _ in range(10)]
+
+    assert calls.count(10) == 3  # one attempt per poll, off after 3 failures in a row
+    assert calls.count(0) == 10
+    assert all(r.bt == 180.0 for r in readings)
+    assert readings[-1].extra_readings == [{"id": "extra_0", "label": "extra_0", "unit": "", "value": None}]
+
+
+async def test_extra_failure_count_resets_on_success():
+    # Fails on polls 0, 1, answers on 2, fails on 3, 4: never 3 in a row, so poll 5 still asks.
+    adapter, _plc, calls, poll = _dead_extra_adapter(lambda offset, n: offset == 10 and n != 2)
+
+    for n in range(6):
+        poll["n"] = n
+        await adapter.read()
+
+    assert calls.count(10) == 6
+
+
+async def test_reconnect_reads_a_given_up_extra_again():
+    adapter, plc, calls, _poll = _dead_extra_adapter()
+    for _ in range(5):
+        await adapter.read()
+    assert calls.count(10) == 3
+
+    adapter._plc = None
+    with patch("snap7.client.Client", return_value=plc):
+        await adapter.connect()
+    await adapter.read()
+
+    assert calls.count(10) == 4
+
+
+async def test_extra_gives_up_when_its_block_falls_back_to_single_reads():
+    """A refused block falls back to single reads; the extra's own single read is what counts."""
+    channels = [
+        {"role": "BT", "db": 1, "offset": 0, "type": 0, "div": 0},
+        {"role": "extra_0", "db": 1, "offset": 2, "type": 0, "div": 0},
+    ]
+    adapter = S7Adapter(channels=channels)
+    reads: list[tuple[int, int]] = []
+
+    def read(_db, offset, size):
+        reads.append((offset, size))
+        if size == 4 or offset == 2:
+            raise IOError("refused")
+        return _int_bytes(180)
+
+    plc = MagicMock()
+    plc.get_connected.return_value = True
+    plc.db_read.side_effect = read
+    adapter._plc = plc
+    adapter._bt_ch = channels[0]
+    adapter._min_interval = 0
+    adapter._plan_blocks()
+
+    readings = [await adapter.read() for _ in range(10)]
+
+    assert reads.count((2, 2)) == 3
+    assert all(r.bt == 180.0 for r in readings)
+    assert readings[-1].extra_readings[0]["value"] is None
+
+
 async def test_extra_read_start_rotates_when_budget_expires(monkeypatch):
     channels = [
         {"role": "BT", "db": 1, "offset": 0, "type": 0, "div": 0},

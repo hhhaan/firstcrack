@@ -69,6 +69,9 @@ _BLOCK_MAX_BYTES = 100
 
 _Block = Block  # area, db, first byte, byte count
 
+# Optional reads stop after this many failures in a row, until reconnect. Same as Modbus and TC4.
+_EXTRA_MAX_FAILURES = 3
+
 
 def _channel_span(ch: dict[str, Any]) -> tuple[int, int, int, int]:
     """area, db, first byte, byte count of one read channel. Merkers have no DB."""
@@ -159,6 +162,7 @@ class S7Adapter:
             if channel.get("role") not in {"BT", "ET", "heater", "fan", "drum"}
         ]
         self._extra_cursor = 0
+        self._extra_failures: dict[str, int] = {}
         # Filled at connect(), like the channel cache. Empty = every channel on its own.
         self._fetch_max_blocks = fetch_max_blocks is True
         self._block_reads = BlockReads()
@@ -257,6 +261,7 @@ class S7Adapter:
         self._hp_ch = next((c for c in self._channels if c.get("role") == "heater"), None)
         self._fc_ch = next((c for c in self._channels if c.get("role") == "fan"), None)
         self._drum_ch = next((c for c in self._channels if c.get("role") == "drum"), None)
+        self._extra_failures = {}
         self._plan_blocks()
         _log.info("S7Adapter connected: %s:%d", self._host, self._port)
 
@@ -436,6 +441,7 @@ class S7Adapter:
         preserve_precision: bool = False,
         diagnostics: S7Diagnostics | None = None,
         blocks: dict[_Block, Any] | None = None,
+        retries: int | None = None,
     ) -> float:
         """스레드에서 실행. snap7 db_read → float 변환. retry 포함.
 
@@ -447,8 +453,10 @@ class S7Adapter:
 
         blocks: this read()'s block results. With it, the first attempt takes the value from the
         channel's block. A failed block uses up that first attempt when a retry is left, so a dead
-        PLC still costs the same number of requests as before.
+        PLC still costs the same number of requests as before. retries=0 (optional channels): one
+        request; a failed block falls back to a single read.
         """
+        read_retries = self._read_retries if retries is None else retries
         from snap7.util.getters import get_real, get_int  # type: ignore[import]
 
         db: int = ch["db"]
@@ -465,9 +473,9 @@ class S7Adapter:
         last_exc: Exception = RuntimeError("S7 읽기 실패")
         attempted = False
         per_attempt = self._attempt_cost()
-        for attempt in range(self._read_retries + 1):
+        for attempt in range(read_retries + 1):
             from_block = attempt == 0 and (
-                isinstance(planned, bytearray) or (isinstance(planned, Exception) and self._read_retries > 0)
+                isinstance(planned, bytearray) or (isinstance(planned, Exception) and read_retries > 0)
             )
             if not from_block and deadline is not None and time.monotonic() + per_attempt > deadline:
                 if attempted:
@@ -508,7 +516,7 @@ class S7Adapter:
                 last_exc = exc
                 TRACE.record("err", "s7", f"db={db} offset={offset} attempt={attempt + 1}: {exc}")
                 _log.warning("S7 읽기 실패 (attempt %d/%d): db=%d offset=%d — %s",
-                             attempt + 1, self._read_retries + 1, db, offset, exc)
+                             attempt + 1, read_retries + 1, db, offset, exc)
         raise last_exc
 
     async def read(self) -> Reading:
@@ -562,17 +570,29 @@ class S7Adapter:
                     *self._extra_channels[start:],
                     *self._extra_channels[:start],
                 ]:
+                    role = channel["role"]
+                    failures = self._extra_failures.get(role, 0)
+                    if failures >= _EXTRA_MAX_FAILURES:
+                        continue  # off until reconnect
                     if time.monotonic() + self._attempt_cost() > deadline:
                         break
-                    role = channel["role"]
                     try:
+                        # Optional: one attempt. Its value only goes blank for this sample.
                         value = self._read_channel_sync(
                             channel, plc, deadline, preserve_precision=True, diagnostics=diagnostics,
-                            blocks=blocks,
+                            blocks=blocks, retries=0,
                         )
+                        self._extra_failures[role] = 0
                     except Exception as exc:
                         value = None
-                        _log.warning("Optional S7 channel %s unavailable: %s", role, exc)
+                        self._extra_failures[role] = failures + 1
+                        if failures + 1 >= _EXTRA_MAX_FAILURES:
+                            _log.warning(
+                                "Optional S7 channel %s failed %d times in a row; not read until reconnect: %s",
+                                role, failures + 1, exc,
+                            )
+                        else:
+                            _log.warning("Optional S7 channel %s unavailable: %s", role, exc)
                     values[role] = value
                 extra_readings = [
                     {

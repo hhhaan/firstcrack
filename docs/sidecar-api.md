@@ -633,6 +633,8 @@ Notes:
   INT16 반올림·범위 검사 → `db_write`. 유한하지 않은 값(NaN/Inf)과 INT16 초과는
   `ValueError`로 거부한다.
 - S7은 읽기와 쓰기가 같은 snap7 클라이언트를 쓰므로 어댑터 내부 스레드 락으로 직렬화한다.
+- S7 추가(optional) 채널은 Modbus와 같이 읽기마다 한 번만 요청한다. 연속 3회 실패하면 재연결 전까지
+  읽지 않고 값은 null이며, 한 번이라도 성공하면 횟수가 0으로 돌아간다. BT/ET·피드백 읽기의 재시도는 그대로다.
 - Kaleido/Phidget adapter는 제어 쓰기를 지원하지 않는다. Modbus는 `write_map`이 있으면 쓴다. Virtual은
   명령값을 저장해 이후 판독에 반영한다(실기 없이 제어 UI를 확인하는 용도).
 
