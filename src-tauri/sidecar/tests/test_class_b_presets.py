@@ -2,10 +2,14 @@
 manager publishes Phidget analog feedback. Formulas are checked against the Artisan .aset and
 Cropster classes named in roaster_registry.py comments."""
 
+import asyncio
+import struct
+from unittest.mock import AsyncMock, MagicMock
+
 import pytest
 
 from adapters import WRITABLE_PROTOCOLS, make_adapter
-from adapters.modbus import _raw_command, is_modbus_write_spec
+from adapters.modbus import ModbusAdapter, _raw_command, is_modbus_write_spec
 from manager import RoasterManager, _merge_connect_params
 from roaster_registry import ROASTER_REGISTRY
 
@@ -147,3 +151,32 @@ def test_override_copies_int32_and_scaling_from_the_bt_template():
           "multiplier": -1, "raw_offset": 5, "mode": "C"}
     merged = _merge_connect_params({"modbus_registers": {"BT": bt}}, {"et_register": 5004})
     assert merged["modbus_registers"]["ET"] == {**bt, "register": 5004, "float": False}
+
+
+def test_control_role_override_reads_without_temperature_conversion():
+    # A heater/fan/drum address takes BT's decode but is a percent, not a °F temperature.
+    merged = _merge_connect_params(_params("diedrich_cr"), {"drum_register": 20})
+    assert merged["modbus_registers"]["drum"]["mode"] == ""
+    assert merged["modbus_registers"]["drum"]["float"] is True
+    merged = _merge_connect_params(_params("diedrich_cr"), {"et_register": 20})
+    assert merged["modbus_registers"]["ET"]["mode"] == _params("diedrich_cr")["modbus_registers"]["BT"]["mode"]
+
+
+def _read_override(key, params, role, registers, *, device_fahrenheit=False):
+    merged = _merge_connect_params(_params(key), params)
+    adapter = ModbusAdapter(**merged)
+    response = MagicMock()
+    response.isError.return_value = False
+    response.registers = registers
+    adapter._client = MagicMock()
+    adapter._client.connected = True
+    adapter._client.read_holding_registers = AsyncMock(return_value=response)
+    adapter._device_fahrenheit = device_fahrenheit
+    return asyncio.run(adapter._read_channel(merged["modbus_registers"][role]))
+
+
+def test_control_role_override_decodes_percent_as_is():
+    hi, lo = struct.unpack(">HH", struct.pack(">f", 60.0))
+    assert _read_override("diedrich_cr", {"drum_register": 20}, "drum", [lo, hi]) == 60.0
+    fan = [_read_override("primo_xr", {"fan_register": 4120}, "fan", [500], device_fahrenheit=f) for f in (False, True)]
+    assert fan == [50.0, 50.0]
