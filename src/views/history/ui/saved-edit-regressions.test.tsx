@@ -4,8 +4,8 @@ import type { StockSummary } from '@entities/bean-stock-event';
 import type { RoastProfileWithSource } from '@entities/roast-profile';
 import { validateHeaterDraft } from '@features/machine-control/lib/heater-events';
 import type { Bean, RoastSessionWithRelations } from '@shared/types/database.types';
-import { EMPTY_BEAN_FORM } from '@widgets/add-bean-modal/lib/schema';
-import { useAddBeanFormReset } from '@widgets/add-bean-modal/ui/useAddBeanFormReset';
+import { beanFormDefaults, beanStockKg } from '@widgets/add-bean-modal/lib/bean-form-values';
+import { useSyncUntouchedBeanStock } from '@widgets/add-bean-modal/ui/useSyncUntouchedBeanStock';
 import { useNewProfileForm } from '@widgets/new-profile-modal/model/useNewProfileForm';
 import { act, type ComponentType, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -276,18 +276,19 @@ it('saves only the renamed profile field after its description and sources chang
     expect(mocks.profile).toHaveBeenCalledWith({ id: profile.id, name: 'renamed only' });
 });
 
-const setters = {
-    setTab: () => {},
-    setSelectedBeanId: () => {},
-    setRestockAmount: () => {},
-    setRestockCost: () => {},
-    setAdjustType: () => {},
-    setAdjustSign: () => {},
-    setAdjustAmount: () => {},
-    setAdjustNote: () => {},
-    setShowAllBeans: () => {},
-    setNameIsAuto: () => {},
+const BeanProbeBody = ({ summaries, data }: { summaries: Record<string, StockSummary>; data: Bean | null }) => {
+    const { register, getValues, setValue } = useForm({
+        defaultValues: beanFormDefaults(data, beanStockKg(data, summaries)),
+    });
+    useSyncUntouchedBeanStock({ bean: data, stockSummaries: summaries, getValues, setValue });
+    return (
+        <>
+            <input data-testid="bean-name" {...register('name')} />
+            <input data-testid="bean-stock" {...register('stock')} />
+        </>
+    );
 };
+// Mirrors AddBeanModal: the form body exists only while open.
 const BeanProbe = ({
     summaries,
     open = true,
@@ -296,26 +297,7 @@ const BeanProbe = ({
     summaries: Record<string, StockSummary>;
     open?: boolean;
     data?: Bean | null;
-}) => {
-    const { register, reset, getValues, setValue } = useForm({ defaultValues: EMPTY_BEAN_FORM });
-    useAddBeanFormReset({
-        open,
-        initialTab: data ? 'edit' : 'new',
-        initialBeanId: null,
-        initialData: data,
-        stockSummaries: summaries,
-        reset,
-        getValues,
-        setValue,
-        ...setters,
-    });
-    return (
-        <>
-            <input data-testid="bean-name" {...register('name')} />
-            <input data-testid="bean-stock" {...register('stock')} />
-        </>
-    );
-};
+}) => (open ? <BeanProbeBody summaries={summaries} data={data} /> : null);
 
 it('preserves the new-bean draft when unrelated stock summaries refresh', async () => {
     const old = { currentGrams: 1000, availableGrams: 1000, reservedGrams: 0, effectiveGrams: 1000 };
@@ -455,7 +437,7 @@ it('starts a fresh bean draft after closing and reopening', async () => {
     });
     await act(async () => root.render(createElement(BeanProbe, { summaries, open: false })));
     await act(async () => root.render(createElement(BeanProbe, { summaries, open: true })));
-    expect(field.value).toBe('');
+    expect(input('[data-testid="bean-name"]').value).toBe('');
 });
 
 it('loads refreshed stock into a clean stock field without resetting the bean name or an edited stock value', async () => {

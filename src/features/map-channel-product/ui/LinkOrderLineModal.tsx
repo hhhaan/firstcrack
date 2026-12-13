@@ -9,7 +9,7 @@ import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 type Props = {
@@ -24,7 +24,11 @@ type Props = {
  * mapping (so every future sync agrees) and binds the line itself so stock and roasting needs
  * pick it up without waiting for the next sync (#131).
  */
-export const LinkOrderLineModal = ({ line, platform, onClose }: Props) => {
+export const LinkOrderLineModal = ({ line, platform, onClose }: Props) =>
+    line ? <LinkOrderLineModalBody key={line.id} line={line} platform={platform} onClose={onClose} /> : null;
+
+/** Mounts per line, so every line starts with no product picked. */
+const LinkOrderLineModalBody = ({ line, platform, onClose }: Props & { line: OrderLine }) => {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
     const { data: products = EMPTY_ARRAY } = useProducts(userId);
@@ -33,17 +37,6 @@ export const LinkOrderLineModal = ({ line, platform, onClose }: Props) => {
 
     const [productId, setProductId] = useState('');
     const [error, setError] = useState<string | null>(null);
-
-    const open = line != null;
-
-    // biome-ignore lint/correctness/useExhaustiveDependencies: reset per line
-    useEffect(() => {
-        if (!open) return;
-        setProductId('');
-        setError(null);
-    }, [open, line?.id]);
-
-    if (!line) return null;
 
     const key = line.platform_variant_id ?? line.platform_product_id;
     const active = products.filter((p) => p.is_active);

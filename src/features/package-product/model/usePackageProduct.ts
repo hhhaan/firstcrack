@@ -2,8 +2,8 @@ import { useActiveWorkspace } from '@entities/organization';
 import { type Product, productApi, productKeys } from '@entities/product';
 import { productStockEventApi, productStockKeys } from '@entities/product-stock-event';
 import { ensureRoastedStock, type RoastedStockSummary, roastedStockKeys } from '@entities/roasted-stock-event';
+import { productPackaged } from '@shared/lib/cache-events';
 import { createPayloadOpIdSlot } from '@shared/lib/payload-op-id';
-import { orderKeys } from '@shared/lib/query-keys';
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { buildPackagingEvents } from '../lib/buildPackagingEvents';
@@ -116,9 +116,7 @@ export const usePackageProduct = () => {
         onSettled: (_data, _err, _vars, ctx) => {
             const ownerId = ctx?.ownerId ?? workspaceOwnerId;
             if (!ownerId) return;
-            void qc.invalidateQueries({ queryKey: productStockKeys.byUser(ownerId) });
-            void qc.invalidateQueries({ queryKey: roastedStockKeys.byUser(ownerId) });
-            void qc.invalidateQueries({ queryKey: orderKeys.requirements(ownerId) });
+            void productPackaged(qc, ownerId);
         },
     });
 

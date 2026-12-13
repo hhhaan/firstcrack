@@ -1,6 +1,7 @@
 import { useActiveWorkspace } from '@entities/organization';
 import { type RoastedStockSummary, roastedStockEventApi, roastedStockKeys } from '@entities/roasted-stock-event';
 import { createActionOpIdSession } from '@shared/lib/action-op-id';
+import { roastedStockMoved } from '@shared/lib/cache-events';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { type BuildBlendingEventsParams, buildBlendingEvents } from '../lib/buildBlendingEvents';
@@ -56,7 +57,7 @@ export const useBlendRoasted = () => {
         onSettled: (_data, _err, _vars, ctx) => {
             const ownerId = ctx?.ownerId ?? workspaceOwnerId;
             if (!ownerId) return;
-            void qc.invalidateQueries({ queryKey: roastedStockKeys.byUser(ownerId) });
+            void roastedStockMoved(qc, ownerId);
         },
     });
 

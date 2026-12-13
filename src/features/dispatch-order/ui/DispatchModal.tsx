@@ -8,7 +8,7 @@ import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 type Props = {
@@ -17,23 +17,17 @@ type Props = {
     onClose: () => void;
 };
 
-export const DispatchModal = ({ open, orderId, onClose }: Props) => {
+/** The body mounts per order, so every open (and every other order) starts from an empty form. */
+export const DispatchModal = ({ open, orderId, onClose }: Props) =>
+    open && orderId ? <DispatchModalBody key={orderId} orderId={orderId} onClose={onClose} /> : null;
+
+const DispatchModalBody = ({ orderId, onClose }: { orderId: string; onClose: () => void }) => {
     const { t, i18n } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
     const dispatch = useDispatchOrder(userId);
     const [carrier, setCarrier] = useState<ClientCarrierId>('cj');
     const [tracking, setTracking] = useState('');
     const [error, setError] = useState<string | null>(null);
-
-    // biome-ignore lint/correctness/useExhaustiveDependencies: reset when orderId changes while open
-    useEffect(() => {
-        if (!open) return;
-        setCarrier('cj');
-        setTracking('');
-        setError(null);
-    }, [open, orderId]);
-
-    if (!open || !orderId) return null;
 
     const ko = i18n.language?.startsWith('ko');
 

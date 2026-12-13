@@ -14,7 +14,7 @@ import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { BlendComponentRow } from '@widgets/add-blend-modal/ui/BlendComponentRow';
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { type BlendForm, buildBlendFormSchema } from '../lib/schema';
@@ -25,7 +25,11 @@ type Props = {
     editing?: BlendWithComponents | null;
 };
 
-export const AddBlendModal = ({ open, onClose, editing }: Props) => {
+/** The body mounts per blend, so the form starts from that blend (or empty) without a reset pass. */
+export const AddBlendModal = ({ open, onClose, editing }: Props) =>
+    open ? <AddBlendModalBody key={editing?.id ?? 'new'} onClose={onClose} editing={editing} /> : null;
+
+const AddBlendModalBody = ({ onClose, editing }: Omit<Props, 'open'>) => {
     const { t } = useTranslation();
     const blendFormSchema = useMemo(() => buildBlendFormSchema(t), [t]);
     const { workspaceOwnerId: userId } = useActiveWorkspace();
@@ -42,45 +46,27 @@ export const AddBlendModal = ({ open, onClose, editing }: Props) => {
         register,
         handleSubmit,
         control,
-        reset,
         watch,
         formState: { errors, isValid },
     } = useForm<BlendForm>({
         resolver: zodResolver(blendFormSchema),
         mode: 'onChange',
-        defaultValues: {
-            name: '',
-            description: '',
-            components: [{ bean_id: '', ratio_pct: 100 }],
-        },
+        defaultValues: editing
+            ? {
+                  name: editing.name ?? '',
+                  description: editing.description ?? '',
+                  components: editing.blend_components.map((c) => ({
+                      bean_id: c.bean_id,
+                      ratio_pct: Number(c.ratio_pct),
+                  })),
+              }
+            : { name: '', description: '', components: [{ bean_id: '', ratio_pct: 100 }] },
     });
 
     const { fields, append, remove } = useFieldArray({ control, name: 'components' });
 
     const components = watch('components');
     const totalRatio = blendTotalRatio(components ?? []);
-
-    useEffect(() => {
-        if (!open) return;
-        if (editing) {
-            reset({
-                name: editing.name ?? '',
-                description: editing.description ?? '',
-                components: editing.blend_components.map((c) => ({
-                    bean_id: c.bean_id,
-                    ratio_pct: Number(c.ratio_pct),
-                })),
-            });
-        } else {
-            reset({
-                name: '',
-                description: '',
-                components: [{ bean_id: '', ratio_pct: 100 }],
-            });
-        }
-    }, [open, editing, reset]);
-
-    if (!open) return null;
 
     const onSubmit = async (data: BlendForm) => {
         if (submitting.current) return;
