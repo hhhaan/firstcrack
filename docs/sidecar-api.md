@@ -97,7 +97,7 @@ interface TemperatureReading {
 | `bt`        | Bean Temperature, 표시용 EMA 원두 온도. 섭씨.                                               |
 | `et`        | Exhaust Temperature, 표시용 EMA. 섭씨. 차트·기록의 배기 온도는 이 값이다. ET 미사용·읽기 오류·유효하지 않은 값은 `null`이며 직전 값으로 채우지 않는다. |
 | `bt_raw`    | 평활화 전 BT (°C). [투입·배출·TP·Yellow 자동 감지](agent/auto-charge-detection.md)에 사용한다. `stale` 또는 연결 해제 응답에서는 null이다. 이전 사이드카에서 이 필드가 빠져도 표시용 BT로 대체하지 않는다. |
-| `et_raw`    | 평활화 전 원시 ET (°C). 보관·이후 검증용이며 차트와 자동 감지에는 쓰지 않는다. `stale`, 연결 해제, `NaN`/`Inf`에서는 null이다. 프로브가 없으면 -1.0이 그대로 남는다. |
+| `et_raw`    | 평활화 전 원시 ET (°C). 보관·이후 검증용이며 차트와 자동 감지에는 쓰지 않는다. `stale`, 연결 해제, `NaN`/`Inf`, `config.ET_SENTINEL_MIN_C`(1000°C) 이상의 센티넬 코드에서는 null이다. 프로브가 없으면 -1.0이 그대로 남는다. |
 | `ror`       | BT의 RoR(°C/min). 계산 구간은 `processing.ror_window_sec`를 따른다. |
 | `ror_et`    | ET의 RoR(°C/min). 계산 구간은 `processing.ror_window_sec`를 따른다. |
 | `heater`    | 히터/버너 출력 값. adapter에 따라 0-100 또는 장비 raw 값. 화력 피드백 채널이 없는 머신(Phidget, heater 미매핑 Modbus/Probat WS)은 `null`. |
@@ -411,14 +411,14 @@ Notes:
 - `bt`, `et`는 표시용 EMA를 소수점 한 자리로 반올림한다.
 - `ror`, `ror_et`는 소수점 2자리로 반올림한다.
 - `processing.read_units`에 단위가 기록된 채널은 측정 정밀도를 유지한다. 그 외에는 `heater`, `fan`은 정수로, `drum`은 소수점 한 자리로 반올림한다. 화력 채널이 없으면 `heater`는 `null`이다.
-- BT/ET가 0보다 큰 경우만 RoR window에 추가한다.
+- BT/ET가 0보다 큰 경우만 RoR window에 추가한다. ET는 `config.ET_SENTINEL_MIN_C`(1000°C) 미만일 때만 추가한다.
 - [RoR 계산 구간](#temperaturereading)은 BT와 ET에 공통으로 적용한다.
 
 읽기 실패 판정 (manager 공통 경로):
 
 - `adapter.read()`는 `config.READ_TIMEOUT`(3.0s) 전역 타임아웃 안에서 await한다. 초과하면 읽기 실패로 처리한다. 단, executor 스레드에서 도는 동기 드라이버 자체는 중단되지 않는다 — HTTP 핸들러만 풀려난다.
 - BT가 `config.BT_VALID_MIN_C` 이하이거나 `config.BT_VALID_MAX_C` 이상, 또는 NaN/Inf면 **예외 없이 반환됐더라도 읽기 실패로 승격**한다. 어댑터가 실패를 `-1.0` 같은 센티넬로 인코딩하는 경우(Phidget 분리, Kaleido 핸드셰이크 유실, Probat 노드 누락)를 잡기 위한 것이다.
-- ET 부재/오류는 BT 연결을 끊지 않는다. ET가 양의 유한수가 아니면 표시·기록용 `et=null`, `ror_et=0`으로 반환하고 ET EMA/RoR 이력을 비운다. `et_raw`는 기존 계약대로 `-1.0` 센티넬을 보존하고 NaN/Inf만 null로 바꾼다. 복구 후 첫 ET 샘플은 공백 이전 값과 이어서 평활화하거나 RoR을 계산하지 않는다.
+- ET 부재/오류는 BT 연결을 끊지 않는다. ET가 양의 유한수가 아니거나 `config.ET_SENTINEL_MIN_C`(1000°C) 이상이면 표시·기록용 `et=null`, `ror_et=0`으로 반환하고 ET EMA/RoR 이력을 비운다. 1000°C는 물리 상한이 아니라 단선·미연결 프로브의 컨트롤러 코드(0x8003→3277.1, 0xFFFF→6553.5 등)를 거르는 센티넬 필터다. `et_raw`는 기존 계약대로 `-1.0` 센티넬을 보존하고 NaN/Inf와 1000°C 이상만 null로 바꾼다. 복구 후 첫 ET 샘플은 공백 이전 값과 이어서 평활화하거나 RoR을 계산하지 않는다.
 - 실패가 `STALE_TOLERANCE_READS`회 이하이고 직전 성공 값이 있으면 그 값을 `stale=true`로 반환한다. 이때 `bt_raw`와 `et_raw`는 null이다. 허용 횟수를 넘기거나 직전 성공값이 없으면 `connected=false`로 전환하고 재연결을 시작하며 `bt=null`을 반환한다.
 - read await 도중 `/disconnect` 등으로 어댑터가 교체되면 그 응답(성공/실패 모두)은 버리고 null payload를 반환한다 — 사라진 머신의 값이 `stale`로 새어나오지 않게 한다.
 
