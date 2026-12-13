@@ -1,8 +1,10 @@
 import { chartFontScale, getResolvedChartColors } from '@features/active-roast/lib/chart-config';
 import {
     buildRoastChartOption,
+    type ChartOptionParams,
     type ControlData,
     chartSeriesKeys,
+    chartStructureKey,
     type RoastEventMarker,
     withoutReferenceSeries,
 } from '@features/active-roast/lib/chart-option';
@@ -37,6 +39,7 @@ import { feedbackLabel, feedbackUnit } from '@shared/lib/feedback';
 import { formatElapsed } from '@shared/lib/format';
 import { commitEditTime, isPartialTime, parseEditTime } from '@shared/lib/time-edit';
 import { useEchartsInstance } from '@shared/lib/useEchartsInstance';
+import { useShallowStable } from '@shared/lib/useShallowStable';
 import { useThemeStore } from '@shared/store/theme';
 import type { RoastNoteControls } from '@shared/types/roast';
 import type * as echarts from 'echarts';
@@ -89,6 +92,40 @@ const chartAxisSettings = (settings: ChartAxisInput) => ({
     timeTickIntervalSec: settings.timeTickCustom ? settings.timeTickIntervalSec : settings.timeTickPresetSec,
     timeMinorTickIntervalSec: settings.timeMinorTickIntervalSec,
 });
+
+type ScreenParams = Omit<ChartOptionParams, 'colors' | 'print'>;
+
+/** The display settings the chart draws from, named as the option builder names them. */
+const chartSettingParams = (settings: RoastSettings) =>
+    ({
+        axisSettings: chartAxisSettings(settings),
+        curveStyles: settings.curveStyles,
+        targetCurveTone: settings.targetCurveTone,
+        eventMarkerStyle: settings.eventMarkerStyle,
+        temperatureUnit: settings.temperatureUnit,
+        showET: settings.showET,
+        showRoR: settings.showRoRChart,
+        showRoRET: settings.showRoRET,
+        showControlDrum: settings.showControlDrum,
+        showControlHeat: settings.showControlHeat,
+        showControlFan: settings.showControlFan,
+        controlChartHeightPct: settings.controlChartHeightPct,
+        mergeControlChart: settings.mergeControlChart,
+        controlYMin: settings.controlYMin,
+        controlYMax: settings.controlYMax,
+        rorYMin: settings.rorYMin,
+        rorYMax: settings.rorYMax,
+        showProfileBt: settings.showProfileBt,
+        showProfileEt: settings.showProfileEt,
+        showProfileRor: settings.showProfileRor,
+        showProfileEtRor: settings.showProfileEtRor,
+        showProfileDrum: settings.showProfileDrum,
+        showProfileHeat: settings.showProfileHeat,
+        showProfileFan: settings.showProfileFan,
+        showFcBand: settings.showFcBand,
+        tempMinC: settings.tempMinC,
+        tempMaxC: settings.tempMaxC,
+    }) satisfies Partial<ScreenParams>;
 
 interface Props {
     report?: boolean;
@@ -183,86 +220,6 @@ const heatNote = (heat: string, suffix: string): string | null => {
     return /^\d+(\.\d+)?$/.test(normalized) ? `${normalized}${suffix}` : null;
 };
 
-const seriesPresent = (values: readonly (number | null)[] | undefined): number =>
-    values?.some((value) => value != null) ? 1 : 0;
-
-/** Structure identity for setOption notMerge. Branches stay off the chart component. */
-const chartStructureKey = (input: {
-    report: boolean;
-    charged: boolean;
-    eventMarkerStyle: string;
-    eventMarkerCount: number;
-    turningPointCount: number;
-    showET: boolean;
-    showTargetCurve: boolean;
-    showTargetDeltaLabel: boolean;
-    showRoR: boolean;
-    showRoRET: boolean;
-    mergeControlChart: boolean;
-    hasControlData: boolean;
-    hasHeatSet: boolean;
-    showControlDrum: boolean;
-    showControlHeat: boolean;
-    showControlFan: boolean;
-    showProfileBt: boolean;
-    showProfileEt: boolean;
-    showProfileRor: boolean;
-    showProfileEtRor: boolean;
-    showProfileDrum: boolean;
-    showProfileHeat: boolean;
-    showProfileFan: boolean;
-    hasPhaseSegments: boolean;
-    showFcBand: boolean;
-    targetXs: number[] | undefined;
-    targetBt: (number | null)[] | undefined;
-    targetEt: (number | null)[] | undefined;
-    targetRor: (number | null)[] | undefined;
-    targetEtRor: (number | null)[] | undefined;
-    referenceHeater: (number | null)[] | undefined;
-    referenceFan: (number | null)[] | undefined;
-    referenceDrum: (number | null)[] | undefined;
-    hasBbpRange: boolean;
-    hideChargeLabel: boolean;
-    fontScale: number;
-}): string =>
-    [
-        input.report,
-        input.charged,
-        input.eventMarkerStyle,
-        input.eventMarkerCount,
-        input.turningPointCount,
-        input.showET,
-        input.showTargetCurve,
-        input.showTargetDeltaLabel,
-        input.showRoR,
-        input.showRoRET,
-        input.mergeControlChart,
-        input.hasControlData,
-        input.hasHeatSet,
-        input.showControlDrum,
-        input.showControlHeat,
-        input.showControlFan,
-        input.showProfileBt,
-        input.showProfileEt,
-        input.showProfileRor,
-        input.showProfileEtRor,
-        input.showProfileDrum,
-        input.showProfileHeat,
-        input.showProfileFan,
-        input.hasPhaseSegments,
-        input.showFcBand,
-        !!(input.targetXs?.length && input.targetBt?.length),
-        seriesPresent(input.targetEt),
-        seriesPresent(input.targetRor),
-        seriesPresent(input.targetEtRor),
-        seriesPresent(input.referenceHeater),
-        seriesPresent(input.referenceFan),
-        seriesPresent(input.referenceDrum),
-        input.hasBbpRange,
-        input.hideChargeLabel,
-        input.fontScale,
-    ].join('|');
-
 const controlLegendItems = (
     controlData: ControlData | undefined,
     drum: boolean,
@@ -336,39 +293,51 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
     const chartInstanceRef = useRef<echarts.ECharts | null>(null);
     const resolvedTheme = useThemeStore((s) => s.resolvedTheme);
     const roastSettings = useRoastSettings();
-    const {
-        curveStyles,
-        targetCurveTone,
-        eventMarkerStyle,
-        temperatureUnit,
-        showET,
-        showRoRChart: showRoR,
-        showRoRET,
-        showControlDrum,
-        showControlHeat,
-        showControlFan,
-        controlChartHeightPct,
-        mergeControlChart,
-        controlYMin,
-        controlYMax,
-        rorYMin,
-        rorYMax,
-        showProfileBt: profileBt,
-        showProfileEt: profileEt,
-        showProfileRor: profileRor,
-        showProfileEtRor: profileEtRor,
-        showProfileDrum: profileDrum,
-        showProfileHeat: profileHeat,
-        showProfileFan: profileFan,
-    } = roastSettings;
-    const showFcBand = showFcBandOverride ?? roastSettings.showFcBand;
-    const tempMinC = tempMinCOverride ?? roastSettings.tempMinC;
-    const tempMaxC = tempMaxCOverride ?? roastSettings.tempMaxC;
+    const settingParams = useMemo(() => chartSettingParams(roastSettings), [roastSettings]);
+    const fontScale = chartFontScale(fontScaleOverride ?? roastSettings.fontScalePct / 100);
+    // Everything the on-screen option is built from. One object, so the option, the structure key
+    // and the redraw condition read the same list.
+    const screen = useShallowStable<ScreenParams>({
+        ...settingParams,
+        report,
+        showTooltip,
+        xs,
+        btActual,
+        etActual,
+        rorActual,
+        rorEtActual,
+        currentTimeSec,
+        charged,
+        eventMarkers,
+        turningPoints,
+        phaseSegments,
+        controlData,
+        showTargetCurve,
+        showTargetDeltaLabel,
+        targetXs,
+        targetBt,
+        targetEt,
+        targetRor,
+        targetEtRor,
+        // A screen may fix these itself (live BBP band and FC band); otherwise the display settings apply.
+        showFcBand: showFcBandOverride ?? settingParams.showFcBand,
+        tempMinC: tempMinCOverride ?? settingParams.tempMinC,
+        tempMaxC: tempMaxCOverride ?? settingParams.tempMaxC,
+        xViewMin,
+        xViewMax,
+        gridBottom,
+        bbpRange,
+        hideChargeLabel,
+        showControlTailLabels,
+        fontScale,
+        machineId,
+    });
+    const { curveStyles, targetCurveTone } = settingParams;
+    const { eventMarkerStyle, temperatureUnit, showControlDrum, showControlHeat, showControlFan, tempMinC, tempMaxC } =
+        screen;
     const noteUnitHistory = (controlData ?? printControlData)?.readUnits;
     const noteReadUnits = noteUnitHistory?.[noteUnitHistory.length - 1];
     const curves = useCurveStyles();
-    const fontScale = chartFontScale(fontScaleOverride ?? roastSettings.fontScalePct / 100);
-    const axisSettings = useMemo(() => chartAxisSettings(roastSettings), [roastSettings]);
 
     const dragStateRef = useRef<{
         pointerId: number;
@@ -417,123 +386,17 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
     const makeOption = useCallback(
         (colors = getResolvedChartColors(), print = false) =>
             buildRoastChartOption({
-                axisSettings,
-                report,
-                showTooltip,
-                print,
-                xs,
-                btActual,
-                etActual,
-                rorActual,
-                currentTimeSec,
-                charged,
-                eventMarkerStyle,
-                eventMarkers,
-                turningPoints,
-                temperatureUnit,
-                showET,
-                showTargetCurve,
-                showProfileBt: profileBt,
-                showProfileEt: profileEt,
-                showProfileRor: profileRor,
-                showProfileEtRor: profileEtRor,
-                showProfileDrum: profileDrum,
-                showProfileHeat: profileHeat,
-                showProfileFan: profileFan,
-                showTargetDeltaLabel,
-                targetXs,
-                targetBt,
-                targetEt,
-                targetRor,
-                targetEtRor,
-                showRoR,
-                showRoRET,
-                rorEtActual,
-                controlData: print ? (printControlData ?? controlData) : controlData,
-                showControlDrum,
-                showControlHeat,
-                showControlFan,
-                controlChartHeightPct,
-                mergeControlChart,
-                controlYMin,
-                controlYMax,
-                phaseSegments,
-                showFcBand,
-                tempMinC: print ? (printTempBounds?.tempMinC ?? tempMinC) : tempMinC,
-                tempMaxC: print ? (printTempBounds?.tempMaxC ?? tempMaxC) : tempMaxC,
-                rorYMin,
-                rorYMax,
-                xViewMin,
-                xViewMax,
-                gridBottom,
-                bbpRange,
-                hideChargeLabel,
-                showControlTailLabels,
-                fontScale,
+                ...screen,
                 colors,
-                curveStyles,
-                targetCurveTone,
-                machineId,
+                print,
+                // Paper keeps its own saved controls and sample-fitted range, whatever the screen shows.
+                ...(print && {
+                    controlData: printControlData ?? screen.controlData,
+                    tempMinC: printTempBounds?.tempMinC ?? screen.tempMinC,
+                    tempMaxC: printTempBounds?.tempMaxC ?? screen.tempMaxC,
+                }),
             }),
-        [
-            report,
-            showTooltip,
-            axisSettings,
-            xs,
-            targetXs,
-            targetBt,
-            targetEt,
-            targetRor,
-            targetEtRor,
-            btActual,
-            etActual,
-            rorActual,
-            currentTimeSec,
-            charged,
-            eventMarkerStyle,
-            eventMarkers,
-            turningPoints,
-            temperatureUnit,
-            showET,
-            showTargetCurve,
-            profileBt,
-            profileEt,
-            profileRor,
-            profileEtRor,
-            profileDrum,
-            profileHeat,
-            profileFan,
-            showTargetDeltaLabel,
-            showRoR,
-            showRoRET,
-            rorEtActual,
-            controlData,
-            printControlData,
-            printTempBounds,
-            showControlDrum,
-            showControlHeat,
-            showControlFan,
-            controlChartHeightPct,
-            mergeControlChart,
-            controlYMin,
-            controlYMax,
-            phaseSegments,
-            showFcBand,
-            tempMinC,
-            tempMaxC,
-            rorYMin,
-            rorYMax,
-            xViewMin,
-            xViewMax,
-            gridBottom,
-            bbpRange,
-            hideChargeLabel,
-            showControlTailLabels,
-            fontScale,
-            curveStyles,
-            targetCurveTone,
-            machineId,
-        ],
+        [screen, printControlData, printTempBounds],
     );
 
     const option = useMemo(() => {
@@ -543,44 +406,7 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function R
         return paused ? null : makeOption();
     }, [makeOption, resolvedTheme, t, paused]);
 
-    const structureKey = chartStructureKey({
-        report,
-        charged,
-        eventMarkerStyle,
-        eventMarkerCount: eventMarkers.length,
-        turningPointCount: turningPoints.length,
-        showET,
-        showTargetCurve,
-        showTargetDeltaLabel,
-        showRoR,
-        showRoRET,
-        mergeControlChart,
-        hasControlData: !!controlData,
-        hasHeatSet: !!controlData?.heatSet?.some((value) => value != null),
-        showControlDrum,
-        showControlHeat,
-        showControlFan,
-        showProfileBt: profileBt,
-        showProfileEt: profileEt,
-        showProfileRor: profileRor,
-        showProfileEtRor: profileEtRor,
-        showProfileDrum: profileDrum,
-        showProfileHeat: profileHeat,
-        showProfileFan: profileFan,
-        hasPhaseSegments: phaseSegments.length > 0,
-        showFcBand,
-        targetXs,
-        targetBt,
-        targetEt,
-        targetRor,
-        targetEtRor,
-        referenceHeater: controlData?.reference?.heater,
-        referenceFan: controlData?.reference?.fan,
-        referenceDrum: controlData?.reference?.drum,
-        hasBbpRange: !!bbpRange,
-        hideChargeLabel,
-        fontScale,
-    });
+    const structureKey = chartStructureKey(screen);
     const controlLegend = controlLegendItems(controlData, showControlDrum, showControlHeat, showControlFan, curves);
     // Inputs of the stored reference curves. While none changes, live ticks leave those curves loaded.
     const referenceInputs = useMemo(
