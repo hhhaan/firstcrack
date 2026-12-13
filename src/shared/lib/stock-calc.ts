@@ -17,7 +17,9 @@ export const calcPlanBatchCount = (
     if (storedBatchCount != null && storedBatchCount > 0) return storedBatchCount;
     if (batchSizeKg <= 0 || targetRoastedKg <= 0) return 1;
     const roastedPerBatch = batchSizeKg * Math.max(yieldPct, 0.0001);
-    return Math.ceil(targetRoastedKg / roastedPerBatch);
+    // The database divides exact numerics; float noise (24.6 / (30 * 0.82) = 1.0000000000000002) must not add a batch.
+    // Real inputs have at most 3 decimals, so a genuine remainder is far above 1e-9 and is never rounded away.
+    return Math.ceil(Number((targetRoastedKg / roastedPerBatch).toFixed(9)));
 };
 
 export const batchGreenNeededGrams = (
