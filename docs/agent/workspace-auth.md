@@ -65,6 +65,7 @@ const { workspaceOwnerId, isWorkspaceReady, isForeignWorkspace, authUserId } = u
 - Features under `src/features/team-invite/` create/redeem/remove invites.
 - Tokens are copy/paste style (similar precedent: cupping invites) — no email sender required in desktop path.
 - Org tables: `organizations`, `organization_members`, `organization_invites` (see migrations).
+- `create_org_invite` and `redeem_org_invite` apply the same owner plan gate (`enterprise`, `team`, `tester`, active `trial-event`). An invite created before the owner downgraded fails to redeem with `access_denied` (or `trial_event_expired`) and stays unused. Existing members are not removed.
 
 Owner: one org per owner (`organizations.owner_id` unique). Plan SSoT remains `profiles.plan` (billing columns client-frozen — see `supabase/AGENTS.md`).
 
