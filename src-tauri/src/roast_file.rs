@@ -14,25 +14,23 @@ use tauri::{AppHandle, Manager, Runtime};
 static REPLACE_LOCK: Mutex<()> = Mutex::new(());
 static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 
-fn is_lowercase_uuid(id: &str) -> bool {
-    id.len() == 36
-        && id.bytes().enumerate().all(|(i, c)| match i {
-            8 | 13 | 18 | 23 => c == b'-',
-            _ => c.is_ascii_digit() || (b'a'..=b'f').contains(&c),
-        })
+// One safe path component. Deliberately not UUID-only: a legacy or restored session id that fails
+// this check would stop its recording, which is worse than the crash window this command closes.
+fn is_safe_id(id: &str) -> bool {
+    (1..=64).contains(&id.len())
+        && id
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_')
 }
 
-/// Only the names tsv-writer.ts writes: `session_<uuid>.tsv`, `bbp_<uuid>.tsv`, `bbp_inprogress.tsv`.
+/// The names tsv-writer.ts writes: `session_<id>.tsv` and `bbp_<id>.tsv`.
 pub fn is_roast_file_name(name: &str) -> bool {
-    if name == "bbp_inprogress.tsv" {
-        return true;
-    }
     name.strip_suffix(".tsv")
         .and_then(|stem| {
             stem.strip_prefix("session_")
                 .or_else(|| stem.strip_prefix("bbp_"))
         })
-        .is_some_and(is_lowercase_uuid)
+        .is_some_and(is_safe_id)
 }
 
 /// `<name>.<pid>-<n>.tmp` never matches `session_*.tsv` / `bbp_*.tsv`.
@@ -203,6 +201,7 @@ mod tests {
             format!("session_{ID}.tsv"),
             format!("bbp_{ID}.tsv"),
             "bbp_inprogress.tsv".to_string(),
+            "session_legacy-ID_1.tsv".to_string(),
         ] {
             assert!(is_roast_file_name(&name), "{name}");
         }
@@ -216,17 +215,16 @@ mod tests {
             format!("/tmp/session_{ID}.tsv"),
             format!("C:\\session_{ID}.tsv"),
             format!("session_{ID}.tsv\0"),
-            format!("session_{}.tsv", &ID[..35]),
-            format!("session_{}.tsv", ID.to_uppercase()),
-            format!("session_{}.tsv", ID.replace('-', "")),
             format!("session_{ID}.TSV"),
             format!("session_{ID}.csv"),
             format!("session_{ID}.tsv.tmp"),
+            "session_.tsv".to_string(),
+            "session_a.b.tsv".to_string(),
+            "session_a b.tsv".to_string(),
+            format!("session_{}.tsv", "a".repeat(65)),
             format!("profile_{ID}.tsv"),
             format!("Session_{ID}.tsv"),
-            "session_inprogress.tsv".to_string(),
             "bbp_inprogress.tsv.tmp".to_string(),
-            "session_abc.tsv".to_string(),
             "settings.json".to_string(),
         ] {
             assert!(!is_roast_file_name(&name), "{name:?}");
