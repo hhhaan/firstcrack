@@ -26,6 +26,7 @@ export type AutoDetectionTransition =
     | 'spike'
     | 'collecting';
 type OnTransition = (reason: AutoDetectionTransition, details: { sample_gap_ms?: number }) => void;
+type OnInput = (operation: 'reset' | 'push', sample?: RawTemperatureSample | null) => void;
 
 /**
  * Artisan canvas.py btbreak_params — Standard/Sensitive × delay>=1000 / 500<=delay<1000.
@@ -72,6 +73,7 @@ const createBtBreakDetector = (
     mode: AutoDetectMode,
     pollIntervalMs: PollMs,
     onTransition?: OnTransition,
+    onInput?: OnInput,
 ) => {
     const period = pollIntervalMs / 1000;
     const minimum = MINIMUM[kind][mode][pollIntervalMs];
@@ -96,6 +98,13 @@ const createBtBreakDetector = (
     };
 
     const reset = (resetDiagnostic = true) => {
+        if (resetDiagnostic) {
+            try {
+                onInput?.('reset');
+            } catch {
+                /* Capture cannot affect detection. */
+            }
+        }
         if (resetDiagnostic) diagnostic = null;
         history = [];
         lastTimestamp = null;
@@ -129,6 +138,11 @@ const createBtBreakDetector = (
     return {
         reset,
         push(sample: RawTemperatureSample | null): RawTemperatureSample | null {
+            try {
+                onInput?.('push', sample);
+            } catch {
+                /* Capture cannot affect detection. */
+            }
             const previousDiagnostic = diagnostic;
             if (
                 !sample ||
@@ -207,9 +221,17 @@ const createBtBreakDetector = (
 };
 
 /** Confirm a slope break against recovery; report the original bend. */
-export const createAutoChargeDetector = (mode: AutoChargeMode, pollIntervalMs: PollMs, onTransition?: OnTransition) =>
-    createBtBreakDetector('charge', mode, pollIntervalMs, onTransition);
+export const createAutoChargeDetector = (
+    mode: AutoChargeMode,
+    pollIntervalMs: PollMs,
+    onTransition?: OnTransition,
+    onInput?: OnInput,
+) => createBtBreakDetector('charge', mode, pollIntervalMs, onTransition, onInput);
 
 /** Drop uses the same confirmation, including a held rapid step below 160°C. */
-export const createAutoDropDetector = (mode: AutoDropMode, pollIntervalMs: PollMs, onTransition?: OnTransition) =>
-    createBtBreakDetector('drop', mode, pollIntervalMs, onTransition);
+export const createAutoDropDetector = (
+    mode: AutoDropMode,
+    pollIntervalMs: PollMs,
+    onTransition?: OnTransition,
+    onInput?: OnInput,
+) => createBtBreakDetector('drop', mode, pollIntervalMs, onTransition, onInput);

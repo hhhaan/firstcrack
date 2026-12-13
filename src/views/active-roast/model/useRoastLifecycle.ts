@@ -9,6 +9,7 @@ import { useBatchQuota } from '@features/active-roast/model/useBatchQuota';
 import { i18n } from '@shared/i18n';
 import { FEATURE, useFeature, useWriteAccess } from '@shared/lib/features';
 import { logger } from '@shared/lib/logger';
+import { captureAutoDetectionManualFallback } from '@shared/lib/sentry';
 import { sidecar } from '@shared/lib/sidecar';
 import { deleteBbpTsv, formatRoastTsvRow, formatTsvRows, replaceSessionTsv } from '@shared/lib/tsv-writer';
 import { message } from '@tauri-apps/plugin-dialog';
@@ -137,6 +138,7 @@ export const useRoastLifecycle = (params: UseRoastLifecycleParams): UseRoastLife
         }
         // await 중 auto가 선착했으면 그대로 둔다 (triggerCharge 가드도 이중 차단)
         if (isChargedPhase(useRoastingStore.getState().phase)) return false;
+        captureAutoDetectionManualFallback('charge');
         // Bean/profile은 여기서 묻지 않는다 — 종료 시 RoastSummaryModal이 필수 검증과 함께 묻는다.
         triggerChargeRef.current?.(rawBT);
         return isChargedPhase(useRoastingStore.getState().phase);

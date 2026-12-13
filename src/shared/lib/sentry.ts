@@ -9,10 +9,17 @@
  * - 앱 내 ErrorBoundary는 캡처하지 않는다. React 19 root 핸들러(reactRootOptions)가 유일한 경로다.
  */
 import * as Sentry from '@sentry/react';
+import {
+    AUTO_DETECTION_ATTACHMENT,
+    autoDetectionRecording,
+    clearAutoDetectionCapture,
+    probableAutoDetectionMiss,
+} from './autoDetectionCapture';
 import { reportEnvironmentDaily } from './environmentReport';
 import { isOpaqueNetworkMessage } from './errorMessage';
 import { mapServerBatchGateError } from './features/plan-matrix';
 import { httpStatusOf, isClientSqlStateWarning, isDeterministicClientError, isExpectedRefusal } from './httpStatus';
+import { machineEnvironmentContext } from './machineEnvironmentDiagnostics';
 import { OPTIMISTIC_ID_REFUSED_CODE } from './optimistic-id';
 
 // DSN은 클라이언트 공개값 (Rust/사이드카도 동일하게 하드코딩) — 빌드 시크릿 의존 제거
@@ -380,6 +387,7 @@ export const captureSidecarRequestFailure = (input: {
     if (now - last < SIDECAR_FAILURE_REPORT_MS) return;
     sidecarFailureReportAt.set(rateKey, now);
     Sentry.captureMessage('sidecar request failed', {
+        contexts: { machine_environment: machineEnvironmentContext() },
         level: 'error',
         fingerprint: ['sidecar', input.route, String(input.status), ...(input.action ? [input.action] : [])],
         tags: {
@@ -403,6 +411,7 @@ export const captureSidecarReadinessFailure = (input: {
 }) => {
     // A stable fingerprint groups outages; distinct messages prevent SDK Dedupe dropping a later outage.
     Sentry.captureMessage(`sidecar readiness failed (episode ${input.episode})`, {
+        contexts: { machine_environment: machineEnvironmentContext() },
         level: 'error',
         fingerprint: ['sidecar-readiness', String(input.status), String(input.previouslyReady)],
         tags: { feature: 'sidecar', 'sidecar.route': '/status', 'http.status': String(input.status) },
@@ -504,19 +513,86 @@ export type AutoDetectionDiagnostic = {
 
 const autoDetectionHistory: (AutoDetectionDiagnostic & { at: number })[] = [];
 const blockedSignalReportAt = new Map<string, number>();
+const rawCaptureReportAt = new Map<'charge' | 'drop', number>();
 export const clearAutoDetectionDiagnostics = () => {
     autoDetectionHistory.length = 0;
     blockedSignalReportAt.clear();
+    rawCaptureReportAt.clear();
+    clearAutoDetectionCapture();
+};
+
+const withAutoDetectionRecording = (kind: 'charge' | 'drop', report: (summary: Record<string, unknown>) => void) => {
+    const previous = rawCaptureReportAt.get(kind);
+    const recording = previous == null || performance.now() - previous >= 60_000 ? autoDetectionRecording() : null;
+    Sentry.withScope((scope) => {
+        const summary: Record<string, unknown> = {};
+        if (recording) {
+            rawCaptureReportAt.set(kind, performance.now());
+            scope.addAttachment({
+                filename: AUTO_DETECTION_ATTACHMENT,
+                contentType: 'application/json',
+                data: JSON.stringify(recording),
+            });
+            summary.auto_detection_capture = {
+                version: recording.version,
+                rows: recording.rows.length,
+                duration_ms: recording.rows[recording.rows.length - 1]?.[0] ?? 0,
+                clipped: recording.clipped,
+            };
+        }
+        report(summary);
+    });
+};
+
+/** Explicit operator fallback only; automatic and door-command Drop paths never call this. */
+export const captureAutoDetectionManualFallback = (kind: 'charge' | 'drop') => {
+    try {
+        const recent = autoDetectionHistory.filter(
+            (entry) => entry.kind === kind && performance.now() - entry.at <= 30_000,
+        );
+        const lastDecision = [...recent]
+            .reverse()
+            .find((entry) => entry.action === 'blocked' || entry.action === 'armed');
+        if (
+            lastDecision?.action === 'blocked' &&
+            [
+                'disabled',
+                'phase',
+                'already_fired',
+                'cooldown',
+                'machine_signal_high',
+                'command_pending',
+                'start_minute',
+            ].includes(lastDecision.reason)
+        )
+            return;
+        const candidate = recent.some((entry) => entry.reason === 'candidate_armed' || entry.reason === 'rebound');
+        if (recent.some((entry) => entry.action === 'fired') || !probableAutoDetectionMiss(kind, candidate)) return;
+        const previous = rawCaptureReportAt.get(kind);
+        if (previous != null && performance.now() - previous < 60_000) return;
+        withAutoDetectionRecording(kind, (summary) => {
+            if (!summary.auto_detection_capture) return;
+            Sentry.captureMessage(`automatic ${kind} manual fallback (${crypto.randomUUID()})`, {
+                level: 'warning',
+                fingerprint: ['auto-detection-missed', kind, 'manual_fallback'],
+                tags: { feature: 'auto-detection', event: 'auto_detection_missed', kind, reason: 'manual_fallback' },
+                contexts: { machine_environment: machineEnvironmentContext() },
+                extra: { reason: 'manual_fallback', recent_auto_detection: recentAutoDetection(), ...summary },
+            });
+        });
+    } catch {
+        /* Diagnostics cannot affect the operator's action. */
+    }
 };
 const recentAutoDetection = () =>
     autoDetectionHistory
-        .filter((entry) => Date.now() - entry.at <= 60_000)
-        .map(({ at, ...entry }) => ({ ...entry, age_ms: Math.max(0, Date.now() - at) }));
+        .filter((entry) => performance.now() - entry.at <= 60_000)
+        .map(({ at, ...entry }) => ({ ...entry, age_ms: Math.max(0, performance.now() - at) }));
 
 /** Transitions only; polling and successful detections never create issues. */
 export const recordAutoDetection = (input: AutoDetectionDiagnostic, blockedSignal = false) => {
     try {
-        autoDetectionHistory.push({ ...input, at: Date.now() });
+        autoDetectionHistory.push({ ...input, at: performance.now() });
         if (autoDetectionHistory.length > 20) autoDetectionHistory.shift();
         Sentry.addBreadcrumb({
             category: 'auto-detection',
@@ -529,20 +605,23 @@ export const recordAutoDetection = (input: AutoDetectionDiagnostic, blockedSigna
             blockedSignal &&
             input.reason !== 'disabled' &&
             input.reason !== 'phase' &&
-            (previousReport == null || Date.now() - previousReport >= 60_000)
+            (previousReport == null || performance.now() - previousReport >= 60_000)
         ) {
-            blockedSignalReportAt.set(key, Date.now());
-            Sentry.captureMessage(`automatic ${input.kind} signal blocked (${crypto.randomUUID()})`, {
-                level: 'info',
-                fingerprint: ['auto-detection-blocked', input.kind, input.reason],
-                tags: {
-                    feature: 'auto-detection',
-                    event: 'auto_detection_blocked',
-                    kind: input.kind,
-                    reason: input.reason,
-                },
-                extra: { ...input, recent_auto_detection: recentAutoDetection() },
-            });
+            blockedSignalReportAt.set(key, performance.now());
+            withAutoDetectionRecording(input.kind, (summary) =>
+                Sentry.captureMessage(`automatic ${input.kind} signal blocked (${crypto.randomUUID()})`, {
+                    level: 'info',
+                    fingerprint: ['auto-detection-blocked', input.kind, input.reason],
+                    tags: {
+                        feature: 'auto-detection',
+                        event: 'auto_detection_blocked',
+                        kind: input.kind,
+                        reason: input.reason,
+                    },
+                    contexts: { machine_environment: machineEnvironmentContext() },
+                    extra: { ...input, recent_auto_detection: recentAutoDetection(), ...summary },
+                }),
+            );
         }
     } catch {
         // Diagnostics must not interrupt detection or machine polling.
@@ -587,6 +666,7 @@ export const captureMachineLinkIncident = (input: {
                 phase: input.phase,
             },
             extra: { ...input, recent_auto_detection: recentAutoDetection() },
+            contexts: { machine_environment: machineEnvironmentContext() },
         });
     } catch {
         // A reporting failure must never hide the operator notice.

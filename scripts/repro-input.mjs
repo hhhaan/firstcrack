@@ -120,7 +120,13 @@ function secureDownloadUrl(location, base) {
     return url;
 }
 
-async function remoteRecording(eventId, { env, fetch }) {
+async function remoteRecording(
+    eventId,
+    { env, fetch },
+    attachmentName = ATTACHMENT,
+    decoder = decode,
+    sizeLimit = GZIP_LIMIT,
+) {
     const org = env.SENTRY_ORG || 'first-crack-december-2026';
     const project = env.SENTRY_PROJECT || 'fc';
     const token = env.SENTRY_AUTH_TOKEN || env.SENTRY_ACCESS_TOKEN;
@@ -134,7 +140,7 @@ async function remoteRecording(eventId, { env, fetch }) {
     let match;
     for (let page = 0; page < 10; page++) {
         const url = new URL(base);
-        url.searchParams.set('query', ATTACHMENT);
+        url.searchParams.set('query', attachmentName);
         if (cursor) url.searchParams.set('cursor', cursor);
         const response = await request(url, token, fetch, signal);
         if (!response.ok) {
@@ -146,14 +152,14 @@ async function remoteRecording(eventId, { env, fetch }) {
         );
         if (!Array.isArray(entries)) throw new InputError('Invalid Sentry attachment list.');
         for (const entry of entries) {
-            if (entry?.name !== ATTACHMENT) continue;
+            if (entry?.name !== attachmentName) continue;
             if (match) throw new InputError('Multiple diagnostic recordings found.');
             if (
                 typeof entry.id !== 'string' ||
                 !/^\d+$/u.test(entry.id) ||
                 (entry.event_id !== undefined && entry.event_id.toLowerCase() !== eventId) ||
                 (entry.size !== undefined &&
-                    (!Number.isInteger(entry.size) || entry.size < 1 || entry.size > GZIP_LIMIT))
+                    (!Number.isInteger(entry.size) || entry.size < 1 || entry.size > sizeLimit))
             ) {
                 throw new InputError('Invalid Sentry recording attachment.');
             }
@@ -193,7 +199,32 @@ async function remoteRecording(eventId, { env, fetch }) {
             await response.body?.cancel();
             throw new InputError('Could not download Sentry recording.');
         }
-        return decode(response.body);
+        return decoder(response.body);
+    }
+}
+
+/** Client auto-detection evidence is JSON, separate from the unchanged sidecar gzip schema. */
+export async function loadAutoRecordingJson(source, options = {}) {
+    const decodeJson = async (stream) =>
+        JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await collect(stream, 24 * 1024)));
+    try {
+        if (typeof source !== 'string')
+            throw new InputError('Provide an event ID or a local .json auto-detection recording.');
+        if (/^[a-f\d]{32}$/iu.test(source)) {
+            return await remoteRecording(
+                source.toLowerCase(),
+                { env: options.env || process.env, fetch: options.fetch || globalThis.fetch },
+                'fc-auto-detection-v1.json',
+                decodeJson,
+                24 * 1024,
+            );
+        }
+        if (!source.endsWith('.json') || /^[a-z][a-z\d+.-]*:\/\//iu.test(source))
+            throw new InputError('Provide an event ID or a local .json auto-detection recording.');
+        return await decodeJson((options.createReadStream || createReadStream)(source));
+    } catch (error) {
+        if (error instanceof InputError) throw error;
+        throw new InputError('Could not read auto-detection recording. Check its format, size and access.');
     }
 }
 

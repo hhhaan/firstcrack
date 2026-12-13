@@ -6,6 +6,7 @@ const LORING_AUTO_BIT_KEYS: ReadonlySet<string> = new Set([
     LORING_SMART_ROAST_AUTO,
     'virtual_loring_smart_roast',
 ]);
+export const isMachineAutoRoaster = (key: string | null | undefined) => key != null && LORING_AUTO_BIT_KEYS.has(key);
 
 export type MachineAutoDecision = {
     event: 'charge' | 'drop' | null;
@@ -53,7 +54,7 @@ export const createMachineAutoDetector = () => {
         autoStatus: number | null | undefined;
         phase: string;
     }): MachineAutoDecision => {
-        if (!input.roasterKey || !LORING_AUTO_BIT_KEYS.has(input.roasterKey) || input.autoStatus === undefined) {
+        if (!isMachineAutoRoaster(input.roasterKey) || input.autoStatus === undefined) {
             return IDLE;
         }
         if (input.autoStatus === null || !Number.isFinite(input.autoStatus)) {

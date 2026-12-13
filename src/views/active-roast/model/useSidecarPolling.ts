@@ -1,7 +1,7 @@
 import { snapshotFromSidecar, useMachines } from '@entities/machine';
 import type { RawTemperatureSample } from '@features/active-roast';
 import { splitBatchBbp } from '@features/active-roast/lib/batch-timeline';
-import { autoStatusFromReadings } from '@features/active-roast/lib/machineAutoEvent';
+import { autoStatusFromReadings, isMachineAutoRoaster } from '@features/active-roast/lib/machineAutoEvent';
 import { reduceSensorObservation, sensorObservationTick } from '@features/active-roast/lib/sensorObservation';
 import { BBP_INPROGRESS_ID, type BbpSample, bbpPointsToTsv, useBbpStore } from '@features/active-roast/model/bbp';
 import { useRoastingStore } from '@features/active-roast/model/status';
@@ -11,6 +11,7 @@ import {
     observeRoastLink,
     setRoastLinkWatch,
 } from '@features/machine-connection/lib/machineLinkNotice';
+import { recordAutoDetectionInput } from '@shared/lib/autoDetectionCapture';
 import { createBtFilter } from '@shared/lib/btFilter';
 import { errorMessage } from '@shared/lib/errorMessage';
 import { formatElapsed } from '@shared/lib/format';
@@ -412,6 +413,31 @@ export const useSidecarPolling = ({
             let rawBt: number | null = null;
             let observationTick: ReturnType<typeof sensorObservationTick> | null = null;
             let sidecarIncidentId: string | undefined;
+            let captureRecorded = false;
+            const captureInput = (input: {
+                bt: number | null;
+                et: number | null;
+                timestamp: number | null;
+                quality: string;
+                autoStatus?: number | null;
+            }) => {
+                if (captureRecorded) return;
+                captureRecorded = true;
+                const state = useRoastingStore.getState();
+                try {
+                    recordAutoDetectionInput({
+                        ...input,
+                        sample: rawSample,
+                        phase,
+                        connected: state.sidecarConnected,
+                        reconnecting: state.reconnecting,
+                        elapsed: state.elapsed,
+                        machineSignal: isMachineAutoRoaster(state.machineSnapshot?.machine_roaster_key),
+                    });
+                } catch {
+                    /* Capture cannot interrupt sensor polling. */
+                }
+            };
             const isCurrentGeneration = () =>
                 !cancelled &&
                 phase === useRoastingStore.getState().phase &&
@@ -450,6 +476,19 @@ export const useSidecarPolling = ({
                         ...(autoStatus !== undefined ? { autoStatus } : {}),
                     };
                 }
+                captureInput({
+                    bt: Number.isFinite(data.bt_raw) ? (data.bt_raw ?? null) : null,
+                    et: Number.isFinite(data.et_raw) ? (data.et_raw ?? null) : null,
+                    timestamp: deviceTimestamp,
+                    quality: data.reconnecting
+                        ? 'reconnecting'
+                        : data.stale
+                          ? 'stale'
+                          : data.bt_raw == null
+                            ? 'null'
+                            : 'valid',
+                    autoStatus: autoStatusFromReadings(data.extra_readings),
+                });
                 // bt가 null이면 연결 끊김 가능성 → /status로 이중 확인
                 if (data.bt === null || data.bt === undefined) {
                     publishObservation(tick({ bt: null }));
@@ -535,6 +574,7 @@ export const useSidecarPolling = ({
                     ]);
                 }
             } catch (e) {
+                if (isCurrentGeneration()) captureInput({ bt: null, et: null, timestamp: null, quality: 'poll_error' });
                 rawSample = null;
                 logger.debug(e, 'sidecar polling error');
                 publishObservation(sensorObservationTick(Date.now(), { pollError: true }));
