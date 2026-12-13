@@ -202,6 +202,15 @@ BEGIN
   ASSERT (SELECT status = 'cancelled' AND fulfilled_at IS NULL FROM orders WHERE platform_order_id='local-1'),
     'local cancel stays cancelled';
 
+  -- A revised marketplace quantity must not inflate a reversal.
+  PERFORM sync_channel_orders_batch(owner_id, connection_id, jsonb_build_array(jsonb_build_object(
+    'platformOrderId','repeat-1','status','delivered',
+    'lines',jsonb_build_array(jsonb_build_object(
+      'platformLineId','same-line','productId',product_id,'title','Coffee','quantity',7,'status','active'
+    ))
+  )));
+  ASSERT (SELECT quantity = 7 FROM order_lines WHERE order_id = v_saved_order_id), 'snapshot quantity changed';
+
   -- A fulfilled active line becoming cancelled restores once.
   result := sync_channel_orders_batch(owner_id, connection_id, jsonb_build_array(jsonb_build_object(
     'platformOrderId', 'repeat-1', 'status', 'cancelled', 'orderedAt', '2026-10-09T01:00:00Z',
@@ -214,6 +223,9 @@ BEGIN
   ASSERT result->>'cancelledCompensations' = '1', 'cancel compensation reported';
   ASSERT (SELECT count(*) FROM product_stock_events WHERE event_type = 'order_cancel'
     AND reference_id IN (SELECT id FROM order_lines WHERE order_id = v_saved_order_id)) = 1, 'cancel restored once';
+
+  ASSERT (SELECT sum(delta_units) = 0 FROM product_stock_events WHERE event_type IN ('order_fulfillment','order_cancel')
+    AND reference_id IN (SELECT id FROM order_lines WHERE order_id = v_saved_order_id)), 'restore exactly the original deduction';
 
   -- Terminal status cannot regress or create a fulfillment on a later shipped snapshot.
   result := sync_channel_orders_batch(owner_id, connection_id, jsonb_build_array(jsonb_build_object(

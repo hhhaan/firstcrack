@@ -9,7 +9,7 @@ const apply = async (path: string) => db.exec(await read(path));
 await apply('./trial-event-fixture.sql');
 await db.exec(`
   ALTER TABLE roast_sessions ADD COLUMN machine_id text, ADD COLUMN machine_protocol text, ADD COLUMN scheduled_at timestamptz,
-    ADD COLUMN machine_roaster_key text;
+    ADD COLUMN machine_roaster_key text, ADD COLUMN batch_name text;
   CREATE TABLE recurrence_rules(id uuid PRIMARY KEY, user_id uuid NOT NULL);
   CREATE TABLE blend_components(id uuid PRIMARY KEY, blend_id uuid NOT NULL REFERENCES blends);
 `);
@@ -24,6 +24,11 @@ await apply('../migrations/20261104150333_trial_event_access.sql');
 await apply('../migrations/20261106150000_trial_event_batch_cap.sql');
 await apply('../migrations/20261130040000_regional_starter_entitlement.sql');
 await apply('../migrations/20261206120000_regional_starter_trial.sql');
+
+// PGlite has no pg_cron. Exercise its scheduled SQL directly below.
+await db.exec(`CREATE SCHEMA cron;
+    CREATE FUNCTION cron.schedule(text,text,text) RETURNS bigint LANGUAGE sql AS 'SELECT 1::bigint'`);
+await apply('../migrations/20261213230100_polar_expiry.sql');
 
 const org = '3b6494cb-8248-47d1-a5f2-65ff7ca9b8a8';
 const oldOrg = 'f0ef6666-e89c-4a50-8808-78ff4b4d3a1d';
@@ -63,11 +68,12 @@ async function event(
         eventId = String(++eventNumber),
         eventAt = stamp(eventNumber * 100),
         start = stamp(-86_400_000),
-        end = stamp(86_400_000),
+        end = stamp(86_400_000) as string | null,
         currency = 'jpy',
         interval = 'month',
         orgId = org,
         cancelAtEnd = false,
+        endedAt = null as string | null,
     } = {},
 ) {
     return scalar('SELECT apply_polar_subscription_event($1,$2,$3,$4,$5,$6,$7)', [
@@ -86,6 +92,7 @@ async function event(
             currency,
             recurring_interval: interval,
             cancel_at_period_end: cancelAtEnd,
+            ended_at: endedAt,
         },
         plan,
     ]);
@@ -231,5 +238,61 @@ assert.equal(
 await asUser(owner, async () => {
     assert.equal((await usage(owner)).used_batches, 0, 'renewal opens a fresh billing window');
     await assert.rejects(() => reserve(owner, crypto.randomUUID(), 'second-machine', 1000), /starter_machine_limit/);
+});
+// Reproduce the missing-revoke window without a timer. The last stored
+// cancellation is now past its paid-through date, with no new delivery.
+const expiring = crypto.randomUUID();
+await db.query("INSERT INTO profiles(id,plan) VALUES($1,'trial')", [expiring]);
+await event(expiring, 'pro', 'active', 'expiring');
+await event(expiring, 'pro', 'canceled', 'expiring', { cancelAtEnd: true });
+assert.equal(await planOf(expiring), 'pro');
+const expirePeriod = (sub: string) =>
+    db.query(
+        `UPDATE polar_subscription_state SET payload = payload || jsonb_build_object('current_period_end',now()-interval '1 second')
+         WHERE polar_subscription_id=$1`,
+        [sub],
+    );
+await expirePeriod('expiring');
+assert.equal(await scalar('SELECT profile_write_error($1)', [expiring]), 'read_only_plan');
+await asUser(expiring, async () => {
+    assert.equal((await usage(expiring)).denial_code, 'read_only_plan');
+    await assert.rejects(() => db.query('SELECT get_polar_entitlement($1)', [expiring]), /permission denied/);
+    await assert.rejects(() => db.exec('SELECT private.reconcile_polar_expiry()'), /permission denied/);
+});
+await db.exec('SELECT private.reconcile_polar_expiry()');
+assert.equal(await planOf(expiring), 'read_only');
+await event(expiring, 'pro', 'active', 'expiring');
+await event(expiring, 'pro', 'canceled', 'expiring', { cancelAtEnd: false });
+assert.equal(await planOf(expiring), 'read_only');
+await event(expiring, 'pro', 'canceled', 'expiring', { cancelAtEnd: true, endedAt: stamp(-1000) });
+assert.equal(await planOf(expiring), 'read_only');
+await event(expiring, 'pro', 'active', 'expiring', { end: null });
+assert.equal(await planOf(expiring), 'read_only');
+await event(expiring, 'pro', 'active', 'legacy-pro', { orgId: oldOrg });
+await event(expiring, 'pro_plus', 'active', 'higher');
+assert.equal(await planOf(expiring), 'pro_plus');
+await expirePeriod('higher');
+await db.exec('SELECT private.reconcile_polar_expiry()');
+assert.equal(await planOf(expiring), 'pro');
+await db.query("UPDATE profiles SET plan='tester' WHERE id=$1", [expiring]);
+await expirePeriod('legacy-pro');
+await db.exec('SELECT private.reconcile_polar_expiry()');
+assert.equal(await planOf(expiring), 'tester');
+// Completing the final admitted trial Charge must allow both stock writes
+// and the batch name in that transaction only.
+const trial = crypto.randomUUID();
+await db.query("INSERT INTO profiles(id,plan) VALUES($1,'trial')", [trial]);
+await asUser(trial, async () => {
+    await db.query('INSERT INTO roast_sessions(user_id) SELECT $1 FROM generate_series(1,19)', [trial]);
+    const last = crypto.randomUUID();
+    await db.exec('BEGIN');
+    await db.query('INSERT INTO roast_sessions(id,user_id) VALUES($1,$2)', [last, trial]);
+    await db.query('INSERT INTO bean_stock_events(user_id,reference_id,delta_grams) VALUES($1,$2,-100)', [trial, last]);
+    await db.query('INSERT INTO roasted_stock_events(user_id) VALUES($1)', [trial]);
+    await db.query("UPDATE roast_sessions SET batch_name='saved' WHERE id=$1", [last]);
+    await db.exec('COMMIT');
+    assert.equal((await usage(trial)).used_batches, 20);
+    await assert.rejects(() => db.query('INSERT INTO roasted_stock_events(user_id) VALUES($1)', [trial]), /trial_batch_cap/);
+    await assert.rejects(() => db.query('INSERT INTO roast_sessions(user_id) VALUES($1)', [trial]), /trial_batch_cap/);
 });
 await db.close();
