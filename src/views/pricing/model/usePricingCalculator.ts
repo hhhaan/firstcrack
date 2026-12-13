@@ -241,8 +241,11 @@ export const usePricingCalculator = () => {
     };
 
     // Warn when inventory bean has no registered cost and display cost is still empty.
+    // In a blend, a weighted component without a cost would otherwise be priced as free.
     const missingBeanCost =
-        mode === 'single' && !!selectedBeanId && selectedBean?.cost_per_kg == null && greenCostPerKg <= 0;
+        mode === 'single'
+            ? !!selectedBeanId && selectedBean?.cost_per_kg == null && greenCostPerKg <= 0
+            : blendComponents.some((c) => c.ratioPct > 0 && c.costPerKg == null);
 
     return {
         beans: activeBeans(beans, [selectedBeanId]),
