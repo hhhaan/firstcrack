@@ -9,17 +9,24 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
+// Every directive that can govern script execution; default-src is the fallback.
+const SCRIPT_DIRECTIVES = ['script-src', 'script-src-elem', 'script-src-attr', 'default-src'];
+
 /** @param {string} csp */
-function scriptSrcValues(csp) {
+function directives(csp) {
+    /** @type {Map<string, string[]>} */
+    const map = new Map();
     for (const part of csp.split(';')) {
-        const trimmed = part.trim();
-        if (!trimmed.startsWith('script-src')) {
-            continue;
+        const [name, ...values] = part.trim().split(/\s+/);
+        // Names and keywords are case-insensitive; browsers ignore repeated directives.
+        if (name && !map.has(name.toLowerCase())) {
+            map.set(
+                name.toLowerCase(),
+                values.map((value) => value.toLowerCase()),
+            );
         }
-        const rest = trimmed.slice('script-src'.length).trim();
-        return rest ? rest.split(/\s+/) : [];
     }
-    return null;
+    return map;
 }
 
 /** @param {unknown} csp */
@@ -27,8 +34,9 @@ export function validateTauriCsp(csp) {
     if (typeof csp !== 'string' || !csp.trim()) {
         return 'app.security.csp must be a non-empty string';
     }
-    const values = scriptSrcValues(csp);
-    if (values === null) {
+    const map = directives(csp);
+    const values = map.get('script-src');
+    if (values === undefined) {
         return "app.security.csp must declare script-src with 'self' and 'wasm-unsafe-eval'";
     }
     if (!values.includes("'self'")) {
@@ -37,8 +45,10 @@ export function validateTauriCsp(csp) {
     if (!values.includes("'wasm-unsafe-eval'")) {
         return "app.security.csp script-src must include 'wasm-unsafe-eval' (PDF export / yoga-layout WASM)";
     }
-    if (values.includes("'unsafe-eval'")) {
-        return "app.security.csp script-src must not include 'unsafe-eval' (use 'wasm-unsafe-eval' only)";
+    for (const name of SCRIPT_DIRECTIVES) {
+        if (map.get(name)?.includes("'unsafe-eval'")) {
+            return `app.security.csp ${name} must not include 'unsafe-eval' (use 'wasm-unsafe-eval' only)`;
+        }
     }
     return null;
 }
