@@ -130,15 +130,43 @@ describe('tick follows phase (#628)', () => {
 });
 
 describe('useRoastingStore observation vs display', () => {
-    it('keeps liveData identity when only timestamp/stale/receivedAt change', () => {
+    it('keeps liveData identity when only timestamp/receivedAt change', () => {
         useRoastingStore.getState().updateLiveData(live);
         const first = useRoastingStore.getState().liveData;
         useRoastingStore.getState().updateLiveData({
             ...live,
             timestamp: 99,
             receivedAtMs: 1_234,
-            stale: true,
         });
+        expect(useRoastingStore.getState().liveData).toBe(first);
+    });
+
+    it('does not notify subscribers for an identical repeated reading', () => {
+        useRoastingStore.getState().updateLiveData({ ...live, stale: false });
+        const listener = vi.fn();
+        const unsubscribe = useRoastingStore.subscribe(listener);
+        useRoastingStore.getState().updateLiveData({ ...live, stale: false });
+        useRoastingStore.getState().updateLiveData({ ...live });
+        unsubscribe();
+        expect(listener).not.toHaveBeenCalled();
+    });
+
+    it('shows a stale resend of the last good values (sidecar stale payload)', () => {
+        useRoastingStore.getState().updateLiveData({ ...live, stale: false });
+        useRoastingStore.getState().updateLiveData({ ...live, stale: true, timestamp: 99 });
+        expect(useRoastingStore.getState().liveData?.stale).toBe(true);
+    });
+
+    it('clears stale when a fresh reading repeats the same values', () => {
+        useRoastingStore.getState().updateLiveData({ ...live, stale: true });
+        useRoastingStore.getState().updateLiveData({ ...live, stale: false });
+        expect(useRoastingStore.getState().liveData?.stale).toBe(false);
+    });
+
+    it('treats a missing stale flag as fresh', () => {
+        useRoastingStore.getState().updateLiveData({ ...live, stale: false });
+        const first = useRoastingStore.getState().liveData;
+        useRoastingStore.getState().updateLiveData({ ...live });
         expect(useRoastingStore.getState().liveData).toBe(first);
     });
 

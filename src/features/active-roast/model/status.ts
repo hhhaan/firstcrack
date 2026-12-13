@@ -212,6 +212,7 @@ export const useRoastingStore = create<RoastingState>((set, get) => ({
             current.fan === data.fan &&
             current.drum === data.drum &&
             current.extra_readings === data.extra_readings &&
+            (current.stale ?? false) === (data.stale ?? false) &&
             current.processing?.read_units?.heater === data.processing?.read_units?.heater &&
             current.processing?.read_units?.fan === data.processing?.read_units?.fan &&
             current.processing?.read_units?.drum === data.processing?.read_units?.drum
