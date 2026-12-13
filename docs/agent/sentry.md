@@ -45,23 +45,37 @@ temperature. The sidecar waits for a validated new sample after reconnect. Compa
 with `transport_restored_ms` to see how long readings took to resume. Missing recovery can also
 mean the app closed, the operator disconnected, or telemetry failed. Confirm impact before outreach.
 
-For paging, route prolonged outages and mid-roast openings to the on-call destination in Sentry.
-Keep informational recoveries out of paging. Verify routing separately in each organization after
-a project switch. Client instrumentation alone does not install a Sentry rule.
-The optional sidecar `SLACK_WEBHOOK_URL` sends classified hardware failures only when configured.
-Keep webhooks out of shipped builds. Configure production delivery on the server.
-
-For [Slack delivery](https://docs.sentry.io/integrations/notification-incidents/slack/),
-use separate alert conditions for the first two rows above. Scope both to production and
-project `fc`. Match events on existing issues too, since priority rarely changes on recurrence.
-Choose an approved destination and include the available tags `event`, `phase`, `reason`,
-`protocol`, `failure_stage` and `failure_reason`. Check the action cooldown before testing two
-outages in the same group. Never copy a temperature attachment into a channel.
-
 Charge and Drop decisions leave breadcrumbs. UI incidents include up to 20 recent decisions
 from the last minute, without raw temperature values. Disabled detection and signals outside
 the relevant phase do not open issues. Repeated blocked signals with the same kind and reason
 are limited to one report per minute. A missing signal cannot be inferred from silence alone.
+
+## Machine alerts in Slack
+
+The production desktop calls `notify-machine-incident` independently of Sentry. The
+[First Crack #slack-bot channel](https://first-crackhq.slack.com/archives/C0B53RR7NM9)
+receives a warning when a real machine loses its link during a roast, one escalation
+after 60 seconds without a fresh reading, and a recovery with elapsed time. Match the
+incident reference against the webview event. Use Sentry for details and keep sensor
+attachments, device addresses, operator emails and raw exception text out of Slack.
+
+Delivery requires a running signed-in app and connectivity. A manual disconnect,
+machine replacement or account switch can end tracking without a recovery. Pending
+messages live in memory. Check Edge logs if an expected alert is missing. A database
+claim records a send attempt, not confirmation that Slack displayed it. Replaying
+the same transition after an ambiguous webhook response is suppressed.
+
+The Edge deployment workflow provisions `MACHINE_SLACK_WEBHOOK_URL` from the existing
+release notification secret. Its historical GitHub name is `VITE_SLACK_WEBHOOK_URL`.
+Never export it to the desktop build. Keep the separate `SLACK_WEBHOOK_URL` for
+signup, billing and roast saves unchanged. If the release webhook destination changes,
+verify the channel before the next deployment.
+
+Before shipping the desktop client, verify both the Edge deployment and the
+`claim_machine_incident_notification` migration. The anonymous boot probe checks
+function startup only. On an approved test roast, check the opening, 60-second
+escalation and recovery in the channel, then confirm a short interruption skips
+escalation. A missing Sentry event does not stop Slack delivery.
 
 ## Machine read diagnostics
 

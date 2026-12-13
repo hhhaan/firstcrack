@@ -32,10 +32,11 @@ Schema lives in `supabase/migrations/`. Privileged network and secret handling l
 | `create-polar-checkout` | user JWT | Polar checkout URL | `functions/create-polar-checkout/` |
 | `polar-webhook` | Polar HMAC | **Only** path that mutates `subscriptions` / plan fields | `functions/polar-webhook/` |
 | `notify-signup` | DB webhook secret | Slack new-user | `functions/notify-signup/`, `_shared/slack.ts` |
+| `notify-machine-incident` | first-party user JWT + verified workspace owner | Korean machine incident status; service-only durable claims/rate limits; dedicated `MACHINE_SLACK_WEBHOOK_URL` to `#slack-bot` | `functions/notify-machine-incident/`, `../docs/agent/sentry.md` |
 | `notify-roast` | DB webhook secret | Slack on every completed roast save; asynchronous and nonblocking | `functions/notify-roast/`, `../docs/agent/roast-slack-notifications.md` |
 | `polar-webhook` | Polar HMAC | Subscription + **Slack payment notify** + Sentry on error | `functions/polar-webhook/`, `_shared/slack.ts`, `_shared/sentry.ts` |
 
-Secrets: `SLACK_WEBHOOK_URL` (signup + payment + roast saves), optional `SENTRY_DSN` for Edge.
+Secrets: `SLACK_WEBHOOK_URL` (signup + payment + roast saves), separate `MACHINE_SLACK_WEBHOOK_URL` (machine incidents only; never falls back to the shared webhook), optional `SENTRY_DSN` for Edge.
 | `coffee-futures` | public | Yahoo `KC=F` proxy (short cache) | `functions/coffee-futures/` |
 | `get-cupping-session` | invite token | Public cupping payload | `functions/get-cupping-session/` |
 | `submit-cupping` | invite/owner | Claim seat / batch publish / legacy sample upsert | `functions/submit-cupping/` |
@@ -66,7 +67,7 @@ Hosted SMTP (2026-11-04): Resend `smtp.resend.com:465`, user `resend`, From `Fir
 | Open API | `FIRSTCRACK_API_ENABLED`, `FIRSTCRACK_API_DATABASE_URL`, `FIRSTCRACK_API_CURSOR_SECRET`, `FIRSTCRACK_API_R2_ACCESS_KEY_ID`, `FIRSTCRACK_API_R2_SECRET_ACCESS_KEY` |
 | Channels | `ORDER_SYNC_CRON_SECRET`, `CAFE24_CLIENT_ID`, `CAFE24_CLIENT_SECRET`, `CAFE24_REDIRECT_URI`, `CAFE24_OAUTH_STATE_SECRET`, Shopify/Cafe24 webhook secrets |
 | Billing | `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET` |
-| Ops | `NOTIFY_ROAST_SECRET` (also guards notify-signup; same value as Vault `notify_roast_secret`; URL in Vault `notify_roast_url`) |
+| Ops | `MACHINE_SLACK_WEBHOOK_URL` (server-only machine incident destination), `NOTIFY_ROAST_SECRET` (also guards notify-signup; same value as Vault `notify_roast_secret`; URL in Vault `notify_roast_url`) |
 | Platform | `SUPABASE_SERVICE_ROLE_KEY` (server only) |
 
 Presign expiry: **300s** (`_shared/r2.ts`). Profile keys: `profiles/{uuid}/{uuid}(.bbp)?.tsv`.

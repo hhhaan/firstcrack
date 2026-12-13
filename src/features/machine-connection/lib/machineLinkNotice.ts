@@ -2,6 +2,11 @@ import { i18n } from '@shared/i18n';
 import { createBtFilter } from '@shared/lib/btFilter';
 import { captureMachineLinkIncident } from '@shared/lib/sentry';
 import { useToastStore } from '@shared/store/toast';
+import {
+    cancelMachineIncidentAlerts,
+    observeMachineIncidentRecovery,
+    openMachineIncidentAlert,
+} from './machineIncidentAlerts';
 
 /**
  * In-app notice when a link that was already up becomes unstable.
@@ -18,6 +23,7 @@ export type LinkReadingQuality = 'valid' | 'stale' | 'retransmit' | 'null' | 'sp
 export type LinkSample = {
     phase?: string;
     incidentId?: string;
+    deviceTimestamp?: number;
     connected?: boolean;
     reconnecting?: boolean;
     observation?: LinkReadingQuality;
@@ -48,6 +54,7 @@ let linkGeneration = 0;
 /** After an explicit disconnect, ignore connected samples until one reports disconnected. */
 let ignoreConnected = false;
 let lastHealthyAt: number | null = null;
+let lastDeviceTimestamp: number | null = null;
 let lastPhase = 'unknown';
 let suspectAt: number | null = null;
 let pendingCounts: Parameters<typeof captureMachineLinkIncident>[0]['counts'] = {};
@@ -86,6 +93,7 @@ const bumpGeneration = () => {
 };
 
 export const resetMachineLinkNotice = (): void => {
+    cancelMachineIncidentAlerts();
     link = fresh();
     filterBt = createBtFilter();
     roastWatch = false;
@@ -94,6 +102,7 @@ export const resetMachineLinkNotice = (): void => {
     incident = null;
     suspectAt = null;
     lastHealthyAt = null;
+    lastDeviceTimestamp = null;
     lastPhase = 'unknown';
     pendingCounts = {};
 };
@@ -104,11 +113,13 @@ export const setRoastLinkWatch = (active: boolean): void => {
 };
 
 export const noteUserMachineDisconnect = (): void => {
+    cancelMachineIncidentAlerts();
     reportIncident('user_disconnect');
     incident = null;
     suspectAt = null;
     pendingCounts = {};
     lastHealthyAt = null;
+    lastDeviceTimestamp = null;
     lastPhase = 'unknown';
     bumpGeneration();
     link = fresh();
@@ -123,6 +134,8 @@ export const settleUserMachineDisconnect = (released: boolean): void => {
 };
 
 export const beginMachineConnectAttempt = (): void => {
+    cancelMachineIncidentAlerts();
+    lastDeviceTimestamp = null;
     bumpGeneration();
     filterBt = createBtFilter();
     ignoreConnected = false;
@@ -131,6 +144,7 @@ export const beginMachineConnectAttempt = (): void => {
 
 export const endMachineConnectAttempt = (connected: boolean): void => {
     if (!connected) {
+        cancelMachineIncidentAlerts();
         reportIncident('connect_failed');
         incident = null;
     }
@@ -216,6 +230,15 @@ const commit = (sample: LinkSample, source: 'active_roast' | 'machines') => {
     link = result.state;
     try {
         if (!link.connectAttempt) {
+            const fresh =
+                temperatureRecovered(sample) &&
+                sample.observation === 'valid' &&
+                !sample.incidentId &&
+                sample.deviceTimestamp != null &&
+                Number.isFinite(sample.deviceTimestamp) &&
+                (lastDeviceTimestamp == null || sample.deviceTimestamp > lastDeviceTimestamp);
+            if (fresh && sample.deviceTimestamp != null) lastDeviceTimestamp = sample.deviceTimestamp;
+            observeMachineIncidentRecovery(fresh, sample.incidentId);
             if (sample.phase) lastPhase = sample.phase;
             const reason =
                 sample.observation === 'poll_error'
@@ -246,8 +269,16 @@ const commit = (sample: LinkSample, source: 'active_roast' | 'machines') => {
                 if (sample.incidentId && /^[a-f0-9]{32}$/.test(sample.incidentId))
                     incident.sidecarId = sample.incidentId;
                 if (!result.notify) incident.counts[reason] = (incident.counts[reason] ?? 0) + 1;
-                if (result.notify) reportIncident('opened');
-                else if (previous.faultOpen && !result.state.faultOpen) {
+                if (result.notify) {
+                    openMachineIncidentAlert({
+                        id: incident.id,
+                        reason: incident.reason,
+                        startedAt: incident.startedAt,
+                        sidecarId: incident.sidecarId,
+                        phase: incident.phase,
+                    });
+                    reportIncident('opened');
+                } else if (previous.faultOpen && !result.state.faultOpen) {
                     reportIncident('recovered');
                     incident = null;
                 }

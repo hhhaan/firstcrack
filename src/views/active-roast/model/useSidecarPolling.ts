@@ -594,6 +594,7 @@ export const useSidecarPolling = ({
                             {
                                 phase,
                                 incidentId: sidecarIncidentId,
+                                deviceTimestamp: observationTick?.deviceTimestamp ?? undefined,
                                 connected: decision?.connected,
                                 reconnecting: decision?.reconnecting,
                                 bt: observationTick?.bt,

@@ -28,22 +28,28 @@ vi.mock('react-hotkeys-hook', () => ({ useHotkeys: vi.fn() }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 vi.mock('./shared/store/auth', () => ({
-    useAuthStore: (
-        selector: (state: {
-            user: { id: string };
-            loading: boolean;
-            oauthPending: boolean;
-            cancelOAuth: () => void;
-            init: () => void;
-        }) => unknown,
-    ) =>
-        selector({
-            user: { id: 'user-1' },
-            loading: false,
-            oauthPending: false,
-            cancelOAuth: () => undefined,
-            init: () => undefined,
-        }),
+    useAuthStore: Object.assign(
+        (
+            selector: (state: {
+                user: { id: string };
+                loading: boolean;
+                oauthPending: boolean;
+                cancelOAuth: () => void;
+                init: () => void;
+            }) => unknown,
+        ) =>
+            selector({
+                user: { id: 'user-1' },
+                loading: false,
+                oauthPending: false,
+                cancelOAuth: () => undefined,
+                init: () => undefined,
+            }),
+        {
+            getState: () => ({ user: { id: 'user-1' } }),
+            subscribe: () => () => undefined,
+        },
+    ),
 }));
 vi.mock('./shared/store/theme', () => ({
     useThemeStore: (selector: (state: { initTheme: () => void }) => unknown) =>
@@ -58,9 +64,14 @@ vi.mock('./shared/store/keyboard-shortcuts', () => ({
     ) => selector({ dialogOpen: false, recording: false, setDialogOpen: () => undefined }),
 }));
 vi.mock('./features/active-roast', () => ({
-    useRoastingStore: (
-        selector: (state: { phase: string; startBatch: () => void; completeBatch: () => void }) => unknown,
-    ) => selector({ phase: hooks.phase, startBatch: () => undefined, completeBatch: () => undefined }),
+    useRoastingStore: Object.assign(
+        (selector: (state: { phase: string; startBatch: () => void; completeBatch: () => void }) => unknown) =>
+            selector({ phase: hooks.phase, startBatch: () => undefined, completeBatch: () => undefined }),
+        {
+            getState: () => ({ phase: hooks.phase, machineSnapshot: null }),
+            subscribe: () => () => undefined,
+        },
+    ),
 }));
 vi.mock('./features/auth', () => ({ useOAuthDeepLink: () => undefined }));
 vi.mock('./features/app-pin', () => ({ AppPinCard: () => 'app-pin-card' }));

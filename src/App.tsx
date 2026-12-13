@@ -1,3 +1,5 @@
+import { isSimulatorMachine, ROASTER_REGISTRY } from '@entities/machine';
+import { setMachineIncidentAlertContext } from '@features/machine-connection/lib/machineIncidentAlerts';
 import { i18n } from '@shared/i18n';
 import { cn } from '@shared/lib/cn';
 import { FEATURE, useEffectivePlan, useFeature } from '@shared/lib/features';
@@ -7,6 +9,7 @@ import { setSentryIdentity } from '@shared/lib/sentry';
 import { supabase } from '@shared/lib/supabase';
 import { useBoundShortcut } from '@shared/lib/useDoubleShortcut';
 import { useToastStore } from '@shared/store/toast';
+import { useWorkspaceStore } from '@shared/store/workspace';
 import { useQueryClient } from '@tanstack/react-query';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { useEffect, useRef, useState } from 'react';
@@ -65,6 +68,7 @@ export const App = () => {
 const AppShell = () => {
     const user = useAuthStore((s) => s.user);
     const { workspaceOwnerId } = useActiveWorkspace();
+    const activeOwnerId = useWorkspaceStore((s) => s.activeOwnerId);
     const loading = useAuthStore((s) => s.loading);
     const oauthPending = useAuthStore((s) => s.oauthPending);
     const cancelOAuth = useAuthStore((s) => s.cancelOAuth);
@@ -79,6 +83,44 @@ const AppShell = () => {
     // 이슈를 사용자/워크스페이스 단위로 좁힌다 (id만 — 이메일·이름은 보내지 않는다).
     // 로그아웃/워크스페이스 미확정 시 초기화되어 다음 사용자에게 새지 않는다.
     useEffect(() => setSentryIdentity(user?.id, workspaceOwnerId), [user?.id, workspaceOwnerId]);
+    useEffect(() => {
+        const selectedOwner = activeOwnerId;
+        let lastMachine = useRoastingStore.getState().machineSnapshot;
+        const update = () => {
+            if (
+                useAuthStore.getState().user?.id !== user?.id ||
+                useWorkspaceStore.getState().activeOwnerId !== selectedOwner
+            ) {
+                setMachineIncidentAlertContext(null);
+                return;
+            }
+            const state = useRoastingStore.getState();
+            const machine = state.machineSnapshot ?? lastMachine;
+            lastMachine = machine;
+            setMachineIncidentAlertContext({
+                userId: user?.id ?? null,
+                workspaceOwnerId,
+                machineKey:
+                    machine && (machine.machine_id || machine.machine_roaster_key)
+                        ? `${machine.machine_id}:${machine.machine_roaster_key}:${machine.machine_protocol}`
+                        : null,
+                simulator:
+                    machine?.machine_protocol === 'virtual' ||
+                    (machine?.machine_id != null && isSimulatorMachine(machine.machine_id)) ||
+                    ROASTER_REGISTRY[machine?.machine_roaster_key ?? '']?.protocol === 'virtual',
+            });
+        };
+        update();
+        const stopRoast = useRoastingStore.subscribe(update);
+        const stopAuth = useAuthStore.subscribe(update);
+        const stopWorkspace = useWorkspaceStore.subscribe(update);
+        return () => {
+            stopRoast();
+            stopAuth();
+            stopWorkspace();
+            setMachineIncidentAlertContext(null);
+        };
+    }, [user?.id, workspaceOwnerId, activeOwnerId]);
 
     const { t } = useTranslation();
     const { state, checkAndDownload, applyAndRelaunch } = useUpdater();

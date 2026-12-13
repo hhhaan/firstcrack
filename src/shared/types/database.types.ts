@@ -2428,6 +2428,15 @@ export type Database = {
             cancel_order: { Args: { p_order_id: string }; Returns: undefined };
             channel_try_integer: { Args: { p_value: string }; Returns: number };
             channel_try_timestamptz: { Args: { p_value: string }; Returns: string };
+            claim_machine_incident_notification: {
+                Args: {
+                    p_actor_id: string;
+                    p_incident_id: string;
+                    p_outcome: string;
+                    p_workspace_owner_id: string;
+                };
+                Returns: string;
+            };
             claim_polar_notification: {
                 Args: { p_event_id: string; p_org_id: string; p_payload: Json };
                 Returns: Json;

@@ -1,3 +1,4 @@
+export { type MachineIncidentAlertBody, notifyMachineIncident } from './api';
 export type { ArtisanMachineIssue, ArtisanMachineMapping } from './artisan';
 export { mapArtisanMachine } from './artisan';
 export type { CropsterMachineMapping } from './cropster';
