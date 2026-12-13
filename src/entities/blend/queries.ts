@@ -1,11 +1,22 @@
-import { catalogChanged } from '@shared/lib/cache-events';
-import { beanQueryRoots, blendQueryRoots } from '@shared/lib/query-keys';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { catalogChanged, recomputeInventoryAlerts } from '@shared/lib/cache-events';
+import { beanQueryRoots, blendQueryRoots, inventoryQueryRoots, orderKeys } from '@shared/lib/query-keys';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type BlendComponentInput, type BlendFields, blendApi } from './api';
 
 export const blendKeys = {
     all: (userId: string) => [...blendQueryRoots.all, userId] as const,
     usingBean: (beanId: string) => [...blendQueryRoots.all, 'using-bean', beanId] as const,
+};
+
+/**
+ * A blend's composition splits product requirements and planned-batch reservations across beans,
+ * so changing, deleting or restoring it makes requirements, bean stock summaries and alerts stale.
+ */
+const compositionChanged = (qc: QueryClient, userId: string) => {
+    void qc.invalidateQueries({ queryKey: orderKeys.requirements(userId) });
+    void qc.invalidateQueries({ queryKey: inventoryQueryRoots.beanStockSummaries });
+    void qc.invalidateQueries({ queryKey: inventoryQueryRoots.beanStockSummary });
+    recomputeInventoryAlerts(qc, userId);
 };
 
 export const useBlends = (userId: string, options?: { enabled?: boolean }) =>
@@ -53,6 +64,7 @@ export const useUpdateBlend = (userId: string) => {
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: blendKeys.all(userId) });
             void catalogChanged(qc, userId);
+            compositionChanged(qc, userId);
         },
     });
 };
@@ -64,6 +76,7 @@ export const useDeleteBlend = (userId: string) => {
         meta: { feature: 'blend', rpc: 'remove_blend' },
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: blendKeys.all(userId) });
+            compositionChanged(qc, userId);
         },
     });
 };
@@ -77,6 +90,7 @@ export const useRestoreBlend = (userId: string) => {
             void qc.invalidateQueries({ queryKey: blendKeys.all(userId) });
             // restore_blend may have restored component beans too.
             void qc.invalidateQueries({ queryKey: [...beanQueryRoots.all, userId] });
+            compositionChanged(qc, userId);
         },
     });
 };
