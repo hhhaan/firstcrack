@@ -127,7 +127,7 @@ const chartSettingParams = (settings: RoastSettings) =>
         tempMaxC: settings.tempMaxC,
     }) satisfies Partial<ScreenParams>;
 
-interface Props {
+export interface RoastTempChartProps {
     report?: boolean;
     /** Hide the hover data card while retaining axis pointers. */
     showTooltip?: boolean;
@@ -238,7 +238,7 @@ const controlLegendItems = (
     ];
 };
 
-export const RoastTempChart = forwardRef<RoastTempChartHandle, Props>(function RoastTempChart(
+export const RoastTempChart = forwardRef<RoastTempChartHandle, RoastTempChartProps>(function RoastTempChart(
     {
         report = false,
         showTooltip = true,

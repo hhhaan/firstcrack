@@ -1,10 +1,9 @@
-import type { ControlData, RoastEventMarker } from '@features/active-roast/lib/chart-option';
-import type { EventMarkerPatch } from '@features/active-roast/lib/event-marker-drag';
-import type { ManualControlId } from '@features/active-roast/lib/manual-controls';
-import type { PhaseSegment } from '@features/active-roast/lib/phases';
 import { ChartZoomSurface } from '@features/active-roast/ui/ChartZoomSurface';
-import { RoastTempChart, type RoastTempChartHandle } from '@features/active-roast/ui/RoastTempChart';
-import type { RoastNoteControls } from '@shared/types/roast';
+import {
+    RoastTempChart,
+    type RoastTempChartHandle,
+    type RoastTempChartProps,
+} from '@features/active-roast/ui/RoastTempChart';
 import { type Ref, useRef, useState } from 'react';
 import { ChartLegend } from './ChartLegend';
 
@@ -16,7 +15,13 @@ const applyMarkerPointer = (surface: HTMLElement, on: boolean) => {
     }
 };
 
-interface RoastChartContainerProps {
+/** Chart inputs the screen supplies. The container sets the rest: height, visible time range, Charge label. */
+type ChartInputs = Omit<
+    RoastTempChartProps,
+    'height' | 'currentTimeSec' | 'xViewMin' | 'xViewMax' | 'hideChargeLabel' | 'charged' | 'showTargetCurve'
+>;
+
+interface RoastChartContainerProps extends ChartInputs {
     chartAreaRef: Ref<HTMLDivElement | null>;
     mainChartHeight: number;
     minTime: number;
@@ -26,43 +31,11 @@ interface RoastChartContainerProps {
     handleChartPointerDown: (event: React.PointerEvent<HTMLDivElement>) => void;
     handleChartPointerMove: (event: React.PointerEvent<HTMLDivElement>) => void;
     endChartDrag: (event: React.PointerEvent<HTMLDivElement>) => void;
-    xs: number[];
-    btActual: (number | null)[];
-    etActual: (number | null)[];
-    rorActual: (number | null)[];
-    rorEtActual: (number | null)[];
-    targetXs: number[];
-    targetBt: number[];
-    targetEt?: (number | null)[];
-    targetRor?: (number | null)[];
-    targetEtRor?: (number | null)[];
-    showTargetCurve: boolean;
-    showTargetDeltaLabel?: boolean;
-    controlData?: ControlData;
-    tempMinC: number;
-    tempMaxC: number;
     elapsed: number;
     charged: boolean;
-    eventMarkers: RoastEventMarker[];
-    turningPoints: { timeSec: number; temp: number }[];
-    phaseSegments: PhaseSegment[];
-    showFcBand?: boolean;
-    bbpRange?: { start: number; end: number; label?: string };
-    onCursorIdx: (idx: number | null) => void;
-    onEventMarkerDrag?: (logId: string, newTimeSec: number) => void;
-    onEventMarkerEdit?: (logId: string, patch: EventMarkerPatch) => void;
-    onEventMarkerDelete?: (logId: string) => void;
-    savedReview?: boolean;
-    onAddNote?: (body: string, timeSec: number, controls?: RoastNoteControls) => void;
-    /** Gas, airflow, and drum fields. The chart right-click records them. */
-    recordManualControls?: boolean;
-    noteControlIds?: readonly ManualControlId[];
-    /** Machine whose name, unit, and range apply to those fields. */
-    machineId?: string | null;
-    onAddEvent?: (event: string, timeSec: number) => void;
-    onMoveEvent?: (event: string, timeSec: number) => void;
-    /** Roast screen hidden behind another tab. Recording and machine control keep running. */
-    paused?: boolean;
+    showTargetCurve: boolean;
+    tempMinC: number;
+    tempMaxC: number;
 }
 
 export const RoastChartContainer = ({
@@ -75,42 +48,15 @@ export const RoastChartContainer = ({
     handleChartPointerDown,
     handleChartPointerMove,
     endChartDrag,
-    xs,
-    btActual,
-    etActual,
-    rorActual,
-    rorEtActual,
-    targetXs,
-    targetBt,
-    targetEt,
-    targetRor,
-    targetEtRor,
-    showTargetCurve,
-    showTargetDeltaLabel = false,
-    controlData,
-    tempMinC,
-    tempMaxC,
     elapsed,
     charged,
-    eventMarkers,
-    turningPoints,
-    phaseSegments,
+    showTargetCurve,
     showFcBand = true,
-    bbpRange,
-    onCursorIdx,
-    onEventMarkerDrag,
-    onEventMarkerEdit,
-    onEventMarkerDelete,
     savedReview = false,
-    onAddNote,
-    onAddEvent,
-    onMoveEvent,
-    recordManualControls = true,
-    noteControlIds,
-    machineId,
-    paused,
+    ...chart
 }: RoastChartContainerProps) => {
     'use memo';
+    const { bbpRange, onEventMarkerDrag, onEventMarkerEdit } = chart;
     const chartRef = useRef<RoastTempChartHandle>(null);
     const markerPointerId = useRef<number | null>(null);
     const markerDragStart = useRef<{ x: number; y: number } | null>(null);
@@ -222,44 +168,16 @@ export const RoastChartContainer = ({
 
             <RoastTempChart
                 ref={chartRef}
-                xs={xs}
-                targetXs={targetXs}
-                targetBt={targetBt}
-                targetEt={targetEt}
-                targetRor={targetRor}
-                targetEtRor={targetEtRor}
-                btActual={btActual}
-                etActual={etActual}
-                rorActual={rorActual}
+                {...chart}
                 currentTimeSec={elapsed}
                 charged={charged}
-                eventMarkers={eventMarkers}
                 hideChargeLabel={hideChargeLabel}
-                turningPoints={turningPoints}
                 height={mainChartHeight}
-                onCursorIdx={onCursorIdx}
-                onEventMarkerDrag={onEventMarkerDrag}
-                onEventMarkerEdit={onEventMarkerEdit}
-                onEventMarkerDelete={onEventMarkerDelete}
                 savedReview={savedReview}
-                onAddNote={onAddNote}
-                recordManualControls={recordManualControls}
-                noteControlIds={noteControlIds}
-                machineId={machineId}
-                paused={paused}
-                onAddEvent={onAddEvent}
-                onMoveEvent={onMoveEvent}
                 showTargetCurve={showTargetCurve}
-                showTargetDeltaLabel={showTargetDeltaLabel}
-                rorEtActual={rorEtActual}
+                showFcBand={showFcBand}
                 xViewMin={effectiveZoomRange?.start ?? minTime}
                 xViewMax={effectiveZoomRange?.end ?? maxTime}
-                bbpRange={bbpRange}
-                controlData={controlData}
-                phaseSegments={phaseSegments}
-                showFcBand={showFcBand}
-                tempMinC={tempMinC}
-                tempMaxC={tempMaxC}
             />
         </ChartZoomSurface>
     );
