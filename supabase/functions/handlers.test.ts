@@ -562,6 +562,11 @@ describe('dispatch', () => {
             mocks.adapter.markShipped.mockResolvedValue({ ok: false, error: errorMessage });
         const response = await request('order-dispatch', dispatchBody);
         expect(response.status).toBe(status);
+        if (scenario === 'platform failure') {
+            const writes = mocks.query.mock.calls.map(([q]) => q);
+            expect(writes.some((q) => q.table === 'orders' && q.operation === 'update')).toBe(false);
+            expect(writes.some((q) => q.table === 'fulfill_order')).toBe(false);
+        }
         const releases = runQueries().filter((q) => q.filters.some(([, column]) => column === 'id'));
         expect(releases).toHaveLength(1);
         expect(releases[0]).toMatchObject({
