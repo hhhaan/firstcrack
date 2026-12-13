@@ -160,11 +160,14 @@ it('names compare checkboxes by record, announces checked state and toggles each
         act(() => indicator.click());
         expect(props.onRowClick).toHaveBeenCalledTimes(2);
         expect(props.onRowClick).toHaveBeenLastCalledWith('roast-one');
+        act(() => checkboxes[1].closest('td')?.click());
+        expect(props.onRowClick).toHaveBeenCalledTimes(3);
+        expect(props.onRowClick).toHaveBeenLastCalledWith('roast-two');
         const row = checkboxes[0].closest('tr');
         for (const key of ['Enter', ' ']) {
             act(() => row?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })));
         }
-        expect(props.onRowClick).toHaveBeenCalledTimes(4);
+        expect(props.onRowClick).toHaveBeenCalledTimes(5);
         act(() => root.render(createElement(HistoryTable, { ...props, compareIds: ['roast-two'] })));
         expect(checkboxes[0].checked).toBe(false);
         expect(checkboxes[1].checked).toBe(true);

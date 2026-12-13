@@ -2,11 +2,11 @@ import { summarizeSessionEvents } from '@entities/roast-profile';
 import { formatTemp, type TemperatureUnit, useRoastSettings } from '@features/active-roast';
 import { parseStoredRoastEvents } from '@features/active-roast/lib/serialize-roast-events';
 import { COMPARE_COLORS } from '@shared/lib/compare-style';
-import { formatDateShort, formatDuration } from '@shared/lib/format';
+import { formatDateShort, formatDateTimeShort, formatDuration } from '@shared/lib/format';
 import { sessionRoastMetrics } from '@shared/lib/roast-delta';
 import { levelBg, levelColor } from '@shared/lib/roast-level-styles';
 import { computeRoastWeights } from '@shared/lib/roastWeight';
-import { sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
+import { sessionBatchNumberLabel, sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { Card } from '@shared/ui/Card';
 import { FormSelect } from '@shared/ui/FormSelect';
@@ -276,6 +276,17 @@ export const HistoryTable = ({
                     <tbody>
                         {sessions.map((session) => {
                             const compareIdx = compareIds.indexOf(session.id);
+                            const compareLabel = compareMode
+                                ? [
+                                      t('history.compare.button'),
+                                      t('history.table.select'),
+                                      sessionRoastTitle(session) ?? session.id,
+                                      formatDateTimeShort(session.roasted_at),
+                                      sessionBatchNumberLabel(session, totalBatchPrefix, batchTitleDaily),
+                                  ]
+                                      .filter(Boolean)
+                                      .join(' · ')
+                                : undefined;
                             return (
                                 <tr
                                     key={session.id}
@@ -292,23 +303,40 @@ export const HistoryTable = ({
                                 >
                                     {compareMode ? (
                                         <td className="px-3 py-3.5">
-                                            <div
-                                                className="flex h-4 w-4 items-center justify-center rounded border transition"
-                                                style={
-                                                    compareIdx >= 0
-                                                        ? {
-                                                              backgroundColor:
-                                                                  COMPARE_COLORS[compareIdx % COMPARE_COLORS.length],
-                                                              borderColor:
-                                                                  COMPARE_COLORS[compareIdx % COMPARE_COLORS.length],
-                                                          }
-                                                        : { borderColor: 'var(--color-muted)' }
-                                                }
+                                            <label
+                                                className="block h-4 w-4 cursor-pointer"
+                                                onClick={(event) => event.stopPropagation()}
                                             >
-                                                {compareIdx >= 0 && (
-                                                    <Check size={11} strokeWidth={3} className="text-white" />
-                                                )}
-                                            </div>
+                                                <input
+                                                    type="checkbox"
+                                                    className="peer sr-only"
+                                                    checked={compareIdx >= 0}
+                                                    onChange={() => onRowClick(session.id)}
+                                                    aria-label={compareLabel}
+                                                />
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="flex h-4 w-4 items-center justify-center rounded border transition peer-focus-visible:outline-2 peer-focus-visible:outline-(--color-primary) peer-focus-visible:-outline-offset-2"
+                                                    style={
+                                                        compareIdx >= 0
+                                                            ? {
+                                                                  backgroundColor:
+                                                                      COMPARE_COLORS[
+                                                                          compareIdx % COMPARE_COLORS.length
+                                                                      ],
+                                                                  borderColor:
+                                                                      COMPARE_COLORS[
+                                                                          compareIdx % COMPARE_COLORS.length
+                                                                      ],
+                                                              }
+                                                            : { borderColor: 'var(--color-muted)' }
+                                                    }
+                                                >
+                                                    {compareIdx >= 0 && (
+                                                        <Check size={11} strokeWidth={3} className="text-white" />
+                                                    )}
+                                                </span>
+                                            </label>
                                         </td>
                                     ) : (
                                         <td className="px-3 py-3.5" onClick={(event) => event.stopPropagation()}>
