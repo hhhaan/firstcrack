@@ -1,6 +1,7 @@
 name: CI
 
 # 문서/에이전트 설정만 바뀌면 워크플로 전체 스킵.
+# DESIGN.md는 src/App.design-tokens.test.ts가 ?raw로 읽는 테스트 입력이라 스킵하지 않는다.
 # apps/docs/** .md는 빌드 영향 → **.md 말고 루트 *.md만.
 # .gitignore ≠ CI 필터: 이미 추적 중인 docs/plans 등은 ignore여도 push되면 트리거됨.
 # main push는 품질 job을 전부 돈다. private repo는 branch protection이 없고
@@ -13,6 +14,7 @@ on:
     branches: [main]
     paths-ignore: &skip-docs
       - '*.md'
+      - '!DESIGN.md'
       - 'docs/**'
       - 'plans/**'
       - '.agents/**'
@@ -113,6 +115,9 @@ jobs:
 
       - name: Tauri package versions
         run: pnpm check:tauri-versions
+
+      - name: Tauri CSP
+        run: pnpm check:tauri-csp
 
       - name: Plan caps
         run: pnpm check:plan-caps
