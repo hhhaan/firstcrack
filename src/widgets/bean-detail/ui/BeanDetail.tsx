@@ -12,7 +12,7 @@ import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
 import { capsLabelCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { currencySymbol, formatAmount } from '@widgets/cost-calculator/lib/format';
-import { ArchiveRestore, Edit3, Trash2 } from 'lucide-react';
+import { ArchiveRestore, ArrowDownLeft, ArrowUpRight, Edit3, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BeanDeleteBlockedModal } from './BeanDeleteBlockedModal';
@@ -329,11 +329,19 @@ export const BeanDetail = ({
                         >
                             {events.map((ev) => (
                                 <div key={ev.id} className="flex items-start gap-3 text-xs">
-                                    <span
-                                        className={`mt-1 w-2 h-2 rounded-full flex-shrink-0 ${
-                                            ev.delta_grams > 0 ? 'bg-palette-green' : 'bg-palette-purple'
-                                        }`}
-                                    />
+                                    {ev.delta_grams > 0 ? (
+                                        <ArrowDownLeft
+                                            size={14}
+                                            className="mt-px shrink-0 text-slate-500"
+                                            aria-hidden="true"
+                                        />
+                                    ) : (
+                                        <ArrowUpRight
+                                            size={14}
+                                            className="mt-px shrink-0 text-slate-500"
+                                            aria-hidden="true"
+                                        />
+                                    )}
                                     <div className="flex-1">
                                         <span className="font-medium">
                                             {ev.delta_grams > 0 ? `+${ev.delta_grams}g` : `${ev.delta_grams}g`}
