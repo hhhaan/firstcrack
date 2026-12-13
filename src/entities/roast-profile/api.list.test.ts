@@ -104,3 +104,40 @@ describe('roastProfileApi.list source heater column', () => {
         expect(selects[0]).toContain('heater_events');
     });
 });
+
+describe('roastProfileApi.beanHistorySessions', () => {
+    beforeEach(() => fromMock.mockReset());
+
+    it('pages past the PostgREST row cap with a stable order', async () => {
+        const row = (n: number) => ({ bean_id: `bean-${n}`, roasted_at: '2026-01-01T00:00:00Z', beans: null });
+        const pages = [Array.from({ length: 1000 }, (_, n) => row(n)), [row(1000)]];
+        const ranges: [number, number][] = [];
+        const orders: unknown[][] = [];
+        fromMock.mockImplementation(() => {
+            const chain: Record<string, unknown> = {};
+            const self = () => chain;
+            chain.select = vi.fn(self);
+            chain.eq = vi.fn(self);
+            chain.not = vi.fn(self);
+            chain.order = vi.fn((...args: unknown[]) => {
+                orders.push(args);
+                return chain;
+            });
+            chain.range = vi.fn((from: number, to: number) => {
+                ranges.push([from, to]);
+                return Promise.resolve({ data: pages[ranges.length - 1] ?? [], error: null });
+            });
+            return chain;
+        });
+
+        const rows = await roastProfileApi.beanHistorySessions('profile-1');
+
+        expect(rows).toHaveLength(1001);
+        expect(rows[1000]?.bean_id).toBe('bean-1000');
+        expect(ranges).toEqual([
+            [0, 999],
+            [1000, 1999],
+        ]);
+        expect(orders.slice(0, 2)).toEqual([['roasted_at', { ascending: false }], ['id']]);
+    });
+});
