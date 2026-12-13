@@ -124,8 +124,13 @@ it.each([
     },
 );
 
-it('asks before Connect on another machine drops the machine being roasted; cancel sends nothing', async () => {
-    state.status = { connected: true, machine_id: 'one', roaster: 'same-model' } as SidecarStatus;
+it.each([
+    ['connected to the roast machine, Connect another', { connected: true }, 1, true],
+    ['reconnecting the roast machine, Connect another', { connected: false, reconnecting: true }, 1, true],
+    ['reconnecting the roast machine, Connect it again', { connected: false, reconnecting: true }, 0, false],
+    ['released, Connect the roast machine again', { connected: false, reconnecting: false }, 0, false],
+] as const)('mid-roast %s', async (_name, status, row, asks) => {
+    state.status = { machine_id: 'one', roaster: 'same-model', ...status } as SidecarStatus;
     useRoastingStore.setState({
         phase: 'roasting',
         machineSnapshot: { machine_id: 'one', machine_roaster_key: 'same-model' } as never,
@@ -136,11 +141,13 @@ it('asks before Connect on another machine drops the machine being roasted; canc
     try {
         act(() => root.render(createElement(Machines)));
         const rows = host.querySelectorAll<HTMLElement>('[data-selected]');
-        act(() => rows[1]?.click());
+        act(() => rows[row]?.click());
         const button = [...host.querySelectorAll('button')].find((b) => b.textContent?.includes('machines.connect'));
+        expect(button).toBeDefined();
         await act(async () => button?.click());
-        expect(ask).toHaveBeenCalledOnce();
-        expect(connect).not.toHaveBeenCalled();
+        // Cancel sends nothing; no prompt connects straight away.
+        expect(ask).toHaveBeenCalledTimes(asks ? 1 : 0);
+        expect(connect).toHaveBeenCalledTimes(asks ? 0 : 1);
     } finally {
         act(() => root.unmount());
     }
