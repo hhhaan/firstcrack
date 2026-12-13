@@ -47,7 +47,7 @@ All stock is the **SUM of append-only events**. There are no denormalized quanti
 |---|---|---|
 | Roast save auto inbound | `src/features/active-roast/model/useSaveRoast.ts` + `lib/roastedInbound.ts` → `upsert_roasted_inbound` | `roast_inbound`, ref = session.id; estimate if unweighed |
 | History output edit | `src/views/history/ui/OutputWeightEditor.tsx` → same RPC | estimate → measured upsert; server resolves bean/blend from session + plan batch |
-| Packaging | `src/features/package-product/model/usePackageProduct.ts` → `insert_packaging_op` | bulk `packaging` − + product `roast_inbound` + **one TX** |
+| Packaging | `src/features/package-product/model/usePackageProduct.ts` → `insert_packaging_op` | bulk `packaging` − + product `roast_inbound` + **one TX**. Shortage warnings use the pre-submit bulk balance; cache misses retain the normal lookup. A warning never blocks the write. |
 | Blending | `src/features/blend-roasted/model/useBlendRoasted.ts` → `insert_roasted_stock_events_batch` | `blend_consume` − (per component bean) + `blend_produce` +, shared op id. Output ≤ input sum; the RPC raises `blend_output_exceeds_input` (#897) |
 
 ### product_stock_events (finished goods)

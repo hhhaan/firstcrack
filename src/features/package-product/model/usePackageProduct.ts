@@ -14,6 +14,8 @@ export interface PackageProductParams {
     note?: string;
 }
 
+type PackagingMutationParams = PackageProductParams & { roastedGramsBefore?: number };
+
 type ProductSource = Pick<Product, 'id' | 'bean_id' | 'blend_id' | 'net_weight_grams'>;
 
 async function resolveProduct(qc: QueryClient, userId: string, productId: string) {
@@ -45,7 +47,7 @@ export const usePackageProduct = () => {
 
     const mutation = useMutation({
         meta: { feature: 'inventory', rpc: 'insert_packaging_op' },
-        mutationFn: async ({ productId, units, note }: PackageProductParams) => {
+        mutationFn: async ({ productId, units, note, roastedGramsBefore }: PackagingMutationParams) => {
             if (!isWorkspaceReady || !workspaceOwnerId) throw new Error('Workspace is still loading');
 
             const product = await resolveProduct(qc, workspaceOwnerId, productId);
@@ -66,7 +68,7 @@ export const usePackageProduct = () => {
             if (roastedEvents.length > 0) {
                 const stock = await ensureRoastedStock(qc, workspaceOwnerId);
                 const key = product.blend_id ? `blend:${product.blend_id}` : `bean:${product.bean_id}`;
-                const have = stock[key]?.grams ?? 0;
+                const have = roastedGramsBefore ?? stock[key]?.grams ?? 0;
                 const need = units * product.net_weight_grams;
                 if (have < need) shortageGrams = need - have;
             }
@@ -124,7 +126,20 @@ export const usePackageProduct = () => {
 
     return {
         packageProduct: async (p: PackageProductParams) => {
-            const { shortageGrams } = await mutation.mutateAsync(p);
+            const product = qc
+                .getQueryData<Product[]>(productKeys.all(workspaceOwnerId))
+                ?.find((product) => product.id === p.productId);
+            const stock = qc.getQueryData<Partial<Record<string, RoastedStockSummary>>>(
+                roastedStockKeys.byUser(workspaceOwnerId),
+            );
+            const key = product?.blend_id
+                ? `blend:${product.blend_id}`
+                : product?.bean_id
+                  ? `bean:${product.bean_id}`
+                  : null;
+            // onMutate deducts cached bulk before mutationFn runs; warnings use the pre-submit balance.
+            const roastedGramsBefore = key && stock ? (stock[key]?.grams ?? 0) : undefined;
+            const { shortageGrams } = await mutation.mutateAsync({ ...p, roastedGramsBefore });
             return { shortageGrams };
         },
         isPending: mutation.isPending,
