@@ -217,6 +217,26 @@ describe('parseTsv', () => {
     });
 });
 
+it('round-trips a missing fan/drum reading as null and keeps a recorded 0 as 0', () => {
+    const processing: TemperatureProcessing = {
+        algorithm_version: 'ema-least-squares-v1',
+        temperature_unit: 'C',
+        ror_unit: 'C/min',
+        timestamp_clock: 'sidecar-monotonic-seconds',
+        display_ema_alpha: 1,
+        ror_ema_alpha: 1,
+        ror_window_sec: 30,
+        ror_warmup_reads: 3,
+        read_units: { heater: '%', fan: '%', drum: 'RPM' },
+    };
+    const missing = { time: 0, bt: 190, et: 210, ror: 4, heater: 40, fan: null, drum: null, processing };
+    const row = formatRoastTsvRow(missing);
+    expect(row.split('\t').slice(4, 7)).toEqual(['40', '', '']);
+    expect(parseTsv(TSV_HEADER + row)[0]).toMatchObject({ heater: 40, fan: null, drum: null });
+    // Files written before this fix stored the missing value as 0; it still reads back as 0.
+    expect(parseTsv(`${HEADER}\n1.0\t191\t210\t4\t40\t0\t0`)[0]).toMatchObject({ heater: 40, fan: 0, drum: 0 });
+});
+
 it('retains changing physical feedback units through TSV serialization and reload', () => {
     const processing: TemperatureProcessing = {
         algorithm_version: 'ema-least-squares-v1',

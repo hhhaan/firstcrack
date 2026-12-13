@@ -22,8 +22,8 @@ interface Props {
     model: MachineControlComposition;
     liveData: {
         heater: number | null;
-        fan: number;
-        drum: number;
+        fan: number | null;
+        drum: number | null;
         stale?: boolean;
         extra_readings?: ExtraSensorReading[];
     } | null;

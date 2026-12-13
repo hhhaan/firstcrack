@@ -5,7 +5,7 @@ import { useRoastingStore } from '@features/active-roast/model/status';
 import { useAutoDetection } from '@features/active-roast/model/useAutoDetection';
 import { resetMachineLinkNotice } from '@features/machine-connection/lib/machineLinkNotice';
 import { parseTsv } from '@shared/lib/tsv';
-import { writeBbpTsv } from '@shared/lib/tsv-writer';
+import { TSV_HEADER, writeBbpTsv } from '@shared/lib/tsv-writer';
 import { useToastStore } from '@shared/store/toast';
 import { ErrorBoundary } from '@shared/ui/ErrorBoundary';
 import { act, createElement, StrictMode } from 'react';
@@ -662,6 +662,91 @@ it.each([0, 3000])('seeds Charge BT at 00:00 before polling resolves (onset lag 
             [lagMs / 1000 + 0.5, 200],
         ]);
         expect(mocks.enqueueTsvRow).toHaveBeenCalledTimes(2);
+    } finally {
+        act(() => root.unmount());
+    }
+});
+
+const declaredFeedbackProcessing = {
+    algorithm_version: 'ema-least-squares-v1',
+    temperature_unit: 'C',
+    ror_unit: 'C/min',
+    timestamp_clock: 'sidecar-monotonic-seconds',
+    display_ema_alpha: 1,
+    ror_ema_alpha: 1,
+    ror_window_sec: 30,
+    ror_warmup_reads: 3,
+    read_units: { heater: '%', fan: '%', drum: 'RPM' },
+} as const;
+
+const missingFanDrumReading = () => ({
+    bt: 200,
+    et: 210,
+    ror: 5,
+    ror_et: 4,
+    heater: 80,
+    fan: null,
+    drum: null,
+    processing: declaredFeedbackProcessing,
+});
+
+it('records a declared fan/drum channel with no reading as blank, not 0', async () => {
+    mocks.initSessionTsv.mockResolvedValue(undefined);
+    mocks.getTemperatures.mockResolvedValue(missingFanDrumReading());
+    const root = renderProbe(60_000);
+    try {
+        await flushReady();
+        await vi.waitFor(() => expect(mocks.enqueueTsvRow).toHaveBeenCalledOnce());
+        expect(useRoastingStore.getState().livePoints[0]).toMatchObject({ heater: 80, fan: null, drum: null });
+        const [, row] = mocks.enqueueTsvRow.mock.calls[0];
+        expect(row.split('\t').slice(4, 7)).toEqual(['80', '', '']);
+        expect(parseTsv(TSV_HEADER + row)[0]).toMatchObject({ heater: 80, fan: null, drum: null });
+    } finally {
+        act(() => root.unmount());
+    }
+});
+
+it('seeds Charge with blank fan/drum when the last sample had no reading', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-09-13T12:00:00Z'));
+    mocks.initSessionTsv.mockResolvedValue(undefined);
+    mocks.getTemperatures.mockResolvedValue(missingFanDrumReading());
+    useRoastingStore.setState({ phase: 'standby', sessionId: 'bbp-433', roastStartMs: 0 });
+    const root = createRoot(document.createElement('div'));
+    let livePoints: ReturnType<typeof useSidecarPolling>['livePoints'] = [];
+
+    const Probe = ({ phase }: { phase: string }) => {
+        const r = useSidecarPolling({
+            isActive: true,
+            phase,
+            pollIntervalMs: 500,
+            enterPreheating: vi.fn(),
+            setConnected: vi.fn(),
+            sessionId: 'bbp-433',
+            chargeBt: phase === 'roasting' ? 210.1 : null,
+        });
+        livePoints = r.livePoints;
+        return null;
+    };
+
+    try {
+        act(() => root.render(createElement(Probe, { phase: 'standby' })));
+        await flushReady();
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(500);
+        });
+        expect(livePoints.length).toBeGreaterThan(0);
+        mocks.getTemperatures.mockReturnValueOnce(new Promise(() => {}));
+        useRoastingStore.setState({ phase: 'roasting', sessionId: 'bbp-433', roastStartMs: Date.now() });
+        act(() => root.render(createElement(Probe, { phase: 'roasting' })));
+        expect(livePoints).toEqual([
+            expect.objectContaining({ time: 0, bt: 210.1, heater: 80, fan: null, drum: null }),
+        ]);
+        expect(mocks.enqueueTsvRow).toHaveBeenCalledWith(
+            'bbp-433',
+            '0.00\t210.1\t210\t\t80\t\t\t\t\t\t\t\t\t\n',
+            declaredFeedbackProcessing,
+        );
     } finally {
         act(() => root.unmount());
     }

@@ -55,8 +55,8 @@ export interface LiveRoastPoint {
     ror_et: number | null;
     /** null = no heater feedback channel; TSV stores a blank cell. */
     heater: number | null;
-    fan: number;
-    drum: number;
+    fan: number | null;
+    drum: number | null;
     extraReadings?: ExtraSensorReading[];
     /** Last heater setpoint written by the sidecar, when supported. */
     heaterSet?: number | null;

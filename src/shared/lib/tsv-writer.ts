@@ -161,8 +161,8 @@ export type RoastTsvPoint = {
     et: number | null;
     ror?: number | null;
     heater: number | null;
-    fan: number;
-    drum: number;
+    fan: number | null;
+    drum: number | null;
     heaterSet?: number | null;
     /** 평활화 전 ET. 구 기록에는 없다. -1은 ET 채널 없음 */
     etRaw?: number | null;

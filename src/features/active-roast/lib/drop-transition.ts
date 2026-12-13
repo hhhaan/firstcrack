@@ -13,8 +13,8 @@ export type DropCurvePoint = {
     bt: number;
     et: number | null;
     heater: number | null;
-    fan: number;
-    drum: number;
+    fan: number | null;
+    drum: number | null;
     etRaw?: number | null;
     btRaw?: number | null;
     ror_et?: number | null;

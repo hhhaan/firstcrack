@@ -153,8 +153,8 @@ export interface TemperatureReading {
     ror: number | null;
     ror_et: number | null;
     heater: number | null;
-    fan: number;
-    drum: number;
+    fan: number | null;
+    drum: number | null;
     /** Read-only telemetry channels reported by the connected machine. */
     extra_readings?: ExtraSensorReading[];
     /** 사이드카가 이 연결에서 마지막으로 쓴 heater 세트포인트(수동·Replay). 쓰기 전·쓰기 맵 없음·해제 후 null */
