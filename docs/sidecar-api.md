@@ -276,6 +276,8 @@ Notes:
 
 선택한 로스터에 연결한다. 이미 연결된 adapter가 있으면 먼저 disconnect 후 새 adapter를 만든다.
 
+로스팅 중(`phase === 'roasting'`)에 Machines 페이지의 Connect·편집 저장이 로스팅 중인 기기(연결 또는 자동 재연결 중)를 끊게 되면 연결 해제와 같은 확인을 먼저 띄우고, 취소하면 사이드카로 아무것도 보내지 않는다. 같은 기기 재연결은 묻지 않는다(`roastDisconnectConfirm.ts`).
+
 Request body:
 
 ```ts

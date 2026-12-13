@@ -1,14 +1,34 @@
 // @vitest-environment jsdom
 import type { SidecarStatus } from '@entities/machine';
+import { useRoastingStore } from '@features/active-roast/model/status';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Machines } from './Machines';
 
 const state = vi.hoisted(() => ({ status: null as SidecarStatus | null, connecting: false }));
+const { ask, connect } = vi.hoisted(() => ({ ask: vi.fn(), connect: vi.fn() }));
 const machines = vi.hoisted(() => [
-    { id: 'one', roasterKey: 'same-model', name: 'One', displayName: 'Model', protocol: 'modbus', brand: 'Brand' },
-    { id: 'two', roasterKey: 'same-model', name: 'Two', displayName: 'Model', protocol: 'modbus', brand: 'Brand' },
+    {
+        id: 'one',
+        roasterKey: 'same-model',
+        name: 'One',
+        displayName: 'Model',
+        protocol: 'modbus',
+        brand: 'Brand',
+        capabilities: [],
+        connectionParams: {},
+    },
+    {
+        id: 'two',
+        roasterKey: 'same-model',
+        name: 'Two',
+        displayName: 'Model',
+        protocol: 'modbus',
+        brand: 'Brand',
+        capabilities: [],
+        connectionParams: {},
+    },
 ]);
 
 vi.mock('@entities/machine', () => ({
@@ -21,8 +41,14 @@ vi.mock('@features/active-roast', () => ({
     formatTemp: () => '—',
 }));
 vi.mock('@features/machine-connection', () => ({
-    useMachineSidecarConnection: () => ({ sidecarStatus: state.status, connecting: state.connecting }),
+    useMachineSidecarConnection: () => ({
+        sidecarStatus: state.status,
+        connecting: state.connecting,
+        sidecarReady: true,
+        handleConnect: connect,
+    }),
 }));
+vi.mock('@shared/ui/confirm-dialog/confirmDialog', () => ({ confirmDialog: ask }));
 vi.mock('@widgets/add-machine-modal/model/useMachinesPageState', () => ({
     useMachinesPageState: () => ({
         allowAddMachine: true,
@@ -42,6 +68,9 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => k
 afterEach(() => {
     state.status = null;
     state.connecting = false;
+    ask.mockReset();
+    connect.mockReset();
+    useRoastingStore.setState({ phase: 'idle', machineSnapshot: null });
 });
 
 it.each([
@@ -94,3 +123,25 @@ it.each([
         }
     },
 );
+
+it('asks before Connect on another machine drops the machine being roasted; cancel sends nothing', async () => {
+    state.status = { connected: true, machine_id: 'one', roaster: 'same-model' } as SidecarStatus;
+    useRoastingStore.setState({
+        phase: 'roasting',
+        machineSnapshot: { machine_id: 'one', machine_roaster_key: 'same-model' } as never,
+    });
+    ask.mockResolvedValue(false);
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    try {
+        act(() => root.render(createElement(Machines)));
+        const rows = host.querySelectorAll<HTMLElement>('[data-selected]');
+        act(() => rows[1]?.click());
+        const button = [...host.querySelectorAll('button')].find((b) => b.textContent?.includes('machines.connect'));
+        await act(async () => button?.click());
+        expect(ask).toHaveBeenCalledOnce();
+        expect(connect).not.toHaveBeenCalled();
+    } finally {
+        act(() => root.unmount());
+    }
+});

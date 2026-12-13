@@ -8,6 +8,7 @@ const { ask } = vi.hoisted(() => ({ ask: vi.fn() }));
 vi.mock('@shared/ui/confirm-dialog/confirmDialog', () => ({ confirmDialog: ask }));
 
 import {
+    connectMachineWithRoastGuard,
     type DisconnectMachineRef,
     disconnectMachineWithRoastGuard,
     type RoastDisconnectSession,
@@ -209,5 +210,87 @@ describe('removeMachineWithDisconnect', () => {
         expect(await done).toBe(true);
         expect(disconnect).not.toHaveBeenCalled();
         expect(remove).toHaveBeenCalledWith(otherMachine.id);
+    });
+});
+
+describe('connectMachineWithRoastGuard', () => {
+    beforeAll(async () => {
+        await i18n.init({ lng: 'ko', resources: { ko: { translation: ko } } });
+    });
+    beforeEach(() => ask.mockReset());
+
+    const run = (args: {
+        session?: RoastDisconnectSession;
+        held: DisconnectMachineRef | null;
+        target: DisconnectMachineRef;
+    }) => {
+        const connect = vi.fn().mockResolvedValue('status');
+        const done = connectMachineWithRoastGuard({
+            session: args.session ?? roastingSession(),
+            held: args.held,
+            machine: args.target,
+            connect,
+        });
+        return { done, connect };
+    };
+
+    it('roasting on A + connect B asks with the disconnect dialog; cancel sends nothing', async () => {
+        ask.mockResolvedValue(false);
+        const { done, connect } = run({ held: roastingMachine, target: otherMachine });
+        expect(await done).toBeNull();
+        expect(connect).not.toHaveBeenCalled();
+        expect(ask).toHaveBeenCalledWith({
+            title: '연결 해제',
+            message: '로스팅 중입니다. 정말로 연결을 해제하시겠습니까?',
+            confirmLabel: '연결 해제',
+            cancelLabel: '취소',
+            tone: 'danger',
+        });
+    });
+
+    it('roasting on A + connect B connects after confirm', async () => {
+        ask.mockResolvedValue(true);
+        const { done, connect } = run({ held: roastingMachine, target: otherMachine });
+        expect(await done).toBe('status');
+        expect(ask).toHaveBeenCalledOnce();
+        expect(connect).toHaveBeenCalledOnce();
+    });
+
+    it('reconnecting the roast machine itself does not ask', async () => {
+        const { done, connect } = run({ held: roastingMachine, target: roastingMachine });
+        expect(await done).toBe('status');
+        expect(ask).not.toHaveBeenCalled();
+        expect(connect).toHaveBeenCalledOnce();
+    });
+
+    it('sidecar holding nothing does not ask', async () => {
+        const { done, connect } = run({ held: null, target: roastingMachine });
+        expect(await done).toBe('status');
+        expect(ask).not.toHaveBeenCalled();
+        expect(connect).toHaveBeenCalledOnce();
+    });
+
+    it('not roasting switches without a dialog', async () => {
+        for (const phase of ['idle', 'preheating', 'standby', 'ended'] as const) {
+            ask.mockClear();
+            const { done, connect } = run({
+                session: { phase, machineSnapshot: roastingSession().machineSnapshot },
+                held: roastingMachine,
+                target: otherMachine,
+            });
+            expect(await done).toBe('status');
+            expect(ask).not.toHaveBeenCalled();
+            expect(connect).toHaveBeenCalledOnce();
+        }
+    });
+
+    it('dropping a machine that is not the roast machine does not ask', async () => {
+        const { done, connect } = run({
+            held: { id: 'm-third', roasterKey: 'giesen' },
+            target: otherMachine,
+        });
+        expect(await done).toBe('status');
+        expect(ask).not.toHaveBeenCalled();
+        expect(connect).toHaveBeenCalledOnce();
     });
 });
