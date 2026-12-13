@@ -53,7 +53,7 @@ are limited to one report per minute. A missing signal cannot be inferred from s
 ## Machine alerts in Slack
 
 The production desktop calls `notify-machine-incident` independently of Sentry. The
-[First Crack #slack-bot channel](https://first-crackhq.slack.com/archives/C0B53RR7NM9)
+[First Crack #machine-alerts channel](https://first-crackhq.slack.com/archives/C0CS2KJDA4W)
 receives a warning when a real machine loses its link during a roast, one escalation
 after 60 seconds without a fresh reading, and a recovery with elapsed time. Match the
 incident reference against the webview event. Use Sentry for details and keep sensor
@@ -65,11 +65,18 @@ messages live in memory. Check Edge logs if an expected alert is missing. A data
 claim records a send attempt, not confirmation that Slack displayed it. Replaying
 the same transition after an ambiguous webhook response is suppressed.
 
-The Edge deployment workflow provisions `MACHINE_SLACK_WEBHOOK_URL` from the existing
-release notification secret. Its historical GitHub name is `VITE_SLACK_WEBHOOK_URL`.
-Never export it to the desktop build. Keep the separate `SLACK_WEBHOOK_URL` for
-signup, billing and roast saves unchanged. If the release webhook destination changes,
-verify the channel before the next deployment.
+Provision `MACHINE_SLACK_WEBHOOK_URL` separately as a Supabase server secret using
+an incoming webhook bound to the public `#machine-alerts` channel (`C0CS2KJDA4W`) in
+the First Crack workspace (`T0B5C2586RX`). Verify the channel in Slack before saving
+the secret. Edge deployments never create or overwrite it. Never copy the release
+notification secret into it or export it to the desktop build. Releases keep their
+existing `#slack-bot` destination; signup, billing and roast saves keep their separate
+`SLACK_WEBHOOK_URL` destination in `#general`.
+
+The function reads only the dedicated secret. If it is missing or invalid, the
+request fails before claiming or sending the alert, with no fallback channel.
+Unrelated Edge deployments do not depend on this secret. An anonymous boot probe
+does not verify its presence or channel binding.
 
 Before shipping the desktop client, verify both the Edge deployment and the
 `claim_machine_incident_notification` migration. The anonymous boot probe checks

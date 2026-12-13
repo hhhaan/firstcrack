@@ -125,33 +125,6 @@ jobs:
         if: contains(fromJSON(steps.changed.outputs.functions), 'notify-machine-incident')
         run: deno test --no-config supabase/functions/notify-machine-incident/handler_test.ts
 
-      - name: Configure dedicated machine incident Slack destination
-        if: contains(fromJSON(steps.changed.outputs.functions), 'notify-machine-incident')
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          PROJECT_REF: ${{ steps.changed.outputs.project_ref }}
-          MACHINE_SLACK_SOURCE: ${{ secrets.VITE_SLACK_WEBHOOK_URL }}
-        run: |
-          set -euo pipefail
-          set +x
-          umask 077
-          machine_env_file=$(mktemp "$RUNNER_TEMP/machine-slack.XXXXXX")
-          trap 'rm -f "$machine_env_file"' EXIT
-          export MACHINE_SLACK_ENV_FILE="$machine_env_file"
-          node <<'NODE'
-          const fs = require('node:fs');
-          const webhook = process.env.MACHINE_SLACK_SOURCE;
-          if (!/^https:\/\/hooks\.slack\.com\/services\/T0B5C2586RX\/[A-Za-z0-9]+\/[A-Za-z0-9]+$/.test(webhook || '')) {
-            console.error('::error::Machine Slack destination is missing or invalid');
-            process.exit(1);
-          }
-          fs.writeFileSync(process.env.MACHINE_SLACK_ENV_FILE, `MACHINE_SLACK_WEBHOOK_URL=${webhook}\n`, { mode: 0o600 });
-          NODE
-          if ! supabase secrets set --project-ref "$PROJECT_REF" --env-file "$machine_env_file" >/dev/null 2>&1; then
-            echo "::error::Machine Slack secret registration failed"
-            exit 1
-          fi
-
       - name: Deploy functions
         if: steps.changed.outputs.functions != '[]'
         env:
