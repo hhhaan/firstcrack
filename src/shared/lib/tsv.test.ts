@@ -22,6 +22,19 @@ const none = {
 };
 
 describe('parseTsv', () => {
+    it('drops a last row cut short mid-write instead of reading it as a sample', () => {
+        const row = formatRoastTsvRow({ time: 600, bt: 215.3, et: 240.1, heater: 50, fan: 30, drum: 60 });
+        const points = parseTsv(`${TSV_HEADER}${row}601.00\t21`);
+        expect(points).toHaveLength(1);
+        expect(points[0]?.bt).toBe(215.3);
+    });
+
+    it('keeps a complete last row that only lacks the trailing newline', () => {
+        const row = formatRoastTsvRow({ time: 600, bt: 215.3, et: 240.1, heater: 50, fan: 30, drum: 60 });
+        const second = formatRoastTsvRow({ time: 601, bt: 215.5, et: 240.2, heater: 50, fan: 30, drum: 60 });
+        expect(parseTsv(`${TSV_HEADER}${row}${second.replace(/\n$/, '')}`)).toHaveLength(2);
+    });
+
     it('reports dropped extra-readings rows once per parse without file content', () => {
         reportTsvRestoreDroppedRows.mockClear();
         const row = ['0', '100', '', '', '', '', '', '', '', '', '', '', '', '{bad-json'].join('\t');
