@@ -1,12 +1,8 @@
 import {
     AUTO_DROP_MIN_BT_C,
-    AUTO_DROP_START_MIN_MAX,
-    BBP_WINDOW_MIN_MAX,
-    BBP_WINDOW_MIN_MIN,
-    DISCHARGE_ASSIST_LEAD_C_MAX,
-    DISCHARGE_ASSIST_SEC_MAX,
     fromDisplayTemp,
     fromDisplayTempDelta,
+    ROAST_SETTING_FIELDS,
     toDisplayTemp,
     toDisplayTempDelta,
     updateRoastSettings,
@@ -106,8 +102,8 @@ export const AutomationSettingsSections = () => {
                         <NumberInput
                             value={roastSettings.autoDropStartMin}
                             onChange={(v) => updateRoastSettings({ autoDropStartMin: v })}
-                            min={1}
-                            max={AUTO_DROP_START_MIN_MAX}
+                            min={ROAST_SETTING_FIELDS.autoDropStartMin.min}
+                            max={ROAST_SETTING_FIELDS.autoDropStartMin.max}
                             suffix={tk('autoDropStartUnit')}
                         />
                     </SettingsOptionRow>
@@ -157,8 +153,8 @@ export const AutomationSettingsSections = () => {
                             onChange={(v) =>
                                 updateRoastSettings({ dischargeAssistLeadC: fromDisplayTempDelta(v, unit) })
                             }
-                            min={0}
-                            max={toDisplayTempDelta(DISCHARGE_ASSIST_LEAD_C_MAX, unit)}
+                            min={ROAST_SETTING_FIELDS.dischargeAssistLeadC.min}
+                            max={toDisplayTempDelta(ROAST_SETTING_FIELDS.dischargeAssistLeadC.max, unit)}
                             step={0.5}
                             commitOnBlur
                             suffix={tempSuffix}
@@ -186,8 +182,8 @@ export const AutomationSettingsSections = () => {
                         <NumberInput
                             value={roastSettings.dischargeAssistCloseSec}
                             onChange={(v) => updateRoastSettings({ dischargeAssistCloseSec: v })}
-                            min={0}
-                            max={DISCHARGE_ASSIST_SEC_MAX}
+                            min={ROAST_SETTING_FIELDS.dischargeAssistCloseSec.min}
+                            max={ROAST_SETTING_FIELDS.dischargeAssistCloseSec.max}
                             integer
                             suffix={tk('dischargeAssistSecUnit')}
                             disabled={!roastSettings.dischargeCloseEnabled}
@@ -212,8 +208,8 @@ export const AutomationSettingsSections = () => {
                         <NumberInput
                             value={roastSettings.fillCloseSec}
                             onChange={(v) => updateRoastSettings({ fillCloseSec: v })}
-                            min={0}
-                            max={DISCHARGE_ASSIST_SEC_MAX}
+                            min={ROAST_SETTING_FIELDS.fillCloseSec.min}
+                            max={ROAST_SETTING_FIELDS.fillCloseSec.max}
                             integer
                             suffix={tk('dischargeAssistSecUnit')}
                             disabled={!roastSettings.fillCloseEnabled}
@@ -274,8 +270,8 @@ export const AutomationSettingsSections = () => {
                         <NumberInput
                             value={roastSettings.bbpWindowMin}
                             onChange={(v) => updateRoastSettings({ bbpWindowMin: v })}
-                            min={BBP_WINDOW_MIN_MIN}
-                            max={BBP_WINDOW_MIN_MAX}
+                            min={ROAST_SETTING_FIELDS.bbpWindowMin.min}
+                            max={ROAST_SETTING_FIELDS.bbpWindowMin.max}
                             integer
                             disabled={!roastSettings.bbpEnabled}
                             suffix={tk('bbpWindowUnit')}
@@ -309,8 +305,8 @@ export const AutomationSettingsSections = () => {
                             <NumberInput
                                 value={dispT(roastSettings.yellowTempC)}
                                 onChange={(v) => updateRoastSettings({ yellowTempC: storeT(v) })}
-                                min={dispT(50)}
-                                max={dispT(300)}
+                                min={dispT(ROAST_SETTING_FIELDS.yellowTempC.min)}
+                                max={dispT(ROAST_SETTING_FIELDS.yellowTempC.max)}
                                 commitOnBlur
                                 suffix={tempSuffix}
                             />

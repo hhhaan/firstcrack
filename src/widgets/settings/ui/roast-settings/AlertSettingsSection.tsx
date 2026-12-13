@@ -3,6 +3,7 @@ import {
     fromDisplayTemp,
     isAlertSoundKind,
     playAlertSound,
+    ROAST_SETTING_FIELDS,
     toDisplayTemp,
     updateRoastSettings,
     useRoastSettings,
@@ -50,7 +51,13 @@ const TimeAlertRow = ({
                 </div>
             </label>
             <div className="flex shrink-0 items-center gap-4">
-                <NumberInput value={minutes} onChange={onMinutes} min={1} max={30} suffix="min" />
+                <NumberInput
+                    value={minutes}
+                    onChange={onMinutes}
+                    min={ROAST_SETTING_FIELDS.alertAfterChargeMin.min}
+                    max={ROAST_SETTING_FIELDS.alertAfterChargeMin.max}
+                    suffix="min"
+                />
                 <Switch
                     id={id}
                     aria-label={label}
@@ -150,8 +157,8 @@ export const AlertSettingsSection = () => {
                         commitOnBlur
                         value={dispRoR(roastSettings.alertRorCrashCPerMin)}
                         onChange={(v) => updateRoastSettings({ alertRorCrashCPerMin: fromDisplayRoR(v, unit) })}
-                        min={dispRoR(-20)}
-                        max={dispRoR(20)}
+                        min={dispRoR(ROAST_SETTING_FIELDS.alertRorCrashCPerMin.min)}
+                        max={dispRoR(ROAST_SETTING_FIELDS.alertRorCrashCPerMin.max)}
                         suffix={rorUnitLabel(unit)}
                     />
                 </SettingsOptionRow>
@@ -163,8 +170,8 @@ export const AlertSettingsSection = () => {
                     <NumberInput
                         value={dispT(roastSettings.alertBtMaxC)}
                         onChange={(v) => updateRoastSettings({ alertBtMaxC: storeT(v) })}
-                        min={dispT(100)}
-                        max={dispT(400)}
+                        min={dispT(ROAST_SETTING_FIELDS.alertBtMaxC.min)}
+                        max={dispT(ROAST_SETTING_FIELDS.alertBtMaxC.max)}
                         commitOnBlur
                         suffix={tempSuffix}
                     />

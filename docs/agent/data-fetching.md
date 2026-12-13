@@ -5,6 +5,7 @@ The desktop app uses React Query with background refetch disabled by default. In
 ## Client state and hooks
 
 - Store settings under `domain.field` keys using the [shared settings store](../../src/shared/lib/settings-store.ts). Debounce frequent writes by at least 200 ms and keep the localStorage fallback for web use.
+- Add a roast-screen setting as one entry in the [roast setting fields](../../src/features/active-roast/model/roast-settings.ts). The type, the default and the load/edit rule come from that entry, and the settings screen reads numeric limits from it. Put a rule there only when it reads its own value; rules that read another field or a retired key go in `crossFieldRules`. A changed [pinned snapshot](../../src/features/active-roast/model/roast-settings.pin.test.ts) means saved settings load differently, so review each changed line before updating it.
 - Keep Zustand stores in `src/shared/store/` or `entities/<slice>/model.ts`. For persisted lists, prefix keys with `fc_`, exclude transient fields with `partialize` and reconcile rehydrated state with `merge`. Keep auth, live roast sessions and sensor state in memory.
 - Place hooks by responsibility within a slice. Use `model` for domain state, `lib` for reusable utilities, `api` for queries and mutations, and `ui` for local render state.
 

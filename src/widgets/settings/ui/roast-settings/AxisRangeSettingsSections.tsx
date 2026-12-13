@@ -1,5 +1,6 @@
 import {
     fromDisplayRoR,
+    ROAST_SETTING_FIELDS,
     rorUnitLabel,
     TIME_RANGE_MIN_DEFAULT,
     TIME_RANGE_PRESET_MIN,
@@ -139,8 +140,8 @@ const TimeRangeRow = ({ custom, presetMin, customMin }: { custom: boolean; prese
                         id="roast-timeRangeMin-custom"
                         value={customMin}
                         onChange={(value) => updateRoastSettings({ timeRangeMin: Math.round(value) })}
-                        min={1}
-                        max={180}
+                        min={ROAST_SETTING_FIELDS.timeRangeMin.min}
+                        max={ROAST_SETTING_FIELDS.timeRangeMin.max}
                         suffix={t('settings.tabs.roast.axisRangeMinutes')}
                     />
                 )}
@@ -175,7 +176,7 @@ export const AxisRangeSettingsSection = () => {
                     onMinChange={(v) => updateRoastSettings({ tempMinC: storeT(v) })}
                     onMaxChange={(v) => updateRoastSettings({ tempMaxC: storeT(v) })}
                     min={dispT(0)}
-                    max={dispT(500)}
+                    max={dispT(ROAST_SETTING_FIELDS.tempMaxC.max)}
                     suffix={tempSuffix}
                 />
                 <RangeRow
@@ -189,8 +190,8 @@ export const AxisRangeSettingsSection = () => {
                     maxVal={dispRoR(roastSettings.rorYMax)}
                     onMinChange={(v) => updateRoastSettings({ rorYMin: storeRoR(v) })}
                     onMaxChange={(v) => updateRoastSettings({ rorYMax: storeRoR(v) })}
-                    min={dispRoR(-100)}
-                    max={dispRoR(300)}
+                    min={dispRoR(ROAST_SETTING_FIELDS.rorYMin.min)}
+                    max={dispRoR(ROAST_SETTING_FIELDS.rorYMax.max)}
                     suffix={rorSuffix}
                 />
                 <TimeRangeRow
@@ -229,8 +230,8 @@ export const ControlChartSettingsSection = () => {
                         <NumberInput
                             value={roastSettings.controlChartHeightPct}
                             onChange={(v) => updateRoastSettings({ controlChartHeightPct: v })}
-                            min={12}
-                            max={40}
+                            min={ROAST_SETTING_FIELDS.controlChartHeightPct.min}
+                            max={ROAST_SETTING_FIELDS.controlChartHeightPct.max}
                             suffix="%"
                         />
                     </SettingsOptionRow>
@@ -241,8 +242,8 @@ export const ControlChartSettingsSection = () => {
                     maxVal={roastSettings.controlYMax}
                     onMinChange={(v) => updateRoastSettings({ controlYMin: v })}
                     onMaxChange={(v) => updateRoastSettings({ controlYMax: v })}
-                    min={-50}
-                    max={500}
+                    min={ROAST_SETTING_FIELDS.controlYMin.min}
+                    max={ROAST_SETTING_FIELDS.controlYMax.max}
                 />
             </SettingsSection.Body>
         </SettingsSection>

@@ -9,7 +9,7 @@ import { type BbpCapture, captureBatchBbp, splitBatchBbp } from '../lib/batch-ti
 import { getRoastSettings } from './settings';
 
 export type { BbpPoint, BbpResult, BbpSample, BbpSummary, FinalizedBbp } from '../lib/bbp-types';
-export { BBP_MAX_SECONDS, BBP_WINDOW_MIN_MAX, BBP_WINDOW_MIN_MIN } from '../lib/bbp-types';
+export { BBP_MAX_SECONDS } from '../lib/bbp-types';
 
 /** The operator's BBP window in seconds. A shorter setting drops older samples on the next append. */
 export const currentBbpWindowSec = (): number => getRoastSettings().bbpWindowMin * 60;

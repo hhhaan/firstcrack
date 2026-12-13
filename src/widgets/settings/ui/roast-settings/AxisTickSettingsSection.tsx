@@ -3,6 +3,7 @@ import {
     fromDisplayTempDelta,
     parseRorTicks,
     parseTemperatureTicks,
+    ROAST_SETTING_FIELDS,
     rorUnitLabel,
     type TemperatureUnit,
     toDisplayRoR,
@@ -134,7 +135,7 @@ const RorLabelIntervalRow = () => {
                 value={Number(toDisplayRoR(roastSettings.rorLabelInterval, unit).toFixed(6))}
                 onChange={(value) => updateRoastSettings({ rorLabelInterval: fromDisplayRoR(value, unit) })}
                 min={1}
-                max={toDisplayRoR(10000, unit)}
+                max={toDisplayRoR(ROAST_SETTING_FIELDS.rorLabelInterval.max, unit)}
                 suffix={rorUnitLabel(unit)}
             />
         </SettingsOptionRow>
@@ -195,7 +196,7 @@ const HorizontalGridIntervalRow = () => {
                             })
                         }
                         min={1}
-                        max={Math.round(show(100))}
+                        max={Math.round(show(ROAST_SETTING_FIELDS.horizontalGridInterval.max))}
                         suffix={suffix}
                     />
                 )}
@@ -269,8 +270,8 @@ export const AxisTickSettingsSection = () => {
                                 id="roast-temp-label-interval"
                                 value={roastSettings.tempLabelInterval}
                                 onChange={(value) => updateRoastSettings({ tempLabelInterval: value })}
-                                min={1}
-                                max={250000}
+                                min={ROAST_SETTING_FIELDS.tempLabelInterval.min}
+                                max={ROAST_SETTING_FIELDS.tempLabelInterval.max}
                                 suffix={tempSuffix}
                             />
                         </SettingsOptionRow>
@@ -369,8 +370,8 @@ export const AxisTickSettingsSection = () => {
                                 id="roast-timeTickIntervalSec-custom"
                                 value={roastSettings.timeTickIntervalSec}
                                 onChange={(value) => updateRoastSettings({ timeTickIntervalSec: Math.round(value) })}
-                                min={1}
-                                max={3600}
+                                min={ROAST_SETTING_FIELDS.timeTickIntervalSec.min}
+                                max={ROAST_SETTING_FIELDS.timeTickIntervalSec.max}
                                 suffix={tk('axisTickSeconds')}
                             />
                         )}

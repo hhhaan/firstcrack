@@ -21,7 +21,12 @@ import {
     type RorSpanSec,
 } from './roast-settings';
 
-export { normalizeRoastSettings, TIME_RANGE_MIN_DEFAULT, TIME_RANGE_PRESET_MIN } from './roast-settings';
+export {
+    normalizeRoastSettings,
+    ROAST_SETTING_FIELDS,
+    TIME_RANGE_MIN_DEFAULT,
+    TIME_RANGE_PRESET_MIN,
+} from './roast-settings';
 export type {
     EventMarkerStyle,
     FontScalePct,
@@ -59,8 +64,6 @@ export const chartSpanSec = (
 
 export const AUTO_DROP_START_MIN_DEFAULT = ROAST_SETTING_FIELDS.autoDropStartMin.default;
 export const AUTO_DROP_START_MIN_MAX = ROAST_SETTING_FIELDS.autoDropStartMin.max;
-export const DISCHARGE_ASSIST_SEC_MAX = ROAST_SETTING_FIELDS.dischargeAssistCloseSec.max;
-export const DISCHARGE_ASSIST_LEAD_C_MAX = ROAST_SETTING_FIELDS.dischargeAssistLeadC.max;
 
 /**
  * 500ms polling is Pro-gated (FEATURE.fastPolling). Applied at read time, never persisted:

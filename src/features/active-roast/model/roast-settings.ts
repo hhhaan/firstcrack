@@ -2,7 +2,7 @@ import { DEFAULT_TOTAL_BATCH_PREFIX, normalizeTotalBatchPrefix } from '@shared/l
 import type { BatchTitleNumbering } from '@shared/types/roast';
 import { type AlertSoundKind, isAlertSoundKind } from '../lib/alertSound';
 import type { AutoChargeMode, AutoDropMode } from '../lib/autoCharge';
-import { BBP_WINDOW_MIN_DEFAULT, BBP_WINDOW_MIN_MAX, BBP_WINDOW_MIN_MIN } from '../lib/bbp-types';
+import { BBP_MAX_SECONDS } from '../lib/bbp-types';
 import { type CurveStyles, DEFAULT_CURVE_STYLES, normalizeCurveStyles, TARGET_CURVE_TONES } from '../lib/curve-style';
 import { DEFAULT_EVENT_BUTTONS, normalizeEventButtons, type RoastEventButtons } from '../lib/event-buttons';
 import {
@@ -200,7 +200,7 @@ export const ROAST_SETTING_FIELDS = {
     showFcBand: flag(true),
     bbpEnabled: flag(true),
     /** Minutes of BBP kept immediately before Charge, whole minutes 1–30. */
-    bbpWindowMin: clampWhole(BBP_WINDOW_MIN_DEFAULT, BBP_WINDOW_MIN_MIN, BBP_WINDOW_MIN_MAX),
+    bbpWindowMin: clampWhole(BBP_MAX_SECONDS / 60, 1, 30),
     /** When on, the live chart and History keep BBP to the left of Charge. Recording stays either way. */
     bbpJoinCharge: flag(false),
     eventMarkerStyle: always<EventMarkerStyle>('line', eventMarkerStyleOf),
@@ -244,13 +244,13 @@ export const ROAST_SETTING_FIELDS = {
     timeRangeCustom: derived(false),
     timeRangeMin: whole(TIME_RANGE_MIN_DEFAULT, 1, 180, KEEP),
     /** Left temperature-axis grid spacing, stored as a °C delta; a whole step in the unit used to enter it. */
-    horizontalGridInterval: { ...derived(5), min: 1, max: 100 },
+    horizontalGridInterval: { ...derived(5), max: 100 },
     horizontalGridPresetInterval: oneOf<number>([5, 10], 10, KEEP),
     horizontalGridMode: derived<'preset' | 'custom'>('preset'),
     rorTickMode: derived<'interval' | 'list'>('interval'),
     rorTicksC: ticks(normalizeRorTicks),
     /** Numeric label spacing, stored in °C/min independently of the horizontal grid. */
-    rorLabelInterval: { ...derived(5), min: 1, max: 10000 },
+    rorLabelInterval: { ...derived(5), max: 10000 },
     /** An inverted pair returns to the previous pair. */
     rorYMin: clamp(-5, -100, 300, KEEP),
     rorYMax: clamp(20, -100, 300, KEEP),
