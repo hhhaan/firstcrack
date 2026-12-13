@@ -24,10 +24,10 @@ export const useRoastedStock = (userId: string, enabled = true) =>
         enabled: !!userId && enabled,
     });
 
-export const useRoastedStockEvents = (userId: string, enabled = true) =>
+export const useRoastedStockEvents = (userId: string, kind: 'bean' | 'blend', itemId: string, enabled = true) =>
     useQuery({
-        queryKey: roastedStockKeys.events(userId),
-        queryFn: () => roastedStockEventApi.listByUser(userId, 200),
+        queryKey: roastedStockKeys.itemEvents(userId, kind, itemId),
+        queryFn: () => roastedStockEventApi.listByItem(kind, itemId),
         ...SHARED_STOCK_FRESHNESS,
-        enabled: !!userId && enabled,
+        enabled: !!userId && !!itemId && enabled,
     });

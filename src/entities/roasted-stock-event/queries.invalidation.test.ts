@@ -32,4 +32,19 @@ describe('roasted/product stock key nesting', () => {
         // Old sibling shape is not a child of byUser — would stay fresh forever
         expect(qc.getQueryState(siblingKey)?.isInvalidated).toBe(false);
     });
+
+    it('per-item history nests under events, so byUser and events invalidations refresh it', async () => {
+        const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+        const uid = 'user-1';
+        const itemKey = roastedStockKeys.itemEvents(uid, 'bean', 'b1');
+        expect(itemKey).toEqual([...roastedStockKeys.events(uid), 'bean', 'b1']);
+
+        qc.setQueryData(itemKey, [{ id: 'ev-1' }]);
+        await qc.invalidateQueries({ queryKey: roastedStockKeys.byUser(uid) });
+        expect(qc.getQueryState(itemKey)?.isInvalidated).toBe(true);
+
+        qc.setQueryData(itemKey, [{ id: 'ev-2' }]);
+        await qc.invalidateQueries({ queryKey: roastedStockKeys.events(uid) });
+        expect(qc.getQueryState(itemKey)?.isInvalidated).toBe(true);
+    });
 });

@@ -34,19 +34,26 @@ export const RoastedInventoryTab = () => {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
     const stockQuery = useRoastedStock(userId);
-    const eventsQuery = useRoastedStockEvents(userId);
     const stock = stockQuery.data ?? NO_STOCK;
-    const events = eventsQuery.data ?? [];
     const isLoading = stockQuery.isLoading;
     // A failed read must not look like "no stock": hide numbers until the balance loads.
     const stockFailed = stockQuery.isError && !stockQuery.data;
-    const historyFailed = eventsQuery.isError && !eventsQuery.data;
     const { data: beans = EMPTY_ARRAY } = useBeans(userId);
     const { data: blends = EMPTY_ARRAY } = useBlends(userId);
     const pickerBeans = activeBeans(beans);
     const pickerBlends = activeBlends(blends);
     const [search, setSearch] = useState('');
     const [expandedKey, setExpandedKey] = useState<string | null>(null);
+    // Only the open row's ledger is read; the key is "bean:<id>" or "blend:<id>".
+    const [expandedKind, expandedId = ''] = expandedKey?.split(':') ?? [];
+    const historyQuery = useRoastedStockEvents(
+        userId,
+        expandedKind === 'blend' ? 'blend' : 'bean',
+        expandedId,
+        expandedKey !== null,
+    );
+    const history = historyQuery.data ?? [];
+    const historyFailed = historyQuery.isError && !historyQuery.data;
     const [adjustTarget, setAdjustTarget] = useState<{
         name: string;
         beanId: string | null;
@@ -179,9 +186,6 @@ export const RoastedInventoryTab = () => {
                         </thead>
                         <tbody>
                             {rows.map((r) => {
-                                const history = events.filter((e) =>
-                                    r.kind === 'bean' ? e.bean_id === r.id : e.blend_id === r.id,
-                                );
                                 return (
                                     <Fragment key={r.key}>
                                         <tr className={tableRowCls}>
@@ -250,7 +254,7 @@ export const RoastedInventoryTab = () => {
                                                         <p className="text-[12px] text-muted">—</p>
                                                     ) : (
                                                         <ul className="max-h-28 space-y-1.5 overflow-y-auto">
-                                                            {history.slice(0, 20).map((ev) => (
+                                                            {history.map((ev) => (
                                                                 <li
                                                                     key={ev.id}
                                                                     className="flex gap-2 font-mono text-[12px] text-secondary"

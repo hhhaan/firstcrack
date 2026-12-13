@@ -42,11 +42,12 @@ export const roastedStockEventApi = {
         return mapRoastedStockRecord(data as Record<string, unknown> | null);
     },
 
-    listByUser: async (userId: string, limit = 100): Promise<RoastedStockEvent[]> => {
+    /** One bean's or blend's ledger, newest first — a quiet item keeps its history however busy the workspace is. */
+    listByItem: async (kind: 'bean' | 'blend', itemId: string, limit = 20): Promise<RoastedStockEvent[]> => {
         const { data, error } = await supabase
             .from('roasted_stock_events')
             .select('*')
-            .eq('user_id', userId)
+            .eq(kind === 'bean' ? 'bean_id' : 'blend_id', itemId)
             .order('created_at', { ascending: false })
             .limit(limit);
         if (error) throw error;
