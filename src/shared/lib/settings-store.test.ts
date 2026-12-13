@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const storeState = new Map<string, unknown>();
 const mockGet = vi.fn(async (key: string) => storeState.get(key));
@@ -19,7 +19,8 @@ vi.mock('@tauri-apps/plugin-store', () => ({
     },
 }));
 
-describe('settings-store singleton', () => {
+// Every test re-imports the module (vi.resetModules); under CI/machine load that import alone can pass 5 s.
+describe('settings-store singleton', { timeout: 30_000 }, () => {
     beforeEach(() => {
         storeState.clear();
         mockGet.mockClear();
@@ -27,6 +28,14 @@ describe('settings-store singleton', () => {
         mockSave.mockClear();
         mockDelete.mockClear();
         vi.resetModules();
+    });
+
+    // The store keeps a debounce timer and in-flight saves in module state. Drain them so a write
+    // from one test can never land after the next test's beforeEach cleared the mocks.
+    afterEach(async () => {
+        vi.useRealTimers();
+        const { settingsFlush } = await import('./settings-store');
+        await settingsFlush();
     });
 
     it('settingsGet/settingsSet use one LazyStore and persist', async () => {
