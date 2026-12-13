@@ -46,7 +46,8 @@ export const initialBatchFormValues = (
         blendId: editingBatch.blend_id ?? null,
         targetRoasted: String(editingBatch.target_roasted_kg),
         batchSize: String(editingBatch.batch_size_kg),
-        yieldPct: String(Math.round((editingBatch.yield_pct ?? 0.82) * 100)),
+        // Keep a fractional yield (0.825 → "82.5"); toPrecision only drops float noise (0.57 → "57").
+        yieldPct: String(Number(((editingBatch.yield_pct ?? 0.82) * 100).toPrecision(12))),
         notes: editingBatch.notes ?? '',
     };
 };
