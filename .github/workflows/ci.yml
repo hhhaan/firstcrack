@@ -207,8 +207,9 @@ jobs:
       - name: Clippy
         run: cargo clippy --locked --all-targets -- -D warnings
         working-directory: src-tauri
-      - name: Native unit tests
-        run: cargo test --locked --lib
+      # --tests adds src-tauri/tests/* (IPC capability ACL); OS-independent, so Linux only.
+      - name: Native unit and integration tests
+        run: cargo test --locked --tests
         working-directory: src-tauri
 
   native-tests:
