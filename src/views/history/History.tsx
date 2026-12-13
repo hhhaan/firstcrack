@@ -61,7 +61,15 @@ const findById = <T extends { id: string }>(id: string | null, ...lists: T[][]):
     return null;
 };
 
+// Keyed by owner: selection, delete confirmation, compare, detail and filters (profile ids, page) all refer to
+// one workspace's rows. Remounting on a switch drops them, and a delete still settling from the old workspace
+// cannot reopen its dialog here.
 export const History = () => {
+    const { workspaceOwnerId } = useActiveWorkspace();
+    return <HistoryWorkspace key={workspaceOwnerId} />;
+};
+
+const HistoryWorkspace = () => {
     const { t } = useTranslation();
     // Set when this detail was opened from a profile. Back returns there.
     const focus = useNavigationStore((state) => state.historyFocus);
