@@ -85,3 +85,35 @@ describe('roastSessionApi.listFilterMeta', () => {
         );
     });
 });
+
+describe('roastSessionApi.listPaginated month filters', () => {
+    it('sends instants of the local month boundaries, not date-only strings read as UTC', async () => {
+        fromMock.mockReset();
+        mockPagedSelect([[]]);
+        await roastSessionApi.listPaginated({
+            userId: 'u',
+            page: 1,
+            pageSize: 20,
+            fromYM: '2026-12',
+            toYM: '2026-12',
+        });
+        const chain = fromMock.mock.results[0].value as Record<string, ReturnType<typeof vi.fn>>;
+        expect(chain.gte).toHaveBeenCalledWith('roasted_at', new Date(2026, 11, 1).toISOString());
+        expect(chain.lt).toHaveBeenCalledWith('roasted_at', new Date(2027, 0, 1).toISOString());
+    });
+
+    it('keeps the half-open range across a year end', async () => {
+        fromMock.mockReset();
+        mockPagedSelect([[]]);
+        await roastSessionApi.listPaginated({
+            userId: 'u',
+            page: 1,
+            pageSize: 20,
+            fromYM: '2026-11',
+            toYM: '2027-01',
+        });
+        const chain = fromMock.mock.results[0].value as Record<string, ReturnType<typeof vi.fn>>;
+        expect(chain.gte).toHaveBeenCalledWith('roasted_at', new Date(2026, 10, 1).toISOString());
+        expect(chain.lt).toHaveBeenCalledWith('roasted_at', new Date(2027, 1, 1).toISOString());
+    });
+});

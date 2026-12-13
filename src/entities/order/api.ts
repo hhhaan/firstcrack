@@ -1,6 +1,6 @@
 import { supabase } from '@shared/lib/supabase';
 import type { Database, Json } from '@shared/types/database.types';
-import { addMonths, format, parse } from 'date-fns';
+import { addMonths, parse, startOfMonth } from 'date-fns';
 
 export type Order = Database['public']['Tables']['orders']['Row'];
 export type OrderInsert = Database['public']['Tables']['orders']['Insert'];
@@ -89,12 +89,13 @@ export const orderApi = {
             query = query.is('fulfilled_at', null).not('status', 'in', `(${TERMINAL_STATUSES.join(',')})`);
 
         if (platform) query = query.eq('platform', platform);
-        if (fromYM) query = query.gte('ordered_at', `${fromYM}-01`);
+        if (fromYM) query = query.gte('ordered_at', startOfMonth(parse(fromYM, 'yyyy-MM', new Date())).toISOString());
         if (toYM) {
             // Half-open interval [startOfMonth, startOfNextMonth) — same idiom as roastSessionApi
-            // so a month boundary never depends on how many days that month has.
+            // so a month boundary never depends on how many days that month has. Boundaries are sent as
+            // instants of the LOCAL month start: a date-only string is read in the DB session zone (UTC).
             const nextMonthStart = addMonths(parse(toYM, 'yyyy-MM', new Date()), 1);
-            query = query.lt('ordered_at', format(nextMonthStart, 'yyyy-MM-dd'));
+            query = query.lt('ordered_at', nextMonthStart.toISOString());
         }
 
         const term = search ? sanitizeOrTerm(search) : '';
