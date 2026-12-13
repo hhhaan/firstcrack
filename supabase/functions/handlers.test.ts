@@ -377,6 +377,18 @@ describe.each(['order-sync', 'order-dispatch'])('%s real run lock', (name) => {
 });
 
 describe('order-sync persistence and authorization', () => {
+    it('leaves orders and the cursor untouched when the adapter cannot read details', async () => {
+        mocks.adapter.fetchOrdersSince.mockRejectedValue(new Error('naver product-orders/query 500'));
+
+        const response = await request('order-sync');
+
+        expect(response.status).toBe(500);
+        expect(mocks.upsert).not.toHaveBeenCalled();
+        expect(mocks.query.mock.calls.map(([q]) => q).some((q) => q.values.poll_cursor)).toBe(false);
+        expect(runQueries().some((q) => q.values.status === 'error')).toBe(true);
+        expect(mocks.capture).toHaveBeenCalledOnce();
+    });
+
     it.each([0, 1, 2])('reclaims once for a %i-connection sweep', async (count) => {
         mocks.query.mockImplementation((q) =>
             q.table === 'sales_channel_connections' && q.operation === 'select'

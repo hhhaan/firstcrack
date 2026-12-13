@@ -27,7 +27,6 @@
 // for every function importing this file. Type-checking does not catch it (the .d.ts
 // declares the named export); only running it does. Default import is the working form.
 import bcrypt from 'npm:bcryptjs@2.4.3';
-import { captureEdgeException } from '../sentry.ts';
 import {
     buildNaverDispatchPayload,
     type NaverDispatchResponse,
@@ -318,8 +317,6 @@ export const naverAdapter: ChannelAdapter = {
         const plan = planNaverScan(requestedStart, end);
 
         const productOrderIds: string[] = [];
-        // Lightweight status from last-changed when detail fails
-        const statusHint = new Map<string, { status: string; claim?: string; orderId?: string; orderedAt?: string }>();
         /** ms of the first window this run does not fully read; null = whole range scanned. */
         let truncatedAt: number | null = plan.unscannedFrom;
 
@@ -335,12 +332,6 @@ export const naverAdapter: ChannelAdapter = {
                 for (const row of page.rows) {
                     if (row.productOrderId) {
                         productOrderIds.push(String(row.productOrderId));
-                        statusHint.set(String(row.productOrderId), {
-                            status: String(row.productOrderStatus ?? ''),
-                            claim: row.claimStatus != null ? String(row.claimStatus) : undefined,
-                            orderId: row.orderId != null ? String(row.orderId) : undefined,
-                            orderedAt: row.paymentDate ?? row.lastChangedDate,
-                        });
                     }
                 }
                 moreFrom = page.moreFrom;
@@ -363,52 +354,12 @@ export const naverAdapter: ChannelAdapter = {
         // Official max 300 IDs per query call
         for (let i = 0; i < uniqueIds.length; i += 300) {
             const chunk = uniqueIds.slice(i, i + 300);
-            try {
-                const details = await queryProductOrders(token, chunk);
-                for (const d of details) {
-                    const order = mapDetail(d as Record<string, unknown>);
-                    if (order) mapped.push(order);
-                }
-            } catch (e) {
-                console.error('[naver] product-orders/query failed', e);
-                await captureEdgeException(e, {
-                    function: 'order-sync',
-                    status: 502,
-                    tags: { platform: 'naver', step: 'product-orders-query' },
-                });
-                // Fallback: synthesize from last-changed rows only
-                for (const id of chunk) {
-                    const hint = statusHint.get(id);
-                    if (!hint) continue;
-                    const status = naverToCanonical(hint.status, hint.claim) ?? 'paid';
-                    mapped.push({
-                        platformOrderId: hint.orderId ?? id,
-                        status,
-                        // Real platform timestamps only; `now` would be written to a NOT NULL
-                        // column and outlive the outage (the batch RPC keeps the earliest value).
-                        orderedAt: hint.orderedAt ?? new Date().toISOString(),
-                        buyerName: null,
-                        currency: 'KRW',
-                        totalAmount: null,
-                        lines: [
-                            {
-                                platformLineId: id,
-                                platformProductId: null,
-                                platformVariantId: null,
-                                title: `Naver ${id}`,
-                                quantity: 1,
-                                unitPrice: null,
-                                status:
-                                    status === 'cancelled'
-                                        ? 'cancelled'
-                                        : status === 'refunded'
-                                          ? 'refunded'
-                                          : 'active',
-                            },
-                        ],
-                        raw: { productOrderId: id, ...hint },
-                    });
-                }
+            // Detail failures must reach order-sync: publishing synthetic lines would overwrite
+            // quantities/prices and advance the cursor past the details we still need to read.
+            const details = await queryProductOrders(token, chunk);
+            for (const d of details) {
+                const order = mapDetail(d as Record<string, unknown>);
+                if (order) mapped.push(order);
             }
         }
 
