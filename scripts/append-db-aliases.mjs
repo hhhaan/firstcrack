@@ -60,5 +60,5 @@ export function appendDbAliases(path = 'src/shared/types/database.types.ts') {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-    appendDbAliases();
+    appendDbAliases(process.argv[2]);
 }

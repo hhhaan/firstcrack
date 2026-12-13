@@ -25,7 +25,7 @@ function fixture(t, cli) {
     const cwd = mkdtempSync(join(tmpdir(), 'fc-types-gen-'));
     t.after(() => rmSync(cwd, { recursive: true, force: true }));
     for (const dir of ['bin', 'scripts', 'src/shared/types']) mkdirSync(join(cwd, dir), { recursive: true });
-    for (const script of ['append-db-aliases.mjs', 'generate-db-types.mjs', 'setup.sh']) {
+    for (const script of ['append-db-aliases.mjs', 'generate-db-types.sh', 'setup.sh']) {
         if (existsSync(join(root, 'scripts', script)))
             copyFileSync(join(root, 'scripts', script), join(cwd, 'scripts', script));
     }
@@ -39,11 +39,11 @@ function fixture(t, cli) {
     return {
         cwd,
         executable,
-        run(cmd = command) {
+        run(cmd = command, path = `${join(cwd, 'bin')}:${process.env.PATH}`) {
             return spawnSync('bash', ['-c', cmd], {
                 cwd,
                 encoding: 'utf8',
-                env: { ...process.env, PATH: `${join(cwd, 'bin')}:${process.env.PATH}`, TYPEGEN_COMMAND: command },
+                env: { ...process.env, PATH: path, TYPEGEN_COMMAND: command },
             });
         },
         contents: () => readFileSync(join(cwd, target), 'utf8'),
@@ -87,12 +87,73 @@ test('empty successful output preserves existing types', (t) => {
     f.clean();
 });
 
+test('missing CLI fails clearly without changing existing types', (t) => {
+    const f = fixture(t, 'process.exit(99);');
+    rmSync(join(f.cwd, 'bin/supabase'));
+    const result = f.run(command, '/usr/bin:/bin');
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /supabase CLI not found/);
+    assert.equal(f.contents(), original);
+    f.clean();
+});
+
+for (const resolution of ['relative directory', 'empty directory', 'shell function']) {
+    test(`rejects a CLI resolved from a ${resolution}`, (t) => {
+        const f = fixture(t, 'process.exit(99);');
+        if (resolution === 'empty directory') copyFileSync(join(f.cwd, 'bin/supabase'), join(f.cwd, 'supabase'));
+        const cmd =
+            resolution === 'shell function' ? `supabase() { return 0; }; export -f supabase; ${command}` : command;
+        const path =
+            resolution === 'relative directory'
+                ? `bin:${process.env.PATH}`
+                : resolution === 'empty directory'
+                  ? `:${process.env.PATH}`
+                  : undefined;
+        const result = f.run(cmd, path);
+        assert.notEqual(result.status, 0);
+        assert.match(result.stderr, /absolute executable file/);
+        assert.equal(f.contents(), original);
+        f.clean();
+    });
+}
+
+test('accepts an installed absolute CLI path containing spaces', (t) => {
+    const f = fixture(t, `process.stdout.write(${JSON.stringify(generated)});`);
+    mkdirSync(join(f.cwd, 'cli bin'));
+    copyFileSync(join(f.cwd, 'bin/supabase'), join(f.cwd, 'cli bin/supabase'));
+    const result = f.run(command, `${join(f.cwd, 'cli bin')}:${process.env.PATH}`);
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(f.contents().startsWith(generated));
+    f.clean();
+});
+
+test('alias append failure preserves existing types and removes temporary output', (t) => {
+    const f = fixture(t, `process.stdout.write(${JSON.stringify(generated)});`);
+    writeFileSync(join(f.cwd, 'scripts/append-db-aliases.mjs'), "throw new Error('alias append failed');\n");
+    const result = f.run();
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /alias append failed/);
+    assert.equal(f.contents(), original);
+    f.clean();
+});
+
 test('alias-only command keeps its default destination', (t) => {
     const f = fixture(t, 'process.exit(99);');
     const result = f.run('node scripts/append-db-aliases.mjs');
     assert.equal(result.status, 0, result.stderr);
     assert.ok(f.contents().startsWith(original));
     assert.equal(f.contents().match(/export type Bean =/g)?.length, 1);
+});
+
+test('alias-only command accepts an explicit destination', (t) => {
+    const f = fixture(t, 'process.exit(99);');
+    const result = f.run('node scripts/append-db-aliases.mjs src/shared/types/generated.ts');
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(f.contents(), original);
+    assert.equal(
+        readFileSync(join(f.cwd, 'src/shared/types/generated.ts'), 'utf8').match(/export type Bean =/g)?.length,
+        1,
+    );
 });
 
 test('optional setup generation failure leaves checked-in types intact', (t) => {
