@@ -1,8 +1,8 @@
 import { useActiveWorkspace } from '@entities/organization';
-import { productStockEventApi, productStockKeys } from '@entities/product-stock-event';
-import { roastedStockEventApi, roastedStockKeys } from '@entities/roasted-stock-event';
+import { productStockEventApi } from '@entities/product-stock-event';
+import { roastedStockEventApi } from '@entities/roasted-stock-event';
+import { productStockMoved, roastedStockMoved } from '@shared/lib/cache-events';
 import { createPayloadOpIdSlot } from '@shared/lib/payload-op-id';
-import { orderKeys } from '@shared/lib/query-keys';
 import type { AdjustStockSign, AdjustStockType } from '@shared/ui/AdjustStockFields';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
@@ -73,14 +73,9 @@ export const useAdjustStock = () => {
             return { ownerId: workspaceOwnerId, kind: 'roasted' as const };
         },
         onSuccess: (result) => {
-            void qc.invalidateQueries({ queryKey: orderKeys.requirements(result.ownerId) });
-            if (result.kind === 'product') {
-                void qc.invalidateQueries({ queryKey: productStockKeys.byUser(result.ownerId) });
-                void qc.invalidateQueries({ queryKey: productStockKeys.events(result.ownerId, result.productId) });
-                return;
-            }
-            void qc.invalidateQueries({ queryKey: roastedStockKeys.byUser(result.ownerId) });
-            void qc.invalidateQueries({ queryKey: roastedStockKeys.events(result.ownerId) });
+            void (result.kind === 'product'
+                ? productStockMoved(qc, result.ownerId)
+                : roastedStockMoved(qc, result.ownerId));
         },
     });
 };

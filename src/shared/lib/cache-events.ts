@@ -83,6 +83,32 @@ export const roastStockMoved = (qc: QueryClient, userId: string, refetch?: Refet
     return invalidated;
 };
 
+/**
+ * Roasted stock moved without touching green stock (output correction, level change, blending,
+ * manual adjustment). Roasting requirements net demand against it, so they go stale too.
+ */
+export const roastedStockMoved = async (qc: QueryClient, userId: string): Promise<void> => {
+    await Promise.all([
+        // Prefix match: also drops the roasted event list nested under it.
+        qc.invalidateQueries({ queryKey: roastedStockKeys.byUser(userId) }),
+        qc.invalidateQueries({ queryKey: orderKeys.requirements(userId) }),
+    ]);
+};
+
+/** Product stock moved outside an order (manual adjustment). */
+export const productStockMoved = async (qc: QueryClient, userId: string): Promise<void> => {
+    await Promise.all([
+        // Prefix match: also drops the per-product event lists nested under it.
+        qc.invalidateQueries({ queryKey: productStockKeys.byUser(userId) }),
+        qc.invalidateQueries({ queryKey: orderKeys.requirements(userId) }),
+    ]);
+};
+
+/** Roasted stock was packaged into product units: both ledgers moved. */
+export const productPackaged = async (qc: QueryClient, userId: string): Promise<void> => {
+    await Promise.all([roastedStockMoved(qc, userId), productStockMoved(qc, userId)]);
+};
+
 /** An order was created, edited or cancelled without moving product stock. */
 export const orderChanged = async (qc: QueryClient, userId: string): Promise<void> => {
     await Promise.all([

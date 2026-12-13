@@ -92,6 +92,9 @@ A write that crosses slices names its domain event in `src/shared/lib/cache-even
 | Same keys without the alert RPC (failed write, caller recomputes itself) | `invalidateRoastStock(qc, ownerId)` | the four stock keys |
 | Order created or edited | `orderChanged(qc, ownerId)` | orders, roasting requirements |
 | Order change that moved product stock (fulfil, cancel, channel sync) | `orderStockMoved(qc, ownerId)` | the above plus product stock |
+| Roasted stock moved without green stock (output correction, level change, blending, manual adjust) | `roastedStockMoved(qc, ownerId)` | roasted stock and its event list, roasting requirements |
+| Product stock moved outside an order (manual adjust) | `productStockMoved(qc, ownerId)` | product stock and its event lists, roasting requirements |
+| Roasted stock packaged into product units | `productPackaged(qc, ownerId)` | both of the above |
 | Green bean or blend edited | `catalogChanged(qc, ownerId)` | roast sessions (they join the name and origin) |
 | Plan batch or its progress changed | `invalidateScheduledBatchQueries(qc)` | day/range batches, week/month summaries, green summaries |
 
@@ -101,7 +104,7 @@ onSuccess: (ownerId) => void orderStockMoved(qc, ownerId),
 
 Keys private to one slice (`salesChannelKeys`, `orderDispatchKeys`) stay in that slice's mutation. Roast-session reads still go through `invalidateRoastSessionQueries`, inside `finishOptimisticRoastSessionEdit` when the write is optimistic. When a write fits no event, add the event instead of an inline list.
 
-Still inline (single-slice or product/roasted-stock writes): `useSetOutputWeight`, `useSetRoastLevel`, `usePackageProduct`, `useAdjustStock`, `useBlendRoasted`, the first-pass block in `saveRoastCore`.
+`saveRoastCore` marks the roast stock keys with `invalidateRoastStock` as soon as the save commits; `refreshCachesAfterRoastSave` follows with `roastStockMoved` once schedule progress and curve sync settle.
 
 ---
 

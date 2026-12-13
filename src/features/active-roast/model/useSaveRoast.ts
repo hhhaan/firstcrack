@@ -1,17 +1,15 @@
 import { beanKeys } from '@entities/bean/queries';
-import { stockEventKeys } from '@entities/bean-stock-event';
 import type { BlendWithComponents } from '@entities/blend';
 import { blendKeys } from '@entities/blend/queries';
 import { copyMachineSnapshot, EMPTY_MACHINE_SNAPSHOT } from '@entities/machine';
 import { useActiveWorkspace } from '@entities/organization';
 import { invalidateScheduledBatchQueries, planBatchApi } from '@entities/plan';
 import { invalidateRoastSessionQueries, type RoastSessionInsert, roastSessionApi } from '@entities/roast';
-import { roastedStockKeys } from '@entities/roasted-stock-event';
 import { determineStockDeduction } from '@features/active-roast/lib/determine-stock-deduction';
 import { buildRoastedInbound } from '@features/active-roast/lib/roastedInbound';
 import { serializeRoastEvents } from '@features/active-roast/lib/serialize-roast-events';
 import { i18n } from '@shared/i18n';
-import { roastStockMoved } from '@shared/lib/cache-events';
+import { invalidateRoastStock, roastStockMoved } from '@shared/lib/cache-events';
 import { ensureSession } from '@shared/lib/ensureSession';
 import {
     BatchLimitError,
@@ -21,7 +19,7 @@ import {
     useEffectivePlan,
 } from '@shared/lib/features';
 import { logger } from '@shared/lib/logger';
-import { inventoryQueryRoots, roastChargeKeys } from '@shared/lib/query-keys';
+import { roastChargeKeys } from '@shared/lib/query-keys';
 import { normalizeTotalBatchPrefix } from '@shared/lib/sessionRoastTitle';
 import { flushTsv, writeBbpTsv } from '@shared/lib/tsv-writer';
 import { useAuthStore } from '@shared/store/auth';
@@ -217,21 +215,8 @@ export async function saveRoastCore(deps: SaveRoastDeps, params: SaveRoastParams
 
     // History/dashboard refetch is awaited once in refreshCachesAfterRoastSave
     // (after schedule progress and curve sync settle). Inventory marks are fire-and-forget.
-    if (wantDeduct && provisionalPlan) {
-        void qc.invalidateQueries({ queryKey: inventoryQueryRoots.beanStockSummaries, refetchType: 'all' });
-        if (provisionalPlan.singleBeanId) {
-            void qc.invalidateQueries({
-                queryKey: stockEventKeys.summary(provisionalPlan.singleBeanId),
-                refetchType: 'all',
-            });
-            void qc.invalidateQueries({
-                queryKey: stockEventKeys.byBean(provisionalPlan.singleBeanId),
-                refetchType: 'all',
-            });
-        }
-    }
-    if (inbound) {
-        void qc.invalidateQueries({ queryKey: roastedStockKeys.byUser(userId), refetchType: 'all' });
+    if ((wantDeduct && provisionalPlan) || inbound) {
+        void invalidateRoastStock(qc, userId, { refetchType: 'all' });
     }
 
     return { savedSession, shouldOpenContinue: effectiveBatch != null };

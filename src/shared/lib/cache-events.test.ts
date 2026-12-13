@@ -5,7 +5,10 @@ import {
     invalidateRoastStock,
     orderChanged,
     orderStockMoved,
+    productPackaged,
+    productStockMoved,
     recomputeInventoryAlerts,
+    roastedStockMoved,
     roastStockMoved,
 } from './cache-events';
 import { inventoryAlertsApi } from './inventory-alerts';
@@ -73,6 +76,32 @@ describe('cache events', () => {
         const moved = spied();
         await orderStockMoved(moved.qc, uid);
         expect(moved.keys()).toEqual([orderKeys.all(uid), orderKeys.requirements(uid), productStockKeys.byUser(uid)]);
+    });
+
+    it('roasted and product stock moves mark their ledger and the roasting requirements', async () => {
+        const roasted = spied();
+        await roastedStockMoved(roasted.qc, uid);
+        expect(roasted.keys()).toEqual([roastedStockKeys.byUser(uid), orderKeys.requirements(uid)]);
+
+        const product = spied();
+        await productStockMoved(product.qc, uid);
+        expect(product.keys()).toEqual([productStockKeys.byUser(uid), orderKeys.requirements(uid)]);
+
+        const packaged = spied();
+        await productPackaged(packaged.qc, uid);
+        expect(packaged.keys()).toEqual(
+            expect.arrayContaining([roastedStockKeys.byUser(uid), productStockKeys.byUser(uid)]),
+        );
+    });
+
+    it('the ledger keys reach the event lists nested under them', () => {
+        const qc = new QueryClient();
+        qc.setQueryData(roastedStockKeys.events(uid), []);
+        qc.setQueryData(productStockKeys.events(uid, 'product-1'), []);
+        void roastedStockMoved(qc, uid);
+        void productStockMoved(qc, uid);
+        expect(qc.getQueryState(roastedStockKeys.events(uid))?.isInvalidated).toBe(true);
+        expect(qc.getQueryState(productStockKeys.events(uid, 'product-1'))?.isInvalidated).toBe(true);
     });
 
     it('a catalog edit marks every roast-session read of that owner', async () => {
