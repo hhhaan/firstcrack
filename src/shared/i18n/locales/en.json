@@ -982,8 +982,29 @@
             "offsetCaption": "Below Charge by",
             "offset": "Degrees below the Charge BT",
             "noChargeBt": "No Charge BT",
+            "chargeBt": "Charge BT {{bt}}",
             "emptyOffset": "Enter how far below",
-            "resolvedBt": "Trigger BT {{bt}}"
+            "resolvedBt": "Trigger BT {{bt}}",
+            "summary": "{{heat}} at {{bt}}",
+            "configure": "Set up",
+            "explainer": {
+                "title": "Reheat settings",
+                "heat": "Heat",
+                "lowest": "Lowest",
+                "peak": "Peak",
+                "fellBy": "Down {{delta}}",
+                "withoutHeat": "Keeps falling without heat",
+                "drop": "Drop",
+                "nextCharge": "Next Charge",
+                "scrubHint": "Drag the chart to move through the wait.",
+                "playAgain": "Play again",
+                "stage": {
+                    "trough": "BT falls right after Drop. Heat stays off here.",
+                    "peak": "BT climbs again on the drum's leftover heat. Reheat waits until BT is {{delta}} below the peak.",
+                    "fall": "This is the second fall. Heat turns on when BT reaches the trigger BT or lower.",
+                    "applied": "Heat was turned on once. That is why BT climbs again."
+                }
+            }
         }
     },
     "addMachine": {

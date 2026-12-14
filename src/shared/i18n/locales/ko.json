@@ -982,8 +982,29 @@
             "offsetCaption": "투입보다 낮게",
             "offset": "투입 BT보다 낮출 온도",
             "noChargeBt": "투입 BT가 없습니다",
+            "chargeBt": "투입 BT {{bt}}",
             "emptyOffset": "낮출 온도를 입력하세요",
-            "resolvedBt": "실행 BT {{bt}}"
+            "resolvedBt": "실행 BT {{bt}}",
+            "summary": "{{bt}}에서 {{heat}}",
+            "configure": "설정",
+            "explainer": {
+                "title": "재가열 설정",
+                "heat": "화력",
+                "lowest": "최저점",
+                "peak": "정점",
+                "fellBy": "{{delta}} 내려옴",
+                "withoutHeat": "켜지 않으면 계속 내려감",
+                "drop": "배출",
+                "nextCharge": "다음 투입",
+                "scrubHint": "그래프를 끌면 시점을 옮길 수 있습니다.",
+                "playAgain": "다시 보기",
+                "stage": {
+                    "trough": "배출 직후 BT가 떨어지는 구간입니다. 여기서는 켜지 않습니다.",
+                    "peak": "드럼에 남은 열로 BT가 다시 오릅니다. 정점을 지나 {{delta}} 내려올 때까지 기다립니다.",
+                    "fall": "두 번째 하강입니다. BT가 실행 BT 이하로 내려오면 켭니다.",
+                    "applied": "화력을 한 번 켰습니다. 켰기 때문에 BT가 다시 오릅니다."
+                }
+            }
         }
     },
     "addMachine": {

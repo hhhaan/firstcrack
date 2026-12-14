@@ -10,6 +10,7 @@ import ko from '../../../shared/i18n/locales/ko.json';
 import zhCN from '../../../shared/i18n/locales/zh-CN.json';
 import type { MachineControlComposition } from '../model/useMachineControlComposition';
 import { ReheatControlPanel } from './ReheatControlPanel';
+import { ReheatFields } from './ReheatFields';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -47,11 +48,9 @@ const mount = async (language: keyof typeof resources, unit: 'C' | 'F' = 'C', ov
             createElement(
                 I18nextProvider,
                 { i18n },
-                createElement(ReheatControlPanel, {
-                    reheat,
-                    unit,
-                    disabled: false,
-                }),
+                createElement(ReheatControlPanel, { reheat, unit, disabled: false }),
+                // The fields live in the dialog the panel opens. Rendered here without the dialog.
+                createElement(ReheatFields, { reheat, unit, disabled: false }),
             ),
         ),
     );
@@ -92,7 +91,7 @@ describe('ReheatControlPanel condition and action', () => {
         const inputs = set.host.querySelectorAll<HTMLInputElement>('input[type="text"]');
         // A 10°C offset is 18°F, not 50°F.
         expect([...inputs].map((input) => input.value)).toEqual(['18', '50']);
-        expect(set.host.querySelector('p')?.textContent).toBe('Trigger BT 404.6°F');
+        expect(set.host.querySelector('p')?.textContent).toBe('Charge BT 422.6°FTrigger BT 404.6°F');
         set.unmount();
         const none = await mount('en', 'C', {
             targetMode: 'charge',
@@ -103,7 +102,7 @@ describe('ReheatControlPanel condition and action', () => {
         expect(none.host.querySelector('p')?.textContent).toBe('No Charge BT');
         none.unmount();
         const empty = await mount('en', 'C', { targetMode: 'charge', chargeOffset: null, resolvedBt: null });
-        expect(empty.host.querySelector('p')?.textContent).toBe('Enter how far below');
+        expect(empty.host.querySelector('p')?.textContent).toBe('Charge BT 217.0°CEnter how far below');
         empty.unmount();
     });
 
@@ -119,6 +118,38 @@ describe('ReheatControlPanel condition and action', () => {
             unmount();
         },
     );
+
+    it('the rail shows what is set and opens the dialog with the fields', async () => {
+        const { host, unmount } = await mount('en', 'C', { targetBt: 163, resolvedBt: 163 });
+        const open = host.querySelector<HTMLButtonElement>('[data-testid="reheat-open"]');
+        expect(open?.textContent).toBe('50% at 163.0°C');
+        act(() => open?.click());
+        const dialog = document.querySelector('[data-testid="reheat-explainer"]');
+        expect(dialog?.querySelectorAll('input[type="text"]')).toHaveLength(2);
+        expect(dialog?.textContent).toContain('Trigger BT 163.0°C');
+        unmount();
+    });
+
+    it('turning the switch on with no gas set opens the dialog, and the rail says what is missing', async () => {
+        const { host, reheat, unmount } = await mount('en', 'C', { heater: null, valid: false });
+        expect(host.querySelector('[data-testid="reheat-open"]')?.textContent).toBe('Enter a gas value');
+        expect(document.querySelector('[data-testid="reheat-explainer"]')).toBeNull();
+        // Radix reports the next state: the mounted switch is on, so one click asks for off, the next for on.
+        const toggle = host.querySelector<HTMLElement>('[role="switch"]');
+        act(() => toggle?.click());
+        expect(reheat.setEnabled).toHaveBeenLastCalledWith(false);
+        expect(document.querySelector('[data-testid="reheat-explainer"]')).toBeNull();
+        unmount();
+        const off = await mount('en', 'C', { enabled: false, heater: null, resolvedBt: null, valid: false });
+        act(() => off.host.querySelector<HTMLElement>('[role="switch"]')?.click());
+        expect(off.reheat.setEnabled).toHaveBeenLastCalledWith(true);
+        expect(document.querySelector('[data-testid="reheat-explainer"]')).not.toBeNull();
+        // Nothing is set, so the picture carries no example numbers.
+        expect(document.querySelector('[data-testid="reheat-explainer"] svg')?.textContent).not.toMatch(
+            /\d+(%|\.\d°C)/,
+        );
+        off.unmount();
+    });
 
     it('asks for gas before promising an action and identifies the separate Charge BT status', async () => {
         const unset = await mount('en', 'C', { heater: null, valid: false });

@@ -19,7 +19,6 @@
         "src/features/machine-control/ui/DoorCommandProbe.tsx": 3,
         "src/features/machine-control/ui/HeaterEventsEditor.tsx": 1,
         "src/features/machine-control/ui/HeaterScale.tsx": 5,
-        "src/features/machine-control/ui/ReheatControlPanel.tsx": 2,
         "src/features/machine-control/ui/ReplayControlPanel.tsx": 1,
         "src/features/machine-control/ui/SetpointControl.tsx": 3,
         "src/views/active-roast/ui/ChartLegend.tsx": 1,

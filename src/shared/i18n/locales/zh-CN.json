@@ -982,8 +982,29 @@
             "offsetCaption": "低于投豆",
             "offset": "比投豆 BT 低的温度",
             "noChargeBt": "没有投豆 BT",
+            "chargeBt": "投豆 BT {{bt}}",
             "emptyOffset": "请输入要降低的温度",
-            "resolvedBt": "触发 BT {{bt}}"
+            "resolvedBt": "触发 BT {{bt}}",
+            "summary": "{{bt}} 时 {{heat}}",
+            "configure": "设置",
+            "explainer": {
+                "title": "再加热设置",
+                "heat": "火力",
+                "lowest": "最低点",
+                "peak": "峰值",
+                "fellBy": "下降 {{delta}}",
+                "withoutHeat": "不开火力会继续下降",
+                "drop": "出豆",
+                "nextCharge": "下次入豆",
+                "scrubHint": "拖动图表可移动时间点。",
+                "playAgain": "再看一次",
+                "stage": {
+                    "trough": "出豆后 BT 下降的阶段。此时不开火力。",
+                    "peak": "滚筒余热让 BT 再次上升。等待 BT 从峰值下降 {{delta}}。",
+                    "fall": "这是第二次下降。BT 降到执行 BT 或以下时开启火力。",
+                    "applied": "已开启一次火力，所以 BT 再次上升。"
+                }
+            }
         }
     },
     "addMachine": {

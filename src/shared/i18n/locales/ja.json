@@ -982,8 +982,29 @@
             "offsetCaption": "投入より低く",
             "offset": "投入BTより下げる温度",
             "noChargeBt": "投入BTがありません",
+            "chargeBt": "投入BT {{bt}}",
             "emptyOffset": "下げる温度を入力してください",
-            "resolvedBt": "実行BT {{bt}}"
+            "resolvedBt": "実行BT {{bt}}",
+            "summary": "{{bt}}で{{heat}}",
+            "configure": "設定",
+            "explainer": {
+                "title": "再加熱の設定",
+                "heat": "火力",
+                "lowest": "最低点",
+                "peak": "頂点",
+                "fellBy": "{{delta}}低下",
+                "withoutHeat": "入れなければ下がり続けます",
+                "drop": "排出",
+                "nextCharge": "次の投入",
+                "scrubHint": "グラフをドラッグすると時点を動かせます。",
+                "playAgain": "もう一度見る",
+                "stage": {
+                    "trough": "排出直後にBTが下がる区間です。ここでは火力を入れません。",
+                    "peak": "ドラムに残った熱でBTが再び上がります。頂点から{{delta}}下がるまで待ちます。",
+                    "fall": "2回目の下降です。BTが実行BT以下になると火力を入れます。",
+                    "applied": "火力を一度入れました。そのためBTが再び上がります。"
+                }
+            }
         }
     },
     "addMachine": {
