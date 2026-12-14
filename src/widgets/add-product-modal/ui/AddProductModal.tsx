@@ -118,6 +118,7 @@ const AddProductForm = ({ onClose, editing }: Omit<Props, 'open'>) => {
                                     type="number"
                                     min={1}
                                     max={100}
+                                    step="any"
                                     {...register('yieldPct')}
                                     className={`${filledInputCls} pr-10`}
                                 />
