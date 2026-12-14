@@ -40,6 +40,7 @@ Modbus connect tries three times, one second apart. pymodbus drops the socket er
 the last TCP failure the sidecar opens one plain socket and chains its error to `connect_failed`.
 The reason is then `timeout`, `connection_refused` or `unreachable` instead of `disconnected`.
 A timeout whose message says a probe connected means the handshake was slower than 0.25 seconds.
+A serial failure opens the port once with pyserial and chains that error, such as a missing or busy port.
 
 Compare the sidecar `connection_incident.incident_id` with the optional sidecar incident ID in
 the webview event details. These transient IDs stay out of fingerprints. A failed HTTP poll

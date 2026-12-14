@@ -175,6 +175,24 @@ async def _tcp_failure_cause(host: str, port: int) -> BaseException:
     )
 
 
+async def _serial_failure_cause(
+    comport: str, baudrate: int, bytesize: int, parity: str, stopbits: float
+) -> BaseException | None:
+    """Open the port once as pymodbus does, so a missing or busy port keeps its pyserial error."""
+    import serial
+
+    def probe() -> None:
+        serial.serial_for_url(
+            comport, exclusive=True, baudrate=baudrate, bytesize=bytesize, parity=parity, stopbits=stopbits
+        ).close()
+
+    try:
+        await asyncio.to_thread(probe)
+    except Exception as exc:  # pyserial raises undocumented types (termios.error)
+        return exc
+    return None
+
+
 class ModbusAdapter:
     """
     MODBUS TCP/RTU 어댑터 (Diedrich, Easyster, Proaster, Trinitas, Probat Probatone, Loring).
@@ -433,7 +451,14 @@ class ModbusAdapter:
             if self._client.connected:
                 break
         else:
-            cause = await _tcp_failure_cause(self._host, self._port) if self._mode == "tcp" else None
+            if self._mode == "tcp":
+                cause = await _tcp_failure_cause(self._host, self._port)
+            elif is_net:
+                cause = None
+            else:
+                cause = await _serial_failure_cause(
+                    self._comport, self._baudrate, self._bytesize, self._parity, self._stopbits
+                )
             raise ConnectionError(
                 f"MODBUS 연결 실패: "
                 f"{'%s:%d' % (self._host, self._port) if is_net else self._comport}"
