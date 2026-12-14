@@ -11,6 +11,8 @@ import { ReheatFields } from './ReheatFields';
 const WIDTH = 560;
 const X0 = 40;
 const X1 = 513;
+/** Where the guide lines end, past the curve's last point. */
+const X_END = 528;
 /** Where the example BT confirms its rebound, falls 2°C under the peak, and reaches the reheat BT. */
 const X_LOW = 108;
 const X_REBOUND = 124;
@@ -47,6 +49,10 @@ const yAt = (x: number) => {
     return b.x === a.x ? b.y : a.y + ((x - a.x) / (b.x - a.x)) * (b.y - a.y);
 };
 
+/** The heat trace: off until X_FIRE, then on. */
+const HEAT_AREA = `M${X_FIRE},${HEAT_OFF_Y} L${X_FIRE},${HEAT_ON_Y} L${X1},${HEAT_ON_Y} L${X1},${HEAT_OFF_Y} Z`;
+const HEAT_LINE = `M${X0},${HEAT_OFF_Y} L${X_FIRE},${HEAT_OFF_Y} L${X_FIRE},${HEAT_ON_Y} L${X1},${HEAT_ON_Y}`;
+
 /** The drawing's BT scale, pinned so the reheat BT line reads as the reheat BT. */
 const btAt = (y: number, targetC: number) => targetC + (TARGET_Y - y) * (7 / 19);
 
@@ -55,6 +61,15 @@ let playedOnce = false;
 
 const STAGE_KEYS = ['trough', 'peak', 'fall', 'applied'] as const;
 const SEGMENT_ENDS = [X0, X_REBOUND, X_FALL, X_FIRE, X1];
+const segmentStroke = (index: number, stage: number) =>
+    index === stage ? 'var(--color-primary)' : index < stage ? 'var(--color-strong-border)' : 'var(--color-border)';
+
+/** Points the curve passes, with where each label sits. */
+const MARKERS = [
+    { x: X_LOW, key: 'lowest', tx: 126, ty: 204, anchor: 'start' },
+    { x: X_PEAK, key: 'peak', tx: X_PEAK, ty: 54, anchor: 'middle' },
+    { x: X_FALL, key: 'fellBy', tx: 318, ty: 58, anchor: 'start' },
+] as const;
 
 /**
  * Reheat settings with the picture of when they fire: BT falls after Drop, rebounds on the drum's
@@ -72,6 +87,7 @@ export const ReheatExplainerDialog = ({
     disabled: boolean;
     onClose: () => void;
 }) => {
+    'use memo';
     const { t } = useTranslation();
     const [x, setX] = useState(() => (playedOnce ? X1 : X0));
     /** Counts plays. null = stopped where the pointer left it. */
@@ -102,7 +118,7 @@ export const ReheatExplainerDialog = ({
     const targetC = reheat.resolvedBt;
     const heat = reheat.heater == null ? null : `${reheat.heater}${reheat.bounds.unit}`;
     const on = x >= X_FIRE;
-    const stage = on ? 3 : x >= X_FALL ? 2 : x >= X_REBOUND ? 1 : 0;
+    const stage = SEGMENT_ENDS.slice(1, -1).filter((end) => x >= end).length;
     const delta = `${Number(toDisplayTempDelta(SECOND_FALL_C, unit).toFixed(1))}${tempUnitLabel(unit)}`;
     const mark = (shown: boolean) => `transition-opacity duration-200 ${shown ? 'opacity-100' : 'opacity-0'}`;
 
@@ -156,13 +172,13 @@ export const ReheatExplainerDialog = ({
                         <rect x={X0 - 4} y="0" width={x - X0 + 4} height="300" />
                     </clipPath>
                 </defs>
-                <line x1={X0} y1="200" x2="528" y2="200" stroke="var(--color-border)" />
-                <line x1={X0} y1={HEAT_OFF_Y} x2="528" y2={HEAT_OFF_Y} stroke="var(--color-border)" />
+                <line x1={X0} y1="200" x2={X_END} y2="200" stroke="var(--color-border)" />
+                <line x1={X0} y1={HEAT_OFF_Y} x2={X_END} y2={HEAT_OFF_Y} stroke="var(--color-border)" />
 
                 <line
                     x1={X0}
                     y1={TARGET_Y}
-                    x2="528"
+                    x2={X_END}
                     y2={TARGET_Y}
                     stroke="var(--color-sensor-bt-target)"
                     strokeWidth="1.25"
@@ -189,12 +205,9 @@ export const ReheatExplainerDialog = ({
                         strokeWidth="2.5"
                         strokeLinecap="round"
                     />
+                    <path d={HEAT_AREA} fill="var(--color-control-heat-area)" />
                     <path
-                        d={`M${X_FIRE},${HEAT_OFF_Y} L${X_FIRE},${HEAT_ON_Y} L${X1},${HEAT_ON_Y} L${X1},${HEAT_OFF_Y} Z`}
-                        fill="var(--color-control-heat-area)"
-                    />
-                    <path
-                        d={`M${X0},${HEAT_OFF_Y} L${X_FIRE},${HEAT_OFF_Y} L${X_FIRE},${HEAT_ON_Y} L${X1},${HEAT_ON_Y}`}
+                        d={HEAT_LINE}
                         fill="none"
                         stroke="var(--color-control-heat)"
                         strokeWidth="2.5"
@@ -205,45 +218,21 @@ export const ReheatExplainerDialog = ({
                     {t('machines.reheat.explainer.heat')}
                 </text>
 
-                <g className={mark(x >= X_LOW)}>
-                    <circle
-                        cx={X_LOW}
-                        cy="190"
-                        r="4"
-                        fill="var(--color-main-bg)"
-                        stroke="var(--color-sensor-bt)"
-                        strokeWidth="2"
-                    />
-                    <text x="126" y="204" fill="var(--color-secondary)">
-                        {t('machines.reheat.explainer.lowest')}
-                    </text>
-                </g>
-                <g className={mark(x >= X_PEAK)}>
-                    <circle
-                        cx={X_PEAK}
-                        cy="67"
-                        r="4"
-                        fill="var(--color-main-bg)"
-                        stroke="var(--color-sensor-bt)"
-                        strokeWidth="2"
-                    />
-                    <text x={X_PEAK} y="54" textAnchor="middle" fill="var(--color-secondary)">
-                        {t('machines.reheat.explainer.peak')}
-                    </text>
-                </g>
-                <g className={mark(x >= X_FALL)}>
-                    <circle
-                        cx={X_FALL}
-                        cy="73"
-                        r="4"
-                        fill="var(--color-main-bg)"
-                        stroke="var(--color-sensor-bt)"
-                        strokeWidth="2"
-                    />
-                    <text x="318" y="58" fill="var(--color-secondary)">
-                        {t('machines.reheat.explainer.fellBy', { delta })}
-                    </text>
-                </g>
+                {MARKERS.map((marker) => (
+                    <g key={marker.key} className={mark(x >= marker.x)}>
+                        <circle
+                            cx={marker.x}
+                            cy={yAt(marker.x)}
+                            r="4"
+                            fill="var(--color-main-bg)"
+                            stroke="var(--color-sensor-bt)"
+                            strokeWidth="2"
+                        />
+                        <text x={marker.tx} y={marker.ty} textAnchor={marker.anchor} fill="var(--color-secondary)">
+                            {t(`machines.reheat.explainer.${marker.key}`, { delta })}
+                        </text>
+                    </g>
+                ))}
                 <g className={mark(on)}>
                     <line
                         x1={X_FIRE}
@@ -287,13 +276,7 @@ export const ReheatExplainerDialog = ({
                         y2="280"
                         strokeWidth="3"
                         strokeLinecap="round"
-                        stroke={
-                            index === stage
-                                ? 'var(--color-primary)'
-                                : index < stage
-                                  ? 'var(--color-strong-border)'
-                                  : 'var(--color-border)'
-                        }
+                        stroke={segmentStroke(index, stage)}
                     />
                 ))}
                 <text x={X0} y="298" fill="var(--color-muted)">

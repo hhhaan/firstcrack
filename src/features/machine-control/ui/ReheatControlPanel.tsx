@@ -64,24 +64,26 @@ export const ReheatControlPanel = ({
                 />
             </label>
             {reheat.enabled && (
-                <Button
-                    variant="secondary"
-                    size="sm"
-                    shape="rect"
-                    data-testid="reheat-open"
-                    onClick={() => setDialogOpen(true)}
-                    className="w-full tabular-nums"
-                >
-                    {summary}
-                </Button>
-            )}
-            {reheat.enabled && reheat.valid && reheat.status && (
-                <span
-                    role="status"
-                    className={`text-[11px] font-medium ${STATUS_CLASS[reheat.status] ?? 'text-muted'}`}
-                >
-                    {t(`machines.reheat.status.${reheat.status}`)}
-                </span>
+                <>
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        shape="rect"
+                        data-testid="reheat-open"
+                        onClick={() => setDialogOpen(true)}
+                        className="w-full tabular-nums"
+                    >
+                        {summary}
+                    </Button>
+                    {reheat.valid && reheat.status && (
+                        <span
+                            role="status"
+                            className={`text-[11px] font-medium ${STATUS_CLASS[reheat.status] ?? 'text-muted'}`}
+                        >
+                            {t(`machines.reheat.status.${reheat.status}`)}
+                        </span>
+                    )}
+                </>
             )}
             {dialogOpen && (
                 <ReheatExplainerDialog

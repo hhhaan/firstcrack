@@ -80,6 +80,7 @@ export const ReheatFields = ({ reheat, unit, disabled }: { reheat: Reheat; unit:
     const displayOffset =
         reheat.chargeOffset == null ? null : Number(toDisplayTempDelta(reheat.chargeOffset, unit).toFixed(BT_DECIMALS));
     const hint = reheatHint(reheat, unit, t);
+    const describedBy = hint ? descriptionId : undefined;
     return (
         <>
             <SegmentedControl
@@ -101,7 +102,7 @@ export const ReheatFields = ({ reheat, unit, disabled }: { reheat: Reheat; unit:
                     value={displayOffset}
                     suffix={`°${unit}`}
                     disabled={disabled}
-                    descriptionId={hint ? descriptionId : undefined}
+                    descriptionId={describedBy}
                     onCommit={(typed) => {
                         if (typed == null) return reheat.setChargeOffset(null);
                         const c = fromDisplayTempDelta(typed, unit);
@@ -116,7 +117,7 @@ export const ReheatFields = ({ reheat, unit, disabled }: { reheat: Reheat; unit:
                     value={displayBt}
                     suffix={`°${unit}`}
                     disabled={disabled}
-                    descriptionId={hint ? descriptionId : undefined}
+                    descriptionId={describedBy}
                     onCommit={(typed) => {
                         if (typed == null) return reheat.setTargetBt(null);
                         const c = fromDisplayTemp(typed, unit);
@@ -130,7 +131,7 @@ export const ReheatFields = ({ reheat, unit, disabled }: { reheat: Reheat; unit:
                 value={reheat.heater}
                 suffix={bounds.unit}
                 disabled={disabled}
-                descriptionId={hint ? descriptionId : undefined}
+                descriptionId={describedBy}
                 onCommit={(typed) => {
                     if (typed == null || (typed >= bounds.min && typed <= bounds.max)) reheat.setHeater(typed);
                 }}
