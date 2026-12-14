@@ -1746,7 +1746,6 @@
         },
         "expanded": {
             "origin": "Origin",
-            "beanLocked": "Stock is already recorded for this roast, so the green bean cannot be changed.",
             "chargeTemp": "Charge Temp",
             "dropTemp": "Drop Temp",
             "duration": "Duration",
@@ -1767,7 +1766,6 @@
             "summary": "Summary",
             "colorWhole": "Color (whole)",
             "colorGround": "Color (ground)",
-            "colorReadingsHint": "Separate multiple readings with commas.",
             "colorAverage_one": "Average {{value}} · {{count}} reading",
             "colorAverage_other": "Average {{value}} · {{count}} readings",
             "colorInvalidNumbers": "Enter numbers separated by commas.",
@@ -1778,18 +1776,14 @@
             "hide": "Hide details"
         },
         "resetFilters": "Clear filters",
-        "detailNav": {
-            "prev": "Previous",
-            "next": "Next"
-        },
         "results": {
             "title": "Results",
             "thisBatch": "This batch",
             "delta": "Difference"
         },
         "scorecard": {
-            "devTime": "Dev Time",
-            "devPct": "Dev Ratio"
+            "devTime": "Dev time",
+            "devPct": "Dev ratio"
         },
         "compare": {
             "button": "Compare",
@@ -1866,8 +1860,8 @@
             "bean": "Bean",
             "profile": "Profile",
             "weight": "Weight",
-            "chargeTemp": "Charge Temp",
-            "dropTemp": "Drop Temp",
+            "chargeTemp": "Charge temp",
+            "dropTemp": "Drop temp",
             "duration": "Duration",
             "loss": "Loss",
             "dtr": "DTR",

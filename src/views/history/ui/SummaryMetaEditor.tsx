@@ -175,9 +175,6 @@ export const SummaryMetaEditor = ({ session }: { session: RoastSessionWithRelati
                         void commitBeanLabel(name);
                     }}
                 />
-                {stockRecorded && (
-                    <p className="mt-1 mb-0 text-[11px] text-muted">{t('history.expanded.beanLocked')}</p>
-                )}
             </div>
             <div className="col-span-2 min-w-0">
                 <span className={labelCls}>{t('history.table.profile')}</span>

@@ -6,8 +6,7 @@ import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
 import { LinkButton } from '@shared/ui/LinkButton';
-import { SurfaceButton } from '@shared/ui/SurfaceButton';
-import { Check, ChevronLeft, ChevronRight, FileText, Package } from 'lucide-react';
+import { Check, ChevronLeft, FileText, Package } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChargeWeightEditor, QcMeasurementEditor } from './HistoryQcEditor';
@@ -29,8 +28,6 @@ type HistorySessionDetailProps = {
     /** This session is the profile's current reference curve. */
     isCurrentReference?: boolean;
     onSetReference?: () => void;
-    /** Position in the filtered, sorted list. A missing handler means there is no record that way. */
-    nav?: { position: number; total: number; onPrev?: () => void; onNext?: () => void };
 };
 
 export const HistorySessionDetail = ({
@@ -40,7 +37,6 @@ export const HistorySessionDetail = ({
     onSaveAsProfile,
     isCurrentReference = false,
     onSetReference,
-    nav,
 }: HistorySessionDetailProps): ReactNode => {
     const { t } = useTranslation();
     const [exportContainer, setExportContainer] = useState<HTMLDivElement | null>(null);
@@ -59,21 +55,6 @@ export const HistorySessionDetail = ({
                     <ChevronLeft size={14} strokeWidth={2} className="shrink-0" />
                     <span className="truncate">{backLabel ?? t('history.title')}</span>
                 </LinkButton>
-                {nav && (
-                    <div data-testid="history-detail-nav" className="flex shrink-0 items-center gap-1.5">
-                        <span className="mr-1.5 text-xs text-muted">
-                            {nav.position} / {nav.total}
-                        </span>
-                        <SurfaceButton data-testid="history-prev" onClick={nav.onPrev} disabled={!nav.onPrev}>
-                            <ChevronLeft size={14} strokeWidth={2} />
-                            {t('history.detailNav.prev')}
-                        </SurfaceButton>
-                        <SurfaceButton data-testid="history-next" onClick={nav.onNext} disabled={!nav.onNext}>
-                            {t('history.detailNav.next')}
-                            <ChevronRight size={14} strokeWidth={2} />
-                        </SurfaceButton>
-                    </div>
-                )}
             </div>
             <header className="mb-4 flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
                 <div className="min-w-0 flex-[1_1_20rem]">

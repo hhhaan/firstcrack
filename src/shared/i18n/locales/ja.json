@@ -1746,7 +1746,6 @@
         },
         "expanded": {
             "origin": "産地",
-            "beanLocked": "このロースティングには在庫記録があるため、生豆を変更できません。",
             "chargeTemp": "投入温度",
             "dropTemp": "排気温度",
             "duration": "時間",
@@ -1767,7 +1766,6 @@
             "summary": "概要",
             "colorWhole": "色度 (ホール)",
             "colorGround": "色度 (粉砕)",
-            "colorReadingsHint": "複数の測定値はカンマで区切ってください。",
             "colorAverage_one": "平均 {{value}} · {{count}}回測定",
             "colorAverage_other": "平均 {{value}} · {{count}}回測定",
             "colorInvalidNumbers": "数値をカンマで区切って入力してください。",
@@ -1778,10 +1776,6 @@
             "hide": "詳細を閉じる"
         },
         "resetFilters": "フィルターをクリア",
-        "detailNav": {
-            "prev": "前へ",
-            "next": "次へ"
-        },
         "results": {
             "title": "結果",
             "thisBatch": "このバッチ",

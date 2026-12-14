@@ -13,7 +13,7 @@ import { useFieldDraft } from './useFieldDraft';
 const CHARGE_MAX_GRAMS = MAX_BATCH_WEIGHT_KG * 1000;
 
 const inputCls = (invalid: boolean) =>
-    `w-full min-w-0 rounded-md border bg-main-bg px-2 py-1.5 text-[13px] font-medium tracking-[0.14px] text-primary outline-none ${
+    `w-full min-w-0 rounded-md border bg-main-bg px-2 py-1.5 text-[13px] font-medium tracking-[0.14px] text-primary outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${
         invalid ? 'border-danger' : 'border-border-subtle focus-visible:border-secondary'
     }`;
 
@@ -74,6 +74,7 @@ export const ChargeWeightEditor = ({ session }: { session: RoastSessionWithRelat
     const { mutateAsync: setChargeWeight, isPending } = useSetChargeWeight(workspaceOwnerId);
     const { draft, setDraft, dirty, conflict, resetDraft } = useFieldDraft(String(session.weight_grams));
     const [invalid, setInvalid] = useState(false);
+    const [editing, setEditing] = useState(false);
     const min =
         session.output_weight_grams != null && session.output_weight_grams > 0 ? session.output_weight_grams : 0;
 
@@ -115,12 +116,9 @@ export const ChargeWeightEditor = ({ session }: { session: RoastSessionWithRelat
             <input
                 id={`history-charge-weight-${session.id}`}
                 data-testid="history-charge-weight"
-                type="number"
+                type="text"
                 inputMode="numeric"
-                min={min}
-                max={CHARGE_MAX_GRAMS}
-                step={1}
-                value={draft}
+                value={editing || draft === '' ? draft : Number(draft).toLocaleString()}
                 disabled={isPending}
                 aria-label={t('history.expanded.chargeWeight')}
                 onChange={(e) => {
@@ -131,7 +129,11 @@ export const ChargeWeightEditor = ({ session }: { session: RoastSessionWithRelat
                     setDraft(e.target.value);
                     setInvalid(false);
                 }}
-                onBlur={() => void commit()}
+                onFocus={() => setEditing(true)}
+                onBlur={() => {
+                    setEditing(false);
+                    void commit();
+                }}
                 onKeyDown={(e) => {
                     if (e.key === 'Enter') e.currentTarget.blur();
                     if (e.key === 'Escape') {

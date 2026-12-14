@@ -92,7 +92,7 @@ const ColorField = ({
                 aria-label={t(labelKey)}
                 maxLength={ROAST_COLOR_INPUT_MAX_LENGTH}
                 aria-invalid={tooLong || invalidNumbers}
-                aria-describedby={`history-color-${session.id}-hint ${testId}-${session.id}-average ${testId}-${session.id}-help`}
+                aria-describedby={`${testId}-${session.id}-average ${testId}-${session.id}-help`}
                 onChange={(e) => {
                     setDraft(e.target.value);
                     setTooLong(false);
@@ -125,26 +125,19 @@ const ColorField = ({
 };
 
 /** History edit of whole-bean / ground color. Blur writes that column on the session. */
-export const RoastColorEditor = ({ session }: { session: RoastSessionWithRelations }) => {
-    const { t } = useTranslation();
-
-    return (
-        <div className="space-y-2">
-            <ColorField
-                session={session}
-                column="color_whole"
-                labelKey="history.expanded.colorWhole"
-                testId="history-color-whole"
-            />
-            <ColorField
-                session={session}
-                column="color_ground"
-                labelKey="history.expanded.colorGround"
-                testId="history-color-ground"
-            />
-            <p id={`history-color-${session.id}-hint`} className="text-[11px] text-muted">
-                {t('history.expanded.colorReadingsHint')}
-            </p>
-        </div>
-    );
-};
+export const RoastColorEditor = ({ session }: { session: RoastSessionWithRelations }) => (
+    <div className="space-y-2">
+        <ColorField
+            session={session}
+            column="color_whole"
+            labelKey="history.expanded.colorWhole"
+            testId="history-color-whole"
+        />
+        <ColorField
+            session={session}
+            column="color_ground"
+            labelKey="history.expanded.colorGround"
+            testId="history-color-ground"
+        />
+    </div>
+);

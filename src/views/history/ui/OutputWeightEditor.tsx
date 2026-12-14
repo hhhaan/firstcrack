@@ -26,6 +26,7 @@ export const OutputWeightEditor = ({ session }: OutputWeightEditorProps) => {
         session.output_weight_grams != null ? String(session.output_weight_grams) : '',
     );
     const [invalid, setInvalid] = useState(false);
+    const [editing, setEditing] = useState(false);
 
     const { lossRate, measured } = computeRoastWeights(
         session.weight_grams,
@@ -80,11 +81,9 @@ export const OutputWeightEditor = ({ session }: OutputWeightEditorProps) => {
             </label>
             <input
                 id={`history-output-weight-${session.id}`}
-                type="number"
+                type="text"
                 inputMode="numeric"
-                min={hasCharge ? 1 : undefined}
-                max={hasCharge ? charge : undefined}
-                value={draft}
+                value={editing || draft === '' ? draft : Number(draft).toLocaleString()}
                 disabled={isPending}
                 placeholder="—"
                 aria-label={t('history.expanded.outputWeight')}
@@ -96,7 +95,11 @@ export const OutputWeightEditor = ({ session }: OutputWeightEditorProps) => {
                     setDraft(e.target.value);
                     setInvalid(false);
                 }}
-                onBlur={() => void commit()}
+                onFocus={() => setEditing(true)}
+                onBlur={() => {
+                    setEditing(false);
+                    void commit();
+                }}
                 onKeyDown={(e) => {
                     if (e.key === 'Enter') e.currentTarget.blur();
                     if (e.key === 'Escape') {
