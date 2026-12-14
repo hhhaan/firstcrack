@@ -780,5 +780,11 @@ export const setSentryIdentity = (userId?: string | null, workspaceId?: string |
     Sentry.setContext('workspace', workspaceId ? { id: workspaceId } : null);
 };
 
+/** The sidecar reports machine failures itself; it gets the same ids on each connect. */
+export const sidecarSentryIdentity = () => ({
+    user_id: diagnosticIdentity.userId ?? null,
+    workspace_id: diagnosticIdentity.workspaceId ?? null,
+});
+
 // 테스트에서는 개발자 로컬 env(.env의 스모크 플래그 등)로 실 SDK가 켜지지 않게 막는다.
 if (isSentryEnabled && import.meta.env.MODE !== 'test') Sentry.init(buildSentryOptions());

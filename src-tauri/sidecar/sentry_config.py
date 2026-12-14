@@ -123,6 +123,19 @@ def scrub(value: Any, depth: int = 0) -> Any:
     }
 
 
+def set_identity(user_id: Any, workspace_id: Any) -> None:
+    """Attribute machine failures like the webview does: ids only, cleared when absent."""
+    user = user_id if isinstance(user_id, str) and 0 < len(user_id) <= 64 else None
+    workspace = workspace_id if isinstance(workspace_id, str) and 0 < len(workspace_id) <= 64 else None
+    # Global scope: aiohttp forks an isolation scope per request, so /connect's would not reach /temperatures.
+    scope = sentry_sdk.get_global_scope()
+    scope.set_user({"id": user} if user else None)
+    if workspace:
+        scope.set_tag("workspace.id", workspace)
+    else:
+        scope.remove_tag("workspace.id")
+
+
 def is_actionable(exc: BaseException | None) -> bool:
     """미처리 예외·5xx·재시도 소진만 이슈. 취소/정상 종료/예상된 4xx는 버린다.
 

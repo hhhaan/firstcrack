@@ -17,6 +17,7 @@ import {
     captureSidecarReadinessFailure,
     captureSidecarRequestFailure,
     isSentryEnabled,
+    sidecarSentryIdentity,
 } from './sentry';
 
 const settingsListeners = new Set<() => void>();
@@ -267,7 +268,12 @@ export const sidecar = {
                     '/connect',
                     {
                         method: 'POST',
-                        body: JSON.stringify({ ...params, roaster: roasterKey, machine_id: machineId }),
+                        body: JSON.stringify({
+                            ...params,
+                            ...sidecarSentryIdentity(),
+                            roaster: roasterKey,
+                            machine_id: machineId,
+                        }),
                     },
                     CONNECT_TIMEOUT_MS,
                     false,

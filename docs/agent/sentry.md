@@ -267,6 +267,11 @@ does not establish successful recovery or whether the HMI changed the setting.
 Search hardware incidents by `event` and `protocol` as well as release. Production Python events have
 been observed with `runtime=CPython ...`, so `runtime:sidecar` alone can miss them.
 
+Each `/connect` carries the webview's Sentry user id and workspace id. The sidecar sets them on the
+global scope (`sentry_config.set_identity`), so hardware events from 1.3.41 onward have the same `user.id`
+and `workspace.id` tag as webview events. A connect without them clears both. Events sent before the first
+connect, such as a port bind failure, have no identity.
+
 The shared webview readiness wait reports `sidecar readiness failed` once per outage when it rejects.
 The report includes attempt count, elapsed time, final response category, and prior readiness history.
 Successful readiness allows a later outage to be reported again; concurrent consumers share the wait.
