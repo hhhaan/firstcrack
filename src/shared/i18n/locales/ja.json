@@ -1783,7 +1783,8 @@
             "keyEvents": "主要イベント",
             "heatRecord": "火力記録",
             "show": "詳細を表示",
-            "hide": "詳細を閉じる"
+            "hide": "詳細を閉じる",
+            "measurements": "測定"
         },
         "resetFilters": "フィルターをクリア",
         "results": {
@@ -1918,7 +1919,7 @@
         },
         "edit": {
             "editEvents": "イベントを編集",
-            "editHeat": "再生計画",
+            "editHeat": "火力を編集",
             "eventsTitle": "主要イベントの編集",
             "eventsHint": "投入は固定です。排出は記録されたカーブ内でのみ移動でき、移動すると焙煎時間も変わります。",
             "noEvents": "記録された主要イベントがありません。",
@@ -2039,6 +2040,13 @@
             "locked": "生豆の列は非表示にできません",
             "show": "{{name}}を表示",
             "hide": "{{name}}を隠す"
+        },
+        "timeline": {
+            "label": "記録",
+            "all": "すべて",
+            "events": "イベント",
+            "heat": "火力",
+            "notes": "ノート"
         }
     },
     "profiles": {

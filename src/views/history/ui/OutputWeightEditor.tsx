@@ -1,11 +1,13 @@
 import { useActiveWorkspace } from '@entities/organization';
 import { useSetOutputWeight } from '@entities/roast';
 import { isDecimalDraft } from '@features/machine-control/lib/heater-events';
+import { cn } from '@shared/lib/cn';
 import { computeRoastWeights } from '@shared/lib/roastWeight';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { formErrorCls } from '@shared/ui/form-styles';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { fieldLabelCls, fieldNoteCls, fieldRowCls } from './field-row';
 import { useFieldDraft } from './useFieldDraft';
 
 interface OutputWeightEditorProps {
@@ -72,11 +74,8 @@ export const OutputWeightEditor = ({ session }: OutputWeightEditorProps) => {
     };
 
     return (
-        <div>
-            <label
-                htmlFor={`history-output-weight-${session.id}`}
-                className="mb-1 block text-[11px] font-medium tracking-[0.3px] text-muted"
-            >
+        <div className={fieldRowCls}>
+            <label htmlFor={`history-output-weight-${session.id}`} className={fieldLabelCls}>
                 {t('history.expanded.outputWeight')}
             </label>
             <input
@@ -112,17 +111,17 @@ export const OutputWeightEditor = ({ session }: OutputWeightEditorProps) => {
                 }`}
             />
             {conflict && (
-                <p role="alert" className={formErrorCls}>
+                <p role="alert" className={cn(formErrorCls, fieldNoteCls)}>
                     {t('history.edit.conflict')}
                 </p>
             )}
             {hasCharge && (
-                <p className="mt-1 mb-0 text-xs text-secondary">
+                <p className={cn(fieldNoteCls, 'm-0 text-xs text-secondary')}>
                     −{lossRate.toFixed(1)}%{!measured && ` (${t('history.expanded.estimated')})`}
                 </p>
             )}
             {invalid && (
-                <p className={formErrorCls}>
+                <p className={cn(formErrorCls, fieldNoteCls)}>
                     {hasCharge
                         ? t('history.expanded.outputWeightInvalid', { max: charge })
                         : t('history.expanded.outputNeedsCharge')}

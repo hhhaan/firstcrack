@@ -1344,7 +1344,8 @@
             "keyEvents": "주요 이벤트",
             "heatRecord": "화력 기록",
             "show": "상세 보기",
-            "hide": "상세 닫기"
+            "hide": "상세 닫기",
+            "measurements": "측정"
         },
         "resetFilters": "필터 초기화",
         "results": {
@@ -1479,7 +1480,7 @@
         },
         "edit": {
             "editEvents": "이벤트 편집",
-            "editHeat": "재현 계획",
+            "editHeat": "화력 편집",
             "eventsTitle": "주요 이벤트 편집",
             "eventsHint": "투입은 고정입니다. 배출은 기록된 곡선 안에서만 옮길 수 있고, 옮기면 로스팅 시간도 바뀝니다.",
             "noEvents": "기록된 주요 이벤트가 없습니다.",
@@ -1600,6 +1601,13 @@
             "locked": "생두 칼럼은 숨길 수 없습니다",
             "show": "{{name}} 표시",
             "hide": "{{name}} 숨기기"
+        },
+        "timeline": {
+            "label": "기록",
+            "all": "전체",
+            "events": "이벤트",
+            "heat": "화력",
+            "notes": "노트"
         }
     },
     "beans": {

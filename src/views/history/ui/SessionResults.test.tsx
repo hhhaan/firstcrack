@@ -48,12 +48,16 @@ const mount = async (testSession: typeof session) => {
     const container = document.createElement('div');
     const root = createRoot(container);
     await act(async () => root.render(<SessionResults session={testSession} />));
-    /** The cells under one result label, top to bottom: this batch, profile, difference. */
+    const cells = () => [...container.querySelectorAll('[data-testid^="history-result-"]')];
+    /** The values under one result label, top to bottom: this batch, profile, difference. */
     const column = (label: string) => {
-        const index = [...container.querySelectorAll('thead th')].findIndex((th) => th.textContent === label);
-        return [...container.querySelectorAll('tbody tr')].map((tr) => tr.children[index]);
+        const cell = cells().find((el) => el.querySelector('[data-part="label"]')?.textContent === label);
+        return ['actual', 'target', 'delta'].flatMap((part) => {
+            const el = cell?.querySelector(`[data-part="${part}"]`);
+            return el ? [el] : [];
+        });
     };
-    return { container, column, unmount: () => act(async () => root.unmount()) };
+    return { container, cells, column, unmount: () => act(async () => root.unmount()) };
 };
 
 describe('SessionResults', () => {
@@ -72,11 +76,9 @@ describe('SessionResults', () => {
             '169.0°C',
             '+39.0°C',
         ]);
-        expect([...view.container.querySelectorAll('tbody th')].map((th) => th.textContent)).toEqual([
-            'history.results.thisBatch',
+        expect(view.container.querySelector('[data-testid="history-results-profile"]')?.textContent).toContain(
             'Testim',
-            'history.results.delta',
-        ]);
+        );
         await view.unmount();
     });
 
@@ -111,10 +113,9 @@ describe('SessionResults', () => {
     it('shows only this batch when the roast has no saved profile', async () => {
         const view = await mount({ ...session, profile_id: null } as typeof session);
 
-        expect([...view.container.querySelectorAll('tbody th')].map((th) => th.textContent)).toEqual([
-            'history.results.thisBatch',
-        ]);
-        expect(view.container.querySelectorAll('thead th')).toHaveLength(6);
+        expect(view.container.querySelector('[data-testid="history-results-profile"]')).toBeNull();
+        expect(view.container.querySelector('[data-part="target"], [data-part="delta"]')).toBeNull();
+        expect(view.cells()).toHaveLength(5);
         expect(view.column('history.table.duration').map((td) => td.textContent)).toEqual(['10:00']);
         await view.unmount();
     });

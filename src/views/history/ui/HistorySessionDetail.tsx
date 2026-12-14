@@ -4,13 +4,12 @@ import { sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
-import { Card } from '@shared/ui/Card';
 import { LinkButton } from '@shared/ui/LinkButton';
-import { Check, ChevronLeft, FileText, Package } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { Check, ChevronLeft } from 'lucide-react';
+import { type ReactNode, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChargeWeightEditor, QcMeasurementEditor } from './HistoryQcEditor';
-import { HistorySessionChart } from './HistorySessionChart';
+import { type HistoryChartGuide, HistorySessionChart } from './HistorySessionChart';
 import { OutputWeightEditor } from './OutputWeightEditor';
 import { RecordSections } from './RecordSections';
 import { RecordTextEditor } from './RecordTextEditor';
@@ -18,6 +17,8 @@ import { RecordTitleEditor } from './RecordTitleEditor';
 import { RoastColorEditor } from './RoastColorEditor';
 import { SessionResults } from './SessionResults';
 import { SummaryMetaEditor } from './SummaryMetaEditor';
+
+const panelTitleCls = 'm-0 mb-2 text-[13px] font-semibold text-primary';
 
 type HistorySessionDetailProps = {
     session: RoastSessionWithRelations;
@@ -40,6 +41,7 @@ export const HistorySessionDetail = ({
 }: HistorySessionDetailProps): ReactNode => {
     const { t } = useTranslation();
     const [exportContainer, setExportContainer] = useState<HTMLDivElement | null>(null);
+    const guide = useRef<HistoryChartGuide>(null);
     const { totalBatchPrefix, batchTitleDaily } = useRoastSettings();
     const batchNumbers = sessionBatchNumberLabel(session, totalBatchPrefix, batchTitleDaily);
     return (
@@ -75,6 +77,15 @@ export const HistorySessionDetail = ({
                                 {batchNumbers}
                             </span>
                         )}
+                        {isCurrentReference && (
+                            <Badge
+                                tone="good"
+                                data-testid="history-current-reference"
+                                icon={<Check size={12} strokeWidth={2} aria-hidden="true" />}
+                            >
+                                {t('profiles.detail.currentReference')}
+                            </Badge>
+                        )}
                     </div>
                 </div>
                 <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
@@ -87,67 +98,66 @@ export const HistorySessionDetail = ({
                     >
                         {t('history.saveAsProfile')}
                     </Button>
-                    {isCurrentReference ? (
-                        <Badge
-                            tone="good"
-                            data-testid="history-current-reference"
-                            icon={<Check size={12} strokeWidth={2} aria-hidden="true" />}
-                            className="h-8 px-3 text-xs text-success"
+                    {!isCurrentReference && onSetReference && (
+                        <Button
+                            data-testid="history-set-reference"
+                            onClick={onSetReference}
+                            variant="outline"
+                            size="sm"
+                            className="max-w-full"
                         >
-                            {t('profiles.detail.currentReference')}
-                        </Badge>
-                    ) : (
-                        onSetReference && (
-                            <Button
-                                data-testid="history-set-reference"
-                                onClick={onSetReference}
-                                variant="outline"
-                                size="sm"
-                                className="max-w-full"
-                            >
-                                {t('profiles.detail.setReference')}
-                            </Button>
-                        )
+                            {t('profiles.detail.setReference')}
+                        </Button>
                     )}
                 </div>
             </header>
-            {/* Wide: chart, results and record sections on the left, inputs and notes in a side column.
-                Narrow: one column in reading order, results right under the chart. */}
-            <div className="grid min-w-0 items-start gap-6 @min-[900px]:grid-cols-[minmax(0,1fr)_280px] @min-[900px]:grid-rows-[auto_auto_1fr]">
-                {/* The chart keeps the height it had beside the inputs card before the side column spanned rows. */}
-                <div className="@container flex min-w-0 flex-col @min-[900px]:min-h-130 [&>section]:flex-1">
-                    <HistorySessionChart session={session} exportContainer={exportContainer} />
-                </div>
-                <div className="min-w-0 @min-[900px]:col-start-1">
+            {/* ≥1100px: curve | record table | side panel, side by side.
+                900–1100px: curve with the record table under it | side panel.
+                Narrow: one column. The record table is one element placed by grid, never rendered twice. */}
+            <div className="grid min-w-0 items-start gap-5 @min-[900px]:grid-cols-[minmax(0,1fr)_300px] @min-[900px]:gap-0 @min-[1100px]:grid-cols-[minmax(0,1fr)_17rem_300px]">
+                {/* Stretches to the row (the side panel's height) and the chart takes what is left,
+                    so the curve ends level with the panel instead of leaving a blank band under it. */}
+                <div className="flex min-w-0 flex-col gap-4 @min-[900px]:col-start-1 @min-[900px]:row-start-1 @min-[900px]:self-stretch @min-[900px]:pr-5">
                     <SessionResults session={session} />
+                    <div className="@container flex min-h-0 min-w-0 flex-1 flex-col [&>section]:flex-1">
+                        <HistorySessionChart session={session} exportContainer={exportContainer} guideRef={guide} />
+                    </div>
                 </div>
-                <div className="grid min-w-0 items-start gap-6 @min-[640px]:grid-cols-2 @min-[900px]:col-start-2 @min-[900px]:row-span-3 @min-[900px]:row-start-1 @min-[900px]:grid-cols-1">
-                    <Card as="section" className="min-w-0 bg-surface-warm">
-                        <h2 className="m-0 mb-3 flex items-center gap-2 text-[13px] font-semibold text-primary">
-                            <Package size={15} strokeWidth={2} className="text-muted" />
-                            {t('history.expanded.summary')}
-                        </h2>
-                        <SummaryMetaEditor key={session.id} session={session} />
-                        <div className="mt-3 space-y-3 border-t border-border-subtle pt-3">
-                            <div className="grid grid-cols-2 gap-2">
-                                <ChargeWeightEditor key={session.id} session={session} />
-                                <OutputWeightEditor key={session.id} session={session} />
-                            </div>
-                            <RoastColorEditor key={`color-${session.id}`} session={session} />
-                            <QcMeasurementEditor key={`qc-${session.id}`} session={session} />
-                        </div>
-                    </Card>
-                    <Card as="section" className="min-w-0">
-                        <h2 className="m-0 mb-3 flex items-center gap-2 text-[13px] font-semibold text-primary">
-                            <FileText size={15} strokeWidth={2} className="text-muted" />
-                            {t('history.expanded.notes')}
-                        </h2>
+                <div
+                    data-testid="history-timeline-column"
+                    className="min-w-0 @min-[900px]:col-start-1 @min-[900px]:row-start-2 @min-[900px]:pt-4 @min-[900px]:pr-5 @min-[1100px]:relative @min-[1100px]:col-start-2 @min-[1100px]:row-start-1 @min-[1100px]:self-stretch @min-[1100px]:border-l @min-[1100px]:border-border-subtle @min-[1100px]:p-0"
+                >
+                    {/* Out of flow when it is a column: the row keeps the chart's height and a long list scrolls inside it. */}
+                    <div className="h-full @min-[1100px]:absolute @min-[1100px]:inset-0 @min-[1100px]:px-5">
+                        <RecordSections
+                            key={session.id}
+                            session={session}
+                            onHoverTime={(timeSec) => guide.current?.show(timeSec)}
+                        />
+                    </div>
+                </div>
+                <aside
+                    data-testid="history-side-panel"
+                    className="grid min-w-0 content-start gap-4 border-t border-border-subtle pt-4 @min-[900px]:col-start-2 @min-[900px]:row-span-2 @min-[900px]:row-start-1 @min-[900px]:self-stretch @min-[900px]:border-t-0 @min-[900px]:border-l @min-[900px]:pt-0 @min-[900px]:pl-5 @min-[1100px]:col-start-3 @min-[1100px]:row-span-1"
+                >
+                    {/* The editor titles its own two parts (batch memo, timed notes). */}
+                    <section className="min-w-0" aria-label={t('history.expanded.notes')}>
                         <RecordTextEditor key={session.id} session={session} />
-                    </Card>
-                </div>
-                <div className="@container min-w-0 @min-[900px]:col-start-1">
-                    <RecordSections key={session.id} session={session} />
-                </div>
+                    </section>
+                    <section className="min-w-0 border-t border-border-subtle pt-4">
+                        <h2 className={panelTitleCls}>{t('history.expanded.summary')}</h2>
+                        <div className="grid gap-1.5">
+                            <SummaryMetaEditor key={session.id} session={session} />
+                            <ChargeWeightEditor key={session.id} session={session} />
+                            <OutputWeightEditor key={session.id} session={session} />
+                            <RoastColorEditor key={`color-${session.id}`} session={session} />
+                        </div>
+                    </section>
+                    <section className="min-w-0 border-t border-border-subtle pt-4">
+                        <h2 className={panelTitleCls}>{t('history.expanded.measurements')}</h2>
+                        <QcMeasurementEditor key={`qc-${session.id}`} session={session} />
+                    </section>
+                </aside>
             </div>
         </article>
     );

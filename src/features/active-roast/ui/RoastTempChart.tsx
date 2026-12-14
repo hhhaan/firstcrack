@@ -146,6 +146,8 @@ export interface RoastTempChartProps {
     fontScale?: number;
     /** Single-grid space under the plot. Omitted keeps the live-chart bottom. */
     gridBottom?: number;
+    /** Gap between the temperature plot and the machine (control) band, % of chart height. Omitted keeps the live gap. */
+    controlGapPct?: number;
     onCursorIdx?: (idx: number | null) => void;
     onEventMarkerDrag?: (logId: string, newTimeSec: number) => void;
     onEventMarkerEdit?: (logId: string, patch: EventMarkerPatch) => void;
@@ -196,6 +198,8 @@ export interface RoastTempChartHandle {
     hitTestMarker: (event: Pick<PointerEvent, 'clientX' | 'clientY'>) => boolean;
     openMarkerEdit: (event: Pick<PointerEvent, 'clientX' | 'clientY'>) => boolean;
     capturePdf: () => Promise<RoastPdfChart | null>;
+    /** Pixel x of a time on the chart, relative to the chart's own box. Null before the first draw. */
+    timeToX: (timeSec: number) => number | null;
 }
 
 const scalar = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
@@ -254,6 +258,7 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, RoastTempChartPro
         layoutMinHeight = 300,
         fontScale: fontScaleOverride,
         gridBottom,
+        controlGapPct,
         onCursorIdx,
         onEventMarkerDrag,
         onEventMarkerEdit,
@@ -326,6 +331,7 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, RoastTempChartPro
         xViewMin,
         xViewMax,
         gridBottom,
+        controlGapPct,
         bbpRange,
         hideChargeLabel,
         showControlTailLabels,
@@ -735,10 +741,15 @@ export const RoastTempChart = forwardRef<RoastTempChartHandle, RoastTempChartPro
         });
     }, [makeOption, curveStyles, temperatureUnit, rorEtActual]);
 
+    const timeToX = useCallback((timeSec: number) => {
+        const chart = chartInstanceRef.current;
+        return chart ? scalar(chart.convertToPixel({ xAxisIndex: 0 }, timeSec)) : null;
+    }, []);
+
     useImperativeHandle(
         ref,
-        () => ({ beginMarkerDrag, moveMarkerDrag, endMarkerDrag, hitTestMarker, openMarkerEdit, capturePdf }),
-        [beginMarkerDrag, moveMarkerDrag, endMarkerDrag, hitTestMarker, openMarkerEdit, capturePdf],
+        () => ({ beginMarkerDrag, moveMarkerDrag, endMarkerDrag, hitTestMarker, openMarkerEdit, capturePdf, timeToX }),
+        [beginMarkerDrag, moveMarkerDrag, endMarkerDrag, hitTestMarker, openMarkerEdit, capturePdf, timeToX],
     );
 
     useEffect(

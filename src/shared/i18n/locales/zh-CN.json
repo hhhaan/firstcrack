@@ -1783,7 +1783,8 @@
             "keyEvents": "关键事件",
             "heatRecord": "火力记录",
             "show": "显示详情",
-            "hide": "收起详情"
+            "hide": "收起详情",
+            "measurements": "测量"
         },
         "resetFilters": "清除筛选",
         "results": {
@@ -1918,7 +1919,7 @@
         },
         "edit": {
             "editEvents": "编辑事件",
-            "editHeat": "重放计划",
+            "editHeat": "编辑火力",
             "eventsTitle": "编辑关键事件",
             "eventsHint": "投豆固定不变。下豆只能在已记录的曲线内移动，移动后烘焙时间也会改变。",
             "noEvents": "没有记录的关键事件。",
@@ -2039,6 +2040,13 @@
             "locked": "生豆列无法隐藏",
             "show": "显示{{name}}",
             "hide": "隐藏{{name}}"
+        },
+        "timeline": {
+            "label": "记录",
+            "all": "全部",
+            "events": "事件",
+            "heat": "火力",
+            "notes": "笔记"
         }
     },
     "beanList": {

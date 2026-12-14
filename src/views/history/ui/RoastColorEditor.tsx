@@ -11,6 +11,7 @@ import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { formErrorCls } from '@shared/ui/form-styles';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { fieldLabelCls, fieldNoteCls, fieldRowCls } from './field-row';
 import { useFieldDraft } from './useFieldDraft';
 
 type ColorColumn = 'color_whole' | 'color_ground';
@@ -63,24 +64,10 @@ const ColorField = ({
     };
 
     return (
-        <div>
-            <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                <label
-                    htmlFor={`${testId}-${session.id}`}
-                    className="text-[11px] font-medium tracking-[0.3px] text-muted"
-                >
-                    {t(labelKey)}
-                </label>
-                <span
-                    id={`${testId}-${session.id}-average`}
-                    data-testid={`${testId}-average`}
-                    className="min-w-0 break-words text-[11px] font-medium text-secondary"
-                    aria-live="polite"
-                >
-                    {average != null &&
-                        t('history.expanded.colorAverage', { value: average.toFixed(2), count: readings?.length })}
-                </span>
-            </div>
+        <div className={fieldRowCls}>
+            <label htmlFor={`${testId}-${session.id}`} className={fieldLabelCls}>
+                {t(labelKey)}
+            </label>
             <input
                 id={`${testId}-${session.id}`}
                 data-testid={testId}
@@ -111,7 +98,16 @@ const ColorField = ({
                     tooLong || invalidNumbers ? 'border-danger' : 'border-border-subtle focus:border-strong-border'
                 }`}
             />
-            <div id={`${testId}-${session.id}-help`} aria-live="polite">
+            <span
+                id={`${testId}-${session.id}-average`}
+                data-testid={`${testId}-average`}
+                className={`${fieldNoteCls} min-w-0 break-words text-[11px] font-medium text-secondary empty:hidden`}
+                aria-live="polite"
+            >
+                {average != null &&
+                    t('history.expanded.colorAverage', { value: average.toFixed(2), count: readings?.length })}
+            </span>
+            <div id={`${testId}-${session.id}-help`} className={`${fieldNoteCls} empty:hidden`} aria-live="polite">
                 {conflict && (
                     <p role="alert" className={formErrorCls}>
                         {t('history.edit.conflict')}
@@ -126,7 +122,7 @@ const ColorField = ({
 
 /** History edit of whole-bean / ground color. Blur writes that column on the session. */
 export const RoastColorEditor = ({ session }: { session: RoastSessionWithRelations }) => (
-    <div className="space-y-2">
+    <div className="grid gap-1.5">
         <ColorField
             session={session}
             column="color_whole"

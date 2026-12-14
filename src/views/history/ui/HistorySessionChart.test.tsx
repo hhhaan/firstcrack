@@ -264,7 +264,8 @@ it('joins BBP and roast in one Charge-relative chart and keeps roast visible on 
     expect(mocks.chart).toHaveBeenLastCalledWith(
         expect.objectContaining({
             xViewMax: 11,
-            height: 440,
+            height: 580,
+            controlGapPct: 3.5,
         }),
     );
     const originalPoints = structuredClone(mocks.roast.points);

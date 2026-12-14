@@ -1783,7 +1783,8 @@
             "keyEvents": "Key events",
             "heatRecord": "Gas record",
             "show": "Show details",
-            "hide": "Hide details"
+            "hide": "Hide details",
+            "measurements": "Measurements"
         },
         "resetFilters": "Clear filters",
         "results": {
@@ -1918,7 +1919,7 @@
         },
         "edit": {
             "editEvents": "Edit events",
-            "editHeat": "Replay Plan",
+            "editHeat": "Edit gas",
             "eventsTitle": "Edit key events",
             "eventsHint": "Charge is fixed. Drop moves only within the recorded curve, and moving it changes the roast time.",
             "noEvents": "No key events recorded.",
@@ -2039,6 +2040,13 @@
             "locked": "The bean column cannot be hidden",
             "show": "Show {{name}}",
             "hide": "Hide {{name}}"
+        },
+        "timeline": {
+            "label": "Record",
+            "all": "All",
+            "events": "Events",
+            "heat": "Gas",
+            "notes": "Notes"
         }
     },
     "profiles": {
