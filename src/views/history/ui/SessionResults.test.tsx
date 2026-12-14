@@ -48,9 +48,12 @@ const mount = async (testSession: typeof session) => {
     const container = document.createElement('div');
     const root = createRoot(container);
     await act(async () => root.render(<SessionResults session={testSession} />));
-    const row = (label: string) =>
-        [...container.querySelectorAll('tbody tr')].find((tr) => tr.querySelector('th')?.textContent === label);
-    return { container, row, unmount: () => act(async () => root.unmount()) };
+    /** The cells under one result label, top to bottom: this batch, profile, difference. */
+    const column = (label: string) => {
+        const index = [...container.querySelectorAll('thead th')].findIndex((th) => th.textContent === label);
+        return [...container.querySelectorAll('tbody tr')].map((tr) => tr.children[index]);
+    };
+    return { container, column, unmount: () => act(async () => root.unmount()) };
 };
 
 describe('SessionResults', () => {
@@ -59,20 +62,17 @@ describe('SessionResults', () => {
         expect(deltaOrNull(208, 169)).toBe(39);
         const view = await mount(session);
 
-        const charge = view.row('history.table.chargeTemp');
-        expect([...(charge?.querySelectorAll('td') ?? [])].map((td) => td.textContent)).toEqual([
+        expect(view.column('history.table.chargeTemp').map((td) => td.textContent)).toEqual([
             '210.0°C',
             '200.0°C',
             '+10.0°C',
         ]);
-        const drop = view.row('history.table.dropTemp');
-        expect([...(drop?.querySelectorAll('td') ?? [])].map((td) => td.textContent)).toEqual([
+        expect(view.column('history.table.dropTemp').map((td) => td.textContent)).toEqual([
             '208.0°C',
             '169.0°C',
             '+39.0°C',
         ]);
-        expect([...view.container.querySelectorAll('thead th')].map((th) => th.textContent)).toEqual([
-            'history.results.title',
+        expect([...view.container.querySelectorAll('tbody th')].map((th) => th.textContent)).toEqual([
             'history.results.thisBatch',
             'Testim',
             'history.results.delta',
@@ -96,8 +96,8 @@ describe('SessionResults', () => {
             ],
         } as typeof session);
 
-        const dropDelta = view.row('history.table.dropTemp')?.querySelector('td:last-child');
-        const timeDelta = view.row('history.table.duration')?.querySelector('td:last-child');
+        const dropDelta = view.column('history.table.dropTemp').slice(-1)[0];
+        const timeDelta = view.column('history.table.duration').slice(-1)[0];
         expect(dropDelta?.textContent).toBe(example.delta);
         expect(timeDelta?.textContent).toBe(example.timeDelta);
         for (const delta of [dropDelta, timeDelta]) {
@@ -111,13 +111,11 @@ describe('SessionResults', () => {
     it('shows only this batch when the roast has no saved profile', async () => {
         const view = await mount({ ...session, profile_id: null } as typeof session);
 
-        expect([...view.container.querySelectorAll('thead th')].map((th) => th.textContent)).toEqual([
-            'history.results.title',
+        expect([...view.container.querySelectorAll('tbody th')].map((th) => th.textContent)).toEqual([
             'history.results.thisBatch',
         ]);
-        expect(view.container.querySelectorAll('tbody tr')).toHaveLength(5);
-        expect(view.row('history.table.duration')?.querySelectorAll('td')).toHaveLength(1);
-        expect(view.row('history.table.duration')?.textContent).toContain('10:00');
+        expect(view.container.querySelectorAll('thead th')).toHaveLength(6);
+        expect(view.column('history.table.duration').map((td) => td.textContent)).toEqual(['10:00']);
         await view.unmount();
     });
 });

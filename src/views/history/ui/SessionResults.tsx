@@ -77,71 +77,73 @@ export const SessionResults = ({ session }: { session: RoastSessionWithRelations
         },
     ];
 
-    const headCls = 'pb-2.5 text-right text-[11px] font-medium text-muted';
-    const cellCls = 'py-2.5 text-right';
+    const deltas = rows.map((row) => {
+        const d = deltaOrNull(row.actual, row.target);
+        const text = d == null ? '—' : row.formatDelta(d);
+        return { text, muted: d == null || text.slice(1) === row.formatDelta(0).slice(1) };
+    });
+
+    const headCls = 'pb-1.5 text-left text-[11px] font-medium text-muted';
+    const rowHeadCls = 'truncate py-1.5 pr-3 text-left text-[11px] font-medium text-muted';
+    const cellCls = 'py-1.5 text-left';
 
     return (
-        <Card as="section" padding="md" data-testid="history-results">
-            {/* Fixed value columns keep the numbers close together; the label column takes the slack. */}
+        <Card as="section" padding="sm" data-testid="history-results">
+            {/* One column per number, so the values sit under their labels instead of across the card. */}
             <table className="w-full table-fixed border-collapse text-[13px]">
                 <colgroup>
-                    <col />
-                    <col className="w-28" />
-                    {profile && (
-                        <>
-                            <col className="w-44" />
-                            <col className="w-24" />
-                        </>
-                    )}
+                    <col className="w-32" />
                 </colgroup>
                 <thead>
                     <tr>
-                        <th scope="col" className="pb-2.5 text-left text-[13px] font-semibold text-primary">
+                        <th scope="col" className="pb-1.5 text-left text-[13px] font-semibold text-primary">
                             {t('history.results.title')}
                         </th>
-                        <th scope="col" className={headCls}>
-                            {t('history.results.thisBatch')}
-                        </th>
-                        {profile && (
-                            <>
-                                <th scope="col" className={`${headCls} truncate pl-4`} title={profile.name}>
-                                    {profile.name}
-                                </th>
-                                <th scope="col" className={headCls}>
-                                    {t('history.results.delta')}
-                                </th>
-                            </>
-                        )}
+                        {rows.map((row) => (
+                            <th key={row.key} scope="col" className={headCls}>
+                                {t(row.labelKey)}
+                            </th>
+                        ))}
                     </tr>
                 </thead>
                 <tbody>
-                    {rows.map((row) => {
-                        const d = deltaOrNull(row.actual, row.target);
-                        const deltaText = d == null ? '—' : row.formatDelta(d);
-                        const isZero = d != null && deltaText.slice(1) === row.formatDelta(0).slice(1);
-                        return (
-                            <tr key={row.key} className="border-t border-border-subtle">
-                                <th scope="row" className="py-2.5 text-left font-normal text-secondary">
-                                    {t(row.labelKey)}
+                    <tr className="border-t border-border-subtle">
+                        <th scope="row" className={rowHeadCls}>
+                            {t('history.results.thisBatch')}
+                        </th>
+                        {rows.map((row) => (
+                            <td key={row.key} className={`${cellCls} font-medium text-primary`}>
+                                {row.actual != null ? row.format(row.actual) : '—'}
+                            </td>
+                        ))}
+                    </tr>
+                    {profile && (
+                        <>
+                            <tr className="border-t border-border-subtle">
+                                <th scope="row" className={rowHeadCls} title={profile.name}>
+                                    {profile.name}
                                 </th>
-                                <td className={`${cellCls} text-primary`}>
-                                    {row.actual != null ? row.format(row.actual) : '—'}
-                                </td>
-                                {profile && (
-                                    <>
-                                        <td className={`${cellCls} text-muted`}>
-                                            {row.target != null ? row.format(row.target) : '—'}
-                                        </td>
-                                        <td
-                                            className={`${cellCls} ${d == null || isZero ? 'text-muted' : 'text-primary'}`}
-                                        >
-                                            {deltaText}
-                                        </td>
-                                    </>
-                                )}
+                                {rows.map((row) => (
+                                    <td key={row.key} className={`${cellCls} text-muted`}>
+                                        {row.target != null ? row.format(row.target) : '—'}
+                                    </td>
+                                ))}
                             </tr>
-                        );
-                    })}
+                            <tr className="border-t border-border-subtle">
+                                <th scope="row" className={rowHeadCls}>
+                                    {t('history.results.delta')}
+                                </th>
+                                {rows.map((row, i) => (
+                                    <td
+                                        key={row.key}
+                                        className={`${cellCls} ${deltas[i].muted ? 'text-muted' : 'text-primary'}`}
+                                    >
+                                        {deltas[i].text}
+                                    </td>
+                                ))}
+                            </tr>
+                        </>
+                    )}
                 </tbody>
             </table>
         </Card>

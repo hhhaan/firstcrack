@@ -19,8 +19,8 @@ const sectionTitleCls = 'm-0 text-[13px] font-semibold text-primary';
 type SectionProps = { title: string; action: ReactNode; children: ReactNode; testId: string };
 
 const Section = ({ title, action, children, testId }: SectionProps) => (
-    <Card data-testid={testId} as="section" padding="md" className="min-w-0">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <Card data-testid={testId} as="section" padding="sm" className="min-w-0">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h2 className={sectionTitleCls}>{title}</h2>
             {action}
         </div>
@@ -28,7 +28,7 @@ const Section = ({ title, action, children, testId }: SectionProps) => (
     </Card>
 );
 
-const rowCls = 'flex items-baseline justify-between gap-3 border-t border-border-subtle py-3 first:border-t-0';
+const rowCls = 'flex items-baseline justify-between gap-3 border-t border-border-subtle py-1.5 first:border-t-0';
 
 /** Key marks + Heat set steps of a saved record, each with its edit entry (PR 1 save path). */
 export const RecordSections = ({ session }: { session: RoastSessionWithRelations }) => {
@@ -57,7 +57,7 @@ export const RecordSections = ({ session }: { session: RoastSessionWithRelations
     };
 
     return (
-        <div className="grid gap-5 @min-[600px]:grid-cols-2">
+        <div className="grid gap-4 @min-[600px]:grid-cols-2">
             <Section
                 testId="history-section-events"
                 title={t('history.expanded.keyEvents')}
