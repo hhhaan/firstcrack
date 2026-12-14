@@ -106,7 +106,7 @@ export const OutputWeightEditor = ({ session }: OutputWeightEditorProps) => {
                         setInvalid(false);
                     }
                 }}
-                className={`w-full rounded-md border bg-main-bg px-2 py-1.5 text-[13px] font-medium tracking-[0.14px] text-primary outline-none ${
+                className={`h-8 w-full rounded-md border bg-main-bg px-2 py-1.5 text-[13px] font-medium tracking-[0.14px] text-primary outline-none ${
                     invalid ? 'border-danger' : 'border-border-subtle focus-visible:border-secondary'
                 }`}
             />

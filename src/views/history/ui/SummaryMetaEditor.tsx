@@ -223,7 +223,7 @@ export const SummaryMetaEditor = ({ session }: { session: RoastSessionWithRelati
                         setLevel(e.target.value);
                         void commitLevel(e.target.value);
                     }}
-                    className="min-h-8 rounded-md py-1 pl-2 text-[13px] shadow-none"
+                    className="h-8 min-h-8 rounded-md py-1 pl-2 pr-2 text-[13px] shadow-none"
                 >
                     <option value="">—</option>
                     {levelOptions.map((level) => (
