@@ -118,9 +118,10 @@ export const useAddMachineFormSync = ({
         const def = ROASTER_REGISTRY[selectedKey];
         if (def) {
             const loring = isLoringRoasterKey(selectedKey);
-            setLoringModel(loring ? 'S7' : '');
+            // No preset model: a wrong guess dials an empty IP (Kaunas S7 default, 2026-12-14).
+            setLoringModel('');
             setLoringHostEdited(false);
-            setParams({ ...initRoasterFormParams(def), ...(loring ? { host: LORING_MODEL_HOSTS.S7 } : {}) });
+            setParams({ ...initRoasterFormParams(def), ...(loring ? { host: '' } : {}) });
         }
     }, [open, editingId, selectedKey, isCustom, setParams, setLoringModel, setLoringHostEdited]);
 

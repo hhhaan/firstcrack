@@ -36,17 +36,17 @@ it('offers one Loring preset, four shared segments, and IP/search alongside a co
         const group = document.querySelector('[aria-label="addMachine.loringModel"]');
         const buttons = [...(group?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
         expect(buttons.map((button) => button.textContent)).toEqual(['S7', 'S15', 'S35', 'S70']);
-        expect(buttons[0].getAttribute('data-state')).toBe('on');
+        expect(buttons.map((button) => button.getAttribute('data-state'))).not.toContain('on');
         expect(group?.classList.contains('bg-surface')).toBe(true);
         const label = [...document.querySelectorAll('label')].find((item) => item.textContent === 'IP Address');
         const input = document.getElementById(label?.htmlFor ?? '') as HTMLInputElement;
-        expect(input.value).toBe('192.168.1.69');
+        expect(input.value).toBe('');
         const portLabel = [...document.querySelectorAll('label')].find((item) => item.textContent === 'Port');
         expect(label?.parentElement?.parentElement).toBe(portLabel?.parentElement?.parentElement);
         expect(label?.parentElement?.parentElement?.className).toContain('82px');
-        expect(input.getAttribute('aria-describedby')).toBeTruthy();
         await act(async () => buttons[1].click());
         expect(input.value).toBe('192.168.1.199');
+        expect(input.getAttribute('aria-describedby')).toBeTruthy();
     } finally {
         await act(async () => root.unmount());
     }
@@ -99,6 +99,7 @@ it.each([false, true])(
                 );
                 if (!preset) throw new Error('Missing Loring preset');
                 await act(async () => preset.click());
+                await act(async () => button('S15').click());
             }
             const footer = button(primaryLabel).parentElement;
             if (!footer) throw new Error('Missing footer');

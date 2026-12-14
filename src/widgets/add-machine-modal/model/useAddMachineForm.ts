@@ -143,11 +143,11 @@ export const useAddMachineForm = ({ open, onClose, onAdd, editing, onEdit }: Add
         onClose();
     }, [onClose, resetConnectionTest]);
 
+    const isLoring = !isCustom && isLoringRoasterKey(selectedKey);
+
     const canCommit = isCustom
         ? Boolean((isEdit || customName.trim()) && (editingIsCustom || customProtocol) && connectKey && selectedDef)
-        : Boolean(selectedKey && selectedDef);
-
-    const isLoring = !isCustom && isLoringRoasterKey(selectedKey);
+        : Boolean(selectedKey && selectedDef && (!isLoring || params.host?.trim()));
 
     const setParam = useCallback(
         (key: string, value: string) => {
