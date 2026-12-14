@@ -291,12 +291,16 @@ export const ROAST_SETTING_FIELDS = {
     autoFillOpen: flag(false),
     /** Door card: open the discharge door at the Drop target BT while roasting. Off by default. */
     autoDischargeOpen: flag(false),
-    /** Between batches: set one fixed heat on the BT rise after Drop. Off by default. */
+    /** Between batches: set one fixed heat on BT's second fall after Drop. Off by default. */
     reheatEnabled: flag(false),
     /** Heat for that reheat, in the machine's heater unit. null = unset, never runs. */
     reheatHeater: always<number | null>(null, finiteOrNull),
-    /** BT (°C) on that rise at which the heat is set. null = as soon as the rise is confirmed. */
+    /** Reheat BT (°C) for the `absolute` mode. null = unset, never runs between batches. */
     reheatTargetBtC: always<number | null>(null, finiteOrNull),
+    /** Where the reheat BT comes from: the typed BT, or the hopper card's Charge target minus an offset. */
+    reheatTargetMode: oneOf(['absolute', 'charge'] as const, 'absolute'),
+    /** °C under the Charge target, for the `charge` mode. null = unset. */
+    reheatChargeOffsetC: always<number | null>(null, finiteOrNull),
     /**
      * Minutes after Charge before auto Drop may fire (Artisan autoDROP default: 7).
      * The detector fires only once elapsed exceeds this value (`elapsed > minutes * 60`).
