@@ -33,6 +33,7 @@ import { sessionRoastMetrics } from '@shared/lib/roast-delta';
 import type { TsvPoint } from '@shared/lib/tsv';
 import { useThemeStore } from '@shared/store/theme';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
+import { Button } from '@shared/ui/Button';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { savedRoastCurve, savedRoastEvents } from '@widgets/saved-roast-curve';
 import { ChartNoAxesCombined, Check, FileDown } from 'lucide-react';
@@ -274,8 +275,7 @@ export function HistorySessionChart({
             aria-pressed={joinBbp}
             disabled={!hasBbpData}
             onClick={() => setJoinBbp((shown) => !shown)}
-            icon={<Check size={14} strokeWidth={2} aria-hidden="true" className={joinBbp ? '' : 'invisible'} />}
-            className="focus-visible:outline-action aria-pressed:border-transparent aria-pressed:bg-action aria-pressed:text-on-action aria-pressed:hover:bg-action aria-pressed:hover:opacity-85"
+            icon={joinBbp && <Check size={14} strokeWidth={2} aria-hidden="true" />}
         >
             {t('history.showBbp')}
         </SurfaceButton>
@@ -283,7 +283,7 @@ export function HistorySessionChart({
 
     return (
         <section
-            className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border-subtle bg-(--color-roast-bg) px-5 pt-5 pb-4"
+            className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-(--color-roast-bg) px-5 pt-5 pb-4"
             aria-label={t('history.compare.tempAndRor')}
         >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
@@ -299,16 +299,15 @@ export function HistorySessionChart({
                     createPortal(
                         <>
                             {bbpToggle}
-                            <button
-                                type="button"
+                            <Button
                                 data-testid="history-export-pdf"
+                                size="sm"
                                 onClick={() => void onExportPdf()}
                                 disabled={!canExport}
-                                className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border border-transparent bg-palette-black px-4 py-1.5 text-[12px] font-medium leading-4 text-white transition-colors hover:bg-palette-black/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary) disabled:cursor-not-allowed disabled:opacity-40"
+                                icon={<FileDown size={14} strokeWidth={2} aria-hidden="true" />}
                             >
-                                <FileDown size={14} strokeWidth={2} />
                                 {t('history.exportPdf')}
-                            </button>
+                            </Button>
                         </>,
                         exportContainer,
                     )}

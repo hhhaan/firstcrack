@@ -103,7 +103,7 @@ export const HistorySessionDetail = ({
                         <Badge
                             tone="good"
                             data-testid="history-current-reference"
-                            icon={<Check size={12} strokeWidth={1.5} aria-hidden="true" />}
+                            icon={<Check size={12} strokeWidth={2} aria-hidden="true" />}
                             className="h-8 px-3 text-xs text-success"
                         >
                             {t('profiles.detail.currentReference')}
@@ -143,9 +143,12 @@ export const HistorySessionDetail = ({
                 <div className="min-w-0 @min-[640px]:col-span-2 @min-[900px]:col-span-1 @min-[900px]:col-start-1 @min-[900px]:row-start-2">
                     <SessionScorecard session={session} />
                 </div>
-                <section className="min-w-0 @min-[900px]:col-start-2 @min-[900px]:row-start-1 rounded-2xl border border-border bg-surface-warm p-4">
+                <Card
+                    as="section"
+                    className="min-w-0 bg-surface-warm @min-[900px]:col-start-2 @min-[900px]:row-start-1"
+                >
                     <h2 className="m-0 mb-3 flex items-center gap-2 text-[13px] font-semibold text-primary">
-                        <Package size={15} strokeWidth={1.5} className="text-muted" />
+                        <Package size={15} strokeWidth={2} className="text-muted" />
                         {t('history.expanded.summary')}
                     </h2>
                     <SummaryMetaEditor key={session.id} session={session} />
@@ -157,10 +160,10 @@ export const HistorySessionDetail = ({
                         <RoastColorEditor key={`color-${session.id}`} session={session} />
                         <QcMeasurementEditor key={`qc-${session.id}`} session={session} />
                     </div>
-                </section>
+                </Card>
                 <Card as="section" className="min-w-0 self-start @min-[900px]:col-start-2 @min-[900px]:row-start-2">
                     <h2 className="m-0 mb-3 flex items-center gap-2 text-[13px] font-semibold text-primary">
-                        <FileText size={15} strokeWidth={1.5} className="text-muted" />
+                        <FileText size={15} strokeWidth={2} className="text-muted" />
                         {t('history.expanded.notes')}
                     </h2>
                     <RecordTextEditor key={session.id} session={session} />
