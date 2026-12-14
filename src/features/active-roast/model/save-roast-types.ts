@@ -56,6 +56,8 @@ export interface SaveRoastParams {
     batchTitleNumbering?: BatchTitleNumbering;
     /** Word before the workspace-wide number. Captured with the pending save. */
     totalBatchPrefix?: string;
+    profileBatchPrefix?: string;
+    dayBatchPrefix?: string;
     /** A pending save captured before the split may still hold the old boolean. */
     batchTitleDaily?: BatchTitleDaily | boolean;
     planBatchHandoff: PlanBatchHandoff | null;

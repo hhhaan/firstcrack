@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
     batchTitleDailyMode,
     normalizeBatchTitleDaily,
+    normalizeDayBatchPrefix,
+    normalizeProfileBatchPrefix,
     normalizeTotalBatchPrefix,
     sessionBatchNumberLabel,
     sessionDistinctTitle,
@@ -10,13 +12,30 @@ import {
 
 it('renders independent batch metadata and leaves unknown legacy numbers empty', () => {
     expect(sessionBatchNumberLabel({ profile_batch_number: 9, total_batch_number: 13 })).toBe('#9 · PR13');
-    expect(sessionBatchNumberLabel({ profile_batch_number: null, total_batch_number: 13 }, 'LOT')).toBe('LOT13');
+    expect(sessionBatchNumberLabel({ profile_batch_number: null, total_batch_number: 13 }, { total: 'LOT' })).toBe(
+        'LOT13',
+    );
     expect(normalizeTotalBatchPrefix('  LOT#  ')).toBe('LOT');
     expect(normalizeTotalBatchPrefix('')).toBe('PR');
     expect(normalizeTotalBatchPrefix('x'.repeat(20))).toHaveLength(12);
     expect(sessionBatchNumberLabel({ profile_batch_number: null, total_batch_number: 13 })).toBe('PR13');
     expect(sessionBatchNumberLabel({ profile_batch_number: 9, total_batch_number: null })).toBe('#9');
     expect(sessionBatchNumberLabel({ profile_batch_number: null, total_batch_number: null })).toBeNull();
+});
+
+it('uses custom profile and day prefixes, keeping # for profiles and dropping separators', () => {
+    const session = {
+        profile_batch_number: 9,
+        total_batch_number: 13,
+        day_batch_number: 4,
+        day_profile_batch_number: 2,
+    };
+    expect(sessionBatchNumberLabel(session, { profile: 'P', total: 'LOT', day: 'Day' }, 'both')).toBe(
+        'P9 · LOT13 · Day4-2',
+    );
+    expect(normalizeProfileBatchPrefix(' No.· ')).toBe('No.');
+    expect(normalizeProfileBatchPrefix('')).toBe('#');
+    expect(normalizeDayBatchPrefix('   ')).toBe('D');
 });
 
 it('keeps batch titles separate from linked beans with a consistent legacy fallback', () => {
@@ -51,9 +70,9 @@ it('shows the saved daily mark only when asked', () => {
         day_profile_batch_number: 3,
     };
     expect(sessionBatchNumberLabel(session)).toBe('#3 · PR12');
-    expect(sessionBatchNumberLabel(session, 'PR', 'both')).toBe('#3 · PR12 · D17-3');
-    expect(sessionBatchNumberLabel(session, 'PR', 'day')).toBe('#3 · PR12 · D17');
-    expect(sessionBatchNumberLabel(session, 'PR', 'profile')).toBe('#3 · PR12 · D-3');
+    expect(sessionBatchNumberLabel(session, {}, 'both')).toBe('#3 · PR12 · D17-3');
+    expect(sessionBatchNumberLabel(session, {}, 'day')).toBe('#3 · PR12 · D17');
+    expect(sessionBatchNumberLabel(session, {}, 'profile')).toBe('#3 · PR12 · D-3');
 });
 
 it('reads the old on/off daily setting as both parts', () => {

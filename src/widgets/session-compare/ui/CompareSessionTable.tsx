@@ -2,7 +2,7 @@ import { formatTemp, type PhaseSegment, useRoastSettings } from '@features/activ
 import { roastColorDisplay } from '@features/active-roast/lib/roastColorText';
 import { formatDateShort, formatDuration } from '@shared/lib/format';
 import type { RoastMetrics } from '@shared/lib/roast-delta';
-import { sessionBatchNumberLabel, sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
+import { batchPrefixes, sessionBatchNumberLabel, sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import type { StoredRoastEvent } from '@shared/types/roast';
 import { useTranslation } from 'react-i18next';
@@ -22,7 +22,8 @@ export type CompareSessionItem = {
 
 export const CompareSessionTable = ({ items }: { items: CompareSessionItem[] }) => {
     const { t } = useTranslation();
-    const { temperatureUnit: unit, totalBatchPrefix, batchTitleDaily } = useRoastSettings();
+    const { temperatureUnit: unit, batchTitleDaily } = useRoastSettings();
+    const prefixes = batchPrefixes(useRoastSettings());
 
     return (
         <section aria-labelledby="compare-metrics-title">
@@ -89,11 +90,7 @@ export const CompareSessionTable = ({ items }: { items: CompareSessionItem[] }) 
                                                 </div>
                                                 <div className="truncate text-[11px] text-secondary">
                                                     {[
-                                                        sessionBatchNumberLabel(
-                                                            session,
-                                                            totalBatchPrefix,
-                                                            batchTitleDaily,
-                                                        ),
+                                                        sessionBatchNumberLabel(session, prefixes, batchTitleDaily),
                                                         formatDateShort(session.roasted_at),
                                                         session.roast_profiles?.name,
                                                     ]

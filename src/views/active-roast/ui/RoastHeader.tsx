@@ -12,6 +12,7 @@ import { selectReviewSnapshot } from '@features/active-roast/model/batch';
 import { useRoastSettings } from '@features/active-roast/model/settings';
 import { isChargedPhase, useRoastingStore } from '@features/active-roast/model/status';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
+import { batchPrefixes } from '@shared/lib/sessionRoastTitle';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import { format } from 'date-fns';
@@ -80,7 +81,8 @@ export const RoastHeader = memo(function RoastHeader({
     const reconnecting = useRoastingStore((s) => s.reconnecting);
     const user = useAuthStore((s) => s.user);
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
-    const { batchTitleNumbering, batchTitleSource, totalBatchPrefix, batchTitleDaily } = useRoastSettings();
+    const { batchTitleNumbering, batchTitleSource, batchTitleDaily } = useRoastSettings();
+    const prefixes = batchPrefixes(useRoastSettings());
     const { data: dbProfiles = EMPTY_ARRAY, batchCounters } = useRoastProfiles(workspaceOwnerId);
     const selectedProfileName = dbProfiles.find((profile) => profile.id === targetProfileId)?.name;
     useEffect(() => {
@@ -194,7 +196,7 @@ export const RoastHeader = memo(function RoastHeader({
                   },
                   batchTitleNumbering,
                   nextNumbers,
-                  totalBatchPrefix,
+                  prefixes,
                   batchTitleDaily,
               )
             : undefined);

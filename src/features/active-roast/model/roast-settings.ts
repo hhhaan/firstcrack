@@ -1,6 +1,10 @@
 import {
+    DEFAULT_DAY_BATCH_PREFIX,
+    DEFAULT_PROFILE_BATCH_PREFIX,
     DEFAULT_TOTAL_BATCH_PREFIX,
     normalizeBatchTitleDaily,
+    normalizeDayBatchPrefix,
+    normalizeProfileBatchPrefix,
     normalizeTotalBatchPrefix,
 } from '@shared/lib/sessionRoastTitle';
 import type { BatchTitleDaily, BatchTitleNumbering } from '@shared/types/roast';
@@ -156,6 +160,10 @@ export const ROAST_SETTING_FIELDS = {
     batchTitleNumbering: oneOf<BatchTitleNumbering>(['profile', 'total', 'both', 'none'], 'profile'),
     /** Word before the workspace-wide `#number`. Blank values normalize to `PR`. */
     totalBatchPrefix: always(DEFAULT_TOTAL_BATCH_PREFIX, normalizeTotalBatchPrefix),
+    /** Word before the per-profile number. Blank values normalize to `#`. */
+    profileBatchPrefix: always(DEFAULT_PROFILE_BATCH_PREFIX, normalizeProfileBatchPrefix),
+    /** Word before the daily mark (`D17-3`). Blank values normalize to `D`. */
+    dayBatchPrefix: always(DEFAULT_DAY_BATCH_PREFIX, normalizeDayBatchPrefix),
     /**
      * Which parts of the daily mark (`D17-3`) the saved title gets, next to the numbering above.
      * A stored `true` from the single on/off toggle keeps both parts.

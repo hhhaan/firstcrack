@@ -6,7 +6,12 @@ import { formatDateShort, formatDateTimeShort, formatDuration } from '@shared/li
 import { sessionRoastMetrics } from '@shared/lib/roast-delta';
 import { levelBg, levelColor } from '@shared/lib/roast-level-styles';
 import { computeRoastWeights } from '@shared/lib/roastWeight';
-import { sessionBatchNumberLabel, sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
+import {
+    type BatchPrefixes,
+    batchPrefixes,
+    sessionBatchNumberLabel,
+    sessionRoastTitle,
+} from '@shared/lib/sessionRoastTitle';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import type { BatchTitleDaily } from '@shared/types/roast';
 import { Card } from '@shared/ui/Card';
@@ -39,7 +44,7 @@ type Column = {
     render: (s: RoastSessionWithRelations) => ReactNode;
 };
 
-const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string, daily: BatchTitleDaily): Column[] => [
+const columnsFor = (unit: TemperatureUnit, prefixes: BatchPrefixes, daily: BatchTitleDaily): Column[] => [
     { key: 'date', id: 'date', width: '112px', sortable: true, render: (s) => formatDateShort(s.roasted_at) },
     {
         key: null,
@@ -59,7 +64,7 @@ const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string, daily: Batc
         id: 'batchNumbers',
         width: '140px',
         sortable: false,
-        render: (s) => sessionBatchNumberLabel(s, totalBatchPrefix, daily) ?? '—',
+        render: (s) => sessionBatchNumberLabel(s, prefixes, daily) ?? '—',
     },
     {
         key: 'profile',
@@ -208,9 +213,10 @@ export const HistoryTable = ({
 }: HistoryTableProps): ReactNode => {
     const { t } = useTranslation();
     const scrollRef = useRef<HTMLDivElement>(null);
-    const { temperatureUnit: unit, totalBatchPrefix, batchTitleDaily } = useRoastSettings();
+    const { temperatureUnit: unit, batchTitleDaily } = useRoastSettings();
+    const prefixes = batchPrefixes(useRoastSettings());
     const { order, hidden } = useHistoryColumns();
-    const byId = new Map(columnsFor(unit, totalBatchPrefix, batchTitleDaily).map((col) => [col.id, col]));
+    const byId = new Map(columnsFor(unit, prefixes, batchTitleDaily).map((col) => [col.id, col]));
     const columns = order.filter((id) => !hidden.includes(id)).flatMap((id) => byId.get(id) ?? []);
     // Bean has no width so it absorbs leftover. Other columns stay at their px width.
     const beanMinPx = 180;
@@ -283,7 +289,7 @@ export const HistoryTable = ({
                                       t('history.table.select'),
                                       sessionRoastTitle(session) ?? session.id,
                                       formatDateTimeShort(session.roasted_at),
-                                      sessionBatchNumberLabel(session, totalBatchPrefix, batchTitleDaily),
+                                      sessionBatchNumberLabel(session, prefixes, batchTitleDaily),
                                   ]
                                       .filter(Boolean)
                                       .join(' · ')

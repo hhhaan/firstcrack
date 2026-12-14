@@ -192,6 +192,11 @@ exports[`roast settings normalization (pinned) > applies the same values as an e
   "curveStyles": {
     "{"bt":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"et":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"ror":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"etRor":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"heat":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"fan":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"drum":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"}}": "everything else",
   },
+  "dayBatchPrefix": {
+    ""D"": "everything else",
+    ""LOT#"": ""  LOT# "",
+    "=": ""x" "7" "profile" "bean" "total" "both" "none" "C" "F" "line" "tempLine" "callout" "point" "interval" "list" "preset" "custom" "standard" "sensitive" "hold" "zero" "pulse" "chime" "tubular" "color" "gray"",
+  },
   "dischargeAssistCloseSec": {
     "0": "-1000000000 -101 -100 -99.5 -51 -50 -21 -20 -5 -1 -0.4 -0 0.2 0.4",
     "1": "0.5 0.5555555555555556",
@@ -314,6 +319,11 @@ exports[`roast settings normalization (pinned) > applies the same values as an e
     "1000": "everything else",
     "500": "250",
     "=": "500 1000",
+  },
+  "profileBatchPrefix": {
+    ""#"": "everything else",
+    ""LOT#"": ""  LOT# "",
+    "=": ""x" "7" "profile" "bean" "total" "both" "none" "C" "F" "line" "tempLine" "callout" "point" "interval" "list" "preset" "custom" "standard" "sensitive" "hold" "zero" "pulse" "chime" "tubular" "color" "gray"",
   },
   "recordVirtualControls": {
     "=": "true false",
@@ -665,6 +675,7 @@ exports[`roast settings normalization (pinned) > lists every setting with its de
   "controlYMax": "100",
   "controlYMin": "0",
   "curveStyles": "{"bt":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"et":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"ror":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"etRor":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"heat":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"fan":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"drum":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"}}",
+  "dayBatchPrefix": ""D"",
   "dischargeAssistCloseSec": "10",
   "dischargeAssistEnabled": "true",
   "dischargeAssistLeadC": "1",
@@ -686,6 +697,7 @@ exports[`roast settings normalization (pinned) > lists every setting with its de
   "mergeControlChart": "false",
   "pidDropBehavior": ""hold"",
   "pollIntervalMs": "1000",
+  "profileBatchPrefix": ""#"",
   "recordVirtualControls": "true",
   "reheatChargeOffsetC": "null",
   "reheatEnabled": "false",
@@ -926,6 +938,11 @@ exports[`roast settings normalization (pinned) > loads each stored field: missin
   "curveStyles": {
     "{"bt":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"et":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"ror":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"etRor":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"heat":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"fan":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"drum":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"}}": "everything else",
   },
+  "dayBatchPrefix": {
+    ""D"": "everything else",
+    ""LOT#"": ""  LOT# "",
+    "=": ""x" "7" "profile" "bean" "total" "both" "none" "C" "F" "line" "tempLine" "callout" "point" "interval" "list" "preset" "custom" "standard" "sensitive" "hold" "zero" "pulse" "chime" "tubular" "color" "gray"",
+  },
   "dischargeAssistCloseSec": {
     "0": "-1000000000 -101 -100 -99.5 -51 -50 -21 -20 -5 -1 -0.4 -0 0.2 0.4",
     "1": "0.5 0.5555555555555556",
@@ -1075,6 +1092,11 @@ exports[`roast settings normalization (pinned) > loads each stored field: missin
     "1000": "everything else",
     "500": "250",
     "=": "500 1000",
+  },
+  "profileBatchPrefix": {
+    ""#"": "everything else",
+    ""LOT#"": ""  LOT# "",
+    "=": ""x" "7" "profile" "bean" "total" "both" "none" "C" "F" "line" "tempLine" "callout" "point" "interval" "list" "preset" "custom" "standard" "sensitive" "hold" "zero" "pulse" "chime" "tubular" "color" "gray"",
   },
   "recordVirtualControls": {
     "=": "true false",

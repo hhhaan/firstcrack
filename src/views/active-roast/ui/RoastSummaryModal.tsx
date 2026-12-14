@@ -16,7 +16,7 @@ import { updateRoastSettings, useRoastSettings } from '@features/active-roast/mo
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { roastEventLabel } from '@shared/i18n/roast-event-label';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
-import { dayBatchMark, sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
+import { batchPrefixes, dayBatchMark, sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
 import { formatCompactTemp, formatTemp } from '@shared/lib/temperature';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
@@ -100,8 +100,8 @@ export const RoastSummaryModal = ({
 }: RoastSummaryModalProps) => {
     const { t } = useTranslation();
     const snapshot = useRoastingStore((state) => state.completed?.snapshot);
-    const { batchTitleNumbering, totalBatchPrefix, batchTitleDaily, confirmDiscard, temperatureUnit } =
-        useRoastSettings();
+    const { batchTitleNumbering, batchTitleDaily, confirmDiscard, temperatureUnit } = useRoastSettings();
+    const prefixes = batchPrefixes(useRoastSettings());
     const dropTempC = summaryData?.logEntries.find((entry) => entry.event === 'Drop')?.tempC;
     const [discardOpen, setDiscardOpen] = useState(false);
     const [dontAskAgain, setDontAskAgain] = useState(false);
@@ -120,6 +120,7 @@ export const RoastSummaryModal = ({
               (dayCounters.total ?? 0) + 1,
               profileId ? (dayCounters[profileId] ?? 0) + 1 : null,
               batchTitleDaily,
+              prefixes.day,
           )
         : '';
     const savedNumbers = batchCounters
@@ -134,7 +135,7 @@ export const RoastSummaryModal = ({
                           ? (batchCounters.total ?? 0) + 1
                           : null,
               },
-              totalBatchPrefix,
+              prefixes,
           )
         : null;
     const batchNumbers = [savedNumbers, dayMark].filter(Boolean).join(' · ') || null;

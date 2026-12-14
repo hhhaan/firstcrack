@@ -16,7 +16,7 @@ it('formats preview modes without changing the source identity', () => {
     expect(automaticBatchTitle(identity, 'profile', numbers)).toBe('Lot #3');
     expect(automaticBatchTitle(identity, 'total', numbers)).toBe('Lot PR12');
     expect(automaticBatchTitle(identity, 'both', numbers)).toBe('Lot #3 · PR12');
-    expect(automaticBatchTitle(identity, 'total', numbers, 'LOT')).toBe('Lot LOT12');
+    expect(automaticBatchTitle(identity, 'total', numbers, { total: 'LOT' })).toBe('Lot LOT12');
     expect(automaticBatchTitle(identity, 'none', numbers)).toBe('Lot');
     expect(automaticBatchTitle(identity, 'both', { ...numbers, profile_batch_number: null })).toBe('Lot PR12');
     expect(identity).toEqual({ name: 'Lot' });
@@ -38,15 +38,15 @@ it('appends the daily mark only when it is on', () => {
         day_batch_number: 17,
         day_profile_batch_number: 3,
     };
-    expect(automaticBatchTitle({ name: 'Lot' }, 'profile', numbers, 'PR', 'both')).toBe('Lot #3 · D17-3');
+    expect(automaticBatchTitle({ name: 'Lot' }, 'profile', numbers, {}, 'both')).toBe('Lot #3 · D17-3');
     expect(
-        automaticBatchTitle({ name: 'Lot' }, 'none', { ...numbers, day_profile_batch_number: null }, 'PR', 'both'),
+        automaticBatchTitle({ name: 'Lot' }, 'none', { ...numbers, day_profile_batch_number: null }, {}, 'both'),
     ).toBe('Lot D17');
     expect(automaticBatchTitle({ name: 'Lot' }, 'profile', numbers)).toBe('Lot #3');
-    expect(automaticBatchTitle({ name: 'Lot' }, 'none', numbers, 'PR', 'day')).toBe('Lot D17');
-    expect(automaticBatchTitle({ name: 'Lot' }, 'none', numbers, 'PR', 'profile')).toBe('Lot D-3');
+    expect(automaticBatchTitle({ name: 'Lot' }, 'none', numbers, {}, 'day')).toBe('Lot D17');
+    expect(automaticBatchTitle({ name: 'Lot' }, 'none', numbers, {}, 'profile')).toBe('Lot D-3');
     // No profile, no profile part: the profile-only mark adds nothing.
     expect(
-        automaticBatchTitle({ name: 'Lot' }, 'none', { ...numbers, day_profile_batch_number: null }, 'PR', 'profile'),
+        automaticBatchTitle({ name: 'Lot' }, 'none', { ...numbers, day_profile_batch_number: null }, {}, 'profile'),
     ).toBe('Lot');
 });

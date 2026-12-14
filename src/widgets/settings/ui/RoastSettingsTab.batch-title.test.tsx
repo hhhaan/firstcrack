@@ -52,12 +52,21 @@ it('selects profile or bean names independently of the title numbering', async (
     const root = createRoot(host);
     try {
         await act(async () => root.render(createElement(RoastSettingsTab)));
-        const sources = host.querySelectorAll<HTMLInputElement>('input[name="batchTitleSource"]');
+        const sources = [...host.querySelectorAll<HTMLButtonElement>('[role="radio"]')].filter((item) =>
+            item.textContent?.startsWith('activeRoast.batchTitleSettings.name'),
+        );
+        const isOn = (item: HTMLButtonElement) => item.getAttribute('data-state') === 'on';
         expect(sources).toHaveLength(2);
-        expect(sources[1].checked).toBe(true);
+        expect(isOn(sources[1])).toBe(true);
+        expect(host.querySelector('[data-testid="batch-title-sample"]')?.textContent).toBe(
+            'activeRoast.batchTitleSettings.sampleBeanName',
+        );
         act(() => sources[0].click());
         expect(getRoastSettings()).toMatchObject({ batchTitleSource: 'profile', batchTitleNumbering: 'none' });
-        expect(sources[0].checked).toBe(true);
+        expect(isOn(sources[0])).toBe(true);
+        expect(host.querySelector('[data-testid="batch-title-sample"]')?.textContent).toBe(
+            'activeRoast.batchTitleSettings.sampleName',
+        );
         expect(settingsSet).toHaveBeenCalledWith(
             'roast.settings',
             expect.objectContaining({ batchTitleSource: 'profile', batchTitleNumbering: 'none' }),
@@ -65,9 +74,9 @@ it('selects profile or bean names independently of the title numbering', async (
         );
         act(() => sources[1].click());
         expect(getRoastSettings()).toMatchObject({ batchTitleSource: 'bean', batchTitleNumbering: 'none' });
-        const numbering = host.querySelectorAll<HTMLInputElement>('input[name="batchTitleNumbering"]');
+        const numbering = host.querySelectorAll<HTMLButtonElement>('button[name="batchTitleNumbering"]');
         expect(numbering).toHaveLength(2);
-        expect([numbering[0].checked, numbering[1].checked]).toEqual([false, false]);
+        expect([...numbering].map((chip) => chip.getAttribute('aria-pressed'))).toEqual(['false', 'false']);
         act(() => numbering[1].click());
         expect(getRoastSettings()).toMatchObject({ batchTitleSource: 'bean', batchTitleNumbering: 'total' });
         act(() => numbering[0].click());
@@ -179,7 +188,6 @@ it('keeps section groups in order and commits the font slider only after the ges
             'axes',
             'axes',
             'sensors',
-            'general',
             'general',
             'sensors',
             'general',

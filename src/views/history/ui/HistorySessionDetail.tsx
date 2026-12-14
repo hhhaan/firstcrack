@@ -1,6 +1,6 @@
 import { useRoastSettings } from '@features/active-roast';
 import { formatDateTimeShort } from '@shared/lib/format';
-import { sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
+import { batchPrefixes, sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
@@ -42,8 +42,9 @@ export const HistorySessionDetail = ({
     const { t } = useTranslation();
     const [exportContainer, setExportContainer] = useState<HTMLDivElement | null>(null);
     const guide = useRef<HistoryChartGuide>(null);
-    const { totalBatchPrefix, batchTitleDaily } = useRoastSettings();
-    const batchNumbers = sessionBatchNumberLabel(session, totalBatchPrefix, batchTitleDaily);
+    const { batchTitleDaily } = useRoastSettings();
+    const prefixes = batchPrefixes(useRoastSettings());
+    const batchNumbers = sessionBatchNumberLabel(session, prefixes, batchTitleDaily);
     return (
         <article data-testid="history-detail" className="@container min-w-0">
             <div className="mb-3 flex items-center justify-between gap-3">

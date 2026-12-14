@@ -33,6 +33,10 @@ export type RoastSessionInsert = Omit<
     batch_title_numbering?: BatchTitleNumbering;
     /** Device prefix for the workspace-wide mark. Omitted values use PR in save_roast_op. */
     batch_title_prefix?: string;
+    /** Word before the per-profile number. Omitted values use `#` in save_roast_op. */
+    batch_title_profile_prefix?: string;
+    /** Word before the daily mark. Omitted values use `D` in save_roast_op. */
+    batch_title_day_prefix?: string;
     created_by?: string | null;
 };
 type RoastSessionUpdate = { id: string } & Partial<
