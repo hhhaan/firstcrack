@@ -74,6 +74,10 @@ it('selects profile or bean names independently of the title numbering', async (
         expect(getRoastSettings().batchTitleNumbering).toBe('both');
         act(() => numbering[1].click());
         expect(getRoastSettings().batchTitleNumbering).toBe('profile');
+        // The prefix belongs to the overall number, so it is only offered while that number is on.
+        expect(host.querySelector('input[name="totalBatchPrefix"]')).toBeNull();
+        act(() => numbering[1].click());
+        expect(getRoastSettings().batchTitleNumbering).toBe('both');
         const prefix = host.querySelector<HTMLInputElement>('input[name="totalBatchPrefix"]');
         if (!prefix) throw new Error('Missing prefix input');
         expect(prefix.value).toBe('PR');

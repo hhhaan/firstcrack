@@ -1,3 +1,4 @@
+import { cn } from '@shared/lib/cn';
 import { Switch } from '@shared/ui/Switch';
 import type { InputHTMLAttributes, ReactNode } from 'react';
 
@@ -52,6 +53,7 @@ type SettingsCheckRowProps = {
     trailing?: ReactNode;
     /** Sits in a horizontal row of options, as radios do. */
     inline?: boolean;
+    className?: string;
 } & Pick<InputHTMLAttributes<HTMLInputElement>, 'disabled'>;
 
 /** Switches for preferences; native checkboxes and radios for selection. */
@@ -65,9 +67,10 @@ export function SettingsCheckRow({
     disabled,
     trailing,
     inline = type === 'radio',
+    className,
 }: SettingsCheckRowProps) {
     return (
-        <SettingsOptionRow as="label" interactive className={inline ? 'border-b-0 py-0!' : undefined}>
+        <SettingsOptionRow as="label" interactive className={cn(inline && 'border-b-0 py-0!', className)}>
             {description ? (
                 <div className="min-w-0 flex-1">
                     <div className={labelCls}>{label}</div>

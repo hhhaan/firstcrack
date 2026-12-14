@@ -5,6 +5,8 @@ import { commitEditTime, isPartialTime, parseEditTime } from '@shared/lib/time-e
 import { useTimeEditRoot } from '@shared/lib/useTimeEditRoot';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { inputSmCls } from '@shared/ui/form-styles';
+import { IconButton } from '@shared/ui/IconButton';
+import { Plus, Trash2 } from 'lucide-react';
 import { type CompositionEvent, type FocusEvent, type KeyboardEvent, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRecordWriteAccess } from '../hooks/useRecordWriteAccess';
@@ -21,8 +23,8 @@ const loggedTimes = (logged: ReturnType<typeof recordedNotes>): Record<string, s
     Object.fromEntries(logged.map((note) => [note.id ?? `legacy:${note.index}`, note.time]));
 
 const NotesHeading = ({ title, hint }: { title: string; hint: string }) => (
-    <div className="flex flex-wrap items-baseline gap-x-2">
-        <h3 className="m-0 text-xs font-semibold text-secondary">{title}</h3>
+    <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
+        <h3 className="m-0 text-xs font-medium text-secondary">{title}</h3>
         <span className="text-[11px] text-muted">{hint}</span>
     </div>
 );
@@ -204,7 +206,7 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
     return (
         <div className="space-y-4">
             {showSummary && (
-                <div className="space-y-1.5">
+                <div>
                     <NotesHeading
                         title={t('history.recordText.batchMemo')}
                         hint={t('history.recordText.batchMemoHint')}
@@ -239,18 +241,18 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
                         }}
                         className={cn(
                             inputSmCls,
-                            'w-full resize-y leading-6 text-secondary read-only:cursor-default read-only:border-transparent read-only:focus-visible:border-transparent read-only:bg-transparent read-only:px-0',
+                            'w-full resize-y leading-5 read-only:cursor-default read-only:border-transparent read-only:focus-visible:border-transparent read-only:bg-transparent read-only:px-0',
                         )}
                     />
                 </div>
             )}
             {(logged.length > 0 || record.canWrite) && (
-                <div className="space-y-1.5">
+                <div className={cn(showSummary && 'border-t border-border-subtle pt-4')}>
                     <NotesHeading
                         title={t('history.recordText.timedNotes')}
                         hint={t('history.recordText.timedNotesHint')}
                     />
-                    <ul ref={setTimeRoot} className="m-0 list-none space-y-2 p-0">
+                    <ul ref={setTimeRoot} className="m-0 list-none p-0">
                         {logged.map((note) => {
                             const id = note.id ?? `legacy:${note.index}`;
                             const time = drafts[id] ?? note.time;
@@ -261,7 +263,10 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
                             );
                             const commentNow = () => commentRefs.current.get(id)?.value ?? note.comment;
                             return (
-                                <li key={id} className="flex items-start gap-2">
+                                <li
+                                    key={id}
+                                    className="flex items-start gap-3 border-b border-border-subtle py-2 first:pt-0"
+                                >
                                     <input
                                         data-testid="history-recorded-note-time"
                                         data-time-key={id}
@@ -294,7 +299,7 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
                                             if (isImeKey(event)) return;
                                             if (event.key === 'Enter') event.currentTarget.blur();
                                         }}
-                                        className={`w-16 shrink-0 border-0 bg-transparent p-0 font-mono text-[13px] leading-6 text-muted outline-none ${writeLine}`}
+                                        className="w-13 shrink-0 border-0 rounded-md bg-surface px-1.5 text-center font-mono text-xs leading-6 text-secondary outline-none focus-visible:ring-1 focus-visible:ring-strong-border read-only:bg-transparent read-only:px-0 read-only:text-left read-only:text-muted"
                                     />
                                     <span className="min-w-0 flex-1">
                                         <input
@@ -329,7 +334,7 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
                                                 setTimeError((current) => (current === id ? null : current));
                                                 event.currentTarget.blur();
                                             }}
-                                            className={`w-full border-0 bg-transparent p-0 text-[13px] leading-6 text-secondary outline-none ${writeLine}`}
+                                            className={`w-full border-0 bg-transparent p-0 text-[13px] leading-6 text-primary outline-none ${writeLine}`}
                                         />
                                         {controls && <span className="block text-xs text-muted">{controls}</span>}
                                         {timeError === id && (
@@ -339,22 +344,24 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
                                         )}
                                     </span>
                                     {record.canWrite && (
-                                        <button
-                                            type="button"
+                                        <IconButton
                                             data-testid="history-note-delete"
                                             aria-label={t('common.delete')}
+                                            title={t('common.delete')}
+                                            size="sm"
+                                            tone="danger"
                                             disabled={record.isPending || !note.id}
                                             onClick={() => void removeLogged(id)}
-                                            className="shrink-0 cursor-pointer rounded-md border border-border-subtle bg-transparent px-2 py-0.5 text-[11px] text-muted hover:text-danger disabled:opacity-40"
+                                            className="h-6 w-6"
                                         >
-                                            {t('common.delete')}
-                                        </button>
+                                            <Trash2 size={14} strokeWidth={1.5} />
+                                        </IconButton>
                                     )}
                                 </li>
                             );
                         })}
                         {record.canWrite && (
-                            <li className="flex items-start gap-2">
+                            <li className="mt-3 flex items-center gap-2 rounded-lg border border-border bg-input-bg py-1 pr-1 pl-1.5 focus-within:border-secondary">
                                 <input
                                     data-testid="history-note-add-time"
                                     data-time-key="new"
@@ -382,7 +389,7 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
                                         }
                                         setAddTime(next);
                                     }}
-                                    className={`w-16 shrink-0 border-0 bg-transparent p-0 font-mono text-[13px] leading-6 text-muted outline-none placeholder:text-muted ${writeLine}`}
+                                    className="w-13 shrink-0 border-0 rounded-md bg-surface px-1.5 text-center font-mono text-xs leading-6 text-secondary outline-none focus-visible:ring-1 focus-visible:ring-strong-border placeholder:text-muted"
                                 />
                                 <input
                                     ref={addCommentRef}
@@ -408,18 +415,20 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
                                         event.preventDefault();
                                         void addLogged(event.currentTarget.value);
                                     }}
-                                    className={`min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] leading-6 text-secondary outline-none placeholder:text-muted ${writeLine}`}
+                                    className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] leading-6 text-primary outline-none placeholder:text-muted"
                                 />
-                                <button
-                                    type="button"
+                                <IconButton
                                     aria-label={t('history.recordText.add')}
+                                    title={t('history.recordText.add')}
+                                    variant={addReady ? 'surface' : 'ghost'}
+                                    size="sm"
                                     disabled={record.isPending}
                                     onMouseDown={(event) => event.preventDefault()}
                                     onClick={commitAdd}
-                                    className={`shrink-0 cursor-pointer rounded-md border border-border-subtle bg-transparent px-2 py-0.5 text-[11px] text-muted hover:text-primary disabled:opacity-40 ${addReady ? '' : 'opacity-40'}`}
+                                    className={cn('h-6 w-6', addReady && 'text-primary')}
                                 >
-                                    {t('history.recordText.add')}
-                                </button>
+                                    <Plus size={14} strokeWidth={1.75} />
+                                </IconButton>
                             </li>
                         )}
                     </ul>

@@ -25,7 +25,7 @@ import type { RoastProfile, RoastSessionWithRelations } from '@shared/types/data
 import { Badge } from '@shared/ui/Badge';
 import { Card } from '@shared/ui/Card';
 import { CatalogVisibilityButton, CatalogVisibilityFilter } from '@shared/ui/CatalogVisibilityControls';
-import { FilterDropdown } from '@shared/ui/FilterDropdown';
+import { Chip } from '@shared/ui/Chip';
 import { MasterDetailLayout } from '@shared/ui/MasterDetailLayout';
 import { PageHeader } from '@shared/ui/PageHeader';
 import { PageLayout } from '@shared/ui/PageLayout';
@@ -142,11 +142,16 @@ export const Profiles = () => {
     const [search, setSearch] = useState('');
     const [showHidden, setShowHidden] = useState(false);
     const machines = useMachines((s) => s.machines);
-    const machineOptions = useMemo(() => profileMachineOptions(profiles, machines), [profiles, machines]);
     const [machineFilter, setMachineFilter] = useState(ALL_MACHINES);
+    const { hidden, setHidden } = useCatalogVisibility(user?.id ?? '', workspaceOwnerId, 'profiles');
+    // Counts follow the hidden toggle so each chip matches the list it opens.
+    const listedProfiles = useMemo(
+        () => (showHidden ? profiles : profiles.filter((profile) => !hidden.has(profile.id))),
+        [profiles, hidden, showHidden],
+    );
+    const machineOptions = useMemo(() => profileMachineOptions(listedProfiles, machines), [listedProfiles, machines]);
     // A machine whose last profile is gone drops out of the options; its filter would hide everything.
     const activeMachineFilter = machineOptions.has(machineFilter) ? machineFilter : ALL_MACHINES;
-    const { hidden, setHidden } = useCatalogVisibility(user?.id ?? '', workspaceOwnerId, 'profiles');
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: intentional dependency array
     useEffect(() => {
@@ -285,16 +290,23 @@ export const Profiles = () => {
                 placeholder={t('profiles.searchPlaceholder')}
                 className="mb-3"
             />
-            <div className="mb-6 flex flex-wrap items-center gap-2">
-                {machineOptions.size > 1 && (
-                    <FilterDropdown
-                        label={t('profiles.allMachines')}
-                        value={activeMachineFilter}
-                        options={[...machineOptions.keys()]}
-                        optionLabel={(id) => machineOptions.get(id) ?? id}
-                        onSelect={setMachineFilter}
-                    />
-                )}
+            {machineOptions.size > 1 && (
+                <div role="group" aria-label={t('profiles.machineFilter')} className="mb-3 flex flex-wrap gap-1.5">
+                    {[
+                        [ALL_MACHINES, { name: t('profiles.allMachines'), count: listedProfiles.length }] as const,
+                        ...machineOptions,
+                    ].map(([id, option]) => {
+                        const selected = activeMachineFilter === id;
+                        return (
+                            <Chip key={id} selected={selected} onClick={() => setMachineFilter(id)}>
+                                {option.name}
+                                <span className={selected ? 'opacity-70' : 'text-muted'}>{option.count}</span>
+                            </Chip>
+                        );
+                    })}
+                </div>
+            )}
+            <div className="mb-6">
                 <CatalogVisibilityFilter checked={showHidden} onChange={setShowHidden} />
             </div>
             {isLoading ? (

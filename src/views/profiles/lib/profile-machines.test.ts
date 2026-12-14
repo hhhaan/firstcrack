@@ -10,12 +10,12 @@ describe('profile machine filter', () => {
         { machine_id: 'gone', machine_name: 'Sold roaster' },
     ];
 
-    it('lists each machine once, by its current name, sorted', () => {
+    it('lists each machine once, by its current name, sorted, with its profile count', () => {
         const options = profileMachineOptions(profiles, [{ id: 'w6', name: 'W6' }]);
         expect([...options]).toEqual([
-            ['r60', 'R60'],
-            ['gone', 'Sold roaster'],
-            ['w6', 'W6'],
+            ['r60', { name: 'R60', count: 1 }],
+            ['gone', { name: 'Sold roaster', count: 1 }],
+            ['w6', { name: 'W6', count: 2 }],
         ]);
     });
 
