@@ -1210,8 +1210,13 @@
             "profile": "曲线累计",
             "total": "全部累计",
             "prefix": "全部编号前缀",
-            "daily": "显示当日编号",
-            "dailyDescription": "D17-3 = 当天第 17 批，此曲线第 3 批",
+            "dailyDay": "当天总编号",
+            "dailyProfile": "当天曲线编号",
+            "dailyDescription": {
+                "day": "D17 = 当天第 17 批",
+                "profile": "D-3 = 当天此曲线第 3 批",
+                "both": "D17-3 = 当天第 17 批，此曲线第 3 批"
+            },
             "sample": "示例：{{title}}",
             "sampleName": "拼配"
         },
@@ -1923,6 +1928,11 @@
         "recordText": {
             "title": "烘焙标题",
             "add": "添加笔记",
+            "batchMemo": "批次备注",
+            "batchMemoHint": "不在图表上显示",
+            "batchMemoPlaceholder": "此批次的说明、用途、特殊情况...",
+            "timedNotes": "定时笔记",
+            "timedNotesHint": "按时间显示在图表上",
             "failed": "保存失败。输入已保留，请重试。",
             "inputName": "自由输入名称"
         },
@@ -2043,6 +2053,7 @@
         "loadError": "加载曲线配置失败，请重试。",
         "createFirst": "创建第一条曲线",
         "searchPlaceholder": "搜索曲线...",
+        "allMachines": "所有机器",
         "subtitle_one": "{{count}}条曲线",
         "subtitle_other": "{{count}}条曲线",
         "compare": {

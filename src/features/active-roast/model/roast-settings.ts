@@ -1,5 +1,9 @@
-import { DEFAULT_TOTAL_BATCH_PREFIX, normalizeTotalBatchPrefix } from '@shared/lib/sessionRoastTitle';
-import type { BatchTitleNumbering } from '@shared/types/roast';
+import {
+    DEFAULT_TOTAL_BATCH_PREFIX,
+    normalizeBatchTitleDaily,
+    normalizeTotalBatchPrefix,
+} from '@shared/lib/sessionRoastTitle';
+import type { BatchTitleDaily, BatchTitleNumbering } from '@shared/types/roast';
 import { type AlertSoundKind, isAlertSoundKind } from '../lib/alertSound';
 import type { AutoChargeMode, AutoDropMode } from '../lib/autoCharge';
 import { BBP_MAX_SECONDS } from '../lib/bbp-types';
@@ -152,8 +156,11 @@ export const ROAST_SETTING_FIELDS = {
     batchTitleNumbering: oneOf<BatchTitleNumbering>(['profile', 'total', 'both', 'none'], 'profile'),
     /** Word before the workspace-wide `#number`. Blank values normalize to `PR`. */
     totalBatchPrefix: always(DEFAULT_TOTAL_BATCH_PREFIX, normalizeTotalBatchPrefix),
-    /** Appends the daily mark (`D17-3`) to the saved title, next to the numbering above. */
-    batchTitleDaily: flag(false),
+    /**
+     * Which parts of the daily mark (`D17-3`) the saved title gets, next to the numbering above.
+     * A stored `true` from the single on/off toggle keeps both parts.
+     */
+    batchTitleDaily: always<BatchTitleDaily>('none', normalizeBatchTitleDaily),
     pollIntervalMs: always<PollIntervalMs>(1000, pollIntervalOf),
     rorSpanSec: oneOf<RorSpanSec>([15, 30, 60], 30),
     /** Display smoothing strength, 0–100. 0 shows the sensor sample. */

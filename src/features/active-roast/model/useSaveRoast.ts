@@ -22,7 +22,7 @@ import {
 } from '@shared/lib/features';
 import { logger } from '@shared/lib/logger';
 import { inventoryQueryRoots, roastChargeKeys } from '@shared/lib/query-keys';
-import { normalizeTotalBatchPrefix } from '@shared/lib/sessionRoastTitle';
+import { normalizeBatchTitleDaily, normalizeTotalBatchPrefix } from '@shared/lib/sessionRoastTitle';
 import { flushTsv, writeBbpTsv } from '@shared/lib/tsv-writer';
 import { useAuthStore } from '@shared/store/auth';
 import type { Bean, PlanBatchHandoff, RoastSession } from '@shared/types/database.types';
@@ -160,7 +160,9 @@ export async function saveRoastCore(deps: SaveRoastDeps, params: SaveRoastParams
         profile_id: payloadParams.targetProfileId,
         batch_title_numbering: payloadParams.batchTitleNumbering ?? 'none',
         batch_title_prefix: normalizeTotalBatchPrefix(payloadParams.totalBatchPrefix),
-        batch_title_daily: payloadParams.batchTitleDaily ?? false,
+        // Servers before the split read only the boolean and show the whole mark.
+        batch_title_daily: normalizeBatchTitleDaily(payloadParams.batchTitleDaily) !== 'none',
+        batch_title_day_parts: normalizeBatchTitleDaily(payloadParams.batchTitleDaily),
         // Local date of the roast, not of the save: a recovered save keeps yesterday's day.
         roast_day: roastedAt ? format(new Date(roastedAt), 'yyyy-MM-dd') : null,
         tsv_path: null,

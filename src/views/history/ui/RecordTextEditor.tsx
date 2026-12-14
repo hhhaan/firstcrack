@@ -20,7 +20,14 @@ const inputIsComposing = (event: { nativeEvent: Event }) =>
 const loggedTimes = (logged: ReturnType<typeof recordedNotes>): Record<string, string> =>
     Object.fromEntries(logged.map((note) => [note.id ?? `legacy:${note.index}`, note.time]));
 
-/** Session summary note, plus the notes recorded on the roast log. */
+const NotesHeading = ({ title, hint }: { title: string; hint: string }) => (
+    <div className="flex flex-wrap items-baseline gap-x-2">
+        <h3 className="m-0 text-xs font-semibold text-secondary">{title}</h3>
+        <span className="text-[11px] text-muted">{hint}</span>
+    </div>
+);
+
+/** Batch memo (`roast_sessions.notes`, off the chart), then the timed notes recorded on the roast log. */
 export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelations }) => {
     const { t } = useTranslation();
     const { workspaceOwnerId, canWrite: canWriteSummary } = useRecordWriteAccess(session);
@@ -59,7 +66,9 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
     const composingInputs = useRef(new WeakSet<HTMLElement>());
     const blurWait = useRef(new WeakMap<HTMLElement, () => void>());
     const addAfterIme = useRef(false);
-    const showSummary = stored.trim() !== '' || logged.length === 0;
+    // The batch memo stays open even once timed notes exist: a description of the batch must never
+    // have to go through a timed note, which the chart draws as an event.
+    const showSummary = canWriteSummary || stored.trim() !== '' || logged.length === 0;
     const writeLine = record.canWrite
         ? 'underline decoration-border decoration-1 underline-offset-4'
         : 'read-only:cursor-default';
@@ -193,221 +202,233 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
     };
 
     return (
-        <div className="space-y-3">
+        <div className="space-y-4">
+            {showSummary && (
+                <div className="space-y-1.5">
+                    <NotesHeading
+                        title={t('history.recordText.batchMemo')}
+                        hint={t('history.recordText.batchMemoHint')}
+                    />
+                    <textarea
+                        key={stored}
+                        data-testid="history-record-notes"
+                        aria-label={t('history.recordText.batchMemo')}
+                        defaultValue={stored}
+                        placeholder={t(canWriteSummary ? 'history.recordText.batchMemoPlaceholder' : 'history.noNotes')}
+                        readOnly={!canWriteSummary}
+                        disabled={summaryPending}
+                        rows={3}
+                        autoComplete="off"
+                        spellCheck={false}
+                        onCompositionStart={onCompStart}
+                        onCompositionEnd={finishIme}
+                        onBlur={(event) => {
+                            const el = event.currentTarget;
+                            blurWhenImeDone(event, () => void saveSummary(el));
+                        }}
+                        onKeyDown={(event) => {
+                            if (isImeKey(event)) return;
+                            if (event.key !== 'Escape') return;
+                            event.preventDefault();
+                            event.currentTarget.value = stored;
+                            setError(null);
+                            if (document.activeElement === event.currentTarget) {
+                                skipSave.current = true;
+                                event.currentTarget.blur();
+                            }
+                        }}
+                        className={cn(
+                            inputSmCls,
+                            'w-full resize-y leading-6 text-secondary read-only:cursor-default read-only:border-transparent read-only:focus-visible:border-transparent read-only:bg-transparent read-only:px-0',
+                        )}
+                    />
+                </div>
+            )}
             {(logged.length > 0 || record.canWrite) && (
-                <ul ref={setTimeRoot} className="m-0 list-none space-y-2 p-0">
-                    {logged.map((note) => {
-                        const id = note.id ?? `legacy:${note.index}`;
-                        const time = drafts[id] ?? note.time;
-                        const controls = formatRoastNote(
-                            { gas: note.gas, airflow: note.airflow, drum: note.drum, virtual: note.virtual },
-                            ' · ',
-                            session.machine_id,
-                        );
-                        const commentNow = () => commentRefs.current.get(id)?.value ?? note.comment;
-                        return (
-                            <li key={id} className="flex items-start gap-2">
+                <div className="space-y-1.5">
+                    <NotesHeading
+                        title={t('history.recordText.timedNotes')}
+                        hint={t('history.recordText.timedNotesHint')}
+                    />
+                    <ul ref={setTimeRoot} className="m-0 list-none space-y-2 p-0">
+                        {logged.map((note) => {
+                            const id = note.id ?? `legacy:${note.index}`;
+                            const time = drafts[id] ?? note.time;
+                            const controls = formatRoastNote(
+                                { gas: note.gas, airflow: note.airflow, drum: note.drum, virtual: note.virtual },
+                                ' · ',
+                                session.machine_id,
+                            );
+                            const commentNow = () => commentRefs.current.get(id)?.value ?? note.comment;
+                            return (
+                                <li key={id} className="flex items-start gap-2">
+                                    <input
+                                        data-testid="history-recorded-note-time"
+                                        data-time-key={id}
+                                        aria-label={`${note.time} ${t('history.edit.time')}`}
+                                        value={time}
+                                        inputMode="numeric"
+                                        autoComplete="off"
+                                        spellCheck={false}
+                                        readOnly={!record.canWrite || !note.id}
+                                        disabled={record.isPending}
+                                        onChange={(event) => {
+                                            if (inputIsComposing(event)) return;
+                                            if (!isPartialTime(event.target.value)) {
+                                                event.target.value = time;
+                                                return;
+                                            }
+                                            setDrafts((prev) => ({ ...prev, [id]: event.target.value }));
+                                            setTimeError((current) => (current === id ? null : current));
+                                        }}
+                                        onCompositionEnd={(event) => {
+                                            const next = event.currentTarget.value;
+                                            if (!isPartialTime(next)) {
+                                                event.currentTarget.value = time;
+                                                return;
+                                            }
+                                            setDrafts((prev) => ({ ...prev, [id]: next }));
+                                        }}
+                                        onBlur={() => void saveLogged(id, commentNow())}
+                                        onKeyDown={(event) => {
+                                            if (isImeKey(event)) return;
+                                            if (event.key === 'Enter') event.currentTarget.blur();
+                                        }}
+                                        className={`w-16 shrink-0 border-0 bg-transparent p-0 font-mono text-[13px] leading-6 text-muted outline-none ${writeLine}`}
+                                    />
+                                    <span className="min-w-0 flex-1">
+                                        <input
+                                            key={`${id}:${note.comment}`}
+                                            ref={(node) => {
+                                                if (node) commentRefs.current.set(id, node);
+                                                else commentRefs.current.delete(id);
+                                            }}
+                                            data-testid="history-recorded-note"
+                                            aria-label={note.time}
+                                            defaultValue={note.comment}
+                                            readOnly={!record.canWrite || !note.id}
+                                            disabled={record.isPending}
+                                            autoComplete="off"
+                                            spellCheck={false}
+                                            onCompositionStart={onCompStart}
+                                            onCompositionEnd={finishIme}
+                                            onBlur={(event) => {
+                                                const el = event.currentTarget;
+                                                blurWhenImeDone(event, () => void saveLogged(id, el.value));
+                                            }}
+                                            onKeyDown={(event) => {
+                                                if (isImeKey(event)) return;
+                                                if (event.key === 'Enter') {
+                                                    event.preventDefault();
+                                                    event.currentTarget.blur();
+                                                }
+                                                if (event.key !== 'Escape') return;
+                                                event.preventDefault();
+                                                skipLogged.current = id;
+                                                event.currentTarget.value = note.comment;
+                                                setTimeError((current) => (current === id ? null : current));
+                                                event.currentTarget.blur();
+                                            }}
+                                            className={`w-full border-0 bg-transparent p-0 text-[13px] leading-6 text-secondary outline-none ${writeLine}`}
+                                        />
+                                        {controls && <span className="block text-xs text-muted">{controls}</span>}
+                                        {timeError === id && (
+                                            <span role="alert" className="block text-xs text-error">
+                                                {t('history.edit.invalidTime')}
+                                            </span>
+                                        )}
+                                    </span>
+                                    {record.canWrite && (
+                                        <button
+                                            type="button"
+                                            data-testid="history-note-delete"
+                                            aria-label={t('common.delete')}
+                                            disabled={record.isPending || !note.id}
+                                            onClick={() => void removeLogged(id)}
+                                            className="shrink-0 cursor-pointer rounded-md border border-border-subtle bg-transparent px-2 py-0.5 text-[11px] text-muted hover:text-danger disabled:opacity-40"
+                                        >
+                                            {t('common.delete')}
+                                        </button>
+                                    )}
+                                </li>
+                            );
+                        })}
+                        {record.canWrite && (
+                            <li className="flex items-start gap-2">
                                 <input
-                                    data-testid="history-recorded-note-time"
-                                    data-time-key={id}
-                                    aria-label={`${note.time} ${t('history.edit.time')}`}
-                                    value={time}
+                                    data-testid="history-note-add-time"
+                                    data-time-key="new"
+                                    aria-label={t('history.edit.time')}
+                                    value={addTime}
+                                    placeholder="00:00"
                                     inputMode="numeric"
                                     autoComplete="off"
                                     spellCheck={false}
-                                    readOnly={!record.canWrite || !note.id}
                                     disabled={record.isPending}
                                     onChange={(event) => {
                                         if (inputIsComposing(event)) return;
                                         if (!isPartialTime(event.target.value)) {
-                                            event.target.value = time;
+                                            event.target.value = addTime;
                                             return;
                                         }
-                                        setDrafts((prev) => ({ ...prev, [id]: event.target.value }));
-                                        setTimeError((current) => (current === id ? null : current));
+                                        setAddTime(event.target.value);
+                                        setTimeError((current) => (current === 'new' ? null : current));
                                     }}
                                     onCompositionEnd={(event) => {
                                         const next = event.currentTarget.value;
                                         if (!isPartialTime(next)) {
-                                            event.currentTarget.value = time;
+                                            event.currentTarget.value = addTime;
                                             return;
                                         }
-                                        setDrafts((prev) => ({ ...prev, [id]: next }));
+                                        setAddTime(next);
                                     }}
-                                    onBlur={() => void saveLogged(id, commentNow())}
+                                    className={`w-16 shrink-0 border-0 bg-transparent p-0 font-mono text-[13px] leading-6 text-muted outline-none placeholder:text-muted ${writeLine}`}
+                                />
+                                <input
+                                    ref={addCommentRef}
+                                    data-testid="history-note-add"
+                                    aria-label={t('history.recordText.add')}
+                                    defaultValue=""
+                                    placeholder={t('history.recordText.add')}
+                                    disabled={record.isPending}
+                                    autoComplete="off"
+                                    spellCheck={false}
+                                    onInput={(event) => setAddReady(event.currentTarget.value.trim() !== '')}
+                                    onCompositionStart={onCompStart}
+                                    onCompositionEnd={(event) => {
+                                        finishIme(event);
+                                        setAddReady(event.currentTarget.value.trim() !== '');
+                                        if (!addAfterIme.current) return;
+                                        addAfterIme.current = false;
+                                        void addLogged(event.currentTarget.value);
+                                    }}
                                     onKeyDown={(event) => {
                                         if (isImeKey(event)) return;
-                                        if (event.key === 'Enter') event.currentTarget.blur();
+                                        if (event.key !== 'Enter') return;
+                                        event.preventDefault();
+                                        void addLogged(event.currentTarget.value);
                                     }}
-                                    className={`w-16 shrink-0 border-0 bg-transparent p-0 font-mono text-[13px] leading-6 text-muted outline-none ${writeLine}`}
+                                    className={`min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] leading-6 text-secondary outline-none placeholder:text-muted ${writeLine}`}
                                 />
-                                <span className="min-w-0 flex-1">
-                                    <input
-                                        key={`${id}:${note.comment}`}
-                                        ref={(node) => {
-                                            if (node) commentRefs.current.set(id, node);
-                                            else commentRefs.current.delete(id);
-                                        }}
-                                        data-testid="history-recorded-note"
-                                        aria-label={note.time}
-                                        defaultValue={note.comment}
-                                        readOnly={!record.canWrite || !note.id}
-                                        disabled={record.isPending}
-                                        autoComplete="off"
-                                        spellCheck={false}
-                                        onCompositionStart={onCompStart}
-                                        onCompositionEnd={finishIme}
-                                        onBlur={(event) => {
-                                            const el = event.currentTarget;
-                                            blurWhenImeDone(event, () => void saveLogged(id, el.value));
-                                        }}
-                                        onKeyDown={(event) => {
-                                            if (isImeKey(event)) return;
-                                            if (event.key === 'Enter') {
-                                                event.preventDefault();
-                                                event.currentTarget.blur();
-                                            }
-                                            if (event.key !== 'Escape') return;
-                                            event.preventDefault();
-                                            skipLogged.current = id;
-                                            event.currentTarget.value = note.comment;
-                                            setTimeError((current) => (current === id ? null : current));
-                                            event.currentTarget.blur();
-                                        }}
-                                        className={`w-full border-0 bg-transparent p-0 text-[13px] leading-6 text-secondary outline-none ${writeLine}`}
-                                    />
-                                    {controls && <span className="block text-xs text-muted">{controls}</span>}
-                                    {timeError === id && (
-                                        <span role="alert" className="block text-xs text-error">
-                                            {t('history.edit.invalidTime')}
-                                        </span>
-                                    )}
-                                </span>
-                                {record.canWrite && (
-                                    <button
-                                        type="button"
-                                        data-testid="history-note-delete"
-                                        aria-label={t('common.delete')}
-                                        disabled={record.isPending || !note.id}
-                                        onClick={() => void removeLogged(id)}
-                                        className="shrink-0 cursor-pointer rounded-md border border-border-subtle bg-transparent px-2 py-0.5 text-[11px] text-muted hover:text-danger disabled:opacity-40"
-                                    >
-                                        {t('common.delete')}
-                                    </button>
-                                )}
+                                <button
+                                    type="button"
+                                    aria-label={t('history.recordText.add')}
+                                    disabled={record.isPending}
+                                    onMouseDown={(event) => event.preventDefault()}
+                                    onClick={commitAdd}
+                                    className={`shrink-0 cursor-pointer rounded-md border border-border-subtle bg-transparent px-2 py-0.5 text-[11px] text-muted hover:text-primary disabled:opacity-40 ${addReady ? '' : 'opacity-40'}`}
+                                >
+                                    {t('history.recordText.add')}
+                                </button>
                             </li>
-                        );
-                    })}
-                    {record.canWrite && (
-                        <li className="flex items-start gap-2">
-                            <input
-                                data-testid="history-note-add-time"
-                                data-time-key="new"
-                                aria-label={t('history.edit.time')}
-                                value={addTime}
-                                placeholder="00:00"
-                                inputMode="numeric"
-                                autoComplete="off"
-                                spellCheck={false}
-                                disabled={record.isPending}
-                                onChange={(event) => {
-                                    if (inputIsComposing(event)) return;
-                                    if (!isPartialTime(event.target.value)) {
-                                        event.target.value = addTime;
-                                        return;
-                                    }
-                                    setAddTime(event.target.value);
-                                    setTimeError((current) => (current === 'new' ? null : current));
-                                }}
-                                onCompositionEnd={(event) => {
-                                    const next = event.currentTarget.value;
-                                    if (!isPartialTime(next)) {
-                                        event.currentTarget.value = addTime;
-                                        return;
-                                    }
-                                    setAddTime(next);
-                                }}
-                                className={`w-16 shrink-0 border-0 bg-transparent p-0 font-mono text-[13px] leading-6 text-muted outline-none placeholder:text-muted ${writeLine}`}
-                            />
-                            <input
-                                ref={addCommentRef}
-                                data-testid="history-note-add"
-                                aria-label={t('history.recordText.add')}
-                                defaultValue=""
-                                placeholder={t('history.recordText.add')}
-                                disabled={record.isPending}
-                                autoComplete="off"
-                                spellCheck={false}
-                                onInput={(event) => setAddReady(event.currentTarget.value.trim() !== '')}
-                                onCompositionStart={onCompStart}
-                                onCompositionEnd={(event) => {
-                                    finishIme(event);
-                                    setAddReady(event.currentTarget.value.trim() !== '');
-                                    if (!addAfterIme.current) return;
-                                    addAfterIme.current = false;
-                                    void addLogged(event.currentTarget.value);
-                                }}
-                                onKeyDown={(event) => {
-                                    if (isImeKey(event)) return;
-                                    if (event.key !== 'Enter') return;
-                                    event.preventDefault();
-                                    void addLogged(event.currentTarget.value);
-                                }}
-                                className={`min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] leading-6 text-secondary outline-none placeholder:text-muted ${writeLine}`}
-                            />
-                            <button
-                                type="button"
-                                aria-label={t('history.recordText.add')}
-                                disabled={record.isPending}
-                                onMouseDown={(event) => event.preventDefault()}
-                                onClick={commitAdd}
-                                className={`shrink-0 cursor-pointer rounded-md border border-border-subtle bg-transparent px-2 py-0.5 text-[11px] text-muted hover:text-primary disabled:opacity-40 ${addReady ? '' : 'opacity-40'}`}
-                            >
-                                {t('history.recordText.add')}
-                            </button>
-                        </li>
+                        )}
+                    </ul>
+                    {timeError === 'new' && (
+                        <p role="alert" className="text-xs text-error">
+                            {t('history.edit.invalidTime')}
+                        </p>
                     )}
-                </ul>
-            )}
-            {timeError === 'new' && (
-                <p role="alert" className="text-xs text-error">
-                    {t('history.edit.invalidTime')}
-                </p>
-            )}
-            {showSummary && (
-                <textarea
-                    key={stored}
-                    data-testid="history-record-notes"
-                    aria-label={t('history.expanded.notes')}
-                    defaultValue={stored}
-                    placeholder={logged.length > 0 ? '' : t('history.noNotes')}
-                    readOnly={!canWriteSummary}
-                    disabled={summaryPending}
-                    rows={logged.length > 0 ? 3 : 4}
-                    autoComplete="off"
-                    spellCheck={false}
-                    onCompositionStart={onCompStart}
-                    onCompositionEnd={finishIme}
-                    onBlur={(event) => {
-                        const el = event.currentTarget;
-                        blurWhenImeDone(event, () => void saveSummary(el));
-                    }}
-                    onKeyDown={(event) => {
-                        if (isImeKey(event)) return;
-                        if (event.key !== 'Escape') return;
-                        event.preventDefault();
-                        event.currentTarget.value = stored;
-                        setError(null);
-                        if (document.activeElement === event.currentTarget) {
-                            skipSave.current = true;
-                            event.currentTarget.blur();
-                        }
-                    }}
-                    className={cn(
-                        inputSmCls,
-                        'w-full resize-y leading-6 text-secondary read-only:cursor-default read-only:border-transparent read-only:focus-visible:border-transparent read-only:bg-transparent read-only:px-0',
-                    )}
-                />
+                </div>
             )}
             {error && (
                 <p role="alert" className="text-xs text-error">

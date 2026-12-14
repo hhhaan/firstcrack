@@ -1210,8 +1210,13 @@
             "profile": "プロファイル累計",
             "total": "全体累計",
             "prefix": "全体番号の接頭辞",
-            "daily": "当日番号を表示",
-            "dailyDescription": "D17-3 = 当日17番目、このプロファイルで3番目",
+            "dailyDay": "当日の通し番号",
+            "dailyProfile": "当日のプロファイル番号",
+            "dailyDescription": {
+                "day": "D17 = 当日17番目",
+                "profile": "D-3 = 当日このプロファイルで3番目",
+                "both": "D17-3 = 当日17番目、このプロファイルで3番目"
+            },
             "sample": "例: {{title}}",
             "sampleName": "ブレンド"
         },
@@ -1923,6 +1928,11 @@
         "recordText": {
             "title": "焙煎タイトル",
             "add": "ノートを追加",
+            "batchMemo": "バッチメモ",
+            "batchMemoHint": "チャートには表示されません",
+            "batchMemoPlaceholder": "このバッチの説明、用途、特記事項...",
+            "timedNotes": "時間付きノート",
+            "timedNotesHint": "時間とともにチャートに表示されます",
             "failed": "保存できませんでした。入力は保持されています。再試行してください。",
             "inputName": "自由入力名"
         },
@@ -2023,6 +2033,7 @@
         "loadError": "プロファイルの読み込みに失敗しました。もう一度お試しください。",
         "createFirst": "最初のプロファイルを作成",
         "searchPlaceholder": "プロファイルを検索...",
+        "allMachines": "すべてのマシン",
         "subtitle_one": "{{count}} 件のプロファイル",
         "subtitle_other": "{{count}} 件のプロファイル",
         "compare": {

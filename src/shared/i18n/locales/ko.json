@@ -1491,6 +1491,11 @@
         "recordText": {
             "title": "제목",
             "add": "노트 추가",
+            "batchMemo": "배치 메모",
+            "batchMemoHint": "그래프에 표시되지 않습니다",
+            "batchMemoPlaceholder": "이 배치에 대한 설명, 용도, 특이사항...",
+            "timedNotes": "시간 노트",
+            "timedNotesHint": "시간과 함께 그래프에 표시됩니다",
             "failed": "저장하지 못했습니다. 입력은 유지됩니다. 다시 시도해 주세요.",
             "inputName": "직접 입력명"
         },
@@ -1685,8 +1690,13 @@
             "profile": "프로파일 누적",
             "total": "전체 누적",
             "prefix": "전체 번호 접두어",
-            "daily": "당일 번호 표시",
-            "dailyDescription": "D17-3 = 그날 17번째, 이 프로파일 3번째",
+            "dailyDay": "당일 전체 번호",
+            "dailyProfile": "당일 프로파일 번호",
+            "dailyDescription": {
+                "day": "D17 = 그날 17번째",
+                "profile": "D-3 = 그날 이 프로파일 3번째",
+                "both": "D17-3 = 그날 17번째, 이 프로파일 3번째"
+            },
             "sample": "예: {{title}}",
             "sampleName": "블렌드"
         },
@@ -2023,6 +2033,7 @@
         "loadError": "프로파일을 불러오지 못했습니다. 다시 시도해 주세요.",
         "createFirst": "첫 프로파일 만들기",
         "searchPlaceholder": "프로파일 검색...",
+        "allMachines": "모든 머신",
         "subtitle_one": "프로파일 {{count}}개",
         "subtitle_other": "프로파일 {{count}}개",
         "compare": {

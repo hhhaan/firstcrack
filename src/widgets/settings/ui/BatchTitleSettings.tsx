@@ -1,4 +1,5 @@
 import { automaticBatchTitle, updateRoastSettings, useRoastSettings } from '@features/active-roast';
+import { batchTitleDailyMode, batchTitleDailyParts } from '@shared/lib/sessionRoastTitle';
 import type { BatchTitleNumbering } from '@shared/types/roast';
 import { useTranslation } from 'react-i18next';
 import { SettingsCheckRow } from './SettingsOptionRow';
@@ -21,6 +22,7 @@ export const BatchTitleSettings = () => {
     const { batchTitleNumbering, batchTitleDaily, totalBatchPrefix } = useRoastSettings();
     const profile = batchTitleNumbering === 'profile' || batchTitleNumbering === 'both';
     const total = batchTitleNumbering === 'total' || batchTitleNumbering === 'both';
+    const daily = batchTitleDailyParts(batchTitleDaily);
     return (
         <SettingsSection group="general">
             <SettingsSection.Header
@@ -47,9 +49,22 @@ export const BatchTitleSettings = () => {
                 <SettingsCheckRow
                     type="checkbox"
                     inline
-                    checked={batchTitleDaily}
-                    label={t('activeRoast.batchTitleSettings.daily')}
-                    onChange={() => updateRoastSettings({ batchTitleDaily: !batchTitleDaily })}
+                    name="batchTitleDaily"
+                    checked={daily.day}
+                    label={t('activeRoast.batchTitleSettings.dailyDay')}
+                    onChange={() =>
+                        updateRoastSettings({ batchTitleDaily: batchTitleDailyMode(!daily.day, daily.profile) })
+                    }
+                />
+                <SettingsCheckRow
+                    type="checkbox"
+                    inline
+                    name="batchTitleDaily"
+                    checked={daily.profile}
+                    label={t('activeRoast.batchTitleSettings.dailyProfile')}
+                    onChange={() =>
+                        updateRoastSettings({ batchTitleDaily: batchTitleDailyMode(daily.day, !daily.profile) })
+                    }
                 />
                 <div className="grid w-full gap-0.5 text-xs text-muted">
                     <p className="m-0" data-testid="batch-title-sample">
@@ -63,7 +78,9 @@ export const BatchTitleSettings = () => {
                             ),
                         })}
                     </p>
-                    {batchTitleDaily && <p className="m-0">{t('activeRoast.batchTitleSettings.dailyDescription')}</p>}
+                    {batchTitleDaily !== 'none' && (
+                        <p className="m-0">{t(`activeRoast.batchTitleSettings.dailyDescription.${batchTitleDaily}`)}</p>
+                    )}
                 </div>
                 {/* 접두어 입력은 숨김. 기본값은 PR. 복구 시 주석 해제.
                 <label className="grid min-w-40 gap-1 text-xs text-secondary">

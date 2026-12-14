@@ -1210,8 +1210,13 @@
             "profile": "Profile total",
             "total": "Overall total",
             "prefix": "Overall number prefix",
-            "daily": "Daily number",
-            "dailyDescription": "D17-3 = 17th of the day, 3rd on this profile",
+            "dailyDay": "Daily total",
+            "dailyProfile": "Daily on profile",
+            "dailyDescription": {
+                "day": "D17 = 17th of the day",
+                "profile": "D-3 = 3rd of the day on this profile",
+                "both": "D17-3 = 17th of the day, 3rd on this profile"
+            },
             "sample": "Example: {{title}}",
             "sampleName": "Blend"
         },
@@ -1923,6 +1928,11 @@
         "recordText": {
             "title": "Roast title",
             "add": "Add note",
+            "batchMemo": "Batch memo",
+            "batchMemoHint": "Not shown on the chart",
+            "batchMemoPlaceholder": "What this batch is for, anything unusual...",
+            "timedNotes": "Timed notes",
+            "timedNotesHint": "Shown on the chart at their time",
             "failed": "Could not save. Your changes are kept; please retry.",
             "inputName": "Free-text name"
         },
@@ -2023,6 +2033,7 @@
         "loadError": "Failed to load profiles. Please try again.",
         "createFirst": "Create your first profile",
         "searchPlaceholder": "Search profiles...",
+        "allMachines": "All machines",
         "subtitle_one": "{{count}} profile",
         "subtitle_other": "{{count}} profiles",
         "compare": {

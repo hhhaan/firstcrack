@@ -106,7 +106,7 @@ export const RoastHeader = memo(function RoastHeader({
     const roastStartMs = useRoastingStore((state) => state.roastStartMs);
     const dayCounters = useRoastDayCounters(
         workspaceOwnerId,
-        batchTitleDaily ? format(roastStartMs || new Date(), 'yyyy-MM-dd') : null,
+        batchTitleDaily !== 'none' ? format(roastStartMs || new Date(), 'yyyy-MM-dd') : null,
     );
     const nextNumbers =
         batchCounters && runningSessionId && (!sessionOwnerId || sessionOwnerId === workspaceOwnerId)

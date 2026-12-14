@@ -8,6 +8,7 @@ import { levelBg, levelColor } from '@shared/lib/roast-level-styles';
 import { computeRoastWeights } from '@shared/lib/roastWeight';
 import { sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
+import type { BatchTitleDaily } from '@shared/types/roast';
 import { Card } from '@shared/ui/Card';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { TablePagination } from '@shared/ui/TablePagination';
@@ -38,7 +39,7 @@ type Column = {
     render: (s: RoastSessionWithRelations) => ReactNode;
 };
 
-const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string, daily: boolean): Column[] => [
+const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string, daily: BatchTitleDaily): Column[] => [
     { key: 'date', id: 'date', width: '112px', sortable: true, render: (s) => formatDateShort(s.roasted_at) },
     {
         key: null,
