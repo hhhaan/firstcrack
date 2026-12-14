@@ -112,10 +112,14 @@ export const RoastSummaryModal = ({
     const profileId = snapshot?.selection.profileId;
     const dayCounters = useRoastDayCounters(
         open ? (snapshot?.sessionOwnerId ?? '') : '',
-        batchTitleDaily && snapshot?.roastStartMs ? format(snapshot.roastStartMs, 'yyyy-MM-dd') : null,
+        batchTitleDaily !== 'none' && snapshot?.roastStartMs ? format(snapshot.roastStartMs, 'yyyy-MM-dd') : null,
     );
     const dayMark = dayCounters
-        ? dayBatchMark((dayCounters.total ?? 0) + 1, profileId ? (dayCounters[profileId] ?? 0) + 1 : null)
+        ? dayBatchMark(
+              (dayCounters.total ?? 0) + 1,
+              profileId ? (dayCounters[profileId] ?? 0) + 1 : null,
+              batchTitleDaily,
+          )
         : '';
     const savedNumbers = batchCounters
         ? sessionBatchNumberLabel(

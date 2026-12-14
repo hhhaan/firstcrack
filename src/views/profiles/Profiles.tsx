@@ -1,3 +1,4 @@
+import { useMachines } from '@entities/machine';
 import { useActiveWorkspace } from '@entities/organization';
 import { useProfile, useUpdateProfile } from '@entities/profile';
 import { useRoastSessions } from '@entities/roast';
@@ -24,6 +25,7 @@ import type { RoastProfile, RoastSessionWithRelations } from '@shared/types/data
 import { Badge } from '@shared/ui/Badge';
 import { Card } from '@shared/ui/Card';
 import { CatalogVisibilityButton, CatalogVisibilityFilter } from '@shared/ui/CatalogVisibilityControls';
+import { Chip } from '@shared/ui/Chip';
 import { MasterDetailLayout } from '@shared/ui/MasterDetailLayout';
 import { PageHeader } from '@shared/ui/PageHeader';
 import { PageLayout } from '@shared/ui/PageLayout';
@@ -38,6 +40,7 @@ import { SessionCompareModal } from '@widgets/session-compare/ui/SessionCompareM
 import { Check, GitCompare, Plus, Star } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ALL_MACHINES, matchesProfileMachine, profileMachineOptions } from './lib/profile-machines';
 
 const PROFILE_SKELETON_COUNT = 5;
 
@@ -138,7 +141,17 @@ export const Profiles = () => {
     const [profileModal, setProfileModal] = useState<'new' | 'edit' | null>(null);
     const [search, setSearch] = useState('');
     const [showHidden, setShowHidden] = useState(false);
+    const machines = useMachines((s) => s.machines);
+    const [machineFilter, setMachineFilter] = useState(ALL_MACHINES);
     const { hidden, setHidden } = useCatalogVisibility(user?.id ?? '', workspaceOwnerId, 'profiles');
+    // Counts follow the hidden toggle so each chip matches the list it opens.
+    const listedProfiles = useMemo(
+        () => (showHidden ? profiles : profiles.filter((profile) => !hidden.has(profile.id))),
+        [profiles, hidden, showHidden],
+    );
+    const machineOptions = useMemo(() => profileMachineOptions(listedProfiles, machines), [listedProfiles, machines]);
+    // A machine whose last profile is gone drops out of the options; its filter would hide everything.
+    const activeMachineFilter = machineOptions.has(machineFilter) ? machineFilter : ALL_MACHINES;
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: intentional dependency array
     useEffect(() => {
@@ -159,6 +172,7 @@ export const Profiles = () => {
               })
             : profiles;
         return filtered
+            .filter((profile) => matchesProfileMachine(profile, activeMachineFilter))
             .filter((profile) => showHidden || !hidden.has(profile.id))
             .sort((a, b) => {
                 if (!defaultId) return 0;
@@ -166,7 +180,7 @@ export const Profiles = () => {
                 if (b.id === defaultId) return 1;
                 return 0;
             });
-    }, [profiles, search, defaultId, hidden, showHidden]);
+    }, [profiles, search, defaultId, hidden, showHidden, activeMachineFilter]);
 
     const selected = sortedProfiles.find((p) => p.id === selectedId) ?? sortedProfiles[0] ?? null;
     const selectedVisibleId = selected?.id ?? null;
@@ -276,6 +290,22 @@ export const Profiles = () => {
                 placeholder={t('profiles.searchPlaceholder')}
                 className="mb-3"
             />
+            {machineOptions.size > 1 && (
+                <div role="group" aria-label={t('profiles.machineFilter')} className="mb-3 flex flex-wrap gap-1.5">
+                    {[
+                        [ALL_MACHINES, { name: t('profiles.allMachines'), count: listedProfiles.length }] as const,
+                        ...machineOptions,
+                    ].map(([id, option]) => {
+                        const selected = activeMachineFilter === id;
+                        return (
+                            <Chip key={id} selected={selected} onClick={() => setMachineFilter(id)}>
+                                {option.name}
+                                <span className={selected ? 'opacity-70' : 'text-muted'}>{option.count}</span>
+                            </Chip>
+                        );
+                    })}
+                </div>
+            )}
             <div className="mb-6">
                 <CatalogVisibilityFilter checked={showHidden} onChange={setShowHidden} />
             </div>

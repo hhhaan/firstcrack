@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+    batchTitleDailyMode,
+    normalizeBatchTitleDaily,
     normalizeTotalBatchPrefix,
     sessionBatchNumberLabel,
     sessionDistinctTitle,
@@ -49,5 +51,17 @@ it('shows the saved daily mark only when asked', () => {
         day_profile_batch_number: 3,
     };
     expect(sessionBatchNumberLabel(session)).toBe('#3 · PR12');
-    expect(sessionBatchNumberLabel(session, 'PR', true)).toBe('#3 · PR12 · D17-3');
+    expect(sessionBatchNumberLabel(session, 'PR', 'both')).toBe('#3 · PR12 · D17-3');
+    expect(sessionBatchNumberLabel(session, 'PR', 'day')).toBe('#3 · PR12 · D17');
+    expect(sessionBatchNumberLabel(session, 'PR', 'profile')).toBe('#3 · PR12 · D-3');
+});
+
+it('reads the old on/off daily setting as both parts', () => {
+    expect(normalizeBatchTitleDaily(true)).toBe('both');
+    expect(normalizeBatchTitleDaily(false)).toBe('none');
+    expect(normalizeBatchTitleDaily('day')).toBe('day');
+    expect(normalizeBatchTitleDaily('nope')).toBe('none');
+    expect(batchTitleDailyMode(true, false)).toBe('day');
+    expect(batchTitleDailyMode(false, true)).toBe('profile');
+    expect(batchTitleDailyMode(false, false)).toBe('none');
 });

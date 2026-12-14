@@ -41,7 +41,7 @@ const NON_DEFAULT: Raw = {
     batchTitleSource: 'profile',
     batchTitleNumbering: 'both',
     totalBatchPrefix: 'LOT',
-    batchTitleDaily: true,
+    batchTitleDaily: 'day',
     pollIntervalMs: 500,
     rorSpanSec: 60,
     btSmoothing: 40,

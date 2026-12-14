@@ -1,4 +1,6 @@
 export type BatchTitleNumbering = 'profile' | 'total' | 'both' | 'none';
+/** Parts of the daily mark: `day` = D17, `profile` = D-3, `both` = D17-3. */
+export type BatchTitleDaily = 'day' | 'profile' | 'both' | 'none';
 
 import type { ExtraSensorReading, TemperatureProcessing } from './sidecar';
 
