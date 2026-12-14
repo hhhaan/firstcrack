@@ -15,9 +15,12 @@ vi.mock('@shared/i18n', () => ({
 let nav: ReturnType<typeof useScheduleNav>;
 let host: HTMLDivElement;
 let root: Root;
-const Harness = () => {
-    nav = useScheduleNav();
+const Harness = ({ onNav }: { onNav: (value: ReturnType<typeof useScheduleNav>) => void }) => {
+    onNav(useScheduleNav());
     return null;
+};
+const keepNav = (value: ReturnType<typeof useScheduleNav>) => {
+    nav = value;
 };
 
 beforeEach(() => {
@@ -34,7 +37,7 @@ afterEach(() => {
 it.each(['day', 'week', 'month'] as const)(
     'keeps %s and date across Settings, navigation and a roast roundtrip',
     async (view) => {
-        await act(async () => root.render(createElement(Harness)));
+        await act(async () => root.render(createElement(Harness, { onNav: keepNav })));
         const date = new Date(2026, 10, 15);
         act(() => {
             nav.handleSelectDay(date);
@@ -51,7 +54,7 @@ it.each(['day', 'week', 'month'] as const)(
             await act(async () => root.render(null));
             useNavigationStore.getState().showView(destination);
             useNavigationStore.getState().showView('schedule');
-            await act(async () => root.render(createElement(Harness)));
+            await act(async () => root.render(createElement(Harness, { onNav: keepNav })));
             expect(nav.view).toBe(view);
             expect(nav.selectedDate).toEqual(remembered);
         }
@@ -61,7 +64,7 @@ it.each(['day', 'week', 'month'] as const)(
 it('selects today on the first visit even if the app started the day before, and after reset', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 15, 12));
-    await act(async () => root.render(createElement(Harness)));
+    await act(async () => root.render(createElement(Harness, { onNav: keepNav })));
     expect(nav.selectedDate).toEqual(new Date());
     act(() => {
         nav.handleSelectDay(new Date(2026, 0, 1));
@@ -74,7 +77,7 @@ it('selects today on the first visit even if the app started the day before, and
 });
 
 it('selects a day from the calendar and Today preserves the view', async () => {
-    await act(async () => root.render(createElement(Harness)));
+    await act(async () => root.render(createElement(Harness, { onNav: keepNav })));
     act(() => nav.setView('month'));
     const date = new Date(2026, 3, 8);
     act(() => nav.handleSelectDay(date));
