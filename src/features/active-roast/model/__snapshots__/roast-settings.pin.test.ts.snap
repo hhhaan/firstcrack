@@ -319,6 +319,10 @@ exports[`roast settings normalization (pinned) > applies the same values as an e
     "=": "true false",
     "true": "everything else",
   },
+  "reheatChargeOffsetC": {
+    "=": "everything else",
+    "null": "missing undefined true false [] [1,2] [200,100,100,180] [-50,20] ["et","","et",2] {} {"a":1} NaN Infinity -Infinity "" "x" "7" "profile" "bean" "total" "both" "none" "C" "F" "line" "tempLine" "callout" "point" "interval" "list" "preset" "custom" "standard" "sensitive" "hold" "zero" "pulse" "chime" "tubular" "color" "gray" "  LOT# "",
+  },
   "reheatEnabled": {
     "=": "true false",
     "false": "everything else",
@@ -330,6 +334,9 @@ exports[`roast settings normalization (pinned) > applies the same values as an e
   "reheatTargetBtC": {
     "=": "everything else",
     "null": "missing undefined true false [] [1,2] [200,100,100,180] [-50,20] ["et","","et",2] {} {"a":1} NaN Infinity -Infinity "" "x" "7" "profile" "bean" "total" "both" "none" "C" "F" "line" "tempLine" "callout" "point" "interval" "list" "preset" "custom" "standard" "sensitive" "hold" "zero" "pulse" "chime" "tubular" "color" "gray" "  LOT# "",
+  },
+  "reheatTargetMode": {
+    ""absolute"": "everything else",
   },
   "replayOnCharge": {
     "=": "true false",
@@ -680,9 +687,11 @@ exports[`roast settings normalization (pinned) > lists every setting with its de
   "pidDropBehavior": ""hold"",
   "pollIntervalMs": "1000",
   "recordVirtualControls": "true",
+  "reheatChargeOffsetC": "null",
   "reheatEnabled": "false",
   "reheatHeater": "null",
   "reheatTargetBtC": "null",
+  "reheatTargetMode": ""absolute"",
   "replayOnCharge": "false",
   "rorLabelInterval": "5",
   "rorSmoothing": "0",
@@ -1071,6 +1080,10 @@ exports[`roast settings normalization (pinned) > loads each stored field: missin
     "=": "true false",
     "true": "everything else",
   },
+  "reheatChargeOffsetC": {
+    "=": "everything else",
+    "null": "missing undefined true false [] [1,2] [200,100,100,180] [-50,20] ["et","","et",2] {} {"a":1} NaN Infinity -Infinity "" "x" "7" "profile" "bean" "total" "both" "none" "C" "F" "line" "tempLine" "callout" "point" "interval" "list" "preset" "custom" "standard" "sensitive" "hold" "zero" "pulse" "chime" "tubular" "color" "gray" "  LOT# "",
+  },
   "reheatEnabled": {
     "=": "true false",
     "false": "everything else",
@@ -1082,6 +1095,9 @@ exports[`roast settings normalization (pinned) > loads each stored field: missin
   "reheatTargetBtC": {
     "=": "everything else",
     "null": "missing undefined true false [] [1,2] [200,100,100,180] [-50,20] ["et","","et",2] {} {"a":1} NaN Infinity -Infinity "" "x" "7" "profile" "bean" "total" "both" "none" "C" "F" "line" "tempLine" "callout" "point" "interval" "list" "preset" "custom" "standard" "sensitive" "hold" "zero" "pulse" "chime" "tubular" "color" "gray" "  LOT# "",
+  },
+  "reheatTargetMode": {
+    ""absolute"": "everything else",
   },
   "replayOnCharge": {
     "=": "true false",

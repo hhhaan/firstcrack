@@ -125,6 +125,8 @@ const NON_DEFAULT: Raw = {
     reheatEnabled: true,
     reheatHeater: 40,
     reheatTargetBtC: 180,
+    reheatTargetMode: 'charge',
+    reheatChargeOffsetC: 10,
     autoDropStartMin: 4,
     alertsEnabled: false,
     alertSoundEnabled: false,

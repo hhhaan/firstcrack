@@ -1,12 +1,15 @@
 import { clearWaitBottom, newWaitEvidence, noteWaitReading, type WaitEvidence } from '@shared/lib/batchTurnaround';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { type Ignition, type IgnitionStage, newIgnition, noteIgnition } from '../lib/reheatIgnition';
 
 export type ReheatStatus =
     | 'preheat'
     | 'preheatNoBt'
+    | 'noBt'
     | 'trough'
     | 'unconfirmed'
-    | 'belowTarget'
+    | 'peak'
+    | 'fall'
     | 'applied'
     | 'targetReached'
     | 'stopped'
@@ -14,7 +17,7 @@ export type ReheatStatus =
 
 type Phase = 'idle' | 'preheat' | 'trough' | 'sending' | 'applied' | 'stopped' | 'failed';
 
-/** After this long without a write the panel says so. Nothing is written on a timer. */
+/** After this long without a rebound the panel says so. Nothing is written on a timer. */
 export const REHEAT_UNCONFIRMED_AFTER_MS = 180_000;
 
 /** Preheat has no bottom: only the last reading, to see an upward crossing. */
@@ -24,11 +27,12 @@ const noPreheatReading = () => ({ bt: null as number | null, at: Number.NEGATIVE
  * Preheat (before the first Charge): set the fixed heat once when BT crosses the reheat BT upward.
  * Without a reheat BT it does nothing in preheat — a cold machine only rises, so there is no bottom.
  *
- * Between batches: after Drop, wait for BT to bottom out and rise to the reheat BT, then set one
- * fixed heat. Without a reheat BT the confirmed rise itself is the moment.
+ * Between batches: after Drop BT falls, rebounds on residual heat, then falls again with the burner
+ * off. One fixed heat is set on that second fall, once BT is at or under the reheat BT (see
+ * `reheatIgnition`). Without a reheat BT nothing is written between batches.
  * The hopper opens at its own target; this only reheats. One write per wait, never retried,
- * never repeated after a manual heat change, and never on a timer: without a confirmed rise it
- * does not write. Heat stays as set when the target passes without Charge.
+ * never repeated after a manual heat change, and never on a timer: without a confirmed second fall
+ * it does not write. Heat stays as set when the target passes without Charge.
  */
 export const useReheatControl = ({
     enabled,
@@ -52,7 +56,7 @@ export const useReheatControl = ({
     enabled: boolean;
     /** Operator heat for the reheat, already within the machine bounds. null = unset, never runs. */
     heater: number | null;
-    /** BT (°C) on the rise at which that heat is set. null = as soon as the rise is confirmed. */
+    /** Reheat BT (°C): crossed upward in preheat, reached on the second fall between batches. null = never runs. */
     targetBt: number | null;
     /** Heater writable now: connected, not reconnecting, no Replay, entitled. */
     writable: boolean;
@@ -82,8 +86,10 @@ export const useReheatControl = ({
     const [phase, setPhase] = useState<Phase>('idle');
     /** When this wait started. null = no clock, so nothing is judged. */
     const [sinceMs, setSinceMs] = useState<number | null>(null);
-    /** Between batches: this wait's bottom evidence, and the connection it came from. */
-    const evidence = useRef<{ wait: WaitEvidence; epoch: number | undefined } | null>(null);
+    /** Between batches: this wait's bottom evidence, the connection it came from, and where BT is on the curve. */
+    const evidence = useRef<{ wait: WaitEvidence; epoch: number | undefined; ignition: Ignition } | null>(null);
+    /** That curve position, for the status line, and the search it belongs to. */
+    const [seenStage, setSeenStage] = useState<{ search: string; stage: IgnitionStage } | null>(null);
     const preheatReading = useRef(noPreheatReading());
     const generation = useRef(0);
 
@@ -113,6 +119,10 @@ export const useReheatControl = ({
         setPrevEpoch(connectionEpoch);
         if (phase === 'trough') setSinceMs(nowMs ?? null);
     }
+    // Everything that starts the search over, so a stage noted under another search is not shown.
+    // Not the phase: the stage that fired stays on screen while its write is on the way.
+    const search = [sinceMs, connectionEpoch, targetBt, heater, enabled, writable, btValid].join('|');
+    const stage = seenStage?.search === search ? seenStage.stage : 'falling';
     // Changed settings or unavailable control must not reuse an earlier crossing or cached reading.
     // A new wait or connection also starts the first minute over; other changes keep the minute served.
     // biome-ignore lint/correctness/useExhaustiveDependencies: restart on eligibility changes, not on each reading
@@ -137,6 +147,7 @@ export const useReheatControl = ({
         evidence.current = {
             wait: sameWait ? clearWaitBottom(noted, btReceivedAtMs) : noted,
             epoch: connectionEpoch,
+            ignition: newIgnition(),
         };
     }, [phase, sinceMs, connectionEpoch, targetBt, heater, enabled, writable, btValid]);
 
@@ -171,18 +182,15 @@ export const useReheatControl = ({
                 receivedAtMs: btReceivedAtMs,
                 deviceTimestamp: btDeviceTimestamp,
             });
-            evidence.current = { ...evidence.current, wait };
-            if (!eligible || wait.seen === before.seen) return;
-            // A crossing before the safe rebound never fires late; empty BT keeps the confirmed-rise rule.
-            const previousBt = before.seen.last;
-            triggered =
-                targetBt == null
-                    ? wait.seen.rises >= 2
-                    : wait.seen.rises > 0 &&
-                      wait.seen.min < targetBt &&
-                      previousBt != null &&
-                      previousBt < targetBt &&
-                      liveBt >= targetBt;
+            if (wait.seen === before.seen) {
+                evidence.current = { ...evidence.current, wait };
+                return;
+            }
+            const noted = noteIgnition(evidence.current.ignition, liveBt, wait.seen.rises, targetBt);
+            evidence.current = { ...evidence.current, wait, ignition: noted.state };
+            const seen = noted.state.stage;
+            setSeenStage((prev) => (prev?.search === search && prev.stage === seen ? prev : { search, stage: seen }));
+            triggered = eligible && noted.fire;
         }
         if (!triggered || heater == null) return;
         const gen = ++generation.current;
@@ -206,6 +214,7 @@ export const useReheatControl = ({
         btDeviceTimestamp,
         heater,
         targetBt,
+        search,
         writeHeater,
         beforeWrite,
     ]);
@@ -224,11 +233,15 @@ export const useReheatControl = ({
               ? 'preheatNoBt'
               : 'preheat'
           : phase === 'trough' || phase === 'sending'
-            ? sinceMs != null && nowMs != null && nowMs - sinceMs >= REHEAT_UNCONFIRMED_AFTER_MS
-                ? targetBt == null
-                    ? 'unconfirmed'
-                    : 'belowTarget'
-                : 'trough'
+            ? targetBt == null
+                ? 'noBt'
+                : stage === 'rebounding'
+                  ? 'peak'
+                  : stage === 'fallingAgain'
+                    ? 'fall'
+                    : sinceMs != null && nowMs != null && nowMs - sinceMs >= REHEAT_UNCONFIRMED_AFTER_MS
+                      ? 'unconfirmed'
+                      : 'trough'
             : phase === 'applied'
               ? !roasting && fillTargetBt != null && liveBt != null && liveBt >= fillTargetBt
                   ? 'targetReached'

@@ -1,4 +1,11 @@
-import { fromDisplayTemp, toDisplayTemp } from '@shared/lib/temperature';
+import {
+    formatTemp,
+    fromDisplayTemp,
+    fromDisplayTempDelta,
+    toDisplayTemp,
+    toDisplayTempDelta,
+} from '@shared/lib/temperature';
+import { SegmentedControl } from '@shared/ui/SegmentedControl';
 import { Switch } from '@shared/ui/Switch';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +16,9 @@ const STATUS_CLASS: Record<string, string> = {
     preheat: 'text-amber-500',
     trough: 'text-amber-500',
     unconfirmed: 'text-amber-500',
-    belowTarget: 'text-amber-500',
+    peak: 'text-amber-500',
+    fall: 'text-amber-500',
+    noBt: 'text-muted',
     applied: 'text-emerald-500',
     targetReached: 'text-amber-500',
     stopped: 'text-muted',
@@ -70,7 +79,7 @@ const ReheatInput = ({
     );
 };
 
-/** Between-batch reheat: switch, BT and heat. */
+/** Between-batch reheat: switch, where the reheat BT comes from, that BT or its offset, and heat. */
 export const ReheatControlPanel = ({
     reheat,
     unit,
@@ -86,7 +95,20 @@ export const ReheatControlPanel = ({
     const descriptionId = useId();
     const displayBt =
         reheat.targetBt == null ? null : Number(toDisplayTemp(reheat.targetBt, unit).toFixed(BT_DECIMALS));
-    const hint = !reheat.valid ? t('machines.reheat.noHeat') : displayBt == null ? t('machines.reheat.emptyBt') : null;
+    const fromCharge = reheat.targetMode === 'charge';
+    const displayOffset =
+        reheat.chargeOffset == null ? null : Number(toDisplayTempDelta(reheat.chargeOffset, unit).toFixed(BT_DECIMALS));
+    const hint = !reheat.valid
+        ? t('machines.reheat.noHeat')
+        : !fromCharge
+          ? displayBt == null
+              ? t('machines.reheat.emptyBt')
+              : null
+          : reheat.chargeBt == null
+            ? t('machines.reheat.noChargeBt')
+            : reheat.resolvedBt == null
+              ? t('machines.reheat.emptyOffset')
+              : t('machines.reheat.resolvedBt', { bt: formatTemp(reheat.resolvedBt, unit) });
     return (
         <div className="flex shrink-0 flex-col gap-2">
             <label
@@ -105,19 +127,48 @@ export const ReheatControlPanel = ({
             </label>
             {reheat.enabled && (
                 <>
-                    <ReheatInput
-                        caption={t('machines.reheat.btCaption')}
-                        label={t('machines.reheat.targetBt')}
-                        value={displayBt}
-                        suffix={`°${unit}`}
+                    <SegmentedControl
+                        fill
+                        aria-label={t('machines.reheat.targetMode')}
+                        value={reheat.targetMode}
                         disabled={disabled}
-                        descriptionId={hint ? descriptionId : undefined}
-                        onCommit={(typed) => {
-                            if (typed == null) return reheat.setTargetBt(null);
-                            const c = fromDisplayTemp(typed, unit);
-                            if (c > 0 && c <= 400) reheat.setTargetBt(c);
-                        }}
+                        onValueChange={reheat.setTargetMode}
+                        options={[
+                            { value: 'absolute', label: t('machines.reheat.modeAbsolute') },
+                            { value: 'charge', label: t('machines.reheat.modeCharge') },
+                        ]}
                     />
+                    {fromCharge ? (
+                        <ReheatInput
+                            key="offset"
+                            caption={t('machines.reheat.offsetCaption')}
+                            label={t('machines.reheat.offset')}
+                            value={displayOffset}
+                            suffix={`°${unit}`}
+                            disabled={disabled}
+                            descriptionId={hint ? descriptionId : undefined}
+                            onCommit={(typed) => {
+                                if (typed == null) return reheat.setChargeOffset(null);
+                                const c = fromDisplayTempDelta(typed, unit);
+                                if (c >= 0 && c <= 100) reheat.setChargeOffset(c);
+                            }}
+                        />
+                    ) : (
+                        <ReheatInput
+                            key="absolute"
+                            caption={t('machines.reheat.btCaption')}
+                            label={t('machines.reheat.targetBt')}
+                            value={displayBt}
+                            suffix={`°${unit}`}
+                            disabled={disabled}
+                            descriptionId={hint ? descriptionId : undefined}
+                            onCommit={(typed) => {
+                                if (typed == null) return reheat.setTargetBt(null);
+                                const c = fromDisplayTemp(typed, unit);
+                                if (c > 0 && c <= 400) reheat.setTargetBt(c);
+                            }}
+                        />
+                    )}
                     <ReheatInput
                         caption={t('machines.reheat.heatCaption')}
                         label={t('machines.reheat.heat')}

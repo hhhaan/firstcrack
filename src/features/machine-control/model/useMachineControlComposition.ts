@@ -52,9 +52,24 @@ export interface MachineControlCompositionInput {
     /** Door card automatic switches (persisted settings). Independent of Replay. */
     doorAuto?: { fill: boolean; discharge: boolean };
     onDoorAutoChange?: (door: DoorKind, enabled: boolean) => void;
-    /** Reheat: one fixed heat at a BT crossed upward in preheat, or on the rise after Drop (persisted settings). */
-    reheat?: { enabled: boolean; heater: number | null; targetBt: number | null };
-    onReheatChange?: (patch: { enabled?: boolean; heater?: number | null; targetBt?: number | null }) => void;
+    /**
+     * Reheat: one fixed heat at a BT crossed upward in preheat, or reached on the second fall after Drop
+     * (persisted settings). `charge` takes that BT from the hopper card's target minus `chargeOffset`.
+     */
+    reheat?: {
+        enabled: boolean;
+        heater: number | null;
+        targetBt: number | null;
+        targetMode?: ReheatTargetMode;
+        chargeOffset?: number | null;
+    };
+    onReheatChange?: (patch: {
+        enabled?: boolean;
+        heater?: number | null;
+        targetBt?: number | null;
+        targetMode?: ReheatTargetMode;
+        chargeOffset?: number | null;
+    }) => void;
     /** Raw sensor BT. `observationQuality` must validate this stream, not the display EMA. */
     liveBt: number | null;
     elapsed: number;
@@ -326,12 +341,21 @@ export const useMachineControlComposition = ({
         reheatSettings?.heater != null && heaterFitsBounds(reheatSettings.heater, heaterBounds)
             ? reheatSettings.heater
             : null;
+    const reheatMode = reheatSettings?.targetMode ?? 'absolute';
+    const reheatOffset = reheatSettings?.chargeOffset ?? null;
+    // One Charge temperature for the hopper, the alarm and this: the hopper card's target.
+    const reheatTargetBt =
+        reheatMode === 'charge'
+            ? fillTarget.bt != null && reheatOffset != null
+                ? fillTarget.bt - reheatOffset
+                : null
+            : (reheatSettings?.targetBt ?? null);
     // Sent on the Replay lane: no manual retry resends it, and a queued write can be cancelled.
     const writeReheat = useCallback((value: number) => writeHeater(value, 'replay'), [writeHeater]);
     const reheat = useReheatControl({
         enabled: controlEntitled && !interruptedRoast && (reheatSettings?.enabled ?? false),
         heater: reheatHeater,
-        targetBt: reheatSettings?.targetBt ?? null,
+        targetBt: reheatTargetBt,
         writable:
             controlEntitled &&
             sidecarConnected &&
@@ -415,15 +439,24 @@ export const useMachineControlComposition = ({
             enabled: reheatSettings?.enabled ?? false,
             heater: reheatSettings?.heater ?? null,
             targetBt: reheatSettings?.targetBt ?? null,
+            targetMode: reheatMode,
+            chargeOffset: reheatOffset,
+            /** Hopper card target the `charge` mode counts down from. null = no reference Charge temperature. */
+            chargeBt: fillTarget.bt,
+            /** Reheat BT in effect, whichever mode gives it. */
+            resolvedBt: reheatTargetBt,
             valid: reheatHeater != null,
             bounds: heaterBounds,
             status: reheat.status,
             setEnabled: (enabled: boolean) => onReheatChange?.({ enabled }),
             setHeater: (heater: number | null) => onReheatChange?.({ heater }),
             setTargetBt: (targetBt: number | null) => onReheatChange?.({ targetBt }),
+            setTargetMode: (targetMode: ReheatTargetMode) => onReheatChange?.({ targetMode }),
+            setChargeOffset: (chargeOffset: number | null) => onReheatChange?.({ chargeOffset }),
         },
     };
 };
 
 export type MachineControlComposition = ReturnType<typeof useMachineControlComposition>;
+export type ReheatTargetMode = 'absolute' | 'charge';
 export type { ReplayStopReason };

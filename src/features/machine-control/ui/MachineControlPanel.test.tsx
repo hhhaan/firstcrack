@@ -102,12 +102,18 @@ const panelModel = (
             enabled: false,
             heater: null,
             targetBt: null,
+            targetMode: 'absolute',
+            chargeOffset: null,
+            chargeBt: null,
+            resolvedBt: null,
             valid: false,
             bounds: { min: 0, max: 100, unit: over.heaterUnit ?? '%' },
             status: null,
             setEnabled: vi.fn(),
             setHeater: vi.fn(),
             setTargetBt: vi.fn(),
+            setTargetMode: vi.fn(),
+            setChargeOffset: vi.fn(),
         },
     } as unknown as MachineControlComposition;
 };

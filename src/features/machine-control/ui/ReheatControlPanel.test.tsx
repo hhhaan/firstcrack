@@ -26,12 +26,18 @@ const mount = async (language: keyof typeof resources, unit: 'C' | 'F' = 'C', ov
         enabled: true,
         heater: 50,
         targetBt: 123,
+        targetMode: 'absolute',
+        chargeOffset: null,
+        chargeBt: 217,
+        resolvedBt: 123,
         valid: true,
         bounds: { min: 0, max: 100, unit: '%' },
         status: 'trough',
         setEnabled: vi.fn(),
         setHeater: vi.fn(),
         setTargetBt: vi.fn(),
+        setTargetMode: vi.fn(),
+        setChargeOffset: vi.fn(),
         ...over,
     };
     const host = document.createElement('div');
@@ -81,8 +87,28 @@ describe('ReheatControlPanel condition and action', () => {
         unmount();
     });
 
+    it('counts the reheat BT down from the Charge BT, and says when there is none', async () => {
+        const set = await mount('en', 'F', { targetMode: 'charge', chargeOffset: 10, chargeBt: 217, resolvedBt: 207 });
+        const inputs = set.host.querySelectorAll<HTMLInputElement>('input[type="text"]');
+        // A 10°C offset is 18°F, not 50°F.
+        expect([...inputs].map((input) => input.value)).toEqual(['18', '50']);
+        expect(set.host.querySelector('p')?.textContent).toBe('Trigger BT 404.6°F');
+        set.unmount();
+        const none = await mount('en', 'C', {
+            targetMode: 'charge',
+            chargeOffset: 10,
+            chargeBt: null,
+            resolvedBt: null,
+        });
+        expect(none.host.querySelector('p')?.textContent).toBe('No Charge BT');
+        none.unmount();
+        const empty = await mount('en', 'C', { targetMode: 'charge', chargeOffset: null, resolvedBt: null });
+        expect(empty.host.querySelector('p')?.textContent).toBe('Enter how far below');
+        empty.unmount();
+    });
+
     it.each(['en', 'ko', 'ja', 'zh-CN'] as const)(
-        'identifies an empty trigger as confirmed rebound in %s',
+        'asks for the trigger BT when it is empty in %s',
         async (language) => {
             const { host, unmount } = await mount(language, 'C', { targetBt: null });
             const description = host.querySelector('p');
