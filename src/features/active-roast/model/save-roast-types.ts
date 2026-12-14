@@ -1,6 +1,6 @@
 import type { MachineSnapshot } from '@entities/machine';
 import type { PlanBatchHandoff, RoastSession } from '@shared/types/database.types';
-import type { BatchTitleNumbering, LogEntry } from '@shared/types/roast';
+import type { BatchTitleDaily, BatchTitleNumbering, LogEntry } from '@shared/types/roast';
 import type { BbpCapture } from '../lib/batch-timeline';
 import type { FinalizedBbp } from './bbp';
 
@@ -56,7 +56,8 @@ export interface SaveRoastParams {
     batchTitleNumbering?: BatchTitleNumbering;
     /** Word before the workspace-wide number. Captured with the pending save. */
     totalBatchPrefix?: string;
-    batchTitleDaily?: boolean;
+    /** A pending save captured before the split may still hold the old boolean. */
+    batchTitleDaily?: BatchTitleDaily | boolean;
     planBatchHandoff: PlanBatchHandoff | null;
     logEntries: LogEntry[];
     machineSnapshot?: MachineSnapshot | null;

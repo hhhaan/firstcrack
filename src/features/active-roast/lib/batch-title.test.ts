@@ -38,9 +38,15 @@ it('appends the daily mark only when it is on', () => {
         day_batch_number: 17,
         day_profile_batch_number: 3,
     };
-    expect(automaticBatchTitle({ name: 'Lot' }, 'profile', numbers, 'PR', true)).toBe('Lot #3 · D17-3');
+    expect(automaticBatchTitle({ name: 'Lot' }, 'profile', numbers, 'PR', 'both')).toBe('Lot #3 · D17-3');
     expect(
-        automaticBatchTitle({ name: 'Lot' }, 'none', { ...numbers, day_profile_batch_number: null }, 'PR', true),
+        automaticBatchTitle({ name: 'Lot' }, 'none', { ...numbers, day_profile_batch_number: null }, 'PR', 'both'),
     ).toBe('Lot D17');
     expect(automaticBatchTitle({ name: 'Lot' }, 'profile', numbers)).toBe('Lot #3');
+    expect(automaticBatchTitle({ name: 'Lot' }, 'none', numbers, 'PR', 'day')).toBe('Lot D17');
+    expect(automaticBatchTitle({ name: 'Lot' }, 'none', numbers, 'PR', 'profile')).toBe('Lot D-3');
+    // No profile, no profile part: the profile-only mark adds nothing.
+    expect(
+        automaticBatchTitle({ name: 'Lot' }, 'none', { ...numbers, day_profile_batch_number: null }, 'PR', 'profile'),
+    ).toBe('Lot');
 });

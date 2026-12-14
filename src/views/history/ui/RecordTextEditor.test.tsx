@@ -134,7 +134,8 @@ describe('record notes edits', () => {
 
     it('shows roast-log notes and writes that event instead of the summary note', async () => {
         await render({ ...session, notes: null });
-        expect(host.querySelector('textarea')).toBeNull();
+        // The batch memo stays open next to timed notes, so a description never becomes a chart event.
+        expect(notes().value).toBe('');
         const field = host.querySelector('[data-testid="history-recorded-note"]') as HTMLInputElement;
         expect(field.value).toBe('aroma');
         expect((host.querySelector('[data-testid="history-recorded-note-time"]') as HTMLInputElement).value).toBe(

@@ -108,8 +108,9 @@ exports[`roast settings normalization (pinned) > applies the same values as an e
     "true": "everything else",
   },
   "batchTitleDaily": {
-    "=": "true false",
-    "false": "everything else",
+    ""both"": "true",
+    ""none"": "everything else",
+    "=": ""profile" "both" "none"",
   },
   "batchTitleNumbering": {
     ""profile"": "everything else",
@@ -645,7 +646,7 @@ exports[`roast settings normalization (pinned) > lists every setting with its de
   "autoDropStartMin": "7",
   "autoFillOpen": "false",
   "autoYellowEnabled": "true",
-  "batchTitleDaily": "false",
+  "batchTitleDaily": ""none"",
   "batchTitleNumbering": ""profile"",
   "batchTitleSource": ""bean"",
   "bbpEnabled": "true",
@@ -834,8 +835,9 @@ exports[`roast settings normalization (pinned) > loads each stored field: missin
     "true": "everything else",
   },
   "batchTitleDaily": {
-    "=": "true false",
-    "false": "everything else",
+    ""both"": "true",
+    ""none"": "everything else",
+    "=": ""profile" "both" "none"",
   },
   "batchTitleNumbering": {
     ""profile"": "everything else",
