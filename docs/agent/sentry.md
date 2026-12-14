@@ -36,6 +36,11 @@ an issue. Several outages can share a fingerprint, and one outage can produce se
 | `event:auto_detection_blocked` | Inspect charge/drop, phase, reason and recent decisions. A blocked machine signal alone does not establish a missed physical event. |
 | `event:auto_detection_missed` | A manual mark followed a recent candidate or repeated poor samples. Check the attachment and recent decisions before treating this as a detector failure. |
 
+Modbus connect tries three times, one second apart. pymodbus drops the socket error, so after
+the last TCP failure the sidecar opens one plain socket and chains its error to `connect_failed`.
+The reason is then `timeout`, `connection_refused` or `unreachable` instead of `disconnected`.
+A timeout whose message says a probe connected means the handshake was slower than 0.25 seconds.
+
 Compare the sidecar `connection_incident.incident_id` with the optional sidecar incident ID in
 the webview event details. These transient IDs stay out of fingerprints. A failed HTTP poll
 can leave the UI without an ID from the sidecar. In that case use the UI incident and timestamps,

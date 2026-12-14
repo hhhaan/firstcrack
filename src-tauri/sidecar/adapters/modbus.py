@@ -157,6 +157,24 @@ def _bcd_decode(raw: int) -> int:
     return result
 
 
+async def _tcp_failure_cause(host: str, port: int) -> BaseException:
+    """pymodbus logs the connect error and returns False; open a plain socket once to keep it.
+
+    A Windows timeout, refusal and wrong subnet all looked alike in Sentry (Kaunas Loring, 2026-12-14).
+    """
+    timeout = config.MODBUS_TCP_PROBE_TIMEOUT
+    try:
+        _, writer = await asyncio.wait_for(asyncio.open_connection(host, port), timeout)
+    except TimeoutError:
+        return TimeoutError(f"no TCP reply within {timeout:g}s")
+    except OSError as exc:
+        return exc
+    writer.close()
+    return TimeoutError(
+        f"TCP handshake exceeded {config.MODBUS_TCP_TIMEOUT:g}s but a {timeout:g}s probe connected"
+    )
+
+
 class ModbusAdapter:
     """
     MODBUS TCP/RTU 어댑터 (Diedrich, Easyster, Proaster, Trinitas, Probat Probatone, Loring).
@@ -407,12 +425,19 @@ class ModbusAdapter:
             )
 
         is_net = self._mode in ("tcp", "udp")
-        await self._client.connect()
-        if not self._client.connected:
+        for attempt in range(config.MODBUS_CONNECT_ATTEMPTS):
+            if attempt:
+                _log.info("MODBUS 연결 재시도 %d/%d", attempt + 1, config.MODBUS_CONNECT_ATTEMPTS)
+                await asyncio.sleep(config.MODBUS_CONNECT_RETRY_DELAY)
+            await self._client.connect()
+            if self._client.connected:
+                break
+        else:
+            cause = await _tcp_failure_cause(self._host, self._port) if self._mode == "tcp" else None
             raise ConnectionError(
                 f"MODBUS 연결 실패: "
                 f"{'%s:%d' % (self._host, self._port) if is_net else self._comport}"
-            )
+            ) from cause
         if is_net:
             await asyncio.sleep(0.3)  # Artisan: "avoid possible hickups on startup"
         else:
