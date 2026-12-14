@@ -54,8 +54,8 @@ vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-const PROFILE_PULSE_COUNT = 5 * 3;
-const DETAIL_PULSE_COUNT = 14;
+const PROFILE_PULSE_COUNT = 5 * 2;
+const DETAIL_PULSE_COUNT = 12;
 
 describe('Profiles loading', () => {
     let host: HTMLDivElement;
@@ -138,7 +138,7 @@ describe('Profiles loading', () => {
         await render('returned');
 
         const cardFor = (name: string) =>
-            [...host.querySelectorAll('span')].find((node) => node.textContent === name)?.closest('.rounded-2xl');
+            [...host.querySelectorAll('span')].find((node) => node.textContent === name)?.closest('.rounded-xl');
         expect(cardFor('Returned')?.className).toContain('shadow-xs');
         expect(cardFor('First')?.className).not.toContain('shadow-xs');
     });
@@ -160,7 +160,7 @@ describe('Profiles loading', () => {
         expect(useNavigationStore.getState().selectedProfileId).toBe('first');
         const card = [...host.querySelectorAll('span')]
             .find((node) => node.textContent === 'First')
-            ?.closest('.rounded-2xl');
+            ?.closest('.rounded-xl');
         expect(card?.className).toContain('shadow-xs');
     });
 

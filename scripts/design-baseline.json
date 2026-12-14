@@ -53,7 +53,6 @@
         "src/views/active-roast/ui/EventButtons.tsx": 1,
         "src/views/active-roast/ui/RoastSummaryModal.tsx": 5,
         "src/views/login/ui/GoogleSignInButton.tsx": 4,
-        "src/views/profiles/Profiles.tsx": 1,
         "src/widgets/settings/ui/CurveStyleSection.tsx": 1
     },
     "raw-button": {

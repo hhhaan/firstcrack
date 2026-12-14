@@ -1,3 +1,4 @@
+import { cn } from '@shared/lib/cn';
 import { Check, ChevronDown, X } from 'lucide-react';
 import type { ComponentProps, MouseEvent, ReactNode } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from './popover/Popover';
@@ -34,10 +35,17 @@ type FilterMenuTriggerProps = Omit<ComponentProps<'button'>, 'onClick'> & {
     active: boolean;
     label: ReactNode;
     onClear: () => void;
+    triggerClassName?: string;
 };
 
 /** Radix sets onClick, ref and aria attributes through `asChild`; this spreads them onto the button. */
-const FilterMenuTrigger = ({ active, label, onClear, ...props }: FilterMenuTriggerProps): ReactNode => {
+const FilterMenuTrigger = ({
+    active,
+    label,
+    onClear,
+    triggerClassName,
+    ...props
+}: FilterMenuTriggerProps): ReactNode => {
     const clear = (event: MouseEvent) => {
         // Keeps the clear icon from also toggling the menu.
         event.stopPropagation();
@@ -45,12 +53,12 @@ const FilterMenuTrigger = ({ active, label, onClear, ...props }: FilterMenuTrigg
     };
 
     return (
-        <button type="button" {...props} className={filterMenuTriggerCls(active)}>
-            {label}
+        <button type="button" {...props} className={cn(filterMenuTriggerCls(active), triggerClassName)}>
+            <span className="min-w-0 truncate">{label}</span>
             {active ? (
-                <X size={11} strokeWidth={2.5} className="text-muted hover:text-primary" onClick={clear} />
+                <X size={11} strokeWidth={2.5} className="shrink-0 text-muted hover:text-primary" onClick={clear} />
             ) : (
-                <ChevronDown size={11} strokeWidth={2} className="text-muted" />
+                <ChevronDown size={11} strokeWidth={2} className="shrink-0 text-muted" />
             )}
         </button>
     );
@@ -62,14 +70,24 @@ interface FilterMenuProps {
     active: boolean;
     label: ReactNode;
     onClear: () => void;
+    /** Extra trigger classes, such as a max width for user-named values. The label truncates inside it. */
+    triggerClassName?: string;
     children: ReactNode;
 }
 
 /** Filter button with a dropdown panel. Radix owns outside click, Escape, positioning and the portal. */
-export const FilterMenu = ({ open, onOpenChange, active, label, onClear, children }: FilterMenuProps): ReactNode => (
+export const FilterMenu = ({
+    open,
+    onOpenChange,
+    active,
+    label,
+    onClear,
+    triggerClassName,
+    children,
+}: FilterMenuProps): ReactNode => (
     <Popover open={open} onOpenChange={onOpenChange}>
         <PopoverTrigger asChild>
-            <FilterMenuTrigger active={active} label={label} onClear={onClear} />
+            <FilterMenuTrigger active={active} label={label} onClear={onClear} triggerClassName={triggerClassName} />
         </PopoverTrigger>
         <PopoverContent sideOffset={8} className={filterMenuPanelCls}>
             {children}
