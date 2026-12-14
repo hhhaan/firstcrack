@@ -956,15 +956,17 @@
         "deviceValue": "기기 {{value}}",
         "reheat": {
             "title": "예열·배치 사이 재가열",
-            "targetBt": "재상승 시 화력 실행 BT (선택)",
+            "targetBt": "화력 실행 BT",
             "heat": "한 번 적용할 화력",
             "noHeat": "화력을 입력하세요",
             "status": {
                 "preheat": "예열 · 실행 BT 도달 대기",
                 "preheatNoBt": "예열은 실행 BT 입력 시 동작",
-                "trough": "BT 재상승 대기",
-                "unconfirmed": "BT 상승 미확인 · 화력 유지",
-                "belowTarget": "실행 BT 미확인 · 화력 유지",
+                "trough": "BT 반등 대기",
+                "unconfirmed": "BT 반등 미확인 · 화력 유지",
+                "peak": "BT 하강 대기",
+                "fall": "실행 BT 도달 대기",
+                "noBt": "배치 사이는 실행 BT 입력 시 동작",
                 "applied": "화력 적용",
                 "targetReached": "투입 BT 도달 · 투입 대기",
                 "stopped": "이번 대기 멈춤",
@@ -973,7 +975,15 @@
             "label": "재가열",
             "btCaption": "실행 BT",
             "heatCaption": "적용 화력",
-            "emptyBt": "BT 비우면 재상승 확인 시 적용"
+            "emptyBt": "실행 BT를 입력하세요",
+            "targetMode": "실행 BT 기준",
+            "modeAbsolute": "절대 BT",
+            "modeCharge": "투입 기준",
+            "offsetCaption": "투입보다 낮게",
+            "offset": "투입 BT보다 낮출 온도",
+            "noChargeBt": "투입 BT가 없습니다",
+            "emptyOffset": "낮출 온도를 입력하세요",
+            "resolvedBt": "실행 BT {{bt}}"
         }
     },
     "addMachine": {

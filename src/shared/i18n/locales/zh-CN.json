@@ -956,7 +956,7 @@
         "deviceValue": "设备 {{value}}",
         "reheat": {
             "title": "预热与批次间再加热",
-            "targetBt": "BT 回升时的火力触发温度（可选）",
+            "targetBt": "火力触发 BT",
             "heat": "应用一次的火力",
             "noHeat": "请输入火力",
             "status": {
@@ -964,7 +964,9 @@
                 "preheatNoBt": "预热需设置触发BT",
                 "trough": "等待 BT 回升",
                 "unconfirmed": "未确认 BT 回升 · 火力不变",
-                "belowTarget": "未确认触发 BT · 火力不变",
+                "peak": "等待 BT 下降",
+                "fall": "等待触发 BT",
+                "noBt": "批次间需设置触发 BT",
                 "applied": "已应用火力",
                 "targetReached": "已达投豆 BT · 等待投豆",
                 "stopped": "本次等待已停止",
@@ -973,7 +975,15 @@
             "label": "再加热",
             "btCaption": "触发 BT",
             "heatCaption": "应用火力",
-            "emptyBt": "BT 留空：确认回升时应用"
+            "emptyBt": "请输入触发 BT",
+            "targetMode": "触发 BT 基准",
+            "modeAbsolute": "固定 BT",
+            "modeCharge": "按投豆",
+            "offsetCaption": "低于投豆",
+            "offset": "比投豆 BT 低的温度",
+            "noChargeBt": "没有投豆 BT",
+            "emptyOffset": "请输入要降低的温度",
+            "resolvedBt": "触发 BT {{bt}}"
         }
     },
     "addMachine": {

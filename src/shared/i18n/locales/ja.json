@@ -956,15 +956,17 @@
         "deviceValue": "機器 {{value}}",
         "reheat": {
             "title": "予熱・バッチ間再加熱",
-            "targetBt": "再上昇時の火力適用BT（任意）",
+            "targetBt": "火力適用BT",
             "heat": "一度適用する火力",
             "noHeat": "火力を入力してください",
             "status": {
                 "preheat": "予熱 · 実行BT到達待ち",
                 "preheatNoBt": "予熱は実行BT入力時のみ動作",
-                "trough": "BTの再上昇待ち",
-                "unconfirmed": "BTの上昇未確認 · 火力は維持",
-                "belowTarget": "実行BT未確認 · 火力は維持",
+                "trough": "BTの反発待ち",
+                "unconfirmed": "BTの反発未確認 · 火力は維持",
+                "peak": "BTの下降待ち",
+                "fall": "実行BT到達待ち",
+                "noBt": "バッチ間は実行BT入力時のみ動作",
                 "applied": "火力を適用",
                 "targetReached": "投入BTに到達 · 投入待ち",
                 "stopped": "今回の待機は停止",
@@ -973,7 +975,15 @@
             "label": "再加熱",
             "btCaption": "実行BT",
             "heatCaption": "適用火力",
-            "emptyBt": "BT空欄：再上昇確認時に適用"
+            "emptyBt": "実行BTを入力してください",
+            "targetMode": "実行BTの基準",
+            "modeAbsolute": "絶対BT",
+            "modeCharge": "投入基準",
+            "offsetCaption": "投入より低く",
+            "offset": "投入BTより下げる温度",
+            "noChargeBt": "投入BTがありません",
+            "emptyOffset": "下げる温度を入力してください",
+            "resolvedBt": "実行BT {{bt}}"
         }
     },
     "addMachine": {

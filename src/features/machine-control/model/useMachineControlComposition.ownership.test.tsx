@@ -125,6 +125,34 @@ describe('useMachineControlComposition heater ownership', () => {
             await hook.unmount();
         });
 
+        it('the Charge mode counts the reheat BT down from the hopper card target, and is none without one', async () => {
+            const charge = {
+                enabled: true,
+                heater: 70,
+                targetBt: 150,
+                targetMode: 'charge',
+                chargeOffset: 17,
+            } as const;
+            // 217 − 17 = 200: the typed 150 is not used in this mode.
+            const input = preheatInput({ reheat: charge, referenceChargeBtC: 217 });
+            const hook = await renderComposition(preheatAt(input, 1, 190));
+            expect(hook.get().reheat.resolvedBt).toBe(200);
+            await hook.rerender(preheatAt(input, 2, 195));
+            expect(setControl).not.toHaveBeenCalled();
+            await hook.rerender(preheatAt(input, 3, 201));
+            expect(setControl).toHaveBeenCalledExactlyOnceWith({ heater: 70 });
+            await hook.unmount();
+
+            setControl.mockClear();
+            const bare = preheatInput({ reheat: charge, referenceChargeBtC: null });
+            const none = await renderComposition(preheatAt(bare, 1, 140));
+            expect(none.get().reheat.resolvedBt).toBeNull();
+            await none.rerender(preheatAt(bare, 2, 160));
+            await none.rerender(preheatAt(bare, 3, 205));
+            expect(setControl).not.toHaveBeenCalled();
+            await none.unmount();
+        });
+
         it('a manual heater edit stops the reheat for the rest of the wait', async () => {
             getStatus.mockResolvedValue(verifiedHeaterStatus);
             const input = preheatInput();
