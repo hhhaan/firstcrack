@@ -1690,6 +1690,7 @@
             "profile": "프로파일 누적",
             "total": "전체 누적",
             "prefix": "전체 번호 접두어",
+            "prefixHint": "전체 누적 번호 앞에 붙습니다. 최대 12자, 비우면 PR. #과 ·는 빠집니다.",
             "dailyDay": "당일 전체 번호",
             "dailyProfile": "당일 프로파일 번호",
             "dailyDescription": {

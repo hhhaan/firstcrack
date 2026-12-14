@@ -1,6 +1,15 @@
 import { automaticBatchTitle, updateRoastSettings, useRoastSettings } from '@features/active-roast';
-import { batchTitleDailyMode, batchTitleDailyParts } from '@shared/lib/sessionRoastTitle';
+import { cn } from '@shared/lib/cn';
+import {
+    batchTitleDailyMode,
+    batchTitleDailyParts,
+    DEFAULT_TOTAL_BATCH_PREFIX,
+    normalizeTotalBatchPrefix,
+    TOTAL_BATCH_PREFIX_MAX,
+} from '@shared/lib/sessionRoastTitle';
 import type { BatchTitleNumbering } from '@shared/types/roast';
+import { inputSmCls } from '@shared/ui/form-styles';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SettingsCheckRow } from './SettingsOptionRow';
 import { SettingsSection } from './SettingsSection';
@@ -23,6 +32,8 @@ export const BatchTitleSettings = () => {
     const profile = batchTitleNumbering === 'profile' || batchTitleNumbering === 'both';
     const total = batchTitleNumbering === 'total' || batchTitleNumbering === 'both';
     const daily = batchTitleDailyParts(batchTitleDaily);
+    // Typed text stays local until blur so the sample and saved setting only see the normalized prefix.
+    const [draft, setDraft] = useState<string | null>(null);
     return (
         <SettingsSection group="general">
             <SettingsSection.Header
@@ -82,15 +93,15 @@ export const BatchTitleSettings = () => {
                         <p className="m-0">{t(`activeRoast.batchTitleSettings.dailyDescription.${batchTitleDaily}`)}</p>
                     )}
                 </div>
-                {/* 접두어 입력은 숨김. 기본값은 PR. 복구 시 주석 해제.
-                <label className="grid min-w-40 gap-1 text-xs text-secondary">
+                <label className="grid w-full gap-1 text-xs text-secondary">
                     {t('activeRoast.batchTitleSettings.prefix')}
                     <input
                         name="totalBatchPrefix"
                         type="text"
                         maxLength={TOTAL_BATCH_PREFIX_MAX}
                         value={draft ?? totalBatchPrefix}
-                        className="w-28 rounded-md border border-border bg-transparent px-3 py-2 font-mono text-xs text-primary outline-none focus-visible:border-secondary"
+                        placeholder={DEFAULT_TOTAL_BATCH_PREFIX}
+                        className={cn(inputSmCls, 'w-28 font-mono')}
                         onChange={(event) => setDraft(event.currentTarget.value)}
                         onBlur={(event) => {
                             updateRoastSettings({
@@ -98,9 +109,12 @@ export const BatchTitleSettings = () => {
                             });
                             setDraft(null);
                         }}
+                        onKeyDown={(event) => {
+                            if (event.key === 'Enter') event.currentTarget.blur();
+                        }}
                     />
+                    <span className="text-muted">{t('activeRoast.batchTitleSettings.prefixHint')}</span>
                 </label>
-                */}
             </SettingsSection.Body>
         </SettingsSection>
     );

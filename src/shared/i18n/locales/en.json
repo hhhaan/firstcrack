@@ -1210,6 +1210,7 @@
             "profile": "Profile total",
             "total": "Overall total",
             "prefix": "Overall number prefix",
+            "prefixHint": "Shown before the overall number. Up to 12 characters; blank uses PR. # and · are removed.",
             "dailyDay": "Daily total",
             "dailyProfile": "Daily on profile",
             "dailyDescription": {

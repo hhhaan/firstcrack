@@ -74,7 +74,24 @@ it('selects profile or bean names independently of the title numbering', async (
         expect(getRoastSettings().batchTitleNumbering).toBe('both');
         act(() => numbering[1].click());
         expect(getRoastSettings().batchTitleNumbering).toBe('profile');
-        expect(host.querySelector('input[name="totalBatchPrefix"]')).toBeNull();
+        const prefix = host.querySelector<HTMLInputElement>('input[name="totalBatchPrefix"]');
+        if (!prefix) throw new Error('Missing prefix input');
+        expect(prefix.value).toBe('PR');
+        const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        act(() => {
+            setValue?.call(prefix, ' LOT# ');
+            prefix.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        // Typing stays a local draft; the setting changes only on blur, normalized.
+        expect(getRoastSettings().totalBatchPrefix).toBe('PR');
+        act(() => prefix.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+        expect(getRoastSettings().totalBatchPrefix).toBe('LOT');
+        expect(prefix.value).toBe('LOT');
+        act(() => {
+            setValue?.call(prefix, '   ');
+            prefix.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        act(() => prefix.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
         expect(getRoastSettings().totalBatchPrefix).toBe('PR');
     } finally {
         act(() => root.unmount());

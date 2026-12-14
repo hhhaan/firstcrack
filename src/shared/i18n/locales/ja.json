@@ -1210,6 +1210,7 @@
             "profile": "プロファイル累計",
             "total": "全体累計",
             "prefix": "全体番号の接頭辞",
+            "prefixHint": "全体番号の前に付きます。最大12文字、空欄ならPR。#と·は除かれます。",
             "dailyDay": "当日の通し番号",
             "dailyProfile": "当日のプロファイル番号",
             "dailyDescription": {

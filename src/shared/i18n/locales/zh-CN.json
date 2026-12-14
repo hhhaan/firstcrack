@@ -1210,6 +1210,7 @@
             "profile": "曲线累计",
             "total": "全部累计",
             "prefix": "全部编号前缀",
+            "prefixHint": "显示在全部编号前。最多 12 个字符，留空则为 PR。# 和 · 会被移除。",
             "dailyDay": "当天总编号",
             "dailyProfile": "当天曲线编号",
             "dailyDescription": {
