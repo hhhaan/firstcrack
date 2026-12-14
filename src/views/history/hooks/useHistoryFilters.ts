@@ -1,6 +1,7 @@
 import type { SessionFilterCriteria } from '@shared/lib/sessionFilter';
 import { type DatePreset, getPresetYMRange } from '@widgets/date-range-filter';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { create } from 'zustand';
 import type { SortKey } from '../ui/HistoryTable';
 
 interface HistoryFilterState {
@@ -31,8 +32,22 @@ const INITIAL: HistoryFilterState = {
     sortAsc: false,
 };
 
-export const useHistoryFilters = () => {
-    const [state, setState] = useState<HistoryFilterState>(INITIAL);
+/**
+ * Kept in memory for the app run so leaving History and coming back keeps the list as it was.
+ * Scoped to one workspace: profile and bean filters hold ids that mean nothing in another one.
+ */
+export const useHistoryFilterStore = create<{ ownerId: string; filters: HistoryFilterState }>(() => ({
+    ownerId: '',
+    filters: INITIAL,
+}));
+
+export const useHistoryFilters = (ownerId: string) => {
+    const state = useHistoryFilterStore((s) => (s.ownerId === ownerId ? s.filters : INITIAL));
+    const setState = (update: (prev: HistoryFilterState) => HistoryFilterState) =>
+        useHistoryFilterStore.setState((s) => ({
+            ownerId,
+            filters: update(s.ownerId === ownerId ? s.filters : INITIAL),
+        }));
 
     const {
         search,
@@ -70,6 +85,23 @@ export const useHistoryFilters = () => {
         sortKey,
         sortAsc,
         filterCriteria,
+        isFiltered:
+            search !== '' ||
+            levelFilter !== 'all' ||
+            originFilter !== 'all' ||
+            profileFilter !== 'all' ||
+            datePreset !== 'all',
+        /** Clears search and filters. Sort and page size are view settings, so they stay. */
+        resetFilters: () =>
+            patch({
+                search: '',
+                levelFilter: 'all',
+                originFilter: 'all',
+                profileFilter: 'all',
+                datePreset: 'all',
+                fromYM: '',
+                toYM: '',
+            }),
         setPageSize: (value: number) => patch({ pageSize: value }),
         setSearch: (value: string) => patch({ search: value }),
         setLevelFilter: (value: string) => patch({ levelFilter: value }),

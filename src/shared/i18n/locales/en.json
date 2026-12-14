@@ -1777,8 +1777,17 @@
             "show": "Show details",
             "hide": "Hide details"
         },
+        "resetFilters": "Clear filters",
+        "detailNav": {
+            "prev": "Previous",
+            "next": "Next"
+        },
+        "results": {
+            "title": "Results",
+            "thisBatch": "This batch",
+            "delta": "Difference"
+        },
         "scorecard": {
-            "title": "vs {{name}}",
             "devTime": "Dev Time",
             "devPct": "Dev Ratio"
         },

@@ -232,7 +232,7 @@ Tailwind 참조: `shadow-(--shadow-inset)`, `shadow-(--shadow-ring)`.
 |---|---|
 | `--font-display` | `"Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif` |
 | `--font-body` | `"Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif` |
-| `--font-mono` | `"SUIT", "Inter", system-ui, sans-serif` (OS 고정폭 대신 번들 폰트. SUIT에 없는 `Σ`·`−`는 Inter) |
+| `--font-mono` | `var(--font-body)` — 숫자도 본문 글꼴(Inter). 한 화면에서 숫자 모양이 섞이지 않게 2026-12-14 통일. 새 코드에 `font-mono`를 붙일 필요 없음 |
 | `--font-inconsolata` | `"Inconsolata", monospace` |
 | `--font-heading` | `"FC Title", var(--font-display)` — 30px 이상 400 제목(`font-heading`). `FC Title`은 Inter를 wght 400·opsz 32로 고정한 정적 파일(`public/fonts/FC-Title-Regular.woff2`, 라이선스 `Inter-OFL.txt`). 구버전 WebKit이 가변 opsz 축을 큰 제목에서 얇게 그리는 차이를 막는다. 한글은 `--font-display` 폴백(SUIT) |
 

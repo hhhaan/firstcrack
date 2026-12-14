@@ -14,7 +14,6 @@ vi.mock('@shared/lib/features', async (original) => ({
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('./OutputWeightEditor', () => ({ OutputWeightEditor: () => null }));
-vi.mock('./SessionScorecard', () => ({ SessionScorecard: () => null }));
 vi.mock('./HistorySessionChart', () => ({ HistorySessionChart: () => null }));
 vi.mock('../hooks/useRoastRecordSave', () => ({
     useRoastRecordSave: () => ({
@@ -42,7 +41,8 @@ vi.mock('@entities/blend', () => ({
 vi.mock('@features/update-roast-bean-origin', () => ({
     useUpdateRoastBeanOrigin: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
-vi.mock('@entities/roast-profile', () => ({
+vi.mock('@entities/roast-profile', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@entities/roast-profile')>()),
     useRoastProfiles: () => ({ data: [] }),
 }));
 vi.mock('@entities/roast', async (importOriginal) => {
@@ -122,15 +122,16 @@ describe('HistorySessionDetail edit dialog', () => {
         expect(host.querySelector('header')?.textContent).toContain('26-01-15 14:35');
         expect((host.querySelector('[data-testid="history-color-whole"]') as HTMLInputElement).value).toBe('58.4');
         expect((host.querySelector('[data-testid="history-color-ground"]') as HTMLInputElement).value).toBe('63');
-        const values = () => [...host.querySelectorAll('section[aria-label="history.expanded.summary"] dd')];
-        expect(values().map((el) => el.textContent)).toEqual(['10:00', '210.0°C', '2:00', '20.0%']);
+        // Charge temp, Drop temp, duration, development time, development ratio.
+        const values = () => [...host.querySelectorAll('[data-testid="history-results"] tbody td')];
+        expect(values().map((el) => el.textContent)).toEqual(['200.0°C', '210.0°C', '10:00', '2:00', '20.0%']);
         await render({ ...session(2), beans: null, bean_label: null });
         expect(host.querySelector('h1')?.textContent).toBe('26-01-15 14:35');
         await render({ ...session(3), beans: null, bean_label: null, batch_name: 'Named roast' });
         expect(host.querySelector('header')?.textContent).toContain('26-01-15 14:35');
         expect(
             values()
-                .slice(2)
+                .slice(3)
                 .map((el) => el.textContent),
         ).toEqual(['—', '—']);
     });

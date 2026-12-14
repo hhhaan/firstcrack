@@ -1777,8 +1777,17 @@
             "show": "显示详情",
             "hide": "收起详情"
         },
+        "resetFilters": "清除筛选",
+        "detailNav": {
+            "prev": "上一条",
+            "next": "下一条"
+        },
+        "results": {
+            "title": "结果",
+            "thisBatch": "本批次",
+            "delta": "差值"
+        },
         "scorecard": {
-            "title": "vs {{name}}",
             "devTime": "发展时间",
             "devPct": "发展率"
         },

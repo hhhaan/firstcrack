@@ -1777,8 +1777,17 @@
             "show": "詳細を表示",
             "hide": "詳細を閉じる"
         },
+        "resetFilters": "フィルターをクリア",
+        "detailNav": {
+            "prev": "前へ",
+            "next": "次へ"
+        },
+        "results": {
+            "title": "結果",
+            "thisBatch": "このバッチ",
+            "delta": "差"
+        },
         "scorecard": {
-            "title": "vs {{name}}",
             "devTime": "デベロップ時間",
             "devPct": "デベロップ率"
         },

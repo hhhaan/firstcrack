@@ -163,7 +163,7 @@ Heavy domain already in `@features/active-roast` (settings, log, save, chart-con
 src/views/history/
   History.tsx              # src/views/history/History.tsx
   hooks/useHistoryFilters.ts
-  ui/ HistoryTable, SessionCompareModal, SessionScorecard, DeleteSessionModal, …
+  ui/ HistoryTable, SessionCompareModal, SessionResults, DeleteSessionModal, …
   ui/compare/*
 ```
 

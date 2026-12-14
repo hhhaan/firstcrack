@@ -111,7 +111,7 @@ function ChartMeta({
 //                 {phases.map((phase) => (
 //                     <div key={phase.name} className="min-w-0">
 //                         <div className="mb-1 text-[11px] text-muted">{t(`history.compare.phase${phase.name}`)}</div>
-//                         <div className="flex flex-wrap items-baseline gap-x-2 font-mono text-[13px] text-primary">
+//                         <div className="flex flex-wrap items-baseline gap-x-2 text-[13px] text-primary">
 //                             {formatDuration(phase.durationSec)}
 //                             <span className="text-[11px] text-muted">{phase.pct}%</span>
 //                         </div>

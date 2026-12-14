@@ -303,7 +303,7 @@ export const HistoryTable = ({
                                     className="group cursor-pointer border-b border-divider last:border-b-0 transition hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-(--color-primary)"
                                 >
                                     {compareMode ? (
-                                        <td className="px-3 py-3.5">
+                                        <td className="px-3 py-2.5">
                                             <label
                                                 className="block h-4 w-4 cursor-pointer"
                                                 onClick={(event) => event.stopPropagation()}
@@ -340,7 +340,7 @@ export const HistoryTable = ({
                                             </label>
                                         </td>
                                     ) : (
-                                        <td className="px-3 py-3.5" onClick={(event) => event.stopPropagation()}>
+                                        <td className="px-3 py-2.5" onClick={(event) => event.stopPropagation()}>
                                             <input
                                                 type="checkbox"
                                                 className={`${checkboxCls} block`}
@@ -353,7 +353,7 @@ export const HistoryTable = ({
                                     {columns.map((col) => {
                                         const cellClass =
                                             col.key === 'date'
-                                                ? 'font-mono text-muted'
+                                                ? 'text-muted'
                                                 : col.key === 'bean'
                                                   ? 'font-medium tracking-[0.14px] text-primary'
                                                   : 'tracking-[0.14px] text-secondary';
@@ -363,7 +363,7 @@ export const HistoryTable = ({
                                             <td
                                                 key={col.id}
                                                 title={cellTitle}
-                                                className={`overflow-hidden px-3 py-3.5 text-[13px] whitespace-nowrap ${cellClass} ${responsiveClass}`}
+                                                className={`overflow-hidden px-3 py-2.5 text-[13px] whitespace-nowrap ${cellClass} ${responsiveClass}`}
                                                 style={{ width: col.width, minWidth: col.minWidth }}
                                             >
                                                 {col.render(session)}

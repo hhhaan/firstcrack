@@ -137,7 +137,7 @@ Inventory stock reads (bean summaries, inventory alerts, roasted stock, product 
 
 ## Navigation memory
 
-`shared/store/navigation.ts` keeps the last selected profile, History detail, and Schedule date/day-week-month view in memory for the running app. It does not persist them or put them in the URL. `main.tsx` binds synchronous auth/workspace subscriptions that clear this screen memory when the user or selected workspace changes. Schedule starts on today at its first visit after startup or reset.
+`shared/store/navigation.ts` keeps the last selected profile, History detail, and Schedule date/day-week-month view in memory for the running app. It does not persist them or put them in the URL. History filters, sort, page and page size live in a view-local store (`views/history/hooks/useHistoryFilters.ts`) keyed by workspace owner, so they survive leaving the screen and read as defaults for another workspace; checked rows stay component state and clear on leaving. `main.tsx` binds synchronous auth/workspace subscriptions that clear this screen memory when the user or selected workspace changes. Schedule starts on today at its first visit after startup or reset.
 
 Settings open/close keeps the current History detail and its profile return destination. Ordinary sidebar navigation keeps the detail but drops its profile return destination; explicit Back clears the detail. Profiles always remembers its latest selection, including a selection made after returning from History, and falls back when a selected profile is deleted.
 

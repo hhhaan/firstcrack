@@ -13,7 +13,7 @@ import { useFieldDraft } from './useFieldDraft';
 const CHARGE_MAX_GRAMS = MAX_BATCH_WEIGHT_KG * 1000;
 
 const inputCls = (invalid: boolean) =>
-    `w-full min-w-0 rounded-md border bg-main-bg px-2 py-1.5 font-mono text-[13px] font-medium tracking-[0.14px] text-primary outline-none ${
+    `w-full min-w-0 rounded-md border bg-main-bg px-2 py-1.5 text-[13px] font-medium tracking-[0.14px] text-primary outline-none ${
         invalid ? 'border-danger' : 'border-border-subtle focus-visible:border-secondary'
     }`;
 

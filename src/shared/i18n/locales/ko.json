@@ -1338,8 +1338,17 @@
             "show": "상세 보기",
             "hide": "상세 닫기"
         },
+        "resetFilters": "필터 초기화",
+        "detailNav": {
+            "prev": "이전",
+            "next": "다음"
+        },
+        "results": {
+            "title": "결과",
+            "thisBatch": "이 배치",
+            "delta": "차이"
+        },
         "scorecard": {
-            "title": "vs {{name}}",
             "devTime": "발현 시간",
             "devPct": "발현 비율"
         },

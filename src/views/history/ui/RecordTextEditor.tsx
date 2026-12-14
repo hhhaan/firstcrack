@@ -299,7 +299,7 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
                                             if (isImeKey(event)) return;
                                             if (event.key === 'Enter') event.currentTarget.blur();
                                         }}
-                                        className="w-13 shrink-0 border-0 rounded-md bg-surface px-1.5 text-center font-mono text-xs leading-6 text-secondary outline-none focus-visible:ring-1 focus-visible:ring-strong-border read-only:bg-transparent read-only:px-0 read-only:text-left read-only:text-muted"
+                                        className="w-13 shrink-0 border-0 rounded-md bg-surface px-1.5 text-center text-xs leading-6 text-secondary outline-none focus-visible:ring-1 focus-visible:ring-strong-border read-only:bg-transparent read-only:px-0 read-only:text-left read-only:text-muted"
                                     />
                                     <span className="min-w-0 flex-1">
                                         <input
@@ -389,7 +389,7 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
                                         }
                                         setAddTime(next);
                                     }}
-                                    className="w-13 shrink-0 border-0 rounded-md bg-surface px-1.5 text-center font-mono text-xs leading-6 text-secondary outline-none focus-visible:ring-1 focus-visible:ring-strong-border placeholder:text-muted"
+                                    className="w-13 shrink-0 border-0 rounded-md bg-surface px-1.5 text-center text-xs leading-6 text-secondary outline-none focus-visible:ring-1 focus-visible:ring-strong-border placeholder:text-muted"
                                 />
                                 <input
                                     ref={addCommentRef}

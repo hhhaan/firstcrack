@@ -32,6 +32,7 @@ import { useToastStore } from '@shared/store/toast';
 import type { RoastProfile } from '@shared/types/database.types';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
 import { FilterDropdown } from '@shared/ui/FilterDropdown';
+import { LinkButton } from '@shared/ui/LinkButton';
 import { PageHeader } from '@shared/ui/PageHeader';
 import { PageLayout } from '@shared/ui/PageLayout';
 import { PillButton } from '@shared/ui/PillButton';
@@ -66,7 +67,7 @@ export const History = () => {
     const { t } = useTranslation();
     // Set when this detail was opened from a profile. Back returns there.
     const focus = useNavigationStore((state) => state.historyFocus);
-    const selectedId = useNavigationStore((state) => state.historySessionId);
+    const storedSelectedId = useNavigationStore((state) => state.historySessionId);
     const setSelectedId = useNavigationStore((state) => state.selectHistorySession);
     const [checkedIds, setCheckedIds] = useState<string[]>([]);
     const [deletingIds, setDeletingIds] = useState<string[]>([]);
@@ -76,6 +77,9 @@ export const History = () => {
     const [showCompare, setShowCompare] = useState(false);
     const [promoteSessionId, setPromoteSessionId] = useState<string | null>(null);
     const [importOwnerId, setImportOwnerId] = useState<string | null>(null);
+    // Detail prev/next stepped past the loaded server page: open that page's edge row once it arrives.
+    const [pendingEdge, setPendingEdge] = useState<'first' | 'last' | null>(null);
+    const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
 
     const {
         search,
@@ -100,9 +104,9 @@ export const History = () => {
         setSort,
         setPage,
         setPageSize,
-    } = useHistoryFilters();
-
-    const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
+        isFiltered,
+        resetFilters,
+    } = useHistoryFilters(workspaceOwnerId);
 
     if (importOwnerId && (importOwnerId !== workspaceOwnerId || !isWorkspaceReady)) {
         setImportOwnerId(null);
@@ -121,6 +125,7 @@ export const History = () => {
         data: paginatedResult,
         isLoading: isPaginatedLoading,
         isError: isPaginatedError,
+        isPlaceholderData: isPagePlaceholder,
     } = useRoastSessionsPaginated({
         userId: workspaceOwnerId,
         status: 'completed',
@@ -196,6 +201,20 @@ export const History = () => {
     const isLoading = useClientPagination ? isRawLoading : isPaginatedLoading;
     const isError = useClientPagination ? isRawError : isPaginatedError;
 
+    const edgeReady = pendingEdge !== null && !isPaginatedLoading && !isPagePlaceholder;
+    const edgeSession = edgeReady
+        ? pendingEdge === 'first'
+            ? displaySessions[0]
+            : displaySessions[displaySessions.length - 1]
+        : undefined;
+    // The edge row counts as selected in the same render the page arrives, so the detail never blanks.
+    const selectedId = edgeSession?.id ?? storedSelectedId;
+    useEffect(() => {
+        if (!edgeReady) return;
+        setPendingEdge(null);
+        if (edgeSession) setSelectedId(edgeSession.id);
+    }, [edgeReady, edgeSession, setSelectedId]);
+
     const listedSession = useMemo(() => {
         const session = selectedId && !compareMode ? findById(selectedId, displaySessions, rawSessions) : null;
         return session?.user_id === workspaceOwnerId && session.status === 'completed' ? session : null;
@@ -225,6 +244,36 @@ export const History = () => {
             setSelectedId(null);
         }
     }, [selectedId, compareMode, listedSession, detailReady, selectedSession, missingDetail, setSelectedId]);
+
+    // Prev/next walks the list as filtered and sorted. A batch opened from a profile has no list position.
+    const navList = useClientPagination ? clientSorted : displaySessions;
+    const navIndex = selectedSession && !focus ? navList.findIndex((s) => s.id === selectedSession.id) : -1;
+    const navPosition = useClientPagination ? navIndex + 1 : (safePage - 1) * pageSize + navIndex + 1;
+    const stepDetail = (dir: -1 | 1): void => {
+        const target = navList[navIndex + dir];
+        if (target) {
+            setSelectedId(target.id);
+            // Keep the list page on the open record so Back lands where the user is.
+            if (useClientPagination) setPage(Math.floor((navIndex + dir) / pageSize) + 1);
+            return;
+        }
+        setPage(safePage + dir);
+        setPendingEdge(dir > 0 ? 'first' : 'last');
+    };
+    const detailNav = pendingEdge
+        ? // Buttons stay in place, disabled, showing where the step lands.
+          {
+              position: pendingEdge === 'first' ? (safePage - 1) * pageSize + 1 : safePage * pageSize,
+              total: displayTotal,
+          }
+        : navIndex < 0
+          ? undefined
+          : {
+                position: navPosition,
+                total: displayTotal,
+                onPrev: navPosition > 1 ? () => stepDetail(-1) : undefined,
+                onNext: navPosition < displayTotal ? () => stepDetail(1) : undefined,
+            };
 
     const { exportSessions, exporting } = useExportXlsx();
     const refreshSessions = useRefreshRoastSessions(workspaceOwnerId);
@@ -410,7 +459,9 @@ export const History = () => {
                 ) : selectedSession ? (
                     <HistorySessionDetail
                         session={selectedSession}
+                        nav={detailNav}
                         onBack={() => {
+                            setPendingEdge(null);
                             if (focus) useNavigationStore.getState().returnToProfile();
                             else setSelectedId(null);
                         }}
@@ -560,6 +611,11 @@ export const History = () => {
                                     />
                                 </button>
                                 <HistoryColumnsMenu />
+                                {isFiltered && (
+                                    <LinkButton size="sm" onClick={resetFilters}>
+                                        {t('history.resetFilters')}
+                                    </LinkButton>
+                                )}
                             </div>
                         </div>
 

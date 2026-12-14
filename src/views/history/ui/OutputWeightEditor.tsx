@@ -104,7 +104,7 @@ export const OutputWeightEditor = ({ session }: OutputWeightEditorProps) => {
                         setInvalid(false);
                     }
                 }}
-                className={`w-full rounded-md border bg-main-bg px-2 py-1.5 font-mono text-[13px] font-medium tracking-[0.14px] text-primary outline-none ${
+                className={`w-full rounded-md border bg-main-bg px-2 py-1.5 text-[13px] font-medium tracking-[0.14px] text-primary outline-none ${
                     invalid ? 'border-danger' : 'border-border-subtle focus-visible:border-secondary'
                 }`}
             />
@@ -114,7 +114,7 @@ export const OutputWeightEditor = ({ session }: OutputWeightEditorProps) => {
                 </p>
             )}
             {hasCharge && (
-                <p className="mt-1 mb-0 font-mono text-xs text-secondary">
+                <p className="mt-1 mb-0 text-xs text-secondary">
                     −{lossRate.toFixed(1)}%{!measured && ` (${t('history.expanded.estimated')})`}
                 </p>
             )}
