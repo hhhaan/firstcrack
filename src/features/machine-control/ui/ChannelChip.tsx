@@ -4,7 +4,7 @@ import type { TFunction } from 'i18next';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ControlRole } from '../lib/controlSender';
-import { isPercentUnit, stepPercent } from '../lib/snapPercent';
+import { isPercentUnit, PERCENT_SNAP, stepPercent } from '../lib/snapPercent';
 import { useHoldRepeat } from '../lib/useHoldRepeat';
 
 /** A control channel, or the machine's own temperature setpoint (written by itself, not by controlSender). */
@@ -51,7 +51,9 @@ export const ChannelChip = ({
     const label = labelOverride ?? channelScaleLabel(t, role, limit.unit);
     const max = limit.max ?? 100;
     const current = unsupported ? min : (value ?? feedback ?? min);
-    const step = isPercentUnit(limit.unit) ? 5 : 1;
+    // Percent channels and the temperature setpoint step on a 5-unit grid; Pa/Hz channels step by 1.
+    const snapped = isPercentUnit(limit.unit) || role === 'temperature_setpoint';
+    const step = snapped ? PERCENT_SNAP : 1;
     const locked = disabled || unsupported;
 
     const valueRef = useRef(current);
@@ -59,7 +61,7 @@ export const ChannelChip = ({
     const maxDigits = String(Math.floor(Math.max(Math.abs(min), Math.abs(max), 1))).length;
     const stepBy = (delta: number) => {
         if (locked) return;
-        const next = isPercentUnit(limit.unit)
+        const next = snapped
             ? stepPercent(valueRef.current, delta, min, max)
             : Math.min(max, Math.max(min, valueRef.current + delta));
         if (next === valueRef.current) return;
