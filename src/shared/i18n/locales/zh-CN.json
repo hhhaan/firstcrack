@@ -148,7 +148,8 @@
         "relaunchError": "重启失败。",
         "loopGuardError": "更新未生效。请用安装包重新安装或下载最新版本。",
         "sidecarDead": "硬件连接服务无响应。",
-        "sidecarDeadRestart": "请重新启动应用。"
+        "sidecarDeadRestart": "请重新启动应用。",
+        "moveToApplications": "First Crack 正从安装磁盘映像运行，无法安装更新。请将其移到“应用程序”文件夹。"
     },
     "appPin": {
         "title": "将 First Crack 添加到程序坞？",
@@ -160,6 +161,15 @@
         "taskbarTitle": "将 First Crack 固定到任务栏",
         "taskbarDescription": "右键单击任务栏上的 First Crack 图标，然后选择“固定到任务栏”。退出应用后图标仍会保留，可以直接打开。",
         "taskbarConfirm": "知道了"
+    },
+    "appLocation": {
+        "title": "要将 First Crack 移到“应用程序”文件夹吗？",
+        "description": "First Crack 正从安装磁盘映像或临时副本运行，因此无法安装更新。移动后将从“应用程序”文件夹重新打开。数据保持不变。",
+        "move": "移到“应用程序”",
+        "moving": "正在移动…",
+        "later": "稍后",
+        "cancelled": "未移动 First Crack。",
+        "failed": "无法移动 First Crack。请退出应用，在访达中将其拖到“应用程序”文件夹，然后从那里打开。"
     },
     "sidebar": {
         "more": "更多",

@@ -148,7 +148,8 @@
         "relaunchError": "再起動に失敗しました。",
         "loopGuardError": "更新が適用されませんでした。インストーラから再インストールするか、最新版をダウンロードしてください。",
         "sidecarDead": "ハードウェア接続サービスが応答しません。",
-        "sidecarDeadRestart": "アプリを再起動してください。"
+        "sidecarDeadRestart": "アプリを再起動してください。",
+        "moveToApplications": "インストール用ディスクイメージから起動しているため、アップデートをインストールできません。アプリケーションフォルダに移動してください。"
     },
     "appPin": {
         "title": "First CrackをDockに追加しますか？",
@@ -160,6 +161,15 @@
         "taskbarTitle": "First Crackをタスク バーにピン留めできます",
         "taskbarDescription": "タスク バーのFirst Crackアイコンを右クリックし、「タスク バーにピン留めする」を選んでください。アプリを終了してもアイコンが残り、すぐに開けます。",
         "taskbarConfirm": "OK"
+    },
+    "appLocation": {
+        "title": "First Crackをアプリケーションフォルダに移動しますか？",
+        "description": "インストール用のディスクイメージまたは一時的なコピーから起動しているため、アップデートをインストールできません。移動後、アプリケーションフォルダから再度開きます。データはそのまま残ります。",
+        "move": "アプリケーションに移動",
+        "moving": "移動中…",
+        "later": "後で",
+        "cancelled": "First Crackは移動されませんでした。",
+        "failed": "First Crackを移動できませんでした。アプリを終了し、Finderでアプリケーションフォルダにドラッグしてから開いてください。"
     },
     "sidebar": {
         "more": "その他",

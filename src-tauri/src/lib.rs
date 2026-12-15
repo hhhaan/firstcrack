@@ -4,6 +4,8 @@ mod menu_bar_metrics;
 mod browser_defaults;
 #[cfg(desktop)]
 mod app_pin;
+#[cfg(any(desktop, test))]
+mod app_location;
 mod webview_environment;
 #[cfg(desktop)]
 mod roast_monitor;
@@ -589,6 +591,8 @@ pub fn run() {
         .on_window_event(roast_monitor::on_window_event)
         .invoke_handler(tauri::generate_handler![
             relaunch_for_update,
+            app_location::app_location_status,
+            app_location::move_to_applications,
             sidecar_token,
             roast_monitor::sync_roast_monitor,
             roast_monitor::show_roast_main,

@@ -37,7 +37,7 @@
 | --- | --- |
 | Check a change, handle a hook exception or release the desktop app | [Verification and releases](agent/development.md) |
 | Run browser tests | [End-to-end tests](../e2e/README.md) |
-| Check supported desktop platforms | [Desktop support](agent/desktop-support.md) |
+| Check supported desktop platforms or the macOS install location for updates | [Desktop support](agent/desktop-support.md) |
 | Build the tablet app | [Mobile build notes](MOBILE.md) |
 | Add queries, invalidate caches or persist settings | [Data fetching and client state](agent/data-fetching.md) |
 | Style the UI | [Design tokens](../DESIGN.md) |

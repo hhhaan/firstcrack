@@ -148,7 +148,8 @@
         "relaunchError": "재시작에 실패했습니다.",
         "loopGuardError": "업데이트가 적용되지 않았습니다. 설치 파일로 다시 설치하거나 최신 버전을 받아 주세요.",
         "sidecarDead": "하드웨어 연결 서비스가 응답하지 않습니다.",
-        "sidecarDeadRestart": "앱을 재시작해 주세요."
+        "sidecarDeadRestart": "앱을 재시작해 주세요.",
+        "moveToApplications": "설치 디스크 이미지에서 실행 중이라 업데이트를 설치할 수 없습니다. 응용 프로그램 폴더로 옮겨 주세요."
     },
     "appPin": {
         "title": "First Crack을 Dock에 추가할까요?",
@@ -160,6 +161,15 @@
         "taskbarTitle": "First Crack을 작업 표시줄에 고정해 두세요",
         "taskbarDescription": "작업 표시줄의 First Crack 아이콘을 오른쪽 클릭하고 ‘작업 표시줄에 고정’을 누르세요. 앱을 꺼도 아이콘이 남아 바로 열 수 있습니다.",
         "taskbarConfirm": "확인"
+    },
+    "appLocation": {
+        "title": "First Crack을 응용 프로그램 폴더로 옮길까요?",
+        "description": "설치 디스크 이미지나 임시 복사본에서 실행 중이라 업데이트를 설치할 수 없습니다. 옮긴 뒤 응용 프로그램 폴더에서 다시 열립니다. 데이터는 그대로 유지됩니다.",
+        "move": "응용 프로그램으로 옮기기",
+        "moving": "옮기는 중…",
+        "later": "나중에",
+        "cancelled": "First Crack을 옮기지 않았습니다.",
+        "failed": "First Crack을 옮기지 못했습니다. 앱을 종료하고 Finder에서 응용 프로그램 폴더로 끌어 옮긴 뒤 거기서 열어 주세요."
     },
     "sidebar": {
         "more": "더 보기",

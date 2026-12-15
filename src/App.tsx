@@ -20,6 +20,7 @@ import { Spinner } from '@shared/ui/Spinner';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { useTranslation } from 'react-i18next';
 import { useActiveWorkspace } from './entities/organization';
+import { MoveToApplicationsCard, useAppLocation } from './features/app-location';
 import { AppPinCard } from './features/app-pin';
 import { useSidecarDeadListener } from './features/sidecar';
 import { UpdateCheckerProvider, UpdateDownloadBar, useUpdater } from './features/updater';
@@ -128,7 +129,9 @@ const AppShell = () => {
 
     const roastPhase = useRoastingStore((s) => s.phase);
     const isRoastIdle = roastPhase === 'idle';
-    const hasUpdate = state.status === 'available' || state.status === 'ready';
+    // An app run from a disk image cannot install updates; the move card replaces the updater UI.
+    const needsMove = useAppLocation().data?.needsMove === true;
+    const hasUpdate = !needsMove && (state.status === 'available' || state.status === 'ready');
     const updateLabel = t(state.status === 'ready' ? 'updater.ready' : 'updater.available', { version: state.version });
     const handleUpdate = () => {
         if (!isRoastIdle) {
@@ -419,6 +422,8 @@ const AppShell = () => {
                     <AppPinCard />
                 )}
 
+                {needsMove && isRoastIdle && <MoveToApplicationsCard />}
+
                 {isSidecarDead && (
                     <div className="fixed bottom-6 left-6 z-[9999] flex items-center gap-3 px-4 py-3 rounded-lg bg-red-900/90 border border-red-700 text-red-100 text-sm shadow-lg">
                         <span>{t('updater.sidecarDead')}</span>
@@ -496,7 +501,7 @@ const AppShell = () => {
                     </div>
                 )}
 
-                {state.status === 'error' && state.error && (
+                {!needsMove && state.status === 'error' && state.error && (
                     <div className="fixed bottom-6 right-6 z-[9999] max-w-sm px-4 py-3 rounded-lg bg-red-900/90 border border-red-700 text-red-100 text-sm shadow-lg">
                         {t(state.error ?? '')}
                     </div>

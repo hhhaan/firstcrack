@@ -11,13 +11,16 @@ const native = vi.hoisted(() => ({
     check: vi.fn(),
     platform: vi.fn(() => 'macos'),
     invoke: vi.fn().mockResolvedValue(undefined),
+    readAppLocation: vi.fn(),
+    captureException: vi.fn(),
 }));
 
 vi.mock('@tauri-apps/plugin-updater', () => ({ check: native.check }));
 vi.mock('@tauri-apps/plugin-os', () => ({ platform: native.platform }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: native.invoke }));
 vi.mock('@shared/lib/logger', () => ({ logger: { capture: vi.fn() } }));
-vi.mock('@sentry/react', () => ({ captureMessage: vi.fn(), captureException: vi.fn() }));
+vi.mock('@sentry/react', () => ({ captureMessage: vi.fn(), captureException: native.captureException }));
+vi.mock('@shared/lib/app-location', () => ({ readAppLocation: native.readAppLocation }));
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -60,6 +63,7 @@ describe('UpdateCheckerProvider', () => {
         vi.clearAllMocks();
         native.platform.mockReturnValue('macos');
         native.check.mockResolvedValue(null);
+        native.readAppLocation.mockResolvedValue({ needsMove: false });
         localStorage.clear();
         checker = undefined;
         container = document.createElement('div');
@@ -163,6 +167,27 @@ describe('UpdateCheckerProvider', () => {
         await act(async () => api().applyAndRelaunch());
         expect(api().state).toMatchObject({ status: 'error', error: 'Installation failed' });
         expect(native.invoke).not.toHaveBeenCalled();
+    });
+
+    it('keeps the reason when the updater rejects with a string', async () => {
+        const available = update();
+        available.install.mockRejectedValue('Read-only file system (os error 30)');
+        native.check.mockResolvedValue(available);
+        await act(async () => api().checkAndDownload());
+        await act(async () => api().applyAndRelaunch());
+        expect(api().state).toMatchObject({ status: 'error', error: 'updater.relaunchError' });
+        const [reported] = native.captureException.mock.calls[0];
+        expect(reported).toBeInstanceOf(Error);
+        expect((reported as Error).message).toBe('Read-only file system (os error 30)');
+    });
+
+    it('does not download when the app runs from a disk image', async () => {
+        const available = update();
+        native.check.mockResolvedValue(available);
+        native.readAppLocation.mockResolvedValue({ needsMove: true });
+        await act(async () => api().checkAndDownload());
+        expect(available.download).not.toHaveBeenCalled();
+        expect(api().state).toMatchObject({ status: 'error', error: 'updater.moveToApplications' });
     });
 
     it('reports the installed version as current when no update exists', async () => {

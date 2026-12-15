@@ -148,7 +148,8 @@
         "relaunchError": "Failed to restart.",
         "loopGuardError": "The update didn't apply. Reinstall from the installer or download the latest version.",
         "sidecarDead": "Hardware connection service isn't responding.",
-        "sidecarDeadRestart": "Please restart the app."
+        "sidecarDeadRestart": "Please restart the app.",
+        "moveToApplications": "Updates can't be installed while First Crack runs from the installer disk image. Move it to the Applications folder."
     },
     "appPin": {
         "title": "Add First Crack to the Dock?",
@@ -160,6 +161,15 @@
         "taskbarTitle": "Keep First Crack on the taskbar",
         "taskbarDescription": "Right-click the First Crack icon on the taskbar and choose Pin to taskbar. The icon stays after you quit, so you can open the app right away.",
         "taskbarConfirm": "Got it"
+    },
+    "appLocation": {
+        "title": "Move First Crack to Applications?",
+        "description": "First Crack is running from the installer disk image or a temporary copy, so updates can't be installed. It will reopen from the Applications folder. Your data stays as is.",
+        "move": "Move to Applications",
+        "moving": "Moving…",
+        "later": "Later",
+        "cancelled": "First Crack was not moved.",
+        "failed": "Couldn't move First Crack. Quit the app, drag it into the Applications folder in Finder, then open it from there."
     },
     "sidebar": {
         "more": "More",

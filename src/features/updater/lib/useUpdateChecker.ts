@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/react';
+import { readAppLocation } from '@shared/lib/app-location';
 import { logger } from '@shared/lib/logger';
 import { invoke } from '@tauri-apps/api/core';
 import { platform } from '@tauri-apps/plugin-os';
@@ -163,6 +164,18 @@ export const useUpdateChecker = (): UseUpdateCheckerReturn => {
                     return;
                 }
 
+                // The updater cannot replace an app run from a disk image or a translocated copy.
+                if ((await readAppLocation()).needsMove) {
+                    statusRef.current = 'error';
+                    setState({
+                        status: 'error',
+                        version: update.version,
+                        progress: 0,
+                        error: 'updater.moveToApplications',
+                    });
+                    return;
+                }
+
                 const lastDownloaded = readLastDownloadedVersion();
                 if (lastDownloaded === update.version && update.currentVersion !== update.version) {
                     incrementRetryAttempts();
@@ -243,7 +256,10 @@ export const useUpdateChecker = (): UseUpdateCheckerReturn => {
         } catch (error) {
             clearLastDownloadedVersion();
             const msg = error instanceof Error ? error.message : 'updater.relaunchError';
-            Sentry.captureException(error, { extra: { context: 'relaunch_for_update' } });
+            // The updater plugin rejects with a string; wrap it so Sentry keeps the reason.
+            Sentry.captureException(error instanceof Error ? error : new Error(String(error)), {
+                extra: { context: 'relaunch_for_update' },
+            });
             statusRef.current = 'error';
             setState((prev) => ({ ...prev, status: 'error', error: msg }));
         }
