@@ -4216,6 +4216,13 @@ ROASTER_REGISTRY.update({
     "has_garanti": _same_map(
         "ozturk_oks", display_name="Has Garanti HGS / HSR", brand="Has Garanti", models=["HGS", "HSR"],
     ),
+    # iRoaster(아이로스터 400/700/900) — Artisan 프리셋 없음. Cropster "iRoaster (with Autonics controller)"는
+    # USB "Generic Modbus over serial port"로 붙인다(맵은 스크린샷뿐이라 확인 못 함). Autonics TK 기본 통신
+    # RTU 9600 8N2, PV input 1000 ÷10, BT unit 1 · ET unit 2(Buja Manual Autonics와 같은 맵)를 둔다.
+    # 실기 미확인: 온도가 10배로 보이면 div 0, BT/ET가 바뀌면 국번을 바꾼다. 읽기 전용.
+    "iroaster_autonics": _same_map(
+        "buja_manual_autonics", display_name="iRoaster (Autonics)", brand="iRoaster", models=["400", "700", "900"],
+    ),
     # 출처: Kaldi/Fortis.aset (Artisan c86685ae9). Autonics, RTU 9600 8O1, input 1000 ÷10, BT unit 1 · ET unit 2. 읽기 전용.
     "kaldi_fortis": _factory_modbus(
         display_name="Kaldi Fortis",

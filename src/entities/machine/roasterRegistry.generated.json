@@ -3072,6 +3072,28 @@
         "et_register": 0
       }
     },
+    "iroaster_autonics": {
+      "display_name": "iRoaster (Autonics)",
+      "brand": "iRoaster",
+      "models": [
+        "400",
+        "700",
+        "900"
+      ],
+      "protocol": "modbus",
+      "capabilities": [],
+      "default_params": {
+        "mode": "rtu",
+        "comport": "",
+        "baudrate": 9600,
+        "bytesize": 8,
+        "parity": "N",
+        "stopbits": 2,
+        "interval": 0.5,
+        "bt_register": 1000,
+        "et_register": 1000
+      }
+    },
     "kaldi_fortis": {
       "display_name": "Kaldi Fortis",
       "brand": "Kaldi",
