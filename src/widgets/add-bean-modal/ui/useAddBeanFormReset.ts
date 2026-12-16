@@ -91,6 +91,7 @@ export const useAddBeanFormReset = ({
                 stock,
                 capacity: initialData.capacity_grams ? (initialData.capacity_grams / 1000).toString() : '5',
                 costPerKg: initialData.cost_per_kg?.toString() ?? '',
+                vendor: initialData.vendor ?? '',
                 tastingNotes: initialData.tasting_notes ?? '',
             });
         } else {

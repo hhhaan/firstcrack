@@ -131,4 +131,16 @@ describe('useAddBeanSubmit retry', () => {
         expect(ids[1]).toBe(ids[0]);
         expect(ids[2]).not.toBe(ids[0]);
     });
+
+    it('saves the supplier on create and edit, and clears a blank one', async () => {
+        m.create.mockResolvedValue({ id: 'bean-new', cost_per_kg: null });
+        const created = await mount({ tab: 'new' });
+        await created.submit({ ...EMPTY_BEAN_FORM, name: 'Kenya', vendor: ' Coffee Libre ' });
+        expect(m.create).toHaveBeenCalledWith(expect.objectContaining({ vendor: 'Coffee Libre' }));
+
+        m.update.mockResolvedValue(BEAN);
+        const edited = await mount({ tab: 'edit', initialData: BEAN });
+        await edited.submit({ ...EMPTY_BEAN_FORM, name: 'Kenya', vendor: '  ' });
+        expect(m.update).toHaveBeenCalledWith(expect.objectContaining({ id: 'bean-1', vendor: null }));
+    });
 });

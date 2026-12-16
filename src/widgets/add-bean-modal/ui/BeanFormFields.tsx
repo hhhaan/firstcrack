@@ -9,7 +9,7 @@ import { Card } from '@shared/ui/Card';
 import { Chip } from '@shared/ui/Chip';
 import { formErrorCls, inputCls, labelCls } from '@shared/ui/form-styles';
 import { numericInputProps } from '@shared/ui/numeric-input';
-import { Info, MapPin, Scale, Tag } from 'lucide-react';
+import { Info, MapPin, Scale, Tag, Truck } from 'lucide-react';
 import type { FieldErrors, UseFormGetValues, UseFormRegister, UseFormSetValue } from 'react-hook-form';
 import { useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -219,6 +219,18 @@ export const BeanFormFields = ({
                         placeholder="5"
                         value={capacity}
                         onChange={(e) => setValue('capacity', e.target.value.replace(/[^0-9.]/g, ''))}
+                    />
+                </div>
+
+                <div>
+                    <label className={labelCls}>
+                        <Truck size={14} /> {t('addBeanModal.form.vendor')}
+                    </label>
+                    <input
+                        data-testid="bean-form-vendor"
+                        className={inputCls}
+                        placeholder={t('addBeanModal.form.vendorPlaceholder')}
+                        {...register('vendor')}
                     />
                 </div>
 
