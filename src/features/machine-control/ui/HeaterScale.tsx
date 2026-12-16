@@ -11,7 +11,7 @@ import {
     showLiveFollow,
     stepPercent,
 } from '../lib/snapPercent';
-import { useHoldRepeat } from '../lib/useHoldRepeat';
+import { usePressAction } from '../lib/usePressAction';
 import { type ChannelKey, channelScaleLabel } from './ChannelChip';
 
 const SCALE_TONE: Record<ChannelKey, { edge: string; fill: string }> = {
@@ -95,7 +95,7 @@ export const HeaterScale = ({
         setPreview(next);
     };
 
-    const plusHold = useHoldRepeat(
+    const plusPress = usePressAction(
         () => {
             if (blocked) return;
             const next = stepPercent(valueRef.current, 5, min, max);
@@ -109,7 +109,7 @@ export const HeaterScale = ({
             valueRef.current = current;
         },
     );
-    const minusHold = useHoldRepeat(
+    const minusPress = usePressAction(
         () => {
             if (blocked) return;
             const next = stepPercent(valueRef.current, -5, min, max);
@@ -210,7 +210,7 @@ export const HeaterScale = ({
                     disabled={blocked}
                     aria-label={`${label} minus 5`}
                     className={stepBtnCls}
-                    {...minusHold}
+                    {...minusPress}
                 >
                     −5
                 </button>
@@ -220,7 +220,7 @@ export const HeaterScale = ({
                     disabled={blocked}
                     aria-label={`${label} plus 5`}
                     className={stepBtnCls}
-                    {...plusHold}
+                    {...plusPress}
                 >
                     +5
                 </button>
