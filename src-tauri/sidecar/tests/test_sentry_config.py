@@ -160,3 +160,62 @@ class TestBeforeSend:
     def test_before_breadcrumb_scrubs(self):
         crumb = sentry_config.before_breadcrumb({"message": "reconnect failed: host=10.0.0.2"}, {})
         assert crumb["message"] == "reconnect failed: host=[redacted]"
+
+
+def test_duplicate_window_admits_once_per_window_and_reports_suppressed_count():
+    now = [0.0]
+    window = sentry_config.DuplicateWindow(window_s=600, clock=lambda: now[0])
+    assert window.admit("a") == 0
+    assert window.admit("a") is None
+    assert window.admit("a") is None
+    assert window.admit("b") == 0
+    assert not window.would_admit("a")
+    now[0] = 600
+    assert window.would_admit("a")
+    assert window.admit("a") == 2
+    assert window.admit("a") is None
+
+
+def test_duplicate_window_bounds_keys():
+    window = sentry_config.DuplicateWindow(window_s=600, max_keys=2, clock=lambda: 0.0)
+    for key in ("a", "b", "c"):
+        window.admit(key)
+    # The oldest key was evicted, so its next event is sent instead of being held forever.
+    assert window.would_admit("a")
+    assert not window.would_admit("c")
+
+
+def test_before_send_drops_repeated_fingerprint_and_annotates_next(monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(sentry_config.DUPLICATES, "_clock", lambda: now[0])
+
+    def event():
+        return {"fingerprint": ["hardware", "read_failed_disconnected", "modbus", "read", "no_response"],
+                "level": "error"}
+
+    assert sentry_config.before_send(event(), None) is not None
+    for _ in range(69):
+        assert sentry_config.before_send(event(), None) is None
+    now[0] = sentry_config.DUPLICATE_WINDOW_S
+    sent = sentry_config.before_send(event(), None)
+    assert sent["extra"]["duplicates_suppressed"] == 69
+    assert sent["extra"]["duplicate_window_s"] == int(sentry_config.DUPLICATE_WINDOW_S)
+
+
+def test_before_send_groups_unfingerprinted_exceptions_ignoring_numbers():
+    def event(port):
+        return {"exception": {"values": [{"type": "ConnectionError", "value": f"MODBUS 연결 실패 on port {port}"}]}}
+
+    assert sentry_config.before_send(event(1), None) is not None
+    assert sentry_config.before_send(event(2), None) is None
+    other = {"exception": {"values": [{"type": "TimeoutError", "value": "MODBUS 연결 실패 on port 1"}]}}
+    assert sentry_config.before_send(other, None) is not None
+
+
+def test_before_send_skips_window_for_events_admitted_by_caller():
+    key = sentry_config.fingerprint_key(["hardware", "connect_failed"])
+    assert sentry_config.DUPLICATES.admit(key) == 0
+    event = {"fingerprint": ["hardware", "connect_failed"], "extra": {sentry_config.ADMITTED_MARKER: True}}
+    sent = sentry_config.before_send(event, None)
+    assert sent is not None
+    assert sentry_config.ADMITTED_MARKER not in sent["extra"]

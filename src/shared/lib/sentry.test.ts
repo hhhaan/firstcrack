@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/react';
 import { QueryClient } from '@tanstack/react-query';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BatchLimitError } from './features/plan-matrix';
 import { OPTIMISTIC_ID_REFUSED_CODE, OptimisticIdRefusedError } from './optimistic-id';
 import {
@@ -10,6 +10,7 @@ import {
     captureRoastingImportFailure,
     captureSidecarReadinessFailure,
     captureSidecarRequestFailure,
+    DUPLICATE_WINDOW_MS,
     isActionableError,
     isActionableSidecarHttpStatus,
     isClientRefusal,
@@ -21,6 +22,7 @@ import {
     reactRootOptions,
     reportReactQueryError,
     reportTsvRestoreDroppedRows,
+    resetDuplicateWindowForTests,
     resetRoastingImportScanDedupeForTests,
     resetSidecarFailureRateLimitForTests,
     retryUnlessClientRefusal,
@@ -680,6 +682,9 @@ describe('scrubSensitive', () => {
 });
 
 describe('buildSentryOptions', () => {
+    beforeEach(() => resetDuplicateWindowForTests());
+    afterEach(() => vi.useRealTimers());
+
     it('pins release, environment, runtime tag and trace sampling', () => {
         const options = buildSentryOptions();
         expect(options.release).toMatch(/^first-crack@\d+\.\d+\.\d+$/);
@@ -741,6 +746,41 @@ describe('buildSentryOptions', () => {
             data: { url: 'https://api.dev/v1?[redacted]' },
         });
         expect(scrubbed.extra).toEqual({ token: '[redacted]', roastId: 3 });
+    });
+
+    it('beforeSend sends one event per fingerprint per window and reports the suppressed count', () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(0);
+        const { beforeSend } = buildSentryOptions();
+        const event = () => ({
+            type: undefined,
+            level: 'warning' as const,
+            message: `machine link opened (${crypto.randomUUID()})`,
+            fingerprint: ['machine-link-incident', 'opened', 'poll_error'],
+        });
+
+        expect(beforeSend(event(), {})).not.toBeNull();
+        for (let i = 0; i < 69; i += 1) expect(beforeSend(event(), {})).toBeNull();
+        expect(
+            beforeSend({ ...event(), fingerprint: ['machine-link-incident', 'opened', 'stale'] }, {}),
+        ).not.toBeNull();
+
+        vi.setSystemTime(DUPLICATE_WINDOW_MS);
+        expect(beforeSend(event(), {})?.extra).toEqual({ duplicates_suppressed: 69, duplicate_window_s: 600 });
+        expect(beforeSend(event(), {})).toBeNull();
+    });
+
+    it('beforeSend groups exceptions without a fingerprint by type and digit-free value', () => {
+        const { beforeSend } = buildSentryOptions();
+        const event = (value: string, type = 'Error') => ({
+            type: undefined,
+            exception: { values: [{ type, value }] },
+        });
+        const hint = { originalException: new Error('boom') };
+
+        expect(beforeSend(event('read failed after 3 attempts'), hint)).not.toBeNull();
+        expect(beforeSend(event('read failed after 4 attempts'), hint)).toBeNull();
+        expect(beforeSend(event('read failed after 4 attempts', 'TypeError'), hint)).not.toBeNull();
     });
 
     it('beforeBreadcrumb scrubs breadcrumb data', () => {

@@ -145,8 +145,9 @@ async def test_real_sdk_attachment_only_on_existing_event_and_never_leaks(manage
         manager._capture_hardware_error(OSError("synthetic3"), "control_write_failed")
         scope.capture_message("unrelated")
     envelopes = client.transport.envelopes
-    assert len(envelopes) == 4
-    assert [len(e.items) for e in envelopes] == [2, 1, 1, 1]
+    # The repeated read_failed_disconnected falls inside the duplicate window and is not sent.
+    assert len(envelopes) == 3
+    assert [len(e.items) for e in envelopes] == [2, 1, 1]
     attachment = envelopes[0].items[1]
     assert attachment.headers["filename"] == ATTACHMENT_FILENAME
     assert attachment.headers["content_type"] == "application/gzip"

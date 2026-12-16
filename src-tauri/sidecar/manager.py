@@ -11,6 +11,7 @@ from collections.abc import Callable
 import sentry_sdk
 
 import config
+import sentry_config
 from adapters import make_adapter
 from adapters.base import Reading
 from control_guard import ControlRangeError, ControlUnavailable, clamp_command, door_interlock
@@ -489,6 +490,19 @@ class RoasterManager:
                     },
                 )
                 return
+            # 끊김↔복구가 반복되면 사고마다 dedupe가 초기화된다 (FC-A: 10분에 70건).
+            # 사고와 무관하게 같은 fingerprint는 창 안에서 한 번만 Sentry·Slack으로 보낸다.
+            suppressed = sentry_config.DUPLICATES.admit(sentry_config.fingerprint_key(fingerprint))
+            if suppressed is None:
+                sentry_sdk.add_breadcrumb(
+                    category="hardware",
+                    message=f"{event} (rate limited)",
+                    level="error",
+                    data={"roaster": self._roaster_key, "protocol": self._protocol, **tags},
+                )
+                return
+            if connection_failure and self._connection_incident is not None:
+                self._connection_incident.failure_sent = True
             scrubbed = _scrub_hardware_exception(exc)
             facts = {
                 "protocol": self._protocol,
@@ -509,6 +523,10 @@ class RoasterManager:
                 for key, value in tags.items():
                     scope.set_tag(key, value)
                 scope.set_context("sidecar", facts)
+                scope.set_extra(sentry_config.ADMITTED_MARKER, True)
+                if suppressed:
+                    scope.set_extra("duplicates_suppressed", suppressed)
+                    scope.set_extra("duplicate_window_s", int(sentry_config.DUPLICATES.window_s))
                 scope.set_context("connection_environment", self._environment.context(self._adapter))
                 diagnostics = s7_diagnostics(exc)
                 if diagnostics:
@@ -600,7 +618,8 @@ class RoasterManager:
             return
         self._connection_incident = None
         self._connection_failures_sent.clear()
-        if not incident.failure_reported and not incident.prolonged_reported:
+        # A failure that the duplicate window kept out of Sentry has no issue to pair with.
+        if not incident.failure_sent and not incident.prolonged_reported:
             return
         try:
             facts = {**incident.context(), "fresh_read_validated": True,
