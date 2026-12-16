@@ -1331,3 +1331,41 @@ class TestSlowSensorRead:
     async def test_fast_reads_are_not_reported(self, manager, monkeypatch):
         capture = await self._run(manager, monkeypatch, delay=0.0, reads=config.SLOW_READ_WINDOW + 5)
         capture.assert_not_called()
+
+
+class EtFailingAdapter(FakeAdapter):
+    def __init__(self, et: float):
+        super().__init__(readings=[make_reading()])
+        self._et = et
+
+    async def read(self) -> Reading:
+        reading = make_reading(et=self._et)
+        reading.et_error = IOError("no response")
+        return reading
+
+
+class TestEtReadFailed:
+    async def _run(self, manager, et: float, reads: int = 3):
+        with patch("manager.make_adapter", return_value=EtFailingAdapter(et)):
+            await manager.connect("virtual", {})
+
+        def sent(_exc, event, **_):
+            manager._hw_alerts_sent.add(event)
+
+        with patch.object(manager, "_capture_hardware_error", side_effect=sent) as capture:
+            payloads = [await manager.read_temperatures() for _ in range(reads)]
+        return capture, payloads
+
+    async def test_blank_et_reports_once_and_keeps_bt(self, manager):
+        capture, payloads = await self._run(manager, et=-1.0)
+
+        capture.assert_called_once()
+        exc, event = capture.call_args.args
+        assert event == "et_read_failed"
+        assert isinstance(exc.__cause__, IOError)
+        assert all(p["bt"] is not None and p["et"] is None and p["stale"] is False for p in payloads)
+        assert manager._connected is True
+
+    async def test_held_et_is_not_reported(self, manager):
+        capture, _ = await self._run(manager, et=200.0)
+        capture.assert_not_called()

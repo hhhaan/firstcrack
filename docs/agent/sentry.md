@@ -33,6 +33,7 @@ an issue. Several outages can share a fingerprint, and one outage can produce se
 | `event:machine_link_incident outcome:opened phase:roasting` | Check immediately. The operator saw a link warning during a roast. Inspect the source, reason, last healthy sample age and detection history. |
 | `event:connection_prolonged` | Check for a later `connection_recovered` with the same incident ID. After 60 seconds, another failure or a cached reading during a reported outage triggers one warning. This requires continued polling or retries. |
 | `event:connect_failed`, `event:first_read_failed`, `event:read_failed_disconnected`, `event:reconnect_failed` | Compare protocol, failure stage and reason across releases. Separate initial connection failures from failure to read after connecting. Check the attachment when present. |
+| `event:et_read_failed` | BT reads and a configured ET channel stays blank. Check the ET controller's unit id, communication settings and wiring. Reported once per connection. |
 | `event:auto_detection_blocked` | Inspect charge/drop, phase, reason and recent decisions. A blocked machine signal alone does not establish a missed physical event. |
 | `event:auto_detection_missed` | A manual mark followed a recent candidate or repeated poor samples. Check the attachment and recent decisions before treating this as a detector failure. |
 

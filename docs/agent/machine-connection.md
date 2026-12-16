@@ -122,4 +122,6 @@ Add the newest case first. Keep customer names, emails and addresses out.
 - **Symptom:** about 100 `first_read_failed` events (Sentry FC-A, then FC-B). The serial port opened in 1.0 seconds and the first read got no reply from unit 1 or unit 2.
 - **Cause:** not confirmed. The same FTDI adapter had read a TC4 roaster for another user days earlier, so a TTL adapter on an RS-485 controller is the leading explanation.
 - **App defects found:** 1.3.38 reported the failure on every reconnect cycle. 1.3.40 reports it once.
-- **Open:** adapter type, wiring and controller settings from the customer.
+- **2026-12-16 update:** the 1.3.38 events show unit 2 (ET) timing out after BT was read. A BT failure raises before ET is asked, and the pymodbus frame dump holds the unit 1 request followed by a received frame. The USB cable and the port in the customer's photos are not the cause. Unit 1 answers and unit 2 does not.
+- **App defect found:** a silent ET failed the whole read, so the answering BT was never shown. Fixed after 1.3.41: ET goes blank, BT keeps reading, and `et_read_failed` reports once.
+- **Open:** the ET controller's unit id (factory default 1) and wiring. The customer was told to move the app to Applications and update, then clear the ET register in Custom Modbus if ET still does not answer.
