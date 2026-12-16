@@ -96,6 +96,8 @@ const panelModel = (
             confirmedTurningPoint: null,
             stopReason: null,
         },
+        controlReplay: { plan: null, roles: [], nextSteps: [] },
+        replayLockedRoles: over.replayActive ? ['heater'] : [],
         changeManual: over.changeManual ?? vi.fn(),
         commitManual: over.commitManual ?? vi.fn(),
         reheat: {

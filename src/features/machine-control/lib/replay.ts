@@ -238,18 +238,30 @@ export const judgeReplay = (
     nextIndex: number,
     sample: ReplaySample,
 ): { nextIndex: number; heater: number | null } => {
-    let heater: number | null = null;
+    const result = judgeSteps(plan.events, plan.tpTime, nextIndex, sample);
+    return { nextIndex: result.nextIndex, heater: result.fired?.heater ?? null };
+};
+
+/**
+ * In-order firing shared by the heat plan and the fan/drum steps. Returns the last step
+ * that fired on this sample, or null when the step at `nextIndex` is not due.
+ */
+export const judgeSteps = <Step extends { t: number; bt: number; trigger?: ReplayTrigger }>(
+    steps: readonly Step[],
+    tpTime: number,
+    nextIndex: number,
+    sample: ReplaySample,
+): { nextIndex: number; fired: Step | null } => {
+    let fired: Step | null = null;
     let i = nextIndex;
-    while (i < plan.events.length) {
-        const e = plan.events[i];
+    while (i < steps.length) {
+        const e = steps[i];
         // TP 시각과 같은 이벤트는 시간 쪽 — BT 골짜기 부근은 값이 평평해 BT 트리거가 불안정하다
-        const fires =
-            eventTrigger(e, plan.tpTime) === 'time'
-                ? sample.elapsed >= e.t
-                : sample.afterTurningPoint && sample.bt >= e.bt;
+        const trigger = e.trigger ?? (e.t <= tpTime ? 'time' : 'bt');
+        const fires = trigger === 'time' ? sample.elapsed >= e.t : sample.afterTurningPoint && sample.bt >= e.bt;
         if (!fires) break;
-        heater = e.heater;
+        fired = e;
         i += 1;
     }
-    return { nextIndex: i, heater };
+    return { nextIndex: i, fired };
 };

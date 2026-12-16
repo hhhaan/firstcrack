@@ -73,7 +73,9 @@ export const useMachineControl = (
                 onApplied: (applied) => setTracking((t) => ({ ...t, desired: { ...t.desired, ...applied } })),
                 onError: (err, origins) => {
                     logger.capture(err, { feature: 'machine-control', action: 'setControl' });
-                    if (origins?.heater === 'replay') return;
+                    // Replay reports its own failures by stopping; a manual role in the same request still toasts.
+                    const roles = Object.values(origins ?? {});
+                    if (roles.length > 0 && roles.every((origin) => origin === 'replay')) return;
                     useToastStore
                         .getState()
                         .show(sidecarErrorText(err, i18n.t('machines.control.sendFailed')), 'error');
@@ -222,25 +224,29 @@ export const useMachineControl = (
         (origin?: ControlOrigin, retry?: ControlRetry) => sender.commitNow(origin, retry),
         [sender],
     );
-    /** 미전송 Replay heater만 — fan/drum·수동·DROP zero는 남긴다 (#368 R03) */
-    const cancelUnsentReplayHeater = useCallback(() => {
-        const cancelled = sender.cancelUnsent({ origin: 'replay', role: 'heater' });
-        if (cancelled.length === 0) return;
-        setTracking((t) => {
-            const nextDesired = { ...t.desired };
-            let changed = false;
-            for (const cmd of cancelled) {
-                for (const role of ROLES) {
-                    if (cmd[role] == null || nextDesired[role] !== cmd[role]) continue;
-                    delete nextDesired[role];
-                    changed = true;
+    /** 미전송 Replay 명령 중 한 role만 — 다른 role·수동·DROP zero는 남긴다 (#368 R03) */
+    const cancelUnsentReplay = useCallback(
+        (role: ControlRole) => {
+            const cancelled = sender.cancelUnsent({ origin: 'replay', role });
+            if (cancelled.length === 0) return;
+            setTracking((t) => {
+                const nextDesired = { ...t.desired };
+                let changed = false;
+                for (const cmd of cancelled) {
+                    for (const role of ROLES) {
+                        if (cmd[role] == null || nextDesired[role] !== cmd[role]) continue;
+                        delete nextDesired[role];
+                        changed = true;
+                    }
                 }
-            }
-            return changed
-                ? { ...t, desired: nextDesired, zeroPolls: nextDesired.heater != null ? t.zeroPolls : 0 }
-                : t;
-        });
-    }, [sender]);
+                return changed
+                    ? { ...t, desired: nextDesired, zeroPolls: nextDesired.heater != null ? t.zeroPolls : 0 }
+                    : t;
+            });
+        },
+        [sender],
+    );
+    const cancelUnsentReplayHeater = useCallback(() => cancelUnsentReplay('heater'), [cancelUnsentReplay]);
 
     // 연결이 없으면 env로 고른 기기의 제어 화면만 채운다. 쓰기는 사이드카가 그대로 거절한다.
     const preview = sidecarConnected ? null : devRoasterControl();
@@ -254,6 +260,7 @@ export const useMachineControl = (
         setValue,
         commitNow,
         cancelUnsentReplayHeater,
+        cancelUnsentReplay,
         cancelManualHeaterRetry: sender.cancelManualHeaterRetry,
     };
 };

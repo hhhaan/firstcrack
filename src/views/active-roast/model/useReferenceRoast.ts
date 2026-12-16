@@ -138,6 +138,8 @@ export const useReferenceRoast = ({
         heatTarget,
         replayPoints: replayPointsForProfile(referenceId, selected.loading, selected.points),
         heatEvents,
+        /** Stored reference events. Their Control rows are the fan and drum steps Replay runs. */
+        replayReferenceEvents: sourceEvents,
         replayDropTime,
         referenceTpTime,
         referenceFcStartSec,

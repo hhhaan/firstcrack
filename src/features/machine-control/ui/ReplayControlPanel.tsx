@@ -1,12 +1,20 @@
+import type { ControlLimit } from '@shared/types/sidecar';
 import { Switch } from '@shared/ui/Switch';
 import { useTranslation } from 'react-i18next';
+import type { ControlReplayRole, ControlReplayStep } from '../lib/controlReplay';
 import { HEATER_DELIVERY_LIMIT } from '../lib/heaterDelivery';
+import type { ReplayTrigger } from '../lib/replay';
 import { formatReplayCondition, formatReplayHeater } from '../lib/replayDisplay';
 import { collapsedReplayTpChrome, isReplayTpHold, resolveReplayTpWait } from '../lib/replayStatus';
 import type { ReplayStopReason, useReplayControl } from '../model/useReplayControl';
+import { channelScaleLabel } from './ChannelChip';
 
 interface Props {
     replay: ReturnType<typeof useReplayControl>;
+    /** Fan and drum steps each role waits for while Replay runs. */
+    controlSteps?: readonly { step: ControlReplayStep; trigger: ReplayTrigger }[];
+    /** Write ranges; the unit names the channel (Pa fan = airflow). */
+    controlLimits?: Partial<Record<ControlReplayRole, ControlLimit>>;
     /** 표시 단위 — 내부 판정은 °C, 표시만 변환한다 */
     unit: 'C' | 'F';
     /** 기기 native 화력 단위. 없으면 % */
@@ -25,6 +33,7 @@ const STOP_REASONS: ReadonlySet<ReplayStopReason> = new Set([
     'profileChanged',
     'timingGap',
     'writeFailed',
+    'controlWriteFailed',
 ]);
 
 /**
@@ -49,7 +58,17 @@ const replayDisabledHint = (
     return undefined;
 };
 
-export const ReplayControlPanel = ({ replay, unit, heaterUnit, onEditHeat, commandsLocked = false }: Props) => {
+const NO_STEPS: NonNullable<Props['controlSteps']> = [];
+
+export const ReplayControlPanel = ({
+    replay,
+    controlSteps = NO_STEPS,
+    controlLimits,
+    unit,
+    heaterUnit,
+    onEditHeat,
+    commandsLocked = false,
+}: Props) => {
     'use memo';
     const { t } = useTranslation();
     const stopText =
@@ -95,6 +114,8 @@ export const ReplayControlPanel = ({ replay, unit, heaterUnit, onEditHeat, comma
 
             <ReplayPanelMessages
                 replay={replay}
+                controlSteps={controlSteps}
+                controlLimits={controlLimits}
                 unit={unit}
                 heaterUnit={heaterUnit}
                 chrome={chrome}
@@ -108,6 +129,8 @@ export const ReplayControlPanel = ({ replay, unit, heaterUnit, onEditHeat, comma
 
 const ReplayPanelMessages = ({
     replay,
+    controlSteps,
+    controlLimits,
     unit,
     heaterUnit,
     chrome,
@@ -116,6 +139,8 @@ const ReplayPanelMessages = ({
     onEditHeat,
 }: {
     replay: ReturnType<typeof useReplayControl>;
+    controlSteps: NonNullable<Props['controlSteps']>;
+    controlLimits?: Props['controlLimits'];
     unit: 'C' | 'F';
     heaterUnit?: string;
     chrome: ReturnType<typeof collapsedReplayTpChrome>;
@@ -171,8 +196,24 @@ const ReplayPanelMessages = ({
                         })}
                     </p>
                 ) : (
-                    <p className="text-[11px] text-muted">{t('activeRoast.replay.done')}</p>
+                    controlSteps.length === 0 && (
+                        <p className="text-[11px] text-muted">{t('activeRoast.replay.done')}</p>
+                    )
                 ))}
+            {chrome === 'running' &&
+                !observationHold &&
+                controlSteps.map(({ step, trigger }) => {
+                    const controlUnit = controlLimits?.[step.role]?.unit;
+                    return (
+                        <p key={step.role} className="font-inconsolata text-[13px] text-muted">
+                            {t('activeRoast.replay.nextControl', {
+                                condition: formatReplayCondition(step, trigger, unit),
+                                label: channelScaleLabel(t, step.role, controlUnit),
+                                value: `${Number(step.value.toFixed(2))}${controlUnit ?? ''}`,
+                            })}
+                        </p>
+                    );
+                })}
         </>
     );
 };
