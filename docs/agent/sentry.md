@@ -38,6 +38,12 @@ failure, and a later event carries `duplicates_suppressed` for the repeats in be
 | `event:auto_detection_blocked` | Inspect charge/drop, phase, reason and recent decisions. A blocked machine signal alone does not establish a missed physical event. |
 | `event:auto_detection_missed` | A manual mark followed a recent candidate or repeated poor samples. Check the attachment and recent decisions before treating this as a detector failure. |
 
+`connect_failed` and `reconnect_failed` are warnings when the adapter found no device
+(`DeviceNotFound`, currently Aillio R1/R2) and no Charge has reached the sidecar on this connection.
+Tag `roast_active` records that state. The sidecar receives Charge (`/start`) but no Drop, so
+`roast_active` stays true until the next connect or disconnect. A drop during reads, such as USB
+Errno 19, stays an error. Level does not change the fingerprint.
+
 Modbus connect tries three times, one second apart. pymodbus drops the socket error, so after
 the last TCP failure the sidecar opens one plain socket and chains its error to `connect_failed`.
 The reason is then `timeout`, `connection_refused` or `unreachable` instead of `disconnected`.

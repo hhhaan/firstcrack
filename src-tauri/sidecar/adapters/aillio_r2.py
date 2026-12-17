@@ -24,7 +24,7 @@ import threading
 import time
 from typing import Any
 
-from adapters.base import Reading
+from adapters.base import DeviceNotFound, Reading
 from control_guard import ControlUnavailable
 
 _log = logging.getLogger(__name__)
@@ -200,7 +200,7 @@ class AillioR2Adapter:
                 raise ConnectionError("Aillio R2: bundled libusb backend is unavailable")
             devices = list(usb.core.find(find_all=True, idVendor=_VID, idProduct=_PID, backend=backend))
             if not devices:
-                raise ConnectionError("Aillio R2 not found. Connect USB in USB for RoasTime mode and close other roast software.")
+                raise DeviceNotFound("Aillio R2 not found. Connect USB in USB for RoasTime mode and close other roast software.")
             if len(devices) > 1:
                 raise ConnectionError("Multiple Aillio R2 devices found. Connect only the roaster you want to log.")
             self._device = devices[0]

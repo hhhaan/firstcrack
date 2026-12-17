@@ -314,3 +314,39 @@ async def test_repeated_outages_within_window_send_one_failure_and_one_recovery(
     assert scope.capture_exception.call_count == 1
     scope.capture_message.assert_called_once_with("Hardware readings recovered", level="info")
     assert slack_notify.notify_hardware_error.call_count <= 1
+
+
+async def test_device_not_found_before_charge_is_a_warning(manager, scope):
+    from adapters.base import DeviceNotFound
+
+    manager._protocol = "aillio_r1"
+    manager._capture_hardware_error(DeviceNotFound("Aillio R1 not found."), "connect_failed")
+    scope.set_level.assert_called_with("warning")
+    scope.set_tag.assert_any_call("roast_active", "false")
+
+
+async def test_device_not_found_after_charge_stays_an_error(manager, scope):
+    from adapters.base import DeviceNotFound
+
+    manager._protocol = "aillio_r1"
+    await manager.start_roast()
+    manager._capture_hardware_error(DeviceNotFound("Aillio R1 not found."), "reconnect_failed")
+    scope.set_level.assert_called_with("error")
+    scope.set_tag.assert_any_call("roast_active", "true")
+
+
+async def test_usb_drop_during_reads_stays_an_error_before_charge(manager, scope):
+    manager._protocol = "aillio_r1"
+    manager._capture_hardware_error(OSError(19, "No such device"), "read_failed_disconnected")
+    scope.set_level.assert_called_with("error")
+
+
+async def test_new_connection_clears_charge_state(manager, monkeypatch):
+    monkeypatch.setattr("manager.make_adapter", lambda protocol, params: FakeAdapter())
+    await manager.start_roast()
+    assert manager._roast_active
+    await manager.connect("virtual", {})
+    assert not manager._roast_active
+    await manager.start_roast()
+    await manager.disconnect()
+    assert not manager._roast_active

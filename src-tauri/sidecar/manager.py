@@ -13,7 +13,7 @@ import sentry_sdk
 import config
 import sentry_config
 from adapters import make_adapter
-from adapters.base import Reading
+from adapters.base import DeviceNotFound, Reading
 from control_guard import ControlRangeError, ControlUnavailable, clamp_command, door_interlock
 import door_shadow
 import machine_capability
@@ -22,7 +22,7 @@ from giesen_airflow import reconcile_airflow_override_units, upgrade_saved_airfl
 from diagnostic_capture import ATTACHMENT_FILENAME, DiagnosticCapture
 from connection_environment import ConnectionEnvironment
 from hardware_diagnostics import (
-    ConnectionIncident, SensorReadError, failure_tags,
+    ConnectionIncident, SensorReadError, exception_chain, failure_tags,
     hardware_fingerprint as _hardware_sentry_fingerprint, s7_diagnostics,
 )
 
@@ -429,6 +429,9 @@ class RoasterManager:
         self._ror_window_secs: float = config.ROR_WINDOW_SECS
         # reset_roast 구간. control write를 막는다 (#270).
         self._resetting: bool = False
+        # 이 연결에서 Charge(/start)를 받았는지. Drop 신호는 오지 않으므로 연결이 바뀔 때까지 유지한다.
+        # 기기 미발견 연결 실패를 로스팅 전(warning)과 로스팅 중(error)으로 나눈다.
+        self._roast_active: bool = False
         # once=True 캡처가 이미 나간 event. 성공/disconnect 때 비운다.
         self._hw_alerts_sent: set[str] = set()
         self._connection_failures_sent: set[tuple[str, ...]] = set()
@@ -517,9 +520,11 @@ class RoasterManager:
             }
             incident_facts = self._connection_incident.context() if self._connection_incident else {}
             with sentry_sdk.new_scope() as scope:
+                scope.set_level(self._hardware_error_level(exc, event))
                 scope.set_tag("roaster", self._roaster_key)
                 scope.set_tag("protocol", self._protocol)
                 scope.set_tag("event", event)
+                scope.set_tag("roast_active", "true" if self._roast_active else "false")
                 for key, value in tags.items():
                     scope.set_tag(key, value)
                 scope.set_context("sidecar", facts)
@@ -574,6 +579,16 @@ class RoasterManager:
         except Exception:
             _log.exception("_capture_hardware_error failed (event=%s)", event)
             pass
+
+    def _hardware_error_level(self, exc: BaseException, event: str) -> str:
+        """Before any Charge, a roaster that cannot be found yet is a setup problem, not a lost roast."""
+        if (
+            event in {"connect_failed", "reconnect_failed"}
+            and not self._roast_active
+            and any(isinstance(cause, DeviceNotFound) for cause in exception_chain(exc))
+        ):
+            return "warning"
+        return "error"
 
     def _begin_connection_incident(self, exc: Exception, event: str, started_at: float | None = None) -> None:
         try:
@@ -728,6 +743,7 @@ class RoasterManager:
                 await self._disconnect_internal()
             self._connection_epoch += 1
             self._machine_id = machine_id
+            self._roast_active = False
 
             reg = ROASTER_REGISTRY.get(roaster_key)
             if reg is None:
@@ -844,6 +860,7 @@ class RoasterManager:
         self._adapter = None
         self._connected = False
         self._resetting = False
+        self._roast_active = False
         self._last_applied = {}
         self._roaster_key = ""
         self._protocol = ""
@@ -1297,6 +1314,7 @@ class RoasterManager:
     async def start_roast(self) -> None:
         """UI의 Charge 버튼과 연동. 어댑터가 지원하면 타이머를 리셋하고, RoR 윈도우를 초기화."""
         async with self._lock:
+            self._roast_active = True
             self._reset_probe_filters()
             self._ror_warmup = config.ROR_WARMUP_READS
             if self._adapter is not None and hasattr(self._adapter, "start_roast"):
