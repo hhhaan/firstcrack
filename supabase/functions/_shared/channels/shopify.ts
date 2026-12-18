@@ -21,6 +21,7 @@ import { buildShopifyFulfillmentInput } from './dispatch.ts';
 import { gidToId, lineStatusOf } from './normalize.ts';
 import { nextPollCursor } from './poll-cursor.ts';
 import { readHttpAttempt, shopifyThrottle, withRetry } from './rate-limit.ts';
+import { type ShippingRecipient, shopifyRecipientFromNode } from './recipients.ts';
 import { shopifyToCanonical } from './status-map.ts';
 import type {
     CanonicalOrder,
@@ -31,6 +32,7 @@ import type {
     MarkShippedRequest,
     MarkShippedResult,
     PlatformListing,
+    RecipientRequest,
     TestConnectionResult,
 } from './types.ts';
 
@@ -66,6 +68,21 @@ function requireShopify(secrets: ChannelSecrets): ShopifySecrets {
  * it raises `RateLimitError` instead of letting a throttled page look like an empty result.
  */
 async function gql<T>(shop: string, token: string, query: string, variables?: Record<string, unknown>): Promise<T> {
+    const json = await gqlRaw<T>(shop, token, query, variables);
+    if (json.errors?.length) {
+        throw new Error(`shopify gql: ${json.errors.map((e) => e.message).join('; ')}`);
+    }
+    if (!json.data) throw new Error('shopify gql: empty data');
+    return json.data;
+}
+
+/** Same call as `gql`, but hands back `errors` with `data` so a caller can accept redacted fields. */
+async function gqlRaw<T>(
+    shop: string,
+    token: string,
+    query: string,
+    variables?: Record<string, unknown>,
+): Promise<{ data?: T; errors?: Array<{ message: string }> }> {
     const res = await withRetry(
         () =>
             fetch(`https://${shop}/admin/api/${API_VERSION}/graphql.json`, {
@@ -83,12 +100,7 @@ async function gql<T>(shop: string, token: string, query: string, variables?: Re
     if (res.status < 200 || res.status >= 300) {
         throw new Error(`shopify ${res.status}: ${res.body.slice(0, 300)}`);
     }
-    const json = JSON.parse(res.body) as { data?: T; errors?: Array<{ message: string }> };
-    if (json.errors?.length) {
-        throw new Error(`shopify gql: ${json.errors.map((e) => e.message).join('; ')}`);
-    }
-    if (!json.data) throw new Error('shopify gql: empty data');
-    return json.data;
+    return JSON.parse(res.body) as { data?: T; errors?: Array<{ message: string }> };
 }
 
 type ShopifyOrderNode = {
@@ -364,5 +376,44 @@ export const shopifyAdapter: ChannelAdapter = {
             alreadyShipped: false,
             lineResults: req.lines.map((l) => ({ platformLineId: l.platformLineId, ok: true })),
         };
+    },
+
+    /**
+     * Shipping address for the parcel label sheet, read on demand and never stored.
+     * https://shopify.dev/docs/api/admin-graphql/latest/objects/MailingAddress
+     * Fields are protected customer data: without level 2 access they come back `null` with an
+     * entry in `errors`, so a partial response is accepted and those orders end up without a recipient.
+     */
+    async fetchRecipients(secrets, orders: RecipientRequest[]): Promise<ShippingRecipient[]> {
+        const s = requireShopify(secrets);
+        type NodesData = {
+            nodes: Array<{ id?: string; note?: string | null; shippingAddress?: Record<string, unknown> | null } | null>;
+        };
+        const out: ShippingRecipient[] = [];
+        for (let i = 0; i < orders.length; i += 50) {
+            const chunk = orders.slice(i, i + 50);
+            const ids = chunk.map((o) =>
+                o.platformOrderId.startsWith('gid://') ? o.platformOrderId : `gid://shopify/Order/${o.platformOrderId}`,
+            );
+            const json = await gqlRaw<NodesData>(
+                s.shop,
+                s.access_token,
+                `query ($ids: [ID!]!) {
+                  nodes(ids: $ids) {
+                    ... on Order {
+                      id note
+                      shippingAddress { name firstName lastName phone zip province city address1 address2 }
+                    }
+                  }
+                }`,
+                { ids },
+            );
+            if (!json.data) throw new Error('shopify gql: recipients unavailable');
+            json.data.nodes.forEach((node, index) => {
+                const r = shopifyRecipientFromNode(chunk[index].platformOrderId, node);
+                if (r) out.push(r);
+            });
+        }
+        return out;
     },
 };

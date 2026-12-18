@@ -2771,11 +2771,11 @@
             "skipped": "{{n}} orders were left out of the file.",
             "reason": {
                 "not_found": "Order not found",
-                "unsupported_platform": "Only Smart Store and Cafe24 orders",
+                "unsupported_platform": "Only Smart Store, Cafe24 and Shopify orders",
                 "cancelled": "Cancelled order",
                 "channel_busy": "Channel is syncing, try again shortly",
                 "lock_failed": "Try again shortly",
-                "no_recipient": "No recipient details",
+                "no_recipient": "No recipient details (Shopify needs customer data access)",
                 "platform_error": "Sales channel error"
             },
             "sheetName": "Labels",

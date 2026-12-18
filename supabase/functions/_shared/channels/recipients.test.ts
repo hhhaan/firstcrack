@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { cafe24RecipientFromReceivers, mergeNaverRecipients, naverRecipientFromDetail } from './recipients.ts';
+import {
+    cafe24RecipientFromReceivers,
+    mergeNaverRecipients,
+    naverRecipientFromDetail,
+    shopifyRecipientFromNode,
+} from './recipients.ts';
 
 describe('naverRecipientFromDetail', () => {
     it('reads the shipping address of a product order', () => {
@@ -84,5 +89,38 @@ describe('cafe24RecipientFromReceivers', () => {
     it('returns null without receivers', () => {
         expect(cafe24RecipientFromReceivers('C1', { receivers: [] })).toBeNull();
         expect(cafe24RecipientFromReceivers('C1', {})).toBeNull();
+    });
+});
+
+describe('shopifyRecipientFromNode', () => {
+    it('reads the shipping address without repeating the region', () => {
+        expect(
+            shopifyRecipientFromNode('S1', {
+                id: 'gid://shopify/Order/S1',
+                note: '부재시 문앞',
+                shippingAddress: {
+                    name: '받는분',
+                    phone: '+82 10-1234-5678',
+                    zip: '06000',
+                    province: '서울',
+                    city: '강남구',
+                    address1: '서울 강남구 테헤란로 1',
+                    address2: '3층',
+                },
+            }),
+        ).toEqual({
+            platformOrderId: 'S1',
+            name: '받는분',
+            phone: '+82 10-1234-5678',
+            phone2: '',
+            zipCode: '06000',
+            address: '서울 강남구 테헤란로 1 3층',
+            message: '부재시 문앞',
+        });
+    });
+
+    it('returns null when the address is redacted', () => {
+        expect(shopifyRecipientFromNode('S1', { id: 'x', shippingAddress: null })).toBeNull();
+        expect(shopifyRecipientFromNode('S1', null)).toBeNull();
     });
 });

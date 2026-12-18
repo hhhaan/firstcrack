@@ -82,3 +82,27 @@ export function cafe24RecipientFromReceivers(platformOrderId: string, json: unkn
         message: text(first.shipping_message),
     };
 }
+
+/**
+ * Shopify `Order { shippingAddress note }` node → recipient.
+ * Name, phone and address are protected customer data (level 2). When the app lacks that access
+ * Shopify returns them as `null`, which leaves the recipient without a name or address.
+ */
+export function shopifyRecipientFromNode(platformOrderId: string, node: unknown): ShippingRecipient | null {
+    if (!node || typeof node !== 'object') return null;
+    const n = node as Record<string, unknown>;
+    const ship = n.shippingAddress as Record<string, unknown> | null | undefined;
+    if (!ship) return null;
+    const street = joinAddress(ship.address1, ship.address2);
+    // Korean stores often type the full road address into address1; don't repeat the region.
+    const region = [ship.province, ship.city].map(text).filter((part) => part && !street.includes(part));
+    return {
+        platformOrderId,
+        name: text(ship.name) || joinAddress(ship.lastName, ship.firstName),
+        phone: text(ship.phone),
+        phone2: '',
+        zipCode: text(ship.zip),
+        address: joinAddress(...region, street),
+        message: text(n.note),
+    };
+}

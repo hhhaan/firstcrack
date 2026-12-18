@@ -15,7 +15,8 @@ describe('isSheetEligible', () => {
         expect(isSheetEligible(order, { status: 'confirmed' })).toBe(false);
         expect(isSheetEligible({ ...order, status: 'cancelled' }, undefined)).toBe(false);
         expect(isSheetEligible({ ...order, platform: 'manual' }, undefined)).toBe(false);
-        expect(isSheetEligible({ ...order, platform: 'shopify' }, undefined)).toBe(false);
+        expect(isSheetEligible({ ...order, platform: 'shopify' }, undefined)).toBe(true);
+        expect(isSheetEligible({ ...order, platform: 'toss' }, undefined)).toBe(false);
         expect(isSheetEligible({ ...order, connection_id: null }, undefined)).toBe(false);
     });
 });

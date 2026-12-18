@@ -2771,11 +2771,11 @@
             "skipped": "{{n}}건은 파일에서 빠졌습니다.",
             "reason": {
                 "not_found": "주문을 찾지 못함",
-                "unsupported_platform": "스마트스토어·카페24 주문만 지원",
+                "unsupported_platform": "스마트스토어·카페24·Shopify 주문만 지원",
                 "cancelled": "취소된 주문",
                 "channel_busy": "쇼핑몰 동기화 중, 잠시 후 다시 시도",
                 "lock_failed": "잠시 후 다시 시도",
-                "no_recipient": "받는 사람 정보 없음",
+                "no_recipient": "받는 사람 정보 없음 (Shopify는 고객 정보 접근 권한 필요)",
                 "platform_error": "쇼핑몰 응답 오류"
             },
             "sheetName": "송장",

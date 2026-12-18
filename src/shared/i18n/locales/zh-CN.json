@@ -2771,11 +2771,11 @@
             "skipped": "{{n}}个订单未包含在文件中。",
             "reason": {
                 "not_found": "未找到订单",
-                "unsupported_platform": "仅支持 Smart Store 和 Cafe24 订单",
+                "unsupported_platform": "仅支持 Smart Store、Cafe24 和 Shopify 订单",
                 "cancelled": "已取消",
                 "channel_busy": "渠道同步中，请稍后重试",
                 "lock_failed": "请稍后重试",
-                "no_recipient": "无收件人信息",
+                "no_recipient": "无收件人信息（Shopify 需要客户数据访问权限）",
                 "platform_error": "渠道返回错误"
             },
             "sheetName": "面单",

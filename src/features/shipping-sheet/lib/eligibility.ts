@@ -1,5 +1,5 @@
 /** Platforms whose recipients the label sheet can read. */
-export const SHEET_PLATFORMS = new Set(['naver', 'cafe24']);
+export const SHEET_PLATFORMS = new Set(['naver', 'cafe24', 'shopify']);
 
 type SheetOrder = { platform: string; connection_id: string | null; status: string };
 type SheetDispatch = { status: string } | undefined;

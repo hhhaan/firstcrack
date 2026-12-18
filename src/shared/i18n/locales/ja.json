@@ -2771,11 +2771,11 @@
             "skipped": "{{n}}件はファイルから除外しました。",
             "reason": {
                 "not_found": "注文が見つかりません",
-                "unsupported_platform": "スマートストア・Cafe24の注文のみ",
+                "unsupported_platform": "スマートストア・Cafe24・Shopifyの注文のみ",
                 "cancelled": "キャンセル済み",
                 "channel_busy": "同期中です。しばらくして再試行",
                 "lock_failed": "しばらくして再試行",
-                "no_recipient": "受取人情報なし",
+                "no_recipient": "受取人情報なし（Shopifyは顧客データへのアクセスが必要）",
                 "platform_error": "チャネルのエラー"
             },
             "sheetName": "送り状",
