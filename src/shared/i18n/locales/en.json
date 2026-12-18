@@ -2764,7 +2764,7 @@
             "open": "Label sheet ({{n}})",
             "title": "Download label sheet",
             "subtitle": "Reads recipients of {{n}} selected orders from the sales channel into a spreadsheet.",
-            "howTo": "Upload the file to your carrier's label program. Keep the order number column so the carrier's result file can mark every order shipped at once. Recipient details are not saved in the app.",
+            "howTo": "Upload the file to your carrier's label program. Map the match key column (e.g. NV-…) to the carrier's order number field so the result file can mark every order shipped at once. Each order is one parcel. Recipient details are not saved in the app.",
             "export": "Download",
             "exporting": "Reading…",
             "noRecipients": "No recipient details were found for these orders.",
@@ -2800,14 +2800,15 @@
             "matched": "{{n}} orders to mark shipped",
             "unknown": "{{n}} order numbers not in the app: {{list}}",
             "cancelled": "{{n}} cancelled orders will be skipped.",
-            "conflicting": "{{n}} orders with more than one tracking number will be skipped: {{list}}",
+            "conflicting": "{{n}} orders with more than one tracking number will be skipped. Ship split orders from the sales channel admin: {{list}}",
             "skippedRows": "Rows with a missing number: {{list}}",
             "confirmTitle": "Mark {{n}} orders shipped on the sales channel?",
             "confirmBody": "{{carrier}} tracking numbers are sent to the sales channel and buyers are notified. This cannot be undone.",
             "send": "Mark shipped ({{n}})",
             "progress": "{{done}} of {{total}} processed",
             "done": "{{sent}} marked shipped, {{failed}} failed",
-            "fulfillPending": "Stock was not deducted for some orders. Fulfill them from the order list."
+            "fulfillPending": "Stock was not deducted for some orders. Fulfill them from the order list.",
+            "ambiguous": "{{n}} order numbers exist in more than one sales channel and will be skipped. Keep the match key column: {{list}}"
         }
     },
     "inventory": {

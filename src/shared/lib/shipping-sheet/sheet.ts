@@ -3,10 +3,27 @@
  * result file that comes back with tracking numbers.
  *
  * Carrier label programs map upload columns themselves, so one sheet with plain Korean headers
- * serves every carrier. The order number column is what ties the result file back to an order.
+ * serves every carrier. The match key column (sales channel + order number, e.g. `NV-2026…`) is
+ * what ties the result file back to an order: the prefix keeps two channels' equal order numbers
+ * apart, and the letters stop a carrier program from reading a long number as a float and
+ * rounding its last digits.
  */
 
+const KEY_PREFIX: Record<string, string> = { naver: 'NV', cafe24: 'C24', shopify: 'SH' };
+const PREFIX_PLATFORM = Object.fromEntries(Object.entries(KEY_PREFIX).map(([platform, prefix]) => [prefix, platform]));
+
+export const matchKeyOf = (platform: string, platformOrderId: string): string =>
+    KEY_PREFIX[platform] ? `${KEY_PREFIX[platform]}-${platformOrderId}` : platformOrderId;
+
+/** `NV-123` → naver/123. A bare order number keeps `platform: null` and is matched across channels. */
+export const parseMatchKey = (value: string): { platform: string | null; orderNumber: string } => {
+    const m = /^([A-Za-z0-9]+)-(.+)$/.exec(value.trim());
+    const platform = m ? PREFIX_PLATFORM[m[1].toUpperCase()] : undefined;
+    return platform ? { platform, orderNumber: m![2].trim() } : { platform: null, orderNumber: value.trim() };
+};
+
 export const SHIPPING_SHEET_HEADERS = [
+    '매칭키',
     '주문번호',
     '받는분',
     '받는분 전화',
@@ -20,6 +37,7 @@ export const SHIPPING_SHEET_HEADERS = [
 
 export type SheetRecipient = {
     orderId: string;
+    platform: string;
     platformOrderId: string;
     name: string;
     phone: string;
@@ -41,10 +59,11 @@ export const buildShippingSheetRows = (
         const lines = (linesByOrder.get(r.orderId) ?? []).filter((l) => l.status === 'active');
         const items = lines.map((l) => (l.quantity > 1 ? `${l.title} x${l.quantity}` : l.title)).join(', ');
         const quantity = lines.reduce((sum, l) => sum + l.quantity, 0);
-        return [r.platformOrderId, r.name, r.phone, r.phone2, r.zipCode, r.address, items, String(quantity || 1), r.message];
+        return [matchKeyOf(r.platform, r.platformOrderId), r.platformOrderId, r.name, r.phone, r.phone2, r.zipCode, r.address, items, String(quantity || 1), r.message];
     }),
 ];
 
+const KEY_HEADER_ALIASES = ['매칭키', 'matchkey', 'match_key'];
 const ORDER_HEADER_ALIASES = ['주문번호', '고객주문번호', '쇼핑몰주문번호', '주문 번호', '오더번호', 'orderno', 'orderid', 'order_id', 'order number'];
 const TRACKING_HEADER_ALIASES = ['운송장번호', '송장번호', '운송장', '송장', '등기번호', 'trackingnumber', 'tracking_no', 'tracking'];
 
@@ -63,7 +82,7 @@ const findColumn = (header: string[], aliases: string[]): number => {
     return -1;
 };
 
-export type ResultEntry = { orderNumber: string; trackingNumber: string; rowNumber: number };
+export type ResultEntry = { platform: string | null; orderNumber: string; trackingNumber: string; rowNumber: number };
 
 export type ResultParse =
     | { ok: true; entries: ResultEntry[]; skippedRows: number[] }
@@ -82,16 +101,16 @@ export const cellText = (value: unknown): string => {
  */
 export const parseResultRows = (rows: unknown[][]): ResultParse => {
     // A title row like "운송장 출력 결과" can match one alias, so prefer a row that has both columns.
-    const candidates = rows.slice(0, 10).map((row) => {
+    const columnsOf = (row: unknown[]) => {
         const header = row.map(cellText);
-        return [findColumn(header, ORDER_HEADER_ALIASES) >= 0, findColumn(header, TRACKING_HEADER_ALIASES) >= 0];
-    });
-    const both = candidates.findIndex(([order, tracking]) => order && tracking);
-    const headerIndex = both >= 0 ? both : candidates.findIndex(([order, tracking]) => order || tracking);
+        const key = findColumn(header, KEY_HEADER_ALIASES);
+        return { key, order: key >= 0 ? key : findColumn(header, ORDER_HEADER_ALIASES), tracking: findColumn(header, TRACKING_HEADER_ALIASES) };
+    };
+    const candidates = rows.slice(0, 10).map(columnsOf);
+    const both = candidates.findIndex((c) => c.order >= 0 && c.tracking >= 0);
+    const headerIndex = both >= 0 ? both : candidates.findIndex((c) => c.order >= 0 || c.tracking >= 0);
     if (headerIndex < 0) return { ok: false, reason: 'no_header' };
-    const header = rows[headerIndex].map(cellText);
-    const orderCol = findColumn(header, ORDER_HEADER_ALIASES);
-    const trackingCol = findColumn(header, TRACKING_HEADER_ALIASES);
+    const { order: orderCol, tracking: trackingCol } = candidates[headerIndex];
     if (orderCol < 0) return { ok: false, reason: 'no_order_column' };
     if (trackingCol < 0 || trackingCol === orderCol) return { ok: false, reason: 'no_tracking_column' };
 
@@ -99,49 +118,60 @@ export const parseResultRows = (rows: unknown[][]): ResultParse => {
     const skippedRows: number[] = [];
     rows.slice(headerIndex + 1).forEach((row, i) => {
         const rowNumber = headerIndex + i + 2;
-        const orderNumber = cellText(row[orderCol]);
+        const { platform, orderNumber } = parseMatchKey(cellText(row[orderCol]));
         // Carrier programs print tracking numbers with dashes (1234-5678-9012); platforms want digits.
         const trackingNumber = cellText(row[trackingCol]).replace(/[\s-]/g, '');
         if (!orderNumber && !trackingNumber) return;
         if (!orderNumber || !trackingNumber) skippedRows.push(rowNumber);
-        else entries.push({ orderNumber, trackingNumber, rowNumber });
+        else entries.push({ platform, orderNumber, trackingNumber, rowNumber });
     });
     return { ok: true, entries, skippedRows };
 };
 
-export type MatchableOrder = { id: string; platform_order_id: string };
+export type MatchableOrder = { id: string; platform: string; platform_order_id: string };
 
 export type ResultMatch = {
     matched: { orderId: string; platformOrderId: string; trackingNumber: string; rowNumber: number }[];
     unknown: ResultEntry[];
-    /** Same order listed twice with different tracking numbers — never dispatched automatically. */
+    /**
+     * Orders listed with more than one tracking number (several boxes, or a mistake). Dispatch sends
+     * one tracking number per order, so these are never dispatched automatically.
+     */
     conflicting: string[];
+    /** Bare order numbers (no match key) that exist in more than one sales channel. */
+    ambiguous: string[];
 };
 
-/** Match result rows to orders by the platform order number written into the upload sheet. */
+/** Match result rows to orders by match key, or by bare order number when it names one order. */
 export const matchResultEntries = (entries: ResultEntry[], orders: MatchableOrder[]): ResultMatch => {
-    const byNumber = new Map(orders.map((o) => [o.platform_order_id, o]));
-    const tracking = new Map<string, Set<string>>();
+    const resolved: { entry: ResultEntry; order: MatchableOrder }[] = [];
+    const unknown: ResultEntry[] = [];
+    const ambiguous = new Set<string>();
     for (const e of entries) {
-        const set = tracking.get(e.orderNumber) ?? new Set<string>();
-        set.add(e.trackingNumber);
-        tracking.set(e.orderNumber, set);
+        const candidates = orders.filter(
+            (o) => o.platform_order_id === e.orderNumber && (e.platform == null || o.platform === e.platform),
+        );
+        if (candidates.length === 1) resolved.push({ entry: e, order: candidates[0] });
+        else if (candidates.length > 1) ambiguous.add(e.orderNumber);
+        else unknown.push(e);
     }
-    const conflicting = [...tracking].filter(([, set]) => set.size > 1).map(([number]) => number);
+    const tracking = new Map<string, Set<string>>();
+    for (const { entry, order } of resolved) {
+        const set = tracking.get(order.id) ?? new Set<string>();
+        set.add(entry.trackingNumber);
+        tracking.set(order.id, set);
+    }
+    const conflictIds = new Set([...tracking].filter(([, set]) => set.size > 1).map(([id]) => id));
     const seen = new Set<string>();
     const matched: ResultMatch['matched'] = [];
-    const unknown: ResultEntry[] = [];
-    for (const e of entries) {
-        const order = byNumber.get(e.orderNumber);
-        if (!order) {
-            unknown.push(e);
-            continue;
-        }
-        if (conflicting.includes(e.orderNumber) || seen.has(e.orderNumber)) continue;
-        seen.add(e.orderNumber);
-        matched.push({ orderId: order.id, platformOrderId: e.orderNumber, trackingNumber: e.trackingNumber, rowNumber: e.rowNumber });
+    const conflicting: string[] = [];
+    for (const { entry, order } of resolved) {
+        if (seen.has(order.id)) continue;
+        seen.add(order.id);
+        if (conflictIds.has(order.id)) conflicting.push(matchKeyOf(order.platform, order.platform_order_id));
+        else matched.push({ orderId: order.id, platformOrderId: order.platform_order_id, trackingNumber: entry.trackingNumber, rowNumber: entry.rowNumber });
     }
-    return { matched, unknown, conflicting };
+    return { matched, unknown, conflicting, ambiguous: [...ambiguous] };
 };
 
 /** Minimal RFC 4180 CSV reader (quoted fields, doubled quotes, CRLF). */

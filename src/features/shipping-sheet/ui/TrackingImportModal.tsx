@@ -53,7 +53,12 @@ export const TrackingImportModal = ({ onClose }: Props) => {
             setPreview({
                 ...match,
                 // Cancelled orders are known, not unknown: keep them out of both lists' counts.
-                unknown: match.unknown.filter((u) => !cancelled.some((c) => c.platform_order_id === u.orderNumber)),
+                unknown: match.unknown.filter(
+                    (u) =>
+                        !cancelled.some(
+                            (c) => c.platform_order_id === u.orderNumber && (u.platform == null || c.platform === u.platform),
+                        ),
+                ),
                 cancelled: cancelled.map((c) => c.platform_order_id),
                 fileName: file.name,
                 skippedRows: parsed.skippedRows,
@@ -168,6 +173,14 @@ export const TrackingImportModal = ({ onClose }: Props) => {
                                 {t('orders.trackingImport.conflicting', {
                                     n: preview.conflicting.length,
                                     list: preview.conflicting.slice(0, 5).join(', '),
+                                })}
+                            </li>
+                        ) : null}
+                        {preview.ambiguous.length ? (
+                            <li>
+                                {t('orders.trackingImport.ambiguous', {
+                                    n: preview.ambiguous.length,
+                                    list: preview.ambiguous.slice(0, 5).join(', '),
                                 })}
                             </li>
                         ) : null}
