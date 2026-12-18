@@ -4,8 +4,8 @@ import type { TFunction } from 'i18next';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ControlRole } from '../lib/controlSender';
-import { isPercentUnit, stepPercent } from '../lib/snapPercent';
-import { useHoldRepeat } from '../lib/useHoldRepeat';
+import { PERCENT_SNAP, stepPercent } from '../lib/snapPercent';
+import { usePressAction } from '../lib/usePressAction';
 
 /** A control channel, or the machine's own temperature setpoint (written by itself, not by controlSender). */
 export type ChannelKey = ControlRole | 'temperature_setpoint';
@@ -51,7 +51,6 @@ export const ChannelChip = ({
     const label = labelOverride ?? channelScaleLabel(t, role, limit.unit);
     const max = limit.max ?? 100;
     const current = unsupported ? min : (value ?? feedback ?? min);
-    const step = isPercentUnit(limit.unit) ? 5 : 1;
     const locked = disabled || unsupported;
 
     const valueRef = useRef(current);
@@ -59,23 +58,22 @@ export const ChannelChip = ({
     const maxDigits = String(Math.floor(Math.max(Math.abs(min), Math.abs(max), 1))).length;
     const stepBy = (delta: number) => {
         if (locked) return;
-        const next = isPercentUnit(limit.unit)
-            ? stepPercent(valueRef.current, delta, min, max)
-            : Math.min(max, Math.max(min, valueRef.current + delta));
+        // Every channel (%, Pa, Hz, °C) steps on the same 5-unit grid.
+        const next = stepPercent(valueRef.current, delta, min, max);
         if (next === valueRef.current) return;
         valueRef.current = next;
         onChange(role, next);
         onCommit();
     };
-    const plusHold = useHoldRepeat(
-        () => stepBy(step),
+    const plusPress = usePressAction(
+        () => stepBy(PERCENT_SNAP),
         locked,
         () => {
             valueRef.current = current;
         },
     );
-    const minusHold = useHoldRepeat(
-        () => stepBy(-step),
+    const minusPress = usePressAction(
+        () => stepBy(-PERCENT_SNAP),
         locked,
         () => {
             valueRef.current = current;
@@ -117,7 +115,7 @@ export const ChannelChip = ({
                     disabled={locked}
                     aria-label={`${label} minus`}
                     className={stepBtnCls}
-                    {...minusHold}
+                    {...minusPress}
                 >
                     −
                 </button>
@@ -165,7 +163,7 @@ export const ChannelChip = ({
                     disabled={locked}
                     aria-label={`${label} plus`}
                     className={stepBtnCls}
-                    {...plusHold}
+                    {...plusPress}
                 >
                     +
                 </button>
