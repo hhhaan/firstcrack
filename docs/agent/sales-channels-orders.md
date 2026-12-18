@@ -19,10 +19,10 @@ Canonical order data lives in Supabase (`orders`, `order_lines`). The desktop ap
 | Layer | Paths |
 |-------|--------|
 | Entities | `src/entities/order/`, `src/entities/order-dispatch/`, `src/entities/sales-channel/`, `src/entities/product/` |
-| Features | `src/features/fulfill-order/`, `src/features/cancel-order/`, `src/features/dispatch-order/` |
+| Features | `src/features/fulfill-order/`, `src/features/cancel-order/`, `src/features/dispatch-order/`, `src/features/shipping-sheet/` |
 | UI | `src/views/orders/Orders.tsx`, `src/widgets/add-order-modal/`, `src/widgets/connect-channel-modal/` |
-| Edge | `supabase/functions/channel-connect/`, `channel-disconnect/`, `cafe24-oauth-start/`, `cafe24-oauth-callback/`, `order-sync/`, `order-webhook/`, `order-dispatch/` |
-| Shared EF | `supabase/functions/_shared/channels/*` (adapters, normalize, status-map, dispatch) |
+| Edge | `supabase/functions/channel-connect/`, `channel-disconnect/`, `cafe24-oauth-start/`, `cafe24-oauth-callback/`, `order-sync/`, `order-webhook/`, `order-dispatch/`, `order-shipping-recipients/` |
+| Shared EF | `supabase/functions/_shared/channels/*` (adapters, normalize, status-map, dispatch, recipients) |
 
 ---
 
@@ -152,6 +152,15 @@ Inbound persistence is service-role-only RPC `sync_channel_orders_batch`. It ver
 `order_dispatches` lifecycle: pending → sent → confirmed (via poll/webhook).
 
 Optional: inbound shipped + `auto_fulfill_on_shipped` can auto-run fulfill (default treat as opt-in; do not assume on). An order with an active unmapped line is never fulfilled, by the button (`fulfill_order` raises `order_has_unmapped_lines`) or by auto-fulfil (`insert_product_stock_events_batch` reports it in `skipped` and deducts nothing). It stays shipped and unfulfilled until the line is linked and fulfilled by hand; auto-fulfil does not retry it.
+
+### Parcel label sheet and bulk tracking import
+
+For carriers without an API link, the roastery prints labels from the carrier's own program and brings the tracking numbers back as a file.
+
+- **Label sheet:** select Smart Store or Cafe24 orders in the orders tab (`isSheetEligible`: connected, not cancelled or refunded, dispatch absent, pending or failed). EF `order-shipping-recipients` reads the recipient name, phones, zip, address and shipping memo from the platform on demand (Naver `product-orders/query` `shippingAddress`, Cafe24 `GET /orders/{id}/receivers`, covered by the existing `mall.read_order` scope). It takes the per-connection dispatch run lock and rotates tokens like `order-dispatch`. The client writes one common xlsx (`src/shared/lib/shipping-sheet/sheet.ts`, every cell text so order numbers keep all digits).
+- **Recipients are never stored.** They are not written to `orders`, `raw`, logs or Sentry; the EF reports failures with the HTTP status only. Do not add a cache or table for them without a product decision on keeping personal data.
+- **Tracking import:** the carrier's result file (.xlsx, .csv, or .xls in the desktop app via `decode_cropster_workbook`) is matched by order number column alias and tracking column alias. Unknown, cancelled and conflicting orders are skipped and shown. The matched orders go through the existing `order-dispatch` EF one by one after a confirm dialog, so dispatch rules and stock side effects are unchanged.
+- Carrier column layouts are not published as a spec; carrier programs map columns on upload. Keep the sheet generic rather than per-carrier unless a carrier requires a fixed layout.
 
 ---
 

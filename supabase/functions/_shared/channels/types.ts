@@ -1,5 +1,9 @@
 /** Canonical order model shared by all channel adapters. Pure TS — no Deno globals. */
 
+import type { ShippingRecipient } from './recipients.ts';
+
+export type { ShippingRecipient };
+
 export type Platform = 'naver' | 'cafe24' | 'shopify';
 
 export type CanonicalStatus =
@@ -109,4 +113,20 @@ export interface ChannelAdapter {
         req: MarkShippedRequest,
         onRotate: SecretsRotationSink,
     ): Promise<MarkShippedResult>;
+    /**
+     * Read recipient name, phone and address for a parcel label sheet. Read-only on the platform;
+     * the result is returned to the caller and never stored. Absent where the platform has no
+     * label-sheet support.
+     */
+    fetchRecipients?(
+        secrets: ChannelSecrets,
+        orders: RecipientRequest[],
+        onRotate: SecretsRotationSink,
+    ): Promise<ShippingRecipient[]>;
+}
+
+export interface RecipientRequest {
+    platformOrderId: string;
+    /** Platform line ids — Naver reads recipients by product order id. */
+    platformLineIds: string[];
 }

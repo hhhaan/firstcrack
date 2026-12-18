@@ -1594,7 +1594,15 @@
             "batchCount": "{{count}}个批次"
         },
         "monthDay": {
-            "headers": ["一", "二", "三", "四", "五", "六", "日"]
+            "headers": [
+                "一",
+                "二",
+                "三",
+                "四",
+                "五",
+                "六",
+                "日"
+            ]
         },
         "overflowMore": "+{{count}}个",
         "status": {
@@ -1734,7 +1742,20 @@
         "noResults": "无结果",
         "clearSelection": "清除选择"
     },
-    "months": ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"],
+    "months": [
+        "1月",
+        "2月",
+        "3月",
+        "4月",
+        "5月",
+        "6月",
+        "7月",
+        "8月",
+        "9月",
+        "10月",
+        "11月",
+        "12月"
+    ],
     "history": {
         "batchNumbers": {
             "label": "批次编号"
@@ -2738,6 +2759,55 @@
                 "confirmed": "已确认发货",
                 "failed": "发货失败"
             }
+        },
+        "shippingSheet": {
+            "open": "面单表格 ({{n}})",
+            "title": "下载面单表格",
+            "subtitle": "从销售渠道读取所选{{n}}个订单的收件人信息并生成表格。",
+            "howTo": "将文件上传到物流公司的面单程序。保留订单号列，即可用物流公司的结果文件一次性发货。收件人信息不会保存在应用中。",
+            "export": "下载",
+            "exporting": "读取中…",
+            "noRecipients": "没有读取到收件人信息的订单。",
+            "skipped": "{{n}}个订单未包含在文件中。",
+            "reason": {
+                "not_found": "未找到订单",
+                "unsupported_platform": "仅支持 Smart Store 和 Cafe24 订单",
+                "cancelled": "已取消",
+                "channel_busy": "渠道同步中，请稍后重试",
+                "lock_failed": "请稍后重试",
+                "no_recipient": "无收件人信息",
+                "platform_error": "渠道返回错误"
+            },
+            "sheetName": "面单",
+            "filePrefix": "label-upload"
+        },
+        "trackingImport": {
+            "open": "导入运单号",
+            "title": "批量导入运单号",
+            "subtitle": "用物流公司结果文件中的订单号和运单号在销售渠道发货。",
+            "chooseFile": "选择结果文件 (.xlsx, .xls, .csv)",
+            "parse": {
+                "no_header": "未找到订单号或运单号列标题。",
+                "no_order_column": "未找到订单号列。",
+                "no_tracking_column": "未找到运单号列。"
+            },
+            "file": {
+                "too_large": "文件过大（最大 20MB）。",
+                "unsupported": "仅支持 .xlsx、.xls、.csv 文件。",
+                "unreadable": "无法读取文件，请在 Excel 中另存为 .xlsx。",
+                "desktop_required": ".xls 文件只能在桌面应用中读取。"
+            },
+            "matched": "待发货订单 {{n}}个",
+            "unknown": "应用中不存在的订单号 {{n}}个: {{list}}",
+            "cancelled": "将跳过 {{n}} 个已取消订单。",
+            "conflicting": "将跳过 {{n}} 个有多个运单号的订单: {{list}}",
+            "skippedRows": "缺少编号的行: {{list}}",
+            "confirmTitle": "在销售渠道为 {{n}} 个订单发货？",
+            "confirmBody": "{{carrier}} 运单号将提交到销售渠道并通知买家，无法撤销。",
+            "send": "发货 ({{n}})",
+            "progress": "已处理 {{done}}/{{total}}",
+            "done": "{{sent}}个已发货，{{failed}}个失败",
+            "fulfillPending": "部分订单未扣减库存，请在订单列表中点击完成。"
         }
     },
     "inventory": {

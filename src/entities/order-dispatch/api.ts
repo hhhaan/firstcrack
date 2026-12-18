@@ -41,6 +41,53 @@ export const orderDispatchApi = {
     },
 };
 
+/** Recipient for a parcel label sheet. Read from the sales channel on demand, never stored. */
+export type ShippingRecipientRow = {
+    orderId: string;
+    platform: string;
+    platformOrderId: string;
+    name: string;
+    phone: string;
+    phone2: string;
+    zipCode: string;
+    address: string;
+    message: string;
+};
+
+export type ShippingRecipientMiss = { orderId: string; reason: string };
+
+export type ShippingOrderRef = { id: string; platform_order_id: string; platform: string; status: string };
+
+export const shippingSheetApi = {
+    /** EF `order-shipping-recipients` — at most 300 order ids per call. */
+    fetchRecipients: async (
+        orderIds: string[],
+    ): Promise<{ rows: ShippingRecipientRow[]; missing: ShippingRecipientMiss[] }> => {
+        const { data, error } = await supabase.functions.invoke('order-shipping-recipients', {
+            body: { orderIds },
+        });
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+        return { rows: data?.rows ?? [], missing: data?.missing ?? [] };
+    },
+
+    /** Channel orders whose platform order number appears in a carrier result file. */
+    findByPlatformOrderIds: async (userId: string, platformOrderIds: string[]): Promise<ShippingOrderRef[]> => {
+        const out: ShippingOrderRef[] = [];
+        for (let i = 0; i < platformOrderIds.length; i += 200) {
+            const { data, error } = await supabase
+                .from('orders')
+                .select('id, platform_order_id, platform, status')
+                .eq('user_id', userId)
+                .neq('platform', 'manual')
+                .in('platform_order_id', platformOrderIds.slice(i, i + 200));
+            if (error) throw error;
+            out.push(...((data ?? []) as ShippingOrderRef[]));
+        }
+        return out;
+    },
+};
+
 export type DispatchResult = {
     status: DispatchStatus;
     error?: string;

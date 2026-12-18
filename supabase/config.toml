@@ -343,6 +343,9 @@ verify_jwt = false
 [functions.order-dispatch]
 verify_jwt = true
 
+[functions.order-shipping-recipients]
+verify_jwt = true
+
 # REQUIRED false: platform HMAC / shared secret is the only credential —
 # Shopify and Cafe24 never send a Supabase JWT. With the default (true) the
 # gateway rejects every delivery before the function runs.

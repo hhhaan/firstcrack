@@ -1,7 +1,7 @@
 import { orderStockMoved } from '@shared/lib/cache-events';
 import { orderKeys } from '@shared/lib/query-keys';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { orderDispatchApi } from './api';
+import { orderDispatchApi, shippingSheetApi } from './api';
 
 export const orderDispatchKeys = {
     all: (userId: string) => ['order-dispatches', userId] as const,
@@ -26,6 +26,64 @@ export const useDispatchOrder = (userId: string) => {
             // C3: dispatch may call fulfill_order, which moves product stock.
             if (res.fulfilled) void orderStockMoved(qc, userId);
             else void qc.invalidateQueries({ queryKey: orderKeys.all(userId) });
+        },
+    });
+};
+
+/** Recipients for a label sheet. A mutation, not a query: the data must not sit in the cache. */
+export const useFetchShippingRecipients = () =>
+    useMutation({
+        mutationFn: (orderIds: string[]) => shippingSheetApi.fetchRecipients(orderIds),
+        gcTime: 0,
+        meta: { silentError: true },
+    });
+
+export const useFindOrdersByPlatformIds = (userId: string) =>
+    useMutation({
+        mutationFn: (platformOrderIds: string[]) => shippingSheetApi.findByPlatformOrderIds(userId, platformOrderIds),
+        meta: { silentError: true },
+    });
+
+export type BulkDispatchItem = { orderId: string; trackingNumber: string };
+export type BulkDispatchOutcome = { orderId: string; ok: boolean; error?: string; fulfillError?: string | null };
+
+/**
+ * Dispatch one order after another through `order-dispatch`. Sequential on purpose: each call
+ * takes the connection's run lock, so parallel calls would refuse each other.
+ */
+export const useBulkDispatchOrders = (userId: string) => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: async (input: {
+            carrier: string;
+            items: BulkDispatchItem[];
+            onProgress?: (done: number) => void;
+        }): Promise<BulkDispatchOutcome[]> => {
+            const outcomes: BulkDispatchOutcome[] = [];
+            for (const item of input.items) {
+                try {
+                    const res = await orderDispatchApi.dispatch({
+                        orderId: item.orderId,
+                        carrier: input.carrier,
+                        trackingNumber: item.trackingNumber,
+                    });
+                    outcomes.push(
+                        res.status === 'failed'
+                            ? { orderId: item.orderId, ok: false, error: res.error }
+                            : { orderId: item.orderId, ok: true, fulfillError: res.fulfillError ?? null },
+                    );
+                } catch (e) {
+                    outcomes.push({ orderId: item.orderId, ok: false, error: e instanceof Error ? e.message : String(e) });
+                }
+                input.onProgress?.(outcomes.length);
+            }
+            return outcomes;
+        },
+        meta: { silentError: true },
+        onSettled: (outcomes) => {
+            void qc.invalidateQueries({ queryKey: orderDispatchKeys.all(userId) });
+            // A dispatch may auto-fulfill, which moves product stock.
+            if (outcomes?.some((o) => o.ok)) void orderStockMoved(qc, userId);
         },
     });
 };
