@@ -43,6 +43,36 @@ export function validateTrackingNumber(raw: string): string {
     return t;
 }
 
+export const MAX_TRACKING_PER_ORDER = 20;
+
+/**
+ * Tracking numbers for one dispatch: trimmed, deduped, main box first. Accepts the old single
+ * `trackingNumber` body or a `trackingNumbers` list.
+ */
+export function normalizeTrackingNumbers(single: unknown, list: unknown): string[] {
+    const raw = Array.isArray(list) && list.length ? list : [single];
+    const out: string[] = [];
+    for (const value of raw) {
+        if (typeof value !== 'string') throw new Error('invalid tracking number');
+        const t = validateTrackingNumber(value);
+        if (!out.includes(t)) out.push(t);
+    }
+    if (out.length > MAX_TRACKING_PER_ORDER) throw new Error(`at most ${MAX_TRACKING_PER_ORDER} tracking numbers`);
+    return out;
+}
+
+/**
+ * Whether a platform records several tracking numbers on one shipment.
+ * - Shopify: `FulfillmentTrackingInput.numbers` (official, for one fulfillment in several packages).
+ * - Smart Store: dispatch takes one `trackingNumber` per `productOrderId`.
+ * - Cafe24: a shipment takes one `tracking_no` for its `order_item_code`s; its admin's quantity
+ *   split ("멀티 송장") is not documented for the API.
+ * Elsewhere only the main box reaches the platform; the rest stay in `order_dispatches`.
+ */
+export function platformTakesTrackingList(platform: string): boolean {
+    return platform === 'shopify';
+}
+
 export function buildNaverDispatchPayload(req: MarkShippedRequest): {
     dispatchProductOrders: Array<{
         productOrderId: string;
@@ -145,17 +175,18 @@ export function buildShopifyFulfillmentInput(
     fulfillmentOrderIds: string[],
 ): {
     lineItemsByFulfillmentOrder: Array<{ fulfillmentOrderId: string }>;
-    trackingInfo: { company: string; number: string };
+    trackingInfo: { company: string; number: string } | { company: string; numbers: string[] };
     notifyCustomer: boolean;
 } {
     return {
         lineItemsByFulfillmentOrder: fulfillmentOrderIds.map((id) => ({
             fulfillmentOrderId: id,
         })),
-        trackingInfo: {
-            company: req.carrierCode,
-            number: req.trackingNumber,
-        },
+        // `number` and `numbers` must not be mixed; send the list only for a split shipment.
+        trackingInfo:
+            req.trackingNumbers && req.trackingNumbers.length > 1
+                ? { company: req.carrierCode, numbers: req.trackingNumbers }
+                : { company: req.carrierCode, number: req.trackingNumber },
         notifyCustomer: true,
     };
 }

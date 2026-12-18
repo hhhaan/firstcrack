@@ -130,48 +130,78 @@ export const parseResultRows = (rows: unknown[][]): ResultParse => {
 
 export type MatchableOrder = { id: string; platform: string; platform_order_id: string };
 
+/** Most boxes one order can carry; `order-dispatch` refuses more. */
+export const MAX_TRACKING_PER_ORDER = 20;
+
+/**
+ * Sales channels that take several tracking numbers on one shipment. Shopify's fulfillment
+ * carries a list. Smart Store and Cafe24 take one tracking number per product line, so the first
+ * box goes to the channel and the rest are kept in the app only.
+ */
+export const MULTI_TRACKING_PLATFORMS: ReadonlySet<string> = new Set(['shopify']);
+
 export type ResultMatch = {
-    matched: { orderId: string; platformOrderId: string; trackingNumber: string; rowNumber: number }[];
+    /** One entry per order. `trackingNumbers` keeps the file's row order; the first is the main one. */
+    matched: {
+        orderId: string;
+        platform: string;
+        platformOrderId: string;
+        trackingNumber: string;
+        trackingNumbers: string[];
+        rowNumber: number;
+    }[];
     unknown: ResultEntry[];
-    /**
-     * Orders listed with more than one tracking number (several boxes, or a mistake). Dispatch sends
-     * one tracking number per order, so these are never dispatched automatically.
-     */
-    conflicting: string[];
+    /** Orders shipped in several boxes: one row per box, each with its own tracking number. */
+    multiBox: { matchKey: string; platform: string; count: number }[];
+    /** Orders with more boxes than `MAX_TRACKING_PER_ORDER`; never dispatched automatically. */
+    tooMany: string[];
     /** Bare order numbers (no match key) that exist in more than one sales channel. */
     ambiguous: string[];
 };
 
 /** Match result rows to orders by match key, or by bare order number when it names one order. */
 export const matchResultEntries = (entries: ResultEntry[], orders: MatchableOrder[]): ResultMatch => {
-    const resolved: { entry: ResultEntry; order: MatchableOrder }[] = [];
     const unknown: ResultEntry[] = [];
     const ambiguous = new Set<string>();
+    const byOrder = new Map<string, { order: MatchableOrder; numbers: string[]; rowNumber: number }>();
     for (const e of entries) {
         const candidates = orders.filter(
             (o) => o.platform_order_id === e.orderNumber && (e.platform == null || o.platform === e.platform),
         );
-        if (candidates.length === 1) resolved.push({ entry: e, order: candidates[0] });
-        else if (candidates.length > 1) ambiguous.add(e.orderNumber);
-        else unknown.push(e);
+        if (candidates.length > 1) {
+            ambiguous.add(e.orderNumber);
+            continue;
+        }
+        if (!candidates.length) {
+            unknown.push(e);
+            continue;
+        }
+        const order = candidates[0];
+        const group = byOrder.get(order.id) ?? { order, numbers: [], rowNumber: e.rowNumber };
+        // The same box listed twice (a re-printed label) is one box.
+        if (!group.numbers.includes(e.trackingNumber)) group.numbers.push(e.trackingNumber);
+        byOrder.set(order.id, group);
     }
-    const tracking = new Map<string, Set<string>>();
-    for (const { entry, order } of resolved) {
-        const set = tracking.get(order.id) ?? new Set<string>();
-        set.add(entry.trackingNumber);
-        tracking.set(order.id, set);
-    }
-    const conflictIds = new Set([...tracking].filter(([, set]) => set.size > 1).map(([id]) => id));
-    const seen = new Set<string>();
     const matched: ResultMatch['matched'] = [];
-    const conflicting: string[] = [];
-    for (const { entry, order } of resolved) {
-        if (seen.has(order.id)) continue;
-        seen.add(order.id);
-        if (conflictIds.has(order.id)) conflicting.push(matchKeyOf(order.platform, order.platform_order_id));
-        else matched.push({ orderId: order.id, platformOrderId: order.platform_order_id, trackingNumber: entry.trackingNumber, rowNumber: entry.rowNumber });
+    const multiBox: ResultMatch['multiBox'] = [];
+    const tooMany: string[] = [];
+    for (const { order, numbers, rowNumber } of byOrder.values()) {
+        const matchKey = matchKeyOf(order.platform, order.platform_order_id);
+        if (numbers.length > MAX_TRACKING_PER_ORDER) {
+            tooMany.push(matchKey);
+            continue;
+        }
+        if (numbers.length > 1) multiBox.push({ matchKey, platform: order.platform, count: numbers.length });
+        matched.push({
+            orderId: order.id,
+            platform: order.platform,
+            platformOrderId: order.platform_order_id,
+            trackingNumber: numbers[0],
+            trackingNumbers: numbers,
+            rowNumber,
+        });
     }
-    return { matched, unknown, conflicting, ambiguous: [...ambiguous] };
+    return { matched, unknown, multiBox, tooMany, ambiguous: [...ambiguous] };
 };
 
 /** Minimal RFC 4180 CSV reader (quoted fields, doubled quotes, CRLF). */

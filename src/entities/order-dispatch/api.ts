@@ -9,6 +9,8 @@ export interface OrderDispatch {
     connection_id: string;
     carrier: string;
     tracking_number: string;
+    /** Every box of a split shipment, main box first. */
+    tracking_numbers: string[];
     status: DispatchStatus;
     attempt_count: number;
     last_error: string | null;
@@ -24,14 +26,20 @@ export const orderDispatchApi = {
         const { data, error } = await supabase
             .from('order_dispatches')
             .select(
-                'id, user_id, order_id, connection_id, carrier, tracking_number, status, attempt_count, last_error, line_results, requested_at, sent_at, confirmed_at, updated_at',
+                'id, user_id, order_id, connection_id, carrier, tracking_number, tracking_numbers, status, attempt_count, last_error, line_results, requested_at, sent_at, confirmed_at, updated_at',
             )
             .eq('user_id', userId);
         if (error) throw error;
         return (data ?? []) as OrderDispatch[];
     },
 
-    dispatch: async (input: { orderId: string; carrier: string; trackingNumber: string }): Promise<DispatchResult> => {
+    /** `trackingNumbers` (main box first) for a split shipment; otherwise `trackingNumber`. */
+    dispatch: async (input: {
+        orderId: string;
+        carrier: string;
+        trackingNumber: string;
+        trackingNumbers?: string[];
+    }): Promise<DispatchResult> => {
         const { data, error } = await supabase.functions.invoke('order-dispatch', {
             body: input,
         });
@@ -92,6 +100,8 @@ export type DispatchResult = {
     status: DispatchStatus;
     error?: string;
     alreadyShipped?: boolean;
+    /** Boxes the sales channel itself shows. Below the count sent, the rest are kept in the app only. */
+    trackingOnPlatform?: number;
     fulfilled?: boolean;
     fulfillError?: string | null;
 };

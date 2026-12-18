@@ -77,7 +77,13 @@ export interface MarkShippedRequest {
     lines: { platformLineId: string }[];
     /** Already converted to platform delivery company code / name. */
     carrierCode: string;
+    /** The main (first) box. Smart Store and Cafe24 take only this one per product line. */
     trackingNumber: string;
+    /**
+     * Every box of a split shipment, main one first. Absent or one entry for a single box. Only
+     * Shopify sends the whole list; see `platformTakesTrackingList`.
+     */
+    trackingNumbers?: string[];
 }
 
 export interface MarkShippedResult {

@@ -810,6 +810,7 @@ export type Database = {
                     sent_at: string | null;
                     status: string;
                     tracking_number: string;
+                    tracking_numbers: string[];
                     updated_at: string;
                     user_id: string;
                 };
@@ -827,6 +828,7 @@ export type Database = {
                     sent_at?: string | null;
                     status?: string;
                     tracking_number: string;
+                    tracking_numbers?: string[];
                     updated_at?: string;
                     user_id: string;
                 };
@@ -844,6 +846,7 @@ export type Database = {
                     sent_at?: string | null;
                     status?: string;
                     tracking_number?: string;
+                    tracking_numbers?: string[];
                     updated_at?: string;
                     user_id?: string;
                 };

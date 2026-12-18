@@ -44,7 +44,8 @@ export const useFindOrdersByPlatformIds = (userId: string) =>
         meta: { silentError: true },
     });
 
-export type BulkDispatchItem = { orderId: string; trackingNumber: string };
+/** `trackingNumbers` lists every box of a split shipment, main box first. */
+export type BulkDispatchItem = { orderId: string; trackingNumber: string; trackingNumbers?: string[] };
 export type BulkDispatchOutcome = { orderId: string; ok: boolean; error?: string; fulfillError?: string | null };
 
 /**
@@ -66,6 +67,9 @@ export const useBulkDispatchOrders = (userId: string) => {
                         orderId: item.orderId,
                         carrier: input.carrier,
                         trackingNumber: item.trackingNumber,
+                        ...(item.trackingNumbers && item.trackingNumbers.length > 1
+                            ? { trackingNumbers: item.trackingNumbers }
+                            : {}),
                     });
                     outcomes.push(
                         res.status === 'failed'

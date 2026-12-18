@@ -3,7 +3,10 @@ import {
     buildCafe24ShipmentPayload,
     buildNaverDispatchPayload,
     buildShopifyFulfillmentInput,
+    MAX_TRACKING_PER_ORDER,
     nextDispatchStatus,
+    normalizeTrackingNumbers,
+    platformTakesTrackingList,
     readNaverDispatchResult,
     validateTrackingNumber,
 } from './dispatch.ts';
@@ -75,6 +78,39 @@ describe('payload builders', () => {
         ]);
         expect(p.trackingInfo).toEqual({ company: 'CJGLS', number: '123456789' });
         expect(p.notifyCustomer).toBe(true);
+    });
+
+    it('shopify sends every box of a split shipment as numbers', () => {
+        const p = buildShopifyFulfillmentInput({ ...req, trackingNumbers: ['123456789', '987654321'] }, ['fo']);
+        expect(p.trackingInfo).toEqual({ company: 'CJGLS', numbers: ['123456789', '987654321'] });
+    });
+
+    it('naver and cafe24 keep the main box only', () => {
+        const split = { ...req, trackingNumbers: ['123456789', '987654321'] };
+        expect(buildNaverDispatchPayload(split).dispatchProductOrders.map((o) => o.trackingNumber)).toEqual([
+            '123456789',
+            '123456789',
+            '123456789',
+        ]);
+        expect(buildCafe24ShipmentPayload(split).request.tracking_no).toBe('123456789');
+        expect(platformTakesTrackingList('shopify')).toBe(true);
+        expect(platformTakesTrackingList('naver')).toBe(false);
+        expect(platformTakesTrackingList('cafe24')).toBe(false);
+    });
+});
+
+describe('normalizeTrackingNumbers', () => {
+    it('takes a single number or a list, main box first, deduped', () => {
+        expect(normalizeTrackingNumbers(' 111 ', undefined)).toEqual(['111']);
+        expect(normalizeTrackingNumbers(undefined, ['111', ' 222', '111'])).toEqual(['111', '222']);
+        expect(normalizeTrackingNumbers('999', [])).toEqual(['999']);
+    });
+
+    it('refuses bad entries and too many boxes', () => {
+        expect(() => normalizeTrackingNumbers(undefined, ['111', 2])).toThrow();
+        expect(() => normalizeTrackingNumbers(undefined, ['11 1'])).toThrow();
+        const many = Array.from({ length: MAX_TRACKING_PER_ORDER + 1 }, (_, i) => `n${i}`);
+        expect(() => normalizeTrackingNumbers(undefined, many)).toThrow();
     });
 });
 
