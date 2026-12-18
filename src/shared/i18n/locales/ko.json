@@ -2288,6 +2288,8 @@
             "capacity": "포대 용량 (kg)",
             "cost": "원가 (원/kg)",
             "costPlaceholder": "예: 32000",
+            "vendor": "생두사",
+            "vendorPlaceholder": "예: 생두를 구매한 업체",
             "tastingNotes": "시음 노트",
             "tastingNotesPlaceholder": "예: 자스민, 블루베리, 밀크 초콜릿"
         },
@@ -2371,6 +2373,7 @@
         "origin": "원산지",
         "region": "지역",
         "farm": "농장",
+        "vendor": "생두사",
         "altitude": "고도",
         "received": "입고일",
         "currentStock": "현재 재고",

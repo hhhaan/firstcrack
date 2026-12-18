@@ -71,6 +71,7 @@ export const useAddBeanSubmit = ({
                     altitude_masl: formData.altitude ? parseInt(formData.altitude, 10) : null,
                     capacity_grams: Math.round(parseFloat(formData.capacity) * 1000) || 5000,
                     cost_per_kg: formData.costPerKg ? parseFloat(formData.costPerKg) : null,
+                    vendor: formData.vendor.trim() || null,
                     tasting_notes: formData.tastingNotes || null,
                 };
                 newBeanId.current ??= crypto.randomUUID();
@@ -109,6 +110,7 @@ export const useAddBeanSubmit = ({
                     altitude_masl: formData.altitude ? parseInt(formData.altitude, 10) : null,
                     capacity_grams: Math.round(parseFloat(formData.capacity) * 1000) || 5000,
                     cost_per_kg: formData.costPerKg ? parseFloat(formData.costPerKg) : null,
+                    vendor: formData.vendor.trim() || null,
                     tasting_notes: formData.tastingNotes || null,
                 });
                 onSuccess?.(updated);

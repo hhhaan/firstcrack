@@ -2288,6 +2288,8 @@
             "capacity": "Bag Capacity (kg)",
             "cost": "Cost ($/kg)",
             "costPlaceholder": "e.g. 12",
+            "vendor": "Supplier",
+            "vendorPlaceholder": "e.g. Green coffee importer",
             "tastingNotes": "Tasting Notes",
             "tastingNotesPlaceholder": "e.g. Jasmine, Blueberry, Milk Chocolate"
         },
@@ -2305,6 +2307,7 @@
         "origin": "Origin",
         "region": "Region",
         "farm": "Farm",
+        "vendor": "Supplier",
         "altitude": "Altitude",
         "received": "Received",
         "currentStock": "Current Stock",

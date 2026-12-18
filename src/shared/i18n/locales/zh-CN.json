@@ -2288,6 +2288,8 @@
             "capacity": "袋容量 (kg)",
             "cost": "成本 (元/kg)",
             "costPlaceholder": "例如：32000",
+            "vendor": "生豆供应商",
+            "vendorPlaceholder": "例如：生豆采购商家",
             "tastingNotes": "风味描述",
             "tastingNotesPlaceholder": "例如：茉莉花、蓝莓、牛奶巧克力"
         },
@@ -2305,6 +2307,7 @@
         "origin": "产地",
         "region": "产区",
         "farm": "农场",
+        "vendor": "生豆供应商",
         "altitude": "海拔",
         "received": "入库日期",
         "currentStock": "当前库存",

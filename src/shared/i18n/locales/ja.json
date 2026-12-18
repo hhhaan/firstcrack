@@ -2288,6 +2288,8 @@
             "capacity": "袋容量 (kg)",
             "cost": "原価 (円/kg)",
             "costPlaceholder": "例: 32000",
+            "vendor": "生豆商社",
+            "vendorPlaceholder": "例: 生豆の購入先",
             "tastingNotes": "テイスティングノート",
             "tastingNotesPlaceholder": "例: ジャスミン、ブルーベリー、ミルクチョコレート"
         },
@@ -2305,6 +2307,7 @@
         "origin": "産地",
         "region": "地域",
         "farm": "農園",
+        "vendor": "生豆商社",
         "altitude": "標高",
         "received": "受入日",
         "currentStock": "現在の在庫",
