@@ -6,7 +6,6 @@ import {
     MAX_TRACKING_PER_ORDER,
     nextDispatchStatus,
     normalizeTrackingNumbers,
-    platformTakesTrackingList,
     readNaverDispatchResult,
     validateTrackingNumber,
 } from './dispatch.ts';
@@ -93,9 +92,6 @@ describe('payload builders', () => {
             '123456789',
         ]);
         expect(buildCafe24ShipmentPayload(split).request.tracking_no).toBe('123456789');
-        expect(platformTakesTrackingList('shopify')).toBe(true);
-        expect(platformTakesTrackingList('naver')).toBe(false);
-        expect(platformTakesTrackingList('cafe24')).toBe(false);
     });
 });
 

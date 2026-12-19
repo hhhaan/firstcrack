@@ -1,10 +1,10 @@
 /** Canonical order model shared by all channel adapters. Pure TS — no Deno globals. */
 
+import type { PlatformFeatures } from './platforms.ts';
 import type { ShippingRecipient } from './recipients.ts';
 
+export type { Platform } from './platforms.ts';
 export type { ShippingRecipient };
-
-export type Platform = 'naver' | 'cafe24' | 'shopify';
 
 export type CanonicalStatus =
     | 'pending'
@@ -81,7 +81,7 @@ export interface MarkShippedRequest {
     trackingNumber: string;
     /**
      * Every box of a split shipment, main one first. Absent or one entry for a single box. Only
-     * Shopify sends the whole list; see `platformTakesTrackingList`.
+     * Only platforms with `capabilities.multiTracking` (Shopify) send the whole list.
      */
     trackingNumbers?: string[];
 }
@@ -103,7 +103,8 @@ export type SecretsRotationSink = (rotated: ChannelSecrets) => Promise<void>;
 
 export interface ChannelAdapter {
     platform: Platform;
-    capabilities: { webhooks: boolean; outboundDispatch: boolean };
+    /** From `PLATFORM_FEATURES` in platforms.ts. */
+    capabilities: PlatformFeatures;
     /** Validate credentials against the live platform API. */
     testConnection(secrets: ChannelSecrets): Promise<TestConnectionResult>;
     /** Refresh short-lived tokens; return null if secrets are long-lived / unchanged. */

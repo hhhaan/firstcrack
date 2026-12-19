@@ -1,6 +1,7 @@
+import type { ChannelPlatform } from '@shared/lib/sales-channels';
 import { supabase } from '@shared/lib/supabase';
 
-export type ChannelPlatform = 'naver' | 'cafe24' | 'shopify';
+export type { ChannelPlatform };
 export type ChannelStatus = 'pending' | 'active' | 'error' | 'disabled';
 
 export interface SalesChannelConnection {

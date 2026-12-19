@@ -17,7 +17,6 @@ import { isCarrierId, platformCarrierCode } from '../_shared/channels/carriers.t
 import {
     nextDispatchStatus,
     normalizeTrackingNumbers,
-    platformTakesTrackingList,
 } from '../_shared/channels/dispatch.ts';
 import { acquireDispatchRunLock, type ReleaseRunLockOutcome, releaseRunLock } from '../_shared/channels/run-lock.ts';
 import { loadSecretsSession, type SecretsSession } from '../_shared/channels/secrets-session.ts';
@@ -295,7 +294,7 @@ serveWithSentry('order-dispatch', async (req) => {
             return jsonResponse({
                 status,
                 // How many of the boxes the platform itself now shows; the rest are kept in the app.
-                trackingOnPlatform: platformTakesTrackingList(platform) ? trackingNumbers.length : 1,
+                trackingOnPlatform: adapter.capabilities.multiTracking ? trackingNumbers.length : 1,
                 alreadyShipped: result.alreadyShipped,
                 lineResults,
                 fulfilled,

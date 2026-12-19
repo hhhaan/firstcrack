@@ -15,6 +15,7 @@ import { orderChanged } from '@shared/lib/cache-events';
 import { cn } from '@shared/lib/cn';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDateShort } from '@shared/lib/format';
+import { CHANNEL_PLATFORMS } from '@shared/lib/sales-channels';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
@@ -55,7 +56,7 @@ import { dispatchTone, orderStatusTone } from './orderUi';
 const PAGE_SIZE = 20;
 const CUSTOM_RANGE_MONTHS = 24;
 const STATUS_OPTIONS: OrderStatusFilter[] = ['unfulfilled', 'fulfilled', 'cancelled'];
-const PLATFORM_OPTIONS = ['manual', 'naver', 'cafe24', 'shopify'];
+const PLATFORM_OPTIONS = ['manual', ...CHANNEL_PLATFORMS];
 
 export function OrdersTab() {
     const { t } = useTranslation();

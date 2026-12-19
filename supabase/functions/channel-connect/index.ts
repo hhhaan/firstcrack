@@ -20,10 +20,9 @@ import {
 } from '../_shared/auth.ts';
 import { getAdapter } from '../_shared/channels/adapters.ts';
 import { pickConnectCredentials } from '../_shared/channels/connect-credentials.ts';
+import { isPlatform } from '../_shared/channels/platforms.ts';
 import type { ChannelSecrets, Platform } from '../_shared/channels/types.ts';
 import { captureEdgeException, respondServerError, serveWithSentry } from '../_shared/sentry.ts';
-
-const PLATFORMS = new Set(['naver', 'cafe24', 'shopify']);
 
 function validateCredentials(platform: Platform, credentials: ChannelSecrets): string | null {
     if (platform === 'naver') {
@@ -62,7 +61,7 @@ serveWithSentry('channel-connect', async (req) => {
     }
 
     const platform = body.platform as Platform;
-    if (!platform || !PLATFORMS.has(platform)) {
+    if (!platform || !isPlatform(platform)) {
         return jsonResponse({ error: 'platform must be naver | cafe24 | shopify' }, 400);
     }
 
