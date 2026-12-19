@@ -656,7 +656,24 @@
                 "comingSoon": "即将推出",
                 "session": "会话",
                 "sessionDescription": "在此设备上退出登录。",
-                "signOut": "退出登录"
+                "signOut": "退出登录",
+                "deleteAccount": {
+                    "title": "注销账户",
+                    "description": "永久删除你的账户及全部数据。",
+                    "detail": "烘焙记录和曲线文件、生豆与库存、订单、杯测和团队信息都将被删除，且无法恢复。",
+                    "button": "注销账户",
+                    "body": "账户及全部数据将立即删除且无法恢复。请先导出需要保留的记录。",
+                    "emailLabel": "请输入账户邮箱（{{email}}）以确认。",
+                    "confirm": "永久删除",
+                    "pending": "正在删除…",
+                    "errors": {
+                        "active_subscription": "订阅仍在进行中，无法注销。请取消订阅并在付费期结束后重试，或联系 contact@firstcrackiscoming.com。",
+                        "team_has_members": "你是仍有成员的团队所有者。请先在团队标签页移除所有成员，再注销账户。",
+                        "confirmation_mismatch": "输入的邮箱与账户邮箱不一致。",
+                        "network": "无法连接服务器。请检查网络后重试。",
+                        "generic": "未能完成账户注销。请稍后重试。"
+                    }
+                }
             },
             "billing": {
                 "label": "账单",
@@ -1600,7 +1617,15 @@
             "batchCount": "{{count}}个批次"
         },
         "monthDay": {
-            "headers": ["一", "二", "三", "四", "五", "六", "日"]
+            "headers": [
+                "一",
+                "二",
+                "三",
+                "四",
+                "五",
+                "六",
+                "日"
+            ]
         },
         "overflowMore": "+{{count}}个",
         "status": {
@@ -1740,7 +1765,20 @@
         "noResults": "无结果",
         "clearSelection": "清除选择"
     },
-    "months": ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"],
+    "months": [
+        "1月",
+        "2月",
+        "3月",
+        "4月",
+        "5月",
+        "6月",
+        "7月",
+        "8月",
+        "9月",
+        "10月",
+        "11月",
+        "12月"
+    ],
     "history": {
         "batchNumbers": {
             "label": "批次编号"

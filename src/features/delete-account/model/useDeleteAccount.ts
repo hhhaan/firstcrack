@@ -1,0 +1,35 @@
+import { isOpaqueNetworkError } from '@shared/lib/errorMessage';
+import { useAuthStore } from '@shared/store/auth';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { deleteAccount } from '../api/deleteAccount';
+import type { DeleteAccountErrorCode } from '../lib/deleteAccountError';
+
+/**
+ * Deletes the signed-in account, then drops every cached query and the local session.
+ * `remove` resolves the error code to show, or null once the account is gone.
+ */
+export const useDeleteAccount = () => {
+    const queryClient = useQueryClient();
+    const signOut = useAuthStore((s) => s.signOut);
+    const mutation = useMutation({
+        // The dialog shows the reason inline; a thrown error is a transport failure only.
+        meta: { feature: 'account', rpc: 'delete_account', silentError: true },
+        mutationFn: deleteAccount,
+        onSuccess: async (code) => {
+            if (code) return;
+            // The server already ended every session; this only clears the stored one.
+            await signOut().catch(() => undefined);
+            queryClient.clear();
+        },
+    });
+
+    const remove = async (confirmEmail: string): Promise<DeleteAccountErrorCode | null> => {
+        try {
+            return await mutation.mutateAsync(confirmEmail);
+        } catch (error) {
+            return isOpaqueNetworkError(error) ? 'network' : 'generic';
+        }
+    };
+
+    return { remove, isPending: mutation.isPending };
+};

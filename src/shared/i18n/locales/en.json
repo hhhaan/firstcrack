@@ -656,7 +656,24 @@
                 "comingSoon": "Coming soon",
                 "session": "Session",
                 "sessionDescription": "Sign out on this device.",
-                "signOut": "Sign out"
+                "signOut": "Sign out",
+                "deleteAccount": {
+                    "title": "Delete account",
+                    "description": "Permanently delete your account and all of its data.",
+                    "detail": "Roast records and curve files, beans and stock, orders, cuppings and team details are all deleted and cannot be restored.",
+                    "button": "Delete account",
+                    "body": "Your account and all of its data are deleted right away and cannot be restored. Export any records you need first.",
+                    "emailLabel": "To confirm, type your account email ({{email}}).",
+                    "confirm": "Delete permanently",
+                    "pending": "Deleting…",
+                    "errors": {
+                        "active_subscription": "Your subscription is still running. Cancel it and try again after the paid period ends, or contact contact@firstcrackiscoming.com.",
+                        "team_has_members": "You own a team that still has members. Remove every member in the Team tab, then delete your account.",
+                        "confirmation_mismatch": "The email does not match your account email.",
+                        "network": "Cannot reach the server. Check your connection and try again.",
+                        "generic": "Your account could not be fully deleted. Please try again shortly."
+                    }
+                }
             },
             "billing": {
                 "label": "Billing",
@@ -1600,7 +1617,15 @@
             "batchCount": "{{count}} batches"
         },
         "monthDay": {
-            "headers": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+            "headers": [
+                "Mon",
+                "Tue",
+                "Wed",
+                "Thu",
+                "Fri",
+                "Sat",
+                "Sun"
+            ]
         },
         "overflowMore": "+{{count}} more",
         "status": {
@@ -1740,7 +1765,20 @@
         "noResults": "No results",
         "clearSelection": "Clear selection"
     },
-    "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    "months": [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec"
+    ],
     "history": {
         "batchNumbers": {
             "label": "Batch numbers"
