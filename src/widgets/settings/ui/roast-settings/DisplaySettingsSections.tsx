@@ -85,7 +85,6 @@ const profileSeriesOptions: RoastCheckOption[] = (
 ).map(([key, label]) => ({
     key,
     labelKey: `settings.tabs.roast.${label}`,
-    descKey: `settings.tabs.roast.${label}Description`,
 }));
 export const DisplayVisibilitySections = () => {
     const { t } = useTranslation();

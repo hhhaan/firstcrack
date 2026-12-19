@@ -94,7 +94,6 @@ export const CuppingResultsShare = ({ eventId, userId, listEvent }: CuppingResul
                         <h2 id="cupping-results-qr-title" className="mb-1 text-base font-semibold text-primary">
                             {t('cupping.resultsShareTitle')}
                         </h2>
-                        <p className="mb-4 text-xs text-muted">{t('cupping.resultsQrHint')}</p>
                         {qrSrc ? (
                             <img
                                 src={qrSrc}

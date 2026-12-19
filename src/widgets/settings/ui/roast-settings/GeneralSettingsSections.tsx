@@ -99,7 +99,6 @@ export const DiscardConfirmSection = () => {
                 <SettingsCheckRow
                     checked={confirmDiscard}
                     label={t('settings.tabs.roast.confirmDiscard')}
-                    description={t('settings.tabs.roast.confirmDiscardDescription')}
                     onChange={() => updateRoastSettings({ confirmDiscard: !confirmDiscard })}
                 />
             </SettingsSection.Body>

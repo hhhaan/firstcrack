@@ -47,11 +47,7 @@ export function AccountSettingsTab({ onClose }: AccountSettingsTabProps) {
             </SettingsSection>
 
             <SettingsSection>
-                <SettingsSection.Header
-                    icon={<LogOut size={16} strokeWidth={1.8} />}
-                    title={tk('session')}
-                    description={tk('sessionDescription')}
-                />
+                <SettingsSection.Header icon={<LogOut size={16} strokeWidth={1.8} />} title={tk('session')} />
                 <SettingsSection.Body>
                     <div className="flex items-center justify-between gap-4">
                         <div className="min-w-0">

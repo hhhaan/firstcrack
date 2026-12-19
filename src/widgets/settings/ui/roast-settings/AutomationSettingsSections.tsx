@@ -56,7 +56,6 @@ export const AutomationSettingsSections = () => {
                     <SettingsCheckRow
                         checked={roastSettings.autoChargeEnabled}
                         label={tk('autoChargeEnabled')}
-                        description={tk('autoChargeDescription')}
                         onChange={() => updateRoastSettings({ autoChargeEnabled: !roastSettings.autoChargeEnabled })}
                     />
                     <SettingsOptionRow justify="between">
@@ -91,7 +90,6 @@ export const AutomationSettingsSections = () => {
                     <SettingsCheckRow
                         checked={roastSettings.autoDropEnabled}
                         label={tk('autoDropEnabled')}
-                        description={autoDropDescription}
                         onChange={() => updateRoastSettings({ autoDropEnabled: !roastSettings.autoDropEnabled })}
                     />
                     <SettingsOptionRow justify="between">
@@ -110,7 +108,6 @@ export const AutomationSettingsSections = () => {
                     <SettingsOptionRow justify="between">
                         <div>
                             <div className={settingsOptionLabelCls}>{tk('autoDropSensitivity')}</div>
-                            <div className={settingsOptionDescCls}>{tk('autoDropSensitivityDescription')}</div>
                         </div>
                         <Select
                             value={roastSettings.autoDropMode}

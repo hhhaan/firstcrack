@@ -86,13 +86,11 @@ export const AlertSettingsSection = () => {
                 <SettingsCheckRow
                     checked={roastSettings.alertsEnabled}
                     label={tk('alertsEnabled')}
-                    description={tk('alertsEnabledDescription')}
                     onChange={() => updateRoastSettings({ alertsEnabled: !roastSettings.alertsEnabled })}
                 />
                 <SettingsCheckRow
                     checked={roastSettings.alertSoundEnabled}
                     label={tk('alertSound')}
-                    description={tk('alertSoundDescription')}
                     onChange={() => updateRoastSettings({ alertSoundEnabled: !roastSettings.alertSoundEnabled })}
                 />
                 <SettingsOptionRow justify="between">
@@ -165,7 +163,6 @@ export const AlertSettingsSection = () => {
                 <SettingsOptionRow justify="between">
                     <div>
                         <div className={settingsOptionLabelCls}>{tk('alertBtMax')}</div>
-                        <div className={settingsOptionDescCls}>{tk('alertBtMaxDescription')}</div>
                     </div>
                     <NumberInput
                         value={dispT(roastSettings.alertBtMaxC)}
