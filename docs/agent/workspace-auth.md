@@ -75,7 +75,7 @@ Owner: one org per owner (`organizations.owner_id` unique). Plan SSoT remains `p
 Settings → Account → Delete account (`src/features/delete-account/`) calls the `delete-account` Edge Function after the user types their account email.
 
 - The function refuses with 409 while a subscription still renews or has paid time left (`active_subscription`), and while the caller owns a team with other members (`team_has_members`). Workspace rows belong to the owner, so deleting an owner deletes the team's data.
-- Order: R2 `profiles/{uid}/`, Storage `{uid}/` in every bucket, blocking rows, then `auth.admin.deleteUser`. Every user-owned table cascades from `auth.users` or `profiles`; a new table with a user foreign key needs `ON DELETE CASCADE` or `SET NULL`, or deletion fails.
+- Order: R2 `profiles/{uid}/`, Storage `{uid}/` in every bucket, the blocker check again, blocking rows, then `auth.admin.deleteUser`. Every user-owned table cascades from `auth.users` or `profiles`; a new table with a user foreign key needs `ON DELETE CASCADE` or `SET NULL`, or deletion fails.
 - Deletion is immediate. Sentry, Slack, Polar and Resend keep their own copies.
 
 ---

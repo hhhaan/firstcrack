@@ -2,8 +2,8 @@
  * POST /delete-account
  * Body: { confirmEmail: string }
  *
- * Deletes the caller's own account: R2 curve files, Supabase Storage objects, then the
- * auth user. Every owned row follows the auth user by cascade
+ * Deletes the caller's own account: R2 curve files, Supabase Storage objects, a second
+ * check of the blockers, then the auth user. Every owned row follows the auth user by cascade
  * (`20261219120000_account_deletion_foreign_keys.sql`). Files go first so a failure
  * leaves a working account the user can retry from, never a deleted account with
  * files nobody can reach.
@@ -96,19 +96,32 @@ export const handleDeleteAccount = async (req: Request, deps: DeleteAccountDepen
     }
     if (blocker) return json({ error: blocker }, 409);
 
-    const steps: Array<[DeleteAccountStage, () => Promise<unknown>]> = [
-        ['r2', () => deps.deleteR2Objects(user.id)],
-        ['storage', () => deps.deleteStorageObjects(user.id)],
-        ['rows', () => deps.clearBlockingRows(user.id)],
-        ['auth', () => deps.deleteAuthUser(user.id)],
-    ];
-    for (const [stage, run] of steps) {
+    const run = async (stage: DeleteAccountStage, step: () => Promise<unknown>): Promise<boolean> => {
         try {
-            await run();
+            await step();
+            return true;
         } catch (error) {
             await deps.reportError(error, stage);
-            return json({ error: 'delete_failed' }, 500);
+            return false;
         }
+    };
+    const failed = () => json({ error: 'delete_failed' }, 500);
+
+    if (!(await run('r2', () => deps.deleteR2Objects(user.id)))) return failed();
+    if (!(await run('storage', () => deps.deleteStorageObjects(user.id)))) return failed();
+
+    // A subscription or a team member can appear while files are deleted. Check again right
+    // before the account goes; the account then stays and the user can retry.
+    let lateBlocker: DeleteAccountBlocker | null;
+    try {
+        lateBlocker = await deps.findBlocker(user.id);
+    } catch (error) {
+        await deps.reportError(error, 'checks');
+        return failed();
     }
+    if (lateBlocker) return json({ error: lateBlocker }, 409);
+
+    if (!(await run('rows', () => deps.clearBlockingRows(user.id)))) return failed();
+    if (!(await run('auth', () => deps.deleteAuthUser(user.id)))) return failed();
     return json({ ok: true });
 };

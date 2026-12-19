@@ -38,22 +38,32 @@ const findBlocker = async (client: SupabaseClient, userId: string): Promise<Dele
     return null;
 };
 
-/** Storage folders are virtual: listing `{userId}` returns files and subfolders (id null). */
+/** 1,000 entries per listing: this stops a runaway loop far past any real account. */
+const MAX_STORAGE_LIST_ROUNDS = 200;
+
+/**
+ * Storage folders are virtual: listing `{userId}` returns files and subfolders (id null).
+ * Lists again after each round until the path is empty, so a full page of folders does not
+ * hide the entries after it.
+ */
 const removeStorageFolder = async (client: SupabaseClient, bucket: string, path: string): Promise<number> => {
     let removed = 0;
-    for (;;) {
+    for (let round = 0; round < MAX_STORAGE_LIST_ROUNDS; round++) {
         const { data, error } = await client.storage.from(bucket).list(path, { limit: 1000 });
         if (error) throw error;
         const entries = data ?? [];
+        if (entries.length === 0) return removed;
         for (const folder of entries.filter((entry) => entry.id === null)) {
             removed += await removeStorageFolder(client, bucket, `${path}/${folder.name}`);
         }
         const files = entries.filter((entry) => entry.id !== null).map((entry) => `${path}/${entry.name}`);
-        if (files.length === 0) return removed;
-        const { error: removeError } = await client.storage.from(bucket).remove(files);
-        if (removeError) throw removeError;
-        removed += files.length;
+        if (files.length > 0) {
+            const { error: removeError } = await client.storage.from(bucket).remove(files);
+            if (removeError) throw removeError;
+            removed += files.length;
+        }
     }
+    throw new Error(`Storage path still listed entries after the round limit: ${bucket}`);
 };
 
 const deleteStorageObjects = async (client: SupabaseClient, userId: string): Promise<number> => {

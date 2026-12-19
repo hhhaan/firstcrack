@@ -80,6 +80,15 @@ describe('delete-account handler', () => {
         },
     );
 
+    it('checks again after the files and keeps the account when a blocker appeared', async () => {
+        deps.findBlocker.mockResolvedValueOnce(null).mockResolvedValueOnce('team_has_members');
+        const res = await handleDeleteAccount(request({ confirmEmail: USER.email }), deps);
+        expect(res.status).toBe(409);
+        expect(await res.json()).toEqual({ error: 'team_has_members' });
+        expect(calls).toEqual(['r2', 'storage']);
+        expect(deps.deleteAuthUser).not.toHaveBeenCalled();
+    });
+
     it('keeps the account when R2 deletion fails', async () => {
         const failure = new Error('AccessDenied');
         deps.deleteR2Objects.mockRejectedValue(failure);

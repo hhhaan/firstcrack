@@ -27,7 +27,9 @@ export const useDeleteAccount = () => {
         try {
             return await mutation.mutateAsync(confirmEmail);
         } catch (error) {
-            return isOpaqueNetworkError(error) ? 'network' : 'generic';
+            // supabase-js wraps a failed fetch as FunctionsFetchError, whose text names no network.
+            const name = (error as { name?: unknown } | null)?.name;
+            return name === 'FunctionsFetchError' || isOpaqueNetworkError(error) ? 'network' : 'generic';
         }
     };
 

@@ -6,9 +6,10 @@ INSERT INTO auth.users(id, email, aud, role, instance_id) VALUES
   ('d0000000-0000-4000-8000-000000000001','delete-a@x.test','authenticated','authenticated','00000000-0000-0000-0000-000000000000'),
   ('d0000000-0000-4000-8000-000000000002','delete-b@x.test','authenticated','authenticated','00000000-0000-0000-0000-000000000000');
 
--- The three rows whose foreign keys used to block deletion.
-INSERT INTO public.machine_connection_logs(user_id, roaster_key, protocol)
-  VALUES ('d0000000-0000-4000-8000-000000000001', 'test', 'modbus');
+-- The three rows whose foreign keys used to block deletion. Account b gets a log too.
+INSERT INTO public.machine_connection_logs(user_id, roaster_key, protocol) VALUES
+  ('d0000000-0000-4000-8000-000000000001', 'test', 'modbus'),
+  ('d0000000-0000-4000-8000-000000000002', 'test', 'modbus');
 INSERT INTO public.billing_customers(polar_organization_id, polar_customer_id, user_id)
   VALUES ('3b6494cb-8248-47d1-a5f2-65ff7ca9b8a8', 'cus_delete_test', 'd0000000-0000-4000-8000-000000000001');
 INSERT INTO public.polar_subscription_state(polar_organization_id, polar_subscription_id, user_id, payload, event_at)
@@ -31,5 +32,6 @@ DO $$ BEGIN
   ASSERT NOT EXISTS (SELECT 1 FROM public.roast_sessions WHERE user_id = 'd0000000-0000-4000-8000-000000000001'), 'sessions deleted';
   ASSERT NOT EXISTS (SELECT 1 FROM public.roast_profiles WHERE user_id = 'd0000000-0000-4000-8000-000000000001'), 'profiles deleted';
   ASSERT EXISTS (SELECT 1 FROM public.profiles WHERE id = 'd0000000-0000-4000-8000-000000000002'), 'other account untouched';
+  ASSERT EXISTS (SELECT 1 FROM public.machine_connection_logs WHERE user_id = 'd0000000-0000-4000-8000-000000000002'), 'other account log kept';
 END $$;
 ROLLBACK;
