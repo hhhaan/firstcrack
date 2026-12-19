@@ -47,10 +47,7 @@ export const SoftwareSettingsTab = () => {
     return (
         <div className="grid gap-8">
             <SettingsSection>
-                <SettingsSection.Header
-                    title={t('settings.tabs.software.version')}
-                    description={t('settings.tabs.software.versionDescription')}
-                />
+                <SettingsSection.Header title={t('settings.tabs.software.version')} />
                 <SettingsSection.Body>
                     <SettingsOptionRow justify="between" align="center">
                         <div className="min-w-0">
