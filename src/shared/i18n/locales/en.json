@@ -101,6 +101,9 @@
         "confirmPassword": "Confirm password",
         "confirmPasswordPlaceholder": "Re-enter your password",
         "agreeToTerms": "I agree to the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>.",
+        "googleConsentNotice": "By continuing with Google, you agree to the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>.",
+        "signInConsentNotice": "By signing in, you agree to the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>.",
+        "privacyUrl": "https://firstcrackiscoming.com/privacy",
         "checkInbox": "Check your email. We sent a confirmation email.",
         "errors": {
             "password_reset_failed": "Couldn't open the password reset page. Try again.",

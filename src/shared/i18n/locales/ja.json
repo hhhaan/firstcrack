@@ -101,6 +101,9 @@
         "confirmPassword": "パスワード確認",
         "confirmPasswordPlaceholder": "パスワードを再入力",
         "agreeToTerms": "<terms>利用規約</terms>と<privacy>プライバシーポリシー</privacy>に同意します。",
+        "googleConsentNotice": "Googleで続行すると、<terms>利用規約</terms>と<privacy>プライバシーポリシー</privacy>に同意したものとみなされます。",
+        "signInConsentNotice": "ログインすると、<terms>利用規約</terms>と<privacy>プライバシーポリシー</privacy>に同意したものとみなされます。",
+        "privacyUrl": "https://firstcrackiscoming.com/privacy",
         "checkInbox": "メールを確認してください。確認メールを送信しました。",
         "errors": {
             "password_reset_failed": "パスワード再設定ページを開けませんでした。もう一度お試しください。",

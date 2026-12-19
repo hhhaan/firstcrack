@@ -101,6 +101,9 @@
         "confirmPassword": "비밀번호 확인",
         "confirmPasswordPlaceholder": "비밀번호를 다시 입력하세요",
         "agreeToTerms": "<terms>이용약관</terms> 및 <privacy>개인정보 처리방침</privacy>에 동의합니다.",
+        "googleConsentNotice": "Google로 계속하면 <terms>이용약관</terms> 및 <privacy>개인정보 처리방침</privacy>에 동의하게 됩니다.",
+        "signInConsentNotice": "로그인하면 <terms>이용약관</terms> 및 <privacy>개인정보 처리방침</privacy>에 동의하게 됩니다.",
+        "privacyUrl": "https://firstcrackiscoming.com/privacy/ko",
         "checkInbox": "이메일을 확인하세요. 확인 메일을 보냈습니다.",
         "errors": {
             "password_reset_failed": "비밀번호 재설정 페이지를 열지 못했어요. 다시 시도해 주세요.",

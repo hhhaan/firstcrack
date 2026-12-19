@@ -101,6 +101,9 @@
         "confirmPassword": "确认密码",
         "confirmPasswordPlaceholder": "请再次输入密码",
         "agreeToTerms": "我同意<terms>使用条款</terms>和<privacy>隐私政策</privacy>。",
+        "googleConsentNotice": "使用 Google 继续即表示您同意<terms>使用条款</terms>和<privacy>隐私政策</privacy>。",
+        "signInConsentNotice": "登录即表示您同意<terms>使用条款</terms>和<privacy>隐私政策</privacy>。",
+        "privacyUrl": "https://firstcrackiscoming.com/privacy",
         "checkInbox": "请查收邮件。我们已发送确认邮件。",
         "errors": {
             "password_reset_failed": "无法打开密码重置页面，请重试。",
