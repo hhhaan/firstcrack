@@ -61,18 +61,6 @@ export function normalizeTrackingNumbers(single: unknown, list: unknown): string
     return out;
 }
 
-/**
- * Whether a platform records several tracking numbers on one shipment.
- * - Shopify: `FulfillmentTrackingInput.numbers` (official, for one fulfillment in several packages).
- * - Smart Store: dispatch takes one `trackingNumber` per `productOrderId`.
- * - Cafe24: a shipment takes one `tracking_no` for its `order_item_code`s; its admin's quantity
- *   split ("멀티 송장") is not documented for the API.
- * Elsewhere only the main box reaches the platform; the rest stay in `order_dispatches`.
- */
-export function platformTakesTrackingList(platform: string): boolean {
-    return platform === 'shopify';
-}
-
 export function buildNaverDispatchPayload(req: MarkShippedRequest): {
     dispatchProductOrders: Array<{
         productOrderId: string;

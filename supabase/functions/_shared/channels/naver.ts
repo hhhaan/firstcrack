@@ -40,6 +40,7 @@ import { nextPollCursor } from './poll-cursor.ts';
 import { mergeNaverRecipients } from './recipients.ts';
 import { type HttpAttempt, naverThrottle, readHttpAttempt, withRetry } from './rate-limit.ts';
 import { naverToCanonical } from './status-map.ts';
+import { PLATFORM_FEATURES } from './platforms.ts';
 import type {
     CanonicalOrder,
     CanonicalOrderLine,
@@ -292,7 +293,7 @@ function mapDetail(entry: Record<string, unknown>): CanonicalOrder | null {
 
 export const naverAdapter: ChannelAdapter = {
     platform: 'naver',
-    capabilities: { webhooks: false, outboundDispatch: true },
+    capabilities: PLATFORM_FEATURES.naver,
 
     async testConnection(secrets): Promise<TestConnectionResult> {
         const s = requireNaver(secrets);

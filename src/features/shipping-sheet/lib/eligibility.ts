@@ -1,12 +1,11 @@
-/** Platforms whose recipients the label sheet can read. */
-export const SHEET_PLATFORMS = new Set(['naver', 'cafe24', 'shopify']);
+import { salesChannelInfo } from '@shared/lib/sales-channels';
 
 type SheetOrder = { platform: string; connection_id: string | null; status: string };
 type SheetDispatch = { status: string } | undefined;
 
 /** An order belongs on today's label sheet until its dispatch has been sent. */
 export const isSheetEligible = (order: SheetOrder, dispatch: SheetDispatch): boolean =>
-    SHEET_PLATFORMS.has(order.platform) &&
+    !!salesChannelInfo(order.platform)?.labelSheet &&
     !!order.connection_id &&
     order.status !== 'cancelled' &&
     order.status !== 'refunded' &&

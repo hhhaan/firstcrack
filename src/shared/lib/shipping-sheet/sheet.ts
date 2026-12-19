@@ -9,11 +9,16 @@
  * rounding its last digits.
  */
 
-const KEY_PREFIX: Record<string, string> = { naver: 'NV', cafe24: 'C24', shopify: 'SH' };
-const PREFIX_PLATFORM = Object.fromEntries(Object.entries(KEY_PREFIX).map(([platform, prefix]) => [prefix, platform]));
+import { SALES_CHANNELS, salesChannelInfo } from '@shared/lib/sales-channels';
 
-export const matchKeyOf = (platform: string, platformOrderId: string): string =>
-    KEY_PREFIX[platform] ? `${KEY_PREFIX[platform]}-${platformOrderId}` : platformOrderId;
+const PREFIX_PLATFORM: Record<string, string> = Object.fromEntries(
+    Object.entries(SALES_CHANNELS).map(([platform, info]) => [info.matchKeyPrefix, platform]),
+);
+
+export const matchKeyOf = (platform: string, platformOrderId: string): string => {
+    const prefix = salesChannelInfo(platform)?.matchKeyPrefix;
+    return prefix ? `${prefix}-${platformOrderId}` : platformOrderId;
+};
 
 /** `NV-123` → naver/123. A bare order number keeps `platform: null` and is matched across channels. */
 export const parseMatchKey = (value: string): { platform: string | null; orderNumber: string } => {
@@ -132,13 +137,6 @@ export type MatchableOrder = { id: string; platform: string; platform_order_id: 
 
 /** Most boxes one order can carry; `order-dispatch` refuses more. */
 export const MAX_TRACKING_PER_ORDER = 20;
-
-/**
- * Sales channels that take several tracking numbers on one shipment. Shopify's fulfillment
- * carries a list. Smart Store and Cafe24 take one tracking number per product line, so the first
- * box goes to the channel and the rest are kept in the app only.
- */
-export const MULTI_TRACKING_PLATFORMS: ReadonlySet<string> = new Set(['shopify']);
 
 export type ResultMatch = {
     /** One entry per order. `trackingNumbers` keeps the file's row order; the first is the main one. */

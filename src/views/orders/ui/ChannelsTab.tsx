@@ -1,6 +1,5 @@
 import { useActiveWorkspace } from '@entities/organization';
 import {
-    type ChannelPlatform,
     type SalesChannelConnection,
     useDisconnectChannel,
     useSalesChannels,
@@ -10,6 +9,7 @@ import {
 import { cn } from '@shared/lib/cn';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDateShort } from '@shared/lib/format';
+import { CHANNEL_PLATFORMS, type ChannelPlatform } from '@shared/lib/sales-channels';
 import { useToastStore } from '@shared/store/toast';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
@@ -26,7 +26,6 @@ import { formatChannelSyncError } from './formatChannelSyncError';
 import { ChannelsListSkeleton } from './OrdersSkeleton';
 import { channelStatusTone } from './orderUi';
 
-const PLATFORMS: ChannelPlatform[] = ['naver', 'cafe24', 'shopify'];
 
 export function ChannelsTab() {
     const { t } = useTranslation();
@@ -60,7 +59,7 @@ export function ChannelsTab() {
             <p className="text-[13px] leading-relaxed text-muted tracking-[0.14px]">{t('orders.channel.intro')}</p>
 
             <div className="flex flex-wrap items-center gap-2">
-                {PLATFORMS.map((p) => (
+                {CHANNEL_PLATFORMS.map((p) => (
                     <Button variant="outline" size="sm" key={p} onClick={() => setConnectPlatform(p)}>
                         <Link2 size={14} strokeWidth={1.75} />
                         {t(`orders.channel.connect.${p}`)}

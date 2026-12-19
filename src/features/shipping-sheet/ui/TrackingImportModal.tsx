@@ -1,12 +1,8 @@
 import { type BulkDispatchOutcome, useBulkDispatchOrders, useFindOrdersByPlatformIds } from '@entities/order-dispatch';
 import { useActiveWorkspace } from '@entities/organization';
 import { CARRIER_OPTIONS, type ClientCarrierId } from '@shared/lib/carriers';
-import {
-    MULTI_TRACKING_PLATFORMS,
-    matchResultEntries,
-    parseResultRows,
-    type ResultMatch,
-} from '@shared/lib/shipping-sheet/sheet';
+import { salesChannelInfo } from '@shared/lib/sales-channels';
+import { matchResultEntries, parseResultRows, type ResultMatch } from '@shared/lib/shipping-sheet/sheet';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { formErrorBoxCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
@@ -105,7 +101,7 @@ export const TrackingImportModal = ({ onClose }: Props) => {
     const numberOf = (orderId: string) => preview?.matched.find((m) => m.orderId === orderId)?.platformOrderId ?? orderId;
     const failed = outcomes?.filter((o) => !o.ok) ?? [];
     // Smart Store and Cafe24 show one tracking number per product line; extra boxes stay in the app.
-    const firstBoxOnly = preview?.multiBox.filter((m) => !MULTI_TRACKING_PLATFORMS.has(m.platform)) ?? [];
+    const firstBoxOnly = preview?.multiBox.filter((m) => !salesChannelInfo(m.platform)?.multiTracking) ?? [];
     const sent = outcomes ? outcomes.length - failed.length : 0;
 
     return (

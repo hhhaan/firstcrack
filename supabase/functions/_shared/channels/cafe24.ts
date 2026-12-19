@@ -33,6 +33,7 @@ import { nextPollCursor } from './poll-cursor.ts';
 import { cafe24RecipientFromReceivers } from './recipients.ts';
 import { cafe24Throttle, type HttpAttempt, readHttpAttempt, withRetry } from './rate-limit.ts';
 import { cafe24ToCanonical } from './status-map.ts';
+import { PLATFORM_FEATURES } from './platforms.ts';
 import type {
     CanonicalOrder,
     CanonicalOrderLine,
@@ -368,7 +369,7 @@ async function fetchOrdersWindow(
 
 export const cafe24Adapter: ChannelAdapter = {
     platform: 'cafe24',
-    capabilities: { webhooks: true, outboundDispatch: true },
+    capabilities: PLATFORM_FEATURES.cafe24,
 
     async testConnection(secrets): Promise<TestConnectionResult> {
         const s = requireCafe24(secrets);

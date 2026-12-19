@@ -24,6 +24,12 @@ Canonical order data lives in Supabase (`orders`, `order_lines`). The desktop ap
 | Edge | `supabase/functions/channel-connect/`, `channel-disconnect/`, `cafe24-oauth-start/`, `cafe24-oauth-callback/`, `order-sync/`, `order-webhook/`, `order-dispatch/`, `order-shipping-recipients/` |
 | Shared EF | `supabase/functions/_shared/channels/*` (adapters, normalize, status-map, dispatch, recipients) |
 
+### Channel registry
+
+Each side keeps one list of connected channels and what each can do: `src/shared/lib/sales-channels.ts` (`SALES_CHANNELS`: match key prefix, `labelSheet`, `multiTracking`) in the app and `_shared/channels/platforms.ts` (`PLATFORM_FEATURES`, also `webhooks` and `outboundDispatch`) on the server. Adapter `capabilities` come from `PLATFORM_FEATURES`. Screens, filters, the label sheet and dispatch read these lists instead of naming channels. `platforms.test.ts` checks that the two lists match and that every carrier has a code for every channel.
+
+Adding a channel: add it to both lists; write its adapter and register it in `adapters.ts`; add its carrier codes, status map, connect flow (`channel-connect` credentials or OAuth, connect modal fields) and webhook verification if it has webhooks; add a migration for the `platform` CHECK constraints on `sales_channel_connections`, `orders` and `product_channel_skus`; add i18n labels.
+
 ---
 
 ## Connect flows
