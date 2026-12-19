@@ -746,7 +746,9 @@
                 "license": "소프트웨어 라이선스",
                 "licenseSummary": "이 앱은 판매가 아닌 사용 허락 대상입니다.",
                 "licenseDescription": "본인이 소유·관리하는 기기에서 자기 로스팅 업무용으로만 사용할 수 있습니다. 복제, 수정, 재배포, 리버스 엔지니어링·디컴파일(AI 도구 포함)은 금지됩니다.",
-                "licenseTerms": "이용약관 보기"
+                "licenseTerms": "이용약관 보기",
+                "privacySummary": "개인정보를 어떻게 처리하는지 안내합니다.",
+                "privacyPolicy": "개인정보 처리방침 보기"
             },
             "feedback": {
                 "label": "피드백",
