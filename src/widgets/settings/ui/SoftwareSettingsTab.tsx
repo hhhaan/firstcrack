@@ -107,6 +107,14 @@ export const SoftwareSettingsTab = () => {
                             {t('settings.tabs.software.licenseTerms')}
                         </SurfaceButton>
                     </SettingsOptionRow>
+                    <SettingsOptionRow justify="between" align="center">
+                        <div className="min-w-0">
+                            <div className={settingsOptionLabelCls}>{t('settings.tabs.software.privacySummary')}</div>
+                        </div>
+                        <SurfaceButton onClick={() => void openUrl(t('settings.tabs.software.privacyUrl'))}>
+                            {t('settings.tabs.software.privacyPolicy')}
+                        </SurfaceButton>
+                    </SettingsOptionRow>
                 </SettingsSection.Body>
             </SettingsSection>
         </div>
