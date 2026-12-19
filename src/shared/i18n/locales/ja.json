@@ -748,7 +748,8 @@
                 "licenseDescription": "ご自身が所有・管理する端末で、自社の焙煎業務のためにのみ使用できます。複製、改変、再配布、リバースエンジニアリング・逆コンパイル（AI ツールの使用を含む）は禁止です。",
                 "licenseTerms": "利用規約を見る",
                 "privacySummary": "個人情報の取り扱いについてご案内します。",
-                "privacyPolicy": "プライバシーポリシーを見る"
+                "privacyPolicy": "プライバシーポリシーを見る",
+                "privacyUrl": "https://firstcrackiscoming.com/privacy"
             },
             "feedback": {
                 "label": "フィードバック",

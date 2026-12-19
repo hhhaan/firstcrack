@@ -9,8 +9,6 @@ import { SettingsOptionRow, settingsOptionDescCls, settingsOptionLabelCls } from
 import { SettingsSection } from './SettingsSection';
 
 const TERMS_URL = 'https://firstcrackiscoming.com/terms';
-const PRIVACY_URL = 'https://firstcrackiscoming.com/privacy';
-const PRIVACY_URL_KO = 'https://firstcrackiscoming.com/privacy/ko';
 
 function updateStatusText(t: (key: string, options?: Record<string, unknown>) => string, state: UpdateState) {
     switch (state.status) {
@@ -36,8 +34,7 @@ function updateStatusText(t: (key: string, options?: Record<string, unknown>) =>
 }
 
 export const SoftwareSettingsTab = () => {
-    const { t, i18n } = useTranslation();
-    const privacyUrl = i18n.language.startsWith('ko') ? PRIVACY_URL_KO : PRIVACY_URL;
+    const { t } = useTranslation();
     const version = useAppVersion();
     const { state, checkForUpdate, checkAndDownload, applyAndRelaunch } = useUpdater();
     const roastPhase = useRoastingStore((s) => s.phase);
@@ -114,7 +111,7 @@ export const SoftwareSettingsTab = () => {
                         <div className="min-w-0">
                             <div className={settingsOptionLabelCls}>{t('settings.tabs.software.privacySummary')}</div>
                         </div>
-                        <SurfaceButton onClick={() => void openUrl(privacyUrl)}>
+                        <SurfaceButton onClick={() => void openUrl(t('settings.tabs.software.privacyUrl'))}>
                             {t('settings.tabs.software.privacyPolicy')}
                         </SurfaceButton>
                     </SettingsOptionRow>
