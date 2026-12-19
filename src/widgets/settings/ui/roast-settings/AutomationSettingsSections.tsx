@@ -56,6 +56,7 @@ export const AutomationSettingsSections = () => {
                     <SettingsCheckRow
                         checked={roastSettings.autoChargeEnabled}
                         label={tk('autoChargeEnabled')}
+                        ariaLabel={tk('autoCharge')}
                         onChange={() => updateRoastSettings({ autoChargeEnabled: !roastSettings.autoChargeEnabled })}
                     />
                     <SettingsOptionRow justify="between">
@@ -90,6 +91,7 @@ export const AutomationSettingsSections = () => {
                     <SettingsCheckRow
                         checked={roastSettings.autoDropEnabled}
                         label={tk('autoDropEnabled')}
+                        ariaLabel={tk('autoDrop')}
                         onChange={() => updateRoastSettings({ autoDropEnabled: !roastSettings.autoDropEnabled })}
                     />
                     <SettingsOptionRow justify="between">
@@ -167,6 +169,7 @@ export const AutomationSettingsSections = () => {
                     <SettingsCheckRow
                         checked={roastSettings.dischargeCloseEnabled}
                         label={tk('dischargeCloseEnabled')}
+                        ariaLabel={tk('dischargeClose')}
                         onChange={() =>
                             updateRoastSettings({ dischargeCloseEnabled: !roastSettings.dischargeCloseEnabled })
                         }
@@ -195,6 +198,7 @@ export const AutomationSettingsSections = () => {
                     <SettingsCheckRow
                         checked={roastSettings.fillCloseEnabled}
                         label={tk('fillCloseEnabled')}
+                        ariaLabel={tk('fillClose')}
                         onChange={() => updateRoastSettings({ fillCloseEnabled: !roastSettings.fillCloseEnabled })}
                     />
                     <SettingsOptionRow justify="between">
