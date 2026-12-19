@@ -2206,7 +2206,7 @@
         "empty": "화력 조건이 없습니다.",
         "ruleHint": "실제 TP 확인 후 BT 도달 시 실행합니다. 조건은 목록 순서대로 실행됩니다.",
         "boundsFallback": "기기 범위를 모릅니다. 0–100%로 검증합니다.",
-        "subtitleHistory": "이 로스팅 기록에 저장됩니다.",
+        "subtitleHistory": "이 로스팅 기록에 저장됩니다. 이 기록을 쓰는 Replay가 이 스텝을 사용합니다. 실측 커브는 유지됩니다.",
         "sourceSession": "편집된 기록"
     },
     "beanList": {

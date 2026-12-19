@@ -2206,7 +2206,7 @@
         "empty": "火力条件がありません。",
         "ruleHint": "実際のTP確認後、BT到達時にリスト順で実行します。",
         "boundsFallback": "機器の範囲が不明です。0–100%で検証します。",
-        "subtitleHistory": "この焙煎記録に保存します。",
+        "subtitleHistory": "この焙煎記録に保存します。この記録を使うReplayがこのステップを使います。実測カーブは保持されます。",
         "sourceSession": "編集済みの記録"
     },
     "beanList": {

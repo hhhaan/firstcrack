@@ -2206,7 +2206,7 @@
         "empty": "No gas conditions.",
         "ruleHint": "BT conditions run after actual TP is confirmed, in list order.",
         "boundsFallback": "Device range unknown. Using 0–100%.",
-        "subtitleHistory": "Saved on this roast record.",
+        "subtitleHistory": "Saved on this roast record. Replay from this record uses these steps. The measured curve is kept.",
         "sourceSession": "Edited record"
     },
     "beanList": {
