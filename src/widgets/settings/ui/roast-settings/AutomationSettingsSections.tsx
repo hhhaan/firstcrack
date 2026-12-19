@@ -110,6 +110,7 @@ export const AutomationSettingsSections = () => {
                     <SettingsOptionRow justify="between">
                         <div>
                             <div className={settingsOptionLabelCls}>{tk('autoDropSensitivity')}</div>
+                            <div className={settingsOptionDescCls}>{tk('autoDropSensitivityDescription')}</div>
                         </div>
                         <Select
                             value={roastSettings.autoDropMode}
