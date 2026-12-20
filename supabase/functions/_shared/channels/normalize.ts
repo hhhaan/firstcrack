@@ -5,6 +5,7 @@
 
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { captureEdgeException } from '../sentry.ts';
+import { shippingRow } from './shipping.ts';
 import type { CanonicalOrder, CanonicalOrderLine, CanonicalStatus, LineStatus, Platform } from './types.ts';
 
 export interface UpsertContext {
@@ -174,6 +175,49 @@ export function resolveProductId(productMap: Map<string, string>, line: Canonica
     return null;
 }
 
+/**
+ * Upserts `order_shipping` for orders the batch RPC just wrote. Best effort: a failure here must
+ * not fail the sync (orders and stock are already committed), so it is reported once and the next
+ * sync of the same order fills the row. Never log the values — they are personal data.
+ */
+export async function persistOrderShipping(
+    supabase: SupabaseClient,
+    ctx: UpsertContext,
+    orders: CanonicalOrder[],
+): Promise<void> {
+    const withShipping = orders.filter((o) => o.shipping);
+    if (!withShipping.length) return;
+    try {
+        const { data: rows, error } = await supabase
+            .from('orders')
+            .select('id, platform_order_id')
+            .eq('user_id', ctx.userId)
+            .eq('platform', ctx.platform)
+            .in(
+                'platform_order_id',
+                withShipping.map((o) => o.platformOrderId),
+            );
+        if (error) throw new Error(error.message, { cause: error });
+        const idByPlatformId = new Map((rows ?? []).map((r) => [String(r.platform_order_id), String(r.id)]));
+        const upserts = withShipping.flatMap((o) => {
+            const orderId = idByPlatformId.get(o.platformOrderId);
+            return orderId && o.shipping ? [shippingRow(orderId, ctx.userId, o.shipping)] : [];
+        });
+        if (!upserts.length) return;
+        const { error: upsertErr } = await supabase.from('order_shipping').upsert(upserts, { onConflict: 'order_id' });
+        if (upsertErr) throw new Error(upsertErr.message, { cause: upsertErr });
+    } catch (e) {
+        console.error(`[order-sync] order_shipping upsert failed for connection ${ctx.connectionId}`);
+        await captureEdgeException(e, {
+            function: 'order-sync',
+            status: 500,
+            level: 'warning',
+            tags: { platform: ctx.platform, step: 'order-shipping' },
+            extra: { connectionId: ctx.connectionId, orders: withShipping.length },
+        });
+    }
+}
+
 export async function upsertCanonicalOrders(
     supabase: SupabaseClient,
     ctx: UpsertContext,
@@ -192,7 +236,9 @@ export async function upsertCanonicalOrders(
     };
     const stockEventSkips: StockEventSkip[] = [];
     for (let i = 0; i < orders.length; i += 100) {
-        const batch = orders.slice(i, i + 100).map((order) => ({
+        const chunk = orders.slice(i, i + 100);
+        // `shipping` stays out of the RPC payload: personal data has its own writer below.
+        const batch = chunk.map(({ shipping: _shipping, ...order }) => ({
             ...order,
             lines: order.lines.map((line) => ({ ...line, productId: resolveProductId(productMap, line) })),
         }));
@@ -203,6 +249,7 @@ export async function upsertCanonicalOrders(
         });
         if (error) throw new Error(error.message, { cause: error });
         const batchResult = parseBatchResult(data);
+        await persistOrderShipping(supabase, ctx, chunk);
         result.upserted += batchResult.upserted;
         result.cancelledCompensations += batchResult.cancelledCompensations;
         result.autoFulfillments += batchResult.autoFulfillments;

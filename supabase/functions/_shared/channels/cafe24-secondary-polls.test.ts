@@ -82,7 +82,7 @@ describe('cafe24 secondary polls (#141)', () => {
         for (const q of [cancel, shipbegin]) {
             expect(q.get('start_date')).toBe(lookbackStart);
             expect(q.get('end_date')).toBe('2026-07-27');
-            expect(q.get('embed')).toBe('items,buyer');
+            expect(q.get('embed')).toBe('items,buyer,receivers');
             expect(q.get('limit')).toBe('100');
         }
     });

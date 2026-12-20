@@ -5,8 +5,8 @@ import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
 import { useBulkFulfillOrders } from './useOrderStatusMutation';
 
-const fulfill = vi.hoisted(() => vi.fn());
-vi.mock('@entities/order', () => ({ orderApi: { fulfill, cancel: vi.fn() } }));
+const fulfillMany = vi.hoisted(() => vi.fn());
+vi.mock('@entities/order', () => ({ orderApi: { fulfill: vi.fn(), fulfillMany, cancel: vi.fn() } }));
 vi.mock('@entities/organization', () => ({
     useActiveWorkspace: () => ({ workspaceOwnerId: 'owner', isWorkspaceReady: true }),
 }));
@@ -14,11 +14,12 @@ vi.mock('@entities/organization', () => ({
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
 describe('useBulkFulfillOrders', () => {
-    it('keeps going after a failed order and rethrows the first error', async () => {
-        const boom = new Error('order_has_unmapped_lines');
-        fulfill.mockImplementation(async (id: string) => {
-            if (id === 'b') throw boom;
-        });
+    it('fulfils every order in one bulk call and surfaces the first refusal', async () => {
+        fulfillMany.mockResolvedValue([
+            { order_id: 'a', ok: true },
+            { order_id: 'b', ok: false, error: 'order_has_unmapped_lines' },
+            { order_id: 'c', ok: true },
+        ]);
         let mutation!: ReturnType<typeof useBulkFulfillOrders>;
         function Probe() {
             mutation = useBulkFulfillOrders();
@@ -27,8 +28,9 @@ describe('useBulkFulfillOrders', () => {
         const root = createRoot(document.createElement('div'));
         act(() => root.render(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Probe))));
 
-        await expect(mutation.mutateAsync(['a', 'b', 'c'])).rejects.toBe(boom);
-        expect(fulfill.mock.calls.map(([id]) => id)).toEqual(['a', 'b', 'c']);
+        await expect(mutation.mutateAsync(['a', 'b', 'c'])).rejects.toThrow('order_has_unmapped_lines');
+        expect(fulfillMany).toHaveBeenCalledTimes(1);
+        expect(fulfillMany).toHaveBeenCalledWith(['a', 'b', 'c']);
         act(() => root.unmount());
     });
 });

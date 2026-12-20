@@ -91,6 +91,7 @@ export function mergeNaverOrdersByOrderId(parts: CanonicalOrder[]): CanonicalOrd
             status: statusFromParts(group),
             lines,
             totalAmount: total > 0 ? total : null,
+            shipping: group.find((order) => order.shipping)?.shipping ?? null,
         };
     });
 }

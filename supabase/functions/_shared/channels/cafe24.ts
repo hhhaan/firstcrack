@@ -10,7 +10,7 @@
  * Orders list:
  *   GET /api/v2/admin/orders
  *   Params (official Request table): start_date + end_date (together),
- *     date_type (order_date | pay_date | …), order_status, embed=items,buyer,
+ *     date_type (order_date | pay_date | …), order_status, embed=items,buyer,receivers,
  *     limit, offset, shop_no
  *
  * Orders fields (Orders property list):
@@ -31,6 +31,7 @@ import { buildCafe24ShipmentPayload } from './dispatch.ts';
 import { lineQuantity, lineStatusOf } from './normalize.ts';
 import { nextPollCursor } from './poll-cursor.ts';
 import { cafe24Throttle, type HttpAttempt, readHttpAttempt, withRetry } from './rate-limit.ts';
+import { cafe24Shipping } from './shipping.ts';
 import { cafe24ToCanonical } from './status-map.ts';
 import type {
     CanonicalOrder,
@@ -301,6 +302,7 @@ export function mapCafe24Order(order: Record<string, unknown>): CanonicalOrder |
         currency: order.currency != null ? String(order.currency) : 'KRW',
         totalAmount: amountOf(order),
         lines,
+        shipping: cafe24Shipping(order),
         raw: order,
     };
 }
@@ -340,7 +342,7 @@ async function fetchOrdersWindow(
             start_date: startDate,
             end_date: endDate,
             date_type: dateType,
-            embed: 'items,buyer',
+            embed: 'items,buyer,receivers',
             limit: String(PAGE_LIMIT),
             offset: String(offset),
         };
@@ -431,7 +433,7 @@ export const cafe24Adapter: ChannelAdapter = {
                 try {
                     const detail = (await session.run((s) =>
                         cafe24Get(s.mall_id, s.access_token, `/orders/${orders[i].platformOrderId}`, {
-                            embed: 'items,buyer',
+                            embed: 'items,buyer,receivers',
                         }),
                     )) as { order?: Record<string, unknown> };
                     if (detail.order) {
