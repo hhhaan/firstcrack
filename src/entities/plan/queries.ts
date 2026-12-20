@@ -1,4 +1,5 @@
 import { invalidateScheduledBatchQueries, scheduledBatchInvalidationKeys } from '@shared/lib/cache-events';
+import { newOptimisticId } from '@shared/lib/optimistic-id';
 import { planQueryRoots } from '@shared/lib/query-keys';
 import type { RecurrenceInterval } from '@shared/lib/rrule';
 import { buildRRule } from '@shared/lib/rrule';
@@ -119,7 +120,7 @@ export const useCreatePlanBatch = (planId: string, userId: string, date: string)
             const now = new Date().toISOString();
             const orderIndex = batch.order_index ?? 0;
             const optimistic: PlanBatchWithProgress = {
-                id: `__optimistic__${Date.now()}`,
+                id: newOptimisticId(),
                 plan_id: batch.plan_id ?? planId,
                 bean_name: batch.bean_name,
                 bean_id: batch.bean_id ?? null,
@@ -178,7 +179,7 @@ export const useCreateRecurringBatches = (userId: string, currentPlanId?: string
         onMutate: async ({ baseBatch, interval, dtstart }) => {
             const rruleStr = buildRRule(interval);
             const dtstartDate = format(dtstart, 'yyyy-MM-dd');
-            const optimisticId = `__optimistic__${Date.now()}`;
+            const optimisticId = newOptimisticId();
 
             await qc.cancelQueries({ queryKey: planKeys.dayBatches(userId, dtstartDate) });
 

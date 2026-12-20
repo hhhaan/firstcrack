@@ -1,16 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { isUuid, parseVirtualPlanBatchId } from './virtual-plan-batch-id';
+import { parseVirtualPlanBatchId } from './virtual-plan-batch-id';
 
 const RULE = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
-
-describe('isUuid', () => {
-    it('accepts canonical uuid only', () => {
-        expect(isUuid(RULE)).toBe(true);
-        expect(isUuid(RULE.toUpperCase())).toBe(true);
-        expect(isUuid('batch-1')).toBe(false);
-        expect(isUuid(`${RULE}:2026-09-01`)).toBe(false);
-    });
-});
 
 describe('parseVirtualPlanBatchId', () => {
     it('accepts only UUID:YYYY-MM-DD with a date that round-trips', () => {

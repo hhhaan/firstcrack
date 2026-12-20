@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     isOptimisticId,
+    newOptimisticId,
     OPTIMISTIC_ID_REFUSED_CODE,
     OptimisticIdRefusedError,
     persistedId,
@@ -23,5 +24,15 @@ describe('optimistic ids', () => {
         } catch (error) {
             expect(error).toMatchObject({ code: OPTIMISTIC_ID_REFUSED_CODE, name: 'OptimisticIdRefusedError' });
         }
+    });
+});
+
+describe('newOptimisticId', () => {
+    it('makes unique ids the guards recognise', () => {
+        const a = newOptimisticId();
+        const b = newOptimisticId();
+        expect(a).not.toBe(b);
+        expect(isOptimisticId(a)).toBe(true);
+        expect(persistedId(a)).toBeNull();
     });
 });
