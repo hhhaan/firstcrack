@@ -2849,6 +2849,7 @@
         "starter_batch_cap": "Starter reached the 100-roast limit for this billing period.",
         "starter_weight_required": "Enter the green coffee dose before charging.",
         "starter_dose_limit": "Starter supports batches up to 5 kg of green coffee.",
+        "plan_dose_limit": "Your plan supports batches up to 45 kg of green coffee. Larger batches can be saved on Enterprise.",
         "starter_machine_limit": "Starter is limited to one physical roaster.",
         "starter_machine_capacity": "Starter supports roasters up to 5 kg.",
         "starter_period_unavailable": "Could not verify the Starter billing period.",

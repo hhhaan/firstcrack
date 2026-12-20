@@ -50,6 +50,11 @@ interface BuildRoastSummarySchemaParams {
     /** Existing schedule handoff — link fields are read-only, so skip their refinement. */
     hasHandoff: boolean;
     starter?: boolean;
+    /**
+     * Non-Starter plan dose cap in grams (`planMaxDoseGrams`). `null` = no plan cap.
+     * Starter keeps its own 5 kg rule and message.
+     */
+    maxDoseGrams?: number | null;
 }
 
 /**
@@ -58,7 +63,12 @@ interface BuildRoastSummarySchemaParams {
  * Roasting always loses mass, so output > input is blocked, not warned: it only
  * ever means a mis-keyed number or a unit mix-up.
  */
-export const buildRoastSummarySchema = ({ t, hasHandoff, starter = false }: BuildRoastSummarySchemaParams) => {
+export const buildRoastSummarySchema = ({
+    t,
+    hasHandoff,
+    starter = false,
+    maxDoseGrams = null,
+}: BuildRoastSummarySchemaParams) => {
     const weightKg = z
         .number()
         .min(0, 'Weight must be 0 or greater')
@@ -100,6 +110,13 @@ export const buildRoastSummarySchema = ({ t, hasHandoff, starter = false }: Buil
                     });
                 }
                 return;
+            }
+            if (maxDoseGrams != null && Math.round(data.weightGrams * 1000) > maxDoseGrams) {
+                ctx.addIssue({
+                    code: 'custom',
+                    path: ['weightGrams'],
+                    message: t('planGate.plan_dose_limit'),
+                });
             }
             if (hasHandoff) return;
             if (data.linkMode === 'schedule') {

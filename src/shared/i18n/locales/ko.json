@@ -2849,6 +2849,7 @@
         "starter_batch_cap": "이번 결제 기간의 100배치 한도에 도달했습니다.",
         "starter_weight_required": "투입하기 전에 생두 무게를 입력하세요.",
         "starter_dose_limit": "Starter는 배치당 생두 5kg까지 지원합니다.",
+        "plan_dose_limit": "현재 플랜은 배치당 생두 45kg까지 지원합니다. 더 큰 배치는 Enterprise에서 저장할 수 있습니다.",
         "starter_machine_limit": "Starter는 실제 로스터 한 대만 지원합니다.",
         "starter_machine_capacity": "Starter는 5kg 이하 로스터만 지원합니다.",
         "starter_period_unavailable": "Starter 결제 기간을 확인하지 못했습니다.",

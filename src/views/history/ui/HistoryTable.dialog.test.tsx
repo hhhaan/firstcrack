@@ -11,6 +11,7 @@ import { HistorySessionDetail } from './HistorySessionDetail';
 vi.mock('@shared/lib/features', async (original) => ({
     ...(await original<typeof import('@shared/lib/features')>()),
     useWriteAccess: () => true,
+    useEffectivePlan: () => 'pro',
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('./OutputWeightEditor', () => ({ OutputWeightEditor: () => null }));

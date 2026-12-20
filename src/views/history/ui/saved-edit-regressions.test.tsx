@@ -30,6 +30,7 @@ vi.mock('@entities/organization', () => ({
 vi.mock('@shared/lib/features', async (original) => ({
     ...(await original<typeof import('@shared/lib/features')>()),
     useWriteAccess: () => true,
+    useEffectivePlan: () => 'pro',
 }));
 vi.mock('@entities/roast', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@entities/roast')>()),

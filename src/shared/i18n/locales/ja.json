@@ -2849,6 +2849,7 @@
         "starter_batch_cap": "今期の上限（100バッチ）に達しました。",
         "starter_weight_required": "投入前に生豆の重量を入力してください。",
         "starter_dose_limit": "Starterは1バッチあたり生豆5kgまで対応しています。",
+        "plan_dose_limit": "現在のプランは1バッチあたり生豆45kgまで対応しています。それより大きいバッチはEnterpriseで保存できます。",
         "starter_machine_limit": "Starterで使える焙煎機は1台です。",
         "starter_machine_capacity": "Starterは5kg以下の焙煎機のみ対応しています。",
         "starter_period_unavailable": "Starterの請求期間を確認できませんでした。",

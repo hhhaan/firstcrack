@@ -11,8 +11,10 @@ on:
       - 'supabase/migrations/*polar*'
       - 'supabase/migrations/*trial_event*'
       - 'supabase/migrations/*regional_starter*'
+      - 'supabase/migrations/*plan_dose_limit*'
       - 'supabase/tests/trial-event*'
       - 'supabase/tests/regional-starter.test.ts'
+      - 'supabase/tests/plan-dose-limit.test.ts'
       - 'supabase/tests/polar-cutover.test.ts'
       - 'supabase/tests/polar-database-types.ts'
       - 'src/shared/types/database.types.ts'
@@ -29,8 +31,10 @@ on:
       - 'supabase/migrations/*polar*'
       - 'supabase/migrations/*trial_event*'
       - 'supabase/migrations/*regional_starter*'
+      - 'supabase/migrations/*plan_dose_limit*'
       - 'supabase/tests/trial-event*'
       - 'supabase/tests/regional-starter.test.ts'
+      - 'supabase/tests/plan-dose-limit.test.ts'
       - 'supabase/tests/polar-cutover.test.ts'
       - 'supabase/tests/polar-database-types.ts'
       - 'src/shared/types/database.types.ts'
@@ -76,5 +80,9 @@ jobs:
         env:
           TRIAL_EVENT_PGLITE_MODULE: ${{ runner.temp }}/polar-billing-tests/node_modules/@electric-sql/pglite/dist/index.js
         run: node supabase/tests/regional-starter.test.ts
+      - name: Per-plan batch dose cap tests
+        env:
+          TRIAL_EVENT_PGLITE_MODULE: ${{ runner.temp }}/polar-billing-tests/node_modules/@electric-sql/pglite/dist/index.js
+        run: node supabase/tests/plan-dose-limit.test.ts
       - name: Billing Edge typecheck
         run: deno check --node-modules-dir=none --no-lock supabase/functions/polar-webhook/index.ts supabase/functions/create-polar-checkout/index.ts

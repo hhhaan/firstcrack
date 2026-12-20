@@ -68,6 +68,26 @@ export const PRO_MONTHLY_BATCH_CAP = 200;
 const STARTER_BATCH_CAP = 100;
 /** Starter is for roasters up to 5 kg: one batch's green dose may not exceed this (server-enforced). */
 export const STARTER_MAX_DOSE_GRAMS = 5000;
+/**
+ * Every non-Starter, non-enterprise-class plan: one batch's green dose may not exceed this
+ * (server-enforced by private.enforce_plan_dose_limit). Enterprise-class machines start at 45 kg.
+ */
+export const PLAN_MAX_DOSE_GRAMS = 45000;
+
+/** Enterprise-class plans with no per-batch dose cap (legacy `team` included). */
+const UNCAPPED_DOSE_PLANS = new Set(['enterprise', 'tester', 'team']);
+
+/** Max green dose per batch in grams. `null` = no plan cap (the 500 kg sanity bound still applies). */
+export function planMaxDoseGrams(plan: string): number | null {
+    if (plan === 'starter') return STARTER_MAX_DOSE_GRAMS;
+    if (UNCAPPED_DOSE_PLANS.has(plan)) return null;
+    return PLAN_MAX_DOSE_GRAMS;
+}
+
+/** Plan dose gate code for a dose over the plan cap; Starter keeps its own code. */
+export function planDoseLimitCode(plan: string): 'starter_dose_limit' | 'plan_dose_limit' {
+    return plan === 'starter' ? 'starter_dose_limit' : 'plan_dose_limit';
+}
 
 /** Trial ends at whichever comes first: 14 days from signup or 20 lifetime Charges. */
 export const TRIAL_DURATION_DAYS = 14;
@@ -111,7 +131,8 @@ export type BatchGateCode =
     | 'starter_machine_capacity'
     | 'starter_period_unavailable'
     | 'starter_reservation_required'
-    | 'starter_feature_not_included';
+    | 'starter_feature_not_included'
+    | 'plan_dose_limit';
 
 const STARTER_GATE_CAPS = {
     starter_batch_cap: STARTER_BATCH_CAP,
@@ -122,6 +143,7 @@ const STARTER_GATE_CAPS = {
     starter_period_unavailable: 0,
     starter_reservation_required: 0,
     starter_feature_not_included: 0,
+    plan_dose_limit: PLAN_MAX_DOSE_GRAMS,
 } as const;
 
 const GATE_MESSAGES: Record<BatchGateCode, (used: number, max: number) => string> = {
@@ -133,6 +155,8 @@ const GATE_MESSAGES: Record<BatchGateCode, (used: number, max: number) => string
     starter_period_unavailable: () => 'Starter billing-period information is not yet available.',
     starter_reservation_required: () => 'This roast does not have a Starter reservation.',
     starter_feature_not_included: () => 'This feature is not included in Starter.',
+    plan_dose_limit: () =>
+        'Your plan supports batches up to 45 kg of green coffee. Larger batches can be saved on Enterprise.',
     monthly_batch_cap: (used, max) =>
         `Monthly batch limit reached (${used}/${max}). Upgrade to Pro+ for unlimited batches.`,
     trial_batch_cap: (used, max) => `Trial batch limit reached (${used}/${max}). Upgrade to keep roasting.`,

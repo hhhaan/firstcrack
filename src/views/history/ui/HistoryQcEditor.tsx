@@ -4,6 +4,7 @@ import { MAX_BATCH_WEIGHT_KG } from '@features/active-roast/lib/roastSummarySche
 import { useRoastSettings } from '@features/active-roast/model/settings';
 import { isDecimalDraft } from '@features/machine-control/lib/heater-events';
 import { cn } from '@shared/lib/cn';
+import { planDoseLimitCode, planMaxDoseGrams, useEffectivePlan } from '@shared/lib/features';
 import { fromDisplayTemp, type TemperatureUnit, tempUnitLabel, toDisplayTemp } from '@shared/lib/temperature';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { formErrorCls } from '@shared/ui/form-styles';
@@ -74,7 +75,10 @@ export const ChargeWeightEditor = ({ session }: { session: RoastSessionWithRelat
     const { mutateAsync: setChargeWeight, isPending } = useSetChargeWeight(workspaceOwnerId);
     const { draft, setDraft, dirty, conflict, resetDraft } = useFieldDraft(String(session.weight_grams));
     const [invalid, setInvalid] = useState(false);
+    const [overPlan, setOverPlan] = useState(false);
     const [editing, setEditing] = useState(false);
+    const plan = useEffectivePlan();
+    const planMax = planMaxDoseGrams(plan);
     const min =
         session.output_weight_grams != null && session.output_weight_grams > 0 ? session.output_weight_grams : 0;
 
@@ -91,7 +95,14 @@ export const ChargeWeightEditor = ({ session }: { session: RoastSessionWithRelat
             setInvalid(true);
             return;
         }
+        // Mirrors private.enforce_plan_dose_limit: raising saved history past the plan cap is refused;
+        // lowering a roast saved before the cap (or a downgrade) stays allowed.
+        if (planMax != null && next > planMax && next > session.weight_grams) {
+            setOverPlan(true);
+            return;
+        }
         setInvalid(false);
+        setOverPlan(false);
         if (next === session.weight_grams) {
             resetDraft();
             return;
@@ -128,6 +139,7 @@ export const ChargeWeightEditor = ({ session }: { session: RoastSessionWithRelat
                     }
                     setDraft(e.target.value);
                     setInvalid(false);
+                    setOverPlan(false);
                 }}
                 onFocus={() => setEditing(true)}
                 onBlur={() => {
@@ -139,13 +151,19 @@ export const ChargeWeightEditor = ({ session }: { session: RoastSessionWithRelat
                     if (e.key === 'Escape') {
                         resetDraft();
                         setInvalid(false);
+                        setOverPlan(false);
                     }
                 }}
-                className={inputCls(invalid)}
+                className={inputCls(invalid || overPlan)}
             />
             {invalid && (
                 <p className={cn(formErrorCls, fieldNoteCls)}>
                     {t('history.expanded.chargeWeightInvalid', { min, max: CHARGE_MAX_GRAMS })}
+                </p>
+            )}
+            {overPlan && (
+                <p role="alert" className={cn(formErrorCls, fieldNoteCls)}>
+                    {t(`planGate.${planDoseLimitCode(plan)}`)}
                 </p>
             )}
             {conflict && (

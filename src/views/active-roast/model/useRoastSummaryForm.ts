@@ -34,9 +34,12 @@ export const useRoastSummaryForm = ({
     selectedBlendId = null,
     planBatchHandoff,
     starter = false,
+    maxDoseGrams = null,
 }: {
     open: boolean;
     starter?: boolean;
+    /** Non-Starter plan dose cap in grams (`planMaxDoseGrams`); `null` = no plan cap. */
+    maxDoseGrams?: number | null;
     summaryData: RoastSummaryData | null;
     selectedBeanId: string | null;
     selectedBlendId?: string | null;
@@ -55,8 +58,8 @@ export const useRoastSummaryForm = ({
         [dayBatches],
     );
     const roastSummarySchema = useMemo(
-        () => buildRoastSummarySchema({ t, hasHandoff, starter }),
-        [hasHandoff, starter, t],
+        () => buildRoastSummarySchema({ t, hasHandoff, starter, maxDoseGrams }),
+        [hasHandoff, starter, maxDoseGrams, t],
     );
 
     const form = useForm<RoastSummaryForm>({

@@ -2849,6 +2849,7 @@
         "starter_batch_cap": "已达到本计费周期 100 批的上限。",
         "starter_weight_required": "投豆前请输入生豆重量。",
         "starter_dose_limit": "Starter 每批最多支持 5 kg 生豆。",
+        "plan_dose_limit": "当前套餐每批最多支持 45 kg 生豆。更大的批次可在 Enterprise 中保存。",
         "starter_machine_limit": "Starter 仅支持一台实体烘焙机。",
         "starter_machine_capacity": "Starter 仅支持 5 kg 及以下的烘焙机。",
         "starter_period_unavailable": "无法确认 Starter 的计费周期。",

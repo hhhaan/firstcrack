@@ -10,9 +10,14 @@ const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const script = join(repoRoot, 'scripts/check-plan-caps.mjs');
 const eventFile = 'supabase/migrations/20261104150333_trial_event_access.sql';
 const capFile = 'supabase/migrations/20261106150000_trial_event_batch_cap.sql';
+const starterFile = 'supabase/migrations/20261209120000_starter_block_giesen_w15a.sql';
+const doseFile = 'supabase/migrations/20261220120000_plan_dose_limit.sql';
 const matrixFile = 'src/shared/lib/features/plan-matrix.ts';
 const original = Object.fromEntries(
-    [eventFile, capFile, matrixFile].map((file) => [file, readFileSync(join(repoRoot, file), 'utf8')]),
+    [eventFile, capFile, starterFile, doseFile, matrixFile].map((file) => [
+        file,
+        readFileSync(join(repoRoot, file), 'utf8'),
+    ]),
 );
 
 // Spawn the real CLI against isolated copies of the checked-in migration/client inputs.
@@ -81,6 +86,44 @@ for (const [name, before, after, message] of [
     test(name, () => {
         expectFailure(
             runFixture((files) => replace(files, capFile, before, after)),
+            message,
+        );
+    });
+}
+
+for (const [name, file, before, after, message] of [
+    [
+        'starter dose drift',
+        starterFile,
+        'IF NEW.weight_grams > 5000 THEN',
+        'IF NEW.weight_grams > 6000 THEN',
+        /STARTER_MAX_DOSE_GRAMS: SQL=6000/,
+    ],
+    [
+        'plan dose pass-through drift',
+        doseFile,
+        'NEW.weight_grams <= 45000 THEN RETURN NEW;',
+        'NEW.weight_grams <= 70000 THEN RETURN NEW;',
+        /PLAN_MAX_DOSE_GRAMS \(pass-through\): SQL=70000/,
+    ],
+    [
+        'plan dose detail drift',
+        doseFile,
+        'NEW.weight_grams, 45000)',
+        'NEW.weight_grams, 70000)',
+        /PLAN_MAX_DOSE_GRAMS \(detail cap\): SQL=70000/,
+    ],
+    [
+        'missing plan dose pass-through',
+        doseFile,
+        'NEW.weight_grams <= 45000 THEN RETURN NEW;',
+        'false THEN RETURN NEW;',
+        /anchor "plan dose pass-through"/,
+    ],
+]) {
+    test(name, () => {
+        expectFailure(
+            runFixture((files) => replace(files, file, before, after)),
             message,
         );
     });

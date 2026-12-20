@@ -9,9 +9,10 @@ import { ChargeWeightEditor, QcMeasurementEditor } from './HistoryQcEditor';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const { update, setCharge } = vi.hoisted(() => ({
+const { update, setCharge, plan } = vi.hoisted(() => ({
     update: vi.fn(async () => ({ id: 's1' })),
     setCharge: vi.fn(async () => undefined),
+    plan: { value: 'pro' },
 }));
 
 vi.mock('react-i18next', () => ({
@@ -21,6 +22,10 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('@entities/organization', () => ({
     useActiveWorkspace: () => ({ workspaceOwnerId: 'owner', isWorkspaceReady: true }),
+}));
+vi.mock('@shared/lib/features', async (original) => ({
+    ...(await original<typeof import('@shared/lib/features')>()),
+    useEffectivePlan: () => plan.value,
 }));
 vi.mock('@entities/roast', () => ({
     useUpdateRoastSession: () => ({ mutateAsync: update, isPending: false }),
@@ -110,6 +115,32 @@ describe('History QC editors', () => {
         await blur(field('history-charge-weight'), '800');
         expect(setCharge).not.toHaveBeenCalled();
         expect(host.textContent).toContain('history.expanded.chargeWeightInvalid:850-500000');
+    });
+
+    it('refuses raising a charge past the 45 kg plan cap', async () => {
+        await render(createElement(ChargeWeightEditor, { session }));
+        await blur(field('history-charge-weight'), '45001');
+        expect(setCharge).not.toHaveBeenCalled();
+        expect(host.textContent).toContain('planGate.plan_dose_limit');
+        await blur(field('history-charge-weight'), '45000');
+        expect(setCharge).toHaveBeenCalledWith({ sessionId: 's1', weightGrams: 45000 });
+    });
+
+    it('lets a roast saved over the cap be lowered', async () => {
+        await render(createElement(ChargeWeightEditor, { session: { ...session, weight_grams: 60000 } }));
+        await blur(field('history-charge-weight'), '55000');
+        expect(setCharge).toHaveBeenCalledWith({ sessionId: 's1', weightGrams: 55000 });
+    });
+
+    it('has no plan cap on Enterprise', async () => {
+        plan.value = 'enterprise';
+        try {
+            await render(createElement(ChargeWeightEditor, { session }));
+            await blur(field('history-charge-weight'), '60000');
+            expect(setCharge).toHaveBeenCalledWith({ sessionId: 's1', weightGrams: 60000 });
+        } finally {
+            plan.value = 'pro';
+        }
     });
 
     it('saves moisture and clears humidity', async () => {

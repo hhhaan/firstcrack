@@ -457,6 +457,36 @@ describe('saveRoastCore', () => {
         expect(deps.saveOp).not.toHaveBeenCalled();
     });
 
+    it.each(['pro', 'pro_plus', 'trial', 'trial-event'])(
+        '%s refuses a dose over 45 kg before calling the save entry point',
+        async (plan) => {
+            const deps = makeDeps({ plan });
+            await expect(
+                saveRoastCore(deps, {
+                    ...baseParams,
+                    formData: { ...baseParams.formData, weightGrams: 45.001 },
+                }),
+            ).rejects.toMatchObject({ code: 'plan_dose_limit', used: 45001, max: 45000 });
+            expect(deps.saveOp).not.toHaveBeenCalled();
+        },
+    );
+
+    it('Pro saves exactly 45 kg', async () => {
+        const deps = makeDeps();
+        await saveRoastCore(deps, { ...baseParams, formData: { ...baseParams.formData, weightGrams: 45 } });
+        expect(deps.saveOp).toHaveBeenCalledWith(
+            expect.objectContaining({ session: expect.objectContaining({ weight_grams: 45000 }) }),
+        );
+    });
+
+    it('Enterprise has no plan dose cap', async () => {
+        const deps = makeDeps({ plan: 'enterprise' });
+        await saveRoastCore(deps, { ...baseParams, formData: { ...baseParams.formData, weightGrams: 60 } });
+        expect(deps.saveOp).toHaveBeenCalledWith(
+            expect.objectContaining({ session: expect.objectContaining({ weight_grams: 60000 }) }),
+        );
+    });
+
     it('deductStock false → deduct 플래그 false', async () => {
         const deps = makeDeps();
         await saveRoastCore(deps, {

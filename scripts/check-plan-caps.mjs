@@ -84,7 +84,11 @@ const eventColumnDefault = () => {
 
 const usageSql = latestDefining('roast_charge_usage');
 const eventSql = latestDefining('reserve_roast_charge');
+const starterSql = latestDefining('enforce_starter_roast');
+const doseSql = latestDefining('enforce_plan_dose_limit');
 const usage = functionBody(usageSql, 'roast_charge_usage');
+const starterRoast = functionBody(starterSql, 'enforce_starter_roast');
+const planDose = functionBody(doseSql, 'enforce_plan_dose_limit');
 const eventBranch = branchPrefix(usage, usageSql, 'trial-event');
 const trialBranch = branchPrefix(usage, usageSql, 'trial');
 
@@ -137,6 +141,38 @@ const server = [
         value: extract(trialBranch, usageSql, 'trial Charge cap', /\bbatch_cap\s*:=\s*(\d+)\s*;/i),
         file: usageSql,
     },
+    {
+        name: 'STARTER_MAX_DOSE_GRAMS',
+        value: extract(
+            starterRoast,
+            starterSql,
+            'starter dose limit',
+            /\bIF\s+NEW\.weight_grams\s*>\s*(\d+)\s+THEN\s+RAISE\s+EXCEPTION\s+'starter_dose_limit'/i,
+        ),
+        file: starterSql,
+    },
+    {
+        name: 'PLAN_MAX_DOSE_GRAMS',
+        anchor: 'pass-through',
+        value: extract(
+            planDose,
+            doseSql,
+            'plan dose pass-through',
+            /\bIF\s+NEW\.weight_grams\s+IS\s+NULL\s+OR\s+NEW\.weight_grams\s*<=\s*(\d+)\s+THEN\s+RETURN\s+NEW\s*;/i,
+        ),
+        file: doseSql,
+    },
+    {
+        name: 'PLAN_MAX_DOSE_GRAMS',
+        anchor: 'detail cap',
+        value: extract(
+            planDose,
+            doseSql,
+            'plan dose detail cap',
+            /'used=%s\s+cap=%s'\s*,\s*NEW\.weight_grams\s*,\s*(\d+)\s*\)/i,
+        ),
+        file: doseSql,
+    },
 ];
 
 const clientSource = readFileSync(PLAN_MATRIX, 'utf8');
@@ -164,5 +200,5 @@ if (failed) {
     process.exit(1);
 }
 process.stdout.write(
-    `plan-caps: OK (monthly=${client.PRO_MONTHLY_BATCH_CAP}, trial=${client.TRIAL_DURATION_DAYS}d/${client.TRIAL_BATCH_CAP} batches, trial-event=${client.TRIAL_EVENT_DURATION_DAYS}d/default ${client.TRIAL_EVENT_BATCH_CAP} batches)\n`,
+    `plan-caps: OK (monthly=${client.PRO_MONTHLY_BATCH_CAP}, trial=${client.TRIAL_DURATION_DAYS}d/${client.TRIAL_BATCH_CAP} batches, trial-event=${client.TRIAL_EVENT_DURATION_DAYS}d/default ${client.TRIAL_EVENT_BATCH_CAP} batches, dose starter=${client.STARTER_MAX_DOSE_GRAMS}g/plan=${client.PLAN_MAX_DOSE_GRAMS}g)\n`,
 );

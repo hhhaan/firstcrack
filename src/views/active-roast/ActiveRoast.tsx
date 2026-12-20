@@ -27,7 +27,7 @@ import type { ReplayStopReason } from '@features/machine-control/model/useReplay
 import { useWeather } from '@shared/api/weather';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { subscribeExplicitMachineDisconnect } from '@shared/lib/explicitMachineDisconnect';
-import { FEATURE, useEffectivePlan, useFeature } from '@shared/lib/features';
+import { FEATURE, planMaxDoseGrams, useEffectivePlan, useFeature } from '@shared/lib/features';
 import { formatElapsed } from '@shared/lib/format';
 import { useAuthStore } from '@shared/store/auth';
 import { useNavigationStore } from '@shared/store/navigation';
@@ -163,7 +163,8 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
     // ── 유저 + DB 프로파일 ────────────────────────────────────────
     const user = useAuthStore((s) => s.user);
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
-    const isStarter = useEffectivePlan() === 'starter';
+    const plan = useEffectivePlan();
+    const isStarter = plan === 'starter';
     const referenceSelection = useHistoryReferenceSelection({
         workspaceOwnerId,
         machineId: machineSnapshot?.machine_id ?? null,
@@ -1058,6 +1059,7 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
                 ref={summaryModalRef}
                 bbpEnabled={bbpEnabled}
                 starter={isStarter}
+                maxDoseGrams={planMaxDoseGrams(plan)}
                 open={saveFlow.flow.summaryModal}
                 summaryData={saveFlow.flow.summaryData}
                 isSaving={saveFlow.isSaving}

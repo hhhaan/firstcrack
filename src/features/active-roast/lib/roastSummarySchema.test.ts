@@ -106,3 +106,30 @@ describe('buildRoastSummarySchema roast colors', () => {
         ]);
     });
 });
+
+describe('buildRoastSummarySchema plan dose cap', () => {
+    const capped = buildRoastSummarySchema({ t: (key) => key, hasHandoff: false, maxDoseGrams: 45000 });
+    const cappedHandoff = buildRoastSummarySchema({ t: (key) => key, hasHandoff: true, maxDoseGrams: 45000 });
+
+    it('accepts a dose exactly at the plan cap', () => {
+        expect(capped.safeParse(form({ weightGrams: 45 })).success).toBe(true);
+    });
+
+    it('rejects a dose over the plan cap with the plan message', () => {
+        const result = capped.safeParse(form({ weightGrams: 45.001 }));
+        expect(result.success).toBe(false);
+        expect(result.error?.issues).toEqual([
+            expect.objectContaining({ path: ['weightGrams'], message: 'planGate.plan_dose_limit' }),
+        ]);
+    });
+
+    it('applies with a schedule handoff too', () => {
+        const result = cappedHandoff.safeParse(form({ weightGrams: 60, linkMode: 'schedule', planBatchId: 'b-1' }));
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.message).toBe('planGate.plan_dose_limit');
+    });
+
+    it('leaves the default (uncapped) schema at the 500 kg sanity bound', () => {
+        expect(issuesFor(form({ weightGrams: 60 }))).toEqual([]);
+    });
+});

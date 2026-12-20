@@ -6,10 +6,15 @@ import {
     isCoreEntitled,
     isPaidPlan,
     isWritablePlan,
+    mapServerBatchGateError,
+    PLAN_MAX_DOSE_GRAMS,
     PRO_MONTHLY_BATCH_CAP,
+    planDoseLimitCode,
     planHasFeature,
     planMaxBatchesPerMonth,
+    planMaxDoseGrams,
     planMaxMachines,
+    STARTER_MAX_DOSE_GRAMS,
 } from './plan-matrix';
 import { resolveFeature } from './resolve';
 
@@ -241,5 +246,34 @@ describe('trial-event', () => {
         expect(isWritablePlan('trial-event')).toBe(true);
         expect(planMaxMachines('trial-event')).toBeNull();
         expect(planMaxBatchesPerMonth('trial-event')).toBeNull();
+    });
+});
+
+describe('planMaxDoseGrams', () => {
+    it('keeps Starter at 5 kg', () => {
+        expect(planMaxDoseGrams('starter')).toBe(STARTER_MAX_DOSE_GRAMS);
+        expect(STARTER_MAX_DOSE_GRAMS).toBe(5000);
+        expect(planDoseLimitCode('starter')).toBe('starter_dose_limit');
+    });
+
+    it.each(['pro', 'pro_plus', 'trial', 'trial-event', 'free', 'read_only', 'garbage', ''])(
+        'caps %s at 45 kg',
+        (plan) => {
+            expect(planMaxDoseGrams(plan)).toBe(PLAN_MAX_DOSE_GRAMS);
+            expect(planDoseLimitCode(plan)).toBe('plan_dose_limit');
+        },
+    );
+
+    it.each(['enterprise', 'tester', 'team'])('leaves %s uncapped', (plan) => {
+        expect(planMaxDoseGrams(plan)).toBeNull();
+    });
+
+    it('maps the server plan_dose_limit RAISE with its DETAIL', () => {
+        const err = mapServerBatchGateError({ message: 'plan_dose_limit', details: 'used=60000 cap=45000' });
+        expect(err).toMatchObject({ code: 'plan_dose_limit', used: 60000, max: 45000 });
+        expect(mapServerBatchGateError({ message: 'plan_dose_limit' })).toMatchObject({
+            code: 'plan_dose_limit',
+            max: PLAN_MAX_DOSE_GRAMS,
+        });
     });
 });

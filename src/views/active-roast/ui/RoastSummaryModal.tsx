@@ -52,6 +52,8 @@ interface RoastSummaryModalProps {
     ref?: Ref<RoastSummaryModalHandle>;
     open: boolean;
     starter?: boolean;
+    /** Plan dose cap in grams for non-Starter plans (`planMaxDoseGrams`); `null` = no plan cap. */
+    maxDoseGrams?: number | null;
     summaryData: RoastSummaryData | null;
     onClose: () => void;
     onDiscard: () => void;
@@ -91,6 +93,7 @@ export const RoastSummaryModal = ({
     isSaving = false,
     bbpEnabled = true,
     starter = false,
+    maxDoseGrams = null,
     ambientTemp,
     ambientHumidity,
     selectedBeanId = null,
@@ -161,6 +164,7 @@ export const RoastSummaryModal = ({
         selectedBlendId,
         planBatchHandoff: starter ? null : planBatchHandoff,
         starter,
+        maxDoseGrams: starter ? null : maxDoseGrams,
     });
 
     const roastLevel = watch('roastLevel');

@@ -17,7 +17,8 @@ import {
     BatchLimitError,
     isWritablePlan,
     mapServerBatchGateError,
-    STARTER_MAX_DOSE_GRAMS,
+    planDoseLimitCode,
+    planMaxDoseGrams,
     useEffectivePlan,
 } from '@shared/lib/features';
 import { logger } from '@shared/lib/logger';
@@ -90,8 +91,9 @@ export async function saveRoastCore(deps: SaveRoastDeps, params: SaveRoastParams
     if (starter && (!Number.isSafeInteger(weightGrams) || weightGrams <= 0)) {
         throw new BatchLimitError(0, 0, 'starter_weight_required');
     }
-    if (starter && weightGrams > STARTER_MAX_DOSE_GRAMS) {
-        throw new BatchLimitError(weightGrams, STARTER_MAX_DOSE_GRAMS, 'starter_dose_limit');
+    const maxDoseGrams = planMaxDoseGrams(plan);
+    if (maxDoseGrams != null && weightGrams > maxDoseGrams) {
+        throw new BatchLimitError(weightGrams, maxDoseGrams, planDoseLimitCode(plan));
     }
     const outputKg = formData.outputWeightKg;
     const outputWeightGrams =
