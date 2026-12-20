@@ -71,6 +71,22 @@ describe('upsertChannelConnection', () => {
         expect(ops.find((op) => op.kind === 'update')?.values).toMatchObject({ status: 'active', last_error: null });
     });
 
+    it('keeps a stored secret when the reconnect sends it as undefined', async () => {
+        const { admin, ops } = mockAdmin({
+            'sales_channel_connections:select': { data: { id: 'conn' }, error: null },
+            'sales_channel_secrets:select': {
+                data: { credentials: { access_token: 'old', shop_no: 7 } },
+                error: null,
+            },
+        });
+        await upsertChannelConnection(admin, { ...args, secrets: { ...args.secrets, shop_no: undefined } });
+        expect(ops.find((op) => op.kind === 'upsert')?.values?.credentials).toEqual({
+            access_token: 'new-token',
+            refresh_token: 'new-refresh',
+            shop_no: 7,
+        });
+    });
+
     it('creates a connection when none exists', async () => {
         const { admin, ops } = mockAdmin({
             'sales_channel_connections:insert': { data: { id: 'new' }, error: null },

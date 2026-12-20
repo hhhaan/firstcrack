@@ -69,7 +69,9 @@ export async function upsertChannelConnection(
             .eq('connection_id', connectionId)
             .maybeSingle();
         if (storedError) return { ok: false, step: 'load-secrets', error: storedError };
-        if (stored?.credentials) secrets = { ...(stored.credentials as ChannelSecrets), ...secrets };
+        // Drop keys sent as `undefined` (e.g. Cafe24's optional shop_no) so they do not erase stored values.
+        const patch = Object.fromEntries(Object.entries(secrets).filter(([, value]) => value !== undefined));
+        if (stored?.credentials) secrets = { ...(stored.credentials as ChannelSecrets), ...patch };
 
         const { error } = await admin
             .from('sales_channel_connections')
