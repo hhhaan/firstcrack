@@ -1,5 +1,7 @@
+import { isTerminalOrderStatus, type OrderStatus } from '@shared/lib/order-status';
+
 /** Platform statuses that still need local fulfill (stock) before dispatch. */
-const FULFILLABLE_STATUSES = new Set(['paid', 'preparing', 'shipped', 'delivered', 'confirmed']);
+const FULFILLABLE_STATUSES: ReadonlySet<string> = new Set<OrderStatus>(['paid', 'preparing', 'shipped', 'delivered']);
 
 export type OrderActionOrder = {
     status: string;
@@ -12,7 +14,7 @@ export type OrderActionOrder = {
 export type OrderActionDispatch = { status: string } | null | undefined;
 
 export const orderActionFlags = (order: OrderActionOrder, dispatch?: OrderActionDispatch) => {
-    const cancelled = order.status === 'cancelled' || order.status === 'refunded';
+    const cancelled = isTerminalOrderStatus(order.status);
     const fulfilled = !!order.fulfilled_at && !cancelled;
     const fulfillable = !fulfilled && !cancelled && FULFILLABLE_STATUSES.has(order.status);
     // fulfill_order deducts nothing for a line without a product and refuses the order

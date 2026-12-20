@@ -1,3 +1,4 @@
+import { newOptimisticId } from '@shared/lib/optimistic-id';
 import type { CuppingEvent, CuppingFormTemplate, CuppingSample, Json } from '@shared/types/database.types';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { addDays } from 'date-fns';
@@ -224,7 +225,7 @@ export const useCreateCuppingEvent = (userId: string) => {
         onMutate: async (input) => {
             await qc.cancelQueries({ queryKey: cuppingKeys.events(userId) });
             const prev = qc.getQueryData<CuppingEventSummary[]>(cuppingKeys.events(userId));
-            const tempId = `opt_${crypto.randomUUID()}`;
+            const tempId = newOptimisticId();
             const now = new Date().toISOString();
             const optimistic: CuppingEventSummary = {
                 id: tempId,
@@ -344,7 +345,7 @@ export const useAddCuppingSamples = (userId: string, eventId: string) => {
             const prevEvents = qc.getQueryData<CuppingEventSummary[]>(cuppingKeys.events(userId));
             const now = new Date().toISOString();
             const baseOrder = prevSamples?.length ?? 0;
-            const tempIds = items.map(() => `opt_${crypto.randomUUID()}`);
+            const tempIds = items.map(() => newOptimisticId());
             const optimistic: CuppingSampleWithMeta[] = items.map((item, i) =>
                 toSampleWithMeta(
                     {
@@ -499,7 +500,7 @@ export const useCreateEventInvite = (userId: string, eventId: string) => {
             const prevEvents = qc.getQueryData<CuppingEventSummary[]>(cuppingKeys.events(userId));
             if (prevInvite) return { prevInvite, prevEvents, skipped: true as const };
 
-            const tempId = `opt_${crypto.randomUUID()}`;
+            const tempId = newOptimisticId();
             const token = generateCuppingToken();
             const now = new Date();
             const expires = addDays(now, input?.expiresInDays ?? 7);
