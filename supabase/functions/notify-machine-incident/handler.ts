@@ -1,4 +1,6 @@
 /** Authenticated, bounded incident notifications; claims are consumed before sending. */
+import { NOTIFY_TIMEOUT_MS, withDeadline } from '../_shared/http.ts';
+
 export type Incident = {
     incident_id: string;
     outcome: 'opened' | 'prolonged' | 'recovered';
@@ -154,7 +156,7 @@ export async function postMachineSlack(url: string, payload: SlackPayload): Prom
     try {
         const response = await fetch(url, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload), signal: AbortSignal.timeout(5000), redirect: 'error',
+            body: JSON.stringify(payload), signal: withDeadline(NOTIFY_TIMEOUT_MS), redirect: 'error',
         });
         await response.body?.cancel();
         if (!response.ok) console.error('[notify-machine-incident] slack_http_failed', response.status);

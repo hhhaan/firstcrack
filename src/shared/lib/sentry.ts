@@ -16,7 +16,7 @@ import {
     probableAutoDetectionMiss,
 } from './autoDetectionCapture';
 import { reportEnvironmentDaily } from './environmentReport';
-import { isOpaqueNetworkMessage } from './errorMessage';
+import { isOpaqueNetworkMessage, isRequestTimeoutError } from './errorMessage';
 import { mapServerBatchGateError } from './features/plan-matrix';
 import { httpStatusOf, isClientSqlStateWarning, isDeterministicClientError, isExpectedRefusal } from './httpStatus';
 import { machineEnvironmentContext } from './machineEnvironmentDiagnostics';
@@ -87,9 +87,14 @@ export const isClientRefusal = (error: unknown): boolean => {
     return true;
 };
 
-/** Query retry: skip deterministic client/PostgREST failures; still retry transport and 5xx. */
+/**
+ * Query retry: skip deterministic client/PostgREST failures; still retry transport and 5xx.
+ * A deadline timeout is not retried here: postgrest-js already retried a GET three times
+ * (1 s, 2 s, 4 s backoff) before giving up, and a timed-out RPC/Edge write may have landed.
+ * Retrying again would hold a stalled read pending for minutes (network-deadlines.ts).
+ */
 export const retryUnlessClientRefusal = (failureCount: number, error: unknown): boolean =>
-    !isClientRefusal(error) && failureCount < 2;
+    !isClientRefusal(error) && !isRequestTimeoutError(error) && failureCount < 2;
 
 const errorText = (error: unknown): string => {
     if (typeof error === 'string') return error;
@@ -148,6 +153,8 @@ export const isActionableError = (error: unknown): boolean => {
     const sidecarStatus = sidecarHttpStatusOf(error);
     if (sidecarStatus !== undefined) return isActionableSidecarHttpStatus(sidecarStatus);
     if (isExpectedRefusal(error)) return httpStatusOf(error) === 429;
+    // Our own deadline fired: a slow far-region link, like other transport failures, is not an issue.
+    if (isRequestTimeoutError(error)) return false;
     if (isExpectedNoise(error)) return false;
     return true;
 };

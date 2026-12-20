@@ -27,6 +27,7 @@
 // for every function importing this file. Type-checking does not catch it (the .d.ts
 // declares the named export); only running it does. Default import is the working form.
 import bcrypt from 'npm:bcryptjs@2.4.3';
+import { PLATFORM_API_TIMEOUT_MS, withDeadline } from '../http.ts';
 import { captureEdgeException } from '../sentry.ts';
 import {
     buildNaverDispatchPayload,
@@ -70,7 +71,12 @@ const MAX_PAGES_PER_WINDOW = 20;
  * abandoned response body would leak across a retry.
  */
 async function naverRequest(url: URL | string, init?: RequestInit): Promise<HttpAttempt> {
-    return withRetry(() => fetch(url, init).then(readHttpAttempt), naverThrottle, { label: 'naver' });
+    return withRetry(
+        () =>
+            fetch(url, { ...init, signal: withDeadline(PLATFORM_API_TIMEOUT_MS, init?.signal) }).then(readHttpAttempt),
+        naverThrottle,
+        { label: 'naver' },
+    );
 }
 
 function okStatus(attempt: HttpAttempt): boolean {

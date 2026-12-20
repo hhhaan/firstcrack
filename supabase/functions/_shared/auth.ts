@@ -1,5 +1,10 @@
+// eslint-disable-next-line no-restricted-syntax -- the one module that owns client creation and its deadline fetch
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { dbFetchWithDeadline } from './http.ts';
 import { captureEdgeException } from './sentry.ts';
+
+/** Deadline for every function → database call; a hung query must not outlive the run lock. */
+const dbFetch = (input: RequestInfo | URL, init?: RequestInit) => dbFetchWithDeadline(input, init);
 
 export const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -15,7 +20,7 @@ export const jsonResponse = (body: unknown, status = 200): Response =>
 export const createUserClient = (req: Request) => {
     const authHeader = req.headers.get('Authorization') ?? '';
     return createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_ANON_KEY') ?? '', {
-        global: { headers: { Authorization: authHeader } },
+        global: { headers: { Authorization: authHeader }, fetch: dbFetch },
     });
 };
 
@@ -48,7 +53,9 @@ export const getAuthenticatedUser = async (req: Request) => {
 };
 
 export const serviceClient = () =>
-    createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
+    createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', {
+        global: { fetch: dbFetch },
+    });
 
 /**
  * The workspace owner whose rows this request may write.

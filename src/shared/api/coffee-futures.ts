@@ -1,4 +1,6 @@
+import { EDGE_FUNCTION_TIMEOUT_MS, withDeadline } from '@shared/lib/network-deadlines';
 import { coffeeFuturesKeys } from '@shared/lib/query-keys';
+import { retryUnlessClientRefusal } from '@shared/lib/sentry';
 import { useQuery } from '@tanstack/react-query';
 
 const SUPABASE_URL = 'https://vjdgdolfxvnxushxrmff.supabase.co';
@@ -9,8 +11,10 @@ export interface CoffeeFuturesData {
     previousClose: number;
 }
 
-const fetchCoffeeFutures = async (): Promise<CoffeeFuturesData> => {
-    const res = await fetch(`${SUPABASE_URL}/functions/v1/coffee-futures`);
+const fetchCoffeeFutures = async (signal?: AbortSignal): Promise<CoffeeFuturesData> => {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/coffee-futures`, {
+        signal: withDeadline(EDGE_FUNCTION_TIMEOUT_MS, signal),
+    });
     if (!res.ok) throw new Error('coffee futures fetch failed');
     const data = await res.json();
     if (typeof data.price !== 'number' || typeof data.previousClose !== 'number') {
@@ -22,9 +26,9 @@ const fetchCoffeeFutures = async (): Promise<CoffeeFuturesData> => {
 export const useCoffeeFutures = () => {
     const { data, isLoading, isFetching, refetch } = useQuery({
         queryKey: coffeeFuturesKeys.all,
-        queryFn: fetchCoffeeFutures,
+        queryFn: ({ signal }) => fetchCoffeeFutures(signal),
         staleTime: FUTURES_TTL,
-        retry: 3,
+        retry: retryUnlessClientRefusal,
         retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 3000),
     });
 

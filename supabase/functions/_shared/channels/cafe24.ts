@@ -26,6 +26,7 @@
  *   POST https://{mallid}.cafe24api.com/api/v2/oauth/token
  */
 
+import { OAUTH_TOKEN_TIMEOUT_MS, PLATFORM_API_TIMEOUT_MS, withDeadline } from '../http.ts';
 import { tokenExpiresAtMs } from './cafe24-oauth.ts';
 import { buildCafe24ShipmentPayload } from './dispatch.ts';
 import { lineQuantity, lineStatusOf } from './normalize.ts';
@@ -96,7 +97,12 @@ class Cafe24HttpError extends Error {
  */
 async function cafe24Request(url: URL | string, init?: RequestInit): Promise<HttpAttempt> {
     return withRetry(
-        () => fetch(url, { ...init, redirect: 'manual' }).then(readHttpAttempt),
+        () =>
+            fetch(url, {
+                ...init,
+                redirect: 'manual',
+                signal: withDeadline(PLATFORM_API_TIMEOUT_MS, init?.signal),
+            }).then(readHttpAttempt),
         cafe24Throttle,
         { label: 'cafe24' },
     );
@@ -154,7 +160,8 @@ export async function refreshCafe24Token(secrets: Cafe24Secrets): Promise<Cafe24
     // Intentionally NOT wrapped in cafe24Request: the refresh grant is not replayable. Cafe24
     // revokes the previous refresh_token the moment a new one is minted, so a 502/504 arriving
     // *after* issuance would make a retry present a token the platform already killed — an
-    // invalid_grant that bricks the connection until the merchant re-runs OAuth.
+    // invalid_grant that bricks the connection until the merchant re-runs OAuth. The same holds for
+    // a timeout, so the deadline is long and the abort surfaces as an error, never a retry.
     const res = await fetch(`https://${secrets.mall_id}.cafe24api.com/api/v2/oauth/token`, {
         method: 'POST',
         headers: {
@@ -162,6 +169,7 @@ export async function refreshCafe24Token(secrets: Cafe24Secrets): Promise<Cafe24
             'Content-Type': 'application/x-www-form-urlencoded',
         },
         body,
+        signal: withDeadline(OAUTH_TOKEN_TIMEOUT_MS),
     });
     if (!res.ok) {
         throw new Error(`cafe24 refresh ${res.status}: ${(await res.text()).slice(0, 300)}`);

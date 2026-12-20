@@ -1,3 +1,5 @@
+import { NOTIFY_TIMEOUT_MS, withDeadline } from './http.ts';
+
 const SLACK_WEBHOOK_URL = Deno.env.get('SLACK_WEBHOOK_URL');
 
 export type SlackPayload = {
@@ -17,7 +19,7 @@ export async function postSlack(payload: SlackPayload): Promise<boolean> {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),
-            signal: AbortSignal.timeout(5000),
+            signal: withDeadline(NOTIFY_TIMEOUT_MS),
         });
 
         if (!res.ok) {

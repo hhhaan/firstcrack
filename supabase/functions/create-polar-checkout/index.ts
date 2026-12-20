@@ -1,4 +1,5 @@
 import { corsHeaders, getAuthenticatedUser, jsonResponse } from '../_shared/auth.ts';
+import { BILLING_API_TIMEOUT_MS, withDeadline } from '../_shared/http.ts';
 import { checkoutProduct } from '../_shared/polar.ts';
 import { captureEdgeException, serveWithSentry } from '../_shared/sentry.ts';
 
@@ -55,6 +56,7 @@ serveWithSentry('create-polar-checkout', async (req) => {
             metadata: { user_id: user.id },
             products: [polarProductId],
         }),
+        signal: withDeadline(BILLING_API_TIMEOUT_MS),
     });
 
     if (!checkoutRes.ok) {

@@ -1,3 +1,4 @@
+import { R2_TRANSFER_TIMEOUT_MS, withDeadline } from '@shared/lib/network-deadlines';
 import { bbpKeyForUser, profileKeyForUser, requestUploadUrl } from '@shared/lib/r2';
 import { BaseDirectory, exists, readTextFile } from '@tauri-apps/plugin-fs';
 
@@ -12,7 +13,7 @@ export const uploadRoastProfile = async (sessionId: string, userId: string): Pro
         method: 'PUT',
         body: tsvContent,
         headers: { 'Content-Type': 'text/tab-separated-values' },
-        signal: AbortSignal.timeout(10_000),
+        signal: withDeadline(R2_TRANSFER_TIMEOUT_MS),
     });
     if (!res.ok) {
         const text = await res.text().catch(() => '');
@@ -34,7 +35,7 @@ export const uploadBbpProfile = async (sessionId: string, userId: string): Promi
         method: 'PUT',
         body: tsvContent,
         headers: { 'Content-Type': 'text/tab-separated-values' },
-        signal: AbortSignal.timeout(10_000),
+        signal: withDeadline(R2_TRANSFER_TIMEOUT_MS),
     });
     if (!res.ok) {
         const text = await res.text().catch(() => '');

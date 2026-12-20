@@ -17,6 +17,7 @@
  * API version pinned to docs "latest" crawl (2026-07).
  */
 
+import { PLATFORM_API_TIMEOUT_MS, withDeadline } from '../http.ts';
 import { buildShopifyFulfillmentInput } from './dispatch.ts';
 import { gidToId, lineStatusOf } from './normalize.ts';
 import { nextPollCursor } from './poll-cursor.ts';
@@ -76,6 +77,7 @@ async function gql<T>(shop: string, token: string, query: string, variables?: Re
                     'X-Shopify-Access-Token': token,
                 },
                 body: JSON.stringify({ query, variables }),
+                signal: withDeadline(PLATFORM_API_TIMEOUT_MS),
             }).then(readHttpAttempt),
         shopifyThrottle,
         { label: 'shopify' },

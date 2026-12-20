@@ -1,4 +1,4 @@
-import { errorMessage, isOpaqueNetworkError } from './errorMessage';
+import { errorMessage, isOpaqueNetworkError, isRequestTimeoutError } from './errorMessage';
 
 /** Longer server messages are truncated so a toast stays one glanceable line block. */
 const MAX_DETAIL_LENGTH = 160;
@@ -23,6 +23,7 @@ type ServerGuardMessageKey = (typeof SERVER_GUARD_KEYS)[number][1];
 
 export type MutationErrorText =
     | { key: 'errors.mutationFailed' }
+    | { key: 'errors.requestTimedOut' }
     | { key: ServerGuardMessageKey }
     | { key: 'errors.mutationFailedDetail'; detail: string };
 
@@ -56,6 +57,8 @@ const guardMessageKeyOf = (error: unknown): ServerGuardMessageKey | null => {
 export const resolveMutationErrorText = (error: unknown): MutationErrorText => {
     const guardKey = guardMessageKeyOf(error);
     if (guardKey) return { key: guardKey };
+    // The server may still have committed the write: say so instead of inviting a blind retry.
+    if (isRequestTimeoutError(error)) return { key: 'errors.requestTimedOut' };
 
     // Only Error/string messages are surfaced — an arbitrary Postgres error object must not leak SQL.
     const raw = error instanceof Error || typeof error === 'string' ? errorMessage(error) : '';

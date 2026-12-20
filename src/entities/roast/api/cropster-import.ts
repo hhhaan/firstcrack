@@ -1,3 +1,4 @@
+import { R2_TRANSFER_TIMEOUT_MS, withDeadline } from '@shared/lib/network-deadlines';
 import { bbpKeyForUser, profileKeyForUser, requestUploadUrl } from '@shared/lib/r2';
 import { supabase } from '@shared/lib/supabase';
 import type { CropsterImportedBatch } from '@shared/types/cropster-import';
@@ -93,7 +94,7 @@ export const importCropsterRoast = async (
                 method: 'PUT',
                 body: content,
                 headers: { 'Content-Type': 'text/tab-separated-values' },
-                signal: AbortSignal.timeout(30_000),
+                signal: withDeadline(R2_TRANSFER_TIMEOUT_MS),
             });
             if (!response.ok) throw new Error(`R2 Cropster upload failed (${response.status})`);
             const paths =

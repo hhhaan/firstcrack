@@ -498,6 +498,38 @@ describe('channel errors', () => {
         expect(response.status).toBe(name === 'channel-connect' ? 400 : 502);
         expect(await response.text()).not.toContain('private');
     });
+
+    it('holds the Cafe24 run lock across token refresh and listing, then releases it', async () => {
+        const events: string[] = [];
+        mocks.query.mockImplementation((q) => {
+            if (q.table === 'order_sync_runs' && q.operation === 'insert') events.push(`lock:${q.values.trigger}`);
+            if (q.table === 'order_sync_runs' && q.operation === 'update' && q.values.status === 'success') {
+                events.push('release');
+            }
+            return defaultResult(q);
+        });
+        mocks.adapter.refreshAuth.mockImplementation(async () => {
+            events.push('refresh');
+            return null;
+        });
+        mocks.adapter.listProducts.mockImplementation(async () => {
+            events.push('list');
+            return [];
+        });
+        expect((await request('channel-products', { connectionId: 'connection' })).status).toBe(200);
+        expect(events).toEqual(['lock:manual', 'refresh', 'list', 'release']);
+    });
+
+    it('returns 409 without touching Cafe24 tokens while order sync holds the lock', async () => {
+        mocks.query.mockImplementation((q) =>
+            q.table === 'order_sync_runs' && q.operation === 'insert' && q.values.status === 'running'
+                ? { data: null, error: { code: '23505', message: 'duplicate key' } }
+                : defaultResult(q),
+        );
+        expect((await request('channel-products', { connectionId: 'connection' })).status).toBe(409);
+        expect(mocks.adapter.refreshAuth).not.toHaveBeenCalled();
+        expect(mocks.loadSecrets).not.toHaveBeenCalled();
+    });
 });
 
 const dispatchBody = { orderId: 'order', carrier: 'cj', trackingNumber: '1234567890' };
@@ -716,6 +748,64 @@ describe('Cafe24 webhook', () => {
         });
         const response = await request('order-webhook', body, { 'X-API-Key': 'shared-secret' });
         expect(response.status).toBe(409);
+        expect(mocks.upsert).not.toHaveBeenCalled();
+    });
+});
+
+async function shopifyDelivery(body: Record<string, unknown>, deliveryId = 'delivery') {
+    const encoder = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+        'raw',
+        encoder.encode('shared-secret'),
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign'],
+    );
+    const signature = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(JSON.stringify(body))));
+    return request(
+        'order-webhook',
+        body,
+        {
+            'X-Shopify-Shop-Domain': 'demo.myshopify.com',
+            'X-Shopify-Topic': 'orders/create',
+            'X-Shopify-Webhook-Id': deliveryId,
+            'X-Shopify-Hmac-Sha256': btoa(String.fromCharCode(...signature)),
+        },
+        'shopify',
+    );
+}
+
+describe('Shopify webhook claim', () => {
+    const duplicateInsert = (existing: { status: string; started_at: string }) => (q: Query) => {
+        if (q.table === 'order_sync_runs' && q.operation === 'insert') {
+            return { data: null, error: { code: '23505', message: 'duplicate key' } };
+        }
+        if (q.table === 'order_sync_runs' && q.operation === 'select') {
+            return { data: { id: 'run-old', ...existing } };
+        }
+        return defaultResult(q);
+    };
+
+    it('reclaims a running claim left by a killed invocation and processes the redelivery', async () => {
+        const startedAt = new Date(Date.now() - 11 * 60 * 1000).toISOString();
+        mocks.query.mockImplementation(duplicateInsert({ status: 'running', started_at: startedAt }));
+        const response = await shopifyDelivery({ id: 123, line_items: [] });
+        expect(response.status).toBe(200);
+        expect(mocks.upsert).toHaveBeenCalledOnce();
+    });
+
+    it('returns 409 while another worker holds a fresh claim, so Shopify redelivers', async () => {
+        mocks.query.mockImplementation(duplicateInsert({ status: 'running', started_at: new Date().toISOString() }));
+        const response = await shopifyDelivery({ id: 123, line_items: [] });
+        expect(response.status).toBe(409);
+        expect(mocks.upsert).not.toHaveBeenCalled();
+    });
+
+    it('acknowledges a completed delivery as a duplicate without reprocessing', async () => {
+        mocks.query.mockImplementation(duplicateInsert({ status: 'success', started_at: new Date().toISOString() }));
+        const response = await shopifyDelivery({ id: 123, line_items: [] });
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({ ok: true, skipped: 'duplicate delivery' });
         expect(mocks.upsert).not.toHaveBeenCalled();
     });
 });

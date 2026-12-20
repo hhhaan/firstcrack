@@ -2,7 +2,7 @@
  * GET /cafe24-oauth-callback?code=&state=
  * Public (Cafe24 browser redirect). Exchanges code, stores connection + secrets.
  */
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { serviceClient } from '../_shared/auth.ts';
 import { cafe24Adapter } from '../_shared/channels/cafe24.ts';
 import {
     assertCafe24Scopes,
@@ -17,10 +17,6 @@ import { captureEdgeException, serveWithSentry } from '../_shared/sentry.ts';
 
 /** A tampered/expired state is a rejected caller, not a bug — same class as a 401. */
 const STATE_REJECT_RE = /invalid state|state expired|state secret/i;
-
-function serviceClient() {
-    return createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
-}
 
 function htmlPage(title: string, body: string, ok: boolean): Response {
     const color = ok ? '#1a7f37' : '#c0392b';

@@ -1,3 +1,4 @@
+import { MARKET_DATA_TIMEOUT_MS, withDeadline } from '../_shared/http.ts';
 import { captureEdgeException, serveWithSentry } from '../_shared/sentry.ts';
 
 const SYMBOL = 'KC=F';
@@ -37,6 +38,7 @@ serveWithSentry('coffee-futures', async (_req: Request) => {
             headers: {
                 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
             },
+            signal: withDeadline(MARKET_DATA_TIMEOUT_MS),
         });
         if (!res.ok) {
             await captureEdgeException(new Error('upstream ' + res.status), {

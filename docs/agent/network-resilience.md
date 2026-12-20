@@ -12,19 +12,32 @@ A change is done when the call has a deadline, its retry decision is explicit, a
 | Rule | Check | Scope |
 |---|---|---|
 | `fetch()` passes an options object literal with `signal` | ESLint `no-restricted-syntax` (`pnpm lint`) | `src/**`, `supabase/functions/**` (tests excluded) |
+| `AbortSignal.timeout()` takes a named deadline, never a literal | ESLint `no-restricted-syntax` (`pnpm lint`) | `src/**`, `supabase/functions/**` |
+| Supabase clients come only from `src/shared/lib/supabase.ts` or `_shared/auth.ts` (`createUserClient`, `serviceClient`), which carry the deadline fetch | ESLint `no-restricted-syntax` (`pnpm lint`) | `src/**`, `supabase/functions/**` |
 | React Query `retry` is a predicate, never a literal count or `true` | ESLint `no-restricted-syntax` (`pnpm lint`) | `src/**` |
 | `net.http_post/get/delete` sets `timeout_milliseconds` | `scripts/check-migration-net.mjs` (`pnpm check:harness`) | Migrations after `20261214130000` |
 | Sidecar `urlopen`, `create_connection`, Modbus clients, `websockets.connect`, `requests`/`httpx` pass a timeout; `asyncio.open_connection` sits directly inside `asyncio.wait_for` | `src-tauri/sidecar/tests/test_network_deadlines.py` (`pnpm verify:sidecar`) | `src-tauri/sidecar/**` |
 
-Call sites that predate the rules are listed in `eslint-suppressions.json`. They are a fix backlog. Fix them instead of copying them. Never add entries by hand or raise a count. After a fix, run `pnpm exec eslint src supabase/functions --prune-suppressions` and commit the smaller file.
+These rules have no suppressed call sites. Do not add entries to `eslint-suppressions.json` for them; fix the call instead. The only inline exceptions are the two client-owning modules.
+
+## Deadlines: one region, worldwide users
+
+The database runs in one region and the app is used worldwide. A healthy round trip from a far region can take several seconds, and a large read or RPC much longer. A deadline therefore detects a stalled connection; it is not a latency target.
+
+- Take every value from the runtime's deadline module: `src/shared/lib/network-deadlines.ts` (webview) or `supabase/functions/_shared/http.ts` (Edge). Tune regions there, not at call sites.
+- Current webview values: PostgREST/Auth reads 30 s per attempt, writes and RPCs 60 s, Edge Functions 60 s, long Edge Functions (`order-sync`, `order-dispatch`, `channel-products`, `channel-connect`) 180 s, R2 transfers 60 s.
+- Current Edge values: one platform API attempt 15 s, OAuth grants 30 s, database reads 30 s and writes 60 s, Polar 20 s, Slack 5 s.
+- A client deadline must be longer than the server-side budget it waits for (an Edge Function's run, the 150 s Edge request limit), so the server ends a slow run and reports it, not the client.
+- A server-side deadline must be shorter than whatever holds a resource for it: a run lock's stale reclaim (10 minutes), the invocation budget (order-sync: 90 s), the Edge wall clock.
+- Count retries before choosing a value. postgrest-js retries a failed GET three times (1 s, 2 s, 4 s) on its own, and React Query does not retry a timeout on top (`retryUnlessClientRefusal`), so a stalled read gives up after about 2 minutes. POSTs, including RPCs, are never replayed by the client.
+- A timeout on a write means "outcome unknown". The mutation toast says so (`errors.requestTimedOut`) instead of inviting a blind retry, and timeouts are not reported as issues. Check `isRequestTimeoutError` before resubmitting a write that has no idempotency key.
 
 ## Review rules (not machine-checked)
 
 ### Deadline
 
-- Give every request a deadline that is shorter than whatever waits for it: UI pending state, a run lock's stale reclaim (10 minutes), the invocation budget (order-sync: 90 s) or the platform wall clock.
-- Combine a caller signal with the deadline (`AbortSignal.any([signal, AbortSignal.timeout(ms)])`) instead of dropping either one.
-- A Supabase client deadline belongs in `createClient` options (`global.fetch`, `db.timeout`), not in each query.
+- Combine a caller signal with the deadline (`withDeadline(ms, signal)`) instead of dropping either one. Pass React Query's `signal` from `queryFn` through.
+- The Supabase client deadline lives in `global.fetch` of the owning module, not in each query. Override it per call only to make it shorter, as the discharge audit RPC does.
 - Bound sidecar adapter connect and control calls inside the adapter. `RoasterManager` does not wrap `adapter.connect()` or `adapter.control()`.
 
 ### Retry

@@ -149,6 +149,6 @@ CI gate (supabase-ci `rls-check`): a **new** migration with `CREATE TABLE` must 
    (`20260801000000_*`). Never widen it back to a table-level UPDATE — EF-owned columns
    (`poll_cursor`, `shop_identifier`, `status`, …) must stay service-role only.
 7. Do not "fix" stock by direct table edits in EF unless matching existing inbound-actions patterns and idempotency indexes.
-8. Outbound fetches pass a `signal` deadline inside the invocation budget (`pnpm lint`). Token refresh holds the connection's run lock, every claim row has a stale reclaim, and status changes run in one locked RPC rather than a plain `.update()` of a value read earlier. pg_net calls set `timeout_milliseconds` (`check:harness`). See [network fault tolerance](../docs/agent/network-resilience.md).
+8. Outbound fetches pass a named deadline from `_shared/http.ts` through `withDeadline` inside the invocation budget, and database clients come from `_shared/auth.ts` (`pnpm lint`). Token refresh holds the connection's run lock, every claim row has a stale reclaim, and status changes run in one locked RPC rather than a plain `.update()` of a value read earlier. pg_net calls set `timeout_milliseconds` (`check:harness`). See [network fault tolerance](../docs/agent/network-resilience.md).
 
 Frontend domain guides: `docs/agent/*.md`, inventory SSoT `docs/inventory-architecture.md`.

@@ -1,5 +1,7 @@
 import { locationStore } from '@shared/lib/locationStore';
+import { EXTERNAL_READ_TIMEOUT_MS, withDeadline } from '@shared/lib/network-deadlines';
 import { weatherKeys } from '@shared/lib/query-keys';
+import { retryUnlessClientRefusal } from '@shared/lib/sentry';
 import { useQuery } from '@tanstack/react-query';
 
 const WEATHER_TTL = 30 * 60 * 1000;
@@ -9,11 +11,12 @@ export interface WeatherData {
     humidity: number;
 }
 
-const fetchOpenMeteo = async (lat: number, lng: number): Promise<WeatherData> => {
+const fetchOpenMeteo = async (lat: number, lng: number, signal?: AbortSignal): Promise<WeatherData> => {
     const res = await fetch(
         `https://api.open-meteo.com/v1/forecast` +
             `?latitude=${lat}&longitude=${lng}` +
             `&current=temperature_2m,relative_humidity_2m`,
+        { signal: withDeadline(EXTERNAL_READ_TIMEOUT_MS, signal) },
     );
     if (!res.ok) throw new Error('weather fetch failed');
     const json = await res.json();
@@ -39,10 +42,10 @@ export const useWeather = () => {
     const weather = useQuery({
         queryKey: weatherKeys.current(coords.data?.lat, coords.data?.lng),
         // biome-ignore lint/style/noNonNullAssertion: enabled when coords.data is set
-        queryFn: () => fetchOpenMeteo(coords.data!.lat, coords.data!.lng),
+        queryFn: ({ signal }) => fetchOpenMeteo(coords.data!.lat, coords.data!.lng, signal),
         enabled: !!coords.data,
         staleTime: WEATHER_TTL,
-        retry: 1,
+        retry: retryUnlessClientRefusal,
     });
 
     return {

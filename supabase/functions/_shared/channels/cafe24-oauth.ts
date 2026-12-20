@@ -3,6 +3,7 @@
  * https://developers.cafe24.com/docs-new/en/docs/guide/oauth2-authentication
  */
 
+import { OAUTH_TOKEN_TIMEOUT_MS, withDeadline } from '../http.ts';
 import { verifySharedSecret } from '../webhook-auth.ts';
 
 export const CAFE24_SCOPES = ['mall.read_store', 'mall.read_order', 'mall.write_order', 'mall.read_product'] as const;
@@ -144,6 +145,7 @@ export async function exchangeCafe24Code(
             'Content-Type': 'application/x-www-form-urlencoded',
         },
         body,
+        signal: withDeadline(OAUTH_TOKEN_TIMEOUT_MS),
     });
     if (!res.ok) {
         throw new Error(`cafe24 token ${res.status}: ${(await res.text()).slice(0, 400)}`);

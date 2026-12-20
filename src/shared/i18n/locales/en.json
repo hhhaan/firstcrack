@@ -2835,6 +2835,7 @@
         "unknown": "An unknown error occurred.",
         "mutationFailed": "Something went wrong. Please try again.",
         "mutationFailedDetail": "Something went wrong: {{message}}",
+        "requestTimedOut": "The server took too long to respond. The change may still have been saved, so check before trying again.",
         "insufficientProductStock": "Not enough product stock. Adjust stock on the Products tab in Inventory, then try again.",
         "insufficientRoastedStock": "Not enough roasted stock. Adjust stock on the Roasted (bulk) tab in Inventory, then try again.",
         "orderHasUnmappedLines": "Some lines aren't linked to a product, so this order can't be fulfilled. Link every line, then try again.",

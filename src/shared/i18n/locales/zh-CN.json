@@ -2835,6 +2835,7 @@
         "unknown": "发生未知错误。",
         "mutationFailed": "操作失败，请稍后重试。",
         "mutationFailedDetail": "操作失败：{{message}}",
+        "requestTimedOut": "服务器响应超时。更改可能已经保存，请确认后再重试。",
         "insufficientProductStock": "成品库存不足。请在库存管理的“成品”标签页调整库存后重试。",
         "insufficientRoastedStock": "熟豆库存不足。请在库存管理的“熟豆（散装）”标签页调整库存后重试。",
         "orderHasUnmappedLines": "部分订单行未关联商品，无法履约。请关联所有订单行后重试。",

@@ -3,8 +3,7 @@
  * Body: { connectionId: string }
  * Deletes connection (cascade secrets). Orders stay with connection_id nulled.
  */
-import { createClient } from 'npm:@supabase/supabase-js@2';
-import { corsHeaders, getAuthenticatedUser, jsonResponse } from '../_shared/auth.ts';
+import { corsHeaders, createUserClient, getAuthenticatedUser, jsonResponse } from '../_shared/auth.ts';
 import { captureEdgeException, serveWithSentry } from '../_shared/sentry.ts';
 
 serveWithSentry('channel-disconnect', async (req) => {
@@ -24,11 +23,7 @@ serveWithSentry('channel-disconnect', async (req) => {
     if (!connectionId) return jsonResponse({ error: 'connectionId required' }, 400);
 
     // Client RLS allows delete on workspace connections; secrets cascade.
-    const supabase = createClient(
-        Deno.env.get('SUPABASE_URL') ?? '',
-        Deno.env.get('SUPABASE_ANON_KEY') ?? '',
-        { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } },
-    );
+    const supabase = createUserClient(req);
 
     // No `user_id` filter: connections are owned by the workspace owner, so
     // matching on auth.uid() silently deleted nothing for members. Authorization

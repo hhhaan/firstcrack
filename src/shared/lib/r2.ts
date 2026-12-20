@@ -1,3 +1,4 @@
+import { R2_TRANSFER_TIMEOUT_MS, withDeadline } from '@shared/lib/network-deadlines';
 import { supabase } from '@shared/lib/supabase';
 
 type PresignedUrlResponse = { url: string };
@@ -9,7 +10,7 @@ export const fetchTsvFromR2 = async (key: string): Promise<string> => {
     if (error) throw new Error(`Failed to get download URL: ${error.message}`);
     if (!data?.url) throw new Error('Failed to get download URL');
 
-    const res = await fetch(data.url);
+    const res = await fetch(data.url, { signal: withDeadline(R2_TRANSFER_TIMEOUT_MS) });
     if (!res.ok) {
         const text = await res.text().catch(() => '');
         throw new Error(`R2 download failed (${res.status})${text ? `: ${text}` : ''}`);

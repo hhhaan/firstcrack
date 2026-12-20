@@ -24,6 +24,21 @@ const networkDeadlineSyntax = [
         message: FETCH_DEADLINE_MESSAGE,
     },
 ];
+// Deadlines live in one module per runtime (src/shared/lib/network-deadlines.ts,
+// supabase/functions/_shared/http.ts) so they can be tuned for far regions in one place: the database
+// is single-region and the app is used worldwide.
+networkDeadlineSyntax.push({
+    selector: "CallExpression[callee.object.name='AbortSignal'][callee.property.name='timeout'] > Literal.arguments",
+    message:
+        'Use a named deadline from network-deadlines.ts (webview) or _shared/http.ts (Edge) with withDeadline(), not a literal timeout. See docs/agent/network-resilience.md.',
+});
+// The owning module sets the deadline fetch and auth options; a second client would silently have neither.
+networkDeadlineSyntax.push({
+    selector:
+        "ImportDeclaration[source.value=/@supabase\\/supabase-js/] > ImportSpecifier[imported.name='createClient']",
+    message:
+        'Create Supabase clients only in src/shared/lib/supabase.ts or supabase/functions/_shared/auth.ts (createUserClient/serviceClient), which carry the request deadline.',
+});
 // A literal count retries 4xx and deterministic PostgREST refusals, and ignores whether the call is safe to repeat.
 const queryRetrySyntax = [
     {

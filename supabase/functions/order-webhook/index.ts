@@ -185,24 +185,24 @@ serveWithSentry('order-webhook', async (req) => {
             const order = parseShopifyOrder(payload);
             if (!order) return jsonResponse({ ok: true, skipped: 'unparseable' });
 
-            // Idempotency: X-Shopify-Webhook-Id is stable across delivery retries.
-            // Unique index on (connection_id, external_event_id) rejects replays.
-            const { data: run, error: runErr } = await admin
-                .from('order_sync_runs')
-                .insert({
-                    connection_id: conn.id,
-                    user_id: conn.user_id,
-                    trigger: 'webhook',
-                    status: 'running',
-                    external_event_id: req.headers.get('X-Shopify-Webhook-Id'),
-                })
-                .select('id')
-                .single();
-            if (runErr || !run) {
-                if (runErr?.code === '23505') {
+            // Idempotency: X-Shopify-Webhook-Id is stable across delivery retries. The shared claim
+            // also reclaims a 'running' row left by a killed invocation after STALE_RUN_MS, so a
+            // redelivery is processed instead of being acknowledged as a duplicate forever.
+            // Without the header there is nothing to dedupe on: a unique key keeps the old behaviour.
+            const runs = admin as unknown as WebhookEventRunClient;
+            const claim = await claimWebhookEventRun(runs, {
+                connectionId: conn.id,
+                userId: conn.user_id,
+                externalEventId: req.headers.get('X-Shopify-Webhook-Id') ?? `shopify:no-id:${crypto.randomUUID()}`,
+            });
+            if (!claim.ok) {
+                if ('inProgress' in claim) {
+                    return jsonResponse({ error: 'webhook claim in progress' }, 409);
+                }
+                if ('duplicate' in claim && claim.duplicate) {
                     return jsonResponse({ ok: true, skipped: 'duplicate delivery' });
                 }
-                throw new Error(runErr?.message ?? 'run insert failed');
+                throw new Error('error' in claim ? claim.error : 'webhook claim failed');
             }
 
             try {
@@ -222,21 +222,13 @@ serveWithSentry('order-webhook', async (req) => {
                         finished_at: new Date().toISOString(),
                         orders_upserted: 1,
                     })
-                    .eq('id', run.id);
+                    .eq('id', claim.runId);
 
                 if (runError) throw new Error('Failed to finish webhook run', { cause: runError });
             } catch (e) {
                 // Release the idempotency key so the platform retry is processed.
                 const msg = e instanceof Error ? e.message : String(e);
-                await admin
-                    .from('order_sync_runs')
-                    .update({
-                        status: 'error',
-                        finished_at: new Date().toISOString(),
-                        external_event_id: null,
-                        error_message: msg.slice(0, 1000),
-                    })
-                    .eq('id', run.id);
+                await releaseWebhookEventClaim(runs, claim.runId, msg);
                 throw e;
             }
 
