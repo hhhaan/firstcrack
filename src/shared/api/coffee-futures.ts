@@ -1,7 +1,7 @@
 import { coffeeFuturesKeys } from '@shared/lib/query-keys';
+import { supabaseFunctionUrl } from '@shared/lib/supabase';
 import { useQuery } from '@tanstack/react-query';
 
-const SUPABASE_URL = 'https://vjdgdolfxvnxushxrmff.supabase.co';
 const FUTURES_TTL = 30 * 60 * 1000;
 
 export interface CoffeeFuturesData {
@@ -10,7 +10,7 @@ export interface CoffeeFuturesData {
 }
 
 const fetchCoffeeFutures = async (): Promise<CoffeeFuturesData> => {
-    const res = await fetch(`${SUPABASE_URL}/functions/v1/coffee-futures`);
+    const res = await fetch(supabaseFunctionUrl('coffee-futures'));
     if (!res.ok) throw new Error('coffee futures fetch failed');
     const data = await res.json();
     if (typeof data.price !== 'number' || typeof data.previousClose !== 'number') {
