@@ -1,4 +1,4 @@
-import { corsHeaders, createUserClient, getAuthenticatedUser, jsonResponse } from '../_shared/auth.ts';
+import { corsHeaders, getAuthenticatedUser, jsonResponse, resolveWorkspaceOwner } from '../_shared/auth.ts';
 import { isValidUserId, presignDownloadUrl } from '../_shared/r2.ts';
 import { captureEdgeException, serveWithSentry } from '../_shared/sentry.ts';
 
@@ -36,14 +36,9 @@ serveWithSentry('get-download-url', async (req) => {
         return jsonResponse({ error: 'Invalid key' }, 400);
     }
 
-    if (ownerUserId !== user.id) {
-        const supabase = createUserClient(req);
-        const { data: allowed, error } = await supabase.rpc('has_workspace_access', {
-            target_owner: ownerUserId,
-        });
-        if (error || !allowed) {
-            return jsonResponse({ error: 'Forbidden' }, 403);
-        }
+    // Members reach the owner's curves; a failed access check is reported, then answered 403.
+    if ((await resolveWorkspaceOwner(req, ownerUserId, user.id)) !== ownerUserId) {
+        return jsonResponse({ error: 'Forbidden' }, 403);
     }
 
     try {
