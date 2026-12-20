@@ -36,6 +36,7 @@
 | Task | Guide |
 | --- | --- |
 | Check a change, handle a hook exception or release the desktop app | [Verification and releases](agent/development.md) |
+| Rewrite a module from a clean-room spec ([overview](agent/cleanroom/README.md)) | [Auto Charge/Drop](agent/cleanroom/auto-charge-drop.md), [Kaleido](agent/cleanroom/kaleido.md), [Probat WS](agent/cleanroom/probat-ws.md), [Center 301](agent/cleanroom/center301.md) |
 | Run browser tests | [End-to-end tests](../e2e/README.md) |
 | Check supported desktop platforms | [Desktop support](agent/desktop-support.md) |
 | Build the tablet app | [Mobile build notes](MOBILE.md) |
