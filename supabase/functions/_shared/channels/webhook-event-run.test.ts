@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STALE_RUN_MS, type PostgrestLikeError } from './run-lock.ts';
+import { type PostgrestLikeError, STALE_RUN_MS } from './run-lock.ts';
 import {
     claimWebhookEventRun,
     completeWebhookEventRun,
@@ -187,10 +187,7 @@ describe('claimWebhookEventRun', () => {
 
     it.each([
         ['utc iso', () => new Date(Date.now() - STALE_RUN_MS - 60_000).toISOString()],
-        [
-            'kst +09:00 offset',
-            () => formatKstOffset(Date.now() - STALE_RUN_MS - 60_000),
-        ],
+        ['kst +09:00 offset', () => formatKstOffset(Date.now() - STALE_RUN_MS - 60_000)],
     ])('23505 on a stale running row → reclaims (%s)', async (_label, startedAt) => {
         const staleStarted = startedAt();
         const staleBeforeIso = new Date(Date.now() - STALE_RUN_MS).toISOString();
@@ -232,5 +229,10 @@ describe('completeWebhookEventRun', () => {
         const { admin, ops } = mockWebhookRuns({});
         await completeWebhookEventRun(admin, 'run-1', 1);
         expect(ops[0].values).toMatchObject({ status: 'success', orders_upserted: 1 });
+    });
+
+    it('throws when the success row cannot be written', async () => {
+        const { admin } = mockWebhookRuns({ updateError: { message: 'boom' } });
+        await expect(completeWebhookEventRun(admin, 'run-1', 1)).rejects.toThrow('Failed to finish webhook run');
     });
 });
