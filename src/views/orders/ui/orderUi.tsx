@@ -1,7 +1,8 @@
+import { isTerminalOrderStatus } from '@shared/lib/order-status';
 import type { BadgeTone } from '@shared/ui/Badge';
 
 export function orderStatusTone(status: string, fulfilled: boolean): BadgeTone {
-    if (status === 'cancelled' || status === 'refunded') return 'bad';
+    if (isTerminalOrderStatus(status)) return 'bad';
     if (fulfilled) return 'good';
     switch (status) {
         case 'paid':
