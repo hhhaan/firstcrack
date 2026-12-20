@@ -1,4 +1,5 @@
 import { catalogChanged } from '@shared/lib/cache-events';
+import { newOptimisticId } from '@shared/lib/optimistic-id';
 import { beanQueryRoots, inventoryQueryRoots } from '@shared/lib/query-keys';
 import type { Bean } from '@shared/types/database.types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -47,7 +48,7 @@ export const useCreateBean = (userId: string) => {
         onMutate: async (newBean) => {
             await qc.cancelQueries({ queryKey: beanKeys.all(userId) });
             const prev = qc.getQueryData<Bean[]>(beanKeys.all(userId));
-            const tempId = `opt_${crypto.randomUUID()}`;
+            const tempId = newOptimisticId();
             // tempId goes last: a client-chosen `newBean.id` is not saved yet and must stay optimistic.
             const optimistic = {
                 created_at: new Date().toISOString(),
