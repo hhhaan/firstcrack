@@ -1,5 +1,5 @@
 import { coffeeFuturesKeys } from '@shared/lib/query-keys';
-import { supabaseFunctionUrl } from '@shared/lib/supabase';
+import { supabaseFunctionUrl } from '@shared/lib/supabase-env';
 import { useQuery } from '@tanstack/react-query';
 
 const FUTURES_TTL = 30 * 60 * 1000;
