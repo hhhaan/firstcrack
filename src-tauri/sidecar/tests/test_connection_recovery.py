@@ -111,7 +111,10 @@ async def test_stale_after_handshake_keeps_threshold_against_pre_handshake_cache
     scope.capture_message.assert_called_once()
 
 
-async def test_changed_stage_is_reported_once_per_group_and_new_incident_can_repeat(manager, scope):
+async def test_changed_stage_is_reported_once_per_group_and_new_incident_can_repeat(manager, scope, monkeypatch):
+    import sentry_config
+    now = [0.0]
+    monkeypatch.setattr(sentry_config.DUPLICATES, "_clock", lambda: now[0])
     manager._protocol = "s7"
     for _ in range(2):
         for stage in ("tcp_probe", "connect"):
@@ -126,6 +129,13 @@ async def test_changed_stage_is_reported_once_per_group_and_new_incident_can_rep
     manager._begin_connection_incident(error, "reconnect_failed")
     manager._capture_hardware_error(error, "reconnect_failed", once=True)
     assert manager._connection_incident.incident_id != old_id
+    # A flapping link opens a new incident within the duplicate window: no second issue event.
+    assert scope.capture_exception.call_count == 2
+    connected(manager, make_reading)
+    await manager.read_temperatures()
+    now[0] = sentry_config.DUPLICATE_WINDOW_S
+    manager._begin_connection_incident(error, "reconnect_failed")
+    manager._capture_hardware_error(error, "reconnect_failed", once=True)
     assert scope.capture_exception.call_count == 3
 
 
@@ -282,3 +292,72 @@ async def test_cancel_in_flight_reconnect_clears_incident_without_recovery(manag
     assert manager._connection_incident is None
     assert not manager._connection_failures_sent
     scope.capture_message.assert_not_called()
+
+
+async def test_repeated_outages_within_window_send_one_failure_and_one_recovery(manager, monkeypatch, scope):
+    """FC-A: a link that drops and recovers every few seconds must not send an event per cycle."""
+    import slack_notify
+
+    monkeypatch.setattr(config, "RECONNECT_BACKOFFS", [0])
+    monkeypatch.setattr(config, "STALE_TOLERANCE_READS", 0)
+    cycles = 5
+    outcomes = [make_reading]
+    for _ in range(cycles):
+        outcomes += [SensorReadError("no response"), make_reading]
+    connected(manager, *outcomes)
+    await manager.read_temperatures()
+    for _ in range(cycles):
+        await manager.read_temperatures()
+        await manager._reconnect_task
+        await manager.read_temperatures()
+        assert manager._connection_incident is None
+    assert scope.capture_exception.call_count == 1
+    scope.capture_message.assert_called_once_with("Hardware readings recovered", level="info")
+    assert slack_notify.notify_hardware_error.call_count <= 1
+
+
+async def test_device_not_found_before_charge_is_a_warning(manager, scope):
+    from adapters.base import DeviceNotFound
+
+    manager._protocol = "aillio_r1"
+    manager._capture_hardware_error(DeviceNotFound("Aillio R1 not found."), "connect_failed")
+    scope.set_level.assert_called_with("warning")
+    scope.set_tag.assert_any_call("roast_active", "false")
+
+
+async def test_device_not_found_after_charge_stays_an_error(manager, scope):
+    from adapters.base import DeviceNotFound
+
+    manager._protocol = "aillio_r1"
+    await manager.start_roast()
+    manager._capture_hardware_error(DeviceNotFound("Aillio R1 not found."), "reconnect_failed")
+    scope.set_level.assert_called_with("error")
+    scope.set_tag.assert_any_call("roast_active", "true")
+
+
+async def test_usb_drop_during_reads_stays_an_error_before_charge(manager, scope):
+    manager._protocol = "aillio_r1"
+    manager._capture_hardware_error(OSError(19, "No such device"), "read_failed_disconnected")
+    scope.set_level.assert_called_with("error")
+
+
+async def test_new_connection_clears_charge_state(manager, monkeypatch):
+    monkeypatch.setattr("manager.make_adapter", lambda protocol, params: FakeAdapter())
+    await manager.start_roast()
+    assert manager._roast_active
+    await manager.connect("virtual", {})
+    assert not manager._roast_active
+    await manager.start_roast()
+    await manager.disconnect()
+    assert not manager._roast_active
+
+
+async def test_reset_after_drop_returns_to_before_charge(manager, scope):
+    from adapters.base import DeviceNotFound
+
+    manager._protocol = "aillio_r1"
+    await manager.start_roast()
+    await manager.reset_roast()
+    assert not manager._roast_active
+    manager._capture_hardware_error(DeviceNotFound("Aillio R1 not found."), "reconnect_failed")
+    scope.set_level.assert_called_with("warning")

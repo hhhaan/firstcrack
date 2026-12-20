@@ -246,9 +246,56 @@ const supabaseFingerprint = (code: string, tags: Record<string, string>): string
     tags.rpc ?? tags.table ?? tags.feature ?? 'unknown',
 ];
 
+/** Same fingerprint at most once per window; Sentry bills per event (#1314). Matches the sidecar window. */
+export const DUPLICATE_WINDOW_MS = 10 * 60_000;
+const DUPLICATE_MAX_KEYS = 512;
+const duplicateWindow = new Map<string, { sentAt: number; suppressed: number }>();
+
+/** @internal vitest — module-level window must not leak across cases */
+export const resetDuplicateWindowForTests = () => duplicateWindow.clear();
+
+const withoutDigits = (value: string | undefined) => (value ?? '').replace(/\d+/g, '#').slice(0, 200);
+
+const duplicateKey = (event: Sentry.ErrorEvent): string => {
+    if (event.fingerprint?.length && !(event.fingerprint.length === 1 && event.fingerprint[0] === '{{ default }}')) {
+        return ['fingerprint', ...event.fingerprint].join('\u001f');
+    }
+    const values = event.exception?.values ?? [];
+    const exception = values[values.length - 1];
+    if (exception) return ['exception', exception.type ?? '', withoutDigits(exception.value)].join('\u001f');
+    return ['message', withoutDigits(event.message)].join('\u001f');
+};
+
+/** Returns the count suppressed since the last send, or null to drop this event. */
+const admitDuplicate = (key: string): number | null => {
+    // Monotonic: a wall clock moved backward must not stretch the window.
+    const now = performance.now();
+    const entry = duplicateWindow.get(key);
+    if (entry && now - entry.sentAt < DUPLICATE_WINDOW_MS) {
+        entry.suppressed += 1;
+        return null;
+    }
+    duplicateWindow.delete(key);
+    duplicateWindow.set(key, { sentAt: now, suppressed: 0 });
+    if (duplicateWindow.size > DUPLICATE_MAX_KEYS) {
+        const oldest = duplicateWindow.keys().next().value;
+        if (oldest !== undefined) duplicateWindow.delete(oldest);
+    }
+    return entry?.suppressed ?? 0;
+};
+
 const beforeSend = (event: Sentry.ErrorEvent, hint: Sentry.EventHint): Sentry.ErrorEvent | null => {
     if (!isActionableError(hint.originalException ?? event.exception?.values?.[0]?.value ?? event.message)) {
         return null;
+    }
+    const suppressed = admitDuplicate(duplicateKey(event));
+    if (suppressed === null) return null;
+    if (suppressed > 0) {
+        event.extra = {
+            ...event.extra,
+            duplicates_suppressed: suppressed,
+            duplicate_window_s: DUPLICATE_WINDOW_MS / 1000,
+        };
     }
     if (event.message) event.message = scrubText(event.message);
     for (const exception of event.exception?.values ?? []) {

@@ -13,3 +13,10 @@ class Reading:
         default_factory=list
     )
     et_timestamp: float | None = None  # Independent ET acquisition time; None uses timestamp.
+
+
+class DeviceNotFound(ConnectionError):
+    """No matching device was enumerated, e.g. the USB cable is out or the roaster is off.
+
+    Raised only before a session opens. A device that drops during reads raises its own I/O error.
+    """
