@@ -1,3 +1,4 @@
+import { AuthRetryableFetchError } from '@supabase/supabase-js';
 // @vitest-environment jsdom
 
 import { roastSessionKeys } from '@entities/roast';
@@ -208,6 +209,17 @@ describe('shared durable save coordinator', () => {
         } finally {
             vi.useRealTimers();
         }
+    });
+    it('keeps the pending save retryable when auth cannot reach the server', async () => {
+        const d = deps();
+        d.ensureAccess = vi.fn(async () => {
+            throw new AuthRetryableFetchError('Request deadline exceeded', 0);
+        });
+        await expect(resumePendingRoastSave(d)).rejects.toBeInstanceOf(AuthRetryableFetchError);
+        expect(d.saveRoast).not.toHaveBeenCalled();
+        const pending = readPendingRoastSave('owner', ID);
+        expect(pending?.submitted).toBe(true);
+        expect(pending?.needsAttention).toBe(false);
     });
     it.each(['batch', 'curve'] as const)(
         'runs progress and upload together; refresh waits when %s finishes first',
