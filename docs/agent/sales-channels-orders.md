@@ -99,11 +99,11 @@ there silently deleted nothing for members.
   Set that secret to Cafe24's **webhook verification code**, not the OAuth client
   secret ([official verification docs](https://developers.cafe24.com/en/app/front/app/develop/webhook/manage)).
   Cafe24 connects via OAuth, so nothing writes the per-connection slot yet.
-- Cafe24 retries still call the batch RPC; the delivery itself is not deduplicated.
-  `20261010054324_channel_orders_batch.sql` locks by owner/platform/order, upserts
-  orders on `(user_id, platform, platform_order_id)` and lines on
-  `(order_id, platform_line_id)`, and gates stock deductions on `fulfilled_at`.
-  Replaying a delivery updates the same order/lines without another deduction;
+- An identical Cafe24 retry is answered by the delivery claim above and never reaches the
+  batch RPC. Behind the claim, `20261010054324_channel_orders_batch.sql` still locks by
+  owner/platform/order, upserts orders on `(user_id, platform, platform_order_id)` and lines on
+  `(order_id, platform_line_id)`, and gates stock deductions on `fulfilled_at`, so a released or
+  distinct delivery for the same order updates it without another deduction.
   `external_event_id` is not synthesized from an order id (later updates must run).
 
 `order-sync` returns HTTP 500 if any connection fails, including cursor/run persistence;

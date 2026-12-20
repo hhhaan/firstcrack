@@ -133,6 +133,7 @@ serveWithSentry('channel-connect', async (req) => {
             'channel-connect',
             CONNECT_FAILURE_MESSAGES[upserted.step],
             upserted.error ?? new Error(upserted.step),
+            { platform },
         );
     }
 
