@@ -1,5 +1,6 @@
+import { i18n } from '@shared/i18n';
 import { BatchLimitError } from '@shared/lib/features';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
     formatRoastSaveError,
     isExpectedSaveRefusal,
@@ -59,6 +60,21 @@ describe('formatRoastSaveError', () => {
             '[object Object]',
         );
         expect(String({ code: '22P02', message: 'invalid input syntax for type uuid' })).toBe('[object Object]');
+    });
+});
+
+describe('timed-out save', () => {
+    const timeout = { message: 'TimeoutError: Request deadline exceeded', details: '', hint: '', code: '' };
+
+    it('stays retryable: the pending checkpoint is kept, not discarded', () => {
+        expect(isPermanentSaveError(timeout)).toBe(false);
+        expect(isFixablePlanBatchIdError(timeout)).toBe(false);
+    });
+
+    it('tells the user the save may already be stored', () => {
+        const t = vi.spyOn(i18n, 't').mockReturnValue('timed out' as never);
+        expect(formatRoastSaveError(timeout)).toBe('timed out');
+        expect(t).toHaveBeenCalledWith('errors.requestTimedOut');
     });
 });
 

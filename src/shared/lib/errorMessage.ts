@@ -44,8 +44,8 @@ export const isSidecarStartingError = (err: unknown): boolean => {
     return isOpaqueNetworkError(err) || errorMessage(err).toLowerCase() === 'unauthorized';
 };
 
-/** Browser and runtime wording for an `AbortSignal.timeout` abort (Chromium, WebKit, Node). */
-const TIMEOUT_MESSAGE = /signal timed out|operation timed out|aborted due to timeout/i;
+/** Fixed text thrown by `fetchWithDeadline` (network-deadlines.ts); kept here to avoid an import cycle. */
+const DEADLINE_EXCEEDED_MESSAGE = 'Request deadline exceeded';
 
 /**
  * A request our own deadline aborted (network-deadlines.ts). The shapes differ by client, measured
@@ -54,14 +54,15 @@ const TIMEOUT_MESSAGE = /signal timed out|operation timed out|aborted due to tim
  * wraps it in AuthRetryableFetchError (the session is kept). For a write this means "outcome
  * unknown", not "failed".
  */
-export const isRequestTimeoutError = (err: unknown): boolean => {
-    if (!err || typeof err !== 'object') return false;
-    const e = err as { name?: unknown; message?: unknown; context?: unknown };
+export const isRequestTimeoutError = (err: unknown, depth = 0): boolean => {
+    if (!err || typeof err !== 'object' || depth > 4) return false;
+    const e = err as { name?: unknown; message?: unknown; context?: unknown; cause?: unknown };
     if (e.name === 'TimeoutError') return true;
     const message = typeof e.message === 'string' ? e.message : '';
-    if (message.startsWith('TimeoutError')) return true;
+    if (message.startsWith('TimeoutError') || message.includes(DEADLINE_EXCEEDED_MESSAGE)) return true;
     if (e.name === 'FunctionsFetchError') {
         return (e.context as { name?: unknown } | null | undefined)?.name === 'TimeoutError';
     }
-    return e.name === 'AuthRetryableFetchError' && TIMEOUT_MESSAGE.test(message);
+    // A caller that rewraps a Supabase error keeps the original as `cause`.
+    return isRequestTimeoutError(e.cause, depth + 1);
 };

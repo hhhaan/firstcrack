@@ -156,7 +156,7 @@ Once per device per local day, after sign-in, `src/shared/lib/environmentReport.
 
 ## Dropped
 
-AbortError, user cancel, opaque network, HTTP 4xx except 429 (edge: anything under 500). Do not blanket-capture polling (`useSidecarPolling` temperature fetch, per-tick BBP writes, `persistLive`).
+AbortError, user cancel, request deadline timeouts (`isRequestTimeoutError`), opaque network, HTTP 4xx except 429 (edge: anything under 500). Do not blanket-capture polling (`useSidecarPolling` temperature fetch, per-tick BBP writes, `persistLive`).
 
 | Runtime | Entry | Capture |
 |---------|--------|---------|

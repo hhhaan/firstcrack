@@ -1,5 +1,5 @@
 import { i18n } from '@shared/i18n';
-import { errorMessage } from '@shared/lib/errorMessage';
+import { errorMessage, isRequestTimeoutError } from '@shared/lib/errorMessage';
 import { BatchLimitError } from '@shared/lib/features';
 
 /** PostgREST/PostgREST-wrapped Postgres error code, or null when the error carries none. */
@@ -40,5 +40,7 @@ export const formatRoastSaveError = (err: unknown): string => {
     if (err instanceof BatchLimitError) {
         return i18n.t(`planGate.${err.code}`, { used: err.used, max: err.max });
     }
+    // The pending save stays retryable; the server may already hold it (same session UUID).
+    if (isRequestTimeoutError(err)) return i18n.t('errors.requestTimedOut');
     return errorMessage(err);
 };

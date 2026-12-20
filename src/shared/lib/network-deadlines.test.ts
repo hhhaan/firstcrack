@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isRequestTimeoutError } from './errorMessage';
 import { resolveMutationErrorText } from './mutationErrorMessage';
 import {
+    DEADLINE_EXCEEDED_MESSAGE,
     EDGE_FUNCTION_LONG_TIMEOUT_MS,
     EDGE_FUNCTION_TIMEOUT_MS,
     fetchWithDeadline,
@@ -73,6 +74,38 @@ describe('withDeadline', () => {
         expect((signal.reason as Error).message).toBe('cancelled');
     });
 
+    it('falls back when AbortSignal.any is missing', () => {
+        vi.stubGlobal(
+            'AbortSignal',
+            Object.assign(Object.create(AbortSignal), { timeout: AbortSignal.timeout, any: undefined }),
+        );
+        const caller = new AbortController();
+        const signal = withDeadline(60_000, caller.signal);
+        caller.abort(new Error('cancelled'));
+        expect(signal.aborted).toBe(true);
+    });
+
+    it('throws one fixed timeout shape whatever the runtime wording', async () => {
+        shortenDeadlines();
+        const wordedFetch = vi.fn(
+            (_input: RequestInfo | URL, init?: RequestInit) =>
+                new Promise<Response>((_resolve, reject) => {
+                    init?.signal?.addEventListener('abort', () => reject(new TypeError('Load failed')));
+                }),
+        );
+        await expect(fetchWithDeadline(`${BASE}/rest/v1/beans`, undefined, wordedFetch)).rejects.toMatchObject({
+            name: 'TimeoutError',
+            message: DEADLINE_EXCEEDED_MESSAGE,
+        });
+    });
+
+    it('passes a caller cancel through unchanged', async () => {
+        const caller = new AbortController();
+        const pending = fetchWithDeadline(`${BASE}/rest/v1/beans`, { signal: caller.signal }, hangingFetch);
+        caller.abort(new DOMException('cancelled', 'AbortError'));
+        await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    });
+
     it('aborts a request that never settles', async () => {
         const timeout = shortenDeadlines();
         await expect(fetchWithDeadline(`${BASE}/rest/v1/beans`, undefined, hangingFetch)).rejects.toMatchObject({
@@ -119,6 +152,15 @@ describe('isRequestTimeoutError', () => {
     });
 
     it('recognises the Auth wrapper around a timed-out refresh', () => {
-        expect(isRequestTimeoutError({ name: 'AuthRetryableFetchError', message: 'signal timed out' })).toBe(true);
+        expect(isRequestTimeoutError({ name: 'AuthRetryableFetchError', message: DEADLINE_EXCEEDED_MESSAGE })).toBe(
+            true,
+        );
+    });
+
+    it('follows `cause` through a rewrapped error', () => {
+        const supabaseError = { name: 'FunctionsFetchError', context: { name: 'TimeoutError' } };
+        expect(
+            isRequestTimeoutError(Object.assign(new Error('Failed to get upload URL'), { cause: supabaseError })),
+        ).toBe(true);
     });
 });

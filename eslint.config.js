@@ -28,7 +28,8 @@ const networkDeadlineSyntax = [
 // supabase/functions/_shared/http.ts) so they can be tuned for far regions in one place: the database
 // is single-region and the app is used worldwide.
 networkDeadlineSyntax.push({
-    selector: "CallExpression[callee.object.name='AbortSignal'][callee.property.name='timeout'] > Literal.arguments",
+    selector:
+        ":matches(CallExpression[callee.object.name='AbortSignal'][callee.property.name='timeout'], CallExpression[callee.name='withDeadline']) > Literal.arguments",
     message:
         'Use a named deadline from network-deadlines.ts (webview) or _shared/http.ts (Edge) with withDeadline(), not a literal timeout. See docs/agent/network-resilience.md.',
 });

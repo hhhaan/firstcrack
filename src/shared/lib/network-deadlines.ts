@@ -39,10 +39,27 @@ export const EXTERNAL_READ_TIMEOUT_MS = 15_000;
 
 const LONG_EDGE_FUNCTIONS = new Set(['order-sync', 'order-dispatch', 'channel-products', 'channel-connect']);
 
+/** Fixed message of the error `fetchWithDeadline` throws, whatever wording the WebView uses. */
+export const DEADLINE_EXCEEDED_MESSAGE = 'Request deadline exceeded';
+
+/** `AbortSignal.any`, with a fallback for WebViews that predate it. */
+const anySignal = (signals: AbortSignal[]): AbortSignal => {
+    if (typeof AbortSignal.any === 'function') return AbortSignal.any(signals);
+    const controller = new AbortController();
+    for (const signal of signals) {
+        if (signal.aborted) {
+            controller.abort(signal.reason);
+            break;
+        }
+        signal.addEventListener('abort', () => controller.abort(signal.reason), { once: true });
+    }
+    return controller.signal;
+};
+
 /** Combine a deadline with the caller's own signal so neither cancellation is lost. */
 export const withDeadline = (timeoutMs: number, signal?: AbortSignal | null): AbortSignal => {
     const deadline = AbortSignal.timeout(timeoutMs);
-    return signal ? AbortSignal.any([signal, deadline]) : deadline;
+    return signal ? anySignal([signal, deadline]) : deadline;
 };
 
 const urlOf = (input: RequestInfo | URL): string => {
@@ -64,9 +81,23 @@ export const supabaseTimeoutMs = (input: RequestInfo | URL, init?: RequestInit):
 };
 
 /** `global.fetch` for the Supabase client: every PostgREST, RPC, Auth and Edge call gets a deadline. */
-export const fetchWithDeadline = (
+export const fetchWithDeadline = async (
     input: RequestInfo | URL,
     init?: RequestInit,
     fetchImpl: typeof fetch = fetch,
-): Promise<Response> =>
-    fetchImpl(input, { ...init, signal: withDeadline(supabaseTimeoutMs(input, init), init?.signal) });
+): Promise<Response> => {
+    const deadline = AbortSignal.timeout(supabaseTimeoutMs(input, init));
+    const signal = init?.signal ? anySignal([init.signal, deadline]) : deadline;
+    try {
+        return await fetchImpl(input, { ...init, signal });
+    } catch (error) {
+        // WebKit, Chromium and Node word the abort differently. When our deadline (not the
+        // caller) ended the request, throw one fixed shape that isRequestTimeoutError matches.
+        // Its name stays TimeoutError, not AbortError: postgrest-js still retries a GET, and
+        // supabase-js still returns it as `{ error }` instead of throwing.
+        if (deadline.aborted && !init?.signal?.aborted) {
+            throw new DOMException(DEADLINE_EXCEEDED_MESSAGE, 'TimeoutError');
+        }
+        throw error;
+    }
+};

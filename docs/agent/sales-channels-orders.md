@@ -79,8 +79,10 @@ there silently deleted nothing for members.
   topics are parsed, `app/uninstalled` disables the connection, GDPR /
   `orders/delete` / unknown topics are acked with 200 and never parsed.
 - Idempotency: `X-Shopify-Webhook-Id` → `order_sync_runs.external_event_id`
-  (partial unique index with `connection_id`). Replays return 200 `duplicate delivery`;
-  a failed run releases the key so the platform retry is processed.
+  (partial unique index with `connection_id`), claimed through `claimWebhookEventRun` before any
+  write. Replays return 200 `duplicate delivery`; a claim still running returns 409 so Shopify
+  redelivers later, and a claim older than 10 min is reclaimed. A failed run releases the key so
+  the platform retry is processed.
 - Duplicate `(platform, shop_identifier)` rows across tenants are rejected explicitly
   (`ambiguous shop`) instead of resolving to an arbitrary tenant.
 - Cafe24 authenticates with **`X-API-Key`** (issue #132 C1). The old
@@ -108,7 +110,9 @@ when platform shipping succeeds but internal fulfillment fails.
 
 **Run lock:** one `order_sync_runs` row per connection may sit on `status='running'` (partial unique
 index). `order-sync` reclaims rows older than 10 min, caps connections per invocation, and stops at a
-wall-clock budget — a hard kill must never strand a connection.
+wall-clock budget — a hard kill must never strand a connection. `channel-products` takes the same lock
+(trigger `manual`) for Cafe24 before refreshing tokens, because a parallel refresh revokes the other
+caller's refresh_token; on conflict it returns 409 `order sync in progress, try again shortly`.
 
 **Watermark:** every adapter returns its cursor through `_shared/channels/poll-cursor.ts`. Hitting a
 page cap means `complete: false` and the watermark stays put; advancing it drops unread orders for good.

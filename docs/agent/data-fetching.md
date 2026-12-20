@@ -29,7 +29,7 @@ Typical defaults (confirm in `src/main.tsx`):
 - `staleTime: Infinity` — successful data is never auto-stale
 - `gcTime: Infinity` — keep caches across tab switches
 - `refetchOnWindowFocus: false`, `refetchOnReconnect: false`
-- Retry: skip 4xx; limited retries for 5xx/network
+- Retry: `retryUnlessClientRefusal` — skip 4xx and request deadline timeouts; limited retries for 5xx/network. postgrest-js already retries GET/HEAD fetch failures itself (3×), so a timed-out read is not retried again. Deadlines come from `shared/lib/network-deadlines.ts` ([network guide](network-resilience.md))
 
 **Why:** background refetch hurts desktop UX. Mutations **must** call `invalidateQueries` for every affected root. `refetch()` after mutation is forbidden by project rules.
 
