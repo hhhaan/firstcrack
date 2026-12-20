@@ -16,6 +16,7 @@ Desktop app for roast logging, machine control, inventory and orders.
 - Keep secrets out of `VITE_*` and client code. Rotate exposed credentials immediately. Keep service roles, `sales_channel_secrets` and Polar billing fields server-side.
 - For R2/S3, use Edge Function presigned URLs only. Verify ownership, scope to one key and expire within five minutes.
 - Check the Sentry guide before adding reports. Report each failure once with the runtime helper. Exclude secrets and user data.
+- Give every network call a deadline, an explicit retry decision and an idempotency key for resubmittable writes. Follow the [network guide](docs/agent/network-resilience.md); `pnpm lint` and `check:harness` enforce the basics.
 - Follow [Supabase rules](supabase/AGENTS.md) for migrations and Edge Functions. Run `supabase db reset --local` with Docker before committing migrations and `pnpm types:gen` for schema changes.
 - Preserve sensor noise handling, connection recovery, recorded data and machine safety checks.
 - Edit roaster presets only in `src-tauri/sidecar/roaster_registry.py`. Run `pnpm gen:registry` and `pnpm check:registry`, then commit the generated copy.

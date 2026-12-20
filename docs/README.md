@@ -43,6 +43,7 @@
 | Style the UI | [Design tokens](../DESIGN.md) |
 | Change panel sizing | [Resizable panels](agent/panel-resize.md) |
 | Report a failure once | [Sentry by runtime](agent/sentry.md) |
+| Add a network call, retry or resubmittable write | [Network fault tolerance](agent/network-resilience.md) |
 
 ## Research and proposals
 

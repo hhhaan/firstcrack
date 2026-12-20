@@ -59,6 +59,21 @@
             "count": 1
         }
     },
+    "src/shared/api/coffee-futures.ts": {
+        "no-restricted-syntax": {
+            "count": 2
+        }
+    },
+    "src/shared/api/weather.ts": {
+        "no-restricted-syntax": {
+            "count": 2
+        }
+    },
+    "src/shared/lib/r2.ts": {
+        "no-restricted-syntax": {
+            "count": 1
+        }
+    },
     "src/shared/lib/useShortcutCapture.ts": {
         "react-hooks/set-state-in-effect": {
             "count": 1
@@ -121,6 +136,36 @@
     },
     "src/widgets/sidebar/ui/Sidebar.tsx": {
         "no-restricted-globals": {
+            "count": 1
+        }
+    },
+    "supabase/functions/_shared/channels/cafe24-oauth.ts": {
+        "no-restricted-syntax": {
+            "count": 1
+        }
+    },
+    "supabase/functions/_shared/channels/cafe24.ts": {
+        "no-restricted-syntax": {
+            "count": 2
+        }
+    },
+    "supabase/functions/_shared/channels/naver.ts": {
+        "no-restricted-syntax": {
+            "count": 1
+        }
+    },
+    "supabase/functions/_shared/channels/shopify.ts": {
+        "no-restricted-syntax": {
+            "count": 1
+        }
+    },
+    "supabase/functions/coffee-futures/index.ts": {
+        "no-restricted-syntax": {
+            "count": 1
+        }
+    },
+    "supabase/functions/create-polar-checkout/index.ts": {
+        "no-restricted-syntax": {
             "count": 1
         }
     }

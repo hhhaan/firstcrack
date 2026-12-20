@@ -4,6 +4,35 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+// Network fault tolerance (docs/agent/network-resilience.md). A request without a deadline hangs
+// until the OS gives up, holding pending UI, run locks and cron budgets. Existing call sites are
+// grandfathered in eslint-suppressions.json; each entry there is a fix backlog item.
+const FETCH_DEADLINE_MESSAGE =
+    'fetch() needs a deadline: pass an options object literal with `signal` (AbortSignal.timeout, or AbortSignal.any with the caller signal). See docs/agent/network-resilience.md.';
+const networkDeadlineSyntax = [
+    {
+        selector: "CallExpression[callee.name='fetch'][arguments.length=1]",
+        message: FETCH_DEADLINE_MESSAGE,
+    },
+    {
+        selector: "CallExpression[callee.name='fetch'] > .arguments:nth-child(2):not(ObjectExpression)",
+        message: FETCH_DEADLINE_MESSAGE,
+    },
+    {
+        selector:
+            "CallExpression[callee.name='fetch'] > ObjectExpression.arguments:nth-child(2):not(:has(> Property[key.name='signal']))",
+        message: FETCH_DEADLINE_MESSAGE,
+    },
+];
+// A literal count retries 4xx and deterministic PostgREST refusals, and ignores whether the call is safe to repeat.
+const queryRetrySyntax = [
+    {
+        selector: "Property[key.name='retry'][value.type='Literal']:not([value.value=false])",
+        message:
+            'Use a retry predicate (retryUnlessClientRefusal from @shared/lib/sentry, or one that skips 4xx), not a literal count. See docs/agent/network-resilience.md.',
+    },
+];
+
 export default tseslint.config(
     { ignores: ['dist', 'src-tauri'] },
     {
@@ -56,6 +85,8 @@ export default tseslint.config(
             '@typescript-eslint/return-await': ['error', 'in-try-catch'],
         },
     },
+    // Render-loop and network guards share this block: a second `no-restricted-syntax` block for
+    // src would replace this selector list instead of merging with it.
     // Render-loop guards: a value that is a new reference every render, once it reaches effect deps
     // or a store write, re-renders forever (React #185; 1.3.29 blank window).
     {
@@ -118,6 +149,8 @@ export default tseslint.config(
                     message:
                         'Zustand selector fallback `?? []` is a new reference every call (#185). Use EMPTY_ARRAY / EMPTY_OBJECT from @shared/lib/empty.',
                 },
+                ...networkDeadlineSyntax,
+                ...queryRetrySyntax,
             ],
         },
     },
@@ -191,6 +224,14 @@ export default tseslint.config(
                     ],
                 },
             ],
+        },
+    },
+    // Edge Functions (Deno): only the network deadline guard. Not type-aware (no tsconfig project).
+    {
+        files: ['supabase/functions/**/*.ts'],
+        ignores: ['supabase/functions/**/*.test.ts', 'supabase/functions/**/*_test.ts'],
+        rules: {
+            'no-restricted-syntax': ['error', ...networkDeadlineSyntax],
         },
     },
 );
