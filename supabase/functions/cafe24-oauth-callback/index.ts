@@ -2,7 +2,7 @@
  * GET /cafe24-oauth-callback?code=&state=
  * Public (Cafe24 browser redirect). Exchanges code, stores connection + secrets.
  */
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { serviceClient } from '../_shared/auth.ts';
 import { cafe24Adapter } from '../_shared/channels/cafe24.ts';
 import {
     assertCafe24Scopes,
@@ -12,15 +12,12 @@ import {
     tokenExpiresAtMs,
     verifyCafe24OAuthState,
 } from '../_shared/channels/cafe24-oauth.ts';
+import { type ConnectionUpsertClient, upsertChannelConnection } from '../_shared/channels/connection-upsert.ts';
 import { escapeHtml } from '../_shared/html.ts';
 import { captureEdgeException, serveWithSentry } from '../_shared/sentry.ts';
 
 /** A tampered/expired state is a rejected caller, not a bug — same class as a 401. */
 const STATE_REJECT_RE = /invalid state|state expired|state secret/i;
-
-function serviceClient() {
-    return createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
-}
 
 function htmlPage(title: string, body: string, ok: boolean): Response {
     const color = ok ? '#1a7f37' : '#c0392b';
@@ -88,60 +85,21 @@ serveWithSentry('cafe24-oauth-callback', async (req) => {
         const shopIdentifier = (test.shopIdentifier || state.mallId).toLowerCase();
         const displayName = state.displayName?.trim() || test.displayName || shopIdentifier;
 
-        const admin = serviceClient();
-        const now = new Date().toISOString();
-
         // Workspace owner, not the acting user: rows owned by auth.uid() are
         // invisible to a member's workspace-scoped list (RLS is
         // has_workspace_access(user_id)). Membership was verified in
         // cafe24-oauth-start before the state was HMAC-signed.
         const ownerId = state.ownerId ?? state.userId;
 
-        const { data: existing } = await admin
-            .from('sales_channel_connections')
-            .select('id')
-            .eq('user_id', ownerId)
-            .eq('platform', 'cafe24')
-            .eq('shop_identifier', shopIdentifier)
-            .maybeSingle();
-
-        let connectionId: string;
-        if (existing?.id) {
-            connectionId = existing.id;
-            const { error } = await admin
-                .from('sales_channel_connections')
-                .update({
-                    display_name: displayName,
-                    status: 'active',
-                    last_error: null,
-                    consecutive_failures: 0,
-                    updated_at: now,
-                })
-                .eq('id', connectionId)
-                .eq('user_id', ownerId);
-            if (error) throw new Error(error.message);
-        } else {
-            const { data: created, error } = await admin
-                .from('sales_channel_connections')
-                .insert({
-                    user_id: ownerId,
-                    platform: 'cafe24',
-                    shop_identifier: shopIdentifier,
-                    display_name: displayName,
-                    status: 'active',
-                })
-                .select('id')
-                .single();
-            if (error || !created) throw new Error(error?.message ?? 'connection insert failed');
-            connectionId = created.id;
-        }
-
-        const { error: secretErr } = await admin.from('sales_channel_secrets').upsert({
-            connection_id: connectionId,
-            credentials: secrets,
-            updated_at: now,
+        // Same write path as channel-connect: a reconnect keeps stored secrets such as webhook_secret.
+        const upserted = await upsertChannelConnection(serviceClient() as unknown as ConnectionUpsertClient, {
+            ownerId,
+            platform: 'cafe24',
+            shopIdentifier,
+            displayName,
+            secrets,
         });
-        if (secretErr) throw new Error(secretErr.message);
+        if (!upserted.ok) throw new Error(upserted.error?.message ?? `connection ${upserted.step} failed`);
 
         return htmlPage(
             '카페24 연결 완료',

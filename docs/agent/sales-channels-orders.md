@@ -50,6 +50,11 @@ User → connect channel
 connection id is always derived from `(user_id, platform, shop_identifier)`;
 **never** accept a connection id from the request body (issue #122).
 
+`channel-connect` and `cafe24-oauth-callback` write through one helper,
+`upsertChannelConnection` (`_shared/channels/connection-upsert.ts`). A reconnect merges
+the new secrets over the stored ones, so an omitted `webhook_secret` survives a token
+rotation or OAuth re-grant. Clearing a stored secret needs disconnect + reconnect.
+
 **Row ownership = workspace owner, not `auth.uid()`.** RLS on
 `sales_channel_connections` is `has_workspace_access(user_id)`, so a row inserted
 under the acting user is invisible to a member's workspace-scoped list.
