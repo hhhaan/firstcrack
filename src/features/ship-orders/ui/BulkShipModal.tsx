@@ -11,7 +11,7 @@ import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { format } from 'date-fns';
 import { Download, Upload } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { buildCourierSheet } from '../lib/courierSheet';
 import { decodeTrackingFile, matchTracking, parseTrackingFile, type TrackingRow } from '../lib/trackingImport';
@@ -48,7 +48,12 @@ const BulkShipModalBody = ({ onClose }: { onClose: () => void }) => {
     const [exportNote, setExportNote] = useState<string | null>(null);
 
     const orders = queue.data ?? [];
-    const match = useMemo(() => (rows ? matchTracking(rows, orders, carrier) : null), [rows, orders, carrier]);
+    const liveMatch = useMemo(() => (rows ? matchTracking(rows, orders, carrier) : null), [rows, orders, carrier]);
+    // Frozen at submit: shipping removes the orders from the queue, and re-matching the same file
+    // afterwards would report every shipped order as "no matching order".
+    const [submitted, setSubmitted] = useState<NonNullable<typeof liveMatch> | null>(null);
+    const match = submitted ?? liveMatch;
+    const resultRef = useRef<HTMLElement>(null);
     const summary = bulk.data ? summarize(bulk.data) : null;
     const running = bulk.isPending;
 
@@ -65,6 +70,7 @@ const BulkShipModalBody = ({ onClose }: { onClose: () => void }) => {
     const loadFile = async (file: File | undefined) => {
         setFileError(null);
         setRows(null);
+        setSubmitted(null);
         bulk.reset();
         if (!file) return;
         const parsed = parseTrackingFile(decodeTrackingFile(await file.arrayBuffer()));
@@ -77,6 +83,7 @@ const BulkShipModalBody = ({ onClose }: { onClose: () => void }) => {
 
     const submit = () => {
         if (!match?.matched.length) return;
+        setSubmitted(match);
         bulk.mutate({
             items: match.matched.map((m) => ({
                 orderId: m.order.id,
@@ -88,7 +95,14 @@ const BulkShipModalBody = ({ onClose }: { onClose: () => void }) => {
     };
 
     const failures = (bulk.data ?? []).filter((r) => r.status === 'failed' || r.status === 'deferred');
-    const orderNoById = useMemo(() => new Map(orders.map((o) => [o.id, o.platform_order_id])), [orders]);
+    const orderNoById = useMemo(
+        () => new Map((submitted?.matched ?? []).map((m) => [m.order.id, m.order.platform_order_id])),
+        [submitted],
+    );
+
+    useEffect(() => {
+        if (summary) resultRef.current?.scrollIntoView({ block: 'nearest' });
+    }, [summary]);
 
     return (
         <ModalShell
@@ -241,7 +255,7 @@ const BulkShipModalBody = ({ onClose }: { onClose: () => void }) => {
                 ) : null}
 
                 {summary ? (
-                    <section className="space-y-1 text-[13px]" aria-live="polite">
+                    <section ref={resultRef} className="space-y-1 text-[13px]" aria-live="polite">
                         <p>{t('orders.ship.resultSent', { n: summary.sent, fulfilled: summary.fulfilled })}</p>
                         {summary.fulfillFailed ? (
                             <p className="text-warning">

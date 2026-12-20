@@ -123,6 +123,11 @@ async function dispatchOne(item: BulkDispatchItem, args: RunConnectionArgs): Pro
             trackingNumber: item.trackingNumber,
         });
     } catch (e) {
+        // A rate-limit give-up means the platform refused the call before creating a shipment:
+        // hand the order back for a later round instead of reporting it failed.
+        if (e instanceof Error && e.name === 'RateLimitError') {
+            return { orderId: order.id, status: 'deferred', error: e.message.slice(0, 300) };
+        }
         result = { ok: false, alreadyShipped: false, error: message(e, 'dispatch failed') };
     }
     const lineResults = [...carried, ...(result.lineResults ?? [])];

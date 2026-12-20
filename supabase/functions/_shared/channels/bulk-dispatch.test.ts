@@ -127,3 +127,14 @@ describe('runConnectionDispatch', () => {
         expect(markShipped).not.toHaveBeenCalled();
     });
 });
+
+describe('runConnectionDispatch rate limit', () => {
+    it('defers an order whose platform call gave up on rate limiting', async () => {
+        const { store, calls } = memoryStore();
+        const limited = Object.assign(new Error('cafe24: rate limited — gave up'), { name: 'RateLimitError' });
+        const markShipped = vi.fn().mockRejectedValueOnce(limited).mockResolvedValueOnce({ ok: true, alreadyShipped: false });
+        const results = await runConnectionDispatch({ items: [item('a'), item('b')], markShipped, store, deadline: Infinity });
+        expect(results.map((r) => r.status)).toEqual(['deferred', 'sent']);
+        expect(calls.some((c) => c.startsWith('failed:'))).toBe(false);
+    });
+});

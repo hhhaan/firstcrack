@@ -191,6 +191,23 @@ Throughput is bounded by the platform's own rate limit (each order is one `markS
 adapter's throttle/backoff handles 429). A multi-order shipments endpoint would cut calls per order;
 it is not used until verified against the platform docs.
 
+### Cafe24 simulation (no live mall needed)
+
+`_shared/channels/testing/cafe24-sim.ts` is an in-memory Cafe24 Admin API: paged `GET /orders` with
+`embed`, `POST /orders/{id}/shipments` with payload checks and "already shipped" replies, and a
+leaky-bucket limit answering 429 + `X-Cafe24-Call-Remain`. Bucket 40 / 2 calls/s / 250 ms latency are
+**assumptions**; replace them once confirmed.
+
+- `cafe24-simulation.test.ts` drives the real adapter, `runConnectionDispatch` and `runBulkDispatch`
+  on virtual time: full sync with recipients, `receivers` rejection, a full shipping day, 500 recovery,
+  replay, and another app saturating the bucket. Full day: `CAFE24_SIM_ORDERS=2500 pnpm test
+  cafe24-simulation` (2,500 orders ≈ 20.6 min virtual, bound by the assumed 2 calls/s).
+- `e2e/tests/bulk-shipping.spec.ts` runs the real app UI against the same simulator: courier sheet
+  download, CP949 tracking upload, mark shipped and fulfil.
+
+A rate-limit give-up (`RateLimitError`) in the bulk loop returns the order as `deferred`, not
+`failed`: the platform refused the call before creating a shipment.
+
 ### Recipient data (`order_shipping`)
 
 Adapters return `CanonicalOrder.shipping` (Cafe24 `embed=receivers`, Naver `shippingAddress`;
