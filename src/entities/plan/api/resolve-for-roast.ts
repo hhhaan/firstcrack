@@ -1,8 +1,9 @@
 import { i18n } from '@shared/i18n';
 import { expandRRuleInRange, formatDateLocal } from '@shared/lib/rrule';
 import { supabase } from '@shared/lib/supabase';
+import { isUuid } from '@shared/lib/uuid';
 import type { PlanBatch, PlanBatchHandoff, PlanBatchWithProgress, RecurrenceRule } from '@shared/types/database.types';
-import { isUuid, parseVirtualPlanBatchId } from '../lib/virtual-plan-batch-id';
+import { parseVirtualPlanBatchId } from '../lib/virtual-plan-batch-id';
 import { materializePlanBatch } from './materialize';
 import { recurrenceRuleApi } from './recurrence-rule';
 
