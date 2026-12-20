@@ -1,9 +1,7 @@
+import { isUuid } from '@shared/lib/uuid';
 import { format, isValid, parseISO } from 'date-fns';
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-export const isUuid = (id: string): boolean => UUID_RE.test(id);
 
 const isCanonicalDate = (date: string): boolean => {
     if (!DATE_RE.test(date)) return false;
