@@ -2,7 +2,7 @@ import type { ControlLimit } from '@entities/machine';
 import { cn } from '@shared/lib/cn';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CONVERGE_TOLERANCE } from '../lib/controlSender';
+import { convergeTolerance } from '../lib/controlScale';
 import {
     isLeftTick,
     PERCENT_SNAP,
@@ -69,7 +69,10 @@ export const HeaterScale = ({
     const span = max - min || 1;
     const [preview, setPreview] = useState<number | null>(null);
     const shown = preview ?? current;
-    const live = !unsupported && preview == null && showLiveFollow(value, feedback, CONVERGE_TOLERANCE);
+    const live =
+        !unsupported &&
+        preview == null &&
+        showLiveFollow(value, feedback, convergeTolerance(role === 'heater' ? max : undefined));
     const fillPct = Math.min(100, Math.max(0, ((shown - min) / span) * 100));
     const livePct = feedback != null ? Math.min(100, Math.max(0, ((feedback - min) / span) * 100)) : null;
     const selected = Math.round(shown);
@@ -98,7 +101,7 @@ export const HeaterScale = ({
     const plusPress = usePressAction(
         () => {
             if (blocked) return;
-            const next = stepPercent(valueRef.current, 5, min, max);
+            const next = stepPercent(valueRef.current, PERCENT_SNAP, min, max);
             if (next === valueRef.current) return;
             valueRef.current = next;
             onChange(role, next);
@@ -112,7 +115,7 @@ export const HeaterScale = ({
     const minusPress = usePressAction(
         () => {
             if (blocked) return;
-            const next = stepPercent(valueRef.current, -5, min, max);
+            const next = stepPercent(valueRef.current, -PERCENT_SNAP, min, max);
             if (next === valueRef.current) return;
             valueRef.current = next;
             onChange(role, next);

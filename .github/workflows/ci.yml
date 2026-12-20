@@ -114,6 +114,9 @@ jobs:
       - name: Tauri package versions
         run: pnpm check:tauri-versions
 
+      - name: Tauri CSP
+        run: pnpm check:tauri-csp
+
       - name: Plan caps
         run: pnpm check:plan-caps
 
