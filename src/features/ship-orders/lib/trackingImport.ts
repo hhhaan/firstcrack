@@ -47,7 +47,23 @@ export interface TrackingRow {
     orderNo: string;
     trackingNumber: string;
     carrier: ClientCarrierId | null;
+    /** Excel turned a long number into `6.01235E+11` — the digits are lost and cannot be matched. */
+    mangled?: boolean;
 }
+
+/**
+ * Korean courier programs and Excel's plain "CSV" save CP949 (EUC-KR), not UTF-8. Decode as strict
+ * UTF-8 first and fall back to EUC-KR, so headers like 주문번호 are readable either way.
+ */
+export function decodeTrackingFile(bytes: ArrayBuffer): string {
+    try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch {
+        return new TextDecoder('euc-kr').decode(bytes);
+    }
+}
+
+const SCIENTIFIC = /^\d+(\.\d+)?e\+\d+$/i;
 
 export type ParseTrackingResult = { ok: true; rows: TrackingRow[] } | { ok: false; error: 'missing_columns' | 'empty' };
 
@@ -65,11 +81,13 @@ export function parseTrackingFile(text: string): ParseTrackingResult {
         const orderNo = (r[orderCol] ?? '').trim().replace(/^'/, '');
         const trackingNumber = (r[trackingCol] ?? '').replace(/[\s-]/g, '');
         if (!orderNo && !trackingNumber) return;
+        const mangled = SCIENTIFIC.test(orderNo) || SCIENTIFIC.test(trackingNumber);
         rows.push({
             rowNumber: i + 2,
             orderNo,
             trackingNumber,
             carrier: carrierCol >= 0 ? carrierFromText(r[carrierCol] ?? '') : null,
+            ...(mangled ? { mangled: true } : {}),
         });
     });
     return { ok: true, rows };
@@ -87,6 +105,8 @@ export interface TrackingMatch {
     unmatched: TrackingRow[];
     /** Row without a tracking number. */
     invalid: TrackingRow[];
+    /** Number shown as `1.23E+11` by Excel — re-export with the column formatted as text. */
+    mangled: TrackingRow[];
     /** Same order number more than once — the first row wins, the rest are listed here. */
     duplicates: TrackingRow[];
 }
@@ -98,8 +118,12 @@ export function matchTracking(
 ): TrackingMatch {
     const byOrderNo = new Map(queue.map((o) => [o.platform_order_id, o]));
     const seen = new Set<string>();
-    const result: TrackingMatch = { matched: [], unmatched: [], invalid: [], duplicates: [] };
+    const result: TrackingMatch = { matched: [], unmatched: [], invalid: [], mangled: [], duplicates: [] };
     for (const row of rows) {
+        if (row.mangled) {
+            result.mangled.push(row);
+            continue;
+        }
         if (!row.trackingNumber || !row.orderNo) {
             result.invalid.push(row);
             continue;

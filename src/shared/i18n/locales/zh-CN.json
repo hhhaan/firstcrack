@@ -2742,6 +2742,7 @@
             "matched": "Matched orders awaiting shipment: {{n}}",
             "unmatched": "No matching order awaiting shipment: {{n}} (e.g. {{sample}})",
             "invalid": "Rows missing order or tracking number: {{n}} (rows {{rows}})",
+            "mangled": "Rows where Excel turned a number into 1.23E+11: {{n}} (rows {{rows}}) — format the column as text and save again.",
             "duplicates": "Duplicate order numbers: {{n}} (first row used)",
             "step3": "3. Mark shipped on stores",
             "defaultCarrier": "Default carrier",

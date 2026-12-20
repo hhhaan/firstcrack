@@ -14,7 +14,12 @@ export interface RunBulkDispatchArgs {
     send: (chunk: BulkDispatchInput[], autoFulfill: boolean) => Promise<BulkDispatchResult[]>;
     onProgress?: (p: BulkDispatchProgress) => void;
     sleep?: (ms: number) => Promise<void>;
-    /** Delay before each retry round of deferred orders (lock held by a sync, or time budget). */
+    /**
+     * Backoff before a retry round that follows a round with **no** progress (every order deferred:
+     * another run holds the lock, or the network is down). Its length is the give-up budget.
+     * A round that shipped anything is followed immediately — a large day defers the tail of each
+     * 200-order chunk to the time budget, and that must not count toward giving up.
+     */
     retryDelaysMs?: number[];
     signal?: { cancelled: boolean };
 }
@@ -24,21 +29,22 @@ const DEFAULT_RETRY_DELAYS = [2_000, 5_000, 10_000, 20_000, 30_000, 60_000];
 /**
  * Drives `order-dispatch-bulk` to completion: sends chunks one at a time (the server already
  * serializes per connection; parallel chunks would only fight over the run lock), then re-sends
- * `deferred` orders with backoff. A whole chunk that throws (network) is retried as deferred too.
- * Returns one final result per input order.
+ * `deferred` orders. A whole chunk that throws (network) counts as deferred. Returns one final
+ * result per input order; orders still deferred after the stall budget keep their last reason.
  */
 export async function runBulkDispatch(args: RunBulkDispatchArgs): Promise<BulkDispatchResult[]> {
     const sleep = args.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
     const delays = args.retryDelaysMs ?? DEFAULT_RETRY_DELAYS;
     const final = new Map<string, BulkDispatchResult>();
-    /** Last `deferred` answer per order, reported only if every retry round runs out. */
+    /** Last `deferred` answer per order, reported only if the stall budget runs out. */
     const lastDeferred = new Map<string, BulkDispatchResult>();
     let pending = args.items;
     const total = args.items.length;
+    let stalls = 0;
     const report = (waiting: number) => args.onProgress?.({ done: final.size, total, waiting });
 
-    for (let round = 0; pending.length && round <= delays.length; round++) {
-        if (round > 0) await sleep(delays[round - 1]);
+    while (pending.length && !args.signal?.cancelled) {
+        const doneBefore = final.size;
         const deferred: BulkDispatchInput[] = [];
         for (let i = 0; i < pending.length; i += args.chunkSize) {
             if (args.signal?.cancelled) break;
@@ -60,8 +66,15 @@ export async function runBulkDispatch(args: RunBulkDispatchArgs): Promise<BulkDi
             }
             report(deferred.length);
         }
-        if (args.signal?.cancelled) break;
         pending = deferred;
+        if (!pending.length || args.signal?.cancelled) break;
+        if (final.size > doneBefore) {
+            stalls = 0;
+            continue;
+        }
+        if (stalls >= delays.length) break;
+        await sleep(delays[stalls]);
+        stalls++;
     }
     return args.items.map(
         (i) => final.get(i.orderId) ?? lastDeferred.get(i.orderId) ?? { orderId: i.orderId, status: 'deferred' },

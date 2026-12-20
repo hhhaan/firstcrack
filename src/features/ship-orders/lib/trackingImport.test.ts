@@ -2,7 +2,7 @@ import type { ShippingQueueOrder } from '@entities/order';
 import { describe, expect, it } from 'vitest';
 import { buildCourierSheet } from './courierSheet';
 import { parseCsv } from './csv';
-import { carrierFromText, matchTracking, parseTrackingFile } from './trackingImport';
+import { carrierFromText, decodeTrackingFile, matchTracking, parseTrackingFile } from './trackingImport';
 
 const order = (id: string, platformOrderId: string, withShipping = true): ShippingQueueOrder => ({
     id,
@@ -64,7 +64,34 @@ describe('parseTrackingFile', () => {
     });
 });
 
+describe('decodeTrackingFile', () => {
+    // `printf '주문번호,운송장번호,택배사\r\n20261220-0000001,601234567890,한진택배\r\n' | iconv -t cp949 | base64`
+    const CP949 = 'wda5rrn4yKMsv+6828DlufjIoyzFw7nou+cNCjIwMjYxMjIwLTAwMDAwMDEsNjAxMjM0NTY3ODkwLMfRwfjFw7noDQo=';
+    const bytes = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer;
+
+    it('reads a CP949 file saved by Excel or a courier program', () => {
+        const res = parseTrackingFile(decodeTrackingFile(bytes(CP949)));
+        expect(res).toEqual({
+            ok: true,
+            rows: [{ rowNumber: 2, orderNo: '20261220-0000001', trackingNumber: '601234567890', carrier: 'hanjin' }],
+        });
+    });
+
+    it('reads UTF-8 with BOM unchanged', () => {
+        const utf8 = new TextEncoder().encode('\uFEFF주문번호,운송장번호\n1,2\n').buffer;
+        expect(parseTrackingFile(decodeTrackingFile(utf8))).toMatchObject({ ok: true, rows: [{ orderNo: '1' }] });
+    });
+});
+
 describe('matchTracking', () => {
+    it('sets aside numbers Excel rewrote in scientific notation', () => {
+        const parsed = parseTrackingFile('주문번호,운송장번호\nA,6.01235E+11\n');
+        if (!parsed.ok) throw new Error('parse failed');
+        const res = matchTracking(parsed.rows, [order('1', 'A')], 'cj');
+        expect(res.matched).toHaveLength(0);
+        expect(res.mangled.map((r) => r.rowNumber)).toEqual([2]);
+    });
+
     it('classifies matched, unknown, blank and duplicate rows', () => {
         const queue = [order('1', 'A'), order('2', 'B')];
         const res = matchTracking(

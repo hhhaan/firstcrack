@@ -38,7 +38,7 @@ import { planNaverScan } from './naver-windows.ts';
 import { lineStatusOf } from './normalize.ts';
 import { nextPollCursor } from './poll-cursor.ts';
 import { type HttpAttempt, naverThrottle, readHttpAttempt, withRetry } from './rate-limit.ts';
-import { naverShipping } from './shipping.ts';
+import { naverShipping, withoutNaverRecipient } from './shipping.ts';
 import { naverToCanonical } from './status-map.ts';
 import type {
     CanonicalOrder,
@@ -285,7 +285,7 @@ function mapDetail(entry: Record<string, unknown>): CanonicalOrder | null {
         totalAmount: totalPay,
         lines: [line],
         shipping: naverShipping(po),
-        raw: entry,
+        raw: withoutNaverRecipient(entry),
     };
 }
 

@@ -14,7 +14,7 @@ import { Download, Upload } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { buildCourierSheet } from '../lib/courierSheet';
-import { matchTracking, parseTrackingFile, type TrackingRow } from '../lib/trackingImport';
+import { decodeTrackingFile, matchTracking, parseTrackingFile, type TrackingRow } from '../lib/trackingImport';
 import { summarize } from '../model/runBulkDispatch';
 import { useBulkDispatch } from '../model/useBulkDispatch';
 import { useShippingQueue } from '../model/useShippingQueue';
@@ -67,7 +67,7 @@ const BulkShipModalBody = ({ onClose }: { onClose: () => void }) => {
         setRows(null);
         bulk.reset();
         if (!file) return;
-        const parsed = parseTrackingFile(await file.text());
+        const parsed = parseTrackingFile(decodeTrackingFile(await file.arrayBuffer()));
         if (!parsed.ok) {
             setFileError(t(parsed.error === 'empty' ? 'orders.ship.fileEmpty' : 'orders.ship.fileColumns'));
             return;
@@ -162,6 +162,17 @@ const BulkShipModalBody = ({ onClose }: { onClose: () => void }) => {
                                     {t('orders.ship.invalid', {
                                         n: match.invalid.length,
                                         rows: match.invalid
+                                            .slice(0, 5)
+                                            .map((r) => r.rowNumber)
+                                            .join(', '),
+                                    })}
+                                </li>
+                            ) : null}
+                            {match.mangled.length ? (
+                                <li className="text-warning">
+                                    {t('orders.ship.mangled', {
+                                        n: match.mangled.length,
+                                        rows: match.mangled
                                             .slice(0, 5)
                                             .map((r) => r.rowNumber)
                                             .join(', '),

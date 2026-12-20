@@ -65,3 +65,18 @@ export function shippingRow(orderId: string, userId: string, s: CanonicalShippin
         updated_at: new Date().toISOString(),
     };
 }
+
+/** Copy of the Cafe24 order without `receivers`, for `orders.raw` (sent to every orders page). */
+export function withoutCafe24Recipient(order: Rec): Rec {
+    const { receivers: _receivers, ...rest } = order;
+    return rest;
+}
+
+/** Copy of the Naver detail entry without the shipping address and memo, for `orders.raw`. */
+export function withoutNaverRecipient(entry: Rec): Rec {
+    const strip = ({ shippingAddress: _address, shippingMemo: _memo, ...rest }: Rec): Rec => rest;
+    const po = entry.productOrder;
+    // mapDetail falls back to the entry itself when there is no `productOrder` wrapper.
+    if (!po || typeof po !== 'object') return strip(entry);
+    return { ...entry, productOrder: strip(po as Rec) };
+}

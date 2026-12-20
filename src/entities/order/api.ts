@@ -25,8 +25,11 @@ export interface FulfillManyResult {
     error?: string;
 }
 
-/** Platform statuses that still need a tracking number. */
-const AWAITING_SHIPMENT_STATUSES = ['pending', 'paid', 'preparing'];
+/**
+ * Platform statuses that still need a tracking number. `pending` is excluded on purpose: it is
+ * Cafe24 `paid=F` / Naver `PAYMENT_WAITING` (bank transfer not yet received) — no label for those.
+ */
+const AWAITING_SHIPMENT_STATUSES = ['paid', 'preparing'];
 const QUEUE_PAGE = 1000;
 /** Hard ceiling for one export/import session; ~5 days of a 1 t/day roastery at 200 g bags. */
 export const SHIPPING_QUEUE_MAX = 20000;

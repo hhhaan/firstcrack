@@ -142,3 +142,58 @@ describe('persistOrderShipping', () => {
         ]);
     });
 });
+
+describe('recipient stays out of orders.raw', () => {
+    it('cafe24 mapper keeps shipping but strips receivers from raw', async () => {
+        const { mapCafe24Order } = await import('./cafe24.ts');
+        const mapped = mapCafe24Order({
+            order_id: 'O1',
+            paid: 'T',
+            items: [{ order_item_code: 'L1', product_no: 1, quantity: 1 }],
+            receivers: [{ name: '홍', address1: '서울' }],
+        });
+        expect(mapped?.shipping?.recipientName).toBe('홍');
+        expect(mapped?.raw).not.toHaveProperty('receivers');
+        expect(JSON.stringify(mapped?.raw)).not.toContain('서울');
+    });
+
+    it('naver strip removes address and memo with or without the productOrder wrapper', async () => {
+        const { withoutNaverRecipient } = await import('./shipping.ts');
+        const wrapped = withoutNaverRecipient({
+            order: { orderId: 'O' },
+            productOrder: { productOrderId: 'P', shippingAddress: { name: '김' }, shippingMemo: 'm' },
+        });
+        expect(JSON.stringify(wrapped)).not.toMatch(/shippingAddress|shippingMemo/);
+        expect(wrapped).toMatchObject({ productOrder: { productOrderId: 'P' } });
+        const flat = withoutNaverRecipient({ productOrderId: 'P', shippingAddress: { name: '김' } });
+        expect(flat).toEqual({ productOrderId: 'P' });
+    });
+});
+
+describe('cafe24 embed=receivers fallback', () => {
+    it('retries once without receivers on 400 and remembers it', async () => {
+        const { getWithReceiversFallback, Cafe24HttpError } = await import('./cafe24.ts');
+        const state = { receivers: true };
+        const embeds: string[] = [];
+        const call = async (embed: string) => {
+            embeds.push(embed);
+            if (embed.includes('receivers')) throw new Cafe24HttpError(400, 'cafe24 /orders 400');
+            return { orders: [] };
+        };
+        await expect(getWithReceiversFallback(state, call)).resolves.toEqual({ orders: [] });
+        await getWithReceiversFallback(state, call);
+        expect(embeds).toEqual(['items,buyer,receivers', 'items,buyer', 'items,buyer']);
+        expect(state.receivers).toBe(false);
+    });
+
+    it('does not swallow auth or server errors', async () => {
+        const { getWithReceiversFallback, Cafe24HttpError } = await import('./cafe24.ts');
+        const state = { receivers: true };
+        await expect(
+            getWithReceiversFallback(state, async () => {
+                throw new Cafe24HttpError(500, 'boom');
+            }),
+        ).rejects.toThrow('boom');
+        expect(state.receivers).toBe(true);
+    });
+});

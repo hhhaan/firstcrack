@@ -160,15 +160,22 @@ Optional: inbound shipped + `auto_fulfill_on_shipped` can auto-run fulfill (defa
 Orders → **Bulk shipping** (`src/features/ship-orders`) is the daily loop for roasteries that ship
 hundreds to thousands of parcels a day:
 
-1. **Courier upload sheet.** `orderApi.listShippingQueue` reads every channel order still `pending` /
-   `paid` / `preparing` without a `sent`/`confirmed` dispatch, paged by 1000 (cap `SHIPPING_QUEUE_MAX`),
+1. **Courier upload sheet.** `orderApi.listShippingQueue` reads every channel order still `paid` /
+   `preparing` without a `sent`/`confirmed` dispatch (`pending` = unpaid bank transfer, never labelled), paged by 1000 (cap `SHIPPING_QUEUE_MAX`),
    joined with `order_shipping`. `buildCourierSheet` writes a UTF-8 BOM CSV keyed on `주문번호`
    (= `platform_order_id`). Cells starting with `= + - @` are prefixed with `'` (CSV injection).
 2. **Tracking import.** `parseTrackingFile` finds `주문번호` / `운송장번호` / optional `택배사` columns
    by header name; `matchTracking` matches on `platform_order_id` against the queue and reports
-   unmatched, blank and duplicate rows. Only CSV is read (save the courier's XLSX as CSV).
+   unmatched, blank and duplicate rows. Only CSV is read (save the courier's XLSX as CSV);
+   `decodeTrackingFile` reads strict UTF-8 and falls back to CP949/EUC-KR. Numbers Excel rewrote as
+   `1.23E+11` are set aside as `mangled`, not reported as unmatched.
 3. **Mark shipped.** `runBulkDispatch` sends chunks of 200 to EF `order-dispatch-bulk` one at a time
-   and re-sends `deferred` orders with backoff (2 s … 60 s).
+   and re-sends `deferred` orders at once while a round makes progress; only a round with no progress
+   backs off (2 s … 60 s) and counts toward giving up.
+
+Known gaps: a Naver order with a cancel/return request in progress still maps to `paid` and appears
+in the queue; Cafe24 `shipping_status=W` (hold) maps to `preparing` and does too. Check those before
+labelling.
 
 `order-dispatch-bulk` exists because `order-dispatch` takes the per-connection run lock for every
 order: a client fan-out of single calls collides with itself and with `order-sync` (409). The bulk EF
@@ -189,7 +196,11 @@ it is not used until verified against the platform docs.
 Adapters return `CanonicalOrder.shipping` (Cafe24 `embed=receivers`, Naver `shippingAddress`;
 Shopify not yet). `persistOrderShipping` (`normalize.ts`) upserts `order_shipping` after each batch
 RPC with the service role; members read it through `has_workspace_access`. It is personal data:
-never log values or attach them to Sentry, and keep it out of the batch RPC payload. A failed write
+never log values or attach them to Sentry. Adapters strip it from `raw` (`withoutCafe24Recipient`,
+`withoutNaverRecipient`) because `orders.raw` reaches every orders page; the `shipping` key is also
+dropped from the batch RPC payload. `embed=receivers` is not yet confirmed against the live Cafe24
+API: a 400/422 on it falls back to `items,buyer` for the rest of the sync
+(`getWithReceiversFallback`), so orders keep syncing without recipient data. A failed write
 is reported once and refilled by the next sync of the same order. No retention purge exists yet.
 
 ---
