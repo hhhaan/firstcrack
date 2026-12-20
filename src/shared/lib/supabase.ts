@@ -40,3 +40,10 @@ export function createBrowserSupabase(env: SupabaseEnv = import.meta.env) {
 const created = createBrowserSupabase();
 export const isSupabaseConfigured = created.configured;
 export const supabase = created.client;
+
+/** Edge Function URL on the configured project, for plain GETs that need no session. */
+export function supabaseFunctionUrl(name: string, env: SupabaseEnv = import.meta.env): string {
+    const url = env.VITE_SUPABASE_URL?.trim() ?? '';
+    if (!url) throw new Error(MISSING_SUPABASE_ENV);
+    return `${url.replace(/\/+$/, '')}/functions/v1/${name}`;
+}
