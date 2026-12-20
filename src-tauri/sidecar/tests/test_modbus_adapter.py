@@ -676,6 +676,76 @@ class TestRead:
         assert result.et == 235.0
         assert getattr(result, role) is None
 
+    async def test_silent_et_unit_keeps_bt(self):
+        # Pratter Autonics: BT controller (unit 1) answers, ET controller (unit 2) never does.
+        regs = {
+            "BT": {"register": 1000, "func": 4, "unit_id": 1},
+            "ET": {"register": 1000, "func": 4, "unit_id": 2},
+        }
+        adapter = ModbusAdapter(modbus_registers=regs)
+        client = AsyncMock()
+        client.connected = True
+        et_calls = 0
+
+        async def read(register, *, device_id, **_):
+            nonlocal et_calls
+            if device_id == 2:
+                et_calls += 1
+                raise IOError("no response")
+            return MockModbusResponse(registers=[1805])
+
+        client.read_input_registers = AsyncMock(side_effect=read)
+        adapter._client = client
+        adapter._read_retries = 1
+
+        result = await adapter.read()
+
+        assert result.bt == 1805.0
+        assert result.et == -1.0
+        assert isinstance(result.et_error, IOError)
+        assert et_calls == 2
+
+        for _ in range(config.STALE_TOLERANCE_READS):
+            await adapter.read()
+        et_calls = 0
+        await adapter.read()
+        assert et_calls == 1  # blank ET costs one attempt per poll
+
+    async def test_brief_et_miss_holds_last_value_out_of_ror(self):
+        regs = {
+            "BT": {"register": 53, "func": 3, "unit_id": 1, "div": 1},
+            "ET": {"register": 54, "func": 3, "unit_id": 1, "div": 1},
+        }
+        adapter = ModbusAdapter(modbus_registers=regs)
+        client = AsyncMock()
+        client.connected = True
+        et_answers = iter([True] + [False] * (config.STALE_TOLERANCE_READS + 1) + [True])
+
+        async def read(register, **_):
+            if register == 54 and not next(et_answers):
+                raise IOError("glitch")
+            return MockModbusResponse(registers=[2105 if register == 53 else 2350])
+
+        client.read_holding_registers = AsyncMock(side_effect=read)
+        adapter._client = client
+        adapter._read_retries = 0
+
+        first = await adapter.read()
+        assert (first.et, first.et_timestamp, first.et_error) == (235.0, None, None)
+
+        for _ in range(config.STALE_TOLERANCE_READS):
+            held = await adapter.read()
+            assert held.et == 235.0
+            assert held.et_timestamp == first.timestamp
+            assert held.et_error is not None
+
+        blank = await adapter.read()
+        assert blank.et == -1.0
+        assert blank.bt == 210.5
+
+        recovered = await adapter.read()
+        assert (recovered.et, recovered.et_timestamp, recovered.et_error) == (235.0, None, None)
+
     async def test_extra_read_start_rotates_when_budget_expires(self, monkeypatch):
         regs = {
             "BT": {"register": 10, "func": 3, "unit_id": 1},

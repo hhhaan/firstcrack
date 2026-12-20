@@ -21,7 +21,7 @@ _log = logging.getLogger(__name__)
 _WEBHOOK = os.environ.get("SLACK_WEBHOOK_URL", "").strip()
 _EVENTS = frozenset({
     "hardware_error", "connect_failed", "first_read_failed", "read_failed_disconnected",
-    "reconnect_failed", "reset_failed", "slow_sensor_read", "control_write_failed",
+    "reconnect_failed", "reset_failed", "slow_sensor_read", "et_read_failed", "control_write_failed",
     "temperature_setpoint_write_failed", "door_probe",
 })
 _MODELS = frozenset(ROASTER_REGISTRY)

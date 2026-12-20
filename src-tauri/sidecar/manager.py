@@ -87,6 +87,10 @@ class SlowSensorRead(RuntimeError):
     """Reads succeed but keep outlasting the poll interval. Reported, never raised."""
 
 
+class EtReadFailed(RuntimeError):
+    """BT answers and a configured ET channel does not. Reported, never raised."""
+
+
 def _validate_bt(bt: float) -> None:
     """BT는 필수 채널 — 물리적으로 불가능한 값이면 읽기 실패로 승격한다.
 
@@ -635,6 +639,18 @@ class RoasterManager:
             # Best effort only: sensor polling must survive diagnostic failures.
             pass
 
+    def _note_et_failure(self, reading: Reading, diagnostic_epoch: int | None = None) -> None:
+        """Report once per connection when a configured ET stays blank while BT reads.
+
+        A held ET after a brief miss is noise, not an incident. Only the blank sentinel reports.
+        """
+        if reading.et_error is None or reading.et > 0 or "et_read_failed" in self._hw_alerts_sent:
+            return
+        try:
+            raise EtReadFailed("ET channel did not answer; BT is still read") from reading.et_error
+        except EtReadFailed as exc:
+            self._capture_hardware_error(exc, "et_read_failed", once=True, diagnostic_epoch=diagnostic_epoch)
+
     def _note_read_duration(self, seconds: float, reading: Reading, diagnostic_epoch: int | None = None) -> None:
         """Report once per connection when reads keep outlasting the poll interval.
 
@@ -1112,6 +1128,7 @@ class RoasterManager:
         self._last_good_ts = time.monotonic()
         self._record_diagnostic(payload, epoch)
         self._note_read_duration(read_seconds, reading, diagnostic_epoch=epoch)
+        self._note_et_failure(reading, diagnostic_epoch=epoch)
         return payload
 
     def _feedback_control(self, role: str, value: float | None, read_units: dict[str, str]) -> float | None:

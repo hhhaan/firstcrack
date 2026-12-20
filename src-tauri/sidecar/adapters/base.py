@@ -13,3 +13,5 @@ class Reading:
         default_factory=list
     )
     et_timestamp: float | None = None  # Independent ET acquisition time; None uses timestamp.
+    # A configured ET channel that did not answer this sample. BT is still valid.
+    et_error: Exception | None = None

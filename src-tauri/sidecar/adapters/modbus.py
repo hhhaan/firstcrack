@@ -279,6 +279,10 @@ class ModbusAdapter:
         # Consecutive failures per optional channel. A channel the machine never answers (plain T2
         # has no airflow unit) would cost every poll its full timeout and stretch the BT sampling.
         self._extra_failures: dict[str, int] = {}
+        # ET failures since its last answer, and that answer as (value, Reading.timestamp).
+        # A silent ET controller must not hide an answering BT (Pratter Autonics, 2026-12-16).
+        self._et_failures = 0
+        self._et_last: tuple[float, float] | None = None
         # Filled at connect(), once the version channels are known. Empty = every channel on its own.
         self._fetch_max_blocks = fetch_max_blocks is True
         self._block_reads = BlockReads()
@@ -476,6 +480,8 @@ class ModbusAdapter:
                 _log.warning("MODBUS temperature unit unavailable, assuming Celsius: %s", exc)
         self._regs = self._base_regs
         self._extra_failures = {}
+        self._et_failures = 0
+        self._et_last = None
         if self._version_channels:
             await self._apply_version_channels(self._version_channels)
         self._plan_blocks()
@@ -754,7 +760,21 @@ class ModbusAdapter:
         request_timeout = config.MODBUS_RTU_TIMEOUT if self._mode in ("rtu", "ascii") else config.MODBUS_TCP_TIMEOUT
 
         bt = await self._read_channel(bt_cfg, blocks=blocks) if bt_cfg else -1.0
-        et = await self._read_channel(et_cfg, blocks=blocks) if et_cfg else -1.0
+        et: float | None = -1.0
+        et_error: Exception | None = None
+        if et_cfg:
+            try:
+                # Once ET has gone blank, one attempt per poll keeps BT sampling on time.
+                retries = 0 if self._et_failures > config.STALE_TOLERANCE_READS else None
+                et = await self._read_channel(et_cfg, retries=retries, blocks=blocks)
+                self._et_failures = 0
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                self._et_failures += 1
+                et_error = exc
+                et = None
+                _log.warning("MODBUS ET unavailable (%d in a row): %s", self._et_failures, exc)
         heater = await self._read_feedback("heater", heater_cfg, blocks) if heater_cfg else None  # 레지스터 없음 = 채널 없음
         fan = await self._read_feedback("fan", fan_cfg, blocks) if fan_cfg else 0.0
         drum = await self._read_feedback("drum", drum_cfg, blocks) if drum_cfg else 0.0
@@ -815,14 +835,26 @@ class ModbusAdapter:
             for role, cfg in extras
         ]
 
+        timestamp = time.monotonic()
+        et_timestamp: float | None = None
+        if et is not None:
+            if et_cfg:
+                self._et_last = (et, timestamp)
+        elif self._et_last is not None and self._et_failures <= config.STALE_TOLERANCE_READS:
+            # Hold like a failed BT read: the old timestamp keeps it out of the ET RoR window.
+            et, et_timestamp = self._et_last
+        else:
+            et = -1.0
         return Reading(
             bt=bt,
             et=et,
             heater=heater,
             fan=fan,
             drum=drum,
-            timestamp=time.monotonic(),
+            timestamp=timestamp,
             extra_readings=extra_readings,
+            et_timestamp=et_timestamp,
+            et_error=et_error,
         )
 
     def _word_pair(self, kind: str, value: float | int, spec: dict[str, Any]) -> list[int]:
