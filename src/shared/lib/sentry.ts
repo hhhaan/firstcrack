@@ -268,7 +268,8 @@ const duplicateKey = (event: Sentry.ErrorEvent): string => {
 
 /** Returns the count suppressed since the last send, or null to drop this event. */
 const admitDuplicate = (key: string): number | null => {
-    const now = Date.now();
+    // Monotonic: a wall clock moved backward must not stretch the window.
+    const now = performance.now();
     const entry = duplicateWindow.get(key);
     if (entry && now - entry.sentAt < DUPLICATE_WINDOW_MS) {
         entry.suppressed += 1;

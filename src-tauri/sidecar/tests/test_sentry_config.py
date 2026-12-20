@@ -219,3 +219,11 @@ def test_before_send_skips_window_for_events_admitted_by_caller():
     sent = sentry_config.before_send(event, None)
     assert sent is not None
     assert sentry_config.ADMITTED_MARKER not in sent["extra"]
+
+
+def test_before_send_key_ignores_logger_like_the_webview():
+    def event(logger):
+        return {"logger": logger, "exception": {"values": [{"type": "OSError", "value": "read failed"}]}}
+
+    assert sentry_config.before_send(event("adapters.modbus"), None) is not None
+    assert sentry_config.before_send(event("manager"), None) is None

@@ -40,8 +40,8 @@ failure, and a later event carries `duplicates_suppressed` for the repeats in be
 
 `connect_failed` and `reconnect_failed` are warnings when the adapter found no device
 (`DeviceNotFound`, currently Aillio R1/R2) and no Charge has reached the sidecar on this connection.
-Tag `roast_active` records that state. The sidecar receives Charge (`/start`) but no Drop, so
-`roast_active` stays true until the next connect or disconnect. A drop during reads, such as USB
+Tag `roast_active` records that state. It turns on at Charge (`/start`) and off at `/reset`, which
+the webview sends right after Drop, or at the next connect or disconnect. A drop during reads, such as USB
 Errno 19, stays an error. Level does not change the fingerprint.
 
 Modbus connect tries three times, one second apart. pymodbus drops the socket error, so after

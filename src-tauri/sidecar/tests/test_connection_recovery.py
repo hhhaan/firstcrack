@@ -350,3 +350,14 @@ async def test_new_connection_clears_charge_state(manager, monkeypatch):
     await manager.start_roast()
     await manager.disconnect()
     assert not manager._roast_active
+
+
+async def test_reset_after_drop_returns_to_before_charge(manager, scope):
+    from adapters.base import DeviceNotFound
+
+    manager._protocol = "aillio_r1"
+    await manager.start_roast()
+    await manager.reset_roast()
+    assert not manager._roast_active
+    manager._capture_hardware_error(DeviceNotFound("Aillio R1 not found."), "reconnect_failed")
+    scope.set_level.assert_called_with("warning")

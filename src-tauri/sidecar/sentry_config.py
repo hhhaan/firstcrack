@@ -129,7 +129,7 @@ def fingerprint_key(fingerprint: Sequence[Any]) -> str:
 
 
 def duplicate_key(event: Mapping[str, Any]) -> str:
-    """명시 fingerprint가 있으면 그것, 없으면 Sentry 기본 그룹핑에 가까운 값으로 키를 만든다."""
+    """명시 fingerprint가 있으면 그것, 없으면 예외 타입+값 또는 메시지로 키를 만든다. 웹뷰 duplicateKey와 같은 규칙."""
     fingerprint = event.get("fingerprint")
     if fingerprint and list(fingerprint) != ["{{ default }}"]:
         return fingerprint_key(fingerprint)
@@ -138,10 +138,10 @@ def duplicate_key(event: Mapping[str, Any]) -> str:
         last = values[-1]
         # 포트·재시도 횟수처럼 바뀌는 숫자는 같은 사고로 본다.
         detail = _DIGITS.sub("#", str(last.get("value") or ""))[:200]
-        return fingerprint_key(("exception", event.get("logger") or "", last.get("type") or "", detail))
+        return fingerprint_key(("exception", last.get("type") or "", detail))
     logentry = event.get("logentry") or {}
     message = logentry.get("message") or event.get("message") or ""
-    return fingerprint_key(("message", event.get("logger") or "", _DIGITS.sub("#", str(message))[:200]))
+    return fingerprint_key(("message", _DIGITS.sub("#", str(message))[:200]))
 
 
 def _env(env: Mapping[str, str] | None) -> Mapping[str, str]:

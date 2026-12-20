@@ -750,7 +750,6 @@ describe('buildSentryOptions', () => {
 
     it('beforeSend sends one event per fingerprint per window and reports the suppressed count', () => {
         vi.useFakeTimers();
-        vi.setSystemTime(0);
         const { beforeSend } = buildSentryOptions();
         const event = () => ({
             type: undefined,
@@ -765,7 +764,9 @@ describe('buildSentryOptions', () => {
             beforeSend({ ...event(), fingerprint: ['machine-link-incident', 'opened', 'stale'] }, {}),
         ).not.toBeNull();
 
-        vi.setSystemTime(DUPLICATE_WINDOW_MS);
+        // A wall clock moved backward does not stretch the window; elapsed time ends it.
+        vi.setSystemTime(Date.now() - DUPLICATE_WINDOW_MS);
+        vi.advanceTimersByTime(DUPLICATE_WINDOW_MS);
         expect(beforeSend(event(), {})?.extra).toEqual({ duplicates_suppressed: 69, duplicate_window_s: 600 });
         expect(beforeSend(event(), {})).toBeNull();
     });

@@ -429,7 +429,7 @@ class RoasterManager:
         self._ror_window_secs: float = config.ROR_WINDOW_SECS
         # reset_roast 구간. control write를 막는다 (#270).
         self._resetting: bool = False
-        # 이 연결에서 Charge(/start)를 받았는지. Drop 신호는 오지 않으므로 연결이 바뀔 때까지 유지한다.
+        # Charge(/start)부터 /reset(웹뷰가 Drop 직후 보냄)·연결 변경까지 True.
         # 기기 미발견 연결 실패를 로스팅 전(warning)과 로스팅 중(error)으로 나눈다.
         self._roast_active: bool = False
         # once=True 캡처가 이미 나간 event. 성공/disconnect 때 비운다.
@@ -1323,6 +1323,8 @@ class RoasterManager:
     async def reset_roast(self) -> None:
         """배치 계산 상태를 초기화한다. 재연결을 통한 예열 복귀는 가상 머신만 한다."""
         async with self._lock:
+            # 웹뷰는 Drop 직후 /reset을 보낸다. 다음 배치 예열 중 기기 미발견은 로스팅 전으로 본다.
+            self._roast_active = False
             self._reset_probe_filters()
             self._ror_warmup = config.ROR_WARMUP_READS
             if self._adapter is None:
