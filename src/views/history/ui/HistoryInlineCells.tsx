@@ -7,6 +7,7 @@ import {
     ROAST_COLOR_INPUT_MAX_LENGTH,
     roastColorDisplay,
 } from '@features/active-roast/lib/roastColorText';
+import { isCommitEnter } from '@shared/lib/ime';
 import { sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
@@ -75,7 +76,7 @@ const InlineTextCell = ({ value, display, label, canWrite, maxLength, placeholde
                 }}
                 onBlur={() => void commit()}
                 onKeyDown={(event) => {
-                    if (event.key === 'Enter') event.currentTarget.blur();
+                    if (isCommitEnter(event)) event.currentTarget.blur();
                     if (event.key === 'Escape') {
                         skipBlur.current = true;
                         setError(null);

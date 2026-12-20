@@ -1,20 +1,18 @@
 import { useUpdateRoastSession } from '@entities/roast';
 import { formatRoastNote } from '@features/active-roast/lib/roast-note';
 import { cn } from '@shared/lib/cn';
+import { isImeComposing } from '@shared/lib/ime';
 import { commitEditTime, isPartialTime, parseEditTime } from '@shared/lib/time-edit';
 import { useTimeEditRoot } from '@shared/lib/useTimeEditRoot';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { inputSmCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { Plus, Trash2 } from 'lucide-react';
-import { type CompositionEvent, type FocusEvent, type KeyboardEvent, useMemo, useRef, useState } from 'react';
+import { type CompositionEvent, type FocusEvent, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRecordWriteAccess } from '../hooks/useRecordWriteAccess';
 import { useRoastRecordSave } from '../hooks/useRoastRecordSave';
 import { insertRecordedNote, recordedNotes, removeRecordedNote, updateRecordedNote } from '../lib/recorded-notes';
-
-const isImeKey = (event: KeyboardEvent) =>
-    event.nativeEvent.isComposing || event.key === 'Process' || event.nativeEvent.keyCode === 229;
 
 const inputIsComposing = (event: { nativeEvent: Event }) =>
     'isComposing' in event.nativeEvent && Boolean(event.nativeEvent.isComposing);
@@ -229,7 +227,7 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
                             blurWhenImeDone(event, () => void saveSummary(el));
                         }}
                         onKeyDown={(event) => {
-                            if (isImeKey(event)) return;
+                            if (isImeComposing(event)) return;
                             if (event.key !== 'Escape') return;
                             event.preventDefault();
                             event.currentTarget.value = stored;
@@ -296,7 +294,7 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
                                         }}
                                         onBlur={() => void saveLogged(id, commentNow())}
                                         onKeyDown={(event) => {
-                                            if (isImeKey(event)) return;
+                                            if (isImeComposing(event)) return;
                                             if (event.key === 'Enter') event.currentTarget.blur();
                                         }}
                                         className="w-13 shrink-0 border-0 rounded-md bg-surface px-1.5 text-center text-xs leading-6 text-secondary outline-none focus-visible:ring-1 focus-visible:ring-strong-border read-only:bg-transparent read-only:px-0 read-only:text-left read-only:text-muted"
@@ -322,7 +320,7 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
                                                 blurWhenImeDone(event, () => void saveLogged(id, el.value));
                                             }}
                                             onKeyDown={(event) => {
-                                                if (isImeKey(event)) return;
+                                                if (isImeComposing(event)) return;
                                                 if (event.key === 'Enter') {
                                                     event.preventDefault();
                                                     event.currentTarget.blur();
@@ -410,7 +408,7 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
                                         void addLogged(event.currentTarget.value);
                                     }}
                                     onKeyDown={(event) => {
-                                        if (isImeKey(event)) return;
+                                        if (isImeComposing(event)) return;
                                         if (event.key !== 'Enter') return;
                                         event.preventDefault();
                                         void addLogged(event.currentTarget.value);

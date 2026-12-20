@@ -14,6 +14,7 @@ import { isRoastEventMarkEnabled } from '@features/active-roast/model/useRoastKe
 import { type RoastLogEditOptions, RoastLogEntryEditor } from '@features/active-roast/ui/RoastLogEntryEditor';
 import { endRoastLabel, markDropLabel, roastEventLabel, roastReadyLabel } from '@shared/i18n/roast-event-label';
 import { formatElapsed } from '@shared/lib/format';
+import { isCommitEnter } from '@shared/lib/ime';
 import { useShortcutStore } from '@shared/store/keyboard-shortcuts';
 import type { LogEntry } from '@shared/types/roast';
 import { Play, Square } from 'lucide-react';
@@ -565,7 +566,7 @@ export const RoastSidePanel = ({
                     value={noteInput}
                     onChange={(e) => onNoteChange(e.target.value)}
                     onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && noteInput.trim()) {
+                        if (isCommitEnter(e) && !e.shiftKey && noteInput.trim()) {
                             e.preventDefault();
                             onNoteSubmit();
                         }
