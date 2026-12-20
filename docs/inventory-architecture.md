@@ -56,6 +56,7 @@ All stock is the **SUM of append-only events**. There are no denormalized quanti
 |---|---|---|
 | Packaging inbound | `src/features/package-product` → `insert_packaging_op` | `roast_inbound` +, ref = packaging op uuid |
 | Order fulfill | `fulfill_order(p_order_id)` via `src/entities/order/api.ts` → `src/features/fulfill-order` | `order_fulfillment` −, ref = `order_line.id` |
+| Bulk fulfill | `fulfill_orders(p_order_ids)` (≤500; each order in its own subtransaction) via `orderApi.fulfillMany` and `order-dispatch-bulk` | same as `fulfill_order`, per order |
 | Order cancel (restore) | `cancel_order(p_order_id)` via `src/entities/order/api.ts` → `src/features/cancel-order` | restores fulfilled lines (`order_cancel` +) |
 | Channel cancel / inbound | `sync_channel_orders_batch` RPC | atomically writes cancel/restore paths when platform status changes |
 

@@ -19,14 +19,56 @@ export interface OrderDispatch {
     updated_at: string;
 }
 
+const DISPATCH_COLUMNS =
+    'id, user_id, order_id, connection_id, carrier, tracking_number, status, attempt_count, last_error, line_results, requested_at, sent_at, confirmed_at, updated_at';
+
+export const BULK_DISPATCH_CHUNK = 200;
+
+export interface BulkDispatchInput {
+    orderId: string;
+    carrier: string;
+    trackingNumber: string;
+}
+
+export interface BulkDispatchResult {
+    orderId: string;
+    status: 'sent' | 'already_shipped' | 'failed' | 'skipped' | 'deferred';
+    error?: string;
+    fulfill?: { ok: boolean; error?: string };
+}
+
 export const orderDispatchApi = {
-    listByUser: async (userId: string): Promise<OrderDispatch[]> => {
+    /**
+     * Dispatches for the given orders only. The orders table shows 20 rows at a time; reading every
+     * dispatch a busy roastery ever made hits PostgREST's row cap and silently drops badges.
+     */
+    listByOrders: async (userId: string, orderIds: string[]): Promise<OrderDispatch[]> => {
+        if (!orderIds.length) return [];
         const { data, error } = await supabase
             .from('order_dispatches')
-            .select(
-                'id, user_id, order_id, connection_id, carrier, tracking_number, status, attempt_count, last_error, line_results, requested_at, sent_at, confirmed_at, updated_at',
-            )
-            .eq('user_id', userId);
+            .select(DISPATCH_COLUMNS)
+            .eq('user_id', userId)
+            .in('order_id', orderIds);
+        if (error) throw error;
+        return (data ?? []) as OrderDispatch[];
+    },
+
+    /**
+     * Marks up to 200 orders shipped in one Edge call (one run lock + token refresh per connection).
+     * `deferred` results mean "send again" — see `useBulkDispatch`.
+     */
+    dispatchBulk: async (input: {
+        items: BulkDispatchInput[];
+        autoFulfill: boolean;
+    }): Promise<BulkDispatchResult[]> => {
+        const { data, error } = await supabase.functions.invoke('order-dispatch-bulk', { body: input });
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+        return (data?.results ?? []) as BulkDispatchResult[];
+    },
+
+    listByUser: async (userId: string): Promise<OrderDispatch[]> => {
+        const { data, error } = await supabase.from('order_dispatches').select(DISPATCH_COLUMNS).eq('user_id', userId);
         if (error) throw error;
         return (data ?? []) as OrderDispatch[];
     },

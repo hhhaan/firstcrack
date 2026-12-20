@@ -19,9 +19,9 @@ Canonical order data lives in Supabase (`orders`, `order_lines`). The desktop ap
 | Layer | Paths |
 |-------|--------|
 | Entities | `src/entities/order/`, `src/entities/order-dispatch/`, `src/entities/sales-channel/`, `src/entities/product/` |
-| Features | `src/features/fulfill-order/`, `src/features/cancel-order/`, `src/features/dispatch-order/` |
+| Features | `src/features/fulfill-order/`, `src/features/cancel-order/`, `src/features/dispatch-order/`, `src/features/ship-orders/` (bulk shipping run) |
 | UI | `src/views/orders/Orders.tsx`, `src/widgets/add-order-modal/`, `src/widgets/connect-channel-modal/` |
-| Edge | `supabase/functions/channel-connect/`, `channel-disconnect/`, `cafe24-oauth-start/`, `cafe24-oauth-callback/`, `order-sync/`, `order-webhook/`, `order-dispatch/` |
+| Edge | `supabase/functions/channel-connect/`, `channel-disconnect/`, `cafe24-oauth-start/`, `cafe24-oauth-callback/`, `order-sync/`, `order-webhook/`, `order-dispatch/`, `order-dispatch-bulk/` |
 | Shared EF | `supabase/functions/_shared/channels/*` (adapters, normalize, status-map, dispatch) |
 
 ---
@@ -160,6 +160,73 @@ Inbound persistence is service-role-only RPC `sync_channel_orders_batch`. It ver
 `order_dispatches` lifecycle: pending → sent → confirmed (via poll/webhook).
 
 Optional: inbound shipped + `auto_fulfill_on_shipped` can auto-run fulfill (default treat as opt-in; do not assume on). An order with an active unmapped line is never fulfilled, by the button (`fulfill_order` raises `order_has_unmapped_lines`) or by auto-fulfil (`insert_product_stock_events_batch` reports it in `skipped` and deducts nothing). It stays shipped and unfulfilled until the line is linked and fulfilled by hand; auto-fulfil does not retry it.
+
+---
+
+## Bulk shipping run (high volume)
+
+Orders → **Bulk shipping** (`src/features/ship-orders`) is the daily loop for roasteries that ship
+hundreds to thousands of parcels a day:
+
+1. **Courier upload sheet.** `orderApi.listShippingQueue` reads every channel order still `paid` /
+   `preparing` without a `sent`/`confirmed` dispatch (`pending` = unpaid bank transfer, never labelled), paged by 1000 (cap `SHIPPING_QUEUE_MAX`),
+   joined with `order_shipping`. `buildCourierSheet` writes a UTF-8 BOM CSV keyed on `주문번호`
+   (= `platform_order_id`). Cells starting with `= + - @` are prefixed with `'` (CSV injection).
+2. **Tracking import.** `parseTrackingFile` finds `주문번호` / `운송장번호` / optional `택배사` columns
+   by header name; `matchTracking` matches on `platform_order_id` against the queue and reports
+   unmatched, blank and duplicate rows. Only CSV is read (save the courier's XLSX as CSV);
+   `decodeTrackingFile` reads strict UTF-8 and falls back to CP949/EUC-KR. Numbers Excel rewrote as
+   `1.23E+11` are set aside as `mangled`, not reported as unmatched.
+3. **Mark shipped.** `runBulkDispatch` sends chunks of 200 to EF `order-dispatch-bulk` one at a time
+   and re-sends `deferred` orders at once while a round makes progress; only a round with no progress
+   backs off (2 s … 60 s) and counts toward giving up.
+
+Known gaps: a Naver order with a cancel/return request in progress still maps to `paid` and appears
+in the queue; Cafe24 `shipping_status=W` (hold) maps to `preparing` and does too. Check those before
+labelling.
+
+`order-dispatch-bulk` exists because `order-dispatch` takes the per-connection run lock for every
+order: a client fan-out of single calls collides with itself and with `order-sync` (409). The bulk EF
+takes the lock and refreshes the token **once per connection**, then `runConnectionDispatch`
+(`_shared/channels/bulk-dispatch.ts`) loops the orders within a 100 s budget. Orders it does not reach,
+or whose connection lock is busy, come back `deferred` — never dropped. Per-order semantics are the
+same as `order-dispatch` (one `order_dispatches` row per order, already-shipped lines not re-sent,
+explicit "already shipped" only). `autoFulfill` in the body overrides the connection's
+`auto_fulfill_on_shipped`; successful orders are fulfilled through `fulfill_orders(uuid[])` in one RPC,
+and refusals (e.g. `order_has_unmapped_lines`) come back per order instead of passing silently.
+
+Throughput is bounded by the platform's own rate limit (each order is one `markShipped` call; the
+adapter's throttle/backoff handles 429). A multi-order shipments endpoint would cut calls per order;
+it is not used until verified against the platform docs.
+
+### Cafe24 simulation (no live mall needed)
+
+`_shared/channels/testing/cafe24-sim.ts` is an in-memory Cafe24 Admin API: paged `GET /orders` with
+`embed`, `POST /orders/{id}/shipments` with payload checks and "already shipped" replies, and a
+leaky-bucket limit answering 429 + `X-Cafe24-Call-Remain`. Bucket 40 / 2 calls/s / 250 ms latency are
+**assumptions**; replace them once confirmed.
+
+- `cafe24-simulation.test.ts` drives the real adapter, `runConnectionDispatch` and `runBulkDispatch`
+  on virtual time: full sync with recipients, `receivers` rejection, a full shipping day, 500 recovery,
+  replay, and another app saturating the bucket. Full day: `CAFE24_SIM_ORDERS=2500 pnpm test
+  cafe24-simulation` (2,500 orders ≈ 20.6 min virtual, bound by the assumed 2 calls/s).
+- `e2e/tests/bulk-shipping.spec.ts` runs the real app UI against the same simulator: courier sheet
+  download, CP949 tracking upload, mark shipped and fulfil.
+
+A rate-limit give-up (`RateLimitError`) in the bulk loop returns the order as `deferred`, not
+`failed`: the platform refused the call before creating a shipment.
+
+### Recipient data (`order_shipping`)
+
+Adapters return `CanonicalOrder.shipping` (Cafe24 `embed=receivers`, Naver `shippingAddress`;
+Shopify not yet). `persistOrderShipping` (`normalize.ts`) upserts `order_shipping` after each batch
+RPC with the service role; members read it through `has_workspace_access`. It is personal data:
+never log values or attach them to Sentry. Adapters strip it from `raw` (`withoutCafe24Recipient`,
+`withoutNaverRecipient`) because `orders.raw` reaches every orders page; the `shipping` key is also
+dropped from the batch RPC payload. `embed=receivers` is not yet confirmed against the live Cafe24
+API: a 400/422 on it falls back to `items,buyer` for the rest of the sync
+(`getWithReceiversFallback`), so orders keep syncing without recipient data. A failed write
+is reported once and refilled by the next sync of the same order. No retention purge exists yet.
 
 ---
 

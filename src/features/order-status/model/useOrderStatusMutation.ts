@@ -32,6 +32,12 @@ const useBulkOrderStatusMutation = (action: Action) => {
         meta: { feature: 'orders', rpc: `${action}_order` },
         mutationFn: async (orderIds: string[]) => {
             if (!isWorkspaceReady || !workspaceOwnerId) throw new Error('Workspace is still loading');
+            if (action === 'fulfill') {
+                // One RPC per 500 orders instead of one per order: each order still commits on its own.
+                const failed = (await orderApi.fulfillMany(orderIds)).find((r) => !r.ok);
+                if (failed) throw new Error(failed.error ?? 'fulfill_failed');
+                return;
+            }
             let firstError: unknown = null;
             for (const id of orderIds) {
                 try {

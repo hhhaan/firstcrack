@@ -924,6 +924,53 @@ export type Database = {
                     },
                 ];
             };
+            order_shipping: {
+                Row: {
+                    address1: string | null;
+                    address2: string | null;
+                    message: string | null;
+                    mobile: string | null;
+                    order_id: string;
+                    phone: string | null;
+                    recipient_name: string | null;
+                    updated_at: string;
+                    user_id: string;
+                    zipcode: string | null;
+                };
+                Insert: {
+                    address1?: string | null;
+                    address2?: string | null;
+                    message?: string | null;
+                    mobile?: string | null;
+                    order_id: string;
+                    phone?: string | null;
+                    recipient_name?: string | null;
+                    updated_at?: string;
+                    user_id: string;
+                    zipcode?: string | null;
+                };
+                Update: {
+                    address1?: string | null;
+                    address2?: string | null;
+                    message?: string | null;
+                    mobile?: string | null;
+                    order_id?: string;
+                    phone?: string | null;
+                    recipient_name?: string | null;
+                    updated_at?: string;
+                    user_id?: string;
+                    zipcode?: string | null;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: 'order_shipping_order_id_fkey';
+                        columns: ['order_id'];
+                        isOneToOne: true;
+                        referencedRelation: 'orders';
+                        referencedColumns: ['id'];
+                    },
+                ];
+            };
             order_sync_runs: {
                 Row: {
                     connection_id: string | null;
@@ -2492,6 +2539,7 @@ export type Database = {
                 Returns: boolean;
             };
             fulfill_order: { Args: { p_order_id: string }; Returns: undefined };
+            fulfill_orders: { Args: { p_order_ids: string[] }; Returns: Json };
             get_bean_available_stock: { Args: { p_bean_id: string }; Returns: number };
             get_bean_current_stock: { Args: { p_bean_id: string }; Returns: number };
             get_bean_effective_stock: {

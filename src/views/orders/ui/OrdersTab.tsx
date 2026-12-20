@@ -10,6 +10,7 @@ import {
     useCancelOrder,
     useFulfillOrder,
 } from '@features/order-status';
+import { BulkShipModal } from '@features/ship-orders';
 import { orderChanged } from '@shared/lib/cache-events';
 import { cn } from '@shared/lib/cn';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
@@ -69,14 +70,16 @@ export function OrdersTab() {
         fromYM: f.fromYM || null,
         toYM: f.toYM || null,
     });
-    const orders = page?.data ?? [];
+    const orders = page?.data ?? EMPTY_ARRAY;
     const total = page?.total ?? 0;
-    const { data: dispatches = EMPTY_ARRAY } = useOrderDispatches(userId);
+    const pageOrderIds = useMemo(() => orders.map((o) => o.id), [orders]);
+    const { data: dispatches = EMPTY_ARRAY } = useOrderDispatches(userId, pageOrderIds);
     const fulfill = useFulfillOrder();
     const cancel = useCancelOrder();
     const bulkFulfill = useBulkFulfillOrders();
     const bulkCancel = useBulkCancelOrders();
     const [showAdd, setShowAdd] = useState(false);
+    const [showBulkShip, setShowBulkShip] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [dispatchOrderId, setDispatchOrderId] = useState<string | null>(null);
     const [linkLine, setLinkLine] = useState<{ line: OrderLine; platform: string } | null>(null);
@@ -189,6 +192,14 @@ export function OrdersTab() {
                         className="px-4 py-2"
                     >
                         {t('orders.order.refresh')}
+                    </SurfaceButton>
+                    <SurfaceButton
+                        onClick={() => setShowBulkShip(true)}
+                        disabled={!userId}
+                        icon={<Truck size={14} strokeWidth={2} />}
+                        className="px-4 py-2"
+                    >
+                        {t('orders.ship.cta')}
                     </SurfaceButton>
                     <SurfaceButton
                         onClick={() => setShowAdd(true)}
@@ -316,6 +327,7 @@ export function OrdersTab() {
             )}
 
             <AddOrderModal open={showAdd} onClose={() => setShowAdd(false)} />
+            <BulkShipModal open={showBulkShip} onClose={() => setShowBulkShip(false)} />
             <DispatchModal
                 open={!!dispatchOrderId}
                 orderId={dispatchOrderId}

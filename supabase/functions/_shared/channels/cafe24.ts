@@ -10,7 +10,7 @@
  * Orders list:
  *   GET /api/v2/admin/orders
  *   Params (official Request table): start_date + end_date (together),
- *     date_type (order_date | pay_date | …), order_status, embed=items,buyer,
+ *     date_type (order_date | pay_date | …), order_status, embed=items,buyer,receivers,
  *     limit, offset, shop_no
  *
  * Orders fields (Orders property list):
@@ -31,6 +31,7 @@ import { buildCafe24ShipmentPayload } from './dispatch.ts';
 import { lineQuantity, lineStatusOf } from './normalize.ts';
 import { nextPollCursor } from './poll-cursor.ts';
 import { cafe24Throttle, type HttpAttempt, readHttpAttempt, withRetry } from './rate-limit.ts';
+import { cafe24Shipping, withoutCafe24Recipient } from './shipping.ts';
 import { cafe24ToCanonical } from './status-map.ts';
 import type {
     CanonicalOrder,
@@ -80,7 +81,7 @@ function adminBase(mallId: string): string {
 }
 
 /** Carries the HTTP status so a 401 can be distinguished and retried after a forced refresh. */
-class Cafe24HttpError extends Error {
+export class Cafe24HttpError extends Error {
     readonly status: number;
     constructor(status: number, message: string) {
         super(message);
@@ -125,6 +126,35 @@ async function cafe24Get(
         throw new Cafe24HttpError(res.status, `cafe24 ${path} ${res.status}: ${res.body.slice(0, 300)}`);
     }
     return JSON.parse(res.body);
+}
+
+const EMBED_WITH_RECEIVERS = 'items,buyer,receivers';
+const EMBED_BASE = 'items,buyer';
+
+/**
+ * `receivers` (recipient address for courier labels) is requested on top of the long-standing
+ * `items,buyer`. Until it is confirmed against the live Admin API, a 400/422 on the richer embed
+ * falls back to `items,buyer` for the rest of the sync — orders keep syncing, shipping stays null.
+ */
+export interface EmbedState {
+    receivers: boolean;
+}
+
+export async function getWithReceiversFallback(
+    state: EmbedState,
+    call: (embed: string) => Promise<unknown>,
+): Promise<unknown> {
+    if (!state.receivers) return call(EMBED_BASE);
+    try {
+        return await call(EMBED_WITH_RECEIVERS);
+    } catch (e) {
+        if (e instanceof Cafe24HttpError && (e.status === 400 || e.status === 422)) {
+            state.receivers = false;
+            console.warn(`[cafe24] embed=receivers rejected (${e.status}); syncing without recipient data`);
+            return call(EMBED_BASE);
+        }
+        throw e;
+    }
 }
 
 /** App credentials from env (production OAuth app). Falls back to secrets for legacy paste tokens. */
@@ -301,7 +331,9 @@ export function mapCafe24Order(order: Record<string, unknown>): CanonicalOrder |
         currency: order.currency != null ? String(order.currency) : 'KRW',
         totalAmount: amountOf(order),
         lines,
-        raw: order,
+        shipping: cafe24Shipping(order),
+        // Recipient data lives only in order_shipping; orders.raw is read by every orders page.
+        raw: withoutCafe24Recipient(order),
     };
 }
 
@@ -329,6 +361,7 @@ async function fetchOrdersWindow(
     startDate: string,
     endDate: string,
     maxPages: number,
+    embed: EmbedState,
 ): Promise<{ raw: Array<Record<string, unknown>>; complete: boolean }> {
     const raw: Array<Record<string, unknown>> = [];
     let offset = 0;
@@ -340,13 +373,14 @@ async function fetchOrdersWindow(
             start_date: startDate,
             end_date: endDate,
             date_type: dateType,
-            embed: 'items,buyer',
             limit: String(PAGE_LIMIT),
             offset: String(offset),
         };
         if (session.current().shop_no != null) query.shop_no = String(session.current().shop_no);
 
-        const data = (await session.run((s) => cafe24Get(s.mall_id, s.access_token, '/orders', query))) as {
+        const data = (await getWithReceiversFallback(embed, (e) =>
+            session.run((s) => cafe24Get(s.mall_id, s.access_token, '/orders', { ...query, embed: e })),
+        )) as {
             orders?: Array<Record<string, unknown>>;
         };
         const batch = data.orders ?? [];
@@ -392,7 +426,15 @@ export const cafe24Adapter: ChannelAdapter = {
         const startDate = start.toISOString().slice(0, 10);
         const endDate = end.toISOString().slice(0, 10);
 
-        const primary = await fetchOrdersWindow(session, 'order_date', startDate, endDate, CAFE24_PRIMARY_MAX_PAGES);
+        const embed: EmbedState = { receivers: true };
+        const primary = await fetchOrdersWindow(
+            session,
+            'order_date',
+            startDate,
+            endDate,
+            CAFE24_PRIMARY_MAX_PAGES,
+            embed,
+        );
 
         // #141: dedupe by order_id. Every poll returns the order's *current* snapshot (date_type
         // only filters which orders come back), so duplicates are same-state payloads and keeping
@@ -416,6 +458,7 @@ export const cafe24Adapter: ChannelAdapter = {
                 secondaryStart,
                 endDate,
                 CAFE24_SECONDARY_MAX_PAGES,
+                embed,
             );
             for (const o of raw) {
                 const id = String(o.order_id ?? '');
@@ -429,10 +472,12 @@ export const cafe24Adapter: ChannelAdapter = {
         for (let i = 0; i < orders.length; i++) {
             if (orders[i].lines.length === 1 && orders[i].lines[0].platformLineId.endsWith('-unknown')) {
                 try {
-                    const detail = (await session.run((s) =>
-                        cafe24Get(s.mall_id, s.access_token, `/orders/${orders[i].platformOrderId}`, {
-                            embed: 'items,buyer',
-                        }),
+                    const detail = (await getWithReceiversFallback(embed, (e) =>
+                        session.run((s) =>
+                            cafe24Get(s.mall_id, s.access_token, `/orders/${orders[i].platformOrderId}`, {
+                                embed: e,
+                            }),
+                        ),
                     )) as { order?: Record<string, unknown> };
                     if (detail.order) {
                         const mapped = mapCafe24Order(detail.order);

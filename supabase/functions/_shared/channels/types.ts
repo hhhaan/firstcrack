@@ -28,6 +28,17 @@ export interface CanonicalOrderLine {
     status: LineStatus;
 }
 
+/** Recipient for courier labels. Personal data — see `shipping.ts`. */
+export interface CanonicalShipping {
+    recipientName: string | null;
+    phone: string | null;
+    mobile: string | null;
+    zipcode: string | null;
+    address1: string | null;
+    address2: string | null;
+    message: string | null;
+}
+
 export interface CanonicalOrder {
     platformOrderId: string;
     status: CanonicalStatus;
@@ -36,6 +47,8 @@ export interface CanonicalOrder {
     currency: string | null;
     totalAmount: number | null;
     lines: CanonicalOrderLine[];
+    /** Absent when the platform payload has no recipient (or the adapter does not extract it yet). */
+    shipping?: CanonicalShipping | null;
     raw: unknown;
 }
 

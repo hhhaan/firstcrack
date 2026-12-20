@@ -4,14 +4,31 @@ import { orderDispatchApi } from './api';
 
 export const orderDispatchKeys = {
     all: (userId: string) => ['order-dispatches', userId] as const,
+    /** Nested under `all`, so invalidate(all) also refreshes the visible page. */
+    byOrders: (userId: string, orderIds: readonly string[]) =>
+        ['order-dispatches', userId, 'orders', [...orderIds].sort()] as const,
 };
 
-export const useOrderDispatches = (userId: string) =>
+/** Dispatches of the orders on screen only (see `listByOrders`). */
+export const useOrderDispatches = (userId: string, orderIds: readonly string[]) =>
     useQuery({
-        queryKey: orderDispatchKeys.all(userId),
-        queryFn: () => orderDispatchApi.listByUser(userId),
-        enabled: !!userId,
+        queryKey: orderDispatchKeys.byOrders(userId, orderIds),
+        queryFn: () => orderDispatchApi.listByOrders(userId, [...orderIds]),
+        enabled: !!userId && orderIds.length > 0,
     });
+
+/**
+ * Bulk mark-shipped. Not a query hook concern beyond invalidation: the caller (`useBulkDispatch`)
+ * drives chunking and deferred retries, then calls `invalidate` once at the end.
+ */
+export const useInvalidateAfterBulkDispatch = (userId: string) => {
+    const qc = useQueryClient();
+    return async (anyFulfilled: boolean) => {
+        await qc.invalidateQueries({ queryKey: orderDispatchKeys.all(userId) });
+        if (anyFulfilled) await orderStockMoved(qc, userId);
+        else await qc.invalidateQueries({ queryKey: orderKeys.all(userId) });
+    };
+};
 
 export const useDispatchOrder = (userId: string) => {
     const qc = useQueryClient();

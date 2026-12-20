@@ -9,6 +9,31 @@ export type OrderLine = Database['public']['Tables']['order_lines']['Row'];
 export type OrderLineInsert = Database['public']['Tables']['order_lines']['Insert'];
 
 export type OrderWithLines = Order & { order_lines: OrderLine[] };
+export type OrderShipping = Database['public']['Tables']['order_shipping']['Row'];
+
+/** A channel order waiting for a tracking number, with its recipient (personal data — never log). */
+export type ShippingQueueOrder = Pick<
+    Order,
+    'id' | 'platform' | 'platform_order_id' | 'buyer_name' | 'ordered_at' | 'status' | 'fulfilled_at'
+> & {
+    order_lines: Pick<OrderLine, 'title' | 'quantity' | 'status' | 'product_id'>[];
+    order_shipping: OrderShipping | null;
+};
+
+export interface FulfillManyResult {
+    order_id: string;
+    ok: boolean;
+    error?: string;
+}
+
+/**
+ * Platform statuses that still need a tracking number. `pending` is excluded on purpose: it is
+ * Cafe24 `paid=F` / Naver `PAYMENT_WAITING` (bank transfer not yet received) — no label for those.
+ */
+const AWAITING_SHIPMENT_STATUSES = ['paid', 'preparing'];
+const QUEUE_PAGE = 1000;
+/** Hard ceiling for one export/import session; ~5 days of a 1 t/day roastery at 200 g bags. */
+export const SHIPPING_QUEUE_MAX = 20000;
 
 export interface RoastingRequirements {
     products: {
@@ -150,6 +175,58 @@ export const orderApi = {
     fulfill: async (orderId: string): Promise<void> => {
         const { error } = await supabase.rpc('fulfill_order', { p_order_id: orderId });
         if (error) throw error;
+    },
+
+    /**
+     * Bulk fulfil in one round trip per 500 orders. Each order runs `fulfill_order` in its own
+     * subtransaction server-side, so a refusal (unmapped line, terminal status) only fails that order.
+     */
+    fulfillMany: async (orderIds: string[]): Promise<FulfillManyResult[]> => {
+        const results: FulfillManyResult[] = [];
+        for (let i = 0; i < orderIds.length; i += 500) {
+            const { data, error } = await supabase.rpc('fulfill_orders', { p_order_ids: orderIds.slice(i, i + 500) });
+            if (error) throw error;
+            results.push(...((data as unknown as FulfillManyResult[]) ?? []));
+        }
+        return results;
+    },
+
+    /**
+     * Channel orders without a sent dispatch, oldest first, with recipient data. Paged by 1000 so
+     * PostgREST's row cap never truncates a large backlog silently.
+     */
+    listShippingQueue: async (userId: string, platform?: string | null): Promise<ShippingQueueOrder[]> => {
+        const out: ShippingQueueOrder[] = [];
+        for (let from = 0; from < SHIPPING_QUEUE_MAX; from += QUEUE_PAGE) {
+            let query = supabase
+                .from('orders')
+                .select(
+                    'id, platform, platform_order_id, buyer_name, ordered_at, status, fulfilled_at, order_lines(title, quantity, status, product_id), order_shipping(*), order_dispatches(status)',
+                )
+                .eq('user_id', userId)
+                .neq('platform', 'manual')
+                .in('status', AWAITING_SHIPMENT_STATUSES)
+                .order('ordered_at', { ascending: true })
+                .order('id', { ascending: true })
+                .range(from, from + QUEUE_PAGE - 1);
+            if (platform) query = query.eq('platform', platform);
+            const { data, error } = await query;
+            if (error) throw error;
+            const rows = (data ?? []) as unknown as (ShippingQueueOrder & {
+                order_dispatches: { status: string }[] | { status: string } | null;
+            })[];
+            for (const { order_dispatches, ...row } of rows) {
+                const dispatches = Array.isArray(order_dispatches)
+                    ? order_dispatches
+                    : order_dispatches
+                      ? [order_dispatches]
+                      : [];
+                if (dispatches.some((d) => d.status === 'sent' || d.status === 'confirmed')) continue;
+                out.push(row);
+            }
+            if (rows.length < QUEUE_PAGE) break;
+        }
+        return out;
     },
 
     /** Atomic RPC: restore stock for fulfilled lines + set status cancelled. */
