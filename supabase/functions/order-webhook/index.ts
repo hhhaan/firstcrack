@@ -13,7 +13,7 @@ import { corsHeaders, jsonResponse, serviceClient } from '../_shared/auth.ts';
 import { mapCafe24Order } from '../_shared/channels/cafe24.ts';
 import { cafe24WebhookEventKey, isCafe24Uninstall } from '../_shared/channels/cafe24-webhook.ts';
 import { gidToId, lineQuantity, lineStatusOf, upsertCanonicalOrders } from '../_shared/channels/normalize.ts';
-import { classifyShopifyTopic } from '../_shared/channels/shopify-webhook.ts';
+import { classifyShopifyTopic, shopifyWebhookEventKey } from '../_shared/channels/shopify-webhook.ts';
 import { shopifyToCanonical } from '../_shared/channels/status-map.ts';
 import type { CanonicalOrder, CanonicalOrderLine, Platform } from '../_shared/channels/types.ts';
 import {
@@ -98,6 +98,49 @@ function parseShopifyOrder(payload: Record<string, unknown>): CanonicalOrder | n
         lines,
         raw: payload,
     };
+}
+
+/**
+ * Claim the delivery, upsert its order, then mark the run done. Both platforms share this so a run
+ * whose isolate died mid-upsert is reclaimed after STALE_RUN_MS instead of sitting on `running`
+ * and turning every retry into a "duplicate delivery" (reclaimStaleRuns skips webhook rows).
+ */
+async function ingestWebhookOrder(
+    admin: ReturnType<typeof serviceClient>,
+    conn: ConnRow,
+    platform: 'shopify' | 'cafe24',
+    externalEventId: string,
+    order: CanonicalOrder,
+): Promise<Response> {
+    const runs = admin as unknown as WebhookEventRunClient;
+    const claim = await claimWebhookEventRun(runs, {
+        connectionId: conn.id,
+        userId: conn.user_id,
+        externalEventId,
+    });
+    if (!claim.ok) {
+        if ('inProgress' in claim) {
+            return jsonResponse({ error: 'webhook claim in progress' }, 409);
+        }
+        if ('duplicate' in claim && claim.duplicate) {
+            return jsonResponse({ ok: true, skipped: 'duplicate delivery' });
+        }
+        if ('error' in claim) {
+            throw new Error(claim.error);
+        }
+        throw new Error('webhook claim failed');
+    }
+
+    try {
+        await upsertCanonicalOrders(admin, { userId: conn.user_id, connectionId: conn.id, platform }, [order]);
+        await completeWebhookEventRun(runs, claim.runId, 1);
+    } catch (e) {
+        // Release the idempotency key so the platform retry is processed (the upsert is idempotent).
+        const msg = e instanceof Error ? e.message : String(e);
+        await releaseWebhookEventClaim(runs, claim.runId, msg);
+        throw e;
+    }
+    return jsonResponse({ ok: true, upserted: 1 });
 }
 
 serveWithSentry('order-webhook', async (req) => {
@@ -185,62 +228,8 @@ serveWithSentry('order-webhook', async (req) => {
             const order = parseShopifyOrder(payload);
             if (!order) return jsonResponse({ ok: true, skipped: 'unparseable' });
 
-            // Idempotency: X-Shopify-Webhook-Id is stable across delivery retries.
-            // Unique index on (connection_id, external_event_id) rejects replays.
-            const { data: run, error: runErr } = await admin
-                .from('order_sync_runs')
-                .insert({
-                    connection_id: conn.id,
-                    user_id: conn.user_id,
-                    trigger: 'webhook',
-                    status: 'running',
-                    external_event_id: req.headers.get('X-Shopify-Webhook-Id'),
-                })
-                .select('id')
-                .single();
-            if (runErr || !run) {
-                if (runErr?.code === '23505') {
-                    return jsonResponse({ ok: true, skipped: 'duplicate delivery' });
-                }
-                throw new Error(runErr?.message ?? 'run insert failed');
-            }
-
-            try {
-                await upsertCanonicalOrders(
-                    admin,
-                    {
-                        userId: conn.user_id,
-                        connectionId: conn.id,
-                        platform: 'shopify',
-                    },
-                    [order],
-                );
-                const { error: runError } = await admin
-                    .from('order_sync_runs')
-                    .update({
-                        status: 'success',
-                        finished_at: new Date().toISOString(),
-                        orders_upserted: 1,
-                    })
-                    .eq('id', run.id);
-
-                if (runError) throw new Error('Failed to finish webhook run', { cause: runError });
-            } catch (e) {
-                // Release the idempotency key so the platform retry is processed.
-                const msg = e instanceof Error ? e.message : String(e);
-                await admin
-                    .from('order_sync_runs')
-                    .update({
-                        status: 'error',
-                        finished_at: new Date().toISOString(),
-                        external_event_id: null,
-                        error_message: msg.slice(0, 1000),
-                    })
-                    .eq('id', run.id);
-                throw e;
-            }
-
-            return jsonResponse({ ok: true, upserted: 1 });
+            const externalEventId = await shopifyWebhookEventKey(req.headers.get('X-Shopify-Webhook-Id'), rawBody);
+            return await ingestWebhookOrder(admin, conn, 'shopify', externalEventId, order);
         }
 
         // cafe24
@@ -320,44 +309,7 @@ serveWithSentry('order-webhook', async (req) => {
         if (!order) return jsonResponse({ ok: true, skipped: 'unparseable' });
 
         const externalEventId = await cafe24WebhookEventKey(payload, rawBody);
-        const runs = admin as unknown as WebhookEventRunClient;
-        const claim = await claimWebhookEventRun(runs, {
-            connectionId: conn.id,
-            userId: conn.user_id,
-            externalEventId,
-        });
-        if (!claim.ok) {
-            if ('inProgress' in claim) {
-                return jsonResponse({ error: 'webhook claim in progress' }, 409);
-            }
-            if ('duplicate' in claim && claim.duplicate) {
-                return jsonResponse({ ok: true, skipped: 'duplicate delivery' });
-            }
-            if ('error' in claim) {
-                throw new Error(claim.error);
-            }
-            throw new Error('webhook claim failed');
-        }
-
-        try {
-            await upsertCanonicalOrders(
-                admin,
-                {
-                    userId: conn.user_id,
-                    connectionId: conn.id,
-                    platform: 'cafe24',
-                },
-                [order],
-            );
-        } catch (e) {
-            const msg = e instanceof Error ? e.message : String(e);
-            await releaseWebhookEventClaim(runs, claim.runId, msg);
-            throw e;
-        }
-
-        await completeWebhookEventRun(runs, claim.runId, 1);
-
-        return jsonResponse({ ok: true, upserted: 1 });
+        return await ingestWebhookOrder(admin, conn, 'cafe24', externalEventId, order);
     } catch (e) {
         console.error('[order-webhook]', platform, e);
         await captureEdgeException(e, { function: 'order-webhook', status: 500, tags: { platform } });
