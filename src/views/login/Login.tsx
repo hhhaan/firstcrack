@@ -7,13 +7,23 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { ArrowRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { FORGOT_PASSWORD_URL, PRIVACY_URL, TERMS_URL } from './lib/links';
+import { FORGOT_PASSWORD_URL, TERMS_URL } from './lib/links';
 import { GoogleSignInButton } from './ui/GoogleSignInButton';
 import { LoginHeader } from './ui/LoginHeader';
 import { PasswordField } from './ui/PasswordField';
 
 const authLinkCls =
     'cursor-pointer border-0 bg-transparent p-0 text-inherit underline decoration-strong-border underline-offset-3 hover:text-primary focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-secondary disabled:cursor-not-allowed disabled:opacity-50';
+
+const LegalNotice = ({ i18nKey, privacyUrl }: { i18nKey: string; privacyUrl: string }) => (
+    <Trans
+        i18nKey={i18nKey}
+        components={{
+            terms: <button type="button" onClick={() => void openUrl(TERMS_URL)} className={authLinkCls} />,
+            privacy: <button type="button" onClick={() => void openUrl(privacyUrl)} className={authLinkCls} />,
+        }}
+    />
+);
 
 interface LoginProps {
     onLogin?: () => void;
@@ -108,6 +118,9 @@ export const Login = ({ onLogin }: LoginProps) => {
                         ) : (
                             <>
                                 <GoogleSignInButton onClick={() => void handleGoogleOAuth()} disabled={loading} />
+                                <p className="mt-3 text-center text-xs leading-relaxed text-muted">
+                                    <LegalNotice i18nKey="auth.googleConsentNotice" privacyUrl={t('auth.privacyUrl')} />
+                                </p>
                                 <div className="my-[22px] flex items-center gap-3.5 text-xs text-muted">
                                     <div className="h-px flex-1 bg-border" />
                                     <span>{t('auth.orContinueWithEmail')}</span>
@@ -194,24 +207,9 @@ export const Login = ({ onLogin }: LoginProps) => {
                                                         className={cn(checkboxCls, 'mt-0.5')}
                                                     />
                                                     <label htmlFor="auth-terms" className="cursor-pointer">
-                                                        <Trans
+                                                        <LegalNotice
                                                             i18nKey="auth.agreeToTerms"
-                                                            components={{
-                                                                terms: (
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => void openUrl(TERMS_URL)}
-                                                                        className={authLinkCls}
-                                                                    />
-                                                                ),
-                                                                privacy: (
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => void openUrl(PRIVACY_URL)}
-                                                                        className={authLinkCls}
-                                                                    />
-                                                                ),
-                                                            }}
+                                                            privacyUrl={t('auth.privacyUrl')}
                                                         />
                                                     </label>
                                                 </div>
@@ -250,6 +248,15 @@ export const Login = ({ onLogin }: LoginProps) => {
                                     </PillButton>
                                 </form>
 
+                                {!isSignUp && (
+                                    <p className="mt-4 text-center text-xs leading-relaxed text-muted">
+                                        <LegalNotice
+                                            i18nKey="auth.signInConsentNotice"
+                                            privacyUrl={t('auth.privacyUrl')}
+                                        />
+                                    </p>
+                                )}
+
                                 <p className="mt-6 text-center text-xs leading-relaxed text-muted">
                                     {isSignUp ? t('auth.alreadyHaveAccount') : t('auth.noAccount')}{' '}
                                     <button
@@ -270,7 +277,7 @@ export const Login = ({ onLogin }: LoginProps) => {
                     <button type="button" className={authLinkCls} onClick={() => void openUrl(TERMS_URL)}>
                         {t('auth.terms')}
                     </button>
-                    <button type="button" className={authLinkCls} onClick={() => void openUrl(PRIVACY_URL)}>
+                    <button type="button" className={authLinkCls} onClick={() => void openUrl(t('auth.privacyUrl'))}>
                         {t('auth.privacy')}
                     </button>
                 </footer>

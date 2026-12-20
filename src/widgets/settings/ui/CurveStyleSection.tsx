@@ -15,6 +15,7 @@ import {
     useCurveStyles,
     useRoastSettings,
 } from '@features/active-roast';
+import { isCommitEnter } from '@shared/lib/ime';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/ui/select/Select';
 import { RotateCcw } from 'lucide-react';
@@ -72,7 +73,7 @@ const WidthInput = ({ value, label, onCommit }: { value: number; label: string; 
             onChange={(event) => setDraft(event.currentTarget.value)}
             onBlur={commit}
             onKeyDown={(event) => {
-                if (event.key === 'Enter') commit();
+                if (isCommitEnter(event)) commit();
             }}
             className="h-7 w-14 rounded-md border border-transparent bg-surface px-2 text-right font-mono text-[13px] text-primary shadow-(--shadow-inset) outline-none focus-visible:border-secondary"
         />

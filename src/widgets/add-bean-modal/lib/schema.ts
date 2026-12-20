@@ -12,6 +12,7 @@ export const buildBeanFormSchema = (t: (key: string) => string) =>
         stock: z.string().max(20),
         capacity: z.string().max(20),
         costPerKg: z.string().max(20),
+        vendor: z.string().max(100),
         tastingNotes: z.string().max(1000),
     });
 
@@ -28,5 +29,6 @@ export const EMPTY_BEAN_FORM: BeanForm = {
     stock: '',
     capacity: '5',
     costPerKg: '',
+    vendor: '',
     tastingNotes: '',
 };

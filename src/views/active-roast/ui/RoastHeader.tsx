@@ -25,16 +25,6 @@ import { type PreviousBatchMenu, TargetMenu } from './TargetMenu';
 
 const joinDisplay = (parts: (string | null | undefined)[], sep = ' · ') => parts.filter(Boolean).join(sep);
 
-type BeanOptionDisplay = (bean: {
-    origin: string | null;
-    region: string | null;
-    farm: string | null;
-    variety: string | null;
-    name: string;
-}) => string;
-
-const beanOptionDisplay: BeanOptionDisplay = (b) => joinDisplay([b.origin, b.region, b.farm, b.variety]) || b.name;
-
 export const RoastHeader = memo(function RoastHeader({
     targetProfileId,
     selectedBeanId: currentBeanId,
@@ -150,7 +140,7 @@ export const RoastHeader = memo(function RoastHeader({
     const handleBeanChange = (id: string | null) => {
         const bean = beans.find((bean) => bean.id === id);
         const name = bean
-            ? joinDisplay([bean.origin, bean.region], ' ') || bean.name
+            ? bean.name
             : (sourceCandidates.find((source) => source.beanId && source.beanId === id)?.name ?? null);
         onBeanChange(id, name);
         // 원두 기본값은 기기별 취향이라 localStorage에만 저장 (프로파일과 달리 DB 동기화 불필요)
@@ -181,7 +171,7 @@ export const RoastHeader = memo(function RoastHeader({
     const beanTitle = selectedBlend
         ? selectedBlend.name
         : selectedBean
-          ? joinDisplay([selectedBean.origin, selectedBean.region], ' ') || selectedBean.name
+          ? selectedBean.name
           : (fallbackBeanName ?? t('activeRoast.header.noBeanSelected'));
     const sourceDisplayName = selectedBlend || selectedBean ? beanTitle : (fallbackBeanName ?? null);
     const liveTitleName = batchTitleSource === 'profile' ? selectedProfileName || sourceDisplayName : sourceDisplayName;
@@ -210,8 +200,13 @@ export const RoastHeader = memo(function RoastHeader({
                 );
     }, [selectedBeanId, selectedBlendId, sourceDisplayName, workspaceOwnerId, review]);
     const beanSecondary = selectedBean
-        ? joinDisplay([selectedBean.farm, selectedBean.variety, selectedBean.process]) ||
-          (selectedBean.name !== beanTitle ? selectedBean.name : '')
+        ? joinDisplay([
+              selectedBean.origin,
+              selectedBean.region,
+              selectedBean.farm,
+              selectedBean.variety,
+              selectedBean.process,
+          ])
         : '';
     const selectedSource = selectedBlendId ? `blend:${selectedBlendId}` : (selectedBeanId ?? '');
     const sourceGroups: BeanSourceGroup[] = [];
@@ -226,7 +221,7 @@ export const RoastHeader = memo(function RoastHeader({
     if (visibleBeans.length)
         sourceGroups.push({
             label: t('newProfileModal.singleOrigin'),
-            items: visibleBeans.map((bean) => ({ value: bean.id, label: beanOptionDisplay(bean) })),
+            items: visibleBeans.map((bean) => ({ value: bean.id, label: bean.name })),
         });
     if (pickerBlends.length)
         sourceGroups.push({

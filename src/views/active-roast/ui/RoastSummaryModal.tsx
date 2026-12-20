@@ -523,9 +523,6 @@ export const RoastSummaryModal = ({
 
                                 {showBeanPicker ? (
                                     <>
-                                        <p className="text-[11px] text-muted leading-snug mb-1.5">
-                                            {t('activeRoast.summary.beanComboboxHint')}
-                                        </p>
                                         <div
                                             className={
                                                 errors.beanLabel || errors.beanId

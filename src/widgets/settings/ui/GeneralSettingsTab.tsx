@@ -26,10 +26,7 @@ function SidebarOrderSection() {
 
     return (
         <SettingsSection>
-            <SettingsSection.Header
-                title={t('settings.tabs.general.sidebar')}
-                description={t('settings.tabs.general.sidebarDescription')}
-            />
+            <SettingsSection.Header title={t('settings.tabs.general.sidebar')} />
             <SettingsSection.Body className="flex flex-col gap-4">
                 {SIDEBAR_GROUPS.map((group) => {
                     const ids = order.filter((id) => (group.ids as readonly string[]).includes(id));

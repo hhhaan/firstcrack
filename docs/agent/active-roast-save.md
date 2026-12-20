@@ -33,6 +33,8 @@ The header's batch details popover writes charge weight, roast level and notes t
 
 An explicit source correction updates the active batch without replacing its session, number, curve or next preparation. The `batchTitleSource` setting selects the profile name or the bean/blend name for automatic titles; existing installations default to bean/blend names. Profile-name mode falls back to the selected source when no profile name is available. Edited titles stay unchanged. Profile names belong to the prepared/running selection and are frozen with completed snapshots. Changing the source detaches the active schedule handoff so saving cannot restore the plan's original bean or blend. Completed snapshots remain unchanged.
 
+The header bean picker, header title and live batch title use the bean's saved `name`; origin, region, farm, variety and process appear only as the secondary line.
+
 While reviewing a saved snapshot, the header title is plain text and its bean/blend selector is hidden. Snapshot title/source edits are unavailable; these controls never change the saved title/source, next preparation or device-local default bean. Running-batch title editing and the separate History metadata editor retain their existing behavior.
 
 Snapshot event buttons open the existing log time/temperature editor for missing Yellow/FC marks and custom events. Submission uses the same `useReviewCurveEdit` record RPC as chart edits, with duplicate/order checks. Drop and End stay locked, and adding an event never writes the live log, next preparation or machine controls.

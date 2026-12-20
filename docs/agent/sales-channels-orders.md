@@ -50,6 +50,11 @@ User → connect channel
 connection id is always derived from `(user_id, platform, shop_identifier)`;
 **never** accept a connection id from the request body (issue #122).
 
+`channel-connect` and `cafe24-oauth-callback` write through one helper,
+`upsertChannelConnection` (`_shared/channels/connection-upsert.ts`). A reconnect merges
+the new secrets over the stored ones, so an omitted `webhook_secret` survives a token
+rotation or OAuth re-grant. Clearing a stored secret needs disconnect + reconnect.
+
 **Row ownership = workspace owner, not `auth.uid()`.** RLS on
 `sales_channel_connections` is `has_workspace_access(user_id)`, so a row inserted
 under the acting user is invisible to a member's workspace-scoped list.
@@ -78,9 +83,12 @@ there silently deleted nothing for members.
 - `X-Shopify-Topic` is routed by `classifyShopifyTopic` (fail closed): only order
   topics are parsed, `app/uninstalled` disables the connection, GDPR /
   `orders/delete` / unknown topics are acked with 200 and never parsed.
-- Idempotency: `X-Shopify-Webhook-Id` → `order_sync_runs.external_event_id`
-  (partial unique index with `connection_id`). Replays return 200 `duplicate delivery`;
-  a failed run releases the key so the platform retry is processed.
+- Idempotency: both platforms claim the delivery through `_shared/channels/webhook-event-run.ts`
+  on `order_sync_runs.external_event_id` (partial unique index with `connection_id`). Shopify keys on
+  `X-Shopify-Webhook-Id` (body hash when absent); Cafe24 keys on `cafe24WebhookEventKey`. A replay of a
+  succeeded delivery returns 200 `duplicate delivery`, a fresh `running` claim returns 409 so the
+  platform retries, and a claim left `running` past `STALE_RUN_MS` is reclaimed. A failed upsert or
+  success write releases the key and returns 500 so the platform retry is processed.
 - Duplicate `(platform, shop_identifier)` rows across tenants are rejected explicitly
   (`ambiguous shop`) instead of resolving to an arbitrary tenant.
 - Cafe24 authenticates with **`X-API-Key`** (issue #132 C1). The old

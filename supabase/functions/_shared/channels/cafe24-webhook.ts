@@ -9,12 +9,7 @@
  *
  * 90078 (expiry) / 90079 (expiry change) are deliberately not handled here.
  */
-async function sha256Hex(rawBody: string): Promise<string> {
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawBody));
-    return Array.from(new Uint8Array(digest))
-        .map((b) => b.toString(16).padStart(2, '0'))
-        .join('');
-}
+import { sha256Hex } from '../crypto.ts';
 
 /** Stable idempotency key for Cafe24 webhook deliveries (body hash — no delivery-id header). */
 export async function cafe24WebhookEventKey(payload: Record<string, unknown>, rawBody: string): Promise<string> {

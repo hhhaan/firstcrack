@@ -226,6 +226,7 @@ export const BeanDetail = ({
                             label: t('beanDetail.altitude'),
                             value: bean.altitude_masl ? `${bean.altitude_masl.toLocaleString()} masl` : '—',
                         },
+                        { label: t('beanDetail.vendor'), value: bean.vendor ?? '—' },
                         { label: t('beanDetail.received'), value: bean.purchase_date ?? '—' },
                         {
                             label: t('beanDetail.currentStock'),
