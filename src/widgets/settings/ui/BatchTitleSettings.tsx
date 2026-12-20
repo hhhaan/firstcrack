@@ -1,5 +1,6 @@
 import { automaticBatchTitle, updateRoastSettings, useRoastSettings } from '@features/active-roast';
 import { cn } from '@shared/lib/cn';
+import { isCommitEnter } from '@shared/lib/ime';
 import {
     batchPrefixes,
     batchTitleDailyMode,
@@ -102,7 +103,7 @@ const PrefixInput = ({
                     setDraft(null);
                 }}
                 onKeyDown={(event) => {
-                    if (event.key === 'Enter') event.currentTarget.blur();
+                    if (isCommitEnter(event)) event.currentTarget.blur();
                 }}
             />
             <span className="text-xs text-secondary">{label}</span>
