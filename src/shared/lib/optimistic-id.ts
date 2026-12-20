@@ -5,7 +5,7 @@ export const OPTIMISTIC_ID_PREFIX = 'opt_';
 export const OPTIMISTIC_ID_REFUSED_CODE = 'optimistic_id_refused';
 
 /** New client-only id for an optimistic row. */
-export const newOptimisticId = (): `opt_${string}` => `${OPTIMISTIC_ID_PREFIX}${crypto.randomUUID()}`;
+export const newOptimisticId = (): string => `${OPTIMISTIC_ID_PREFIX}${crypto.randomUUID()}`;
 
 export const isOptimisticId = (id: string | null | undefined): id is `opt_${string}` =>
     typeof id === 'string' && id.startsWith(OPTIMISTIC_ID_PREFIX);
