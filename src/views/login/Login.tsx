@@ -207,26 +207,9 @@ export const Login = ({ onLogin }: LoginProps) => {
                                                         className={cn(checkboxCls, 'mt-0.5')}
                                                     />
                                                     <label htmlFor="auth-terms" className="cursor-pointer">
-                                                        <Trans
+                                                        <LegalNotice
                                                             i18nKey="auth.agreeToTerms"
-                                                            components={{
-                                                                terms: (
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => void openUrl(TERMS_URL)}
-                                                                        className={authLinkCls}
-                                                                    />
-                                                                ),
-                                                                privacy: (
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() =>
-                                                                            void openUrl(t('auth.privacyUrl'))
-                                                                        }
-                                                                        className={authLinkCls}
-                                                                    />
-                                                                ),
-                                                            }}
+                                                            privacyUrl={t('auth.privacyUrl')}
                                                         />
                                                     </label>
                                                 </div>
