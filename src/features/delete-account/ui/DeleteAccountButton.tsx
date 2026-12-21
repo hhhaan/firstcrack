@@ -59,6 +59,7 @@ export const DeleteAccountButton = ({ email, onDeleted }: DeleteAccountButtonPro
                 confirmLabel={tk('confirm')}
                 pendingLabel={tk('pending')}
                 isLoading={isPending}
+                showIcon={false}
                 confirmDisabled={!matchesAccountEmail(typed, email)}
                 onClose={close}
                 onConfirm={() => void confirm()}
