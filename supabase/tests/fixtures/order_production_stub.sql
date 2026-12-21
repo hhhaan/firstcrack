@@ -3,10 +3,12 @@ CREATE SCHEMA IF NOT EXISTS private;
 -- (the first migrations are empty placeholders, so `supabase db reset --local` cannot replay from
 -- scratch). It recreates only the columns, grants and policies that
 -- 20261221120000_order_production_plans.sql and supabase/tests/order_production_plans.sql touch.
--- Load into a bare supabase/postgres container, then apply the migration and the test:
+-- Load into a bare supabase/postgres container, then apply the migrations and the tests:
 --   psql -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/order_production_stub.sql
 --   psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221120000_order_production_plans.sql
+--   psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221130000_roast_batch_work_states.sql
 --   psql -v ON_ERROR_STOP=1 -f supabase/tests/order_production_plans.sql
+--   psql -v ON_ERROR_STOP=1 -f supabase/tests/roast_batch_work_states.sql
 CREATE TABLE public.profiles (id uuid PRIMARY KEY, plan text NOT NULL DEFAULT 'enterprise');
 CREATE TABLE public.organizations (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), owner_id uuid NOT NULL);
 CREATE TABLE public.organization_members (org_id uuid NOT NULL, user_id uuid NOT NULL);
@@ -84,3 +86,59 @@ CREATE POLICY ws ON public.roast_plan_batches FOR ALL TO authenticated
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.roast_plan_batches TO authenticated;
 GRANT SELECT ON public.blend_components, public.profiles TO authenticated;
 GRANT SELECT, INSERT ON public.roast_sessions TO authenticated;
+
+-- Production write gates (bodies trimmed to what local tests can reach; the hosted functions also
+-- admit charge-grace writes that need private.roast_charge_batches). Stand-in rule: a profile with
+-- plan 'readonly' is refused, as public.profile_write_error does for expired or read-only profiles.
+ALTER TABLE public.roast_plan_batches ADD CONSTRAINT roast_plan_batches_status_check
+  CHECK (status IN ('pending','in-progress','done','skipped'));
+CREATE FUNCTION public.profile_write_error(p_user uuid) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT CASE WHEN plan = 'readonly' THEN 'read_only' END FROM profiles WHERE id = p_user;
+$$;
+CREATE FUNCTION public.set_updated_at() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN NEW.updated_at := now(); RETURN NEW; END $$;
+CREATE FUNCTION public.enforce_profile_writable() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE v_user uuid; gate_err text;
+BEGIN
+  IF auth.role() IS DISTINCT FROM 'authenticated' THEN RETURN NEW; END IF;
+  v_user := COALESCE(NEW.user_id, OLD.user_id);
+  gate_err := public.profile_write_error(v_user);
+  IF gate_err IS NOT NULL THEN RAISE EXCEPTION '%', gate_err USING ERRCODE = '23514'; END IF;
+  RETURN NEW;
+END $$;
+CREATE FUNCTION public.enforce_profile_writable_plan_batch() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_user uuid; gate_err text;
+BEGIN
+  IF auth.role() IS DISTINCT FROM 'authenticated' THEN RETURN NEW; END IF;
+  SELECT user_id INTO v_user FROM public.roast_day_plans WHERE id = COALESCE(NEW.plan_id, OLD.plan_id);
+  gate_err := public.profile_write_error(v_user);
+  IF gate_err IS NOT NULL THEN RAISE EXCEPTION '%', gate_err USING ERRCODE = 'check_violation'; END IF;
+  RETURN NEW;
+END $$;
+CREATE FUNCTION private.enforce_starter_paid_feature() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE owner_id uuid;
+BEGIN
+  IF auth.role() IS DISTINCT FROM 'authenticated' THEN
+    IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
+  END IF;
+  IF TG_TABLE_NAME = 'roast_plan_batches' THEN
+    SELECT p.user_id INTO owner_id FROM public.roast_day_plans p
+      WHERE p.id = CASE WHEN TG_OP = 'DELETE' THEN OLD.plan_id ELSE NEW.plan_id END;
+  ELSE
+    owner_id := CASE WHEN TG_OP = 'DELETE' THEN OLD.user_id ELSE NEW.user_id END;
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.profiles WHERE id = owner_id AND plan = 'starter') THEN
+    RAISE EXCEPTION 'starter_feature_not_included' USING ERRCODE = '23514';
+  END IF;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
+END $$;
+CREATE TRIGGER trg_plan_batches_updated_at BEFORE UPDATE ON public.roast_plan_batches
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER trg_readonly_write_block BEFORE INSERT OR UPDATE ON public.roast_plan_batches
+  FOR EACH ROW EXECUTE FUNCTION public.enforce_profile_writable_plan_batch();
+CREATE TRIGGER trg_starter_paid_feature BEFORE INSERT OR DELETE OR UPDATE ON public.roast_plan_batches
+  FOR EACH ROW EXECUTE FUNCTION private.enforce_starter_paid_feature();

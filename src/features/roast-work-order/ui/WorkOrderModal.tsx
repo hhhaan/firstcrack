@@ -1,5 +1,7 @@
 import { useMachines } from '@entities/machine';
 import { useBatchOrderAllocations } from '@entities/order';
+import { useMyOrganization } from '@entities/organization';
+import { type BatchWorkStatePatch, useBatchWorkStates, useSaveBatchWorkState } from '@entities/plan';
 import { useRoastProfiles } from '@entities/roast-profile';
 import { cn } from '@shared/lib/cn';
 import { downloadPdf } from '@shared/lib/download';
@@ -9,18 +11,20 @@ import { useToastStore } from '@shared/store/toast';
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
 import { Button } from '@shared/ui/Button';
 import { capsLabelCls, formErrorBoxCls, modalHeaderChrome } from '@shared/ui/form-styles';
+import { IconButton } from '@shared/ui/IconButton';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { format } from 'date-fns';
-import { Flame, Printer } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { ChevronDown, ChevronUp, Flame, PauseCircle, Printer } from 'lucide-react';
+import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { composeWorkOrder, formatDuration, formatOrderRef, toWorkOrderProfile, type WorkOrder } from '../lib/compose';
 import { composeWorkOrderPdf } from '../lib/export-pdf';
 import type { WorkOrderPdfLabels } from '../lib/pdf-labels';
+import { type AssigneeOption, WorkStatePanel } from './WorkStatePanel';
 
 type Props = {
     open: boolean;
@@ -35,7 +39,7 @@ type Props = {
 
 const CHECKLIST_KEYS = ['preheat', 'lot', 'profile', 'weigh', 'clean'] as const;
 
-/** Read-only operational view of one roast day: what to roast, in order, for which orders. */
+/** One roast day as a work order: what to roast, in order, for which orders, who roasts it, and what is on hold. */
 export const WorkOrderModal = ({ open, onClose, userId, date, batches, onStart }: Props) => {
     if (!open) return null;
     return <WorkOrderBody onClose={onClose} userId={userId} date={date} batches={batches} onStart={onStart} />;
@@ -49,9 +53,25 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
     const batchIds = useMemo(() => batches.map((b) => b.id), [batches]);
     const allocationsQuery = useBatchOrderAllocations(batchIds);
     const allocations = allocationsQuery.data ?? EMPTY_ARRAY;
-    // Printing before these arrive (or after they fail) would hand out a sheet with no orders or times.
-    const loading = profilesQuery.isLoading || allocationsQuery.isLoading;
-    const loadFailed = profilesQuery.isError || allocationsQuery.isError;
+    const workStatesQuery = useBatchWorkStates(batchIds);
+    const workStates = workStatesQuery.data ?? EMPTY_ARRAY;
+    const { data: org } = useMyOrganization(userId);
+    const saveState = useSaveBatchWorkState(userId);
+    const [expanded, setExpanded] = useState<string | null>(null);
+    // Printing before these arrive (or after they fail) would hand out a sheet with no orders, times or holds.
+    const loading = profilesQuery.isLoading || allocationsQuery.isLoading || workStatesQuery.isLoading;
+    const loadFailed = profilesQuery.isError || allocationsQuery.isError || workStatesQuery.isError;
+
+    // Owner first, then organization members. Only names needed to pick someone are shown.
+    const assignees = useMemo((): AssigneeOption[] => {
+        const members = (org?.members ?? [])
+            .filter((m) => m.user_id !== userId)
+            .map((m) => ({
+                id: m.user_id,
+                label: m.display_name || m.business_name || m.email || m.user_id.slice(0, 8),
+            }));
+        return [{ id: userId, label: t('schedule.workOrder.owner') }, ...members];
+    }, [org, userId, t]);
     const [printing, setPrinting] = useState(false);
 
     const workOrder = useMemo(() => {
@@ -62,8 +82,31 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
             profiles: profileRows.map(toWorkOrderProfile),
             machineName: (id) => machineById.get(id) ?? null,
             allocations,
+            workStates,
+            assigneeName: (id) => assignees.find((a) => a.id === id)?.label ?? null,
         });
-    }, [date, batches, profileRows, machines, allocations]);
+    }, [date, batches, profileRows, machines, allocations, workStates, assignees]);
+
+    const save = (batch: PlanBatchWithProgress, patch: BatchWorkStatePatch) =>
+        saveState.mutate(
+            { batch, patch },
+            {
+                onSuccess: ({ state, materialized }) => {
+                    if (materialized) setExpanded(state.plan_batch_id);
+                },
+                onError: (err) => {
+                    const code = (err as { message?: unknown }).message;
+                    useToastStore
+                        .getState()
+                        .show(
+                            code === 'work_assignee_not_member'
+                                ? t('schedule.workOrder.assigneeNotMember')
+                                : t('schedule.workOrder.saveFailed'),
+                            'error',
+                        );
+                },
+            },
+        );
 
     const batchById = useMemo(() => new Map(batches.map((b) => [b.id, b])), [batches]);
 
@@ -94,6 +137,7 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
         orders: t('schedule.workOrder.col.orders'),
         orderClosed: t('schedule.workOrder.orderClosed'),
         notes: t('schedule.workOrder.col.notes'),
+        onHold: t('schedule.workOrder.onHold'),
         done: t('schedule.workOrder.col.done'),
         roaster: t('schedule.workOrder.roaster'),
         checkedBy: t('schedule.workOrder.checkedBy'),
@@ -167,59 +211,106 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
                             {workOrder.rows.map((r) => {
                                 const batch = batchById.get(r.batchId);
                                 const done = r.status === 'done';
+                                const held = r.holdReason != null;
+                                const open = expanded === r.batchId;
                                 return (
-                                    <tr
-                                        key={r.batchId}
-                                        className={cn(
-                                            'border-b border-border-subtle align-top text-[13px] last:border-0',
-                                            done && 'text-muted',
-                                        )}
-                                    >
-                                        <td className="py-2.5 pr-3 font-mono">{r.sequence}</td>
-                                        <td className="py-2.5 pr-3">
-                                            <div className="font-medium text-primary">{r.beanName}</div>
-                                            {r.greenLot ? <div className="text-muted">{r.greenLot}</div> : null}
-                                        </td>
-                                        <td className="py-2.5 pr-3">{r.machineName ?? '—'}</td>
-                                        <td className="py-2.5 pr-3 text-right font-mono">
-                                            {r.completedSessions}/{r.batchCount}
-                                        </td>
-                                        <td className="py-2.5 pr-3 text-right font-mono">{r.batchSizeKg.toFixed(2)}</td>
-                                        <td className="py-2.5 pr-3 text-right font-mono">
-                                            {r.targetRoastedKg.toFixed(2)}
-                                        </td>
-                                        <td className="py-2.5 pr-3 text-right font-mono">
-                                            {r.expectedLossPct.toFixed(1)}%
-                                        </td>
-                                        <td className="py-2.5 pr-3">{r.profileName ?? '—'}</td>
-                                        <td className="py-2.5 pr-3 text-right font-mono">
-                                            {formatDuration(r.durationSeconds)}
-                                        </td>
-                                        <td className="py-2.5 pr-3">
-                                            {r.orders.length
-                                                ? r.orders.map((o) => (
-                                                      <div
-                                                          key={o.label}
-                                                          className={cn(
-                                                              'font-mono',
-                                                              o.closed && 'text-muted line-through',
-                                                          )}
-                                                      >
-                                                          {formatOrderRef(o, t('schedule.workOrder.orderClosed'))}
-                                                      </div>
-                                                  ))
-                                                : '—'}
-                                        </td>
-                                        <td className="max-w-[200px] py-2.5 pr-3 whitespace-pre-wrap">{r.notes}</td>
-                                        <td className="py-2.5 text-right">
-                                            {batch && !done ? (
-                                                <Button size="sm" onClick={() => onStart(batch)} className="gap-1">
-                                                    <Flame size={13} />
-                                                    {t('schedule.workOrder.start')}
-                                                </Button>
-                                            ) : null}
-                                        </td>
-                                    </tr>
+                                    <Fragment key={r.batchId}>
+                                        <tr
+                                            className={cn(
+                                                'border-b border-border-subtle align-top text-[13px] last:border-0',
+                                                done && 'text-muted',
+                                            )}
+                                        >
+                                            <td className="py-2.5 pr-3 font-mono">{r.sequence}</td>
+                                            <td className="py-2.5 pr-3">
+                                                <div className="font-medium text-primary">{r.beanName}</div>
+                                                {r.greenLot ? <div className="text-muted">{r.greenLot}</div> : null}
+                                                {held ? (
+                                                    <div className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-warning">
+                                                        <PauseCircle size={12} />
+                                                        {t('schedule.workOrder.onHold')}
+                                                    </div>
+                                                ) : null}
+                                            </td>
+                                            <td className="py-2.5 pr-3">
+                                                <div>{r.machineName ?? '—'}</div>
+                                                {r.assigneeName ? (
+                                                    <div className="text-muted">{r.assigneeName}</div>
+                                                ) : null}
+                                            </td>
+                                            <td className="py-2.5 pr-3 text-right font-mono">
+                                                {r.completedSessions}/{r.batchCount}
+                                            </td>
+                                            <td className="py-2.5 pr-3 text-right font-mono">
+                                                {r.batchSizeKg.toFixed(2)}
+                                            </td>
+                                            <td className="py-2.5 pr-3 text-right font-mono">
+                                                {r.targetRoastedKg.toFixed(2)}
+                                            </td>
+                                            <td className="py-2.5 pr-3 text-right font-mono">
+                                                {r.expectedLossPct.toFixed(1)}%
+                                            </td>
+                                            <td className="py-2.5 pr-3">{r.profileName ?? '—'}</td>
+                                            <td className="py-2.5 pr-3 text-right font-mono">
+                                                {formatDuration(r.durationSeconds)}
+                                            </td>
+                                            <td className="py-2.5 pr-3">
+                                                {r.orders.length
+                                                    ? r.orders.map((o) => (
+                                                          <div
+                                                              key={o.label}
+                                                              className={cn(
+                                                                  'font-mono',
+                                                                  o.closed && 'text-muted line-through',
+                                                              )}
+                                                          >
+                                                              {formatOrderRef(o, t('schedule.workOrder.orderClosed'))}
+                                                          </div>
+                                                      ))
+                                                    : '—'}
+                                            </td>
+                                            <td className="max-w-[200px] py-2.5 pr-3 whitespace-pre-wrap">{r.notes}</td>
+                                            <td className="py-2.5 text-right">
+                                                <div className="flex items-center justify-end gap-1.5">
+                                                    {batch && !done ? (
+                                                        <Button
+                                                            size="sm"
+                                                            onClick={() => onStart(batch)}
+                                                            disabled={held}
+                                                            title={
+                                                                held ? t('schedule.workOrder.onHoldStart') : undefined
+                                                            }
+                                                            className="gap-1"
+                                                        >
+                                                            <Flame size={13} />
+                                                            {t('schedule.workOrder.start')}
+                                                        </Button>
+                                                    ) : null}
+                                                    {batch ? (
+                                                        <IconButton
+                                                            aria-label={t('schedule.workOrder.details')}
+                                                            aria-expanded={open}
+                                                            onClick={() => setExpanded(open ? null : r.batchId)}
+                                                        >
+                                                            {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                                                        </IconButton>
+                                                    ) : null}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {open && batch ? (
+                                            <tr className="border-b border-border-subtle">
+                                                <td colSpan={12} className="pb-3">
+                                                    <WorkStatePanel
+                                                        row={r}
+                                                        assignees={assignees}
+                                                        saving={saveState.isPending}
+                                                        onSave={(patch) => save(batch, patch)}
+                                                    />
+                                                </td>
+                                            </tr>
+                                        ) : null}
+                                    </Fragment>
                                 );
                             })}
                         </tbody>

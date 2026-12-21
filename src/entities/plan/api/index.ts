@@ -10,4 +10,11 @@ export { orderProductionPlanApi, orderProductionPlanErrorCode } from './order-pr
 export { planBatchApi } from './plan-batch';
 export type { RecurrenceRuleMasterPatch } from './recurrence-rule';
 export { recurrenceRuleApi } from './recurrence-rule';
-export { UnresolvablePlanBatchIdError } from './resolve-for-roast';
+export { BatchOnHoldError, UnresolvablePlanBatchIdError } from './resolve-for-roast';
+export {
+    type BatchWorkState,
+    type BatchWorkStatePatch,
+    batchWorkStateApi,
+    WORK_CHECKLIST_KEYS,
+    type WorkChecklistKey,
+} from './work-state';

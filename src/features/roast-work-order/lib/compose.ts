@@ -1,5 +1,6 @@
 import type { BatchOrderAllocation } from '@entities/order';
-import { type BatchStatus, batchStatus } from '@entities/plan';
+import { type BatchStatus, type BatchWorkState, batchStatus, type WorkChecklistKey } from '@entities/plan';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { isTerminalOrderStatus } from '@shared/lib/order-status';
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
 
@@ -41,6 +42,11 @@ export type WorkOrderRow = {
     orders: WorkOrderOrderRef[];
     notes: string;
     fromOrders: boolean;
+    assigneeId: string | null;
+    assigneeName: string | null;
+    /** Set while the batch is on hold; starting is refused until it is cleared. */
+    holdReason: string | null;
+    checklist: WorkChecklistKey[];
 };
 
 export type WorkOrder = {
@@ -71,11 +77,22 @@ type ComposeInput = {
     profiles: readonly WorkOrderProfile[];
     machineName: (machineId: string) => string | null;
     allocations: readonly BatchOrderAllocation[];
+    workStates?: readonly BatchWorkState[];
+    assigneeName?: (userId: string) => string | null;
 };
 
 /** The roast work order for one day, in schedule order. Skipped batches are left out. */
-export function composeWorkOrder({ date, batches, profiles, machineName, allocations }: ComposeInput): WorkOrder {
+export function composeWorkOrder({
+    date,
+    batches,
+    profiles,
+    machineName,
+    allocations,
+    workStates = EMPTY_ARRAY,
+    assigneeName = () => null,
+}: ComposeInput): WorkOrder {
     const profileById = new Map(profiles.map((p) => [p.id, p]));
+    const stateByBatch = new Map(workStates.map((w) => [w.plan_batch_id, w]));
     const ordersByBatch = new Map<string, Map<string, WorkOrderOrderRef>>();
     for (const a of allocations) {
         const label = a.platform_order_id || a.order_line_id.slice(0, 8);
@@ -94,6 +111,8 @@ export function composeWorkOrder({ date, batches, profiles, machineName, allocat
         .map(({ batch: b, status }, idx): WorkOrderRow => {
             const yieldRatio = b.yield_pct > 0 && b.yield_pct <= 1 ? b.yield_pct : 1;
             const profile = b.roast_profile_id ? profileById.get(b.roast_profile_id) : undefined;
+            const state = stateByBatch.get(b.id);
+            const assigneeId = state?.assignee_id ?? null;
             return {
                 sequence: idx + 1,
                 batchId: b.id,
@@ -113,6 +132,10 @@ export function composeWorkOrder({ date, batches, profiles, machineName, allocat
                 orders: [...(ordersByBatch.get(b.id)?.values() ?? [])],
                 notes: b.notes,
                 fromOrders: b.source === 'orders',
+                assigneeId,
+                assigneeName: assigneeId ? assigneeName(assigneeId) : null,
+                holdReason: state?.hold_reason ?? null,
+                checklist: state?.checklist ?? [],
             };
         });
 

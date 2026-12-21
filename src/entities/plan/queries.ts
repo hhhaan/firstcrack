@@ -1,10 +1,11 @@
 import {
+    batchWorkStateChanged,
     invalidateScheduledBatchQueries,
     productionPlanChanged,
     scheduledBatchInvalidationKeys,
 } from '@shared/lib/cache-events';
 import { newOptimisticId } from '@shared/lib/optimistic-id';
-import { planQueryRoots } from '@shared/lib/query-keys';
+import { batchWorkStatesRoot, planQueryRoots } from '@shared/lib/query-keys';
 import type { RecurrenceInterval } from '@shared/lib/rrule';
 import { buildRRule } from '@shared/lib/rrule';
 import { calcPlanBatchCount } from '@shared/lib/stock-calc';
@@ -12,6 +13,8 @@ import type { PlanBatchInsert, PlanBatchUpdate, PlanBatchWithProgress } from '@s
 import { type QueryClient, type QueryKey, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { endOfMonth, endOfWeek, format, startOfMonth, startOfWeek, subDays } from 'date-fns';
 import {
+    type BatchWorkStatePatch,
+    batchWorkStateApi,
     dayPlanApi,
     dayPlanRangeApi,
     type OrderProductionBatchInput,
@@ -37,6 +40,7 @@ export const planKeys = {
         [...planQueryRoots.weekSummary, userId, start, end] as const,
     monthSummary: (userId: string, start: string, end: string) =>
         [...planQueryRoots.monthSummary, userId, start, end] as const,
+    workStates: (batchIds: readonly string[]) => [...batchWorkStatesRoot, [...batchIds].sort()] as const,
 };
 
 export { invalidateScheduledBatchQueries, scheduledBatchInvalidationKeys };
@@ -397,5 +401,24 @@ export const useCreateOrderProductionPlan = (userId: string) => {
             orderProductionPlanApi.create({ userId, ...params }),
         meta: { silentError: true, feature: 'orders', rpc: 'create_order_production_plan' },
         onSettled: () => productionPlanChanged(qc, userId),
+    });
+};
+
+/** Work order state for the given batches (assignee, hold, checklist). */
+export const useBatchWorkStates = (batchIds: readonly string[]) =>
+    useQuery({
+        queryKey: planKeys.workStates(batchIds),
+        queryFn: () => batchWorkStateApi.list(batchIds),
+        enabled: batchIds.length > 0,
+    });
+
+export const useSaveBatchWorkState = (ownerId: string) => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: ({ batch, patch }: { batch: PlanBatchWithProgress; patch: BatchWorkStatePatch }) =>
+            batchWorkStateApi.save(ownerId, batch, patch),
+        meta: { silentError: true, feature: 'plan-batch', table: 'roast_batch_work_states' },
+        onSettled: (result, _err, { batch }) =>
+            batchWorkStateChanged(qc, result?.materialized ?? batch.id.includes(':')),
     });
 };

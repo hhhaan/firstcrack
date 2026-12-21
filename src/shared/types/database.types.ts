@@ -1750,6 +1750,53 @@ export type Database = {
                     },
                 ];
             };
+            roast_batch_work_states: {
+                Row: {
+                    assignee_id: string | null;
+                    checklist: string[];
+                    created_at: string;
+                    held_at: string | null;
+                    held_by: string | null;
+                    hold_reason: string | null;
+                    plan_batch_id: string;
+                    updated_at: string;
+                    updated_by: string | null;
+                    user_id: string;
+                };
+                Insert: {
+                    assignee_id?: string | null;
+                    checklist?: string[];
+                    created_at?: string;
+                    held_at?: string | null;
+                    held_by?: string | null;
+                    hold_reason?: string | null;
+                    plan_batch_id: string;
+                    updated_at?: string;
+                    updated_by?: string | null;
+                    user_id: string;
+                };
+                Update: {
+                    assignee_id?: string | null;
+                    checklist?: string[];
+                    created_at?: string;
+                    held_at?: string | null;
+                    held_by?: string | null;
+                    hold_reason?: string | null;
+                    plan_batch_id?: string;
+                    updated_at?: string;
+                    updated_by?: string | null;
+                    user_id?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: 'roast_batch_work_states_plan_batch_id_fkey';
+                        columns: ['plan_batch_id'];
+                        isOneToOne: true;
+                        referencedRelation: 'roast_plan_batches';
+                        referencedColumns: ['id'];
+                    },
+                ];
+            };
             roast_plan_batches: {
                 Row: {
                     batch_count: number;
@@ -2689,6 +2736,10 @@ export type Database = {
             reorder_cupping_samples: {
                 Args: { p_event_id: string; p_ordered_ids: string[] };
                 Returns: undefined;
+            };
+            is_workspace_member: {
+                Args: { p_owner: string; p_user: string };
+                Returns: boolean;
             };
             order_integration_allowed: { Args: { p_owner: string }; Returns: boolean };
             order_planned_roasted_grams: {

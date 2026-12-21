@@ -7,6 +7,19 @@ import { parseVirtualPlanBatchId } from '../lib/virtual-plan-batch-id';
 import { materializePlanBatch } from './materialize';
 import { recurrenceRuleApi } from './recurrence-rule';
 
+/** The batch's work order is on hold; starting it is refused until someone clears the hold. */
+export class BatchOnHoldError extends Error {
+    readonly code = 'batch_on_hold';
+    constructor(readonly reason: string | null) {
+        super(
+            reason
+                ? i18n.t('schedule.workOrder.onHoldStartReason', { reason })
+                : i18n.t('schedule.workOrder.onHoldStart'),
+        );
+        this.name = 'BatchOnHoldError';
+    }
+}
+
 export class UnresolvablePlanBatchIdError extends Error {
     readonly code = 'unresolvable_plan_batch_id';
     constructor(message: string) {
@@ -235,6 +248,16 @@ export function startForRoast(
     return pending;
 }
 
+async function readHoldReason(batchId: string): Promise<string | null> {
+    const { data, error } = await supabase
+        .from('roast_batch_work_states')
+        .select('hold_reason')
+        .eq('plan_batch_id', batchId)
+        .maybeSingle();
+    if (error) throw error;
+    return data?.hold_reason ?? null;
+}
+
 async function runStartForRoast(
     ownerId: string,
     source: PlanBatchWithProgress | PlanBatchHandoff,
@@ -246,7 +269,16 @@ async function runStartForRoast(
     if (batch.status === 'done' || batch.completed_sessions >= batch.batch_count) {
         throw new UnresolvablePlanBatchIdError('plan batch already completed');
     }
-    return updateRoastStatus(batch, 'in-progress');
+    // A held work order is released by hand only; the status trigger refuses it server-side too.
+    const holdReason = await readHoldReason(batch.id);
+    if (holdReason) throw new BatchOnHoldError(holdReason);
+    try {
+        return await updateRoastStatus(batch, 'in-progress');
+    } catch (err) {
+        // PostgREST errors are plain objects in some client versions.
+        if ((err as { message?: unknown } | null)?.message === 'batch_on_hold') throw new BatchOnHoldError(null);
+        throw err;
+    }
 }
 
 /** A committed roast can sync after a series cancellation without resurrecting it. */

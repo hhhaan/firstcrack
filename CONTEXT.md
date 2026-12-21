@@ -213,6 +213,8 @@ _Avoid_: Reserved stock. Treating planned output as roasted inventory.
 **Production allocation**: The planned roasted grams of an order batch reserved for one order line. It links orders to batches for tracing and never moves stock.
 _Avoid_: Stock reservation.
 
+**Work order hold**: A manual stop on one plan batch with a reason. It blocks starting that batch until someone releases it, and never changes the batch status, planned output or stock.
+
 **Between-batch protocol (BBP)**: A procedure for managing the roaster's thermal condition between one batch's discharge and the next charge. It is distinct from cooling the discharged coffee. The BBP recorded on a reference batch ends at that batch's Charge.
 _Avoid_: Cooling the roasted coffee. Treating the live wait and the reference batch's BBP as one curve.
 

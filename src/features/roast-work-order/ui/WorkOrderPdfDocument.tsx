@@ -49,6 +49,7 @@ const makeStyles = (c: PrintPalette) =>
         cell: { paddingRight: 4 },
         num: { textAlign: 'right', paddingRight: 6 },
         sub: { color: c.muted, fontSize: 7 },
+        hold: { fontWeight: 600 },
         box: { width: 10, height: 10, borderWidth: 0.75, borderColor: c.secondary, marginLeft: 8 },
         footer: { flexDirection: 'row', gap: 24, marginTop: 18 },
         checklist: { flex: 1 },
@@ -100,7 +101,10 @@ export const WorkOrderPdfDocument = ({ workOrder, labels, printedAt, palette }: 
                             <Text>{r.beanName}</Text>
                             {r.greenLot ? <Text style={styles.sub}>{r.greenLot}</Text> : null}
                         </View>
-                        <Text style={[styles.cell, { width: 62 }]}>{r.machineName ?? '—'}</Text>
+                        <View style={[styles.cell, { width: 62 }]}>
+                            <Text>{r.machineName ?? '—'}</Text>
+                            {r.assigneeName ? <Text style={styles.sub}>{r.assigneeName}</Text> : null}
+                        </View>
                         <Text style={[styles.cell, styles.num, { width: 46 }]}>
                             {r.completedSessions}/{r.batchCount}
                         </Text>
@@ -116,7 +120,12 @@ export const WorkOrderPdfDocument = ({ workOrder, labels, printedAt, palette }: 
                                 ? r.orders.map((o) => formatOrderRef(o, labels.orderClosed)).join('\n')
                                 : '—'}
                         </Text>
-                        <Text style={[styles.cell, { width: 120 }]}>{r.notes || ''}</Text>
+                        <View style={[styles.cell, { width: 120 }]}>
+                            {r.holdReason ? (
+                                <Text style={styles.hold}>{`${labels.onHold}: ${r.holdReason}`}</Text>
+                            ) : null}
+                            <Text>{r.notes || ''}</Text>
+                        </View>
                         <View style={{ width: 32 }}>
                             <View style={styles.box} />
                         </View>

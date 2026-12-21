@@ -8,6 +8,7 @@ import type { InvalidateQueryFilters, QueryClient } from '@tanstack/react-query'
 import { inventoryAlertsApi } from './inventory-alerts';
 import { logger } from './logger';
 import {
+    batchWorkStatesRoot,
     inventoryQueryRoots,
     orderKeys,
     orderProductionTraceRoot,
@@ -94,6 +95,17 @@ export const orderChanged = async (qc: QueryClient, userId: string): Promise<voi
         qc.invalidateQueries({ queryKey: orderKeys.requirements(userId) }),
         // Work orders and traces show each linked order's status.
         qc.invalidateQueries({ queryKey: orderProductionTraceRoot }),
+    ]);
+};
+
+/**
+ * A work order state was saved. Saving on a recurrence occurrence materializes it, which swaps the
+ * virtual id for a real row on every schedule read.
+ */
+export const batchWorkStateChanged = async (qc: QueryClient, materialized: boolean): Promise<void> => {
+    await Promise.all([
+        qc.invalidateQueries({ queryKey: batchWorkStatesRoot }),
+        ...(materialized ? scheduledBatchInvalidationKeys().map((queryKey) => qc.invalidateQueries({ queryKey })) : []),
     ]);
 };
 

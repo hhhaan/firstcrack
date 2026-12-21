@@ -1,7 +1,24 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 
 const from = vi.fn();
-vi.mock('@shared/lib/supabase', () => ({ supabase: { from: (...args: unknown[]) => from(...args) } }));
+const hold = vi.hoisted(() => ({ reason: null as string | null }));
+vi.mock('@shared/lib/supabase', () => ({
+    supabase: {
+        from: (table: string) =>
+            table === 'roast_batch_work_states'
+                ? {
+                      select: () => ({
+                          eq: () => ({
+                              maybeSingle: async () => ({
+                                  data: hold.reason ? { hold_reason: hold.reason } : null,
+                                  error: null,
+                              }),
+                          }),
+                      }),
+                  }
+                : from(table),
+    },
+}));
 
 import { startForRoast, syncRoastProgress } from './resolve-for-roast';
 
@@ -49,7 +66,32 @@ function query(
     q.single.mockReturnValue(settled);
     return q;
 }
-beforeEach(() => from.mockReset());
+beforeEach(() => {
+    from.mockReset();
+    hold.reason = null;
+});
+it('refuses to start a held work order without writing status', async () => {
+    hold.reason = 'green lot short';
+    const update = query({ ...batch, status: 'in-progress' });
+    from.mockReturnValueOnce(query(batch))
+        .mockReturnValueOnce(query({ user_id: 'owner' }))
+        .mockReturnValueOnce(query(null, null, 0))
+        .mockReturnValueOnce(update);
+    await expect(startForRoast('owner', source)).rejects.toMatchObject({
+        code: 'batch_on_hold',
+        reason: 'green lot short',
+    });
+    expect(update.update).not.toHaveBeenCalled();
+});
+it('maps the server hold refusal to the same error', async () => {
+    // Plain PostgREST error object, as the client returns it.
+    const update = query(null, { message: 'batch_on_hold', code: '23514' });
+    from.mockReturnValueOnce(query(batch))
+        .mockReturnValueOnce(query({ user_id: 'owner' }))
+        .mockReturnValueOnce(query(null, null, 0))
+        .mockReturnValueOnce(update);
+    await expect(startForRoast('owner', source)).rejects.toMatchObject({ code: 'batch_on_hold', reason: null });
+});
 it('recovery counts sessions while the day-plan owner read is pending', async () => {
     let releaseOwner = (_value: { data: unknown; error: unknown; count: number | null }) => {};
     const owner = new Promise<{ data: unknown; error: unknown; count: number | null }>((resolve) => {

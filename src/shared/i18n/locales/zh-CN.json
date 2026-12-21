@@ -1712,7 +1712,20 @@
             "saved": "已保存 {{filename}}",
             "printFailed": "无法生成作业单 PDF。",
             "orderClosed": "已关闭",
-            "loadFailed": "无法加载关联订单或曲线时间。请关闭后重新打开；在此之前无法打印。"
+            "loadFailed": "无法加载关联订单或曲线时间。请关闭后重新打开；在此之前无法打印。",
+            "owner": "工作区所有者",
+            "assignee": "负责人",
+            "unassigned": "未分配",
+            "hold": "暂停",
+            "holdReason": "暂停原因",
+            "holdAction": "暂停",
+            "release": "解除暂停",
+            "onHold": "已暂停",
+            "onHoldStart": "该批次已暂停。请先解除暂停再开始。",
+            "onHoldStartReason": "该批次已暂停（{{reason}}）。请先解除暂停再开始。",
+            "details": "负责人、检查清单和暂停",
+            "assigneeNotMember": "只能指定工作区所有者或团队成员。",
+            "saveFailed": "无法保存作业单更改。"
         }
     },
     "addBatchModal": {

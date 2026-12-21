@@ -1712,7 +1712,20 @@
             "saved": "{{filename}}を保存しました",
             "printFailed": "作業指示書PDFを作成できませんでした。",
             "orderClosed": "終了",
-            "loadFailed": "紐づく注文またはプロファイル時間を読み込めませんでした。閉じて開き直してください。それまで印刷はできません。"
+            "loadFailed": "紐づく注文またはプロファイル時間を読み込めませんでした。閉じて開き直してください。それまで印刷はできません。",
+            "owner": "ワークスペースの所有者",
+            "assignee": "担当者",
+            "unassigned": "未割り当て",
+            "hold": "保留",
+            "holdReason": "保留の理由",
+            "holdAction": "保留",
+            "release": "保留を解除",
+            "onHold": "保留中",
+            "onHoldStart": "このバッチは保留中です。保留を解除してから開始してください。",
+            "onHoldStartReason": "このバッチは保留中です（{{reason}}）。保留を解除してから開始してください。",
+            "details": "担当者・チェックリスト・保留",
+            "assigneeNotMember": "ワークスペースの所有者またはチームメンバーのみ割り当てできます。",
+            "saveFailed": "作業指示書の変更を保存できませんでした。"
         }
     },
     "addBatchModal": {

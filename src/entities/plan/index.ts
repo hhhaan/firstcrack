@@ -1,4 +1,6 @@
 export type {
+    BatchWorkState,
+    BatchWorkStatePatch,
     DayPlanBatchItem,
     DayPlanSummary,
     OrderProductionBatchInput,
@@ -7,12 +9,15 @@ export type {
     RecurrenceRuleMasterPatch,
 } from './api';
 export {
+    BatchOnHoldError,
     dayPlanApi,
     dayPlanRangeApi,
     orderProductionPlanErrorCode,
     planBatchApi,
     recurrenceRuleApi,
     UnresolvablePlanBatchIdError,
+    WORK_CHECKLIST_KEYS,
+    type WorkChecklistKey,
 } from './api';
 export { type BatchStatus, batchStatus } from './lib/batch-status';
 export { parseVirtualPlanBatchId } from './lib/virtual-plan-batch-id';
@@ -21,6 +26,7 @@ export {
     invalidatePlanScope,
     invalidateScheduledBatchQueries,
     planKeys,
+    useBatchWorkStates,
     useCreateOrderProductionPlan,
     useCreatePlanBatch,
     useCreateRecurringBatches,
@@ -31,6 +37,7 @@ export {
     useDeleteSingleBatch,
     useMonthSummary,
     useReorderPlanBatches,
+    useSaveBatchWorkState,
     useUpdateAllBatches,
     useUpdateFromThis,
     useUpdateSingleBatch,

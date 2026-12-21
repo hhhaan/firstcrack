@@ -11,6 +11,23 @@ const composeWorkOrderPdf = vi.hoisted(() => vi.fn());
 const capture = vi.hoisted(() => vi.fn());
 
 const queryState = vi.hoisted(() => ({ allocations: { isLoading: false, isError: false } }));
+const workStates = vi.hoisted(() => ({ rows: [] as unknown[] }));
+const mutate = vi.hoisted(() => vi.fn());
+
+vi.mock('@entities/plan', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@entities/plan')>()),
+    useBatchWorkStates: () => ({ isLoading: false, isError: false, data: workStates.rows }),
+    useSaveBatchWorkState: () => ({ mutate, isPending: false }),
+}));
+vi.mock('@entities/organization', () => ({
+    useMyOrganization: () => ({
+        data: { members: [{ user_id: 'roaster-1', display_name: 'Mina', business_name: null, email: null }] },
+    }),
+}));
+vi.mock('@shared/ui/FormSelect', async () => {
+    const { createElement: h } = await import('react');
+    return { FormSelect: (props: Record<string, unknown>) => h('select', props) };
+});
 
 vi.mock('@entities/roast-profile', () => ({
     useRoastProfiles: () => ({
@@ -98,6 +115,7 @@ const buttonByText = (text: string) =>
     [...document.querySelectorAll('button')].find((b) => b.textContent?.includes(text)) as HTMLButtonElement;
 
 afterEach(() => {
+    workStates.rows = [];
     queryState.allocations = { isLoading: false, isError: false };
     vi.clearAllMocks();
     document.body.replaceChildren();
@@ -125,7 +143,7 @@ it('lists the day in order with machine, profile time and linked order numbers o
     expect(first).toContain('10:00');
     expect(first).toContain('2099-A · 8.00 kg');
     // Done batches cannot be started again.
-    expect(rows[1]?.querySelector('button')).toBeNull();
+    expect(rows[1]?.textContent).not.toContain('schedule.workOrder.start');
 });
 
 it('hands Start to the schedule start path instead of starting anything itself', () => {
@@ -170,4 +188,84 @@ it('says so when linked orders fail to load instead of printing a sheet without 
     render([batch({})]);
     expect(document.querySelector('[role="alert"]')?.textContent).toBe('schedule.workOrder.loadFailed');
     expect(buttonByText('schedule.workOrder.print').disabled).toBe(true);
+});
+
+const held = (reason: string) => ({
+    plan_batch_id: 'b1',
+    assignee_id: 'roaster-1',
+    hold_reason: reason,
+    held_at: '2099-01-05T08:00:00Z',
+    held_by: 'u',
+    checklist: ['preheat'],
+});
+
+const openDetails = () =>
+    act(() => (document.querySelector('[aria-label="schedule.workOrder.details"]') as HTMLButtonElement).click());
+
+it('shows the hold and assignee, and refuses Start while held', () => {
+    workStates.rows = [held('green lot short')];
+    const { onStart } = render([batch({})]);
+    const row = document.querySelector('tbody tr')?.textContent ?? '';
+    expect(row).toContain('schedule.workOrder.onHold');
+    expect(row).toContain('Mina');
+    const start = buttonByText('schedule.workOrder.start');
+    expect(start.disabled).toBe(true);
+    act(() => start.click());
+    expect(onStart).not.toHaveBeenCalled();
+});
+
+it('releases a hold by hand and keeps checklist keys in a stable order', () => {
+    workStates.rows = [held('green lot short')];
+    const b = batch({});
+    render([b]);
+    openDetails();
+    act(() => buttonByText('schedule.workOrder.release').click());
+    expect(mutate).toHaveBeenLastCalledWith({ batch: b, patch: { hold_reason: null } }, expect.anything());
+
+    const weigh = [...document.querySelectorAll('label')]
+        .find((l) => l.textContent === 'schedule.workOrder.checklist.weigh')
+        ?.querySelector('input') as HTMLInputElement;
+    act(() => weigh.click());
+    expect(mutate).toHaveBeenLastCalledWith(
+        { batch: b, patch: { checklist: ['preheat', 'weigh'] } },
+        expect.anything(),
+    );
+});
+
+it('puts a batch on hold with a reason and assigns a team member', () => {
+    const b = batch({});
+    render([b]);
+    openDetails();
+    const input = document.querySelector('input[aria-label="schedule.workOrder.holdReason"]') as HTMLInputElement;
+    act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, '  drum noise ');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    act(() => input.form?.requestSubmit());
+    expect(mutate).toHaveBeenLastCalledWith({ batch: b, patch: { hold_reason: 'drum noise' } }, expect.anything());
+
+    const select = document.querySelector('select') as HTMLSelectElement;
+    expect([...select.options].map((o) => o.textContent)).toEqual([
+        'schedule.workOrder.unassigned',
+        'schedule.workOrder.owner',
+        'Mina',
+    ]);
+    act(() => {
+        select.value = 'roaster-1';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(mutate).toHaveBeenLastCalledWith({ batch: b, patch: { assignee_id: 'roaster-1' } }, expect.anything());
+});
+
+it('explains a refused assignee', () => {
+    render([batch({})]);
+    openDetails();
+    act(() => {
+        const select = document.querySelector('select') as HTMLSelectElement;
+        select.value = 'roaster-1';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    const options = mutate.mock.lastCall?.[1] as { onError: (e: unknown) => void };
+    options.onError({ message: 'work_assignee_not_member' });
+    expect(show).toHaveBeenCalledWith('schedule.workOrder.assigneeNotMember', 'error');
 });

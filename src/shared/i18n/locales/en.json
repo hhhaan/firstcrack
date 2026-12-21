@@ -1712,7 +1712,20 @@
             "saved": "Saved {{filename}}",
             "printFailed": "Couldn't create the work order PDF.",
             "orderClosed": "closed",
-            "loadFailed": "Couldn't load linked orders or profile times. Close and reopen to retry; printing is off until then."
+            "loadFailed": "Couldn't load linked orders or profile times. Close and reopen to retry; printing is off until then.",
+            "owner": "Workspace owner",
+            "assignee": "Assignee",
+            "unassigned": "Unassigned",
+            "hold": "Hold",
+            "holdReason": "Reason for holding",
+            "holdAction": "Hold",
+            "release": "Release hold",
+            "onHold": "On hold",
+            "onHoldStart": "This batch is on hold. Release the hold before starting.",
+            "onHoldStartReason": "This batch is on hold ({{reason}}). Release the hold before starting.",
+            "details": "Assignee, checklist and hold",
+            "assigneeNotMember": "Only the workspace owner or a team member can be assigned.",
+            "saveFailed": "Couldn't save the work order change."
         }
     },
     "addBatchModal": {

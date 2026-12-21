@@ -71,11 +71,22 @@ Use recurrence-rule merge APIs (`recurrenceRuleApi` / `mergeRecurrenceRuleMaster
 
 ### Roast work order (read-only)
 
-The day view's **Work order** button opens `WorkOrderModal`: the selected day's batches in `order_index` order, minus skipped and cancelled-occurrence rows. Each row shows bean/lot, machine, done/total batches, input kg, target roasted kg (`size × yield`), expected loss, profile, the profile's reference roast time (blank when the profile has no source session, never estimated), notes and the linked orders. Linked orders come from `production_allocations` via `useBatchOrderAllocations` and show the platform order number and the roasted kg that row covers (a line can span batches), no buyer data. Cancelled or refunded orders stay listed but are struck through and marked closed; `orderChanged` invalidates the trace root so this follows status changes. Virtual recurrence ids are skipped for that read. Printing stays off while profiles or allocations are loading or failed, so a sheet never goes out without its orders or times.
+The day view's **Work order** button opens `WorkOrderModal` (assignee, hold and checklist per row are below): the selected day's batches in `order_index` order, minus skipped and cancelled-occurrence rows. Each row shows bean/lot, machine, done/total batches, input kg, target roasted kg (`size × yield`), expected loss, profile, the profile's reference roast time (blank when the profile has no source session, never estimated), notes and the linked orders. Linked orders come from `production_allocations` via `useBatchOrderAllocations` and show the platform order number and the roasted kg that row covers (a line can span batches), no buyer data. Cancelled or refunded orders stay listed but are struck through and marked closed; `orderChanged` invalidates the trace root so this follows status changes. Virtual recurrence ids are skipped for that read. Printing stays off while profiles or allocations are loading or failed, so a sheet never goes out without its orders or times.
 
 - **Start** calls the day view's `handleStart`, the same path as a batch card. Nothing starts the roaster from an order or a work order by itself.
 - **Download PDF** renders `WO-YYYYMMDD.pdf` (A4 landscape, checklist and sign-off lines) with lazily loaded react-pdf.
-- The work order writes nothing. Reorder, edit and complete stay on the batch cards.
+- Reorder, edit and complete stay on the batch cards.
+
+### Work order state (assignee, hold, checklist)
+
+`roast_batch_work_states` (migration `20261221130000`) holds one row per plan batch: `assignee_id`, `hold_reason` with `held_at`/`held_by`, and `checklist` (stable keys `preheat`, `lot`, `profile`, `weigh`, `clean`; labels are translated at render time). It sits beside `roast_plan_batches` so the batch `status` CHECK stays `pending | in-progress | done | skipped`.
+
+- **Owner and assignee**: the guard trigger derives `user_id` from the batch's day plan, and `plan_batch_id` cannot change. An assignee must be the owner or a member of the owner's organization (`is_workspace_member`). There is no DELETE grant; the row goes with its batch.
+- **Gates**: the same `enforce_profile_writable` and `private.enforce_starter_paid_feature` triggers as the batch and ledger tables, so read-only, expired and starter workspaces cannot write it. No new plan gate.
+- **Hold**: never changes the batch status, `order_planned_roasted_grams` or any ledger. `trg_refuse_start_of_held_batch` raises `batch_on_hold` on any status write to `in-progress` (the start path always writes status, so later roasts of a multi-roast batch are refused too); `done` is still allowed so a roast that already happened can complete. `startForRoast` reads the hold first and throws `BatchOnHoldError`. Release is manual only; nothing restarts a batch after release.
+- **Virtual occurrences**: saving a state on a recurrence occurrence materializes it first through `resolveForRoast` (no status change). `batchWorkStateChanged` then invalidates the schedule reads so the modal picks up the real id.
+- Failed or reworked roasts are per session, not per batch row, and belong to actual output / QC.
+- Local SQL test: `supabase/tests/roast_batch_work_states.sql` on the stub fixture.
 
 ### Handoff to Active Roast
 

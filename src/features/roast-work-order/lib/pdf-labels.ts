@@ -17,6 +17,7 @@ export type WorkOrderPdfLabels = {
     orders: string;
     orderClosed: string;
     notes: string;
+    onHold: string;
     done: string;
     roaster: string;
     checkedBy: string;

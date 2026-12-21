@@ -102,6 +102,8 @@ export const coffeeFuturesKeys = {
 /** Prefix of every workspace's roasting requirements (they subtract open order batches). */
 export const roastingRequirementsRoot = ['roasting-requirements'] as const;
 export const orderProductionTraceRoot = ['order-production-trace'] as const;
+/** Work order state per plan batch (assignee, hold, checklist). */
+export const batchWorkStatesRoot = ['batch-work-states'] as const;
 
 export const orderKeys = {
     all: (userId: string) => ['orders', userId] as const,
