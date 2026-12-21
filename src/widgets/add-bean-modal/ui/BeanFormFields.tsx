@@ -49,11 +49,8 @@ export const BeanFormFields = ({
     const capacity = useWatch({ name: 'capacity' });
     const costPerKg = useWatch({ name: 'costPerKg' });
 
-    const { updateOrigin, updateRegion, updateFarm, updateVariety, updateProcess } = useBeanFormFieldUpdates(
-        setValue,
-        getValues,
-        nameIsAuto,
-    );
+    const { syncAutoName, updateOrigin, updateRegion, updateFarm, updateVariety, updateProcess } =
+        useBeanFormFieldUpdates(setValue, getValues, nameIsAuto);
 
     return (
         <form
@@ -83,7 +80,7 @@ export const BeanFormFields = ({
                     <input
                         className={inputCls}
                         placeholder={t('addBeanModal.form.originPlaceholder')}
-                        {...register('origin')}
+                        {...register('origin', { onChange: syncAutoName })}
                     />
                     <div className="flex flex-wrap gap-1.5 mt-2">
                         <ChipGroup
@@ -104,7 +101,7 @@ export const BeanFormFields = ({
                     <input
                         className={inputCls}
                         placeholder={t('addBeanModal.form.regionPlaceholder')}
-                        {...register('region')}
+                        {...register('region', { onChange: syncAutoName })}
                     />
                     {REGIONS_BY_ORIGIN[origin] && (
                         <div className="flex flex-wrap gap-1.5 mt-2">
@@ -124,7 +121,7 @@ export const BeanFormFields = ({
                     <input
                         className={inputCls}
                         placeholder={t('addBeanModal.form.farmPlaceholder')}
-                        {...register('farm')}
+                        {...register('farm', { onChange: syncAutoName })}
                     />
                     {origin && region && FARMS_BY_REGION[region] && (
                         <div className="flex flex-wrap gap-1.5 mt-2">
@@ -144,7 +141,7 @@ export const BeanFormFields = ({
                     <input
                         className={inputCls}
                         placeholder={t('addBeanModal.form.varietyPlaceholder')}
-                        {...register('variety')}
+                        {...register('variety', { onChange: syncAutoName })}
                     />
                     {origin && VARIETIES_BY_ORIGIN[origin] && (
                         <div className="flex flex-wrap gap-1.5 mt-2">
