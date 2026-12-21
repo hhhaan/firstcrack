@@ -2242,7 +2242,7 @@
         "empty": "没有火力条件。",
         "ruleHint": "确认实际回温点后，在BT达到阈值时按列表顺序执行。",
         "boundsFallback": "未知设备范围，按 0–100% 校验。",
-        "subtitleHistory": "保存到此烘焙记录。",
+        "subtitleHistory": "保存到此烘焙记录。使用此记录的 Replay 会使用这些步骤。实测曲线保持不变。",
         "sourceSession": "已编辑的记录"
     },
     "addBeanModal": {
