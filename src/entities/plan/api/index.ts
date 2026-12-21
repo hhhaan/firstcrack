@@ -1,3 +1,4 @@
+export { batchSessionApi, type PlanBatchSession } from './batch-sessions';
 export { dayPlanApi } from './day-plan';
 export type { DayPlanBatchItem, DayPlanSummary } from './day-plan-range';
 export { dayPlanRangeApi } from './day-plan-range';

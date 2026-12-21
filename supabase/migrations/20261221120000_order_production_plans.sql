@@ -346,7 +346,9 @@ GRANT EXECUTE ON FUNCTION public.get_roasting_requirements(uuid) TO authenticate
 -- A replay of the same p_request_id returns the stored result without writing again.
 --
 -- Allocations walk the group's open lines oldest order first. The share stock already covers is
--- skipped first, then grams earlier plans allocated, then this plan's output is assigned.
+-- skipped first, then the still-unroasted share of earlier allocations (the same remaining slots
+-- order_planned_roasted_grams counts), then this plan's output is assigned. A batch that came out
+-- short therefore leaves its line open for a top-up batch.
 
 CREATE OR REPLACE FUNCTION public.create_order_production_plan(
   p_user_id uuid,
@@ -507,8 +509,17 @@ BEGIN
     FOR v_line IN
       SELECT ol.id,
         ol.quantity * p.net_weight_grams * COALESCE(bc.ratio_pct, 100) / 100.0 AS need,
-        COALESCE((SELECT SUM(a.roasted_grams) FROM public.production_allocations a
-                  WHERE a.order_line_id = ol.id AND a.bean_id = v_bean), 0) AS allocated
+        -- Only the unroasted share of earlier allocations still counts: roasted output is
+        -- already in v_stock_credit, so counting it again would leave a short line unallocated.
+        COALESCE((SELECT SUM(a.roasted_grams * GREATEST(b.batch_count - s.sessions, 0)::numeric / b.batch_count)
+                  FROM public.production_allocations a
+                  JOIN public.roast_plan_batches b ON b.id = a.plan_batch_id
+                  CROSS JOIN LATERAL (
+                    SELECT count(*)::integer AS sessions FROM public.roast_sessions rs WHERE rs.plan_batch_id = b.id
+                  ) s
+                  WHERE a.order_line_id = ol.id AND a.bean_id = v_bean
+                    AND b.status IN ('pending', 'in-progress') AND b.exception_type IS NULL
+                    AND b.batch_count > 0 AND NOT public.roast_deduction_blocked(b.id)), 0) AS allocated
       FROM public.order_lines ol
       JOIN public.orders o ON o.id = ol.order_id
       JOIN public.products p ON p.id = ol.product_id

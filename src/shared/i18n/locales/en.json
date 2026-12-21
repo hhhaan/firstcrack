@@ -1693,7 +1693,8 @@
                 "orders": "Orders",
                 "notes": "Notes",
                 "done": "Done",
-                "action": "Action"
+                "action": "Action",
+                "actual": "Actual"
             },
             "roaster": "Roaster",
             "checkedBy": "Checked by",
@@ -1726,7 +1727,13 @@
             "details": "Assignee, checklist and hold",
             "assigneeNotMember": "Only the workspace owner or a team member can be assigned.",
             "saveFailed": "Couldn't save the work order change.",
-            "member": "Member {{id}}"
+            "member": "Member {{id}}",
+            "actualUnmeasured": "{{count}} not weighed",
+            "actualLoss": "Loss {{pct}}%",
+            "actualShort": "{{kg}} kg short",
+            "actualSurplus": "+{{kg}} kg surplus",
+            "actualOnTarget": "On target",
+            "actualHint": "Weigh output on the saved roast in History. A shortfall reopens the order demand in roasting requirements; a surplus stays as available stock."
         }
     },
     "addBatchModal": {

@@ -6,6 +6,7 @@ export type {
     OrderProductionBatchInput,
     OrderProductionPlanError,
     OrderProductionPlanResult,
+    PlanBatchSession,
     RecurrenceRuleMasterPatch,
 } from './api';
 export {
@@ -26,6 +27,7 @@ export {
     invalidatePlanScope,
     invalidateScheduledBatchQueries,
     planKeys,
+    useBatchSessions,
     useBatchWorkStates,
     useCreateOrderProductionPlan,
     useCreatePlanBatch,

@@ -77,6 +77,8 @@ The day view's **Work order** button opens `WorkOrderModal` (assignee, hold and 
 - **Download PDF** renders `WO-YYYYMMDD.pdf` (A4 landscape, checklist and sign-off lines) with lazily loaded react-pdf.
 - Reorder, edit and complete stay on the batch cards.
 
+**Actual column (plan vs actual).** `useBatchSessions` (plan entity) reads the saved roasts of the day's real batch ids (`plan_batch_id`, input, measured output, roast level). Its key nests under `roastSessionQueryRoot(owner)`, so saving, weighing, correcting or deleting a roast refreshes it without a new cache event; the rows carry no `status`, so optimistic history patches leave them alone. `composeActual` sums output with `computeRoastWeights` (weighed output, or the same roast-level estimate the roasted ledger carries), reports loss over weighed roasts only, and gives a shortfall or surplus against `target × batch_count` only once every slot is roasted and weighed (`~` and "not weighed" otherwise). It writes nothing: output is entered on the saved roast in History (`correct_session_output_weight`, which refreshes the roast inbound). A shortfall reopens the order demand in roasting requirements and a top-up batch is allocated to the same line (see sales-channels-orders); a surplus stays as roasted stock.
+
 ### Work order state (assignee, hold, checklist)
 
 `roast_batch_work_states` (migration `20261221130000`) holds one row per plan batch: `assignee_id`, `hold_reason` with `held_at`/`held_by`, and `checklist` (stable keys `preheat`, `lot`, `profile`, `weigh`, `clean`; labels are translated at render time). It sits beside `roast_plan_batches` so the batch `status` CHECK stays `pending | in-progress | done | skipped`.
@@ -86,7 +88,7 @@ The day view's **Work order** button opens `WorkOrderModal` (assignee, hold and 
 - **Hold**: never changes the batch status, `order_planned_roasted_grams` or any ledger. `trg_refuse_start_of_held_batch` raises `batch_on_hold` only for a start: a write to `in-progress` that changes the status, or that changes nothing else (the start path writes status alone, also for the next roast of a multi-roast batch). Session saves, progress sync, `done` and edits that change other fields are never blocked, so a hold stops new starts and not roasts that already happened. `batch_count` is generated and reads NULL in a BEFORE trigger's NEW, so the comparison leaves it out. `startForRoast` reads the hold first and throws `BatchOnHoldError`; the day view alerts it without a Sentry report because the message holds the user's reason. Release is manual only; nothing restarts a batch after release.
 - **Assignee names**: `useWorkspaceMembers` (organization entity) lists members by display or business name only, never email, because the name is printed on the PDF.
 - **Virtual occurrences**: saving a state on a recurrence occurrence materializes it first through `resolveForRoast` (no status change). `batchWorkStateChanged` then invalidates the schedule reads so the modal picks up the real id.
-- Failed or reworked roasts are per session, not per batch row, and belong to actual output / QC.
+- Failed or reworked roasts are per session, not per batch row, and belong to QC disposition (not built yet).
 - Local SQL test: `supabase/tests/roast_batch_work_states.sql` on the stub fixture.
 
 ### Handoff to Active Roast

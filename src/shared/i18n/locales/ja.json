@@ -1693,7 +1693,8 @@
                 "orders": "注文",
                 "notes": "メモ",
                 "done": "完了",
-                "action": "操作"
+                "action": "操作",
+                "actual": "実績"
             },
             "roaster": "担当者",
             "checkedBy": "確認者",
@@ -1726,7 +1727,13 @@
             "details": "担当者・チェックリスト・保留",
             "assigneeNotMember": "ワークスペースの所有者またはチームメンバーのみ割り当てできます。",
             "saveFailed": "作業指示書の変更を保存できませんでした。",
-            "member": "メンバー {{id}}"
+            "member": "メンバー {{id}}",
+            "actualUnmeasured": "未計量 {{count}}件",
+            "actualLoss": "減量 {{pct}}%",
+            "actualShort": "{{kg}} kg 不足",
+            "actualSurplus": "+{{kg}} kg 超過",
+            "actualOnTarget": "目標達成",
+            "actualHint": "排出量は履歴の保存済み焙煎で計量して入力します。不足分は焙煎必要量で注文需要として再び計上され、超過分は利用可能在庫として残ります。"
         }
     },
     "addBatchModal": {

@@ -1261,7 +1261,8 @@
                 "orders": "주문",
                 "notes": "메모",
                 "done": "완료",
-                "action": "작업"
+                "action": "작업",
+                "actual": "실적"
             },
             "roaster": "작업자",
             "checkedBy": "확인자",
@@ -1294,7 +1295,13 @@
             "details": "담당자·체크리스트·보류",
             "assigneeNotMember": "워크스페이스 소유자나 팀 멤버만 담당자로 지정할 수 있습니다.",
             "saveFailed": "작업지시서 변경을 저장하지 못했습니다.",
-            "member": "멤버 {{id}}"
+            "member": "멤버 {{id}}",
+            "actualUnmeasured": "{{count}}건 미계량",
+            "actualLoss": "감량 {{pct}}%",
+            "actualShort": "{{kg}} kg 부족",
+            "actualSurplus": "+{{kg}} kg 초과",
+            "actualOnTarget": "목표 달성",
+            "actualHint": "배출량은 히스토리의 저장된 로스팅에서 계량해 입력합니다. 부족분은 로스팅 필요량에 주문 수요로 다시 잡히고, 초과분은 가용 재고로 남습니다."
         }
     },
     "addBatchModal": {

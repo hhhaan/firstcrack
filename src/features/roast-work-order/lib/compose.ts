@@ -1,7 +1,14 @@
 import type { BatchOrderAllocation } from '@entities/order';
-import { type BatchStatus, type BatchWorkState, batchStatus, type WorkChecklistKey } from '@entities/plan';
+import {
+    type BatchStatus,
+    type BatchWorkState,
+    batchStatus,
+    type PlanBatchSession,
+    type WorkChecklistKey,
+} from '@entities/plan';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { isTerminalOrderStatus } from '@shared/lib/order-status';
+import { computeRoastWeights } from '@shared/lib/roastWeight';
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
 
 export type WorkOrderProfile = {
@@ -17,6 +24,24 @@ export type WorkOrderOrderRef = {
     roastedGrams: number;
     /** Cancelled or refunded after planning: still linked, no longer needed. */
     closed: boolean;
+};
+
+/** What the saved roasts of one batch row actually produced. */
+export type WorkOrderActual = {
+    /** Saved roasts linked to the batch. */
+    sessions: number;
+    /** Of those, the ones whose output was weighed. */
+    measuredSessions: number;
+    inputKg: number;
+    /** Weighed output, plus the stock estimate for roasts not weighed yet (same figure as roasted stock). */
+    outputKg: number;
+    /** Loss over weighed roasts only; null until one is weighed. */
+    lossPct: number | null;
+    /**
+     * Output minus planned output (target × batches), once every slot is roasted and weighed.
+     * Negative is a shortfall; null while the result is still open or partly estimated.
+     */
+    varianceKg: number | null;
 };
 
 export type WorkOrderRow = {
@@ -47,6 +72,7 @@ export type WorkOrderRow = {
     /** Set while the batch is on hold; starting is refused until it is cleared. */
     holdReason: string | null;
     checklist: WorkChecklistKey[];
+    actual: WorkOrderActual;
 };
 
 export type WorkOrder = {
@@ -79,6 +105,7 @@ type ComposeInput = {
     allocations: readonly BatchOrderAllocation[];
     workStates?: readonly BatchWorkState[];
     assigneeName?: (userId: string) => string | null;
+    sessions?: readonly PlanBatchSession[];
 };
 
 /** The roast work order for one day, in schedule order. Skipped batches are left out. */
@@ -90,7 +117,14 @@ export function composeWorkOrder({
     allocations,
     workStates = EMPTY_ARRAY,
     assigneeName = () => null,
+    sessions = EMPTY_ARRAY,
 }: ComposeInput): WorkOrder {
+    const sessionsByBatch = new Map<string, PlanBatchSession[]>();
+    for (const s of sessions) {
+        const list = sessionsByBatch.get(s.plan_batch_id) ?? [];
+        list.push(s);
+        sessionsByBatch.set(s.plan_batch_id, list);
+    }
     const profileById = new Map(profiles.map((p) => [p.id, p]));
     const stateByBatch = new Map(workStates.map((w) => [w.plan_batch_id, w]));
     const ordersByBatch = new Map<string, Map<string, WorkOrderOrderRef>>();
@@ -113,6 +147,7 @@ export function composeWorkOrder({
             const profile = b.roast_profile_id ? profileById.get(b.roast_profile_id) : undefined;
             const state = stateByBatch.get(b.id);
             const assigneeId = state?.assignee_id ?? null;
+            const targetRoastedKg = round(Number(b.batch_size_kg) * yieldRatio, 3);
             return {
                 sequence: idx + 1,
                 batchId: b.id,
@@ -124,7 +159,7 @@ export function composeWorkOrder({
                 batchCount: b.batch_count,
                 completedSessions: b.completed_sessions,
                 batchSizeKg: Number(b.batch_size_kg),
-                targetRoastedKg: round(Number(b.batch_size_kg) * yieldRatio, 3),
+                targetRoastedKg,
                 expectedLossPct: round((1 - yieldRatio) * 100, 1),
                 profileId: b.roast_profile_id,
                 profileName: profile?.name ?? null,
@@ -136,6 +171,7 @@ export function composeWorkOrder({
                 assigneeName: assigneeId ? assigneeName(assigneeId) : null,
                 holdReason: state?.hold_reason ?? null,
                 checklist: state?.checklist ?? [],
+                actual: composeActual(sessionsByBatch.get(b.id) ?? [], targetRoastedKg * b.batch_count, b.batch_count),
             };
         });
 
@@ -159,6 +195,38 @@ export function composeWorkOrder({
                 ? timed.reduce((n, r) => n + (r.durationSeconds ?? 0) * r.batchCount, 0)
                 : null,
         },
+    };
+}
+
+/** Plan vs actual for one batch row. Reads only; output is entered on the saved roast. */
+export function composeActual(
+    sessions: readonly PlanBatchSession[],
+    plannedOutputKg: number,
+    batchCount: number,
+): WorkOrderActual {
+    let inputKg = 0;
+    let outputKg = 0;
+    let measuredIn = 0;
+    let measuredOut = 0;
+    let measuredSessions = 0;
+    for (const s of sessions) {
+        const w = computeRoastWeights(s.weight_grams, s.output_weight_grams, s.roast_level);
+        inputKg += w.inputKg;
+        outputKg += w.outputKg;
+        if (w.measured) {
+            measuredSessions += 1;
+            measuredIn += w.inputKg;
+            measuredOut += w.outputKg;
+        }
+    }
+    const settled = sessions.length > 0 && sessions.length >= batchCount && measuredSessions === sessions.length;
+    return {
+        sessions: sessions.length,
+        measuredSessions,
+        inputKg: round(inputKg, 3),
+        outputKg: round(outputKg, 3),
+        lossPct: measuredIn > 0 ? round(((measuredIn - measuredOut) / measuredIn) * 100, 1) : null,
+        varianceKg: settled ? round(outputKg - plannedOutputKg, 3) : null,
     };
 }
 

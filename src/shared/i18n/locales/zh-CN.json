@@ -1693,7 +1693,8 @@
                 "orders": "订单",
                 "notes": "备注",
                 "done": "完成",
-                "action": "操作"
+                "action": "操作",
+                "actual": "实际"
             },
             "roaster": "操作人",
             "checkedBy": "复核人",
@@ -1726,7 +1727,13 @@
             "details": "负责人、检查清单和暂停",
             "assigneeNotMember": "只能指定工作区所有者或团队成员。",
             "saveFailed": "无法保存作业单更改。",
-            "member": "成员 {{id}}"
+            "member": "成员 {{id}}",
+            "actualUnmeasured": "{{count}} 批未称重",
+            "actualLoss": "失重 {{pct}}%",
+            "actualShort": "短缺 {{kg}} kg",
+            "actualSurplus": "+{{kg}} kg 超出",
+            "actualOnTarget": "达成目标",
+            "actualHint": "出豆量在历史记录中对已保存的烘焙称重录入。短缺部分会在烘焙需求中重新计为订单需求，超出部分保留为可用库存。"
         }
     },
     "addBatchModal": {

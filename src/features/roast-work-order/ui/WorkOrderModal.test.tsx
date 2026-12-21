@@ -13,10 +13,12 @@ const capture = vi.hoisted(() => vi.fn());
 const queryState = vi.hoisted(() => ({ allocations: { isLoading: false, isError: false } }));
 const workStates = vi.hoisted(() => ({ rows: [] as unknown[] }));
 const mutate = vi.hoisted(() => vi.fn());
+const batchSessions = vi.hoisted(() => ({ rows: [] as unknown[] }));
 
 vi.mock('@entities/plan', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@entities/plan')>()),
     useBatchWorkStates: () => ({ isLoading: false, isError: false, data: workStates.rows }),
+    useBatchSessions: () => ({ isLoading: false, isError: false, data: batchSessions.rows }),
     useSaveBatchWorkState: () => ({ mutate, isPending: false }),
 }));
 vi.mock('@entities/organization', () => ({
@@ -119,6 +121,7 @@ const buttonByText = (text: string) =>
 
 afterEach(() => {
     workStates.rows = [];
+    batchSessions.rows = [];
     queryState.allocations = { isLoading: false, isError: false };
     vi.clearAllMocks();
     document.body.replaceChildren();
@@ -272,4 +275,30 @@ it('explains a refused assignee', () => {
     const options = mutate.mock.lastCall?.[1] as { onError: (e: unknown) => void };
     options.onError({ message: 'work_assignee_not_member' });
     expect(show).toHaveBeenCalledWith('schedule.workOrder.assigneeNotMember', 'error');
+});
+
+it('shows what the saved roasts produced against the plan', () => {
+    const roast = (id: string, output: number | null) => ({
+        id,
+        plan_batch_id: 'b1',
+        weight_grams: 4000,
+        output_weight_grams: output,
+        roast_level: 'Medium',
+        duration_seconds: 600,
+        roasted_at: null,
+    });
+    batchSessions.rows = [roast('s1', 3300), roast('s2', 3300)];
+    render([batch({ batch_count: 2, completed_sessions: 2 })]);
+    const text = document.body.textContent ?? '';
+    expect(text).toContain('6.60 kg');
+    expect(text).toContain('schedule.workOrder.actualLoss');
+    expect(text).toContain('schedule.workOrder.actualShort');
+
+    act(() => document.body.replaceChildren());
+    batchSessions.rows = [roast('s1', 3300), roast('s2', null)];
+    render([batch({ batch_count: 2, completed_sessions: 2 })]);
+    const partly = document.body.textContent ?? '';
+    expect(partly).toContain('~6.70 kg');
+    expect(partly).toContain('schedule.workOrder.actualUnmeasured');
+    expect(partly).not.toContain('schedule.workOrder.actualShort');
 });

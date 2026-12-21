@@ -5,7 +5,7 @@ import {
     scheduledBatchInvalidationKeys,
 } from '@shared/lib/cache-events';
 import { newOptimisticId } from '@shared/lib/optimistic-id';
-import { batchWorkStatesRoot, planQueryRoots } from '@shared/lib/query-keys';
+import { batchWorkStatesRoot, planQueryRoots, roastSessionQueryRoot } from '@shared/lib/query-keys';
 import type { RecurrenceInterval } from '@shared/lib/rrule';
 import { buildRRule } from '@shared/lib/rrule';
 import { calcPlanBatchCount } from '@shared/lib/stock-calc';
@@ -14,6 +14,7 @@ import { type QueryClient, type QueryKey, useMutation, useQuery, useQueryClient 
 import { endOfMonth, endOfWeek, format, startOfMonth, startOfWeek, subDays } from 'date-fns';
 import {
     type BatchWorkStatePatch,
+    batchSessionApi,
     batchWorkStateApi,
     dayPlanApi,
     dayPlanRangeApi,
@@ -41,6 +42,9 @@ export const planKeys = {
     monthSummary: (userId: string, start: string, end: string) =>
         [...planQueryRoots.monthSummary, userId, start, end] as const,
     workStates: (batchIds: readonly string[]) => [...batchWorkStatesRoot, [...batchIds].sort()] as const,
+    /** Under the owner's roast-session root, so saving, correcting or deleting a roast refreshes it. */
+    batchSessions: (ownerId: string, batchIds: readonly string[]) =>
+        [...roastSessionQueryRoot(ownerId), 'plan_batch_sessions', [...batchIds].sort()] as const,
 };
 
 export { invalidateScheduledBatchQueries, scheduledBatchInvalidationKeys };
@@ -410,6 +414,14 @@ export const useBatchWorkStates = (batchIds: readonly string[]) =>
         queryKey: planKeys.workStates(batchIds),
         queryFn: () => batchWorkStateApi.list(batchIds),
         enabled: batchIds.length > 0,
+    });
+
+/** Saved roasts of the given batches: the actual side of plan vs actual. */
+export const useBatchSessions = (ownerId: string, batchIds: readonly string[]) =>
+    useQuery({
+        queryKey: planKeys.batchSessions(ownerId, batchIds),
+        queryFn: () => batchSessionApi.list(batchIds),
+        enabled: !!ownerId && batchIds.length > 0,
     });
 
 export const useSaveBatchWorkState = (ownerId: string) => {

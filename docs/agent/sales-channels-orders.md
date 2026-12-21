@@ -194,8 +194,11 @@ Orders → **Roasting needs** card → **Plan production** (`src/features/produc
    (`order_integration_allowed`, mirrors `ORDER_INTEGRATION_PLANS`). `production_plan_runs` stores the result
    per request id: a retry returns it with `replayed: true`. The client keys the id to the payload
    (`createPayloadOpIdSlot`).
-4. Allocations walk open lines oldest order first: the stock-covered share is skipped, then earlier
-   allocations, then this plan's output. They are traceability data only (`get_order_production_trace`).
+4. Allocations walk open lines oldest order first: the stock-covered share is skipped, then the
+   still-unroasted share of earlier allocations (remaining slots of open, undeducted batches), then this
+   plan's output. Roasted output already sits in stock, so it is not subtracted twice: a batch weighed
+   short reopens its line in the requirements and a top-up batch is allocated to the same line. They are
+   traceability data only (`get_order_production_trace`).
 
 Nothing here writes a stock ledger or starts a roaster. Batches deduct through the existing complete-batch
 and roast-save paths. A cancelled order leaves its batch in place; the card reports the surplus. Plan batch

@@ -3,7 +3,7 @@
 -- supabase/tests/fixtures/order_production_stub.sql when the baseline is unavailable).
 -- Covers: stock-only fulfilment, roasted bulk coverage, extra roasting, green shortage, blends,
 -- duplicate plan prevention, N orders → 1 batch, 1 order → N batches, cancellation before and
--- after roasting, low actual output, request replay, unmapped lines, plan gate, workspace isolation.
+-- after roasting, low actual output and its top-up batch, request replay, unmapped lines, plan gate, workspace isolation.
 BEGIN;
 
 CREATE OR REPLACE FUNCTION pg_temp.act_as(p_uid uuid) RETURNS void LANGUAGE plpgsql AS $$
@@ -239,6 +239,59 @@ BEGIN
     format('bulk shared without double counting, got %s', pg_temp.bean_row(req, bra));
   ASSERT (SELECT max(order_index) FROM public.roast_plan_batches b JOIN public.roast_day_plans d ON d.id = b.plan_id
           WHERE d.date = '2099-01-07') = 1, 'batches appended in order';
+END $$;
+
+-- ── Short actual output: a top-up batch is planned and traced to the same order line ──
+DO $$
+DECLARE
+  o uuid := (SELECT v FROM ids WHERE k = 'owner');
+  prof uuid := (SELECT v FROM ids WHERE k = 'prof');
+  ken uuid; prod uuid; ord uuid; line uuid; first_batch uuid; top_up uuid;
+  res jsonb; r jsonb;
+BEGIN
+  PERFORM pg_temp.act_as(o);
+  INSERT INTO public.beans(user_id, name) VALUES (o, 'Kenya') RETURNING id INTO ken;
+  INSERT INTO public.products(user_id, name, bean_id, roast_profile_id, net_weight_grams, yield_pct)
+    VALUES (o, 'Kenya 1kg', ken, prof, 1000, 0.85) RETURNING id INTO prod;
+  INSERT INTO public.orders(user_id, status) VALUES (o, 'paid') RETURNING id INTO ord;
+  INSERT INTO public.order_lines(order_id, user_id, product_id, quantity) VALUES (ord, o, prod, 5) RETURNING id INTO line;
+
+  -- 5 kg needed; 2 × 3 kg at 85 % plans 5.1 kg and allocates the whole line.
+  res := public.create_order_production_plan(o, '2099-01-09', jsonb_build_array(
+    jsonb_build_object('bean_id', ken, 'roast_profile_id', prof, 'batch_count', 2, 'batch_size_kg', 3, 'yield_pct', 0.85)),
+    gen_random_uuid());
+  first_batch := (res->'batches'->0->>'id')::uuid;
+  ASSERT (SELECT SUM(roasted_grams) FROM public.production_allocations WHERE order_line_id = line) = 5000, 'line allocated';
+
+  -- Both slots roasted, weighed 2.4 + 2.3 kg: 300 g short of the order.
+  INSERT INTO public.roast_sessions(user_id, plan_batch_id) VALUES (o, first_batch), (o, first_batch);
+  INSERT INTO public.roasted_stock_events(user_id, bean_id, delta_grams, event_type, reference_id)
+    SELECT o, ken, g, 'roast_inbound', s.id
+    FROM (SELECT id, row_number() OVER (ORDER BY id) n FROM public.roast_sessions WHERE plan_batch_id = first_batch) s
+    JOIN (VALUES (1, 2400), (2, 2300)) v(n, g) ON v.n = s.n;
+  r := pg_temp.bean_row(public.get_roasting_requirements(o), ken);
+  ASSERT (r->>'planned_roasted_grams')::int = 0, format('no slot left planned, got %s', r);
+  ASSERT (r->>'roasted_grams_needed')::int = 300, format('shortfall reopens the order demand, got %s', r);
+
+  -- A top-up batch is accepted and allocated to the same line (earlier output is stock, not allocation).
+  res := public.create_order_production_plan(o, '2099-01-10', jsonb_build_array(
+    jsonb_build_object('bean_id', ken, 'roast_profile_id', prof, 'batch_count', 1, 'batch_size_kg', 0.5, 'yield_pct', 0.85)),
+    gen_random_uuid());
+  top_up := (res->'batches'->0->>'id')::uuid;
+  ASSERT (SELECT roasted_grams FROM public.production_allocations WHERE plan_batch_id = top_up AND order_line_id = line) = 300,
+    format('top-up allocated to the short line, got %s', (SELECT jsonb_agg(a) FROM public.production_allocations a WHERE plan_batch_id = top_up));
+  ASSERT jsonb_array_length(public.get_order_production_trace(ord)) = 2, 'trace shows the first and the top-up batch';
+  r := pg_temp.bean_row(public.get_roasting_requirements(o), ken);
+  ASSERT COALESCE((r->>'roasted_grams_needed')::int, 0) = 0, format('top-up covers the shortfall, got %s', r);
+
+  -- An unroasted plan still counts in full: a second request for the same need is refused.
+  BEGIN
+    PERFORM public.create_order_production_plan(o, '2099-01-11', jsonb_build_array(
+      jsonb_build_object('bean_id', ken, 'roast_profile_id', prof, 'batch_count', 1, 'batch_size_kg', 0.5, 'yield_pct', 0.85)),
+      gen_random_uuid());
+    RAISE EXCEPTION 'second top-up accepted';
+  EXCEPTION WHEN unique_violation THEN ASSERT SQLERRM = 'production_already_planned', SQLERRM;
+  END;
 END $$;
 
 -- ── Plan gate and workspace isolation ─────────────────────────────────────────

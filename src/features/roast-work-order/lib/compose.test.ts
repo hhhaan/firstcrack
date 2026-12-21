@@ -1,6 +1,13 @@
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
 import { describe, expect, it } from 'vitest';
-import { composeWorkOrder, formatDuration, formatOrderRef, toWorkOrderProfile, workOrderNumber } from './compose';
+import {
+    composeActual,
+    composeWorkOrder,
+    formatDuration,
+    formatOrderRef,
+    toWorkOrderProfile,
+    workOrderNumber,
+} from './compose';
 
 const batch = (over: Partial<PlanBatchWithProgress>): PlanBatchWithProgress =>
     ({
@@ -119,6 +126,55 @@ describe('composeWorkOrder', () => {
         expect(wo.rows).toHaveLength(1);
         expect(wo.rows[0]).toMatchObject({ isVirtual: true, durationSeconds: null, profileName: null });
         expect(wo.totals.durationSeconds).toBeNull();
+    });
+});
+
+describe('composeActual', () => {
+    const session = (over: Partial<Parameters<typeof composeActual>[0][number]>) => ({
+        id: 's',
+        plan_batch_id: 'b1',
+        weight_grams: 4000,
+        output_weight_grams: 3400 as number | null,
+        roast_level: 'Medium' as string | null,
+        duration_seconds: 600,
+        roasted_at: null,
+        ...over,
+    });
+
+    it('is empty before any roast is saved', () => {
+        expect(composeActual([], 6.8, 2)).toEqual({
+            sessions: 0,
+            measuredSessions: 0,
+            inputKg: 0,
+            outputKg: 0,
+            lossPct: null,
+            varianceKg: null,
+        });
+    });
+
+    it('holds the gap open while a slot is unroasted or a roast is not weighed', () => {
+        // 1 of 2 slots roasted: no verdict yet.
+        expect(composeActual([session({})], 6.8, 2).varianceKg).toBeNull();
+        // Both roasted, one not weighed: output carries the stock estimate (Medium 0.85), loss uses weighed only.
+        const partly = composeActual([session({}), session({ id: 's2', output_weight_grams: null })], 6.8, 2);
+        expect(partly).toMatchObject({
+            sessions: 2,
+            measuredSessions: 1,
+            outputKg: 6.8,
+            lossPct: 15,
+            varianceKg: null,
+        });
+    });
+
+    it('reports a shortfall or surplus once every slot is roasted and weighed', () => {
+        const short = composeActual([session({}), session({ id: 's2', output_weight_grams: 3200 })], 6.8, 2);
+        expect(short).toMatchObject({ outputKg: 6.6, lossPct: 17.5, varianceKg: -0.2 });
+        const surplus = composeActual(
+            [session({}), session({ id: 's2' }), session({ id: 's3', output_weight_grams: 3000 })],
+            6.8,
+            2,
+        );
+        expect(surplus.varianceKg).toBe(3);
     });
 });
 

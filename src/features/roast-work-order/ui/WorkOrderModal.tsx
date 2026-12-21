@@ -1,7 +1,7 @@
 import { useMachines } from '@entities/machine';
 import { useBatchOrderAllocations } from '@entities/order';
 import { useWorkspaceMembers } from '@entities/organization';
-import { type BatchWorkStatePatch, useBatchWorkStates, useSaveBatchWorkState } from '@entities/plan';
+import { type BatchWorkStatePatch, useBatchSessions, useBatchWorkStates, useSaveBatchWorkState } from '@entities/plan';
 import { useRoastProfiles } from '@entities/roast-profile';
 import { cn } from '@shared/lib/cn';
 import { downloadPdf } from '@shared/lib/download';
@@ -21,7 +21,14 @@ import { format } from 'date-fns';
 import { ChevronDown, ChevronUp, Flame, PauseCircle, Printer } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { composeWorkOrder, formatDuration, formatOrderRef, toWorkOrderProfile, type WorkOrder } from '../lib/compose';
+import {
+    composeWorkOrder,
+    formatDuration,
+    formatOrderRef,
+    toWorkOrderProfile,
+    type WorkOrder,
+    type WorkOrderActual,
+} from '../lib/compose';
 import { composeWorkOrderPdf } from '../lib/export-pdf';
 import type { WorkOrderPdfLabels } from '../lib/pdf-labels';
 import { type AssigneeOption, WorkStatePanel } from './WorkStatePanel';
@@ -55,6 +62,8 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
     const allocations = allocationsQuery.data ?? EMPTY_ARRAY;
     const workStatesQuery = useBatchWorkStates(batchIds);
     const workStates = workStatesQuery.data ?? EMPTY_ARRAY;
+    const sessionsQuery = useBatchSessions(userId, batchIds);
+    const sessions = sessionsQuery.data ?? EMPTY_ARRAY;
     const { data: members = EMPTY_ARRAY } = useWorkspaceMembers(userId);
     const saveState = useSaveBatchWorkState(userId);
     const [expanded, setExpanded] = useState<string | null>(null);
@@ -86,8 +95,9 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
             allocations,
             workStates,
             assigneeName: (id) => assignees.find((a) => a.id === id)?.label ?? null,
+            sessions,
         });
-    }, [date, batches, profileRows, machines, allocations, workStates, assignees]);
+    }, [date, batches, profileRows, machines, allocations, workStates, assignees, sessions]);
 
     const save = (batch: PlanBatchWithProgress, patch: BatchWorkStatePatch) =>
         saveState.mutate(
@@ -202,6 +212,9 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
                                 <th className={cn(th, 'text-right')}>{t('schedule.workOrder.col.input')}</th>
                                 <th className={cn(th, 'text-right')}>{t('schedule.workOrder.col.target')}</th>
                                 <th className={cn(th, 'text-right')}>{t('schedule.workOrder.col.loss')}</th>
+                                <th className={th} title={t('schedule.workOrder.actualHint')}>
+                                    {t('schedule.workOrder.col.actual')}
+                                </th>
                                 <th className={th}>{t('schedule.workOrder.col.profile')}</th>
                                 <th className={cn(th, 'text-right')}>{t('schedule.workOrder.col.duration')}</th>
                                 <th className={th}>{t('schedule.workOrder.col.orders')}</th>
@@ -251,6 +264,9 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
                                             </td>
                                             <td className="py-2.5 pr-3 text-right font-mono">
                                                 {r.expectedLossPct.toFixed(1)}%
+                                            </td>
+                                            <td className="py-2.5 pr-3">
+                                                <ActualCell actual={r.actual} />
                                             </td>
                                             <td className="py-2.5 pr-3">{r.profileName ?? '—'}</td>
                                             <td className="py-2.5 pr-3 text-right font-mono">
@@ -302,7 +318,7 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
                                         </tr>
                                         {open && batch ? (
                                             <tr className="border-b border-border-subtle">
-                                                <td colSpan={12} className="pb-3">
+                                                <td colSpan={13} className="pb-3">
                                                     <WorkStatePanel
                                                         row={r}
                                                         assignees={assignees}
@@ -332,5 +348,45 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
                 }
             />
         </ModalShell>
+    );
+};
+
+/** Plan vs actual for one row: output so far, loss over weighed roasts, and the gap once settled. */
+const ActualCell = ({ actual }: { actual: WorkOrderActual }) => {
+    const { t } = useTranslation();
+    if (actual.sessions === 0) return <span className="text-muted">—</span>;
+    const unmeasured = actual.sessions - actual.measuredSessions;
+    const variance = actual.varianceKg;
+    return (
+        <div className="font-mono">
+            <div>
+                {unmeasured > 0 ? '~' : ''}
+                {actual.outputKg.toFixed(2)} kg
+            </div>
+            {actual.lossPct != null ? (
+                <div className="text-xs text-muted">
+                    {t('schedule.workOrder.actualLoss', { pct: actual.lossPct.toFixed(1) })}
+                </div>
+            ) : null}
+            {unmeasured > 0 ? (
+                <div className="text-xs text-warning">
+                    {t('schedule.workOrder.actualUnmeasured', { count: unmeasured })}
+                </div>
+            ) : null}
+            {variance != null ? (
+                <div
+                    className={cn(
+                        'text-xs font-semibold',
+                        variance < -0.0005 ? 'text-danger' : variance > 0.0005 ? 'text-success' : 'text-muted',
+                    )}
+                >
+                    {variance < -0.0005
+                        ? t('schedule.workOrder.actualShort', { kg: (-variance).toFixed(2) })
+                        : variance > 0.0005
+                          ? t('schedule.workOrder.actualSurplus', { kg: variance.toFixed(2) })
+                          : t('schedule.workOrder.actualOnTarget')}
+                </div>
+            ) : null}
+        </div>
     );
 };
