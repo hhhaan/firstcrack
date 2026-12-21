@@ -109,4 +109,7 @@ export const orderKeys = {
     paginated: (userId: string, params: Record<string, unknown>) => ['orders', userId, 'paginated', params] as const,
     requirements: (userId: string) => [...roastingRequirementsRoot, userId] as const,
     productionTrace: (orderId: string) => [...orderProductionTraceRoot, orderId] as const,
+    /** Under the trace root so a new production plan refreshes work orders too. */
+    batchAllocations: (batchIds: readonly string[]) =>
+        [...orderProductionTraceRoot, 'batches', [...batchIds].sort()] as const,
 };

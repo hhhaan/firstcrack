@@ -1,4 +1,5 @@
 export type {
+    BatchOrderAllocation,
     Order,
     OrderInsert,
     OrderLine,
@@ -13,6 +14,7 @@ export type {
 export { orderApi } from './api';
 export {
     orderKeys,
+    useBatchOrderAllocations,
     useCreateOrder,
     useOrderProductionTrace,
     useOrdersPaginated,

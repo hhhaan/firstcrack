@@ -1673,6 +1673,44 @@
                 "title": "すべての繰り返しバッチを削除",
                 "description": "すべての繰り返しバッチが削除されます。過去の記録は維持されます。"
             }
+        },
+        "workOrder": {
+            "open": "作業指示書",
+            "title": "焙煎作業指示書",
+            "number": "番号",
+            "date": "作業日",
+            "printedAt": "印刷",
+            "totals": "{{batches}}バッチ · 残り{{remaining}} · 生豆 {{green}} kg → 焙煎豆 {{roasted}} kg · {{duration}}",
+            "col": {
+                "bean": "豆 / ロット",
+                "machine": "焙煎機",
+                "batches": "進捗",
+                "input": "投入 (kg)",
+                "target": "目標 (kg)",
+                "loss": "ロス",
+                "profile": "プロファイル",
+                "duration": "時間",
+                "orders": "注文",
+                "notes": "メモ",
+                "done": "完了",
+                "action": "操作"
+            },
+            "roaster": "担当者",
+            "checkedBy": "確認者",
+            "checklistTitle": "焙煎前の確認",
+            "checklist": {
+                "preheat": "予熱完了・温度安定",
+                "lot": "注文と生豆ロットが一致",
+                "profile": "プロファイル読み込み",
+                "weigh": "バッチ計量済み",
+                "clean": "チャフ・冷却トレイ清掃"
+            },
+            "empty": "この日に予定されたバッチはありません。",
+            "start": "開始",
+            "print": "PDFをダウンロード",
+            "printing": "準備中…",
+            "saved": "{{filename}}を保存しました",
+            "printFailed": "作業指示書PDFを作成できませんでした。"
         }
     },
     "addBatchModal": {

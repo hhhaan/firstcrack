@@ -64,6 +64,13 @@ export const useOrderProductionTrace = (orderId: string | null) =>
         enabled: !!orderId,
     });
 
+export const useBatchOrderAllocations = (batchIds: readonly string[]) =>
+    useQuery({
+        queryKey: orderKeys.batchAllocations(batchIds),
+        queryFn: () => orderApi.listBatchAllocations(batchIds),
+        enabled: batchIds.length > 0,
+    });
+
 export const useSetOrderLineProduct = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({

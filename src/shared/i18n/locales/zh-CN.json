@@ -1673,6 +1673,44 @@
                 "title": "删除所有重复批次",
                 "description": "所有重复批次将被删除，历史记录将保留。"
             }
+        },
+        "workOrder": {
+            "open": "作业单",
+            "title": "烘焙作业单",
+            "number": "编号",
+            "date": "日期",
+            "printedAt": "打印",
+            "totals": "{{batches}} 批 · 剩余 {{remaining}} · 生豆 {{green}} kg → 熟豆 {{roasted}} kg · {{duration}}",
+            "col": {
+                "bean": "豆 / 批号",
+                "machine": "烘焙机",
+                "batches": "进度",
+                "input": "投入 (kg)",
+                "target": "目标 (kg)",
+                "loss": "失重",
+                "profile": "曲线",
+                "duration": "时间",
+                "orders": "订单",
+                "notes": "备注",
+                "done": "完成",
+                "action": "操作"
+            },
+            "roaster": "操作人",
+            "checkedBy": "复核人",
+            "checklistTitle": "烘焙前检查",
+            "checklist": {
+                "preheat": "预热完成且温度稳定",
+                "lot": "生豆批号与订单一致",
+                "profile": "已载入曲线",
+                "weigh": "已称重",
+                "clean": "已清理银皮和冷却盘"
+            },
+            "empty": "当天没有计划批次。",
+            "start": "开始",
+            "print": "下载 PDF",
+            "printing": "准备中…",
+            "saved": "已保存 {{filename}}",
+            "printFailed": "无法生成作业单 PDF。"
         }
     },
     "addBatchModal": {

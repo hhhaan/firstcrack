@@ -1241,6 +1241,44 @@
             "badge": "밀림",
             "originalDate": "원래 일정: {{date}}",
             "reorderDisabled": "밀린 배치는 순서를 바꿀 수 없습니다"
+        },
+        "workOrder": {
+            "open": "작업지시서",
+            "title": "로스팅 작업지시서",
+            "number": "번호",
+            "date": "작업일",
+            "printedAt": "출력",
+            "totals": "{{batches}}배치 · 남은 {{remaining}}배치 · 생두 {{green}} kg → 원두 {{roasted}} kg · {{duration}}",
+            "col": {
+                "bean": "원두 / LOT",
+                "machine": "로스터",
+                "batches": "진행",
+                "input": "투입 (kg)",
+                "target": "목표 (kg)",
+                "loss": "감량",
+                "profile": "프로파일",
+                "duration": "시간",
+                "orders": "주문",
+                "notes": "메모",
+                "done": "완료",
+                "action": "작업"
+            },
+            "roaster": "작업자",
+            "checkedBy": "확인자",
+            "checklistTitle": "로스팅 전 확인",
+            "checklist": {
+                "preheat": "예열 완료 및 온도 안정",
+                "lot": "주문과 생두 LOT 일치",
+                "profile": "프로파일 불러오기",
+                "weigh": "배치 계량 완료",
+                "clean": "체프·냉각판 정리"
+            },
+            "empty": "이 날짜에 계획된 배치가 없습니다.",
+            "start": "시작",
+            "print": "PDF 다운로드",
+            "printing": "준비 중…",
+            "saved": "{{filename}} 저장됨",
+            "printFailed": "작업지시서 PDF를 만들지 못했습니다."
         }
     },
     "addBatchModal": {

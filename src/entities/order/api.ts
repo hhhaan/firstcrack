@@ -50,6 +50,28 @@ export interface OrderProductionTraceRow {
     session_ids: string[];
 }
 
+/** Orders a schedule batch serves. Order number and quantity only: no buyer data on work orders. */
+export interface BatchOrderAllocation {
+    plan_batch_id: string;
+    roasted_grams: number;
+    order_line_id: string;
+    quantity: number;
+    title: string;
+    platform: string;
+    platform_order_id: string;
+}
+
+type AllocationRow = {
+    plan_batch_id: string;
+    roasted_grams: number;
+    order_line_id: string;
+    order_lines: {
+        quantity: number;
+        title: string;
+        orders: { platform: string; platform_order_id: string } | null;
+    } | null;
+};
+
 const SELECT_WITH_LINES = '*, order_lines(*)';
 
 /**
@@ -185,6 +207,28 @@ export const orderApi = {
         const { data, error } = await supabase.rpc('get_roasting_requirements', { p_user_id: userId });
         if (error) throw error;
         return (data as unknown as RoastingRequirements) ?? { products: [], beans: [] };
+    },
+
+    /** One read for every batch id (virtual recurrence ids have no allocations and are skipped). */
+    listBatchAllocations: async (batchIds: readonly string[]): Promise<BatchOrderAllocation[]> => {
+        const ids = batchIds.filter((id) => !id.includes(':'));
+        if (ids.length === 0) return [];
+        const { data, error } = await supabase
+            .from('production_allocations')
+            .select(
+                'plan_batch_id, roasted_grams, order_line_id, order_lines(quantity, title, orders(platform, platform_order_id))',
+            )
+            .in('plan_batch_id', ids);
+        if (error) throw error;
+        return (data as unknown as AllocationRow[]).map((row) => ({
+            plan_batch_id: row.plan_batch_id,
+            roasted_grams: row.roasted_grams,
+            order_line_id: row.order_line_id,
+            quantity: row.order_lines?.quantity ?? 0,
+            title: row.order_lines?.title ?? '',
+            platform: row.order_lines?.orders?.platform ?? '',
+            platform_order_id: row.order_lines?.orders?.platform_order_id ?? '',
+        }));
     },
 
     getProductionTrace: async (orderId: string): Promise<OrderProductionTraceRow[]> => {

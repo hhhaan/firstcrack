@@ -2693,7 +2693,7 @@ export type Database = {
             order_integration_allowed: { Args: { p_owner: string }; Returns: boolean };
             order_planned_roasted_grams: {
                 Args: { p_user_id: string };
-                Returns: { bean_id: string; roast_profile_id: string; roasted_grams: number }[];
+                Returns: { bean_id: string; roast_profile_id: string | null; roasted_grams: number }[];
             };
             reorder_plan_batches: {
                 Args: { p_ordered_ids: string[]; p_plan_id: string };

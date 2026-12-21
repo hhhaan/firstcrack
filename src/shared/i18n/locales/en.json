@@ -1673,6 +1673,44 @@
                 "title": "All Recurring Batches",
                 "description": "All recurring batches will be deleted. Past records are preserved."
             }
+        },
+        "workOrder": {
+            "open": "Work order",
+            "title": "Roast work order",
+            "number": "No.",
+            "date": "Date",
+            "printedAt": "Printed",
+            "totals": "{{batches}} batches · {{remaining}} to go · green {{green}} kg → roasted {{roasted}} kg · {{duration}}",
+            "col": {
+                "bean": "Bean / lot",
+                "machine": "Machine",
+                "batches": "Done",
+                "input": "Input (kg)",
+                "target": "Target (kg)",
+                "loss": "Loss",
+                "profile": "Profile",
+                "duration": "Time",
+                "orders": "Orders",
+                "notes": "Notes",
+                "done": "Done",
+                "action": "Action"
+            },
+            "roaster": "Roaster",
+            "checkedBy": "Checked by",
+            "checklistTitle": "Before roasting",
+            "checklist": {
+                "preheat": "Machine preheated and stable",
+                "lot": "Green lot matches the order",
+                "profile": "Profile loaded",
+                "weigh": "Batch weighed",
+                "clean": "Chaff and cooling tray cleared"
+            },
+            "empty": "No batches planned for this day.",
+            "start": "Start",
+            "print": "Download PDF",
+            "printing": "Preparing…",
+            "saved": "Saved {{filename}}",
+            "printFailed": "Couldn't create the work order PDF."
         }
     },
     "addBatchModal": {

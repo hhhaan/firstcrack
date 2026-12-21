@@ -1,9 +1,11 @@
+import { WorkOrderModal } from '@features/roast-work-order';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { AddBatchModal } from '@widgets/add-batch-modal';
 import { CompleteBatchModal } from '@widgets/complete-batch-modal';
 import { RecurringDeleteScopeModal, RecurringEditScopeModal } from '@widgets/recurring-edit-scope-modal';
-import { CalendarDays, Clock, Plus } from 'lucide-react';
+import { CalendarDays, ClipboardList, Clock, Plus } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BatchCard } from './BatchCard';
 import { BatchCardSkeleton } from './BatchCardSkeleton';
@@ -14,6 +16,7 @@ export const ScheduleDayView = ({ selectedDate, userId }: { selectedDate: Date; 
     const { t } = useTranslation();
     const dateKey = toDateKey(selectedDate);
     const hooks = useScheduleDayView({ userId, selectedDate });
+    const [isWorkOrderOpen, setIsWorkOrderOpen] = useState(false);
 
     const scopeBatchLabel = hooks.scopeBatch
         ? `${hooks.scopeBatch.bean_name} / ${hooks.scopeBatch.batch_size_kg}kg`
@@ -30,6 +33,13 @@ export const ScheduleDayView = ({ selectedDate, userId }: { selectedDate: Date; 
                     icon={<Plus size={13} strokeWidth={2} />}
                 >
                     {t('schedule.addBatch')}
+                </SurfaceButton>
+                <SurfaceButton
+                    onClick={() => setIsWorkOrderOpen(true)}
+                    disabled={hooks.isLoading}
+                    icon={<ClipboardList size={13} strokeWidth={2} />}
+                >
+                    {t('schedule.workOrder.open')}
                 </SurfaceButton>
             </div>
 
@@ -130,6 +140,18 @@ export const ScheduleDayView = ({ selectedDate, userId }: { selectedDate: Date; 
                 onClose={hooks.handleCompleteClose}
                 onConfirm={hooks.handleCompleteConfirm}
                 confirmDisabled={hooks.isCompleteConfirmDisabled}
+            />
+
+            <WorkOrderModal
+                open={isWorkOrderOpen}
+                onClose={() => setIsWorkOrderOpen(false)}
+                userId={userId}
+                date={dateKey}
+                batches={hooks.batches}
+                onStart={(batch) => {
+                    setIsWorkOrderOpen(false);
+                    void hooks.handleStart(batch);
+                }}
             />
 
             <AddBatchModal

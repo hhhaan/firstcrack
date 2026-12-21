@@ -18,6 +18,7 @@ Day-based roast planning: `day_plans` + `roast_plan_batches` (+ recurrence rules
 | Entity API | `src/entities/plan/api/day-plan.ts`, `day-plan-range.ts`, `plan-batch.ts`, `recurrence-rule.ts`, `materialize.ts`, `list-for-date-range.ts` |
 | Queries | `src/entities/plan/queries.ts` |
 | View | `src/views/schedule/` (`Schedule.tsx`, `ScheduleDayView.tsx`, `hooks/useScheduleDayView.ts`, `WeekView.tsx`, `MonthView.tsx`) |
+| Work order | `src/features/roast-work-order/` (`WorkOrderModal`, `lib/compose.ts`, PDF under `ui/WorkOrderPdfDocument.tsx`) |
 | Widgets | `src/widgets/add-batch-modal/`, `complete-batch-modal/`, `recurring-edit-scope-modal/`, `today-schedule-modal/` |
 | Shared math | `src/shared/lib/batch-stock.ts`, `src/shared/lib/stock-calc.ts`, `src/shared/lib/rrule.ts` |
 | Session handoff | `src/features/active-roast/model/batch.ts` (`planBatchHandoff`); post-save next-roast modal uses fresh `useDayBatches` / `getRemainingDayBatches` → `startBatch` |
@@ -67,6 +68,14 @@ Use recurrence-rule merge APIs (`recurrenceRuleApi` / `mergeRecurrenceRuleMaster
 2. `useDeductPlanBatchStock` → `deduct_plan_batch_remaining(plan_batch.id)`: the server locks rule then batch (same order as `save_roast_op`), counts linked sessions, and writes green − and the roasted estimate for the rest in one TX (#891)
 3. Status transition to done
 4. If server returns `roast_already_deducted`, still allow complete (session path already took stock)
+
+### Roast work order (read-only)
+
+The day view's **Work order** button opens `WorkOrderModal`: the selected day's batches in `order_index` order, minus skipped and cancelled-occurrence rows. Each row shows bean/lot, machine, done/total batches, input kg, target roasted kg (`size × yield`), expected loss, profile, the profile's reference roast time (blank when the profile has no source session, never estimated), notes and the linked orders. Linked orders come from `production_allocations` via `useBatchOrderAllocations` and show platform order number and quantity only, no buyer data. Virtual recurrence ids are skipped for that read.
+
+- **Start** calls the day view's `handleStart`, the same path as a batch card. Nothing starts the roaster from an order or a work order by itself.
+- **Download PDF** renders `WO-YYYYMMDD.pdf` (A4 landscape, checklist and sign-off lines) with lazily loaded react-pdf.
+- The work order writes nothing. Reorder, edit and complete stay on the batch cards.
 
 ### Handoff to Active Roast
 

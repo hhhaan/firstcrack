@@ -1,0 +1,156 @@
+import type { BatchOrderAllocation } from '@entities/order';
+import { type BatchStatus, batchStatus } from '@entities/plan';
+import type { PlanBatchWithProgress } from '@shared/types/database.types';
+
+export type WorkOrderProfile = {
+    id: string;
+    name: string;
+    /** Duration of the profile's reference roast, when it has one. */
+    durationSeconds: number | null;
+};
+
+export type WorkOrderOrderRef = { label: string; quantity: number; roastedGrams: number };
+
+export type WorkOrderRow = {
+    sequence: number;
+    batchId: string;
+    /** A recurrence occurrence without its own row yet. */
+    isVirtual: boolean;
+    status: BatchStatus;
+    beanName: string;
+    greenLot: string;
+    machineName: string | null;
+    batchCount: number;
+    completedSessions: number;
+    batchSizeKg: number;
+    /** Roasted output expected from one batch. */
+    targetRoastedKg: number;
+    /** Weight loss expected from yield, 0–100. */
+    expectedLossPct: number;
+    profileId: string | null;
+    profileName: string | null;
+    /** Per batch; null when the profile has no reference duration (never estimated). */
+    durationSeconds: number | null;
+    orders: WorkOrderOrderRef[];
+    notes: string;
+    fromOrders: boolean;
+};
+
+export type WorkOrder = {
+    number: string;
+    date: string;
+    rows: WorkOrderRow[];
+    totals: {
+        batches: number;
+        remainingBatches: number;
+        greenKg: number;
+        targetRoastedKg: number;
+        /** Sum over rows with a known duration; null when none has one. */
+        durationSeconds: number | null;
+    };
+};
+
+/** Deterministic per day: one work order per roast day, no sequence to allocate. */
+export const workOrderNumber = (date: string) => `WO-${date.replace(/-/g, '')}`;
+
+const round = (value: number, digits: number) => {
+    const f = 10 ** digits;
+    return Math.round(value * f) / f;
+};
+
+type ComposeInput = {
+    date: string;
+    batches: readonly PlanBatchWithProgress[];
+    profiles: readonly WorkOrderProfile[];
+    machineName: (machineId: string) => string | null;
+    allocations: readonly BatchOrderAllocation[];
+};
+
+/** The roast work order for one day, in schedule order. Skipped batches are left out. */
+export function composeWorkOrder({ date, batches, profiles, machineName, allocations }: ComposeInput): WorkOrder {
+    const profileById = new Map(profiles.map((p) => [p.id, p]));
+    const ordersByBatch = new Map<string, Map<string, WorkOrderOrderRef>>();
+    for (const a of allocations) {
+        const label = a.platform_order_id || a.order_line_id.slice(0, 8);
+        const refs = ordersByBatch.get(a.plan_batch_id) ?? new Map<string, WorkOrderOrderRef>();
+        const ref = refs.get(label);
+        if (ref) {
+            ref.quantity += a.quantity;
+            ref.roastedGrams += a.roasted_grams;
+        } else refs.set(label, { label, quantity: a.quantity, roastedGrams: a.roasted_grams });
+        ordersByBatch.set(a.plan_batch_id, refs);
+    }
+
+    const rows = [...batches]
+        .filter((b) => b.exception_type !== 'cancelled')
+        .map((b) => ({ batch: b, status: batchStatus(b) }))
+        .filter(({ status }) => status !== 'skipped')
+        .sort((a, b) => a.batch.order_index - b.batch.order_index)
+        .map(({ batch: b, status }, idx): WorkOrderRow => {
+            const yieldRatio = b.yield_pct > 0 && b.yield_pct <= 1 ? b.yield_pct : 1;
+            const profile = b.roast_profile_id ? profileById.get(b.roast_profile_id) : undefined;
+            return {
+                sequence: idx + 1,
+                batchId: b.id,
+                isVirtual: b.id.includes(':'),
+                status,
+                beanName: b.bean_name,
+                greenLot: b.green_lot,
+                machineName: b.machine_id ? machineName(b.machine_id) : null,
+                batchCount: b.batch_count,
+                completedSessions: b.completed_sessions,
+                batchSizeKg: Number(b.batch_size_kg),
+                targetRoastedKg: round(Number(b.batch_size_kg) * yieldRatio, 3),
+                expectedLossPct: round((1 - yieldRatio) * 100, 1),
+                profileId: b.roast_profile_id,
+                profileName: profile?.name ?? null,
+                durationSeconds: profile?.durationSeconds ?? null,
+                orders: [...(ordersByBatch.get(b.id)?.values() ?? [])],
+                notes: b.notes,
+                fromOrders: b.source === 'orders',
+            };
+        });
+
+    const timed = rows.filter((r) => r.durationSeconds != null);
+    return {
+        number: workOrderNumber(date),
+        date,
+        rows,
+        totals: {
+            batches: rows.reduce((n, r) => n + r.batchCount, 0),
+            remainingBatches: rows.reduce((n, r) => n + Math.max(0, r.batchCount - r.completedSessions), 0),
+            greenKg: round(
+                rows.reduce((n, r) => n + r.batchSizeKg * r.batchCount, 0),
+                3,
+            ),
+            targetRoastedKg: round(
+                rows.reduce((n, r) => n + r.targetRoastedKg * r.batchCount, 0),
+                3,
+            ),
+            durationSeconds: timed.length
+                ? timed.reduce((n, r) => n + (r.durationSeconds ?? 0) * r.batchCount, 0)
+                : null,
+        },
+    };
+}
+
+type SourceSession = { duration_seconds?: number | null } | null;
+
+/** Reads the reference duration off a profile list row (source_session may be an array join). */
+export const toWorkOrderProfile = (p: {
+    id: string;
+    name: string;
+    duration_sec?: number | null;
+    source_session?: SourceSession | SourceSession[];
+}): WorkOrderProfile => {
+    const session = Array.isArray(p.source_session) ? p.source_session[0] : p.source_session;
+    const seconds = session?.duration_seconds ?? p.duration_sec ?? null;
+    return { id: p.id, name: p.name, durationSeconds: seconds && seconds > 0 ? seconds : null };
+};
+
+export const formatDuration = (seconds: number | null) => {
+    if (seconds == null) return '—';
+    const m = Math.floor(seconds / 60);
+    const s = Math.round(seconds % 60);
+    return `${m}:${String(s).padStart(2, '0')}`;
+};
