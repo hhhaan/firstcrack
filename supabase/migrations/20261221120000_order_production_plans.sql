@@ -141,6 +141,8 @@ GRANT EXECUTE ON FUNCTION public.order_planned_roasted_grams(uuid) TO authentica
 --   beans[].roasted_grams_needed / green_grams_needed now exclude that planned output
 --   planned[]        every (bean, profile) with planned output, including ones whose demand vanished
 --   unmapped         open order lines without a product: excluded from every number above
+-- Changed: single-bean bulk left after single-origin products now covers blend components
+-- (post-roast blending), so roasted component batches keep a blend order covered.
 
 CREATE OR REPLACE FUNCTION public.get_roasting_requirements(p_user_id uuid)
 RETURNS jsonb
@@ -207,10 +209,11 @@ BEGIN
       LEFT JOIN bulk b ON b.bulk_key = s.bulk_key
       WHERE s.shortfall_units > 0
     ),
-    bean_demand AS (
+    component_demand AS (
       SELECT
         COALESCE(bc.bean_id, u.bean_id) AS bean_id,
         u.roast_profile_id,
+        (u.blend_id IS NOT NULL) AS via_blend,
         SUM(
           u.shortfall_units * u.net_weight_grams * u.fraction
           * COALESCE(bc.ratio_pct, 100) / 100
@@ -223,7 +226,42 @@ BEGIN
       LEFT JOIN public.blend_components bc ON bc.blend_id = u.blend_id
       WHERE u.fraction > 0
         AND (u.bean_id IS NOT NULL OR bc.bean_id IS NOT NULL)
-      GROUP BY COALESCE(bc.bean_id, u.bean_id), u.roast_profile_id
+      GROUP BY 1, 2, 3
+    ),
+    -- Post-roast blending: a blend's components are roasted as single beans and blended later,
+    -- so single-bean bulk left after single-origin products covers blend components. Without
+    -- this, roasting the planned components would reopen the blend demand until blending.
+    bean_residual AS (
+      SELECT b.bean_id, GREATEST(0, b.grams - COALESCE(s.need, 0)) AS grams
+      FROM (
+        SELECT substr(bk.bulk_key, 6)::uuid AS bean_id, bk.grams
+        FROM bulk bk WHERE bk.bulk_key LIKE 'bean:%'
+      ) b
+      LEFT JOIN (
+        SELECT sf.bean_id, SUM(sf.shortfall_units::numeric * sf.net_weight_grams) AS need
+        FROM shortfall sf WHERE sf.blend_id IS NULL AND sf.bean_id IS NOT NULL
+        GROUP BY sf.bean_id
+      ) s ON s.bean_id = b.bean_id
+    ),
+    blend_cover AS (
+      SELECT cd.bean_id,
+        GREATEST(0, 1 - COALESCE(MAX(r.grams), 0) / NULLIF(SUM(cd.roasted_grams), 0)) AS factor
+      FROM component_demand cd
+      LEFT JOIN bean_residual r ON r.bean_id = cd.bean_id
+      WHERE cd.via_blend
+      GROUP BY cd.bean_id
+    ),
+    bean_demand AS (
+      SELECT d.bean_id, d.roast_profile_id, SUM(d.roasted_grams) AS roasted_grams, SUM(d.green_grams) AS green_grams
+      FROM (
+        SELECT cd.bean_id, cd.roast_profile_id,
+          cd.roasted_grams * CASE WHEN cd.via_blend THEN COALESCE(bf.factor, 1) ELSE 1 END AS roasted_grams,
+          cd.green_grams * CASE WHEN cd.via_blend THEN COALESCE(bf.factor, 1) ELSE 1 END AS green_grams
+        FROM component_demand cd
+        LEFT JOIN blend_cover bf ON bf.bean_id = cd.bean_id
+      ) d
+      GROUP BY d.bean_id, d.roast_profile_id
+      HAVING SUM(d.roasted_grams) > 0
     ),
     planned AS (
       SELECT * FROM public.order_planned_roasted_grams(p_user_id) pl WHERE pl.roasted_grams > 0

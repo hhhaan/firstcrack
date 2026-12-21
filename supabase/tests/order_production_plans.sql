@@ -219,6 +219,23 @@ BEGIN
   ASSERT (SELECT count(DISTINCT plan_batch_id) FROM public.production_allocations a JOIN public.order_lines l
           ON l.id = a.order_line_id WHERE l.order_id = ord) = 2, 'one order served by two batches';
   ASSERT jsonb_array_length(public.get_order_production_trace(ord)) = 2, 'trace lists both batches';
+  -- Roasting the component batches must not reopen the blend demand (no second plan).
+  INSERT INTO public.roast_sessions(user_id, plan_batch_id)
+    SELECT o, (b->>'id')::uuid FROM jsonb_array_elements(res->'batches') b, generate_series(1, (b->>'batch_count')::int);
+  INSERT INTO public.roasted_stock_events(user_id, bean_id, delta_grams, event_type)
+    VALUES (o, bra, 6000, 'roast_inbound'), (o, col, 4000, 'roast_inbound');
+  req := public.get_roasting_requirements(o);
+  ASSERT COALESCE((pg_temp.bean_row(req, bra)->>'roasted_grams_needed')::int, 0) = 0,
+    format('roasted components keep the blend covered, got %s', pg_temp.bean_row(req, bra));
+  -- A single-origin Brazil order takes the bulk first: 8 kg demand − 6 kg bulk = 2 kg, not 0 or 8.
+  INSERT INTO public.orders(user_id, status) VALUES (o, 'paid') RETURNING id INTO ord;
+  INSERT INTO public.products(user_id, name, bean_id, roast_profile_id, net_weight_grams, yield_pct)
+    VALUES (o, 'Brazil 1kg', bra, prof, 1000, 0.8);
+  INSERT INTO public.order_lines(order_id, user_id, product_id, quantity)
+    SELECT ord, o, p.id, 2 FROM public.products p WHERE p.name = 'Brazil 1kg';
+  req := public.get_roasting_requirements(o);
+  ASSERT (pg_temp.bean_row(req, bra)->>'roasted_grams_needed')::int = 2000,
+    format('bulk shared without double counting, got %s', pg_temp.bean_row(req, bra));
   ASSERT (SELECT max(order_index) FROM public.roast_plan_batches b JOIN public.roast_day_plans d ON d.id = b.plan_id
           WHERE d.date = '2099-01-07') = 1, 'batches appended in order';
 END $$;

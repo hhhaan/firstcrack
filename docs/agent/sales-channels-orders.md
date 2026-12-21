@@ -181,7 +181,9 @@ Orders → **Roasting needs** card → **Plan production** (`src/features/produc
    status pending/in-progress, not batch-deducted): `(batch_count − linked sessions) × size × yield`.
    `roasted_grams_needed` / `green_grams_needed` are what is still unplanned; `open_*` is the demand
    before planned batches; `planned[]` lists planned output even when its demand vanished (cancel);
-   `unmapped` counts open lines without a product, which count nowhere.
+   `unmapped` counts open lines without a product, which count nowhere. Blend demand is planned as
+   component beans (post-roast blending), so single-bean bulk left after single-origin products covers
+   blend components; roasting the planned components keeps the blend order covered until blending.
 2. The modal drafts one row per (bean, profile) with `splitIntoBatches` (`src/shared/lib/production-batches.ts`):
    equal batches at the profile `batch_size_kg` (default 5 kg), rounded up to 100 g, never a small last batch.
 3. `create_order_production_plan(p_user_id, p_date, p_batches, p_request_id)` writes the day plan, one
