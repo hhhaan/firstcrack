@@ -35,6 +35,11 @@ export type WorkOrderActual = {
     inputKg: number;
     /** Weighed output, plus the stock estimate for roasts not weighed yet (same figure as roasted stock). */
     outputKg: number;
+    /**
+     * Slots closed by completing the batch without a saved roast. Stock holds a batch-level
+     * estimate for them (deduct_plan_batch_remaining), which this row cannot see.
+     */
+    unrecordedSlots: number;
     /** Loss over weighed roasts only; null until one is weighed. */
     lossPct: number | null;
     /**
@@ -171,7 +176,12 @@ export function composeWorkOrder({
                 assigneeName: assigneeId ? assigneeName(assigneeId) : null,
                 holdReason: state?.hold_reason ?? null,
                 checklist: state?.checklist ?? [],
-                actual: composeActual(sessionsByBatch.get(b.id) ?? [], targetRoastedKg * b.batch_count, b.batch_count),
+                actual: composeActual(
+                    sessionsByBatch.get(b.id) ?? [],
+                    targetRoastedKg * b.batch_count,
+                    b.batch_count,
+                    status === 'done',
+                ),
             };
         });
 
@@ -203,6 +213,7 @@ export function composeActual(
     sessions: readonly PlanBatchSession[],
     plannedOutputKg: number,
     batchCount: number,
+    batchDone = false,
 ): WorkOrderActual {
     let inputKg = 0;
     let outputKg = 0;
@@ -223,6 +234,7 @@ export function composeActual(
     return {
         sessions: sessions.length,
         measuredSessions,
+        unrecordedSlots: batchDone ? Math.max(0, batchCount - sessions.length) : 0,
         inputKg: round(inputKg, 3),
         outputKg: round(outputKg, 3),
         lossPct: measuredIn > 0 ? round(((measuredIn - measuredOut) / measuredIn) * 100, 1) : null,

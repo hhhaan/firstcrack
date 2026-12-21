@@ -88,6 +88,19 @@ export const roastStockMoved = (qc: QueryClient, userId: string, refetch?: Refet
     return invalidated;
 };
 
+/**
+ * Weighed output or roast level changed a roast's inbound (roasted stock only, green untouched):
+ * roasted stock, the roasting requirements it covers and the alerts follow.
+ */
+export const roastedOutputChanged = async (qc: QueryClient, userId: string): Promise<void> => {
+    recomputeInventoryAlerts(qc, userId);
+    await Promise.all(
+        [roastedStockKeys.byUser(userId), orderKeys.requirements(userId)].map((queryKey) =>
+            qc.invalidateQueries({ queryKey }),
+        ),
+    );
+};
+
 /** An order was created, edited or cancelled without moving product stock. */
 export const orderChanged = async (qc: QueryClient, userId: string): Promise<void> => {
     await Promise.all([

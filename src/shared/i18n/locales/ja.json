@@ -1733,7 +1733,8 @@
             "actualShort": "{{kg}} kg 不足",
             "actualSurplus": "+{{kg}} kg 超過",
             "actualOnTarget": "目標達成",
-            "actualHint": "排出量は履歴の保存済み焙煎で計量して入力します。不足分は焙煎必要量で注文需要として再び計上され、超過分は利用可能在庫として残ります。"
+            "actualHint": "排出量は履歴の保存済み焙煎で計量して入力します。不足分は焙煎必要量で注文需要として再び計上され、超過分は利用可能在庫として残ります。",
+            "actualUnrecorded": "{{count}}回 記録なしで完了（在庫は推定値）"
         }
     },
     "addBatchModal": {

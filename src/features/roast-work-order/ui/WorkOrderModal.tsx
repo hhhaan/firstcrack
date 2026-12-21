@@ -69,7 +69,9 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
     const [expanded, setExpanded] = useState<string | null>(null);
     // Printing before these arrive (or after they fail) would hand out a sheet with no orders, times or holds.
     const loading = profilesQuery.isLoading || allocationsQuery.isLoading || workStatesQuery.isLoading;
+    // The PDF has no actuals, so a failed roast read only raises the alert and never blocks printing.
     const loadFailed = profilesQuery.isError || allocationsQuery.isError || workStatesQuery.isError;
+    const actualsFailed = sessionsQuery.isError;
 
     // Owner first, then organization members. Only names needed to pick someone are shown.
     const assignees = useMemo((): AssigneeOption[] => {
@@ -194,7 +196,7 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
                 />
             </div>
             <ModalScrollBody contentClassName="p-8">
-                {loadFailed ? (
+                {loadFailed || actualsFailed ? (
                     <p role="alert" className={cn(formErrorBoxCls, 'mb-4')}>
                         {t('schedule.workOrder.loadFailed')}
                     </p>
@@ -354,13 +356,19 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
 /** Plan vs actual for one row: output so far, loss over weighed roasts, and the gap once settled. */
 const ActualCell = ({ actual }: { actual: WorkOrderActual }) => {
     const { t } = useTranslation();
-    if (actual.sessions === 0) return <span className="text-muted">—</span>;
+    const unrecorded =
+        actual.unrecordedSlots > 0 ? (
+            <div className="text-xs text-warning">
+                {t('schedule.workOrder.actualUnrecorded', { count: actual.unrecordedSlots })}
+            </div>
+        ) : null;
+    if (actual.sessions === 0) return unrecorded ?? <span className="text-muted">—</span>;
     const unmeasured = actual.sessions - actual.measuredSessions;
     const variance = actual.varianceKg;
     return (
         <div className="font-mono">
             <div>
-                {unmeasured > 0 ? '~' : ''}
+                {unmeasured > 0 || actual.unrecordedSlots > 0 ? '~' : ''}
                 {actual.outputKg.toFixed(2)} kg
             </div>
             {actual.lossPct != null ? (
@@ -373,6 +381,7 @@ const ActualCell = ({ actual }: { actual: WorkOrderActual }) => {
                     {t('schedule.workOrder.actualUnmeasured', { count: unmeasured })}
                 </div>
             ) : null}
+            {unrecorded}
             {variance != null ? (
                 <div
                     className={cn(

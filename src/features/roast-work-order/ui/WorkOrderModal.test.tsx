@@ -13,12 +13,12 @@ const capture = vi.hoisted(() => vi.fn());
 const queryState = vi.hoisted(() => ({ allocations: { isLoading: false, isError: false } }));
 const workStates = vi.hoisted(() => ({ rows: [] as unknown[] }));
 const mutate = vi.hoisted(() => vi.fn());
-const batchSessions = vi.hoisted(() => ({ rows: [] as unknown[] }));
+const batchSessions = vi.hoisted(() => ({ rows: [] as unknown[], isError: false }));
 
 vi.mock('@entities/plan', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@entities/plan')>()),
     useBatchWorkStates: () => ({ isLoading: false, isError: false, data: workStates.rows }),
-    useBatchSessions: () => ({ isLoading: false, isError: false, data: batchSessions.rows }),
+    useBatchSessions: () => ({ isLoading: false, isError: batchSessions.isError, data: batchSessions.rows }),
     useSaveBatchWorkState: () => ({ mutate, isPending: false }),
 }));
 vi.mock('@entities/organization', () => ({
@@ -122,6 +122,7 @@ const buttonByText = (text: string) =>
 afterEach(() => {
     workStates.rows = [];
     batchSessions.rows = [];
+    batchSessions.isError = false;
     queryState.allocations = { isLoading: false, isError: false };
     vi.clearAllMocks();
     document.body.replaceChildren();
@@ -301,4 +302,11 @@ it('shows what the saved roasts produced against the plan', () => {
     expect(partly).toContain('~6.70 kg');
     expect(partly).toContain('schedule.workOrder.actualUnmeasured');
     expect(partly).not.toContain('schedule.workOrder.actualShort');
+});
+
+it('alerts a failed roast read without blocking the printout', () => {
+    batchSessions.isError = true;
+    render([batch({})]);
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe('schedule.workOrder.loadFailed');
+    expect(buttonByText('schedule.workOrder.print').disabled).toBe(false);
 });

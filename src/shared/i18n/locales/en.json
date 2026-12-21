@@ -1733,7 +1733,8 @@
             "actualShort": "{{kg}} kg short",
             "actualSurplus": "+{{kg}} kg surplus",
             "actualOnTarget": "On target",
-            "actualHint": "Weigh output on the saved roast in History. A shortfall reopens the order demand in roasting requirements; a surplus stays as available stock."
+            "actualHint": "Weigh output on the saved roast in History. A shortfall reopens the order demand in roasting requirements; a surplus stays as available stock.",
+            "actualUnrecorded": "{{count}} completed without a saved roast (estimated in stock)"
         }
     },
     "addBatchModal": {

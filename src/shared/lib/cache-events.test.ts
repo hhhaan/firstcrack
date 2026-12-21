@@ -6,6 +6,7 @@ import {
     orderChanged,
     orderStockMoved,
     recomputeInventoryAlerts,
+    roastedOutputChanged,
     roastStockMoved,
 } from './cache-events';
 import { inventoryAlertsApi } from './inventory-alerts';
@@ -52,6 +53,18 @@ describe('cache events', () => {
         expect(compute).toHaveBeenCalledExactlyOnceWith(uid);
         await vi.waitFor(() => expect(keys()).toContainEqual(orderKeys.requirements(uid)));
         expect(keys()).toContainEqual(inventoryQueryRoots.inventoryAlerts);
+    });
+
+    it('weighed output refreshes roasted stock and the requirements it covers, never green stock', async () => {
+        const { qc, keys } = spied();
+        const compute = vi.spyOn(inventoryAlertsApi, 'compute').mockResolvedValue(undefined);
+
+        await roastedOutputChanged(qc, uid);
+
+        expect(compute).toHaveBeenCalledExactlyOnceWith(uid);
+        expect(keys()).toContainEqual(roastedStockKeys.byUser(uid));
+        expect(keys()).toContainEqual(orderKeys.requirements(uid));
+        expect(keys()).not.toContainEqual(inventoryQueryRoots.beanStockSummaries);
     });
 
     it('stock changes during a recompute share one follow-up run', async () => {

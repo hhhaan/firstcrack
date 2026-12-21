@@ -1,10 +1,14 @@
-import { invalidateRoastStock, invalidateScheduledBatchQueries, roastStockMoved } from '@shared/lib/cache-events';
+import {
+    invalidateRoastStock,
+    invalidateScheduledBatchQueries,
+    roastedOutputChanged,
+    roastStockMoved,
+} from '@shared/lib/cache-events';
 import { mapServerBatchGateError } from '@shared/lib/features';
 import {
     beanQueryRoots,
     blendQueryRoots,
     dashboardKeys,
-    roastedStockKeys,
     roastProfileQueryRoots,
     roastSessionStockKeys,
 } from '@shared/lib/query-keys';
@@ -336,10 +340,7 @@ export const useSetOutputWeight = (userId: string) => {
         },
         onSettled: (_data, _error, _vars, context) => {
             return finishOptimisticRoastSessionEdit(qc, userId, context, async () => {
-                await Promise.all([
-                    invalidateRoastSessionQueries(qc, userId),
-                    qc.invalidateQueries({ queryKey: roastedStockKeys.byUser(userId) }),
-                ]);
+                await Promise.all([invalidateRoastSessionQueries(qc, userId), roastedOutputChanged(qc, userId)]);
             });
         },
     });
@@ -392,10 +393,7 @@ export const useSetRoastLevel = (userId: string) => {
         onError: (_error, _variables, context) => revertOptimisticRoastSessionEdit(qc, userId, context),
         onSettled: (_data, _error, _variables, context) =>
             finishOptimisticRoastSessionEdit(qc, userId, context, async () => {
-                await Promise.all([
-                    invalidateRoastSessionQueries(qc, userId),
-                    qc.invalidateQueries({ queryKey: roastedStockKeys.byUser(userId) }),
-                ]);
+                await Promise.all([invalidateRoastSessionQueries(qc, userId), roastedOutputChanged(qc, userId)]);
             }),
     });
 };

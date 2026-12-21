@@ -1301,7 +1301,8 @@
             "actualShort": "{{kg}} kg 부족",
             "actualSurplus": "+{{kg}} kg 초과",
             "actualOnTarget": "목표 달성",
-            "actualHint": "배출량은 히스토리의 저장된 로스팅에서 계량해 입력합니다. 부족분은 로스팅 필요량에 주문 수요로 다시 잡히고, 초과분은 가용 재고로 남습니다."
+            "actualHint": "배출량은 히스토리의 저장된 로스팅에서 계량해 입력합니다. 부족분은 로스팅 필요량에 주문 수요로 다시 잡히고, 초과분은 가용 재고로 남습니다.",
+            "actualUnrecorded": "{{count}}회 기록 없이 완료 (재고는 추정치)"
         }
     },
     "addBatchModal": {

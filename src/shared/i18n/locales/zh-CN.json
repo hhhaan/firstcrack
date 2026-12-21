@@ -1733,7 +1733,8 @@
             "actualShort": "短缺 {{kg}} kg",
             "actualSurplus": "+{{kg}} kg 超出",
             "actualOnTarget": "达成目标",
-            "actualHint": "出豆量在历史记录中对已保存的烘焙称重录入。短缺部分会在烘焙需求中重新计为订单需求，超出部分保留为可用库存。"
+            "actualHint": "出豆量在历史记录中对已保存的烘焙称重录入。短缺部分会在烘焙需求中重新计为订单需求，超出部分保留为可用库存。",
+            "actualUnrecorded": "{{count}} 批未保存记录即完成（库存为估算）"
         }
     },
     "addBatchModal": {

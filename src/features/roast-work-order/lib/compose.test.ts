@@ -145,6 +145,7 @@ describe('composeActual', () => {
         expect(composeActual([], 6.8, 2)).toEqual({
             sessions: 0,
             measuredSessions: 0,
+            unrecordedSlots: 0,
             inputKg: 0,
             outputKg: 0,
             lossPct: null,
@@ -164,6 +165,13 @@ describe('composeActual', () => {
             lossPct: 15,
             varianceKg: null,
         });
+    });
+
+    it('flags slots a completed batch closed without a saved roast, and gives no verdict', () => {
+        const done = composeActual([session({})], 6.8, 2, true);
+        expect(done).toMatchObject({ sessions: 1, unrecordedSlots: 1, varianceKg: null });
+        expect(composeActual([], 6.8, 2, true).unrecordedSlots).toBe(2);
+        expect(composeActual([session({})], 6.8, 2, false).unrecordedSlots).toBe(0);
     });
 
     it('reports a shortfall or surplus once every slot is roasted and weighed', () => {
