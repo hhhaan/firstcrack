@@ -1748,7 +1748,7 @@
                 "reason": "Reason (kept in QC history)",
                 "confirmFail": "Write off",
                 "hint": "Fail writes this roast's output off roasted stock and keeps the history; the order demand reopens for a rework batch. Weights and deletion are locked while failed.",
-                "noInbound": "This roast has no roasted stock entry of its own to write off.",
+                "noInbound": "This roast has no roasted stock entry of its own yet. Weigh its output in History first, then judge it.",
                 "stockConsumed": "Roasted stock of this bean is already below this roast's output (packaged or blended). Adjust that stock first.",
                 "locked": "This roast failed QC. Undo the fail before changing its weights or deleting it.",
                 "saveFailed": "Could not save the QC decision.",
