@@ -77,7 +77,11 @@ export const useBulkDispatchOrders = (userId: string) => {
                             : { orderId: item.orderId, ok: true, fulfillError: res.fulfillError ?? null },
                     );
                 } catch (e) {
-                    outcomes.push({ orderId: item.orderId, ok: false, error: e instanceof Error ? e.message : String(e) });
+                    outcomes.push({
+                        orderId: item.orderId,
+                        ok: false,
+                        error: e instanceof Error ? e.message : String(e),
+                    });
                 }
                 input.onProgress?.(outcomes.length);
             }

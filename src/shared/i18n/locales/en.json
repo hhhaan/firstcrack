@@ -1594,15 +1594,7 @@
             "batchCount": "{{count}} batches"
         },
         "monthDay": {
-            "headers": [
-                "Mon",
-                "Tue",
-                "Wed",
-                "Thu",
-                "Fri",
-                "Sat",
-                "Sun"
-            ]
+            "headers": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
         },
         "overflowMore": "+{{count}} more",
         "status": {
@@ -1742,20 +1734,7 @@
         "noResults": "No results",
         "clearSelection": "Clear selection"
     },
-    "months": [
-        "Jan",
-        "Feb",
-        "Mar",
-        "Apr",
-        "May",
-        "Jun",
-        "Jul",
-        "Aug",
-        "Sep",
-        "Oct",
-        "Nov",
-        "Dec"
-    ],
+    "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
     "history": {
         "batchNumbers": {
             "label": "Batch numbers"

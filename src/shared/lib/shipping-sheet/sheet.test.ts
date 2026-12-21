@@ -3,9 +3,9 @@ import {
     buildShippingSheetRows,
     cellText,
     decodeCsvBytes,
+    MAX_TRACKING_PER_ORDER,
     matchKeyOf,
     matchResultEntries,
-    MAX_TRACKING_PER_ORDER,
     parseCsv,
     parseMatchKey,
     parseResultRows,
@@ -136,7 +136,14 @@ describe('matchResultEntries', () => {
             orders,
         );
         expect(result.matched).toEqual([
-            { orderId: 'n1', platform: 'naver', platformOrderId: 'A1', trackingNumber: '111', trackingNumbers: ['111'], rowNumber: 2 },
+            {
+                orderId: 'n1',
+                platform: 'naver',
+                platformOrderId: 'A1',
+                trackingNumber: '111',
+                trackingNumbers: ['111'],
+                rowNumber: 2,
+            },
             {
                 orderId: 's2',
                 platform: 'shopify',
