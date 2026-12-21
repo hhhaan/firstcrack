@@ -645,11 +645,10 @@
                 "signOut": "Sign out",
                 "deleteAccount": {
                     "title": "Delete account",
-                    "description": "Permanently delete your account and all of its data.",
-                    "detail": "Roast records and curve files, beans and stock, orders, cuppings and team details are all deleted and cannot be restored.",
+                    "detail": "Roast records, stock, orders, cuppings and team details are all permanently deleted.",
                     "button": "Delete account",
-                    "body": "Your account and all of its data are deleted right away and cannot be restored. Export any records you need first.",
-                    "emailLabel": "To confirm, type your account email ({{email}}).",
+                    "body": "This cannot be undone. Export any records you need first.",
+                    "emailLabel": "Type {{email}} to confirm.",
                     "confirm": "Delete permanently",
                     "pending": "Deleting…",
                     "errors": {

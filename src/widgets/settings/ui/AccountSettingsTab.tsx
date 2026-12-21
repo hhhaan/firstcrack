@@ -71,7 +71,6 @@ export function AccountSettingsTab({ onClose }: AccountSettingsTabProps) {
                 <SettingsSection.Header
                     icon={<UserX size={16} strokeWidth={1.8} />}
                     title={tk('deleteAccount.title')}
-                    description={tk('deleteAccount.description')}
                 />
                 <SettingsSection.Body>
                     <div className="flex items-center justify-between gap-4">
