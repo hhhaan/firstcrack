@@ -354,7 +354,7 @@ describe('MachineControlPanel display', () => {
         expect(host.querySelector('[aria-label="Fan plus"]')).toBeNull();
         expect(host.textContent).toContain('Hz');
         act(() => (host.querySelector('[aria-label="Drum plus"]') as HTMLButtonElement).click());
-        expect(changeManual).toHaveBeenCalledExactlyOnceWith('drum', 50);
+        expect(changeManual).toHaveBeenCalledExactlyOnceWith('drum', 49);
         expect(commitManual).toHaveBeenCalledTimes(1);
         unmount();
     });

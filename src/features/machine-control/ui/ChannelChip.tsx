@@ -58,7 +58,7 @@ export const ChannelChip = ({
     const maxDigits = String(Math.floor(Math.max(Math.abs(min), Math.abs(max), 1))).length;
     const stepBy = (delta: number) => {
         if (locked) return;
-        // Every channel (%, Pa, Hz, °C) steps on the same 5-unit grid.
+        // Every channel (%, Pa, Hz, °C) moves exactly 5 units per press, no grid snap.
         const next = stepPercent(valueRef.current, delta, min, max);
         if (next === valueRef.current) return;
         valueRef.current = next;

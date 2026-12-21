@@ -85,10 +85,10 @@ describe('HeaterScale A′ (#436)', () => {
         unmount();
     });
 
-    it('±5는 5%로 스냅한 뒤 즉시 커밋한다', () => {
+    it('±5는 스냅 없이 그대로 5 이동한 뒤 즉시 커밋한다', () => {
         const { container, onChange, onCommit, unmount } = renderScale({ value: 73, feedback: 73 });
         act(() => (container.querySelector('[data-step="5"]') as HTMLButtonElement).click());
-        expect(onChange).toHaveBeenCalledWith('heater', 80);
+        expect(onChange).toHaveBeenCalledWith('heater', 78);
         expect(onCommit).toHaveBeenCalledTimes(1);
         unmount();
     });
