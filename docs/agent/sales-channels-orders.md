@@ -171,6 +171,40 @@ Roasting needs: RPC `get_roasting_requirements` / `orderKeys.requirements(userId
 
 ---
 
+## Order production plans
+
+Orders → **Roasting needs** card → **Plan production** (`src/features/production-plan`, widget
+`roasting-requirements-card`). Migration `20261221120000_order_production_plans.sql`.
+
+1. `get_roasting_requirements` keeps the demand, product stock and roasted bulk math (#895) and then
+   subtracts the remaining output of open **order batches** (`roast_plan_batches.source = 'orders'`,
+   status pending/in-progress, not batch-deducted): `(batch_count − linked sessions) × size × yield`.
+   `roasted_grams_needed` / `green_grams_needed` are what is still unplanned; `open_*` is the demand
+   before planned batches; `planned[]` lists planned output even when its demand vanished (cancel);
+   `unmapped` counts open lines without a product, which count nowhere.
+2. The modal drafts one row per (bean, profile) with `splitIntoBatches` (`src/shared/lib/production-batches.ts`):
+   equal batches at the profile `batch_size_kg` (default 5 kg), rounded up to 100 g, never a small last batch.
+3. `create_order_production_plan(p_user_id, p_date, p_batches, p_request_id)` writes the day plan, one
+   one-off batch row per group (`batch_count` slots) and `production_allocations` in one transaction under
+   a per-workspace advisory lock. It re-reads requirements inside the lock and raises
+   `production_already_planned` when nothing is left, `production_plan_exceeds_need` when one batch fewer
+   would cover the need, `feature_not_available` outside Enterprise-class plans
+   (`order_integration_allowed`, mirrors `ORDER_INTEGRATION_PLANS`). `production_plan_runs` stores the result
+   per request id: a retry returns it with `replayed: true`. The client keys the id to the payload
+   (`createPayloadOpIdSlot`).
+4. Allocations walk open lines oldest order first: the stock-covered share is skipped, then earlier
+   allocations, then this plan's output. They are traceability data only (`get_order_production_trace`).
+
+Nothing here writes a stock ledger or starts a roaster. Batches deduct through the existing complete-batch
+and roast-save paths. A cancelled order leaves its batch in place; the card reports the surplus. Plan batch
+writes invalidate requirements (`scheduledBatchInvalidationKeys` includes `roastingRequirementsRoot`).
+
+SQL checks (local, roll back): `supabase/tests/order_production_plans.sql` and
+`supabase/tests/order_production_plans_concurrent.sh`. Without the hosted baseline they run on
+`supabase/tests/fixtures/order_production_stub.sql` + the migration in a bare `supabase/postgres` container.
+
+---
+
 ## Secrets & forbidden client paths
 
 | Secret / table | Allowed writer |

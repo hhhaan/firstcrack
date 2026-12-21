@@ -99,9 +99,14 @@ export const coffeeFuturesKeys = {
 };
 
 /** Orders — used by order, order-dispatch, sales-channel, fulfill, finished-goods */
+/** Prefix of every workspace's roasting requirements (they subtract open order batches). */
+export const roastingRequirementsRoot = ['roasting-requirements'] as const;
+export const orderProductionTraceRoot = ['order-production-trace'] as const;
+
 export const orderKeys = {
     all: (userId: string) => ['orders', userId] as const,
     /** Nested under `all` so every existing invalidate(all) also drops the paged caches. */
     paginated: (userId: string, params: Record<string, unknown>) => ['orders', userId, 'paginated', params] as const,
-    requirements: (userId: string) => ['roasting-requirements', userId] as const,
+    requirements: (userId: string) => [...roastingRequirementsRoot, userId] as const,
+    productionTrace: (orderId: string) => [...orderProductionTraceRoot, orderId] as const,
 };

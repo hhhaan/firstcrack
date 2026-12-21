@@ -5,6 +5,7 @@ export type {
     OrderLineInsert,
     OrderPage,
     OrderPageParams,
+    OrderProductionTraceRow,
     OrderStatusFilter,
     OrderWithLines,
     RoastingRequirements,
@@ -13,6 +14,7 @@ export { orderApi } from './api';
 export {
     orderKeys,
     useCreateOrder,
+    useOrderProductionTrace,
     useOrdersPaginated,
     useRoastingRequirements,
     useSetOrderLineProduct,

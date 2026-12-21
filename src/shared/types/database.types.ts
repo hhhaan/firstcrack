@@ -1367,6 +1367,100 @@ export type Database = {
                     },
                 ];
             };
+            production_allocations: {
+                Row: {
+                    bean_id: string;
+                    created_at: string;
+                    id: string;
+                    order_line_id: string;
+                    plan_batch_id: string;
+                    roasted_grams: number;
+                    user_id: string;
+                };
+                Insert: {
+                    bean_id: string;
+                    created_at?: string;
+                    id?: string;
+                    order_line_id: string;
+                    plan_batch_id: string;
+                    roasted_grams: number;
+                    user_id: string;
+                };
+                Update: {
+                    bean_id?: string;
+                    created_at?: string;
+                    id?: string;
+                    order_line_id?: string;
+                    plan_batch_id?: string;
+                    roasted_grams?: number;
+                    user_id?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: 'production_allocations_bean_id_fkey';
+                        columns: ['bean_id'];
+                        isOneToOne: false;
+                        referencedRelation: 'beans';
+                        referencedColumns: ['id'];
+                    },
+                    {
+                        foreignKeyName: 'production_allocations_order_line_id_fkey';
+                        columns: ['order_line_id'];
+                        isOneToOne: false;
+                        referencedRelation: 'order_lines';
+                        referencedColumns: ['id'];
+                    },
+                    {
+                        foreignKeyName: 'production_allocations_plan_batch_id_fkey';
+                        columns: ['plan_batch_id'];
+                        isOneToOne: false;
+                        referencedRelation: 'roast_plan_batches';
+                        referencedColumns: ['id'];
+                    },
+                    {
+                        foreignKeyName: 'production_allocations_user_id_fkey';
+                        columns: ['user_id'];
+                        isOneToOne: false;
+                        referencedRelation: 'profiles';
+                        referencedColumns: ['id'];
+                    },
+                ];
+            };
+            production_plan_runs: {
+                Row: {
+                    created_at: string;
+                    created_by: string | null;
+                    plan_date: string;
+                    request_id: string;
+                    result: Json;
+                    user_id: string;
+                };
+                Insert: {
+                    created_at?: string;
+                    created_by?: string | null;
+                    plan_date: string;
+                    request_id: string;
+                    result: Json;
+                    user_id: string;
+                };
+                Update: {
+                    created_at?: string;
+                    created_by?: string | null;
+                    plan_date?: string;
+                    request_id?: string;
+                    result?: Json;
+                    user_id?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: 'production_plan_runs_user_id_fkey';
+                        columns: ['user_id'];
+                        isOneToOne: false;
+                        referencedRelation: 'profiles';
+                        referencedColumns: ['id'];
+                    },
+                ];
+            };
             products: {
                 Row: {
                     bean_id: string | null;
@@ -1678,6 +1772,7 @@ export type Database = {
                     roast_profile_id: string | null;
                     rrule: string | null;
                     scheduled_date: string | null;
+                    source: string;
                     status: string;
                     target_roasted_kg: number;
                     updated_at: string;
@@ -1704,6 +1799,7 @@ export type Database = {
                     roast_profile_id?: string | null;
                     rrule?: string | null;
                     scheduled_date?: string | null;
+                    source?: string;
                     status?: string;
                     target_roasted_kg: number;
                     updated_at?: string;
@@ -1730,6 +1826,7 @@ export type Database = {
                     roast_profile_id?: string | null;
                     rrule?: string | null;
                     scheduled_date?: string | null;
+                    source?: string;
                     status?: string;
                     target_roasted_kg?: number;
                     updated_at?: string;
@@ -2463,6 +2560,10 @@ export type Database = {
                 Args: { p_expires_in?: string; p_token: string };
                 Returns: string;
             };
+            create_order_production_plan: {
+                Args: { p_batches: Json; p_date: string; p_request_id: string; p_user_id: string };
+                Returns: Json;
+            };
             deduct_plan_batch_remaining: {
                 Args: { p_batch_id: string; p_shrink_factor: number };
                 Returns: number;
@@ -2513,6 +2614,7 @@ export type Database = {
             get_roast_batch_counters: { Args: { p_user_id: string }; Returns: Json };
             get_roast_day_counters: { Args: { p_day: string; p_user_id: string }; Returns: Json };
             get_roasting_requirements: { Args: { p_user_id: string }; Returns: Json };
+            get_order_production_trace: { Args: { p_order_id: string }; Returns: Json };
             get_stock_summary_rows: {
                 Args: { p_bean_id?: string; p_horizon_days?: number; p_user_id: string };
                 Returns: {
@@ -2587,6 +2689,11 @@ export type Database = {
             reorder_cupping_samples: {
                 Args: { p_event_id: string; p_ordered_ids: string[] };
                 Returns: undefined;
+            };
+            order_integration_allowed: { Args: { p_owner: string }; Returns: boolean };
+            order_planned_roasted_grams: {
+                Args: { p_user_id: string };
+                Returns: { bean_id: string; roast_profile_id: string; roasted_grams: number }[];
             };
             reorder_plan_batches: {
                 Args: { p_ordered_ids: string[]; p_plan_id: string };

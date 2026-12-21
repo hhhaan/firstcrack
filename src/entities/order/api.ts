@@ -21,10 +21,33 @@ export interface RoastingRequirements {
     beans: {
         bean_id: string;
         roast_profile_id: string | null;
+        /** Remaining after the open slots of order batches. */
         roasted_grams_needed: number;
         green_grams_needed: number;
+        /** Before planned order batches. Older servers omit these. */
+        open_roasted_grams?: number;
+        open_green_grams?: number;
+        planned_roasted_grams?: number;
         green_available: number;
     }[];
+    /** Remaining output of open order batches per (bean, profile), including demand that vanished. */
+    planned?: { bean_id: string; roast_profile_id: string | null; roasted_grams: number }[];
+    /** Open order lines without a product. They count nowhere above. */
+    unmapped?: { lines: number; orders: number };
+}
+
+/** One order line's share of a schedule batch, as get_order_production_trace returns it. */
+export interface OrderProductionTraceRow {
+    order_line_id: string;
+    bean_id: string;
+    roasted_grams: number;
+    plan_batch_id: string;
+    plan_date: string;
+    bean_name: string;
+    green_lot: string;
+    roast_profile_id: string | null;
+    batch_status: string;
+    session_ids: string[];
 }
 
 const SELECT_WITH_LINES = '*, order_lines(*)';
@@ -162,5 +185,11 @@ export const orderApi = {
         const { data, error } = await supabase.rpc('get_roasting_requirements', { p_user_id: userId });
         if (error) throw error;
         return (data as unknown as RoastingRequirements) ?? { products: [], beans: [] };
+    },
+
+    getProductionTrace: async (orderId: string): Promise<OrderProductionTraceRow[]> => {
+        const { data, error } = await supabase.rpc('get_order_production_trace', { p_order_id: orderId });
+        if (error) throw error;
+        return (data as unknown as OrderProductionTraceRow[] | null) ?? [];
     },
 };

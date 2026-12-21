@@ -207,6 +207,12 @@ _Avoid_: Production plan item.
 **Production plan item**: Planned production of a specified coffee or blend recipe and quantity. A post-roast blend is fulfilled by roasting its components separately and blending them afterward.
 _Avoid_: Roast batch.
 
+**Order batch**: A production plan item created from open paid orders (`source = 'orders'`). Its unroasted slots count as planned output, which reduces roasting needs; it is not stock until roasted.
+_Avoid_: Reserved stock. Treating planned output as roasted inventory.
+
+**Production allocation**: The planned roasted grams of an order batch reserved for one order line. It links orders to batches for tracing and never moves stock.
+_Avoid_: Stock reservation.
+
 **Between-batch protocol (BBP)**: A procedure for managing the roaster's thermal condition between one batch's discharge and the next charge. It is distinct from cooling the discharged coffee. The BBP recorded on a reference batch ends at that batch's Charge.
 _Avoid_: Cooling the roasted coffee. Treating the live wait and the reference batch's BBP as one curve.
 

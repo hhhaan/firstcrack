@@ -1,5 +1,19 @@
-export type { DayPlanBatchItem, DayPlanSummary, RecurrenceRuleMasterPatch } from './api';
-export { dayPlanApi, dayPlanRangeApi, planBatchApi, recurrenceRuleApi, UnresolvablePlanBatchIdError } from './api';
+export type {
+    DayPlanBatchItem,
+    DayPlanSummary,
+    OrderProductionBatchInput,
+    OrderProductionPlanError,
+    OrderProductionPlanResult,
+    RecurrenceRuleMasterPatch,
+} from './api';
+export {
+    dayPlanApi,
+    dayPlanRangeApi,
+    orderProductionPlanErrorCode,
+    planBatchApi,
+    recurrenceRuleApi,
+    UnresolvablePlanBatchIdError,
+} from './api';
 export { type BatchStatus, batchStatus } from './lib/batch-status';
 export { parseVirtualPlanBatchId } from './lib/virtual-plan-batch-id';
 export {
@@ -7,6 +21,7 @@ export {
     invalidatePlanScope,
     invalidateScheduledBatchQueries,
     planKeys,
+    useCreateOrderProductionPlan,
     useCreatePlanBatch,
     useCreateRecurringBatches,
     useDayBatches,

@@ -115,6 +115,7 @@ export async function listForDateRange(
                 result.push({
                     id: `${rule.id}:${instance.originalDate}`,
                     plan_id: planId,
+                    source: 'manual',
                     bean_name: rule.bean_name,
                     bean_id: rule.bean_id,
                     blend_id: rule.blend_id ?? null,

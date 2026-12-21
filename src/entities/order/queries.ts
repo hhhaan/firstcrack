@@ -57,6 +57,13 @@ export const useRoastingRequirements = (userId: string) =>
         enabled: !!userId,
     });
 
+export const useOrderProductionTrace = (orderId: string | null) =>
+    useQuery({
+        queryKey: orderKeys.productionTrace(orderId ?? ''),
+        queryFn: () => orderApi.getProductionTrace(orderId ?? ''),
+        enabled: !!orderId,
+    });
+
 export const useSetOrderLineProduct = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({

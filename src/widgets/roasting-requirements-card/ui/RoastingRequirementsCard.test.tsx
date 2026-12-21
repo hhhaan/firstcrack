@@ -16,6 +16,11 @@ vi.mock('@entities/order', () => ({
     useRoastingRequirements: () => ({ data: requirements.current, isLoading: false }),
 }));
 
+vi.mock('@features/production-plan', () => ({
+    ProductionPlanModal: () => null,
+    plannedSurplus: () => [],
+}));
+
 vi.mock('@entities/organization', () => ({
     useActiveWorkspace: () => ({ workspaceOwnerId: 'user-1' }),
 }));
@@ -53,7 +58,7 @@ it('sums the shortfall across profiles and compares it to the single stock', () 
     const cells = [...host.querySelectorAll('tbody tr')].map((tr) =>
         [...tr.querySelectorAll('td')].map((td) => td.textContent),
     );
-    expect(cells).toEqual([['Ethiopia', '8.00 kg', '5.00 kg']]);
+    expect(cells).toEqual([['Ethiopia', '8.00 kg', '—', '5.00 kg']]);
     expect(host.querySelector('td:last-child')?.className).toContain('text-danger');
 
     act(() => root.unmount());
@@ -66,6 +71,23 @@ it('keeps the default color when the single need fits the stock', () => {
     const available = host.querySelector('td:last-child');
     expect(available?.textContent).toBe('5.00 kg');
     expect(available?.className).not.toContain('text-danger');
+
+    act(() => root.unmount());
+});
+
+it('keeps a fully planned bean visible with its planned output', () => {
+    requirements.current = {
+        products: [],
+        beans: [{ ...row('p1', 0, 5000), planned_roasted_grams: 3400 }],
+        unmapped: { lines: 2, orders: 1 },
+    };
+    const { host, root } = render();
+
+    const cells = [...host.querySelectorAll('tbody td')].map((td) => td.textContent);
+    expect(cells).toEqual(['Ethiopia', '0.00 kg', '3.40 kg', '5.00 kg']);
+    expect(host.textContent).toContain('orders.requirements.unmapped');
+    // Nothing left to plan: the planning entry is disabled.
+    expect(host.querySelector('button')?.disabled).toBe(true);
 
     act(() => root.unmount());
 });

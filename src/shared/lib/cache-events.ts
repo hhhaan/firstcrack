@@ -10,9 +10,11 @@ import { logger } from './logger';
 import {
     inventoryQueryRoots,
     orderKeys,
+    orderProductionTraceRoot,
     planQueryRoots,
     productStockKeys,
     roastedStockKeys,
+    roastingRequirementsRoot,
     roastSessionQueryRoot,
 } from './query-keys';
 
@@ -55,6 +57,8 @@ export const scheduledBatchInvalidationKeys = () =>
         planQueryRoots.monthSummary,
         inventoryQueryRoots.beanStockSummaries,
         inventoryQueryRoots.beanStockSummary,
+        // Requirements subtract the open slots of order batches (create_order_production_plan).
+        roastingRequirementsRoot,
     ] as const;
 
 /** A plan batch or its progress changed. */
@@ -88,6 +92,16 @@ export const orderChanged = async (qc: QueryClient, userId: string): Promise<voi
     await Promise.all([
         qc.invalidateQueries({ queryKey: orderKeys.all(userId) }),
         qc.invalidateQueries({ queryKey: orderKeys.requirements(userId) }),
+    ]);
+};
+
+/** Order batches were planned: schedule reads, requirements and order traces change together. */
+export const productionPlanChanged = async (qc: QueryClient, userId: string): Promise<void> => {
+    invalidateScheduledBatchQueries(qc);
+    await Promise.all([
+        qc.invalidateQueries({ queryKey: [...planQueryRoots.day, userId] }),
+        qc.invalidateQueries({ queryKey: orderKeys.requirements(userId) }),
+        qc.invalidateQueries({ queryKey: orderProductionTraceRoot }),
     ]);
 };
 

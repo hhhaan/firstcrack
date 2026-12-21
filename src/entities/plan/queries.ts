@@ -1,4 +1,8 @@
-import { invalidateScheduledBatchQueries, scheduledBatchInvalidationKeys } from '@shared/lib/cache-events';
+import {
+    invalidateScheduledBatchQueries,
+    productionPlanChanged,
+    scheduledBatchInvalidationKeys,
+} from '@shared/lib/cache-events';
 import { newOptimisticId } from '@shared/lib/optimistic-id';
 import { planQueryRoots } from '@shared/lib/query-keys';
 import type { RecurrenceInterval } from '@shared/lib/rrule';
@@ -7,7 +11,14 @@ import { calcPlanBatchCount } from '@shared/lib/stock-calc';
 import type { PlanBatchInsert, PlanBatchUpdate, PlanBatchWithProgress } from '@shared/types/database.types';
 import { type QueryClient, type QueryKey, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { endOfMonth, endOfWeek, format, startOfMonth, startOfWeek, subDays } from 'date-fns';
-import { dayPlanApi, dayPlanRangeApi, planBatchApi, type RecurrenceRuleMasterPatch } from './api';
+import {
+    dayPlanApi,
+    dayPlanRangeApi,
+    type OrderProductionBatchInput,
+    orderProductionPlanApi,
+    planBatchApi,
+    type RecurrenceRuleMasterPatch,
+} from './api';
 
 // ── Query keys ────────────────────────────────────────────────────────────────
 
@@ -122,6 +133,7 @@ export const useCreatePlanBatch = (planId: string, userId: string, date: string)
             const optimistic: PlanBatchWithProgress = {
                 id: newOptimisticId(),
                 plan_id: batch.plan_id ?? planId,
+                source: batch.source ?? 'manual',
                 bean_name: batch.bean_name,
                 bean_id: batch.bean_id ?? null,
                 blend_id: batch.blend_id ?? null,
@@ -191,6 +203,7 @@ export const useCreateRecurringBatches = (userId: string, currentPlanId?: string
             const optimistic: PlanBatchWithProgress = {
                 id: `${optimisticId}:${dtstartDate}`,
                 plan_id: currentPlanId ?? '',
+                source: 'manual',
                 bean_name: baseBatch.bean_name,
                 bean_id: baseBatch.bean_id ?? null,
                 blend_id: baseBatch.blend_id ?? null,
@@ -373,5 +386,16 @@ export const useWeekSummary = (userId: string, weekStart: Date) => {
         queryFn: () => dayPlanRangeApi.listSummary(userId, start, end),
         enabled: !!userId,
         staleTime: 30_000,
+    });
+};
+
+/** Creates order batches for a date. Retries reuse the request id the caller holds for one submit. */
+export const useCreateOrderProductionPlan = (userId: string) => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (params: { date: string; batches: OrderProductionBatchInput[]; requestId: string }) =>
+            orderProductionPlanApi.create({ userId, ...params }),
+        meta: { silentError: true, feature: 'orders', rpc: 'create_order_production_plan' },
+        onSettled: () => productionPlanChanged(qc, userId),
     });
 };

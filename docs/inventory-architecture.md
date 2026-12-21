@@ -100,7 +100,7 @@ Schedule "complete batch" deducts green with `reference_id = plan_batch.id`. A l
 - Session-level `roast` events do not block a later batch deduct. That is the C2 behavior. Do not put the block back.
 - Client: the durable save coordinator sends the submitted deduction intent to `save_roast_op` without a batch-deduction pre-read. The server checks `roast_deduction_blocked(session.id)` after inserting the linked session and skips green deduction if a batch event already exists. The session and roasted inbound still save atomically.
 
-Roasting requirements (`get_roasting_requirements`) subtract roasted bulk per bean or blend before turning product shortfall into green grams; one pool is shared across its products in proportion to demand (#895).
+Roasting requirements (`get_roasting_requirements`) subtract roasted bulk per bean or blend before turning product shortfall into green grams; one pool is shared across its products in proportion to demand (#895). They then subtract the unroasted slots of order batches (`source = 'orders'`). Planned output is not stock and never enters a ledger.
 
 Blend grams: `save_roast_op` and `deduct_plan_batch_remaining` both order components by `bean_id` and give the rounding remainder to the last id. Reserved stock for a blend uses the same split (`allocate_blend_grams`). Single-origin reservation stays a truncated gram total.
 
