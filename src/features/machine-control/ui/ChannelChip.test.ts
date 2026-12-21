@@ -84,11 +84,14 @@ describe('ChannelChip (#436)', () => {
 
     it.each([
         [40, 'plus', 45],
-        [49, 'plus', 55],
+        [43, 'plus', 48],
+        [49, 'plus', 54],
+        [52, 'plus', 55],
+        [47, 'minus', 42],
         [55, 'plus', 55],
         [55, 'minus', 50],
         [40, 'minus', 40],
-    ] as const)('drum %i Hz %s stays within 40–55 Hz in five-Hz steps', (current, direction, expected) => {
+    ] as const)('drum %i Hz %s moves exactly 5 Hz within 40–55 Hz', (current, direction, expected) => {
         const { container, onChange, onCommit, unmount } = renderChip({
             role: 'drum',
             limit: { min: 40, max: 55, unit: 'Hz' },

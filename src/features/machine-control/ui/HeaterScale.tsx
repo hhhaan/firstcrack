@@ -39,7 +39,7 @@ const stepBtnCls =
     'flex h-8 flex-1 items-center justify-center rounded-md border border-border bg-transparent font-inconsolata text-[14px] text-secondary hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed';
 
 /**
- * 숫자 버튼·±5는 5% 즉시 전송. 키보드는 1단위, 큰 숫자 입력은 Enter로 확정할 때 전송.
+ * 숫자 버튼은 해당 눈금, ±5는 현재 값에서 그대로 5 이동해 즉시 전송. 키보드는 1단위, 큰 숫자 입력은 Enter로 확정할 때 전송.
  * 채움·손잡이·선택 숫자는 desired(드래그 중엔 preview). 가로선·기기 n은 커밋 뒤에만.
  */
 export const HeaterScale = ({
