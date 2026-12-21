@@ -1797,6 +1797,46 @@ export type Database = {
                     },
                 ];
             };
+            roast_qc_events: {
+                Row: {
+                    bean_id: string | null;
+                    blend_id: string | null;
+                    created_at: string;
+                    created_by: string | null;
+                    decision: string;
+                    id: string;
+                    ledger_grams: number;
+                    reason: string | null;
+                    seq: number;
+                    session_id: string;
+                    user_id: string;
+                };
+                Insert: {
+                    bean_id?: string | null;
+                    blend_id?: string | null;
+                    created_at?: string;
+                    created_by?: string | null;
+                    decision: string;
+                    id: string;
+                    ledger_grams?: number;
+                    reason?: string | null;
+                    session_id: string;
+                    user_id: string;
+                };
+                Update: {
+                    bean_id?: string | null;
+                    blend_id?: string | null;
+                    created_at?: string;
+                    created_by?: string | null;
+                    decision?: string;
+                    id?: string;
+                    ledger_grams?: number;
+                    reason?: string | null;
+                    session_id?: string;
+                    user_id?: string;
+                };
+                Relationships: [];
+            };
             roast_plan_batches: {
                 Row: {
                     batch_count: number;
@@ -2745,6 +2785,10 @@ export type Database = {
             order_planned_roasted_grams: {
                 Args: { p_user_id: string };
                 Returns: { bean_id: string; roast_profile_id: string | null; roasted_grams: number }[];
+            };
+            record_roast_qc: {
+                Args: { p_event_id: string; p_session_id: string; p_decision: string; p_reason?: string };
+                Returns: Json;
             };
             reorder_plan_batches: {
                 Args: { p_ordered_ids: string[]; p_plan_id: string };

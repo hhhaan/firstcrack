@@ -32,8 +32,10 @@ export type WorkOrderActual = {
     sessions: number;
     /** Of those, the ones whose output was weighed. */
     measuredSessions: number;
+    /** Roasts that failed QC: their output was written off and is not counted below. */
+    failedSessions: number;
     inputKg: number;
-    /** Weighed output, plus the stock estimate for roasts not weighed yet (same figure as roasted stock). */
+    /** Weighed output, plus the stock estimate for roasts not weighed yet, minus failed roasts (as in stock). */
     outputKg: number;
     /**
      * Slots closed by completing the batch without a saved roast. Stock holds a batch-level
@@ -102,6 +104,8 @@ const round = (value: number, digits: number) => {
     return Math.round(value * f) / f;
 };
 
+const NO_FAILED: ReadonlySet<string> = new Set();
+
 type ComposeInput = {
     date: string;
     batches: readonly PlanBatchWithProgress[];
@@ -111,6 +115,8 @@ type ComposeInput = {
     workStates?: readonly BatchWorkState[];
     assigneeName?: (userId: string) => string | null;
     sessions?: readonly PlanBatchSession[];
+    /** Saved roasts whose current QC decision is fail. */
+    failedSessionIds?: ReadonlySet<string>;
 };
 
 /** The roast work order for one day, in schedule order. Skipped batches are left out. */
@@ -123,6 +129,7 @@ export function composeWorkOrder({
     workStates = EMPTY_ARRAY,
     assigneeName = () => null,
     sessions = EMPTY_ARRAY,
+    failedSessionIds = NO_FAILED,
 }: ComposeInput): WorkOrder {
     const sessionsByBatch = new Map<string, PlanBatchSession[]>();
     for (const s of sessions) {
@@ -181,6 +188,7 @@ export function composeWorkOrder({
                     targetRoastedKg * b.batch_count,
                     b.batch_count,
                     status === 'done',
+                    failedSessionIds,
                 ),
             };
         });
@@ -214,7 +222,9 @@ export function composeActual(
     plannedOutputKg: number,
     batchCount: number,
     batchDone = false,
+    failedSessionIds: ReadonlySet<string> = NO_FAILED,
 ): WorkOrderActual {
+    let failedSessions = 0;
     let inputKg = 0;
     let outputKg = 0;
     let measuredIn = 0;
@@ -223,6 +233,10 @@ export function composeActual(
     for (const s of sessions) {
         const w = computeRoastWeights(s.weight_grams, s.output_weight_grams, s.roast_level);
         inputKg += w.inputKg;
+        if (failedSessionIds.has(s.id)) {
+            failedSessions += 1;
+            continue;
+        }
         outputKg += w.outputKg;
         if (w.measured) {
             measuredSessions += 1;
@@ -230,10 +244,12 @@ export function composeActual(
             measuredOut += w.outputKg;
         }
     }
-    const settled = sessions.length > 0 && sessions.length >= batchCount && measuredSessions === sessions.length;
+    const settled =
+        sessions.length > 0 && sessions.length >= batchCount && measuredSessions === sessions.length - failedSessions;
     return {
         sessions: sessions.length,
         measuredSessions,
+        failedSessions,
         unrecordedSlots: batchDone ? Math.max(0, batchCount - sessions.length) : 0,
         inputKg: round(inputKg, 3),
         outputKg: round(outputKg, 3),

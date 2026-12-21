@@ -88,8 +88,19 @@ The day view's **Work order** button opens `WorkOrderModal` (assignee, hold and 
 - **Hold**: never changes the batch status, `order_planned_roasted_grams` or any ledger. `trg_refuse_start_of_held_batch` raises `batch_on_hold` only for a start: a write to `in-progress` that changes the status, or that changes nothing else (the start path writes status alone, also for the next roast of a multi-roast batch). Session saves, progress sync, `done` and edits that change other fields are never blocked, so a hold stops new starts and not roasts that already happened. `batch_count` is generated and reads NULL in a BEFORE trigger's NEW, so the comparison leaves it out. `startForRoast` reads the hold first and throws `BatchOnHoldError`; the day view alerts it without a Sentry report because the message holds the user's reason. Release is manual only; nothing restarts a batch after release.
 - **Assignee names**: `useWorkspaceMembers` (organization entity) lists members by display or business name only, never email, because the name is printed on the PDF.
 - **Virtual occurrences**: saving a state on a recurrence occurrence materializes it first through `resolveForRoast` (no status change). `batchWorkStateChanged` then invalidates the schedule reads so the modal picks up the real id.
-- Failed or reworked roasts are per session, not per batch row, and belong to QC disposition (not built yet).
+- Failed or reworked roasts are per session, not per batch row: see QC disposition below.
 - Local SQL test: `supabase/tests/roast_batch_work_states.sql` on the stub fixture.
+
+### QC disposition (per saved roast)
+
+`roast_qc_events` (migration `20261221150000`) is the append-only history of `pass` / `fail` per roast session; the latest `seq` is current. Clients only SELECT it (RLS `has_workspace_access`); every write goes through `record_roast_qc(p_event_id, p_session_id, p_decision, p_reason)` (SECURITY DEFINER, explicit workspace check, session locked first like `correct_session_output_weight`).
+
+- **Ledger**: fail books `write_off` of the session's own `roast_inbound` grams (bean or blend from that row); a pass after a fail books the net written-off grams back as `adjustment`. A repeated fail or pass books nothing. Reference = the QC event id, so `roasted_adjust_ref_unique` holds and a replay of the same id returns the stored result (`useRecordRoastQc` keys the id to the payload). The read-only and starter triggers on the ledger and on `roast_qc_events` still fire through the RPC. No order-integration gate.
+- **Refusals**: `qc_reason_required`, `qc_no_inbound` (a slot closed by completing the batch has only the batch estimate, which cannot be judged), `qc_stock_consumed` (bulk stock of that bean/blend is below the roast's output, so it was packaged or blended; the check is per bean/blend, not per lot), `qc_event_conflict`, `access_denied`.
+- **Lock while failed**: see the QC lock in the inventory architecture guide. History edits and deletes surface it through the global `roast_qc_failed` toast.
+- **Work order**: the details row lists each saved roast with input → output and Pass / Fail / Undo fail (fail asks for a reason, kept only in QC history, never logged). `composeActual` leaves failed roasts out of output and counts them as `failedSessions`, so a row shows the shortfall a fail leaves. The write-off lowers roasted stock, roasting requirements reopen the order demand and a rework batch is planned and allocated like any top-up. Decisions refresh roasted stock, requirements and alerts (`roastedOutputChanged`).
+- Not built: a pre-decision QC hold on stock, QC on the batch-level estimate, automatic write-off of packaged product.
+- Local SQL test: `supabase/tests/roast_qc_dispositions.sql` on the stub plus `supabase/tests/fixtures/roast_qc_fixture.sh` (real ledger constraints and the real inbound, correction and delete functions sliced from their migrations).
 
 ### Handoff to Active Roast
 

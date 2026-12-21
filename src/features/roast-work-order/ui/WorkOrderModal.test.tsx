@@ -14,11 +14,15 @@ const queryState = vi.hoisted(() => ({ allocations: { isLoading: false, isError:
 const workStates = vi.hoisted(() => ({ rows: [] as unknown[] }));
 const mutate = vi.hoisted(() => vi.fn());
 const batchSessions = vi.hoisted(() => ({ rows: [] as unknown[], isError: false }));
+const qcStates = vi.hoisted(() => ({ rows: [] as unknown[] }));
+const recordQc = vi.hoisted(() => vi.fn());
 
 vi.mock('@entities/plan', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@entities/plan')>()),
     useBatchWorkStates: () => ({ isLoading: false, isError: false, data: workStates.rows }),
     useBatchSessions: () => ({ isLoading: false, isError: batchSessions.isError, data: batchSessions.rows }),
+    useRoastQcStates: () => ({ isLoading: false, isError: false, data: qcStates.rows }),
+    useRecordRoastQc: () => ({ mutate: recordQc, isPending: false }),
     useSaveBatchWorkState: () => ({ mutate, isPending: false }),
 }));
 vi.mock('@entities/organization', () => ({
@@ -123,6 +127,7 @@ afterEach(() => {
     workStates.rows = [];
     batchSessions.rows = [];
     batchSessions.isError = false;
+    qcStates.rows = [];
     queryState.allocations = { isLoading: false, isError: false };
     vi.clearAllMocks();
     document.body.replaceChildren();
@@ -309,4 +314,46 @@ it('alerts a failed roast read without blocking the printout', () => {
     render([batch({})]);
     expect(document.querySelector('[role="alert"]')?.textContent).toBe('schedule.workOrder.loadFailed');
     expect(buttonByText('schedule.workOrder.print').disabled).toBe(false);
+});
+
+it('fails a roast with a reason, undoes it, and explains a refusal', () => {
+    const roast = (id: string) => ({
+        id,
+        plan_batch_id: 'b1',
+        weight_grams: 4000,
+        output_weight_grams: 3400,
+        roast_level: 'Medium',
+        duration_seconds: 600,
+        roasted_at: null,
+    });
+    batchSessions.rows = [roast('s1'), roast('s2')];
+    qcStates.rows = [{ session_id: 's2', decision: 'fail', reason: 'scorched', created_at: '' }];
+    render([batch({ batch_count: 2, completed_sessions: 2 })]);
+    expect(document.body.textContent).toContain('schedule.workOrder.qc.failedCount');
+    // Failed output is left out: 3.40 kg of 6.80 planned → short.
+    expect(document.body.textContent).toContain('3.40 kg');
+    expect(document.body.textContent).toContain('schedule.workOrder.actualShort');
+
+    openDetails();
+    act(() => buttonByText('schedule.workOrder.qc.fail').click());
+    const input = document.querySelector('input[aria-label="schedule.workOrder.qc.reason"]') as HTMLInputElement;
+    act(() => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(input, ' off aroma ');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    act(() => input.form?.requestSubmit());
+    expect(recordQc).toHaveBeenLastCalledWith(
+        { sessionId: 's1', decision: 'fail', reason: 'off aroma' },
+        expect.anything(),
+    );
+
+    act(() => buttonByText('schedule.workOrder.qc.revert').click());
+    expect(recordQc).toHaveBeenLastCalledWith(
+        { sessionId: 's2', decision: 'pass', reason: undefined },
+        expect.anything(),
+    );
+    const options = recordQc.mock.lastCall?.[1] as { onError: (e: unknown) => void };
+    options.onError({ message: 'qc_stock_consumed' });
+    expect(show).toHaveBeenCalledWith('schedule.workOrder.qc.stockConsumed', 'error');
 });

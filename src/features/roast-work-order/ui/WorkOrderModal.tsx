@@ -1,7 +1,16 @@
 import { useMachines } from '@entities/machine';
 import { useBatchOrderAllocations } from '@entities/order';
 import { useWorkspaceMembers } from '@entities/organization';
-import { type BatchWorkStatePatch, useBatchSessions, useBatchWorkStates, useSaveBatchWorkState } from '@entities/plan';
+import {
+    type BatchWorkStatePatch,
+    type RoastQcDecision,
+    roastQcErrorCode,
+    useBatchSessions,
+    useBatchWorkStates,
+    useRecordRoastQc,
+    useRoastQcStates,
+    useSaveBatchWorkState,
+} from '@entities/plan';
 import { useRoastProfiles } from '@entities/roast-profile';
 import { cn } from '@shared/lib/cn';
 import { downloadPdf } from '@shared/lib/download';
@@ -31,6 +40,7 @@ import {
 } from '../lib/compose';
 import { composeWorkOrderPdf } from '../lib/export-pdf';
 import type { WorkOrderPdfLabels } from '../lib/pdf-labels';
+import { RoastQcList } from './RoastQcList';
 import { type AssigneeOption, WorkStatePanel } from './WorkStatePanel';
 
 type Props = {
@@ -43,6 +53,13 @@ type Props = {
     /** The schedule's own start path (Active Roast handoff). Never starts the roaster by itself. */
     onStart: (batch: PlanBatchWithProgress) => void;
 };
+
+/** Refusals with their own message; anything else gets the generic one. */
+const QC_ERROR_KEYS = {
+    qc_no_inbound: 'noInbound',
+    qc_stock_consumed: 'stockConsumed',
+    roast_qc_failed: 'locked',
+} as const;
 
 const CHECKLIST_KEYS = ['preheat', 'lot', 'profile', 'weigh', 'clean'] as const;
 
@@ -64,6 +81,17 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
     const workStates = workStatesQuery.data ?? EMPTY_ARRAY;
     const sessionsQuery = useBatchSessions(userId, batchIds);
     const sessions = sessionsQuery.data ?? EMPTY_ARRAY;
+    const sessionIds = useMemo(() => sessions.map((x) => x.id), [sessions]);
+    const qcQuery = useRoastQcStates(userId, sessionIds);
+    const qcStates = useMemo(
+        () => new Map((qcQuery.data ?? EMPTY_ARRAY).map((q) => [q.session_id, q])),
+        [qcQuery.data],
+    );
+    const failedSessionIds = useMemo(
+        () => new Set([...qcStates.values()].filter((q) => q.decision === 'fail').map((q) => q.session_id)),
+        [qcStates],
+    );
+    const recordQc = useRecordRoastQc(userId);
     const { data: members = EMPTY_ARRAY } = useWorkspaceMembers(userId);
     const saveState = useSaveBatchWorkState(userId);
     const [expanded, setExpanded] = useState<string | null>(null);
@@ -71,7 +99,7 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
     const loading = profilesQuery.isLoading || allocationsQuery.isLoading || workStatesQuery.isLoading;
     // The PDF has no actuals, so a failed roast read only raises the alert and never blocks printing.
     const loadFailed = profilesQuery.isError || allocationsQuery.isError || workStatesQuery.isError;
-    const actualsFailed = sessionsQuery.isError;
+    const actualsFailed = sessionsQuery.isError || qcQuery.isError;
 
     // Owner first, then organization members. Only names needed to pick someone are shown.
     const assignees = useMemo((): AssigneeOption[] => {
@@ -98,8 +126,24 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
             workStates,
             assigneeName: (id) => assignees.find((a) => a.id === id)?.label ?? null,
             sessions,
+            failedSessionIds,
         });
-    }, [date, batches, profileRows, machines, allocations, workStates, assignees, sessions]);
+    }, [date, batches, profileRows, machines, allocations, workStates, assignees, sessions, failedSessionIds]);
+
+    const recordQcDecision = (sessionId: string, decision: RoastQcDecision, reason?: string) =>
+        recordQc.mutate(
+            { sessionId, decision, reason },
+            {
+                onError: (err) => {
+                    // Known refusals get their own message; the reason text is never logged.
+                    const code = roastQcErrorCode(err);
+                    const key =
+                        code && code in QC_ERROR_KEYS ? QC_ERROR_KEYS[code as keyof typeof QC_ERROR_KEYS] : null;
+                    if (!key) logger.capture(err, { feature: 'roast-qc', rpc: 'record_roast_qc', code });
+                    useToastStore.getState().show(t(`schedule.workOrder.qc.${key ?? 'saveFailed'}`), 'error');
+                },
+            },
+        );
 
     const save = (batch: PlanBatchWithProgress, patch: BatchWorkStatePatch) =>
         saveState.mutate(
@@ -320,13 +364,25 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
                                         </tr>
                                         {open && batch ? (
                                             <tr className="border-b border-border-subtle">
-                                                <td colSpan={13} className="pb-3">
+                                                <td colSpan={13} className="space-y-3 pb-3">
                                                     <WorkStatePanel
                                                         row={r}
                                                         assignees={assignees}
                                                         saving={saveState.isPending}
                                                         onSave={(patch) => save(batch, patch)}
                                                     />
+                                                    {r.isVirtual ? null : (
+                                                        <div className="rounded-xl bg-surface px-5 py-4">
+                                                            <RoastQcList
+                                                                sessions={sessions.filter(
+                                                                    (x) => x.plan_batch_id === r.batchId,
+                                                                )}
+                                                                states={qcStates}
+                                                                saving={recordQc.isPending}
+                                                                onRecord={recordQcDecision}
+                                                            />
+                                                        </div>
+                                                    )}
                                                 </td>
                                             </tr>
                                         ) : null}
@@ -363,7 +419,7 @@ const ActualCell = ({ actual }: { actual: WorkOrderActual }) => {
             </div>
         ) : null;
     if (actual.sessions === 0) return unrecorded ?? <span className="text-muted">—</span>;
-    const unmeasured = actual.sessions - actual.measuredSessions;
+    const unmeasured = actual.sessions - actual.measuredSessions - actual.failedSessions;
     const variance = actual.varianceKg;
     return (
         <div className="font-mono">
@@ -379,6 +435,11 @@ const ActualCell = ({ actual }: { actual: WorkOrderActual }) => {
             {unmeasured > 0 ? (
                 <div className="text-xs text-warning">
                     {t('schedule.workOrder.actualUnmeasured', { count: unmeasured })}
+                </div>
+            ) : null}
+            {actual.failedSessions > 0 ? (
+                <div className="text-xs font-semibold text-danger">
+                    {t('schedule.workOrder.qc.failedCount', { count: actual.failedSessions })}
                 </div>
             ) : null}
             {unrecorded}

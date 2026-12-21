@@ -145,6 +145,7 @@ describe('composeActual', () => {
         expect(composeActual([], 6.8, 2)).toEqual({
             sessions: 0,
             measuredSessions: 0,
+            failedSessions: 0,
             unrecordedSlots: 0,
             inputKg: 0,
             outputKg: 0,
@@ -172,6 +173,18 @@ describe('composeActual', () => {
         expect(done).toMatchObject({ sessions: 1, unrecordedSlots: 1, varianceKg: null });
         expect(composeActual([], 6.8, 2, true).unrecordedSlots).toBe(2);
         expect(composeActual([session({})], 6.8, 2, false).unrecordedSlots).toBe(0);
+    });
+
+    it('leaves a failed roast out of output and shows the gap it leaves', () => {
+        const failed = composeActual(
+            [session({}), session({ id: 's2', output_weight_grams: null })],
+            6.8,
+            2,
+            false,
+            new Set(['s2']),
+        );
+        // s2 is not weighed but failed: it neither blocks the verdict nor counts as output.
+        expect(failed).toMatchObject({ failedSessions: 1, measuredSessions: 1, outputKg: 3.4, varianceKg: -3.4 });
     });
 
     it('reports a shortfall or surplus once every slot is roasted and weighed', () => {

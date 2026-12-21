@@ -1734,7 +1734,26 @@
             "actualSurplus": "+{{kg}} kg 超出",
             "actualOnTarget": "达成目标",
             "actualHint": "出豆量在历史记录中对已保存的烘焙称重录入。短缺部分会在烘焙需求中重新计为订单需求，超出部分保留为可用库存。",
-            "actualUnrecorded": "{{count}} 批未保存记录即完成（库存为估算）"
+            "actualUnrecorded": "{{count}} 批未保存记录即完成（库存为估算）",
+            "qc": {
+                "title": "逐批烘焙质检",
+                "none": "尚无已保存的烘焙。",
+                "pending": "未判定",
+                "passed": "合格",
+                "failed": "不合格",
+                "pass": "合格",
+                "fail": "不合格",
+                "revert": "撤销不合格",
+                "revertHint": "将已报废的出豆量退回烘焙豆库存。之后可以再次修正重量。",
+                "reason": "原因（保存在质检记录中）",
+                "confirmFail": "报废",
+                "hint": "判为不合格会将该批出豆量从烘焙豆库存中报废并保留记录；订单需求会重新打开，可安排返工批次。不合格期间锁定重量修改和删除。",
+                "noInbound": "此烘焙没有可报废的自身烘焙豆入库记录。",
+                "stockConsumed": "该豆的烘焙库存已低于此批出豆量（已用于包装或拼配）。请先调整该库存。",
+                "locked": "此烘焙质检不合格。修改重量或删除前请先撤销不合格。",
+                "saveFailed": "无法保存质检判定。",
+                "failedCount": "{{count}} 批不合格"
+            }
         }
     },
     "addBatchModal": {
@@ -2939,7 +2958,8 @@
         "insufficientRoastedStock": "熟豆库存不足。请在库存管理的“熟豆（散装）”标签页调整库存后重试。",
         "orderHasUnmappedLines": "部分订单行未关联商品，无法履约。请关联所有订单行后重试。",
         "orderAlreadySaved": "首次提交的订单已保存，本次内容未保存。请在订单列表中查看；如内容不同，请取消该订单后重新添加。",
-        "beanInActiveBlend": "该生豆用于未归档的拼配，无法移除。请先从该拼配中移除此生豆，或删除该拼配。"
+        "beanInActiveBlend": "该生豆用于未归档的拼配，无法移除。请先从该拼配中移除此生豆，或删除该拼配。",
+        "roastQcFailed": "此烘焙质检不合格。修改重量或删除前，请先在作业单中撤销不合格。"
     },
     "planGate": {
         "starter_feature_not_included": "Starter 不包含此功能。",

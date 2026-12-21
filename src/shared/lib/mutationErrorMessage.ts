@@ -10,6 +10,8 @@ const MAX_DETAIL_LENGTH = 160;
  *   * `order_has_unmapped_lines`: `fulfill_order` refuses an order whose active line has no product.
  *   * `unique_platform_order`: a manual-order retry whose first attempt already committed.
  *   * `bean_in_active_blend`: `remove_bean` refuses a bean that a non-archived blend still uses.
+ *   * `roast_qc_failed`: a roast that failed QC keeps its weights and cannot be deleted until the
+ *     fail is undone (History edits and deletes hit this).
  */
 const SERVER_GUARD_KEYS = [
     ['insufficient_product_stock', 'errors.insufficientProductStock'],
@@ -17,6 +19,7 @@ const SERVER_GUARD_KEYS = [
     ['order_has_unmapped_lines', 'errors.orderHasUnmappedLines'],
     ['unique_platform_order', 'errors.orderAlreadySaved'],
     ['bean_in_active_blend', 'errors.beanInActiveBlend'],
+    ['roast_qc_failed', 'errors.roastQcFailed'],
 ] as const;
 
 type ServerGuardMessageKey = (typeof SERVER_GUARD_KEYS)[number][1];

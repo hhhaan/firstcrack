@@ -13,6 +13,14 @@ export type { RecurrenceRuleMasterPatch } from './recurrence-rule';
 export { recurrenceRuleApi } from './recurrence-rule';
 export { BatchOnHoldError, UnresolvablePlanBatchIdError } from './resolve-for-roast';
 export {
+    type RecordRoastQcInput,
+    type RoastQcDecision,
+    type RoastQcError,
+    type RoastQcState,
+    roastQcApi,
+    roastQcErrorCode,
+} from './roast-qc';
+export {
     type BatchWorkState,
     type BatchWorkStatePatch,
     batchWorkStateApi,

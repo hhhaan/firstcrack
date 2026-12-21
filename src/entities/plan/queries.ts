@@ -2,9 +2,11 @@ import {
     batchWorkStateChanged,
     invalidateScheduledBatchQueries,
     productionPlanChanged,
+    roastedOutputChanged,
     scheduledBatchInvalidationKeys,
 } from '@shared/lib/cache-events';
 import { newOptimisticId } from '@shared/lib/optimistic-id';
+import { createPayloadOpIdSlot } from '@shared/lib/payload-op-id';
 import { batchWorkStatesRoot, planQueryRoots, roastSessionQueryRoot } from '@shared/lib/query-keys';
 import type { RecurrenceInterval } from '@shared/lib/rrule';
 import { buildRRule } from '@shared/lib/rrule';
@@ -12,6 +14,7 @@ import { calcPlanBatchCount } from '@shared/lib/stock-calc';
 import type { PlanBatchInsert, PlanBatchUpdate, PlanBatchWithProgress } from '@shared/types/database.types';
 import { type QueryClient, type QueryKey, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { endOfMonth, endOfWeek, format, startOfMonth, startOfWeek, subDays } from 'date-fns';
+import { useRef } from 'react';
 import {
     type BatchWorkStatePatch,
     batchSessionApi,
@@ -21,7 +24,9 @@ import {
     type OrderProductionBatchInput,
     orderProductionPlanApi,
     planBatchApi,
+    type RecordRoastQcInput,
     type RecurrenceRuleMasterPatch,
+    roastQcApi,
 } from './api';
 
 // ── Query keys ────────────────────────────────────────────────────────────────
@@ -45,6 +50,9 @@ export const planKeys = {
     /** Under the owner's roast-session root, so saving, correcting or deleting a roast refreshes it. */
     batchSessions: (ownerId: string, batchIds: readonly string[]) =>
         [...roastSessionQueryRoot(ownerId), 'plan_batch_sessions', [...batchIds].sort()] as const,
+    /** QC decisions also sit under the roast-session root: a roast delete or save refreshes them. */
+    roastQc: (ownerId: string, sessionIds: readonly string[]) =>
+        [...roastSessionQueryRoot(ownerId), 'qc', [...sessionIds].sort()] as const,
 };
 
 export { invalidateScheduledBatchQueries, scheduledBatchInvalidationKeys };
@@ -423,6 +431,36 @@ export const useBatchSessions = (ownerId: string, batchIds: readonly string[]) =
         queryFn: () => batchSessionApi.list(batchIds),
         enabled: !!ownerId && batchIds.length > 0,
     });
+
+/** Current QC decision of the given saved roasts. */
+export const useRoastQcStates = (ownerId: string, sessionIds: readonly string[]) =>
+    useQuery({
+        queryKey: planKeys.roastQc(ownerId, sessionIds),
+        queryFn: () => roastQcApi.current(sessionIds),
+        enabled: !!ownerId && sessionIds.length > 0,
+    });
+
+/**
+ * Records a QC decision. The event id is keyed to the payload, so a retry after a lost response
+ * replays instead of booking a second write-off; it is cleared once the server confirms.
+ */
+export const useRecordRoastQc = (ownerId: string) => {
+    const qc = useQueryClient();
+    const opIds = useRef(createPayloadOpIdSlot());
+    return useMutation({
+        mutationFn: async (input: RecordRoastQcInput) => {
+            await roastQcApi.record(opIds.current.idFor(JSON.stringify([ownerId, input])), input);
+            opIds.current.clear();
+        },
+        // Callers map the known refusals to messages; the reason text never reaches a report.
+        meta: { silentError: true, feature: 'roast-qc', rpc: 'record_roast_qc' },
+        onSettled: () =>
+            Promise.all([
+                qc.invalidateQueries({ queryKey: [...roastSessionQueryRoot(ownerId), 'qc'] }),
+                roastedOutputChanged(qc, ownerId),
+            ]),
+    });
+};
 
 export const useSaveBatchWorkState = (ownerId: string) => {
     const qc = useQueryClient();

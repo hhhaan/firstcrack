@@ -49,6 +49,9 @@ All stock is the **SUM of append-only events**. There are no denormalized quanti
 | History output edit | `src/views/history/ui/OutputWeightEditor.tsx` → same RPC | estimate → measured upsert; server resolves bean/blend from session + plan batch |
 | Packaging | `src/features/package-product/model/usePackageProduct.ts` → `insert_packaging_op` | bulk `packaging` − + product `roast_inbound` + **one TX** |
 | Blending | `src/features/blend-roasted/model/useBlendRoasted.ts` → `insert_roasted_stock_events_batch` | `blend_consume` − (per component bean) + `blend_produce` +, shared op id. Output ≤ input sum; the RPC raises `blend_output_exceeds_input` (#897) |
+| QC fail / undo | `src/features/roast-work-order/ui/RoastQcList.tsx` → `useRecordRoastQc` → `record_roast_qc` | fail: `write_off` − the session's own `roast_inbound` grams; undo: `adjustment` + the same grams. ref = QC event id (`roast_qc_events.id`, payload-keyed op id). Inbound, green deduction and session untouched. Refused when bulk stock of that bean/blend is already below the output (`qc_stock_consumed`) or the roast has no own inbound (`qc_no_inbound`) |
+
+QC lock: while a roast's latest QC decision is fail, `roast_sessions` refuses changes to `weight_grams`, `output_weight_grams`, `roast_level`, `bean_id`, `blend_id` and deletion, and `roasted_stock_events` refuses client UPDATE/DELETE of that inbound and of QC-referenced rows (`roast_qc_failed`). Undo, correct, fail again. Non-client roles pass (account deletion cascades).
 
 ### product_stock_events (finished goods)
 

@@ -1734,7 +1734,26 @@
             "actualSurplus": "+{{kg}} kg surplus",
             "actualOnTarget": "On target",
             "actualHint": "Weigh output on the saved roast in History. A shortfall reopens the order demand in roasting requirements; a surplus stays as available stock.",
-            "actualUnrecorded": "{{count}} completed without a saved roast (estimated in stock)"
+            "actualUnrecorded": "{{count}} completed without a saved roast (estimated in stock)",
+            "qc": {
+                "title": "QC per roast",
+                "none": "No saved roast yet.",
+                "pending": "Not judged",
+                "passed": "Passed",
+                "failed": "Failed",
+                "pass": "Pass",
+                "fail": "Fail",
+                "revert": "Undo fail",
+                "revertHint": "Books the written-off output back to roasted stock. Weights can be corrected again after this.",
+                "reason": "Reason (kept in QC history)",
+                "confirmFail": "Write off",
+                "hint": "Fail writes this roast's output off roasted stock and keeps the history; the order demand reopens for a rework batch. Weights and deletion are locked while failed.",
+                "noInbound": "This roast has no roasted stock entry of its own to write off.",
+                "stockConsumed": "Roasted stock of this bean is already below this roast's output (packaged or blended). Adjust that stock first.",
+                "locked": "This roast failed QC. Undo the fail before changing its weights or deleting it.",
+                "saveFailed": "Could not save the QC decision.",
+                "failedCount": "{{count}} failed QC"
+            }
         }
     },
     "addBatchModal": {
@@ -2939,7 +2958,8 @@
         "insufficientRoastedStock": "Not enough roasted stock. Adjust stock on the Roasted (bulk) tab in Inventory, then try again.",
         "orderHasUnmappedLines": "Some lines aren't linked to a product, so this order can't be fulfilled. Link every line, then try again.",
         "orderAlreadySaved": "Your first submission was already saved, so this one was not. Check it in the order list; if it differs, cancel that order and add it again.",
-        "beanInActiveBlend": "This bean is in a blend that isn't archived, so it can't be removed. Take it out of that blend, or delete the blend, first."
+        "beanInActiveBlend": "This bean is in a blend that isn't archived, so it can't be removed. Take it out of that blend, or delete the blend, first.",
+        "roastQcFailed": "This roast failed QC. Undo the fail in the work order before changing its weights or deleting it."
     },
     "planGate": {
         "starter_feature_not_included": "This feature is not included in Starter.",
