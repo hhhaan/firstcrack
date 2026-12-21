@@ -1,4 +1,4 @@
-import { orderKeys, productStockKeys } from '@shared/lib/query-keys';
+import { orderKeys, orderProductionTraceRoot, productStockKeys } from '@shared/lib/query-keys';
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { invalidateAfterSyncOrders, salesChannelKeys } from './queries';
@@ -15,6 +15,8 @@ describe('sales channel sync orders invalidation', () => {
         expect(keys).toContainEqual(orderKeys.requirements('user-1'));
         expect(keys).toContainEqual(salesChannelKeys.all('user-1'));
         expect(keys).toContainEqual(productStockKeys.byUser('user-1'));
-        expect(spy).toHaveBeenCalledTimes(4);
+        // Synced status changes reach work orders and traces through the linked order rows.
+        expect(keys).toContainEqual(orderProductionTraceRoot);
+        expect(spy).toHaveBeenCalledTimes(5);
     });
 });
