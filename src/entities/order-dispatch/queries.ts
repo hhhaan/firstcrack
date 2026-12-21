@@ -7,7 +7,7 @@ export const orderDispatchKeys = {
     all: (userId: string) => ['order-dispatches', userId] as const,
     /** Nested under `all`, so invalidate(all) also refreshes the visible page. */
     byOrders: (userId: string, orderIds: readonly string[]) =>
-        ['order-dispatches', userId, 'orders', [...orderIds].sort()] as const,
+        ['order-dispatches', userId, 'orders', [...orderIds].sort((a, b) => a.localeCompare(b))] as const,
 };
 
 /** Dispatches of the orders on screen only (see `listByOrders`). */

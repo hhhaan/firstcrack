@@ -97,7 +97,7 @@ describe('cafe24 secondary polls (#141)', () => {
 
         const { orders } = await cafe24Adapter.fetchOrdersSince(secrets, cursor, noRotate);
 
-        expect(orders.map((o) => o.platformOrderId).sort()).toEqual(['A', 'B']);
+        expect(orders.map((o) => o.platformOrderId).sort((a, b) => a.localeCompare(b))).toEqual(['A', 'B']);
     });
 
     it('maps a pre-window cancellation to canonical cancelled and a shipbegin to shipped', async () => {
