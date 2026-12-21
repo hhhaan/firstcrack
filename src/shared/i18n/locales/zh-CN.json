@@ -642,7 +642,23 @@
                 "inviteMembers": "邀请成员",
                 "comingSoon": "即将推出",
                 "session": "会话",
-                "signOut": "退出登录"
+                "signOut": "退出登录",
+                "deleteAccount": {
+                    "title": "注销账户",
+                    "detail": "烘焙记录、库存、订单、杯测和团队信息都将永久删除。",
+                    "button": "注销账户",
+                    "body": "无法恢复。请先导出需要保留的记录。",
+                    "emailLabel": "请输入 {{email}} 以确认。",
+                    "confirm": "永久删除",
+                    "pending": "正在删除…",
+                    "errors": {
+                        "active_subscription": "订阅仍在进行中，无法注销。请取消订阅并在付费期结束后重试，或联系 contact@firstcrackiscoming.com。",
+                        "team_has_members": "你是仍有成员的团队所有者。请先在团队标签页移除所有成员，再注销账户。",
+                        "confirmation_mismatch": "输入的邮箱与账户邮箱不一致。",
+                        "network": "无法连接服务器。请检查网络后重试。",
+                        "generic": "未能完成账户注销。请稍后重试。"
+                    }
+                }
             },
             "billing": {
                 "label": "账单",

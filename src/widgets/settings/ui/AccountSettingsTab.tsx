@@ -1,9 +1,10 @@
 import { useProfile } from '@entities/profile';
+import { DeleteAccountButton } from '@features/delete-account';
 import { useWeatherCoords } from '@shared/api/weather';
 import { useAuthStore } from '@shared/store/auth';
 import { Button } from '@shared/ui/Button';
 import { Skeleton } from '@shared/ui/Skeleton';
-import { LogOut, UserRound } from 'lucide-react';
+import { LogOut, UserRound, UserX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AccountProfileForm } from './AccountProfileForm';
 import { SettingsSection } from './SettingsSection';
@@ -62,6 +63,21 @@ export function AccountSettingsTab({ onClose }: AccountSettingsTabProps) {
                         >
                             {tk('signOut')}
                         </Button>
+                    </div>
+                </SettingsSection.Body>
+            </SettingsSection>
+
+            <SettingsSection>
+                <SettingsSection.Header
+                    icon={<UserX size={16} strokeWidth={1.8} />}
+                    title={tk('deleteAccount.title')}
+                />
+                <SettingsSection.Body>
+                    <div className="flex items-center justify-between gap-4">
+                        <p className="m-0 min-w-0 text-[13px] leading-relaxed text-secondary">
+                            {tk('deleteAccount.detail')}
+                        </p>
+                        <DeleteAccountButton email={user?.email} onDeleted={onClose} />
                     </div>
                 </SettingsSection.Body>
             </SettingsSection>

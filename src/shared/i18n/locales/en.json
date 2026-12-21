@@ -642,7 +642,23 @@
                 "inviteMembers": "Invite members",
                 "comingSoon": "Coming soon",
                 "session": "Session",
-                "signOut": "Sign out"
+                "signOut": "Sign out",
+                "deleteAccount": {
+                    "title": "Delete account",
+                    "detail": "Roast records, stock, orders, cuppings and team details are all permanently deleted.",
+                    "button": "Delete account",
+                    "body": "This cannot be undone. Export any records you need first.",
+                    "emailLabel": "Type {{email}} to confirm.",
+                    "confirm": "Delete permanently",
+                    "pending": "Deleting…",
+                    "errors": {
+                        "active_subscription": "Your subscription is still running. Cancel it and try again after the paid period ends, or contact contact@firstcrackiscoming.com.",
+                        "team_has_members": "You own a team that still has members. Remove every member in the Team tab, then delete your account.",
+                        "confirmation_mismatch": "The email does not match your account email.",
+                        "network": "Cannot reach the server. Check your connection and try again.",
+                        "generic": "Your account could not be fully deleted. Please try again shortly."
+                    }
+                }
             },
             "billing": {
                 "label": "Billing",

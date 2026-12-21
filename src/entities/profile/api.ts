@@ -22,4 +22,18 @@ export const profileApi = {
         if (error) throw error;
         return data;
     },
+
+    /**
+     * Asks the `delete-account` Edge Function to delete the signed-in account. Resolves null on
+     * success, or the function's `error` code when it answered with a refusal or a failure.
+     * Throws only when no answer came back.
+     */
+    requestDeletion: async (confirmEmail: string): Promise<{ serverCode: unknown } | null> => {
+        const { error } = await supabase.functions.invoke('delete-account', { body: { confirmEmail } });
+        if (!error) return null;
+        const response = (error as { context?: unknown }).context;
+        if (!(response instanceof Response)) throw error;
+        const payload = (await response.json().catch(() => null)) as { error?: unknown } | null;
+        return { serverCode: payload?.error };
+    },
 };
