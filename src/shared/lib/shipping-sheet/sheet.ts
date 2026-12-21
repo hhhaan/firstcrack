@@ -64,13 +64,43 @@ export const buildShippingSheetRows = (
         const lines = (linesByOrder.get(r.orderId) ?? []).filter((l) => l.status === 'active');
         const items = lines.map((l) => (l.quantity > 1 ? `${l.title} x${l.quantity}` : l.title)).join(', ');
         const quantity = lines.reduce((sum, l) => sum + l.quantity, 0);
-        return [matchKeyOf(r.platform, r.platformOrderId), r.platformOrderId, r.name, r.phone, r.phone2, r.zipCode, r.address, items, String(quantity || 1), r.message];
+        return [
+            matchKeyOf(r.platform, r.platformOrderId),
+            r.platformOrderId,
+            r.name,
+            r.phone,
+            r.phone2,
+            r.zipCode,
+            r.address,
+            items,
+            String(quantity || 1),
+            r.message,
+        ];
     }),
 ];
 
 const KEY_HEADER_ALIASES = ['매칭키', 'matchkey', 'match_key'];
-const ORDER_HEADER_ALIASES = ['주문번호', '고객주문번호', '쇼핑몰주문번호', '주문 번호', '오더번호', 'orderno', 'orderid', 'order_id', 'order number'];
-const TRACKING_HEADER_ALIASES = ['운송장번호', '송장번호', '운송장', '송장', '등기번호', 'trackingnumber', 'tracking_no', 'tracking'];
+const ORDER_HEADER_ALIASES = [
+    '주문번호',
+    '고객주문번호',
+    '쇼핑몰주문번호',
+    '주문 번호',
+    '오더번호',
+    'orderno',
+    'orderid',
+    'order_id',
+    'order number',
+];
+const TRACKING_HEADER_ALIASES = [
+    '운송장번호',
+    '송장번호',
+    '운송장',
+    '송장',
+    '등기번호',
+    'trackingnumber',
+    'tracking_no',
+    'tracking',
+];
 
 const normalizeHeader = (value: string) => value.replace(/\s+/g, '').toLowerCase();
 
@@ -109,7 +139,11 @@ export const parseResultRows = (rows: unknown[][]): ResultParse => {
     const columnsOf = (row: unknown[]) => {
         const header = row.map(cellText);
         const key = findColumn(header, KEY_HEADER_ALIASES);
-        return { key, order: key >= 0 ? key : findColumn(header, ORDER_HEADER_ALIASES), tracking: findColumn(header, TRACKING_HEADER_ALIASES) };
+        return {
+            key,
+            order: key >= 0 ? key : findColumn(header, ORDER_HEADER_ALIASES),
+            tracking: findColumn(header, TRACKING_HEADER_ALIASES),
+        };
     };
     const candidates = rows.slice(0, 10).map(columnsOf);
     const both = candidates.findIndex((c) => c.order >= 0 && c.tracking >= 0);

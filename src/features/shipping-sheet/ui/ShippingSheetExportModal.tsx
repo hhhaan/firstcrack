@@ -45,16 +45,16 @@ export const ShippingSheetExportModal = ({ orders, onClose }: Props) => {
             }
             const byId = new Map(orders.map((o) => [o.id, o]));
             setSkipped(
-                missing.map((m) => ({ platformOrderId: byId.get(m.orderId)?.platform_order_id ?? m.orderId, reason: m.reason })),
+                missing.map((m) => ({
+                    platformOrderId: byId.get(m.orderId)?.platform_order_id ?? m.orderId,
+                    reason: m.reason,
+                })),
             );
             if (!rows.length) {
                 setError(t('orders.shippingSheet.noRecipients'));
                 return;
             }
-            const grid = buildShippingSheetRows(
-                rows,
-                new Map(orders.map((o) => [o.id, o.order_lines])),
-            );
+            const grid = buildShippingSheetRows(rows, new Map(orders.map((o) => [o.id, o.order_lines])));
             const { default: writeXlsxFile } = await import('write-excel-file/browser');
             // Every cell is text: order and tracking numbers must keep their digits and leading zeros.
             const blob = await writeXlsxFile([
@@ -64,7 +64,10 @@ export const ShippingSheetExportModal = ({ orders, onClose }: Props) => {
                 },
             ]).toBlob();
             const label = CARRIER_OPTIONS.find((c) => c.id === carrier);
-            downloadBlob(blob, `${t('orders.shippingSheet.filePrefix')}_${ko ? label?.labelKo : label?.labelEn}_${format(new Date(), 'yyyyMMdd-HHmm')}.xlsx`);
+            downloadBlob(
+                blob,
+                `${t('orders.shippingSheet.filePrefix')}_${ko ? label?.labelKo : label?.labelEn}_${format(new Date(), 'yyyyMMdd-HHmm')}.xlsx`,
+            );
             if (!missing.length) onClose();
         } catch (e) {
             setError(e instanceof Error ? e.message : String(e));
@@ -111,7 +114,8 @@ export const ShippingSheetExportModal = ({ orders, onClose }: Props) => {
                         <ul className="mt-1 list-disc pl-4">
                             {skipped.slice(0, 10).map((s) => (
                                 <li key={s.platformOrderId}>
-                                    {s.platformOrderId}: {t(`orders.shippingSheet.reason.${s.reason}`, { defaultValue: s.reason })}
+                                    {s.platformOrderId}:{' '}
+                                    {t(`orders.shippingSheet.reason.${s.reason}`, { defaultValue: s.reason })}
                                 </li>
                             ))}
                         </ul>
@@ -125,7 +129,9 @@ export const ShippingSheetExportModal = ({ orders, onClose }: Props) => {
                 cancelLabel={skipped.length ? t('common.close') : undefined}
                 onPrimary={() => void exportSheet()}
                 primaryDisabled={fetchRecipients.isPending || !orders.length}
-                primaryLabel={fetchRecipients.isPending ? t('orders.shippingSheet.exporting') : t('orders.shippingSheet.export')}
+                primaryLabel={
+                    fetchRecipients.isPending ? t('orders.shippingSheet.exporting') : t('orders.shippingSheet.export')
+                }
             />
         </ModalShell>
     );

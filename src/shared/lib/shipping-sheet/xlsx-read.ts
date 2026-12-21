@@ -83,7 +83,9 @@ export const readXlsxRows = async (bytes: Uint8Array): Promise<string[][]> => {
     // The first sheet in the workbook's own order is usually sheet1.xml; fall back to any sheet.
     const sheet =
         find('xl/worksheets/sheet1.xml') ??
-        entries.filter((e) => /^xl\/worksheets\/sheet\d+\.xml$/.test(e.name)).sort((a, b) => a.name.localeCompare(b.name))[0];
+        entries
+            .filter((e) => /^xl\/worksheets\/sheet\d+\.xml$/.test(e.name))
+            .sort((a, b) => a.name.localeCompare(b.name))[0];
     if (!sheet) throw new XlsxReadError('no worksheet');
     const xml = await readEntry(bytes, sheet);
 
