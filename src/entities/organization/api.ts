@@ -1,5 +1,5 @@
 import { supabase } from '@shared/lib/supabase';
-import type { MineOrg, OrganizationMember, OrgMembership } from './types';
+import type { MineOrg, OrganizationMember, OrgMembership, WorkspaceMember } from './types';
 
 type OrgMemberDirectoryRow = {
     user_id: string;
@@ -11,6 +11,27 @@ type OrgMemberDirectoryRow = {
 };
 
 export const organizationApi = {
+    /**
+     * Who can be assigned work in a workspace: members of the owner's organization, names only
+     * (no email). Readable by the owner and by members.
+     */
+    listWorkspaceMembers: async (ownerId: string): Promise<WorkspaceMember[]> => {
+        const { data: org, error } = await supabase
+            .from('organizations')
+            .select('id')
+            .eq('owner_id', ownerId)
+            .maybeSingle();
+        if (error) throw error;
+        if (!org) return [];
+        const { data, error: mErr } = await supabase.rpc('list_org_members', { p_org_id: org.id });
+        if (mErr) throw mErr;
+        return ((data ?? []) as OrgMemberDirectoryRow[]).map((m) => ({
+            user_id: m.user_id,
+            display_name: m.display_name ?? null,
+            business_name: m.business_name ?? null,
+        }));
+    },
+
     getMine: async (userId: string): Promise<MineOrg | null> => {
         const { data: org, error } = await supabase
             .from('organizations')

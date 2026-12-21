@@ -6,6 +6,7 @@ export const organizationKeys = {
     all: ['organizations'] as const,
     mine: (userId: string) => [...organizationKeys.all, 'mine', userId] as const,
     memberships: (userId: string) => [...organizationKeys.all, 'memberships', userId] as const,
+    workspaceMembers: (ownerId: string) => [...organizationKeys.all, 'workspace-members', ownerId] as const,
 };
 
 export function invalidateOrganizationQueries(qc: ReturnType<typeof useQueryClient>) {
@@ -18,6 +19,13 @@ export const useMyOrganization = (userId: string) =>
         queryKey: organizationKeys.mine(userId),
         queryFn: () => organizationApi.getMine(userId),
         enabled: !!userId,
+    });
+
+export const useWorkspaceMembers = (ownerId: string) =>
+    useQuery({
+        queryKey: organizationKeys.workspaceMembers(ownerId),
+        queryFn: () => organizationApi.listWorkspaceMembers(ownerId),
+        enabled: !!ownerId,
     });
 
 export const useMyMemberships = (userId: string) =>

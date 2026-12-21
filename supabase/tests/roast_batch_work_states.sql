@@ -48,14 +48,25 @@ END $$;
 GRANT EXECUTE ON FUNCTION pg_temp.act_as(uuid) TO authenticated;
 SET LOCAL ROLE authenticated;
 
--- 1. Owner derived from the batch, even when the client sends another workspace's id.
+-- 1. Owner derived from the batch; clients cannot write user_id or the hold stamps at all.
 DO $$
 DECLARE r public.roast_batch_work_states;
 BEGIN
   PERFORM pg_temp.act_as((SELECT v FROM ids WHERE k = 'owner'));
-  INSERT INTO public.roast_batch_work_states(plan_batch_id, user_id, assignee_id, checklist)
-    VALUES ((SELECT v FROM ids WHERE k = 'b1'), (SELECT v FROM ids WHERE k = 'owner'),
-            (SELECT v FROM ids WHERE k = 'member'), ARRAY['weigh','preheat','weigh'])
+  BEGIN
+    INSERT INTO public.roast_batch_work_states(plan_batch_id, user_id)
+      VALUES ((SELECT v FROM ids WHERE k = 'b1'), (SELECT v FROM ids WHERE k = 'other'));
+    RAISE EXCEPTION 'expected no user_id grant';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO public.roast_batch_work_states(plan_batch_id, held_by)
+      VALUES ((SELECT v FROM ids WHERE k = 'b1'), (SELECT v FROM ids WHERE k = 'other'));
+    RAISE EXCEPTION 'expected no held_by grant';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  INSERT INTO public.roast_batch_work_states(plan_batch_id, assignee_id, checklist)
+    VALUES ((SELECT v FROM ids WHERE k = 'b1'), (SELECT v FROM ids WHERE k = 'member'), ARRAY['weigh','preheat','weigh'])
     RETURNING * INTO r;
   ASSERT r.user_id = (SELECT v FROM ids WHERE k = 'owner'), 'owner derived';
   ASSERT r.checklist = ARRAY['preheat','weigh'], format('checklist normalized: %s', r.checklist);
@@ -123,7 +134,24 @@ BEGIN
   EXCEPTION WHEN check_violation THEN
     ASSERT SQLERRM = 'batch_on_hold', SQLERRM;
   END;
+  -- Roasts already under way keep flowing: a session save and an edit that changes other fields
+  -- (even when the payload repeats the status) are not starts.
+  UPDATE public.roast_plan_batches SET status = 'in-progress' WHERE id = (SELECT v FROM ids WHERE k = 'b2');
+  INSERT INTO public.roast_batch_work_states(plan_batch_id, hold_reason)
+    VALUES ((SELECT v FROM ids WHERE k = 'b2'), 'cupping first');
+  INSERT INTO public.roast_sessions(user_id, plan_batch_id) VALUES ((SELECT v FROM ids WHERE k = 'owner'), (SELECT v FROM ids WHERE k = 'b2'));
+  UPDATE public.roast_plan_batches SET status = 'in-progress', notes = 'second roast lighter'
+    WHERE id = (SELECT v FROM ids WHERE k = 'b2');
+  BEGIN
+    -- The start path's own write: status alone, unchanged value.
+    UPDATE public.roast_plan_batches SET status = 'in-progress' WHERE id = (SELECT v FROM ids WHERE k = 'b2');
+    RAISE EXCEPTION 'expected batch_on_hold (continue)';
+  EXCEPTION WHEN check_violation THEN
+    ASSERT SQLERRM = 'batch_on_hold', SQLERRM;
+  END;
+  UPDATE public.roast_batch_work_states SET hold_reason = NULL WHERE plan_batch_id = (SELECT v FROM ids WHERE k = 'b2');
   -- Other batches start normally.
+  UPDATE public.roast_plan_batches SET status = 'pending' WHERE id = (SELECT v FROM ids WHERE k = 'b2');
   UPDATE public.roast_plan_batches SET status = 'in-progress' WHERE id = (SELECT v FROM ids WHERE k = 'b2');
 
   UPDATE public.roast_batch_work_states SET hold_reason = NULL
@@ -152,8 +180,7 @@ BEGIN
   SELECT count(*) INTO n FROM public.roast_batch_work_states;
   ASSERT n = 0, 'isolated read';
   BEGIN
-    INSERT INTO public.roast_batch_work_states(plan_batch_id, user_id)
-      VALUES ((SELECT v FROM ids WHERE k = 'b2'), (SELECT v FROM ids WHERE k = 'other'));
+    INSERT INTO public.roast_batch_work_states(plan_batch_id) VALUES ((SELECT v FROM ids WHERE k = 'b2'));
     RAISE EXCEPTION 'expected refusal';
   EXCEPTION WHEN foreign_key_violation OR insufficient_privilege THEN NULL;
   END;
@@ -171,20 +198,35 @@ DO $$
 BEGIN
   PERFORM pg_temp.act_as((SELECT v FROM ids WHERE k = 'ro'));
   BEGIN
-    INSERT INTO public.roast_batch_work_states(plan_batch_id, user_id)
-      VALUES ((SELECT v FROM ids WHERE k = 'ro_b'), (SELECT v FROM ids WHERE k = 'ro'));
+    INSERT INTO public.roast_batch_work_states(plan_batch_id) VALUES ((SELECT v FROM ids WHERE k = 'ro_b'));
     RAISE EXCEPTION 'expected read_only';
   EXCEPTION WHEN check_violation THEN
     ASSERT SQLERRM = 'read_only', SQLERRM;
   END;
   PERFORM pg_temp.act_as((SELECT v FROM ids WHERE k = 'starter'));
   BEGIN
-    INSERT INTO public.roast_batch_work_states(plan_batch_id, user_id)
-      VALUES ((SELECT v FROM ids WHERE k = 'st_b'), (SELECT v FROM ids WHERE k = 'starter'));
+    INSERT INTO public.roast_batch_work_states(plan_batch_id) VALUES ((SELECT v FROM ids WHERE k = 'st_b'));
     RAISE EXCEPTION 'expected starter_feature_not_included';
   EXCEPTION WHEN check_violation THEN
     ASSERT SQLERRM = 'starter_feature_not_included', SQLERRM;
   END;
+  -- UPDATE path too, on a row that already exists (written before the workspace went read-only).
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claim.role', '', true);
+  INSERT INTO public.roast_batch_work_states(plan_batch_id) VALUES ((SELECT v FROM ids WHERE k = 'ro_b'));
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.act_as((SELECT v FROM ids WHERE k = 'ro'));
+  BEGIN
+    UPDATE public.roast_batch_work_states SET hold_reason = 'x' WHERE plan_batch_id = (SELECT v FROM ids WHERE k = 'ro_b');
+    RAISE EXCEPTION 'expected read_only on update';
+  EXCEPTION WHEN check_violation THEN
+    ASSERT SQLERRM = 'read_only', SQLERRM;
+  END;
+  -- The owner is derived before the gates read it (BEFORE triggers fire in name order).
+  ASSERT (SELECT array_agg(tgname::text ORDER BY tgname) FROM pg_trigger
+          WHERE tgrelid = 'public.roast_batch_work_states'::regclass AND NOT tgisinternal AND tgtype & 2 = 2)
+         = ARRAY['trg_derive_work_state_owner','trg_readonly_write_block','trg_starter_paid_feature',
+                 'trg_work_state_guard','trg_work_states_updated_at'], 'trigger order';
   RAISE NOTICE 'PASS 6 gates';
 END $$;
 
@@ -206,7 +248,7 @@ BEGIN
     ASSERT SQLERRM = 'work_state_batch_immutable', SQLERRM;
   END;
   DELETE FROM public.roast_plan_batches WHERE id = (SELECT v FROM ids WHERE k = 'b1');
-  SELECT count(*) INTO n FROM public.roast_batch_work_states;
+  SELECT count(*) INTO n FROM public.roast_batch_work_states WHERE plan_batch_id = (SELECT v FROM ids WHERE k = 'b1');
   ASSERT n = 0, 'cascade';
   RAISE NOTICE 'PASS 7 delete rules';
 END $$;

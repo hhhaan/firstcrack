@@ -1,6 +1,6 @@
 import { useMachines } from '@entities/machine';
 import { useBatchOrderAllocations } from '@entities/order';
-import { useMyOrganization } from '@entities/organization';
+import { useWorkspaceMembers } from '@entities/organization';
 import { type BatchWorkStatePatch, useBatchWorkStates, useSaveBatchWorkState } from '@entities/plan';
 import { useRoastProfiles } from '@entities/roast-profile';
 import { cn } from '@shared/lib/cn';
@@ -55,7 +55,7 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
     const allocations = allocationsQuery.data ?? EMPTY_ARRAY;
     const workStatesQuery = useBatchWorkStates(batchIds);
     const workStates = workStatesQuery.data ?? EMPTY_ARRAY;
-    const { data: org } = useMyOrganization(userId);
+    const { data: members = EMPTY_ARRAY } = useWorkspaceMembers(userId);
     const saveState = useSaveBatchWorkState(userId);
     const [expanded, setExpanded] = useState<string | null>(null);
     // Printing before these arrive (or after they fail) would hand out a sheet with no orders, times or holds.
@@ -64,14 +64,16 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
 
     // Owner first, then organization members. Only names needed to pick someone are shown.
     const assignees = useMemo((): AssigneeOption[] => {
-        const members = (org?.members ?? [])
+        // Names only: the label is printed on the PDF, so contact details never stand in for a name.
+        const others = members
             .filter((m) => m.user_id !== userId)
             .map((m) => ({
                 id: m.user_id,
-                label: m.display_name || m.business_name || m.email || m.user_id.slice(0, 8),
+                label:
+                    m.display_name || m.business_name || t('schedule.workOrder.member', { id: m.user_id.slice(0, 8) }),
             }));
-        return [{ id: userId, label: t('schedule.workOrder.owner') }, ...members];
-    }, [org, userId, t]);
+        return [{ id: userId, label: t('schedule.workOrder.owner') }, ...others];
+    }, [members, userId, t]);
     const [printing, setPrinting] = useState(false);
 
     const workOrder = useMemo(() => {

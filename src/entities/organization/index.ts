@@ -9,5 +9,14 @@ export {
     useRedeemOrgInvite,
     useRemoveOrgMember,
     useRevokeOrgInvite,
+    useWorkspaceMembers,
 } from './queries';
-export type { MineOrg, Organization, OrganizationInvite, OrganizationMember, OrgMembership, OrgRole } from './types';
+export type {
+    MineOrg,
+    Organization,
+    OrganizationInvite,
+    OrganizationMember,
+    OrgMembership,
+    OrgRole,
+    WorkspaceMember,
+} from './types';

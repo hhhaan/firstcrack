@@ -40,7 +40,8 @@ export const batchWorkStateApi = {
     /**
      * Upserts only the given fields. A virtual occurrence is materialized first (no status change),
      * so the state attaches to the real row the schedule will show from now on.
-     * The server derives the owner from the batch; `ownerId` only satisfies the column.
+     * The server derives the owner from the batch (user_id is not client-writable); `ownerId` only
+     * scopes materialization.
      */
     save: async (
         ownerId: string,
@@ -51,7 +52,7 @@ export const batchWorkStateApi = {
         const batchId = virtual ? (await resolveForRoast(ownerId, batch)).id : batch.id;
         const { data, error } = await supabase
             .from('roast_batch_work_states')
-            .upsert({ plan_batch_id: batchId, user_id: ownerId, ...patch }, { onConflict: 'plan_batch_id' })
+            .upsert({ plan_batch_id: batchId, ...patch }, { onConflict: 'plan_batch_id' })
             .select(COLUMNS)
             .single();
         if (error) throw error;

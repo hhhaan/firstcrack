@@ -1725,7 +1725,8 @@
             "onHoldStartReason": "该批次已暂停（{{reason}}）。请先解除暂停再开始。",
             "details": "负责人、检查清单和暂停",
             "assigneeNotMember": "只能指定工作区所有者或团队成员。",
-            "saveFailed": "无法保存作业单更改。"
+            "saveFailed": "无法保存作业单更改。",
+            "member": "成员 {{id}}"
         }
     },
     "addBatchModal": {

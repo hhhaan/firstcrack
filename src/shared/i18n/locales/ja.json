@@ -1725,7 +1725,8 @@
             "onHoldStartReason": "このバッチは保留中です（{{reason}}）。保留を解除してから開始してください。",
             "details": "担当者・チェックリスト・保留",
             "assigneeNotMember": "ワークスペースの所有者またはチームメンバーのみ割り当てできます。",
-            "saveFailed": "作業指示書の変更を保存できませんでした。"
+            "saveFailed": "作業指示書の変更を保存できませんでした。",
+            "member": "メンバー {{id}}"
         }
     },
     "addBatchModal": {

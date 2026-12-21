@@ -1725,7 +1725,8 @@
             "onHoldStartReason": "This batch is on hold ({{reason}}). Release the hold before starting.",
             "details": "Assignee, checklist and hold",
             "assigneeNotMember": "Only the workspace owner or a team member can be assigned.",
-            "saveFailed": "Couldn't save the work order change."
+            "saveFailed": "Couldn't save the work order change.",
+            "member": "Member {{id}}"
         }
     },
     "addBatchModal": {

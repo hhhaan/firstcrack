@@ -1773,7 +1773,7 @@ export type Database = {
                     plan_batch_id: string;
                     updated_at?: string;
                     updated_by?: string | null;
-                    user_id: string;
+                    user_id?: string;
                 };
                 Update: {
                     assignee_id?: string | null;

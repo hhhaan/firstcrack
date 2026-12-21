@@ -20,8 +20,11 @@ vi.mock('@entities/plan', async (importOriginal) => ({
     useSaveBatchWorkState: () => ({ mutate, isPending: false }),
 }));
 vi.mock('@entities/organization', () => ({
-    useMyOrganization: () => ({
-        data: { members: [{ user_id: 'roaster-1', display_name: 'Mina', business_name: null, email: null }] },
+    useWorkspaceMembers: () => ({
+        data: [
+            { user_id: 'roaster-1', display_name: 'Mina', business_name: null },
+            { user_id: 'abcdef12-0000', display_name: null, business_name: null },
+        ],
     }),
 }));
 vi.mock('@shared/ui/FormSelect', async () => {
@@ -249,6 +252,7 @@ it('puts a batch on hold with a reason and assigns a team member', () => {
         'schedule.workOrder.unassigned',
         'schedule.workOrder.owner',
         'Mina',
+        'schedule.workOrder.member',
     ]);
     act(() => {
         select.value = 'roaster-1';

@@ -1,6 +1,6 @@
 import { useBeanStockSummaries } from '@entities/bean-stock-event';
 import { useActiveWorkspace } from '@entities/organization';
-import { useDayBatches, useDayPlan } from '@entities/plan';
+import { BatchOnHoldError, useDayBatches, useDayPlan } from '@entities/plan';
 import { type RoastPhase, useDeductPlanBatchStock, useRoastingStore } from '@features/active-roast';
 import { type EditScope, type NewBatchData, usePlanDayWrites } from '@features/schedule';
 import { getDateFnsLocale, i18n } from '@shared/i18n';
@@ -8,6 +8,7 @@ import { batchGreenNeededGramsFromBatch, isBatchStockShort } from '@shared/lib/b
 import { EMPTY_ARRAY, EMPTY_OBJECT } from '@shared/lib/empty';
 import { logger } from '@shared/lib/logger';
 import { useNavigationStore } from '@shared/store/navigation';
+import { useToastStore } from '@shared/store/toast';
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { format } from 'date-fns';
@@ -158,6 +159,11 @@ export const useScheduleDayView = ({ userId, selectedDate }: { userId: string; s
                 useRoastingStore.getState().startBatch(await writes.startBatch(batch));
                 useNavigationStore.getState().showView('roast');
             } catch (err) {
+                // An expected refusal: its message carries the user's own hold reason, so it stays out of Sentry.
+                if (err instanceof BatchOnHoldError) {
+                    useToastStore.getState().show(err.message, 'info');
+                    return;
+                }
                 logger.error('Failed to start batch:', err);
                 alert(`${i18n.t('schedule.error.startBatch')} ${unknownErrorMessage(err)}`);
             }

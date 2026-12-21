@@ -27,3 +27,6 @@ export type MineOrg = Organization & {
     members: OrganizationMember[];
     invites: OrganizationInvite[];
 };
+
+/** A workspace member as work assignment needs it: id and display names, never contact details. */
+export type WorkspaceMember = { user_id: string; display_name: string | null; business_name: string | null };
