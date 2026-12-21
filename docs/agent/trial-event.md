@@ -62,7 +62,12 @@ or deleting saved history never creates/refunds usage. History lists, batch
 numbering and inventory still describe saved records, independently of billing.
 
 The final admitted roast can complete its atomic stock writes, curve upload and
-derived plan progress after the cap or trial expiry. The monthly roast cap does
+derived plan progress after the cap or trial expiry. Derived plan progress means a
+status-only `done` write once the batch's completed sessions reach its count; the
+check reads `OLD.batch_count` and leaves `batch_count` out of the row comparison,
+because that generated column is NULL in a BEFORE trigger's NEW (fixed in
+`20261221140000`; before that the grace never matched on the hosted schema). The
+PGlite fixture declares `batch_count` as a generated column for that reason. The monthly roast cap does
 not freeze unrelated inventory writes. Summary discard is synchronous and has no
 network refund step, so Save/Cancel Drop cannot race a returned allowance.
 

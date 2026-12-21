@@ -30,6 +30,8 @@ await db.query("INSERT INTO roast_sessions(user_id,roasted_at) VALUES($1,date_tr
 await db.query('INSERT INTO roast_sessions(user_id,roasted_at) VALUES($1,NULL)',[baselinePro]);
 await db.query('INSERT INTO roast_sessions(user_id) SELECT $1 FROM generate_series(1,199)',[baselinePro]);
 await sql('../migrations/20261104150333_trial_event_access.sql');
+// Completing after expiry must work with the hosted generated batch_count (NULL in BEFORE triggers).
+await sql('../migrations/20261221140000_plan_batch_done_grace_generated_count.sql');
 assert.deepEqual((await mcpDefinitionMetadata()).rows, mcpMetadataBefore);
 
 const owner = '11111111-1111-4111-8111-111111111111';
@@ -158,7 +160,7 @@ await asUser(owner,async()=> {
     await db.query("UPDATE roast_sessions SET tsv_path='profiles/test.tsv' WHERE id=$1",[last]);
     await db.query("UPDATE roast_plan_batches SET status='done' WHERE id=$1",[batch]);
     await assert.rejects(()=>db.query("UPDATE roast_plan_batches SET status='pending' WHERE id=$1",[batch]),/trial_event_expired/);
-    await assert.rejects(()=>db.query("UPDATE roast_plan_batches SET batch_count=2 WHERE id=$1",[batch]),/trial_event_expired/);
+    await assert.rejects(()=>db.query("UPDATE roast_plan_batches SET target_batches=2 WHERE id=$1",[batch]),/trial_event_expired/);
     await assert.rejects(()=>db.query("UPDATE roast_sessions SET notes='edit' WHERE id=$1",[last]),/trial_event_expired/);
     await assert.rejects(()=>db.query('INSERT INTO bean_stock_events(user_id,delta_grams) VALUES($1,-1)',[owner]),/trial_event_expired/);
     await db.query('DELETE FROM roast_sessions WHERE id=$1',[last]);

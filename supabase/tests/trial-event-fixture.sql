@@ -47,7 +47,10 @@ CREATE TABLE beans (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid 
 CREATE TABLE blends (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL);
 CREATE TABLE roast_plan_batches (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), plan_id uuid REFERENCES roast_day_plans,
-  status text DEFAULT 'pending', batch_count int DEFAULT 1, exception_type text, updated_at timestamptz DEFAULT now()
+  status text DEFAULT 'pending', target_batches int DEFAULT 1,
+  -- Generated like the hosted column, so BEFORE triggers see NULL in NEW.batch_count.
+  batch_count int GENERATED ALWAYS AS (target_batches) STORED,
+  exception_type text, updated_at timestamptz DEFAULT now()
 );
 CREATE TABLE organizations (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), owner_id uuid, name text, seat_limit int);
 CREATE TABLE organization_members (org_id uuid, user_id uuid, role text);
