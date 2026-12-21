@@ -1234,14 +1234,21 @@ class TestHardwareAlertDedupe:
         assert breadcrumb.call_count == 1
         assert "duplicate suppressed" in breadcrumb.call_args.kwargs["message"]
 
-    async def test_once_false_always_emits(self, manager):
+    async def test_once_false_emits_again_after_duplicate_window(self, manager, monkeypatch):
+        import sentry_config
+        now = [0.0]
+        monkeypatch.setattr(sentry_config.DUPLICATES, "_clock", lambda: now[0])
         exc = OSError("PLC unreachable")
         scope = MagicMock()
         with patch("manager.sentry_sdk.new_scope") as new_scope:
             new_scope.return_value.__enter__.return_value = scope
             manager._capture_hardware_error(exc, "connect_failed")
             manager._capture_hardware_error(exc, "connect_failed")
+            assert scope.capture_exception.call_count == 1
+            now[0] = sentry_config.DUPLICATE_WINDOW_S
+            manager._capture_hardware_error(exc, "connect_failed")
         assert scope.capture_exception.call_count == 2
+        scope.set_extra.assert_any_call("duplicates_suppressed", 1)
 
     async def test_disconnect_clears_sent_alerts(self, manager):
         manager._hw_alerts_sent.add("control_write_failed")

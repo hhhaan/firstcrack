@@ -1,11 +1,13 @@
 import * as Sentry from '@sentry/react';
 import { i18n } from '@shared/i18n';
 import ko from '@shared/i18n/locales/ko.json';
-import { buildSentryOptions } from '@shared/lib/sentry';
+import { buildSentryOptions, DUPLICATE_WINDOW_MS, resetDuplicateWindowForTests } from '@shared/lib/sentry';
 import { useToastStore } from '@shared/store/toast';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createSentryMemoryTransport, gasOffDiagnosticContext } from './controlDiagnostics.fixtures';
 import { createGasOffDiagnostics } from './gasOffDiagnostics';
+
+beforeEach(() => resetDuplicateWindowForTests());
 
 afterEach(async () => {
     vi.useRealTimers();
@@ -14,7 +16,7 @@ afterEach(async () => {
     vi.restoreAllMocks();
 });
 
-it('delivers consecutive incidents to the existing Sentry client with a stable issue fingerprint', async () => {
+it('delivers incidents a duplicate window apart to the existing Sentry client with a stable issue fingerprint', async () => {
     await i18n.init({ lng: 'ko', resources: { ko: { translation: ko } } });
     const events: Sentry.Event[] = [];
     Sentry.init({
@@ -33,6 +35,8 @@ it('delivers consecutive incidents to the existing Sentry client with a stable i
         diagnostics.updateContext({ ...context, receivedAtMs: Date.now(), sample: { heater: 19, timestamp: 104 } });
         await vi.advanceTimersByTimeAsync(1000);
         diagnostics.reset();
+        // The same fingerprint is sent once per duplicate window.
+        await vi.advanceTimersByTimeAsync(DUPLICATE_WINDOW_MS);
     }
     vi.useRealTimers();
     await Sentry.flush(2000);
@@ -48,6 +52,7 @@ it('delivers consecutive incidents to the existing Sentry client with a stable i
 });
 
 it('delivers separate response mismatches through SDK dedupe with a stable fingerprint', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
     const events: Sentry.Event[] = [];
     Sentry.init({
         ...buildSentryOptions(),
@@ -62,6 +67,7 @@ it('delivers separate response mismatches through SDK dedupe with a stable finge
             diagnostic.applied({ heater: 0 }, { heater: 7 });
         }
         diagnostic.reset();
+        vi.advanceTimersByTime(DUPLICATE_WINDOW_MS);
     }
     await Sentry.flush(2000);
     expect(events).toHaveLength(2);

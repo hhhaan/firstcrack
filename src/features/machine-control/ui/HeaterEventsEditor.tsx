@@ -356,7 +356,6 @@ export const HeaterEventsEditor = ({
                                 onSelect={setSelected}
                             />
                         </div>
-                        <p className="m-0 text-[11px] leading-snug text-muted">{t('heaterEventsEditor.chartHint')}</p>
                         {rows[selected] && (
                             <div className="w-fit rounded bg-surface px-3 py-2 font-inconsolata text-[13px] text-secondary">
                                 <span className="font-semibold text-primary">

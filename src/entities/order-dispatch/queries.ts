@@ -1,5 +1,4 @@
-import { orderStockMoved } from '@shared/lib/cache-events';
-import { orderKeys } from '@shared/lib/query-keys';
+import { orderChanged, orderStockMoved } from '@shared/lib/cache-events';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { orderDispatchApi } from './api';
 
@@ -25,7 +24,7 @@ export const useDispatchOrder = (userId: string) => {
             void qc.invalidateQueries({ queryKey: orderDispatchKeys.all(userId) });
             // C3: dispatch may call fulfill_order, which moves product stock.
             if (res.fulfilled) void orderStockMoved(qc, userId);
-            else void qc.invalidateQueries({ queryKey: orderKeys.all(userId) });
+            else void orderChanged(qc, userId);
         },
     });
 };

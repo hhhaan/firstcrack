@@ -7,6 +7,7 @@ import { useRoastStockRecorded, useSetRoastLevel, useUpdateRoastSession } from '
 import { useUpdateRoastBeanOrigin } from '@features/update-roast-bean-origin';
 import { cn } from '@shared/lib/cn';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
+import { isCommitEnter } from '@shared/lib/ime';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
@@ -201,7 +202,7 @@ export const SummaryMetaEditor = ({ session }: { session: RoastSessionWithRelati
                         onChange={(e) => setOrigin(e.target.value)}
                         onBlur={() => void commitOrigin()}
                         onKeyDown={(e) => {
-                            if (e.key === 'Enter') e.currentTarget.blur();
+                            if (isCommitEnter(e)) e.currentTarget.blur();
                         }}
                         className={cn(inputSmCls, 'w-full h-8')}
                     />

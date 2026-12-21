@@ -27,6 +27,8 @@ Sidecar reporting is on when packaged or spawned by Tauri, or with `SIDECAR_SENT
 
 Filter to `environment:production` and the affected release. Check individual events within
 an issue. Several outages can share a fingerprint, and one outage can produce several events.
+The duplicate window sends a fingerprint once per 10 minutes, so a flapping link shows one
+failure, and a later event carries `duplicates_suppressed` for the repeats in between.
 
 | Signal | Operator action |
 | --- | --- |
@@ -35,6 +37,12 @@ an issue. Several outages can share a fingerprint, and one outage can produce se
 | `event:connect_failed`, `event:first_read_failed`, `event:read_failed_disconnected`, `event:reconnect_failed` | Compare protocol, failure stage and reason across releases. Separate initial connection failures from failure to read after connecting. Check the attachment when present. |
 | `event:auto_detection_blocked` | Inspect charge/drop, phase, reason and recent decisions. A blocked machine signal alone does not establish a missed physical event. |
 | `event:auto_detection_missed` | A manual mark followed a recent candidate or repeated poor samples. Check the attachment and recent decisions before treating this as a detector failure. |
+
+`connect_failed` and `reconnect_failed` are warnings when the adapter found no device
+(`DeviceNotFound`, currently Aillio R1/R2) and no Charge has reached the sidecar on this connection.
+Tag `roast_active` records that state. It turns on at Charge (`/start`) and off at `/reset`, which
+the webview sends right after Drop, or at the next connect or disconnect. A drop during reads, such as USB
+Errno 19, stays an error. Level does not change the fingerprint.
 
 Modbus connect tries three times, one second apart. pymodbus drops the socket error, so after
 the last TCP failure the sidecar opens one plain socket and chains its error to `connect_failed`.
@@ -169,6 +177,22 @@ AbortError, user cancel, opaque network, HTTP 4xx except 429 (edge: anything und
 
 `beforeSend` / `before_send` is the only scrubber. Do not scrub at the call site.
 
+## Duplicate window
+
+Webview `beforeSend` and sidecar `before_send` send each fingerprint at most once per 10 minutes
+(`DUPLICATE_WINDOW_MS`, `DUPLICATE_WINDOW_S`), at every level. Events without a fingerprint are keyed
+by exception type and value, or by message, with digits ignored. The next event sent for that key
+carries `duplicates_suppressed` and `duplicate_window_s` in extra. The window is in memory per process,
+holds at most 512 keys and restarts with the app or sidecar. Edge and Rust have no window: Edge reports
+per request, and Rust reports only terminal failures.
+
+The sidecar checks the window before its hardware capture, so a suppressed failure also skips the
+Slack hardware notification and becomes a `(rate limited)` breadcrumb. `connection_recovered` is sent
+only when that incident's failure event was sent or it was reported as prolonged.
+
+Give a new report a fingerprint that is stable across occurrences. A random suffix in the message is
+fine, because the window uses the fingerprint.
+
 ## Web
 
 Query or mutation — the cache reports it. Set meta and stop:
@@ -203,7 +227,7 @@ the existing retry loop emits one info event: `recovered`, `exhausted` (three to
 `cancelled` (ownership ended), or `retry_unavailable`. Extra includes the logical target, total
 delivery attempts, last applied response, elapsed milliseconds, session ID, and connection epoch.
 These are message events, independent of the 10% trace sampling. Distinct delivery results survive
-SDK dedupe and group by outcome. The original request/hardware error is not captured again.
+SDK dedupe and group by outcome; the duplicate window keeps one per outcome per 10 minutes. The original request/hardware error is not captured again.
 Ordinary first-attempt successes and cancellations before any failed response are not reported.
 Verified manual heater writes share the bounded delivery helper and carry `origin=manual`; Replay
 uses `origin=replay`. Manual results include the connection epoch but do not require a roast session.
@@ -253,7 +277,8 @@ Unexpected protocol or hardware failure:
 self._capture_hardware_error(exc, "event_name", once=True)
 ```
 
-`once=True` when a retry loop would emit the same event again. An expected disconnect is `sentry_sdk.add_breadcrumb` only. Do not `capture_exception` beside `_capture_hardware_error`.
+`once=True` when a retry loop would emit the same event again. The duplicate window also limits a
+fingerprint across incidents, connects and `once=False` calls. An expected disconnect is `sentry_sdk.add_breadcrumb` only. Do not `capture_exception` beside `_capture_hardware_error`.
 
 Do not log an exception at ERROR before the classified capture: LoggingIntegration can send it first
 and SDK deduplication can discard the event with hardware tags. Use WARNING for the accompanying log.

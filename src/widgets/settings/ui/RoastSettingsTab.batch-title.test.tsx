@@ -122,8 +122,10 @@ it('turns the TP switch off with alarm sound and keeps the saved preference', as
     const host = document.createElement('div');
     const root = createRoot(host);
     const toggle = (key: string) => {
-        const label = [...host.querySelectorAll('label')].find((row) =>
-            row.textContent?.startsWith(`settings.tabs.roast.${key}settings.tabs.roast.${key}Description`),
+        const label = [...host.querySelectorAll('label')].find(
+            (row) =>
+                row.textContent === `settings.tabs.roast.${key}` ||
+                row.textContent?.startsWith(`settings.tabs.roast.${key}settings.tabs.roast.${key}Description`),
         );
         const control = label?.querySelector<HTMLButtonElement>('[role="switch"]');
         if (!control) throw new Error(`Missing ${key} switch`);

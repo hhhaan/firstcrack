@@ -47,6 +47,8 @@ type SettingsCheckRowProps = {
     checked: boolean;
     onChange: () => void;
     label: string;
+    /** Accessible name when the visible label alone is ambiguous (e.g. "Enable" under a section title). */
+    ariaLabel?: string;
     description?: string;
     name?: string;
     /** Right-aligned decoration (lock icon, plan badge, …) */
@@ -62,6 +64,7 @@ export function SettingsCheckRow({
     checked,
     onChange,
     label,
+    ariaLabel,
     description,
     name,
     disabled,
@@ -81,13 +84,20 @@ export function SettingsCheckRow({
             )}
             {trailing ? <span className="ml-auto flex items-center gap-1.5 shrink-0">{trailing}</span> : null}
             {type === 'switch' ? (
-                <Switch checked={checked} disabled={disabled} name={name} onCheckedChange={() => onChange()} />
+                <Switch
+                    checked={checked}
+                    disabled={disabled}
+                    name={name}
+                    aria-label={ariaLabel}
+                    onCheckedChange={() => onChange()}
+                />
             ) : (
                 <input
                     type={type}
                     name={name}
                     checked={checked}
                     disabled={disabled}
+                    aria-label={ariaLabel}
                     onChange={onChange}
                     className={`${checkboxCls} order-first`}
                 />
