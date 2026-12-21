@@ -1,10 +1,9 @@
 /** Canonical order model shared by all channel adapters. Pure TS — no Deno globals. */
 
-import type { PlatformFeatures } from './platforms.ts';
+import type { Platform, PlatformFeatures } from './platforms.ts';
 import type { ShippingRecipient } from './recipients.ts';
 
-export type { Platform } from './platforms.ts';
-export type { ShippingRecipient };
+export type { Platform, ShippingRecipient };
 
 export type CanonicalStatus =
     | 'pending'

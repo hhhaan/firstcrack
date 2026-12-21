@@ -23,7 +23,8 @@ export type ChannelPlatform = keyof typeof SALES_CHANNELS;
 
 export const CHANNEL_PLATFORMS = Object.keys(SALES_CHANNELS) as ChannelPlatform[];
 
-export const isChannelPlatform = (value: string): value is ChannelPlatform => Object.prototype.hasOwnProperty.call(SALES_CHANNELS, value);
+export const isChannelPlatform = (value: string): value is ChannelPlatform =>
+    (CHANNEL_PLATFORMS as string[]).includes(value);
 
 /** Info for a known channel; `undefined` for `manual` or an unknown value. */
 export const salesChannelInfo = (platform: string): SalesChannelInfo | undefined =>

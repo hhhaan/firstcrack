@@ -33,4 +33,4 @@ export type Platform = keyof typeof PLATFORM_FEATURES;
 
 export const PLATFORMS = Object.keys(PLATFORM_FEATURES) as Platform[];
 
-export const isPlatform = (value: string): value is Platform => Object.prototype.hasOwnProperty.call(PLATFORM_FEATURES, value);
+export const isPlatform = (value: string): value is Platform => (PLATFORMS as string[]).includes(value);

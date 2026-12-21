@@ -26,7 +26,6 @@ import { formatChannelSyncError } from './formatChannelSyncError';
 import { ChannelsListSkeleton } from './OrdersSkeleton';
 import { channelStatusTone } from './orderUi';
 
-
 export function ChannelsTab() {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId, isWorkspaceReady } = useActiveWorkspace();
