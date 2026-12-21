@@ -1,4 +1,4 @@
-import { orderKeys } from '@shared/lib/query-keys';
+import { orderKeys, orderProductionTraceRoot } from '@shared/lib/query-keys';
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { invalidateAfterCreateOrder } from './queries';
@@ -13,6 +13,7 @@ describe('order mutation invalidation', () => {
         const keys = spy.mock.calls.map((c) => (c[0] as { queryKey?: readonly unknown[] })?.queryKey);
         expect(keys).toContainEqual(orderKeys.all('user-1'));
         expect(keys).toContainEqual(orderKeys.requirements('user-1'));
-        expect(spy).toHaveBeenCalledTimes(2);
+        expect(keys).toContainEqual(orderProductionTraceRoot);
+        expect(spy).toHaveBeenCalledTimes(3);
     });
 });

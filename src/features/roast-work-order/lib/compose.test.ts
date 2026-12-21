@@ -1,6 +1,6 @@
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
 import { describe, expect, it } from 'vitest';
-import { composeWorkOrder, formatDuration, toWorkOrderProfile, workOrderNumber } from './compose';
+import { composeWorkOrder, formatDuration, formatOrderRef, toWorkOrderProfile, workOrderNumber } from './compose';
 
 const batch = (over: Partial<PlanBatchWithProgress>): PlanBatchWithProgress =>
     ({
@@ -52,6 +52,7 @@ describe('composeWorkOrder', () => {
                     title: 'Eth 200g',
                     platform: 'cafe24',
                     platform_order_id: '2099-A',
+                    order_status: 'paid',
                 },
                 {
                     plan_batch_id: 'b1',
@@ -61,6 +62,17 @@ describe('composeWorkOrder', () => {
                     title: 'Eth 200g',
                     platform: 'cafe24',
                     platform_order_id: '2099-A',
+                    order_status: 'paid',
+                },
+                {
+                    plan_batch_id: 'b1',
+                    roasted_grams: 500,
+                    order_line_id: 'l3',
+                    quantity: 3,
+                    title: 'Eth 200g',
+                    platform: 'cafe24',
+                    platform_order_id: '2099-B',
+                    order_status: 'cancelled',
                 },
             ],
         });
@@ -78,7 +90,10 @@ describe('composeWorkOrder', () => {
             profileName: 'Light',
             durationSeconds: 600,
             fromOrders: true,
-            orders: [{ label: '2099-A', quantity: 45, roastedGrams: 9000 }],
+            orders: [
+                { label: '2099-A', roastedGrams: 9000, closed: false },
+                { label: '2099-B', roastedGrams: 500, closed: true },
+            ],
         });
         expect(wo.totals).toEqual({
             batches: 8,
@@ -122,4 +137,11 @@ describe('helpers', () => {
         expect(formatDuration(null)).toBe('—');
         expect(workOrderNumber('2026-12-21')).toBe('WO-20261221');
     });
+});
+
+it('prints each linked order with the kg this row covers and marks closed orders', () => {
+    expect(formatOrderRef({ label: '2099-A', roastedGrams: 9000, closed: false }, 'closed')).toBe('2099-A · 9.00 kg');
+    expect(formatOrderRef({ label: '2099-B', roastedGrams: 500, closed: true }, 'closed')).toBe(
+        '2099-B · 0.50 kg (closed)',
+    );
 });

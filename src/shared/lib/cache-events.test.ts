@@ -9,7 +9,13 @@ import {
     roastStockMoved,
 } from './cache-events';
 import { inventoryAlertsApi } from './inventory-alerts';
-import { inventoryQueryRoots, orderKeys, productStockKeys, roastedStockKeys } from './query-keys';
+import {
+    inventoryQueryRoots,
+    orderKeys,
+    orderProductionTraceRoot,
+    productStockKeys,
+    roastedStockKeys,
+} from './query-keys';
 
 const uid = 'user-1';
 
@@ -68,11 +74,16 @@ describe('cache events', () => {
     it('order events: a plain change skips product stock, a stock move adds it', async () => {
         const plain = spied();
         await orderChanged(plain.qc, uid);
-        expect(plain.keys()).toEqual([orderKeys.all(uid), orderKeys.requirements(uid)]);
+        expect(plain.keys()).toEqual([orderKeys.all(uid), orderKeys.requirements(uid), orderProductionTraceRoot]);
 
         const moved = spied();
         await orderStockMoved(moved.qc, uid);
-        expect(moved.keys()).toEqual([orderKeys.all(uid), orderKeys.requirements(uid), productStockKeys.byUser(uid)]);
+        expect(moved.keys()).toEqual([
+            orderKeys.all(uid),
+            orderKeys.requirements(uid),
+            orderProductionTraceRoot,
+            productStockKeys.byUser(uid),
+        ]);
     });
 
     it('a catalog edit marks every roast-session read of that owner', async () => {

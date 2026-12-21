@@ -1278,7 +1278,9 @@
             "print": "PDF 다운로드",
             "printing": "준비 중…",
             "saved": "{{filename}} 저장됨",
-            "printFailed": "작업지시서 PDF를 만들지 못했습니다."
+            "printFailed": "작업지시서 PDF를 만들지 못했습니다.",
+            "orderClosed": "종결",
+            "loadFailed": "연결 주문이나 프로파일 시간을 불러오지 못했습니다. 닫았다가 다시 열어 주세요. 그 전까지 출력은 꺼집니다."
         }
     },
     "addBatchModal": {

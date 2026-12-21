@@ -1710,7 +1710,9 @@
             "print": "PDFをダウンロード",
             "printing": "準備中…",
             "saved": "{{filename}}を保存しました",
-            "printFailed": "作業指示書PDFを作成できませんでした。"
+            "printFailed": "作業指示書PDFを作成できませんでした。",
+            "orderClosed": "終了",
+            "loadFailed": "紐づく注文またはプロファイル時間を読み込めませんでした。閉じて開き直してください。それまで印刷はできません。"
         }
     },
     "addBatchModal": {

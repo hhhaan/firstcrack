@@ -92,6 +92,8 @@ export const orderChanged = async (qc: QueryClient, userId: string): Promise<voi
     await Promise.all([
         qc.invalidateQueries({ queryKey: orderKeys.all(userId) }),
         qc.invalidateQueries({ queryKey: orderKeys.requirements(userId) }),
+        // Work orders and traces show each linked order's status.
+        qc.invalidateQueries({ queryKey: orderProductionTraceRoot }),
     ]);
 };
 

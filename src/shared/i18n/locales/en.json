@@ -1710,7 +1710,9 @@
             "print": "Download PDF",
             "printing": "Preparing…",
             "saved": "Saved {{filename}}",
-            "printFailed": "Couldn't create the work order PDF."
+            "printFailed": "Couldn't create the work order PDF.",
+            "orderClosed": "closed",
+            "loadFailed": "Couldn't load linked orders or profile times. Close and reopen to retry; printing is off until then."
         }
     },
     "addBatchModal": {

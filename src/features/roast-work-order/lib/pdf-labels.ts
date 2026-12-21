@@ -15,6 +15,7 @@ export type WorkOrderPdfLabels = {
     profile: string;
     duration: string;
     orders: string;
+    orderClosed: string;
     notes: string;
     done: string;
     roaster: string;

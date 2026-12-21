@@ -1,5 +1,6 @@
 import type { BatchOrderAllocation } from '@entities/order';
 import { type BatchStatus, batchStatus } from '@entities/plan';
+import { isTerminalOrderStatus } from '@shared/lib/order-status';
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
 
 export type WorkOrderProfile = {
@@ -9,7 +10,13 @@ export type WorkOrderProfile = {
     durationSeconds: number | null;
 };
 
-export type WorkOrderOrderRef = { label: string; quantity: number; roastedGrams: number };
+export type WorkOrderOrderRef = {
+    label: string;
+    /** Roasted grams this batch row covers for the order (a line can span several batches). */
+    roastedGrams: number;
+    /** Cancelled or refunded after planning: still linked, no longer needed. */
+    closed: boolean;
+};
 
 export type WorkOrderRow = {
     sequence: number;
@@ -74,10 +81,8 @@ export function composeWorkOrder({ date, batches, profiles, machineName, allocat
         const label = a.platform_order_id || a.order_line_id.slice(0, 8);
         const refs = ordersByBatch.get(a.plan_batch_id) ?? new Map<string, WorkOrderOrderRef>();
         const ref = refs.get(label);
-        if (ref) {
-            ref.quantity += a.quantity;
-            ref.roastedGrams += a.roasted_grams;
-        } else refs.set(label, { label, quantity: a.quantity, roastedGrams: a.roasted_grams });
+        if (ref) ref.roastedGrams += a.roasted_grams;
+        else refs.set(label, { label, roastedGrams: a.roasted_grams, closed: isTerminalOrderStatus(a.order_status) });
         ordersByBatch.set(a.plan_batch_id, refs);
     }
 
@@ -154,3 +159,7 @@ export const formatDuration = (seconds: number | null) => {
     const s = Math.round(seconds % 60);
     return `${m}:${String(s).padStart(2, '0')}`;
 };
+
+/** One linked order as printed: number, roasted kg this row covers, and a mark once it closed. */
+export const formatOrderRef = (ref: WorkOrderOrderRef, closedLabel: string) =>
+    `${ref.label} · ${(ref.roastedGrams / 1000).toFixed(2)} kg${ref.closed ? ` (${closedLabel})` : ''}`;

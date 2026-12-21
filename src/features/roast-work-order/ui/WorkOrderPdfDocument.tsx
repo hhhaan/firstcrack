@@ -1,7 +1,7 @@
 import { Document, Font, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import type { PrintPalette } from '@shared/lib/print-palette';
 import { roastPdfLayout } from '@shared/lib/roast-pdf-layout';
-import { formatDuration, type WorkOrder } from '../lib/compose';
+import { formatDuration, formatOrderRef, type WorkOrder } from '../lib/compose';
 import type { WorkOrderPdfLabels } from '../lib/pdf-labels';
 
 Font.register({
@@ -112,7 +112,9 @@ export const WorkOrderPdfDocument = ({ workOrder, labels, printedAt, palette }: 
                             {formatDuration(r.durationSeconds)}
                         </Text>
                         <Text style={[styles.cell, { width: 120 }]}>
-                            {r.orders.length ? r.orders.map((o) => `${o.label} ×${o.quantity}`).join(', ') : '—'}
+                            {r.orders.length
+                                ? r.orders.map((o) => formatOrderRef(o, labels.orderClosed)).join('\n')
+                                : '—'}
                         </Text>
                         <Text style={[styles.cell, { width: 120 }]}>{r.notes || ''}</Text>
                         <View style={{ width: 32 }}>

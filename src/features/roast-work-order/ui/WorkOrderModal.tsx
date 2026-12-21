@@ -8,7 +8,7 @@ import { logger } from '@shared/lib/logger';
 import { useToastStore } from '@shared/store/toast';
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
 import { Button } from '@shared/ui/Button';
-import { capsLabelCls, modalHeaderChrome } from '@shared/ui/form-styles';
+import { capsLabelCls, formErrorBoxCls, modalHeaderChrome } from '@shared/ui/form-styles';
 import { ModalFooter } from '@shared/ui/modal-shell/ModalFooter';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
 import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
@@ -18,7 +18,7 @@ import { format } from 'date-fns';
 import { Flame, Printer } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { composeWorkOrder, formatDuration, toWorkOrderProfile, type WorkOrder } from '../lib/compose';
+import { composeWorkOrder, formatDuration, formatOrderRef, toWorkOrderProfile, type WorkOrder } from '../lib/compose';
 import { composeWorkOrderPdf } from '../lib/export-pdf';
 import type { WorkOrderPdfLabels } from '../lib/pdf-labels';
 
@@ -43,10 +43,15 @@ export const WorkOrderModal = ({ open, onClose, userId, date, batches, onStart }
 
 const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 'open'>) => {
     const { t } = useTranslation();
-    const { data: profileRows = EMPTY_ARRAY } = useRoastProfiles(userId);
+    const profilesQuery = useRoastProfiles(userId);
+    const profileRows = profilesQuery.data ?? EMPTY_ARRAY;
     const machines = useMachines((s) => s.machines);
     const batchIds = useMemo(() => batches.map((b) => b.id), [batches]);
-    const { data: allocations = EMPTY_ARRAY } = useBatchOrderAllocations(batchIds);
+    const allocationsQuery = useBatchOrderAllocations(batchIds);
+    const allocations = allocationsQuery.data ?? EMPTY_ARRAY;
+    // Printing before these arrive (or after they fail) would hand out a sheet with no orders or times.
+    const loading = profilesQuery.isLoading || allocationsQuery.isLoading;
+    const loadFailed = profilesQuery.isError || allocationsQuery.isError;
     const [printing, setPrinting] = useState(false);
 
     const workOrder = useMemo(() => {
@@ -87,6 +92,7 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
         profile: t('schedule.workOrder.col.profile'),
         duration: t('schedule.workOrder.col.duration'),
         orders: t('schedule.workOrder.col.orders'),
+        orderClosed: t('schedule.workOrder.orderClosed'),
         notes: t('schedule.workOrder.col.notes'),
         done: t('schedule.workOrder.col.done'),
         roaster: t('schedule.workOrder.roaster'),
@@ -132,6 +138,11 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
                 />
             </div>
             <ModalScrollBody contentClassName="p-8">
+                {loadFailed ? (
+                    <p role="alert" className={cn(formErrorBoxCls, 'mb-4')}>
+                        {t('schedule.workOrder.loadFailed')}
+                    </p>
+                ) : null}
                 {workOrder.rows.length === 0 ? (
                     <p className="text-[13px] text-muted">{t('schedule.workOrder.empty')}</p>
                 ) : (
@@ -187,8 +198,14 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
                                         <td className="py-2.5 pr-3">
                                             {r.orders.length
                                                 ? r.orders.map((o) => (
-                                                      <div key={o.label} className="font-mono">
-                                                          {o.label} ×{o.quantity}
+                                                      <div
+                                                          key={o.label}
+                                                          className={cn(
+                                                              'font-mono',
+                                                              o.closed && 'text-muted line-through',
+                                                          )}
+                                                      >
+                                                          {formatOrderRef(o, t('schedule.workOrder.orderClosed'))}
                                                       </div>
                                                   ))
                                                 : '—'}
@@ -213,11 +230,11 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
                 onCancel={onClose}
                 cancelLabel={t('common.close')}
                 onPrimary={() => void print()}
-                primaryDisabled={printing || workOrder.rows.length === 0}
+                primaryDisabled={printing || loading || loadFailed || workOrder.rows.length === 0}
                 primaryLabel={
                     <span className="inline-flex items-center gap-1.5">
                         <Printer size={14} />
-                        {printing ? t('schedule.workOrder.printing') : t('schedule.workOrder.print')}
+                        {printing || loading ? t('schedule.workOrder.printing') : t('schedule.workOrder.print')}
                     </span>
                 }
             />

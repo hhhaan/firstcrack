@@ -59,6 +59,7 @@ export interface BatchOrderAllocation {
     title: string;
     platform: string;
     platform_order_id: string;
+    order_status: string;
 }
 
 type AllocationRow = {
@@ -68,7 +69,7 @@ type AllocationRow = {
     order_lines: {
         quantity: number;
         title: string;
-        orders: { platform: string; platform_order_id: string } | null;
+        orders: { platform: string; platform_order_id: string; status: string } | null;
     } | null;
 };
 
@@ -216,7 +217,7 @@ export const orderApi = {
         const { data, error } = await supabase
             .from('production_allocations')
             .select(
-                'plan_batch_id, roasted_grams, order_line_id, order_lines(quantity, title, orders(platform, platform_order_id))',
+                'plan_batch_id, roasted_grams, order_line_id, order_lines(quantity, title, orders(platform, platform_order_id, status))',
             )
             .in('plan_batch_id', ids);
         if (error) throw error;
@@ -228,6 +229,7 @@ export const orderApi = {
             title: row.order_lines?.title ?? '',
             platform: row.order_lines?.orders?.platform ?? '',
             platform_order_id: row.order_lines?.orders?.platform_order_id ?? '',
+            order_status: row.order_lines?.orders?.status ?? '',
         }));
     },
 

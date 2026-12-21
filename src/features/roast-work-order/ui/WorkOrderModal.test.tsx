@@ -10,8 +10,14 @@ const downloadPdf = vi.hoisted(() => vi.fn());
 const composeWorkOrderPdf = vi.hoisted(() => vi.fn());
 const capture = vi.hoisted(() => vi.fn());
 
+const queryState = vi.hoisted(() => ({ allocations: { isLoading: false, isError: false } }));
+
 vi.mock('@entities/roast-profile', () => ({
-    useRoastProfiles: () => ({ data: [{ id: 'light', name: 'Light', source_session: { duration_seconds: 600 } }] }),
+    useRoastProfiles: () => ({
+        isLoading: false,
+        isError: false,
+        data: [{ id: 'light', name: 'Light', source_session: { duration_seconds: 600 } }],
+    }),
 }));
 vi.mock('@entities/machine', () => ({
     useMachines: (sel: (s: unknown) => unknown) =>
@@ -19,6 +25,7 @@ vi.mock('@entities/machine', () => ({
 }));
 vi.mock('@entities/order', () => ({
     useBatchOrderAllocations: () => ({
+        ...queryState.allocations,
         data: [
             {
                 plan_batch_id: 'b1',
@@ -28,6 +35,7 @@ vi.mock('@entities/order', () => ({
                 title: 'Eth 200g',
                 platform: 'cafe24',
                 platform_order_id: '2099-A',
+                order_status: 'paid',
             },
         ],
     }),
@@ -90,6 +98,7 @@ const buttonByText = (text: string) =>
     [...document.querySelectorAll('button')].find((b) => b.textContent?.includes(text)) as HTMLButtonElement;
 
 afterEach(() => {
+    queryState.allocations = { isLoading: false, isError: false };
     vi.clearAllMocks();
     document.body.replaceChildren();
 });
@@ -114,7 +123,7 @@ it('lists the day in order with machine, profile time and linked order numbers o
     expect(first).toContain('3.40');
     expect(first).toContain('15.0%');
     expect(first).toContain('10:00');
-    expect(first).toContain('2099-A ×40');
+    expect(first).toContain('2099-A · 8.00 kg');
     // Done batches cannot be started again.
     expect(rows[1]?.querySelector('button')).toBeNull();
 });
@@ -148,4 +157,17 @@ it('reports a PDF failure once and tells the user', async () => {
     expect(capture).toHaveBeenCalledTimes(1);
     expect(downloadPdf).not.toHaveBeenCalled();
     expect(show).toHaveBeenCalledWith('schedule.workOrder.printFailed', 'error');
+});
+
+it('keeps printing off until linked orders have loaded', () => {
+    queryState.allocations = { isLoading: true, isError: false };
+    render([batch({})]);
+    expect(buttonByText('schedule.workOrder.printing').disabled).toBe(true);
+});
+
+it('says so when linked orders fail to load instead of printing a sheet without them', () => {
+    queryState.allocations = { isLoading: false, isError: true };
+    render([batch({})]);
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe('schedule.workOrder.loadFailed');
+    expect(buttonByText('schedule.workOrder.print').disabled).toBe(true);
 });
