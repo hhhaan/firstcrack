@@ -5,6 +5,10 @@ const TEXT_COLOR: u32 = 0x00281810;
 /// Mac main window in `tauri.conf.json`. Windows uses the same logical size.
 pub const MAC_WINDOW_WIDTH: f64 = 1260.0;
 pub const MAC_WINDOW_HEIGHT: f64 = 810.0;
+/// Hiding the caption icon leaves the title about 2px from the window edge, and Windows has no
+/// caption inset setting. Three spaces (about 10px) line it up with the sidebar logo.
+#[cfg(target_os = "windows")]
+const CAPTION_TITLE: &str = "   First Crack";
 const WORK_AREA_MARGIN: f64 = 0.95;
 
 /// Scale that fits the Mac window into the work area without changing its 1260:810 ratio.
@@ -100,6 +104,9 @@ pub fn match_shell(window: &tauri::WebviewWindow) {
         }
     }
     hide_caption_icon(hwnd.0);
+    if let Err(error) = window.set_title(CAPTION_TITLE) {
+        eprintln!("[window] Could not inset the caption title: {error}");
+    }
 }
 
 /// Hides the caption icon only. Clearing the window icon would also drop it from the taskbar.
