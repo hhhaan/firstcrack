@@ -1,14 +1,12 @@
 import { formatElapsed } from '@shared/lib/format';
-import { backdrop } from './backdrop';
 import { type Box, btAt, type Range, rorRange, temperatureRange } from './scale';
 import type { ShareCardData, ShareCardFormat, ShareCardPoint } from './types';
 
 type Layout = {
     width: number;
     height: number;
-    panel: Box;
-    radius: number;
-    pad: number;
+    /** Everything but the logo. */
+    inner: Box;
     text: number;
     logoY: number;
     /** Give the legend its own line when the caption needs the full width. */
@@ -17,28 +15,24 @@ type Layout = {
 
 /**
  * Instagram covers about 250px at the top of a story (progress bar, account) and 340px at the bottom
- * (reply field), so everything but the artwork stays between them. A phone shows the 1080px at roughly
+ * (reply field), so everything stays between them. A phone shows the 1080px at roughly
  * a third of its size, hence the larger text.
  */
 const LAYOUTS: Record<ShareCardFormat, Layout> = {
     card: {
         width: 1600,
         height: 1324,
-        panel: { x: 108, y: 106, w: 1384, h: 936 },
-        radius: 52,
-        pad: 72,
+        inner: { x: 112, y: 100, w: 1376, h: 980 },
         text: 30,
-        logoY: 1183,
+        logoY: 1210,
         legendBelow: false,
     },
     story: {
         width: 1080,
         height: 1920,
-        panel: { x: 60, y: 270, w: 960, h: 1140 },
-        radius: 56,
-        pad: 60,
+        inner: { x: 84, y: 290, w: 912, h: 1090 },
         text: 37,
-        logoY: 1500,
+        logoY: 1510,
         legendBelow: true,
     },
 };
@@ -52,10 +46,10 @@ const cssColor = (value: string): string => {
     return token ? getComputedStyle(document.documentElement).getPropertyValue(token).trim() : value;
 };
 
-type Palette = { panel: string; ink: string; muted: string; line: string };
+type Palette = { background: string; ink: string; muted: string; line: string };
 
 const readPalette = (): Palette => ({
-    panel: cssColor('var(--color-palette-black)'),
+    background: cssColor('var(--color-palette-black)'),
     ink: cssColor('var(--color-on-action)'),
     muted: cssColor('var(--color-palette-gray)'),
     line: cssColor('var(--color-palette-gray-dark)'),
@@ -106,10 +100,10 @@ const drawLogo = (
     return w;
 };
 
-type Frame = { ctx: CanvasRenderingContext2D; data: ShareCardData; layout: Layout; palette: Palette; inner: Box };
+type Frame = { ctx: CanvasRenderingContext2D; data: ShareCardData; layout: Layout; palette: Palette };
 
 const drawBrand = ({ ctx, layout, palette }: Frame, logo: HTMLImageElement | null) => {
-    const size = layout.text * 2;
+    const size = layout.text * 1.6;
     const logoH = size * 0.86;
     const gap = size * 0.42;
     ctx.font = font(size, 500);
@@ -123,8 +117,8 @@ const drawBrand = ({ ctx, layout, palette }: Frame, logo: HTMLImageElement | nul
 };
 
 /** Name, roast time, caption. Returns the y where the header ends. */
-const drawHeader = ({ ctx, data, layout, palette, inner }: Frame): number => {
-    const { text } = layout;
+const drawHeader = ({ ctx, data, layout, palette }: Frame): number => {
+    const { text, inner } = layout;
     const right = inner.x + inner.w;
     let y = inner.y + text * 1.1;
     ctx.fillStyle = palette.ink;
@@ -206,8 +200,8 @@ const drawCurve = (
  * One column per event under the chart, in the order of the dots. Labels beside the dots would
  * collide whenever first crack and Drop are close.
  */
-const drawEvents = ({ ctx, data, layout, palette, inner }: Frame): number => {
-    const { text } = layout;
+const drawEvents = ({ ctx, data, layout, palette }: Frame): number => {
+    const { text, inner } = layout;
     const bottom = inner.y + inner.h;
     if (!data.events.length) return bottom;
     const column = inner.w / Math.max(3, data.events.length);
@@ -226,8 +220,8 @@ const drawEvents = ({ ctx, data, layout, palette, inner }: Frame): number => {
 };
 
 const drawChart = (frame: Frame, top: number) => {
-    const { ctx, data, layout, palette, inner } = frame;
-    const { text } = layout;
+    const { ctx, data, layout, palette } = frame;
+    const { text, inner } = layout;
     const { points } = data;
     const endSec = points[points.length - 1]?.t ?? 0;
     if (points.length < 2 || endSec <= 0) return;
@@ -253,7 +247,7 @@ const drawChart = (frame: Frame, top: number) => {
     ctx.restore();
 
     ctx.fillStyle = palette.ink;
-    ctx.strokeStyle = palette.panel;
+    ctx.strokeStyle = palette.background;
     ctx.lineWidth = text * 0.2;
     for (const event of data.events) {
         const bt = btAt(points, event.timeSec);
@@ -280,16 +274,11 @@ export const drawShareCard = (
     canvas.height = layout.height;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const { panel, pad, radius, text } = layout;
     const palette = readPalette();
     ctx.lineJoin = 'round';
-    ctx.drawImage(backdrop(layout.width, layout.height, layout.logoY), 0, 0);
-    ctx.fillStyle = palette.panel;
-    ctx.beginPath();
-    ctx.roundRect(panel.x, panel.y, panel.w, panel.h, radius);
-    ctx.fill();
-    const inner: Box = { x: panel.x + pad, y: panel.y + pad, w: panel.w - pad * 2, h: panel.h - pad * 1.75 };
-    const frame: Frame = { ctx, data, layout, palette, inner };
+    ctx.fillStyle = palette.background;
+    ctx.fillRect(0, 0, layout.width, layout.height);
+    const frame: Frame = { ctx, data, layout, palette };
     drawBrand(frame, logo);
-    drawChart(frame, drawHeader(frame) + text * 1.2);
+    drawChart(frame, drawHeader(frame) + layout.text * 1.2);
 };
