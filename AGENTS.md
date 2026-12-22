@@ -10,6 +10,9 @@ Desktop app for roast logging, machine control, inventory and orders.
 - Update the owning guide when behavior changes. List new guides in the index and run `pnpm check:docs` after staging.
 - After code changes, briefly report what changed and what remains unverified. Skip greetings and restating the diff.
 - Stage with `git add`, then `git commit` with your own conventional subject (feat, fix, refactor, docs, style, test or chore, ≤72 characters). Never use `scripts/ai-commit.sh` or gen-cmt. Do not ask for a message.
+- Collect finished work as separate local commits on `main` and push them together once the user says to push. Do not open a pull request per fix. Each pull request update and each push to `main` spends paid Actions minutes.
+- Open a pull request only for machine control changes or when the user asks. Its Windows tests then run before the change reaches `main`.
+- Never push unfinished work under `supabase/functions/` to `main`. That push deploys it to production.
 
 ## Protect users and equipment
 
