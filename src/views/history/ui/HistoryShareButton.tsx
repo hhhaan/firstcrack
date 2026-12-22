@@ -13,6 +13,7 @@ import { shareCardData } from '../lib/share-card-data';
 type Props = { session: RoastSessionWithRelations; points: TsvPoint[] };
 
 const ShareDialog = ({ session, points, onClose }: Props & { onClose: () => void }) => {
+    'use memo';
     const { t, i18n } = useTranslation();
     const { showET, showRoRChart } = useRoastSettings();
     const curves = useCurveStyles();
