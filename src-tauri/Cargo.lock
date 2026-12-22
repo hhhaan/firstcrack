@@ -3801,7 +3801,7 @@ dependencies = [
 
 [[package]]
 name = "roastery-agent"
-version = "1.3.42"
+version = "1.3.43"
 dependencies = [
  "calamine",
  "libc",
