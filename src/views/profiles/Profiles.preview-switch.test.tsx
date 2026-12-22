@@ -92,7 +92,7 @@ describe('Profiles preview switch', () => {
         const cardFor = (name: string) =>
             [...host.querySelectorAll('span')]
                 .find((node) => node.textContent === name)
-                ?.closest('.rounded-2xl')
+                ?.closest('.rounded-xl')
                 ?.querySelector('button[aria-labelledby]');
         await act(async () => {
             cardFor('Beta')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -127,7 +127,7 @@ describe('Profiles preview switch', () => {
         await click(
             [...host.querySelectorAll('span')]
                 .find((node) => node.textContent === 'Beta')
-                ?.closest('.rounded-2xl')
+                ?.closest('.rounded-xl')
                 ?.querySelector('button[aria-labelledby]'),
         );
         await click(button('history.compare.open'));

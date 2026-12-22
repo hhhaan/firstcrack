@@ -23,6 +23,7 @@ Schema lives in `supabase/migrations/`. Privileged network and secret handling l
 | `firstcrack-api` | Open API key `fcsk_live_…` (SHA-256 only in DB); disabled by default (`FIRSTCRACK_API_ENABLED`), `verify_jwt=false`; GET only, `Origin` → 403 | Public read REST `/v1/*` via `private.api_key_hit` then `private.api_read` (gateway LOGIN `FIRSTCRACK_API_DATABASE_URL`); curves from R2 with a read-only token | `functions/firstcrack-api/` (`CONTRACT.md`, `README.md`), `_shared/mcp-oauth/postgres.ts` |
 | `channel-connect` | user JWT | Validate Naver/Shopify creds; store connection + secrets (service role) | `functions/channel-connect/` |
 | `channel-disconnect` | user JWT | Delete connection (orders kept) | `functions/channel-disconnect/` |
+| `delete-account` | user JWT + typed email | Delete the caller's own account: R2 `profiles/{uid}/`, Storage `{uid}/` in every bucket, then the auth user (rows cascade). Refuses with 409 while a subscription runs or the caller owns a team with members. R2 token needs list and delete | `functions/delete-account/` |
 | `channel-products` | user JWT | List a connection's platform catalog for SKU mapping (#131); secrets stay server-side, Naver returns `[]` | `functions/channel-products/` |
 | `cafe24-oauth-start` | user JWT | Signed OAuth state → authorize URL | `functions/cafe24-oauth-start/` |
 | `cafe24-oauth-callback` | public redirect | Code exchange → connection + secrets | `functions/cafe24-oauth-callback/` |
@@ -82,6 +83,7 @@ Presign expiry: **300s** (`_shared/r2.ts`). Profile keys: `profiles/{uuid}/{uuid
 | `sales_channel_secrets` | Edge service role only (RLS on, no authenticated grant) |
 | `subscriptions`, billing columns on `profiles` | `polar-webhook` (client write locked by migrations) |
 | `profiles.simulator_enabled` | service role only (client write frozen with billing columns) |
+| `auth.users` delete (account deletion) | `delete-account` only; every user-owned table cascades from `auth.users` or `profiles` (`20261219120000_*`) |
 | Multi-ledger stock | RPCs: `save_roast_op`, `insert_stock_events_batch`, `upsert_roasted_inbound`, `insert_packaging_op`, `insert_roasted_stock_events_batch`, `fulfill_order`, `cancel_order` |
 | Channel orders upsert | `order-sync` / `order-webhook` adapters |
 | Cupping public | Invite/results tokens via cupping EFs — do not open anon table RLS |

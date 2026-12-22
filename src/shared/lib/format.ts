@@ -53,3 +53,18 @@ export const pctChange = (current: number, previous: number): string => {
     const diff = ((current - previous) / previous) * 100;
     return `${diff >= 0 ? '+' : ''}${Math.round(diff)}%`;
 };
+
+export const formatAmount = (value: number, lang?: string): string => {
+    if (!Number.isFinite(value)) return '';
+    const locale = lang?.split('-')[0] || undefined;
+    return Math.round(value).toLocaleString(locale);
+};
+
+/** ko→₩, ja→¥, zh→¥, else→$ (USD fallback). */
+export const currencySymbol = (lang?: string): string => {
+    const l = lang?.toLowerCase() ?? '';
+    if (l.startsWith('ko')) return '₩';
+    if (l.startsWith('ja')) return '¥';
+    if (l.startsWith('zh')) return '¥';
+    return '$';
+};

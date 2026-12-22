@@ -158,10 +158,12 @@ export async function respondServerError(
     functionName: string,
     publicMessage: string,
     err?: unknown,
+    tags?: CaptureOpts['tags'],
 ): Promise<Response> {
     await captureEdgeException(err ?? new Error(publicMessage), {
         function: functionName,
         status: 500,
+        tags,
     });
     return json500({ error: publicMessage });
 }

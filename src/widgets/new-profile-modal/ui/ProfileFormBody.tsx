@@ -7,6 +7,7 @@ import { FormSelect } from '@shared/ui/FormSelect';
 import { filledInputCls, formErrorCls, modalTitleCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
 import { ModalHeader } from '@shared/ui/modal-shell/ModalHeader';
+import { UnitInput } from '@shared/ui/UnitInput';
 import { ChevronRight, History } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { fmtDate } from '../lib/format';
@@ -71,7 +72,6 @@ export const ProfileFormBody = ({
                     titleId="new-profile-modal-title"
                     title={isEditing ? t('newProfileModal.editTitle') : t('newProfileModal.fromSession')}
                     onClose={onClose}
-                    closeLabel={t('common.close')}
                     className="px-7 pt-5 pb-4"
                     titleClassName={modalTitleCls}
                     closeClassName="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border-none bg-transparent text-muted transition-colors hover:bg-surface hover:text-primary"
@@ -166,44 +166,36 @@ export const ProfileFormBody = ({
                             <label htmlFor="profile-batch-size" className={`${sectionLabelCls} block`}>
                                 {t('newProfileModal.batchSize')}
                             </label>
-                            <div className="relative">
-                                <input
-                                    id="profile-batch-size"
-                                    type="number"
-                                    inputMode="decimal"
-                                    min={0}
-                                    step="any"
-                                    value={form.batch_size_kg}
-                                    onChange={setField('batch_size_kg')}
-                                    placeholder="0.0"
-                                    className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-sm font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                                />
-                                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted font-semibold tracking-[0.3px]">
-                                    kg
-                                </span>
-                            </div>
+                            <UnitInput
+                                unit="kg"
+                                id="profile-batch-size"
+                                type="number"
+                                inputMode="decimal"
+                                min={0}
+                                step="any"
+                                value={form.batch_size_kg}
+                                onChange={setField('batch_size_kg')}
+                                placeholder="0.0"
+                                className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-sm outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                            />
                         </div>
                         <div className="min-w-0">
                             <label htmlFor="profile-loss-pct" className={`${sectionLabelCls} block`}>
                                 {t('newProfileModal.lossPct')}
                             </label>
-                            <div className="relative">
-                                <input
-                                    id="profile-loss-pct"
-                                    type="number"
-                                    inputMode="decimal"
-                                    min={0}
-                                    max={100}
-                                    step="any"
-                                    value={form.loss_pct}
-                                    onChange={setField('loss_pct')}
-                                    placeholder="0.0"
-                                    className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-sm font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                                />
-                                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted font-semibold tracking-[0.3px]">
-                                    %
-                                </span>
-                            </div>
+                            <UnitInput
+                                unit="%"
+                                id="profile-loss-pct"
+                                type="number"
+                                inputMode="decimal"
+                                min={0}
+                                max={100}
+                                step="any"
+                                value={form.loss_pct}
+                                onChange={setField('loss_pct')}
+                                placeholder="0.0"
+                                className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-sm outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                            />
                         </div>
                     </div>
                 </div>

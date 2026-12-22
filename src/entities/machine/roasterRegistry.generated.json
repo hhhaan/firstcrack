@@ -1340,7 +1340,6 @@
         "S15",
         "S35",
         "S70",
-        "S135",
         "Smart Roast"
       ],
       "protocol": "modbus",
@@ -1369,7 +1368,6 @@
         "S15 Auto",
         "S35 Auto",
         "S70 Auto",
-        "S135 Auto",
         "Smart Roast Auto"
       ],
       "protocol": "modbus",
@@ -4839,7 +4837,6 @@
         "S15",
         "S35",
         "S70",
-        "S135",
         "Smart Roast"
       ],
       "protocol": "virtual",

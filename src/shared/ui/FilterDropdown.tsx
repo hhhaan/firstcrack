@@ -32,6 +32,7 @@ export const FilterDropdown = ({
             active={isActive}
             label={isActive ? optionLabel(value) : label}
             onClear={() => select('all')}
+            triggerClassName="max-w-40"
         >
             <div className={`${filterMenuListCls} w-max min-w-36 max-w-48`}>
                 <FilterMenuItem selected={value === 'all'} onClick={() => select('all')}>

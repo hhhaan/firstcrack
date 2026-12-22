@@ -59,9 +59,21 @@ const WeekDayColumn = ({
 
     return (
         <div
+            role="button"
+            tabIndex={0}
+            aria-label={format(day, 'PPPP', { locale: getDateFnsLocale() })}
+            aria-describedby={`week-day-${toDateKey(day)}-batches`}
+            aria-pressed={isSelected}
+            aria-current={today ? 'date' : undefined}
             onClick={onSelect}
+            onKeyDown={(event) => {
+                if (event.key !== 'Enter' && event.key !== ' ') return;
+                event.preventDefault();
+                onSelect();
+            }}
             className={`
                 flex-1 basis-0 min-w-0 flex flex-col rounded-xl cursor-pointer transition-colors duration-100
+                focus-visible:outline-2 focus-visible:outline-(--color-primary) focus-visible:-outline-offset-2
                 ${isSelected ? 'bg-primary/5' : 'bg-main-bg'}
             `}
         >
@@ -78,7 +90,10 @@ const WeekDayColumn = ({
                     <span className="text-[11px] text-muted">{format(day, 'eee', { locale: getDateFnsLocale() })}</span>
                 </div>
             </div>
-            <div className="px-2 py-2 flex-1 flex flex-col gap-0.5 overflow-hidden">
+            <div
+                id={`week-day-${toDateKey(day)}-batches`}
+                className="px-2 py-2 flex-1 flex flex-col gap-0.5 overflow-hidden"
+            >
                 {batches.length === 0 ? (
                     <span className="text-[11px] text-muted/40 select-none px-1">—</span>
                 ) : (

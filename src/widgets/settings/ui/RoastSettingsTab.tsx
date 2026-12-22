@@ -1,4 +1,3 @@
-import { BatchTitleNameSettings } from './BatchTitleNameSettings';
 import { BatchTitleSettings } from './BatchTitleSettings';
 import { CurveStyleSection } from './CurveStyleSection';
 import { EventButtonSection } from './EventButtonSection';
@@ -31,7 +30,6 @@ export const RoastSettingsTab = () => (
         <AxisTickSettingsSection />
         <ControlChartSettingsSection />
         <SmoothingControls />
-        <BatchTitleNameSettings />
         <BatchTitleSettings />
         <RorSpanSection />
         <PollingSection />

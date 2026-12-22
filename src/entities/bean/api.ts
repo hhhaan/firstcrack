@@ -1,9 +1,8 @@
 import { refuseOptimisticBeanId } from '@shared/lib/optimistic-id';
 import { supabase } from '@shared/lib/supabase';
-import type { Bean, Database } from '@shared/types/database.types';
+import type { Bean, BeanInsert, BeanUpdate as BeanRowUpdate } from '@shared/types/database.types';
 
-type BeanInsert = Database['public']['Tables']['beans']['Insert'];
-type BeanUpdate = { id: string } & Database['public']['Tables']['beans']['Update'];
+type BeanUpdate = { id: string } & BeanRowUpdate;
 
 /** `remove_bean` archives a bean anything refers to and deletes only an unreferenced one. */
 export type BeanRemoval = 'archived' | 'deleted';

@@ -420,6 +420,7 @@ export const buildRoastChartOption = (params: ChartOptionParams): EChartsOption 
             rightMargin,
             topMargin,
             controlChartHeightPct,
+            controlGapPct: paper.controlGapPct,
             mergeControlChart,
             xMin,
             xMax,

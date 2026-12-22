@@ -154,7 +154,6 @@ export const AddBeanModal = ({
                     titleId="add-bean-modal-title"
                     title={t(titleKey)}
                     onClose={onClose}
-                    closeLabel={t('common.close')}
                     className="px-8 pt-6 pb-4"
                 />
 

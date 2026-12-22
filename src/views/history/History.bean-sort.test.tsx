@@ -5,6 +5,7 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { History } from './History';
+import { useHistoryFilterStore } from './hooks/useHistoryFilters';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -40,6 +41,7 @@ vi.mock('@entities/roast', () => ({
         session.beans?.name ?? session.bean_label ?? null,
     useDeleteRoastSession: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }),
     useRefreshRoastSessions: () => vi.fn(),
+    useRoastSession: () => ({ data: null, isLoading: false, isSuccess: false, isError: false, error: null }),
     useRoastSessionFilterMeta: () => ({
         data: sessions.map((session) => ({ roasted_at: session.roasted_at, beans: { origin: 'Ethiopia' } })),
     }),
@@ -109,6 +111,8 @@ describe('History bean sort', () => {
     afterEach(() => {
         act(() => root?.unmount());
         host?.remove();
+        // Filters outlive the screen on purpose, so each test starts from a clean list.
+        useHistoryFilterStore.setState(useHistoryFilterStore.getInitialState(), true);
         paginatedCalls.length = 0;
         listCalls.length = 0;
     });

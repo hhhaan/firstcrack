@@ -84,6 +84,26 @@ describe('sidecar.waitUntilReady', () => {
         }
     });
 
+    it('sends the Sentry user and workspace ids with connect so machine failures are attributable', async () => {
+        const fetchMock = vi.fn(
+            async (_url: string, _init: RequestInit) => new Response(JSON.stringify({ connected: true })),
+        );
+        vi.stubGlobal('fetch', fetchMock);
+        const { setSentryIdentity } = await import('./sentry');
+        setSentryIdentity('user-1', 'workspace-1');
+        await sidecar.connect('pratter_autonics', {});
+        expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1].body))).toMatchObject({
+            user_id: 'user-1',
+            workspace_id: 'workspace-1',
+        });
+        setSentryIdentity(null, null);
+        await sidecar.connect('pratter_autonics', {});
+        expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1].body))).toMatchObject({
+            user_id: null,
+            workspace_id: null,
+        });
+    });
+
     it('carries selected identity and notifies status owners only after settings succeed', async () => {
         const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
         vi.stubGlobal('fetch', fetchMock);

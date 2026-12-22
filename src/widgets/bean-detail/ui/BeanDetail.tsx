@@ -3,6 +3,7 @@ import { type BeanAssetLine, useBeanStockEvents, useBeanStockSummary } from '@en
 import { useBlendNamesUsingBean } from '@entities/blend';
 import { cn } from '@shared/lib/cn';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
+import { currencySymbol, formatAmount } from '@shared/lib/format';
 import { isOptimisticId } from '@shared/lib/optimistic-id';
 import type { Bean } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
@@ -11,7 +12,6 @@ import { Card } from '@shared/ui/Card';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
 import { capsLabelCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
-import { currencySymbol, formatAmount } from '@widgets/cost-calculator/lib/format';
 import { ArchiveRestore, ArrowDownLeft, ArrowUpRight, ChevronDown, ChevronUp, Edit3, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -226,6 +226,7 @@ export const BeanDetail = ({
                             label: t('beanDetail.altitude'),
                             value: bean.altitude_masl ? `${bean.altitude_masl.toLocaleString()} masl` : '—',
                         },
+                        { label: t('beanDetail.vendor'), value: bean.vendor ?? '—' },
                         { label: t('beanDetail.received'), value: bean.purchase_date ?? '—' },
                         {
                             label: t('beanDetail.currentStock'),

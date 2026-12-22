@@ -29,7 +29,6 @@ export const EndRoastModal = ({ open, timeStr, onClose, onConfirm }: EndRoastMod
                 title={t('activeRoast.endRoastModal.title')}
                 titleId="end-roast-modal-title"
                 onClose={onClose}
-                closeLabel={t('common.close')}
                 className="mb-2"
                 titleClassName="m-0 text-xl font-semibold leading-7 tracking-tight text-primary"
                 closeClassName="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-none bg-transparent text-muted transition-colors hover:bg-surface hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"

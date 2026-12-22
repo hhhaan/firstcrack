@@ -73,7 +73,6 @@ export const DispatchModal = ({ open, orderId, onClose }: Props) => {
                         <p className="mt-1 text-[13px] tracking-[0.14px] text-muted">{t('orders.dispatch.subtitle')}</p>
                     }
                     onClose={onClose}
-                    closeLabel={t('common.close')}
                     className="px-8 pt-6 pb-5"
                 />
             </div>
@@ -114,7 +113,6 @@ export const DispatchModal = ({ open, orderId, onClose }: Props) => {
 
             <ModalFooter
                 onCancel={onClose}
-                cancelLabel={t('common.cancel')}
                 onPrimary={() => void submit()}
                 primaryDisabled={dispatch.isPending || !tracking.trim()}
                 primaryLabel={dispatch.isPending ? t('orders.dispatch.submitting') : t('orders.dispatch.submit')}

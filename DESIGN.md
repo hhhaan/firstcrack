@@ -232,7 +232,7 @@ Tailwind 참조: `shadow-(--shadow-inset)`, `shadow-(--shadow-ring)`.
 |---|---|
 | `--font-display` | `"Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif` |
 | `--font-body` | `"Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif` |
-| `--font-mono` | `"SUIT", "Inter", system-ui, sans-serif` (OS 고정폭 대신 번들 폰트. SUIT에 없는 `Σ`·`−`는 Inter) |
+| `--font-mono` | `var(--font-body)` — 숫자도 본문 글꼴(Inter). 한 화면에서 숫자 모양이 섞이지 않게 2026-12-14 통일. 새 코드에 `font-mono`를 붙일 필요 없음 |
 | `--font-inconsolata` | `"Inconsolata", monospace` |
 | `--font-heading` | `"FC Title", var(--font-display)` — 30px 이상 400 제목(`font-heading`). `FC Title`은 Inter를 wght 400·opsz 32로 고정한 정적 파일(`public/fonts/FC-Title-Regular.woff2`, 라이선스 `Inter-OFL.txt`). 구버전 WebKit이 가변 opsz 축을 큰 제목에서 얇게 그리는 차이를 막는다. 한글은 `--font-display` 폴백(SUIT) |
 
@@ -452,6 +452,9 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 **Active Roast** — 센서 차트(ECharts) + 이벤트 + 머신 컨트롤  
 **Bean / Profiles / Machines** — 마스터-디테일 (`MasterDetailLayout`): 1024px 미만 한 열, 이후 300px 목록 + 유동 상세, 1280px 이상 목록 350px. 상세는 큰 화면에서만 sticky
 **Schedule** — 공통 페이지 제목 + 일·주·월 토글, 테두리 패널 안 날짜 탐색·캘린더. 배치 목록은 패널 안에서 독립 스크롤
+
+Machine cards and week-view days support Tab focus and Enter/Space selection, announce their selected state, and show an inset outline only for keyboard focus. History compare checkboxes identify the roast, date/time and batch numbers and announce selection while preserving the colored indicators.
+
 **Pricing** — 16px 패널 제목·30px/48px 결과 수치. 1280px 이상 원가/판매가 2열, 작은 화면 한 열
 
 ---

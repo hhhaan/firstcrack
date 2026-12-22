@@ -22,8 +22,14 @@ import {
 } from '@shared/lib/features';
 import { logger } from '@shared/lib/logger';
 import { inventoryQueryRoots, roastChargeKeys } from '@shared/lib/query-keys';
-import { normalizeTotalBatchPrefix } from '@shared/lib/sessionRoastTitle';
+import {
+    normalizeBatchTitleDaily,
+    normalizeDayBatchPrefix,
+    normalizeProfileBatchPrefix,
+    normalizeTotalBatchPrefix,
+} from '@shared/lib/sessionRoastTitle';
 import { flushTsv, writeBbpTsv } from '@shared/lib/tsv-writer';
+import { isUuid } from '@shared/lib/uuid';
 import { useAuthStore } from '@shared/store/auth';
 import type { Bean, PlanBatchHandoff, RoastSession } from '@shared/types/database.types';
 import type { LogEntry } from '@shared/types/roast';
@@ -66,10 +72,9 @@ export async function saveRoastCore(deps: SaveRoastDeps, params: SaveRoastParams
     const { plan, qc, saveOp, flushCurve } = deps;
 
     const { userId, sessionId } = params;
-    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const linked = params.planBatchHandoff ?? params.formData.linkedBatch;
     const linkedId = linked?.planBatchId;
-    if (!userId || !sessionId || !uuid.test(sessionId) || (linked != null && (!linkedId || !uuid.test(linkedId)))) {
+    if (!userId || !sessionId || !isUuid(sessionId) || (linked != null && (!linkedId || !isUuid(linkedId)))) {
         throw Object.assign(new Error('Unprepared roast save identity'), { code: '22P02' });
     }
 
@@ -160,7 +165,11 @@ export async function saveRoastCore(deps: SaveRoastDeps, params: SaveRoastParams
         profile_id: payloadParams.targetProfileId,
         batch_title_numbering: payloadParams.batchTitleNumbering ?? 'none',
         batch_title_prefix: normalizeTotalBatchPrefix(payloadParams.totalBatchPrefix),
-        batch_title_daily: payloadParams.batchTitleDaily ?? false,
+        batch_title_profile_prefix: normalizeProfileBatchPrefix(payloadParams.profileBatchPrefix),
+        batch_title_day_prefix: normalizeDayBatchPrefix(payloadParams.dayBatchPrefix),
+        // Servers before the split read only the boolean and show the whole mark.
+        batch_title_daily: normalizeBatchTitleDaily(payloadParams.batchTitleDaily) !== 'none',
+        batch_title_day_parts: normalizeBatchTitleDaily(payloadParams.batchTitleDaily),
         // Local date of the roast, not of the save: a recovered save keeps yesterday's day.
         roast_day: roastedAt ? format(new Date(roastedAt), 'yyyy-MM-dd') : null,
         tsv_path: null,

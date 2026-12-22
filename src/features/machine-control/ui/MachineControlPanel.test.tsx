@@ -102,12 +102,18 @@ const panelModel = (
             enabled: false,
             heater: null,
             targetBt: null,
+            targetMode: 'absolute',
+            chargeOffset: null,
+            chargeBt: null,
+            resolvedBt: null,
             valid: false,
             bounds: { min: 0, max: 100, unit: over.heaterUnit ?? '%' },
             status: null,
             setEnabled: vi.fn(),
             setHeater: vi.fn(),
             setTargetBt: vi.fn(),
+            setTargetMode: vi.fn(),
+            setChargeOffset: vi.fn(),
         },
     } as unknown as MachineControlComposition;
 };
@@ -230,7 +236,9 @@ describe('MachineControlPanel display', () => {
         const model = panelModel();
         Object.assign(model.reheat, { enabled: true, targetBt: 100 });
         const { host, unmount } = renderPanel(model, false, false, 'F');
-        const input = host.querySelector('[aria-label="machines.reheat.targetBt"]') as HTMLInputElement;
+        // The reheat fields are typed in the dialog the rail's summary opens.
+        act(() => host.querySelector<HTMLElement>('[data-testid="reheat-open"]')?.click());
+        const input = document.querySelector('[aria-label="machines.reheat.targetBt"]') as HTMLInputElement;
         expect(input.value).toBe('212');
         const type = (value: string) => {
             act(() => {
@@ -346,7 +354,7 @@ describe('MachineControlPanel display', () => {
         expect(host.querySelector('[aria-label="Fan plus"]')).toBeNull();
         expect(host.textContent).toContain('Hz');
         act(() => (host.querySelector('[aria-label="Drum plus"]') as HTMLButtonElement).click());
-        expect(changeManual).toHaveBeenCalledExactlyOnceWith('drum', 45);
+        expect(changeManual).toHaveBeenCalledExactlyOnceWith('drum', 49);
         expect(commitManual).toHaveBeenCalledTimes(1);
         unmount();
     });

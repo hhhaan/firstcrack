@@ -57,22 +57,18 @@ export function buildRRule(interval: RecurrenceInterval, options?: { until?: Dat
  * @returns Array of Date objects within the range
  */
 export function expandRRuleInRange(rruleStr: string, dtstart: Date, rangeStart: Date, rangeEnd: Date): Date[] {
-    const dtstartLocal = new Date(dtstart);
-    dtstartLocal.setHours(0, 0, 0, 0);
+    // rrule reads UTC fields, so expand in "floating" UTC: each local calendar date becomes
+    // UTC midnight of the same y/m/d. Passing local midnight directly anchors UTC+ zones on
+    // the previous day (monthly rules skip/duplicate days) and shifts weeks across DST.
+    const dtstartUtc = toFloatingUtc(dtstart);
 
     // Clamp rangeStart to dtstart (no point expanding before the rule starts)
-    const from = dtstartLocal > rangeStart ? dtstartLocal : new Date(rangeStart);
-    from.setHours(0, 0, 0, 0);
+    const rangeStartUtc = toFloatingUtc(rangeStart);
+    const from = dtstartUtc > rangeStartUtc ? dtstartUtc : rangeStartUtc;
+    const to = toFloatingUtc(rangeEnd, 23, 59, 59, 999);
 
-    const to = new Date(rangeEnd);
-    to.setHours(23, 59, 59, 999);
-
-    const rule = rruleWithDtstart(rruleStr, dtstartLocal);
-    return rule.between(from, to, true).map((d) => {
-        const local = new Date(d);
-        local.setHours(0, 0, 0, 0);
-        return local;
-    });
+    const rule = rruleWithDtstart(rruleStr, dtstartUtc);
+    return rule.between(from, to, true).map((d) => new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
 
 /**
@@ -185,8 +181,14 @@ export function parseRruleToInterval(rrule: string | null): RecurrenceInterval |
 
 // ── Internal types ────────────────────────────────────────────────────────────
 
+/** Local calendar date of `d` as a UTC instant on the same y/m/d (rrule's floating time). */
+const toFloatingUtc = (d: Date, h = 0, m = 0, s = 0, ms = 0): Date =>
+    new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), h, m, s, ms));
+
 const rruleWithDtstart = (rruleStr: string, dtstart: Date): RRule => {
     const parsed = RRule.parseString(rruleStr);
+    // UNTIL is an absolute instant; keep "occurrences up to its local date" in floating time.
+    if (parsed.until) parsed.until = toFloatingUtc(parsed.until, 23, 59, 59, 999);
     return new RRule({ ...parsed, dtstart });
 };
 

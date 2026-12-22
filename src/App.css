@@ -60,7 +60,8 @@
 @theme {
     --font-display: "Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     --font-body: "Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-mono: "SUIT", "Inter", system-ui, sans-serif;
+    /* Numbers use the body font so one screen never mixes two digit shapes. The class stays as a marker. */
+    --font-mono: var(--font-body);
     --font-inconsolata: "Inconsolata", monospace;
     --font-heading: "FC Title", var(--font-display);
 

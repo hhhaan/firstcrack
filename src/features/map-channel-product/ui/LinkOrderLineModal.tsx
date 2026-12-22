@@ -71,7 +71,6 @@ export const LinkOrderLineModal = ({ line, platform, onClose }: Props) => {
                     title={t('orders.mapping.linkTitle')}
                     subtitle={<p className="mt-1 text-[13px] tracking-[0.14px] text-muted">{line.title}</p>}
                     onClose={onClose}
-                    closeLabel={t('common.close')}
                     className="px-8 pt-6 pb-5"
                 />
             </div>
@@ -107,7 +106,6 @@ export const LinkOrderLineModal = ({ line, platform, onClose }: Props) => {
 
             <ModalFooter
                 onCancel={onClose}
-                cancelLabel={t('common.cancel')}
                 onPrimary={() => void submit()}
                 primaryDisabled={pending || !productId}
                 primaryLabel={pending ? t('orders.mapping.saving') : t('orders.mapping.linkSave')}

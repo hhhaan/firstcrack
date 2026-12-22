@@ -84,13 +84,16 @@ export const CONTROL_GRID_BOTTOM = 30;
 export const MERGED_CONTROL_HEIGHT_RATIO = 0.25;
 
 /** Map control band height % → temp/control grid tops. */
-export function getControlGridLayout(heightPct: number): {
+export function getControlGridLayout(
+    heightPct: number,
+    gapPct: number = CONTROL_GRID_GAP_PCT,
+): {
     tempGridHeight: string;
     controlGridTop: string;
 } {
     const h = Math.min(40, Math.max(12, heightPct));
     const controlTop = 100 - h;
-    const tempHeight = Math.max(40, controlTop - CONTROL_GRID_GAP_PCT);
+    const tempHeight = Math.max(40, controlTop - gapPct);
     return {
         tempGridHeight: `${tempHeight}%`,
         controlGridTop: `${controlTop}%`,

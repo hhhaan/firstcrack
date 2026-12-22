@@ -16,7 +16,7 @@ import { updateRoastSettings, useRoastSettings } from '@features/active-roast/mo
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { roastEventLabel } from '@shared/i18n/roast-event-label';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
-import { dayBatchMark, sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
+import { batchPrefixes, dayBatchMark, sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
 import { formatCompactTemp, formatTemp } from '@shared/lib/temperature';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
@@ -31,6 +31,7 @@ import { ModalScrollBody } from '@shared/ui/modal-shell/ModalScrollBody';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { modalPanel } from '@shared/ui/modal-shell/modalPanel';
 import { Spinner } from '@shared/ui/Spinner';
+import { UnitInput } from '@shared/ui/UnitInput';
 import { format } from 'date-fns';
 import { Check, Coffee } from 'lucide-react';
 import { type Ref, useImperativeHandle, useMemo, useState } from 'react';
@@ -99,8 +100,8 @@ export const RoastSummaryModal = ({
 }: RoastSummaryModalProps) => {
     const { t } = useTranslation();
     const snapshot = useRoastingStore((state) => state.completed?.snapshot);
-    const { batchTitleNumbering, totalBatchPrefix, batchTitleDaily, confirmDiscard, temperatureUnit } =
-        useRoastSettings();
+    const { batchTitleNumbering, batchTitleDaily, confirmDiscard, temperatureUnit } = useRoastSettings();
+    const prefixes = batchPrefixes(useRoastSettings());
     const dropTempC = summaryData?.logEntries.find((entry) => entry.event === 'Drop')?.tempC;
     const [discardOpen, setDiscardOpen] = useState(false);
     const [dontAskAgain, setDontAskAgain] = useState(false);
@@ -112,10 +113,15 @@ export const RoastSummaryModal = ({
     const profileId = snapshot?.selection.profileId;
     const dayCounters = useRoastDayCounters(
         open ? (snapshot?.sessionOwnerId ?? '') : '',
-        batchTitleDaily && snapshot?.roastStartMs ? format(snapshot.roastStartMs, 'yyyy-MM-dd') : null,
+        batchTitleDaily !== 'none' && snapshot?.roastStartMs ? format(snapshot.roastStartMs, 'yyyy-MM-dd') : null,
     );
     const dayMark = dayCounters
-        ? dayBatchMark((dayCounters.total ?? 0) + 1, profileId ? (dayCounters[profileId] ?? 0) + 1 : null)
+        ? dayBatchMark(
+              (dayCounters.total ?? 0) + 1,
+              profileId ? (dayCounters[profileId] ?? 0) + 1 : null,
+              batchTitleDaily,
+              prefixes.day,
+          )
         : '';
     const savedNumbers = batchCounters
         ? sessionBatchNumberLabel(
@@ -129,7 +135,7 @@ export const RoastSummaryModal = ({
                           ? (batchCounters.total ?? 0) + 1
                           : null,
               },
-              totalBatchPrefix,
+              prefixes,
           )
         : null;
     const batchNumbers = [savedNumbers, dayMark].filter(Boolean).join(' · ') || null;
@@ -517,9 +523,6 @@ export const RoastSummaryModal = ({
 
                                 {showBeanPicker ? (
                                     <>
-                                        <p className="text-[11px] text-muted leading-snug mb-1.5">
-                                            {t('activeRoast.summary.beanComboboxHint')}
-                                        </p>
                                         <div
                                             className={
                                                 errors.beanLabel || errors.beanId
@@ -605,38 +608,30 @@ export const RoastSummaryModal = ({
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="min-w-0">
                                     <div className={sectionLabelClass}>{t('activeRoast.summary.batchWeight')}</div>
-                                    <div className="relative">
-                                        <input
-                                            type="number"
-                                            min={0}
-                                            max={MAX_BATCH_WEIGHT_KG}
-                                            step={0.1}
-                                            data-testid="roast-summary-weight"
-                                            {...register('weightGrams', { valueAsNumber: true })}
-                                            placeholder="0.0"
-                                            className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                                        />
-                                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted font-semibold tracking-[0.3px]">
-                                            kg
-                                        </span>
-                                    </div>
+                                    <UnitInput
+                                        unit="kg"
+                                        type="number"
+                                        min={0}
+                                        max={MAX_BATCH_WEIGHT_KG}
+                                        step={0.1}
+                                        data-testid="roast-summary-weight"
+                                        {...register('weightGrams', { valueAsNumber: true })}
+                                        placeholder="0.0"
+                                        className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                    />
                                 </div>
                                 <div className="min-w-0">
                                     <div className={sectionLabelClass}>{t('activeRoast.summary.outputWeight')} </div>
-                                    <div className="relative">
-                                        <input
-                                            type="number"
-                                            min={0}
-                                            max={MAX_BATCH_WEIGHT_KG}
-                                            step={0.01}
-                                            {...register('outputWeightKg', { valueAsNumber: true })}
-                                            placeholder="0.00"
-                                            className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                                        />
-                                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted font-semibold tracking-[0.3px]">
-                                            kg
-                                        </span>
-                                    </div>
+                                    <UnitInput
+                                        unit="kg"
+                                        type="number"
+                                        min={0}
+                                        max={MAX_BATCH_WEIGHT_KG}
+                                        step={0.01}
+                                        {...register('outputWeightKg', { valueAsNumber: true })}
+                                        placeholder="0.00"
+                                        className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                    />
                                 </div>
                             </div>
                             {errors.weightGrams && <p className={formErrorCls}>{errors.weightGrams.message}</p>}

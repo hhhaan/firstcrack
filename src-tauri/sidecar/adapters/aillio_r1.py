@@ -35,7 +35,7 @@ import threading
 import time
 from typing import Any
 
-from adapters.base import Reading
+from adapters.base import DeviceNotFound, Reading
 from control_guard import ControlUnavailable
 
 _log = logging.getLogger(__name__)
@@ -172,7 +172,7 @@ class AillioR1Adapter:
             for device in usb.core.find(find_all=True, idVendor=_VID, idProduct=pid, backend=backend)
         ]
         if not devices:
-            raise ConnectionError("Aillio R1 not found. Connect USB and close RoasTime and other roast software.")
+            raise DeviceNotFound("Aillio R1 not found. Connect USB and close RoasTime and other roast software.")
         if len(devices) > 1:
             raise ConnectionError("Multiple Aillio R1 devices found. Connect only the roaster you want to log.")
         return devices[0]

@@ -2,6 +2,7 @@ import { useActiveWorkspace, useMyOrganization, useRevokeOrgInvite } from '@enti
 import { useCreateInvite, useRedeemInvite, useRemoveMember } from '@features/team-invite';
 import { cn } from '@shared/lib/cn';
 import { FEATURE, useFeature } from '@shared/lib/features';
+import { useClipboard } from '@shared/lib/useClipboard';
 import { Button } from '@shared/ui/Button';
 import { capsLabelCls, inputCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
@@ -26,7 +27,7 @@ export function TeamSettingsTab() {
     const revokeInvite = useRevokeOrgInvite();
 
     const [lastToken, setLastToken] = useState<string | null>(null);
-    const [copied, setCopied] = useState(false);
+    const { copy, copied, error: copyError, reset: resetCopy } = useClipboard();
     const [redeemCode, setRedeemCode] = useState('');
     const [errorKey, setErrorKey] = useState<string | null>(null);
     const [successKey, setSuccessKey] = useState<string | null>(null);
@@ -41,6 +42,7 @@ export function TeamSettingsTab() {
     const iAmOrgOwner = !org || org.owner_id === userId;
 
     const handleCreate = async () => {
+        resetCopy();
         setErrorKey(null);
         setSuccessKey(null);
         const res = await create();
@@ -50,17 +52,6 @@ export function TeamSettingsTab() {
         }
         setLastToken(res.token);
         setSuccessKey('inviteCreated');
-    };
-
-    const handleCopy = async (token: string) => {
-        try {
-            await navigator.clipboard.writeText(token);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
-        } catch {
-            // Clipboard permission denial; the error text tells the user.
-            setErrorKey('generic');
-        }
     };
 
     const handleRedeem = async () => {
@@ -211,11 +202,7 @@ export function TeamSettingsTab() {
                                 <SettingsOptionRow tone="muted">
                                     <div className="flex items-center gap-2 w-full min-w-0">
                                         <code className="text-xs font-mono truncate flex-1">{lastToken}</code>
-                                        <Button
-                                            onClick={() => void handleCopy(lastToken)}
-                                            variant="outline"
-                                            shape="rect"
-                                        >
+                                        <Button onClick={() => void copy(lastToken)} variant="outline" shape="rect">
                                             {copied ? <Check size={14} /> : <Copy size={14} />}
                                             {copied ? t('settings.tabs.team.copied') : t('settings.tabs.team.copy')}
                                         </Button>
@@ -234,7 +221,7 @@ export function TeamSettingsTab() {
                                                     {inv.token}
                                                 </code>
                                                 <IconButton
-                                                    onClick={() => void handleCopy(inv.token)}
+                                                    onClick={() => void copy(inv.token)}
                                                     size="sm"
                                                     aria-label={t('settings.tabs.team.copy')}
                                                 >
@@ -253,6 +240,11 @@ export function TeamSettingsTab() {
                                     ))}
                                 </div>
                             )}
+                            {copyError ? (
+                                <p role="alert" className="text-xs text-danger m-0">
+                                    {copyError}
+                                </p>
+                            ) : null}
                         </>
                     )}
                 </SettingsSection.Body>

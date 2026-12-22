@@ -23,7 +23,7 @@ roaster_registry.py
   tc4         → HB-Roaster Standard / Model S (Arduino TC4 시리얼, 읽기 전용)
   santoker_rx → Santoker RX5 Master Bluetooth LE / WiFi TCP (읽기 전용)
   async_serial → Hottop. 제외 결정.
-  modbus      → Loring Smart Roast (S7/S15/S35/S70/S135). BCD 인코딩, °F 읽기 후 변환 필요.
+  modbus      → Loring Smart Roast (S7/S15/S35/S70). BCD 인코딩, °F 읽기 후 변환 필요.
 
 출처: artisan/src/includes/Machines/ 각 브랜드별 .aset 파일
 
@@ -2342,7 +2342,7 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
     # Loring — MODBUS TCP (2개 항목: Smart Roast / Smart Roast Auto)
     # 출처: artisan Machines/Loring/Smart_Roast.aset, Smart_Roast_Auto.aset
     # Artisan MODBUS()는 input1을 BT(temp2), input2를 ET(temp1)로 둔다.
-    # 모델: S7, S15, S35, S70, S135 (동일 프로토콜). aset 기본 크기는 S7.
+    # 모델: S7, S15, S35, S70 (동일 프로토콜). aset 기본 크기는 S7.
     # PID/slider/button 쓰기 없음. host 192.168.1.199:502, wordorderLittle.
     # 주의:
     #   - 온도는 32-bit BCD, div=1(÷10), mode=F → °C
@@ -2360,7 +2360,7 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
     "loring_smart_roast": {
         "display_name": "Loring Smart Roast",
         "brand": "Loring",
-        "models": ["S7", "S15", "S35", "S70", "S135", "Smart Roast"],
+        "models": ["S7", "S15", "S35", "S70", "Smart Roast"],
         "protocol": "modbus",
         "default_params": {
             "mode": "tcp",
@@ -2448,7 +2448,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
             "S15 Auto",
             "S35 Auto",
             "S70 Auto",
-            "S135 Auto",
             "Smart Roast Auto",
         ],
         "protocol": "modbus",

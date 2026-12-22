@@ -2,22 +2,22 @@ import { useSetChargeWeight, useUpdateRoastSession } from '@entities/roast';
 import { MAX_BATCH_WEIGHT_KG } from '@features/active-roast/lib/roastSummarySchema';
 import { useRoastSettings } from '@features/active-roast/model/settings';
 import { isDecimalDraft } from '@features/machine-control/lib/heater-events';
+import { cn } from '@shared/lib/cn';
 import { fromDisplayTemp, type TemperatureUnit, tempUnitLabel, toDisplayTemp } from '@shared/lib/temperature';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { formErrorCls } from '@shared/ui/form-styles';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRecordWriteAccess } from '../hooks/useRecordWriteAccess';
+import { fieldLabelCls, fieldNoteCls, fieldRowCls } from './field-row';
 import { useFieldDraft } from './useFieldDraft';
 
 const CHARGE_MAX_GRAMS = MAX_BATCH_WEIGHT_KG * 1000;
 
 const inputCls = (invalid: boolean) =>
-    `w-full min-w-0 rounded-md border bg-main-bg px-2 py-1.5 font-mono text-[13px] font-medium tracking-[0.14px] text-primary outline-none ${
+    `h-8 w-full min-w-0 rounded-md border bg-main-bg px-2 py-1.5 text-[13px] font-medium tracking-[0.14px] text-primary outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${
         invalid ? 'border-danger' : 'border-border-subtle focus-visible:border-secondary'
     }`;
-
-const labelCls = 'mb-1 block text-[11px] font-medium tracking-[0.3px] text-muted';
 
 /** Empty → null. Out of range or not a number → undefined (reject). One decimal place. */
 const parseDecimal = (raw: string, min: number, max: number): number | null | undefined => {
@@ -74,6 +74,7 @@ export const ChargeWeightEditor = ({ session }: { session: RoastSessionWithRelat
     const { mutateAsync: setChargeWeight, isPending } = useSetChargeWeight(workspaceOwnerId);
     const { draft, setDraft, dirty, conflict, resetDraft } = useFieldDraft(String(session.weight_grams));
     const [invalid, setInvalid] = useState(false);
+    const [editing, setEditing] = useState(false);
     const min =
         session.output_weight_grams != null && session.output_weight_grams > 0 ? session.output_weight_grams : 0;
 
@@ -108,19 +109,16 @@ export const ChargeWeightEditor = ({ session }: { session: RoastSessionWithRelat
     };
 
     return (
-        <div>
-            <label htmlFor={`history-charge-weight-${session.id}`} className={labelCls}>
+        <div className={fieldRowCls}>
+            <label htmlFor={`history-charge-weight-${session.id}`} className={fieldLabelCls}>
                 {t('history.expanded.chargeWeight')}
             </label>
             <input
                 id={`history-charge-weight-${session.id}`}
                 data-testid="history-charge-weight"
-                type="number"
+                type="text"
                 inputMode="numeric"
-                min={min}
-                max={CHARGE_MAX_GRAMS}
-                step={1}
-                value={draft}
+                value={editing || draft === '' ? draft : Number(draft).toLocaleString()}
                 disabled={isPending || !canWrite}
                 aria-label={t('history.expanded.chargeWeight')}
                 onChange={(e) => {
@@ -131,7 +129,11 @@ export const ChargeWeightEditor = ({ session }: { session: RoastSessionWithRelat
                     setDraft(e.target.value);
                     setInvalid(false);
                 }}
-                onBlur={() => void commit()}
+                onFocus={() => setEditing(true)}
+                onBlur={() => {
+                    setEditing(false);
+                    void commit();
+                }}
                 onKeyDown={(e) => {
                     if (e.key === 'Enter') e.currentTarget.blur();
                     if (e.key === 'Escape') {
@@ -142,12 +144,12 @@ export const ChargeWeightEditor = ({ session }: { session: RoastSessionWithRelat
                 className={inputCls(invalid)}
             />
             {invalid && (
-                <p className={formErrorCls}>
+                <p className={cn(formErrorCls, fieldNoteCls)}>
                     {t('history.expanded.chargeWeightInvalid', { min, max: CHARGE_MAX_GRAMS })}
                 </p>
             )}
             {conflict && (
-                <p role="alert" className={formErrorCls}>
+                <p role="alert" className={cn(formErrorCls, fieldNoteCls)}>
                     {t('history.edit.conflict')}
                 </p>
             )}
@@ -210,8 +212,8 @@ const MeasurementField = ({
     };
 
     return (
-        <div>
-            <label htmlFor={`${testId}-${session.id}`} className={labelCls}>
+        <div className={fieldRowCls}>
+            <label htmlFor={`${testId}-${session.id}`} className={fieldLabelCls}>
                 {label}
             </label>
             <input
@@ -244,9 +246,11 @@ const MeasurementField = ({
                 }}
                 className={inputCls(invalid)}
             />
-            {invalid && <p className={formErrorCls}>{t('history.expanded.qcInvalid', { min, max })}</p>}
+            {invalid && (
+                <p className={cn(formErrorCls, fieldNoteCls)}>{t('history.expanded.qcInvalid', { min, max })}</p>
+            )}
             {conflict && (
-                <p role="alert" className={formErrorCls}>
+                <p role="alert" className={cn(formErrorCls, fieldNoteCls)}>
                     {t('history.edit.conflict')}
                 </p>
             )}
@@ -258,7 +262,7 @@ const MeasurementField = ({
 export const QcMeasurementEditor = ({ session }: { session: RoastSessionWithRelations }) => {
     const { temperatureUnit } = useRoastSettings();
     return (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid gap-1.5">
             {MEASUREMENTS.map((field) => (
                 <MeasurementField
                     key={field.column === 'ambient_temp_celsius' ? temperatureUnit : field.column}

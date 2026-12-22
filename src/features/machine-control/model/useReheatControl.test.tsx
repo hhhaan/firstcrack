@@ -60,19 +60,23 @@ const setup = async (over: Partial<Input> = {}) => {
     };
 };
 
+/**
+ * One whole wait from `at` seconds after Drop, a second apart: bottom 150, rebound, peak 197, then
+ * the second fall confirmed at 192 on the last reading.
+ */
+const SHAPE = [150, 150, 156, 157, 197, 197, 192, 192];
+const shape = (at: number, count = SHAPE.length) => SHAPE.slice(0, count).map((bt, i) => [at + i, bt] as const);
+
 describe('between-batch reheat', () => {
+    /** A reheat BT above the second-fall line: the confirmed fall is the moment. */
+    const wait = (over: Partial<Input> = {}) => setup({ targetBt: 195, fillTargetBt: 217, ...over });
+
     it('ignores everything in the first minute after Drop, including a late render of an early reading', async () => {
-        const h = await setup();
+        const h = await wait();
         await h.drop();
-        // A full bottom-and-rise shape inside the first minute still does not count.
-        for (const [sec, bt] of [
-            [1, 150],
-            [2, 150],
-            [3, 156],
-            [4, 157],
-            [59, 150],
-        ])
-            await h.read(sec, bt);
+        // A whole wait shape inside the first minute still does not count.
+        for (const [sec, bt] of shape(1)) await h.read(sec, bt);
+        await h.read(59, 150);
         // The +59 s reading drawn again after the floor is still an early reading.
         await h.render({ nowMs: 61_000 });
         await h.render({ nowMs: 62_000 });
@@ -81,27 +85,16 @@ describe('between-batch reheat', () => {
     });
 
     it('a host clock set forward cannot pass the first minute before the sidecar read clock does', async () => {
-        const h = await setup();
+        const h = await wait();
         await h.drop();
         const at = (sec: number, hostMs: number, liveBt: number) =>
             h.render({ liveBt, nowMs: hostMs, btReceivedAtMs: hostMs, btDeviceTimestamp: sec });
-        // The host clock leaps ten minutes; a whole bottom and rise arrive one second apart on the read clock.
-        for (const [sec, bt] of [
-            [1, 150],
-            [2, 150],
-            [3, 156],
-            [4, 157],
-        ])
-            await at(sec, 600_000 + sec * 1000, bt);
+        // The host clock leaps ten minutes; a whole wait shape arrives a second apart on the read clock.
+        for (const [sec, bt] of shape(1)) await at(sec, 600_000 + sec * 1000, bt);
         expect(h.writeHeater).not.toHaveBeenCalled();
-        for (const [sec, bt] of [
-            [61, 150],
-            [62, 150],
-            [63, 156],
-        ])
-            await at(sec, 700_000 + sec * 1000, bt);
+        for (const [sec, bt] of shape(61, 7)) await at(sec, 700_000 + sec * 1000, bt);
         expect(h.writeHeater).not.toHaveBeenCalled();
-        await at(64, 764_000, 156);
+        await at(68, 768_000, 192);
         expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(70);
         h.unmount();
     });
@@ -112,7 +105,7 @@ describe('between-batch reheat', () => {
     ] as const)(
         '%s restarts the read-clock minute, so a host clock set forward cannot skip it',
         async (_name, restart) => {
-            const h = await setup();
+            const h = await wait();
             await h.drop();
             await h.read(61, 190);
             await h.read(62, 190);
@@ -123,172 +116,92 @@ describe('between-batch reheat', () => {
             await h.read(63, 190, restart === 'reconnect' ? { connectionEpoch: 2 } : {});
             const at = (sec: number, hostMs: number, liveBt: number) =>
                 h.render({ liveBt, nowMs: hostMs, btReceivedAtMs: hostMs, btDeviceTimestamp: sec });
-            for (const [sec, bt] of [
-                [64, 150],
-                [65, 150],
-                [66, 156],
-                [67, 157],
-            ])
-                await at(sec, 600_000 + sec * 1000, bt);
+            for (const [sec, bt] of shape(64)) await at(sec, 600_000 + sec * 1000, bt);
             expect(h.writeHeater).not.toHaveBeenCalled();
-            for (const [sec, bt] of [
-                [123, 150],
-                [124, 150],
-                [125, 156],
-                [126, 156],
-            ])
-                await at(sec, 700_000 + sec * 1000, bt);
+            for (const [sec, bt] of shape(123)) await at(sec, 700_000 + sec * 1000, bt);
             expect(h.writeHeater).toHaveBeenCalledOnce();
             h.unmount();
         },
     );
 
     it('a reading cached from before Drop does not start the read clock early', async () => {
-        const h = await setup();
+        const h = await wait();
         // Drop at 4 s while the last reading is from 0 s.
         await h.render({ roastFinished: true, roasting: false, nowMs: 4000 });
         await h.read(5, 200);
-        // 64 s is a minute after Drop on the host clock but not yet a minute after the first fresh read.
-        for (const [sec, bt] of [
-            [64, 150],
-            [65, 150],
-            [66, 156],
-            [67, 156],
-        ])
-            await h.read(sec, bt);
+        // 64 s is a minute after Drop on the host clock but not yet a minute after the first fresh read,
+        // so the shape's first 150 does not count and its 192 is the peak, not a fall.
+        for (const [sec, bt] of shape(64)) await h.read(sec, bt);
         expect(h.writeHeater).not.toHaveBeenCalled();
-        for (const sec of [68, 69]) await h.read(sec, 161);
+        for (const sec of [72, 73]) await h.read(sec, 186);
         expect(h.writeHeater).toHaveBeenCalledOnce();
         h.unmount();
     });
 
-    it('writes once after two readings 5°C above a bottom that two readings reached', async () => {
-        const h = await setup();
+    it('writes once when the second fall is confirmed under the reheat BT, and names each stage', async () => {
+        const h = await wait();
         await h.drop();
-        for (const [sec, bt] of [
-            [61, 180],
-            [62, 160],
-            [63, 150],
-            [64, 150],
-            [65, 154.9],
-            [66, 155],
-        ])
-            await h.read(sec, bt);
-        expect(h.writeHeater).not.toHaveBeenCalled();
+        for (const [sec, bt] of shape(61, 3)) await h.read(sec, bt);
         expect(h.get().status).toBe('trough');
-        await h.read(67, 156);
+        // Rebound confirmed: 5°C above the bottom twice. BT is under the reheat BT here and nothing fires.
+        await h.read(64, 157);
+        expect(h.get().status).toBe('peak');
+        for (const [sec, bt] of shape(61, 7).slice(4)) await h.read(sec, bt);
+        expect(h.get().status).toBe('peak');
+        expect(h.writeHeater).not.toHaveBeenCalled();
+        await h.read(68, 192);
         expect(h.beforeWrite).toHaveBeenCalledOnce();
         expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(70);
         expect(h.get().status).toBe('applied');
-        await h.read(68, 170);
+        await h.read(69, 185);
+        await h.read(70, 184);
         expect(h.writeHeater).toHaveBeenCalledOnce();
         // Target passes without Charge: heat stays, status says so.
-        await h.read(69, 191);
+        await h.read(71, 218);
         expect(h.get().status).toBe('targetReached');
         expect(h.writeHeater).toHaveBeenCalledOnce();
         h.unmount();
     });
 
-    it('writes immediately on an upward target crossing and only once', async () => {
-        const h = await setup({ targetBt: 190, fillTargetBt: 217 });
+    it('keeps naming the second fall while the write is on the way, however long the wait has been', async () => {
+        const h = await wait();
+        h.writeHeater.mockImplementationOnce(() => new Promise(() => {}));
         await h.drop();
-        // Falls through 190 first: the way down is never the target.
-        for (const [sec, bt] of [
-            [61, 195],
-            [62, 190],
-            [63, 150],
-            [64, 150],
-            [65, 160],
-            [66, 180],
-        ])
-            await h.read(sec, bt);
-        expect(h.writeHeater).not.toHaveBeenCalled();
-        await h.read(67, 190);
-        expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(70);
-        await h.read(68, 185);
-        await h.read(69, 191);
+        // Past the three-minute mark, where a wait still on its first fall would read as unconfirmed.
+        for (const [sec, bt] of shape(240)) await h.read(sec, bt);
         expect(h.writeHeater).toHaveBeenCalledOnce();
-        expect(h.get().status).toBe('applied');
+        expect(h.get().status).toBe('fall');
+        await h.read(248, 191);
+        expect(h.get().status).toBe('fall');
         h.unmount();
     });
 
-    it('never fires a 123°C trigger when the bottom is 147°C and BT rebounds to 152.7°C', async () => {
-        const h = await setup({ targetBt: 123 });
+    it('a reheat BT under the second-fall line waits for two readings at or under it', async () => {
+        const h = await wait({ targetBt: 185 });
         await h.drop();
-        for (const [sec, bt] of [
-            [61, 150],
-            [62, 147],
-            [63, 147],
-            [64, 152.7],
-            [65, 153],
-            [66, 160],
-        ])
-            await h.read(sec, bt);
+        for (const [sec, bt] of shape(61)) await h.read(sec, bt);
+        expect(h.get().status).toBe('fall');
+        await h.read(69, 186);
+        await h.read(70, 185);
         expect(h.writeHeater).not.toHaveBeenCalled();
-        h.unmount();
-    });
-
-    it('writes at 163.1°C when BT crosses a 163°C trigger from 162.8°C', async () => {
-        const h = await setup({ targetBt: 163 });
-        await h.drop();
-        for (const [sec, bt] of [
-            [61, 150],
-            [62, 150],
-            [63, 162.8],
-        ])
-            await h.read(sec, bt);
-        expect(h.writeHeater).not.toHaveBeenCalled();
-        await h.read(64, 163.1);
-        expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(70);
-        await h.read(65, 164);
-        expect(h.writeHeater).toHaveBeenCalledOnce();
-        h.unmount();
-    });
-
-    it.each([
-        ['a bottom equal to the trigger', [123, 123, 128, 129]],
-        ['a single below-trigger dip', [130, 130, 120, 124, 125]],
-        ['below-trigger readings only in the first minute', [147, 147, 152.7, 153]],
-    ])('requires sustained below-trigger evidence: %s', async (_name, readings) => {
-        const h = await setup({ targetBt: 123 });
-        await h.drop();
-        await h.read(1, 110);
-        await h.read(2, 110);
-        for (const [i, bt] of readings.entries()) await h.read(61 + i, bt);
-        expect(h.writeHeater).not.toHaveBeenCalled();
-        h.unmount();
-    });
-
-    it('does not fire late after a shallow crossing; a qualifying recross can fire', async () => {
-        const h = await setup({ targetBt: 152 });
-        await h.drop();
-        for (const [sec, bt] of [
-            [61, 150],
-            [62, 150],
-            [63, 152],
-            [64, 156],
-            [65, 157],
-        ])
-            await h.read(sec, bt);
-        expect(h.writeHeater).not.toHaveBeenCalled();
-        await h.read(66, 151);
-        await h.read(67, 156);
+        await h.read(71, 184.9);
         expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(70);
         h.unmount();
     });
 
-    it.each([123, 160])('editing the trigger to %s cannot reuse earlier below-trigger evidence', async (targetBt) => {
-        const h = await setup({ targetBt: 210 });
+    it('without a reheat BT nothing runs between batches, and the status says so', async () => {
+        const h = await wait({ targetBt: null });
         await h.drop();
-        for (const [sec, bt] of [
-            [61, 147],
-            [62, 147],
-            [63, 170],
-            [64, 171],
-        ])
-            await h.read(sec, bt);
-        await h.render({ targetBt });
-        for (const sec of [65, 66, 67]) await h.read(sec, 172);
+        for (const [sec, bt] of shape(61)) await h.read(sec, bt);
+        expect(h.writeHeater).not.toHaveBeenCalled();
+        expect(h.get().status).toBe('noBt');
+        h.unmount();
+    });
+
+    it('never fires on the first fall or the rebound, however high the reheat BT', async () => {
+        const h = await wait({ targetBt: 250 });
+        await h.drop();
+        for (const [sec, bt] of [...shape(61, 6), [67, 198], [68, 199], [69, 205]] as const) await h.read(sec, bt);
         expect(h.writeHeater).not.toHaveBeenCalled();
         h.unmount();
     });
@@ -298,55 +211,42 @@ describe('between-batch reheat', () => {
         ['unwritable heater', { writable: false }, { writable: true }],
         ['disabled switch', { enabled: false }, { enabled: true }],
         ['edited heat', { heater: 80 }, { heater: 70 }],
+        ['edited reheat BT', { targetBt: 196 }, { targetBt: 195 }],
         ['replaced connection', { connectionEpoch: 2 }, {}],
     ] satisfies [string, Partial<Input>, Partial<Input>][])(
-        'discards crossing evidence after %s',
+        'discards the rebound and peak after %s: the fall alone does not fire',
         async (_name, pause, resume) => {
-            const h = await setup({ targetBt: 160 });
+            const h = await wait();
             await h.drop();
-            for (const [sec, bt] of [
-                [61, 150],
-                [62, 150],
-                [63, 158],
-                [64, 159],
-            ])
-                await h.read(sec, bt);
+            for (const [sec, bt] of shape(61, 6)) await h.read(sec, bt);
             await h.render(pause);
             await h.render(resume);
-            for (const sec of [125, 126, 127]) await h.read(sec, 161);
-            expect(h.writeHeater).not.toHaveBeenCalled();
             for (const [sec, bt] of [
-                [128, 154],
-                [129, 155],
-                [130, 159],
+                [127, 192],
+                [128, 192],
+                [129, 191],
             ])
                 await h.read(sec, bt);
             expect(h.writeHeater).not.toHaveBeenCalled();
-            await h.read(131, 160);
+            expect(h.get().status).toBe('trough');
+            // A new rebound and a new fall after it can fire.
+            for (const [sec, bt] of [
+                [130, 197],
+                [131, 197],
+                [132, 198],
+                [133, 198],
+                [134, 193],
+            ])
+                await h.read(sec, bt);
+            expect(h.writeHeater).not.toHaveBeenCalled();
+            await h.read(135, 193);
             expect(h.writeHeater).toHaveBeenCalledExactlyOnceWith(70);
             h.unmount();
         },
     );
 
-    it('a target the rise never reaches writes nothing and says the target is not reached', async () => {
-        const h = await setup({ targetBt: 210 });
-        await h.drop();
-        for (const [sec, bt] of [
-            [61, 150],
-            [62, 150],
-            [100, 180],
-            [176, 197],
-            [180, 197],
-            [300, 190],
-        ])
-            await h.read(sec, bt);
-        expect(h.writeHeater).not.toHaveBeenCalled();
-        expect(h.get().status).toBe('belowTarget');
-        h.unmount();
-    });
-
-    it('one dip or one spike is neither a bottom nor a rise while BT is still falling', async () => {
-        const h = await setup();
+    it('one dip or one spike is neither a bottom nor a rebound while BT is still falling', async () => {
+        const h = await wait();
         await h.drop();
         for (const [sec, bt] of [
             [61, 190],
@@ -359,11 +259,12 @@ describe('between-batch reheat', () => {
         ])
             await h.read(sec, bt);
         expect(h.writeHeater).not.toHaveBeenCalled();
+        expect(h.get().status).toBe('trough');
         h.unmount();
     });
 
-    it('never writes on a timer: after three minutes it only reports the bottom as unconfirmed', async () => {
-        const h = await setup();
+    it('never writes on a timer: after three minutes without a rebound it only says so', async () => {
+        const h = await wait();
         await h.drop();
         await h.read(61, 150);
         await h.read(179, 149);
@@ -376,76 +277,50 @@ describe('between-batch reheat', () => {
     });
 
     it('a replaced connection restarts the search: its first minute and old bottom do not count', async () => {
-        const h = await setup();
+        const h = await wait();
         await h.drop();
         await h.read(61, 150);
         await h.read(62, 150);
         await h.read(63, 190, { connectionEpoch: 2 });
-        // The new link's first minute: a bottom-and-rise shape there does not count either.
-        for (const [sec, bt] of [
-            [64, 150],
-            [65, 150],
-            [66, 156],
-            [67, 157],
-        ])
-            await h.read(sec, bt);
+        // The new link's first minute: a whole wait shape there does not count either.
+        for (const [sec, bt] of shape(64)) await h.read(sec, bt);
         expect(h.writeHeater).not.toHaveBeenCalled();
         h.unmount();
     });
 
     it('a manual heat change stops this wait; the next Drop starts again', async () => {
-        const h = await setup();
+        const h = await wait();
         await h.drop();
         await h.read(61, 150);
         await act(async () => h.get().stop());
-        for (const sec of [62, 63, 64]) await h.read(sec, 160);
+        for (const [sec, bt] of shape(62)) await h.read(sec, bt);
         expect(h.writeHeater).not.toHaveBeenCalled();
         expect(h.get().status).toBe('stopped');
         // Charge, then the next Drop.
         await h.render({ roasting: true, roastFinished: false, liveBt: 200, nowMs: 70_000 });
         await h.render({ roastFinished: true, roasting: false });
         await h.read(71, 200);
-        for (const [sec, bt] of [
-            [131, 150],
-            [132, 150],
-            [133, 156],
-            [134, 156],
-        ])
-            await h.read(sec, bt);
+        for (const [sec, bt] of shape(131)) await h.read(sec, bt);
         expect(h.writeHeater).toHaveBeenCalledOnce();
         h.unmount();
     });
 
     it('cancels a write still queued when the operator takes the heater, and never retries a failure', async () => {
-        const h = await setup();
+        const h = await wait();
         let settle!: (value: number | null) => void;
         h.writeHeater.mockImplementationOnce(() => new Promise((resolve) => (settle = resolve)));
         await h.drop();
-        for (const [sec, bt] of [
-            [61, 150],
-            [62, 150],
-            [63, 156],
-            [64, 156],
-        ])
-            await h.read(sec, bt);
+        for (const [sec, bt] of shape(61)) await h.read(sec, bt);
         expect(h.writeHeater).toHaveBeenCalledOnce();
         await act(async () => h.get().stop());
         expect(h.cancelWrite).toHaveBeenCalledOnce();
         await act(async () => settle(70));
         expect(h.get().status).toBe('stopped');
 
-        const failed = await setup();
+        const failed = await wait();
         failed.writeHeater.mockResolvedValue(null);
         await failed.drop();
-        for (const [sec, bt] of [
-            [61, 150],
-            [62, 150],
-            [63, 156],
-            [64, 156],
-            [65, 160],
-            [66, 161],
-        ])
-            await failed.read(sec, bt);
+        for (const [sec, bt] of [...shape(61), [69, 191], [70, 190]] as const) await failed.read(sec, bt);
         expect(failed.writeHeater).toHaveBeenCalledOnce();
         expect(failed.get().status).toBe('failed');
         h.unmount();
@@ -458,39 +333,21 @@ describe('between-batch reheat', () => {
         ['heater not writable', { writable: false }],
         ['invalid BT', { btValid: false }],
     ])('does nothing with %s', async (_name, over) => {
-        const h = await setup(over);
+        const h = await wait(over);
         await h.drop();
-        for (const [sec, bt] of [
-            [61, 150],
-            [62, 150],
-            [63, 160],
-            [64, 160],
-        ])
-            await h.read(sec, bt);
+        for (const [sec, bt] of shape(61)) await h.read(sec, bt);
         expect(h.writeHeater).not.toHaveBeenCalled();
         h.unmount();
     });
 
     it('Drop undo while still roasting cancels the wait; before any Drop nothing runs', async () => {
-        const h = await setup({ roasting: false });
-        for (const [sec, bt] of [
-            [61, 150],
-            [62, 150],
-            [63, 160],
-            [64, 160],
-        ])
-            await h.read(sec, bt);
+        const h = await wait({ roasting: false });
+        for (const [sec, bt] of shape(61)) await h.read(sec, bt);
         expect(h.writeHeater).not.toHaveBeenCalled();
         await h.render({ roasting: true });
         await h.render({ roastFinished: true });
         await h.render({ roastFinished: false });
-        for (const [sec, bt] of [
-            [200, 150],
-            [201, 150],
-            [202, 160],
-            [203, 160],
-        ])
-            await h.read(sec, bt);
+        for (const [sec, bt] of shape(200)) await h.read(sec, bt);
         expect(h.writeHeater).not.toHaveBeenCalled();
         h.unmount();
     });

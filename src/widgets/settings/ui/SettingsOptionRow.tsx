@@ -1,3 +1,4 @@
+import { cn } from '@shared/lib/cn';
 import { Switch } from '@shared/ui/Switch';
 import type { InputHTMLAttributes, ReactNode } from 'react';
 
@@ -46,12 +47,15 @@ type SettingsCheckRowProps = {
     checked: boolean;
     onChange: () => void;
     label: string;
+    /** Accessible name when the visible label alone is ambiguous (e.g. "Enable" under a section title). */
+    ariaLabel?: string;
     description?: string;
     name?: string;
     /** Right-aligned decoration (lock icon, plan badge, …) */
     trailing?: ReactNode;
     /** Sits in a horizontal row of options, as radios do. */
     inline?: boolean;
+    className?: string;
 } & Pick<InputHTMLAttributes<HTMLInputElement>, 'disabled'>;
 
 /** Switches for preferences; native checkboxes and radios for selection. */
@@ -60,14 +64,16 @@ export function SettingsCheckRow({
     checked,
     onChange,
     label,
+    ariaLabel,
     description,
     name,
     disabled,
     trailing,
     inline = type === 'radio',
+    className,
 }: SettingsCheckRowProps) {
     return (
-        <SettingsOptionRow as="label" interactive className={inline ? 'border-b-0 py-0!' : undefined}>
+        <SettingsOptionRow as="label" interactive className={cn(inline && 'border-b-0 py-0!', className)}>
             {description ? (
                 <div className="min-w-0 flex-1">
                     <div className={labelCls}>{label}</div>
@@ -78,13 +84,20 @@ export function SettingsCheckRow({
             )}
             {trailing ? <span className="ml-auto flex items-center gap-1.5 shrink-0">{trailing}</span> : null}
             {type === 'switch' ? (
-                <Switch checked={checked} disabled={disabled} name={name} onCheckedChange={() => onChange()} />
+                <Switch
+                    checked={checked}
+                    disabled={disabled}
+                    name={name}
+                    aria-label={ariaLabel}
+                    onCheckedChange={() => onChange()}
+                />
             ) : (
                 <input
                     type={type}
                     name={name}
                     checked={checked}
                     disabled={disabled}
+                    aria-label={ariaLabel}
                     onChange={onChange}
                     className={`${checkboxCls} order-first`}
                 />

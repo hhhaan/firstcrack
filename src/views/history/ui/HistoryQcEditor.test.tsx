@@ -146,9 +146,9 @@ describe('History QC editors', () => {
     it('limits decimal precision and permits negatives only for ambient temperature', async () => {
         await render(createElement(ChargeWeightEditor, { session }));
         await type(field('history-charge-weight'), '12.5');
-        expect(field('history-charge-weight').value).toBe('1000');
+        expect(field('history-charge-weight').value).toBe('1,000');
         await type(field('history-charge-weight'), '-5');
-        expect(field('history-charge-weight').value).toBe('1000');
+        expect(field('history-charge-weight').value).toBe('1,000');
 
         await render(createElement(QcMeasurementEditor, { session }));
         await type(field('history-ambient-temp'), '21.55');

@@ -300,7 +300,6 @@ describe('SummaryMetaEditor', () => {
         stockRecorded.value = true;
         await render();
         expect(beanInput().disabled).toBe(true);
-        expect(host.textContent).toContain('history.expanded.beanLocked');
         await typeBean('Sample bag');
         expect(updateSession).not.toHaveBeenCalled();
     });

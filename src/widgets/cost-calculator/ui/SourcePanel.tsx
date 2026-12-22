@@ -1,4 +1,5 @@
 import { cn } from '@shared/lib/cn';
+import { formatAmount } from '@shared/lib/format';
 import type { Bean } from '@shared/types/database.types';
 import { BeanCombobox } from '@shared/ui/BeanCombobox';
 import { FormSelect } from '@shared/ui/FormSelect';
@@ -10,7 +11,7 @@ import { BlendCompositionBar, coloredSegmentsFromSources } from '@widgets/blend-
 import { AlertTriangle, Plus, X } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatAmount, formatPctValue, normalizePct, parseNumericInput, parsePctInput } from '../lib/format';
+import { formatPctValue, normalizePct, parseNumericInput, parsePctInput } from '../lib/format';
 import type { BlendComponentCost, BlendSourceMode, SourceMode } from '../lib/types';
 import { PricingSection } from './PricingSection';
 

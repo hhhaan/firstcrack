@@ -1,11 +1,13 @@
 import { useSetOutputWeight } from '@entities/roast';
 import { isDecimalDraft } from '@features/machine-control/lib/heater-events';
+import { cn } from '@shared/lib/cn';
 import { computeRoastWeights } from '@shared/lib/roastWeight';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { formErrorCls } from '@shared/ui/form-styles';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRecordWriteAccess } from '../hooks/useRecordWriteAccess';
+import { fieldLabelCls, fieldNoteCls, fieldRowCls } from './field-row';
 import { useFieldDraft } from './useFieldDraft';
 
 interface OutputWeightEditorProps {
@@ -26,6 +28,7 @@ export const OutputWeightEditor = ({ session }: OutputWeightEditorProps) => {
         session.output_weight_grams != null ? String(session.output_weight_grams) : '',
     );
     const [invalid, setInvalid] = useState(false);
+    const [editing, setEditing] = useState(false);
 
     const { lossRate, measured } = computeRoastWeights(
         session.weight_grams,
@@ -71,20 +74,15 @@ export const OutputWeightEditor = ({ session }: OutputWeightEditorProps) => {
     };
 
     return (
-        <div>
-            <label
-                htmlFor={`history-output-weight-${session.id}`}
-                className="mb-1 block text-[11px] font-medium tracking-[0.3px] text-muted"
-            >
+        <div className={fieldRowCls}>
+            <label htmlFor={`history-output-weight-${session.id}`} className={fieldLabelCls}>
                 {t('history.expanded.outputWeight')}
             </label>
             <input
                 id={`history-output-weight-${session.id}`}
-                type="number"
+                type="text"
                 inputMode="numeric"
-                min={hasCharge ? 1 : undefined}
-                max={hasCharge ? charge : undefined}
-                value={draft}
+                value={editing || draft === '' ? draft : Number(draft).toLocaleString()}
                 disabled={isPending || !canWrite}
                 placeholder="—"
                 aria-label={t('history.expanded.outputWeight')}
@@ -96,7 +94,11 @@ export const OutputWeightEditor = ({ session }: OutputWeightEditorProps) => {
                     setDraft(e.target.value);
                     setInvalid(false);
                 }}
-                onBlur={() => void commit()}
+                onFocus={() => setEditing(true)}
+                onBlur={() => {
+                    setEditing(false);
+                    void commit();
+                }}
                 onKeyDown={(e) => {
                     if (e.key === 'Enter') e.currentTarget.blur();
                     if (e.key === 'Escape') {
@@ -104,22 +106,22 @@ export const OutputWeightEditor = ({ session }: OutputWeightEditorProps) => {
                         setInvalid(false);
                     }
                 }}
-                className={`w-full rounded-md border bg-main-bg px-2 py-1.5 font-mono text-[13px] font-medium tracking-[0.14px] text-primary outline-none ${
+                className={`h-8 w-full rounded-md border bg-main-bg px-2 py-1.5 text-[13px] font-medium tracking-[0.14px] text-primary outline-none ${
                     invalid ? 'border-danger' : 'border-border-subtle focus-visible:border-secondary'
                 }`}
             />
             {conflict && (
-                <p role="alert" className={formErrorCls}>
+                <p role="alert" className={cn(formErrorCls, fieldNoteCls)}>
                     {t('history.edit.conflict')}
                 </p>
             )}
             {hasCharge && (
-                <p className="mt-1 mb-0 font-mono text-xs text-secondary">
+                <p className={cn(fieldNoteCls, 'm-0 text-xs text-secondary')}>
                     −{lossRate.toFixed(1)}%{!measured && ` (${t('history.expanded.estimated')})`}
                 </p>
             )}
             {invalid && (
-                <p className={formErrorCls}>
+                <p className={cn(formErrorCls, fieldNoteCls)}>
                     {hasCharge
                         ? t('history.expanded.outputWeightInvalid', { max: charge })
                         : t('history.expanded.outputNeedsCharge')}

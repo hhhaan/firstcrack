@@ -2,10 +2,11 @@ import { cn } from '@shared/lib/cn';
 import { Button } from '@shared/ui/Button';
 import { modalFooterChrome } from '@shared/ui/form-styles';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 type ModalFooterProps = {
     onCancel: () => void;
-    cancelLabel: ReactNode;
+    cancelLabel?: ReactNode;
     primaryLabel: ReactNode;
     onPrimary?: () => void;
     primaryDisabled?: boolean;
@@ -31,11 +32,12 @@ export function ModalFooter({
     primaryTestId,
     className,
 }: ModalFooterProps) {
+    const { t } = useTranslation();
     return (
         <div className={cn(modalFooterChrome, className)}>
             <div className="flex gap-3">
                 <Button variant="secondary" onClick={onCancel} className="flex-1">
-                    {cancelLabel}
+                    {cancelLabel === undefined ? t('common.cancel') : cancelLabel}
                 </Button>
                 <Button
                     type={primaryType}

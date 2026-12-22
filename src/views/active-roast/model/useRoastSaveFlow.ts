@@ -129,6 +129,8 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
                 targetProfileId: profileId,
                 batchTitleNumbering: getRoastSettings().batchTitleNumbering,
                 totalBatchPrefix: getRoastSettings().totalBatchPrefix,
+                profileBatchPrefix: getRoastSettings().profileBatchPrefix,
+                dayBatchPrefix: getRoastSettings().dayBatchPrefix,
                 batchTitleDaily: getRoastSettings().batchTitleDaily,
                 planBatchHandoff: starter
                     ? null
@@ -218,6 +220,8 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
                     logEntries: frozen?.logEntries ?? baseParams.logEntries,
                     batchTitleNumbering: baseParams.batchTitleNumbering ?? getRoastSettings().batchTitleNumbering,
                     totalBatchPrefix: baseParams.totalBatchPrefix ?? getRoastSettings().totalBatchPrefix,
+                    profileBatchPrefix: baseParams.profileBatchPrefix ?? getRoastSettings().profileBatchPrefix,
+                    dayBatchPrefix: baseParams.dayBatchPrefix ?? getRoastSettings().dayBatchPrefix,
                     batchTitleDaily: baseParams.batchTitleDaily ?? getRoastSettings().batchTitleDaily,
                     ...(forcedProfileId !== undefined && { targetProfileId: forcedProfileId }),
                 };

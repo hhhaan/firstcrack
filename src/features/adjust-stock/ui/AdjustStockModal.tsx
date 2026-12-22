@@ -107,7 +107,6 @@ export const AdjustStockModal = (props: AdjustStockModalProps) => {
                     titleId="adjust-stock-title"
                     title={t('inventory.adjust.title')}
                     onClose={onClose}
-                    closeLabel={t('common.close')}
                     className="px-8 pt-6 pb-5"
                 />
             </div>
@@ -132,7 +131,6 @@ export const AdjustStockModal = (props: AdjustStockModalProps) => {
             </ModalScrollBody>
             <ModalFooter
                 onCancel={onClose}
-                cancelLabel={t('common.cancel')}
                 onPrimary={() => void submit()}
                 primaryDisabled={isPending || !canSubmit}
                 primaryLabel={t('inventory.adjust.submit')}

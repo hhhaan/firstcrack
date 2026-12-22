@@ -162,15 +162,68 @@ class TestConnect:
         with pytest.raises(ValueError, match="modbus_registers"):
             await a.connect()
 
+    @patch("asyncio.open_connection", side_effect=ConnectionRefusedError(10061, "refused"))
     @patch("pymodbus.client.AsyncModbusTcpClient")
-    async def test_connect_failure_raises_connection_error(self, MockClient, adapter):
+    async def test_connect_failure_retries_then_keeps_the_socket_error(self, MockClient, _probe, adapter, monkeypatch):
+        from hardware_diagnostics import failure_tags
+
+        monkeypatch.setattr(config, "MODBUS_CONNECT_RETRY_DELAY", 0)
         instance = AsyncMock()
         instance.connect = AsyncMock()
         instance.connected = False
         MockClient.return_value = instance
 
-        with pytest.raises(ConnectionError, match="MODBUS 연결 실패"):
+        with pytest.raises(ConnectionError, match="MODBUS 연결 실패") as caught:
             await adapter.connect()
+        assert instance.connect.await_count == config.MODBUS_CONNECT_ATTEMPTS
+        assert isinstance(caught.value.__cause__, ConnectionRefusedError)
+        assert failure_tags(caught.value, "connect_failed")["failure_reason"] == "connection_refused"
+
+    @patch("asyncio.open_connection", side_effect=TimeoutError)
+    @patch("pymodbus.client.AsyncModbusTcpClient")
+    async def test_connect_failure_names_a_silent_host_as_timeout(self, MockClient, _probe, adapter, monkeypatch):
+        from hardware_diagnostics import failure_tags
+
+        monkeypatch.setattr(config, "MODBUS_CONNECT_RETRY_DELAY", 0)
+        instance = AsyncMock()
+        instance.connected = False
+        MockClient.return_value = instance
+
+        with pytest.raises(ConnectionError) as caught:
+            await adapter.connect()
+        assert "no TCP reply" in str(caught.value.__cause__)
+        assert failure_tags(caught.value, "connect_failed")["failure_reason"] == "timeout"
+
+    @patch("serial.serial_for_url", side_effect=OSError(13, "Access is denied"))
+    @patch("pymodbus.client.AsyncModbusSerialClient")
+    async def test_serial_connect_failure_keeps_the_port_error(self, MockClient, probe, monkeypatch):
+        monkeypatch.setattr(config, "MODBUS_CONNECT_RETRY_DELAY", 0)
+        regs = {"BT": {"register": 0, "func": 3, "unit_id": 1}}
+        a = ModbusAdapter(mode="rtu", comport="COM9", baudrate=9600, modbus_registers=regs)
+        instance = AsyncMock()
+        instance.connected = False
+        MockClient.return_value = instance
+
+        with pytest.raises(ConnectionError, match="COM9") as caught:
+            await a.connect()
+        assert "Access is denied" in str(caught.value.__cause__)
+        assert probe.call_args.args == ("COM9",)
+        assert probe.call_args.kwargs["baudrate"] == 9600
+
+    @patch("pymodbus.client.AsyncModbusTcpClient")
+    async def test_connect_succeeds_on_a_later_attempt(self, MockClient, adapter, monkeypatch):
+        monkeypatch.setattr(config, "MODBUS_CONNECT_RETRY_DELAY", 0)
+        instance = AsyncMock()
+        instance.connected = False
+
+        async def connect():
+            instance.connected = instance.connect.await_count >= 2
+
+        instance.connect = AsyncMock(side_effect=connect)
+        MockClient.return_value = instance
+
+        await adapter.connect()
+        assert instance.connect.await_count == 2
 
     @patch("pymodbus.client.AsyncModbusTcpClient")
     async def test_connect_sets_client(self, MockClient, adapter):
