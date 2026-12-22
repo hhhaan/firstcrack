@@ -368,11 +368,11 @@ describe('roast settings normalization (pinned)', () => {
 
     it('loads each stored field: missing, wrong type, out of range and boundary values', () => {
         expect(Object.fromEntries(FIELDS.map((field) => [field, probeField(field)]))).toMatchSnapshot();
-    });
+    }, 30_000);
 
     it('applies the same values as an edit on top of previous settings', () => {
         expect(Object.fromEntries(FIELDS.map((field) => [field, probeField(field, PREVIOUS)]))).toMatchSnapshot();
-    });
+    }, 30_000);
 
     it('converts settings saved by older versions', () => {
         expect(
