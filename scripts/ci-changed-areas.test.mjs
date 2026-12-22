@@ -328,3 +328,11 @@ test('clippy is ignored by the release gate until #1018 is fixed', async () => {
     }
     assert.equal(releaseCiStatus(green), 'ok', 'clippy absent');
 });
+
+test('PRs run related tests and main runs the full suite', () => {
+    const ci = read('.github/workflows/ci.yml');
+    const job = ci.slice(ci.indexOf('\n  test:\n'), ci.indexOf('\n  clippy:\n'));
+    assert.match(job, /fetch-depth: 2/);
+    assert.match(job, /"\$GITHUB_EVENT_NAME" != "pull_request" \]; then\n\s+pnpm test\n\s+exit\n/);
+    assert.match(job, /git rev-parse HEAD\^1\)" \|\n\s+node scripts\/verify\.mjs --tests/);
+});

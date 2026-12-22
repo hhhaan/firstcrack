@@ -26,6 +26,7 @@ Local skips leave remote workflow filters unchanged. Skipped checks remain unver
 
 - The [documentation workflow](../../.github/workflows/docs.yml) runs on pull requests to main and pushes to main. It covers code-only renames that break links and runs even when Markdown-only changes skip [application CI](../../.github/workflows/ci.yml).
 - Application CI uses [changed areas](../../scripts/ci-changed-areas.mjs) for PR checks on Rust, sidecar and Edge code. Shared CI changes or an uncertain diff run all three. On main, sidecar and Edge checks always run. The Rust jobs (Clippy and native tests) run only when Rust files changed since the last main commit whose CI passed. The release gate accepts native tests that were skipped this way. PRs run native tests on Windows only. Main adds macOS, so a macOS-only Rust failure appears after the merge.
+- The PR `test` job [selects](../../scripts/verify.mjs) the tests that import a changed file, plus every test that reads files from disk. Root config or dependency changes, removals, renames and an uncertain diff run the full suite. Main always runs the full suite, so a failure the selection missed appears after the merge.
 - The [Edge deployment workflow](../../.github/workflows/deploy-edge-functions.yml) probes deployed functions. The [scheduled secret scan](../../.github/workflows/gitleaks.yml) covers the current tree and recent history.
 
 ## Release a desktop version

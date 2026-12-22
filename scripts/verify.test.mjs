@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join } from 'node:path';
 import { test } from 'node:test';
 
-import { planPush, runVerification, verificationCommands } from './verify.mjs';
+import { planPush, pullRequestTestCommand, runVerification, verificationCommands } from './verify.mjs';
 
 const ZERO = '0'.repeat(40);
 const gitExecutable = (process.env.PATH ?? '')
@@ -274,4 +274,20 @@ test('a failed check terminates a running sibling and rejects verification', asy
         runVerification(['node -e "setInterval(() => {}, 1000)"', 'node -e "process.exit(7)"']),
         (events) => events.some((event) => event.killed) && events.some((event) => event.exitCode === 7),
     );
+});
+
+test('pull requests narrow shared code but always run tests that read files from disk', (t) => {
+    const r = repo(t);
+    r.write('src/a.test.ts', "import { readFileSync } from 'node:fs';\n");
+    r.write('src/b.test.ts');
+    const base = r.commit();
+    r.write('src/shared/lib/value.ts');
+    const head = r.commit();
+    const command = (from, to) => pullRequestTestCommand(planPush(r.input(to, from), r.cwd, true), r.cwd);
+    assert.equal(command(base, head), `pnpm test --changed=${base} --passWithNoTests && pnpm test src/a.test.ts`);
+    r.write('pnpm-lock.yaml');
+    const lock = r.commit();
+    assert.equal(command(head, lock), 'pnpm test');
+    r.git('rm', '-q', 'src/shared/lib/value.ts');
+    assert.equal(command(lock, r.commit()), 'pnpm test');
 });

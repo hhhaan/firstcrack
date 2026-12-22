@@ -138,11 +138,24 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          # A pull request checks out its merge commit. The second level is its base.
+          fetch-depth: 2
 
       - uses: ./.github/actions/setup
 
+      # A PR runs the tests that import its changes, plus those that read files from disk. Root config,
+      # removals, renames and an unreadable diff run everything. main always runs everything.
       - name: Vitest
-        run: pnpm test
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            pnpm test
+            exit
+          fi
+          VERIFY_GIT_EXECUTABLE="$(command -v git)"
+          export VERIFY_GIT_EXECUTABLE
+          echo "refs/heads/pr $(git rev-parse HEAD) refs/heads/pr $(git rev-parse HEAD^1)" |
+            node scripts/verify.mjs --tests
 
   # Host lint. macOS-only cfg (app_nap imp) is not compiled on ubuntu.
   clippy:
