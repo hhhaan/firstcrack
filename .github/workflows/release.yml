@@ -195,13 +195,13 @@ jobs:
           PNPM_VERSION=$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")
           npm install -g "pnpm@${PNPM_VERSION}"
           pnpm --version
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
 
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f # master
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
           targets: ${{ matrix.target }}
@@ -210,7 +210,7 @@ jobs:
       # saved on a tag ref are never reusable. Warming happens in
       # warm-release-cache.yml (main) with the same shared-key.
       - name: Rust cache
-        uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
           prefix-key: v1-rust
@@ -268,7 +268,7 @@ jobs:
         run: bash scripts/smoke-sidecar.sh ${{ matrix.target }}
 
       - name: Build Tauri app
-        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1
         env:
           # Keep Finder background and icon layout in macOS release DMGs.
           TAURI_BUNDLER_DMG_IGNORE_CI: "true"
