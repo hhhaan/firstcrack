@@ -25,6 +25,12 @@ const AREA_PREFIXES = [
 
 const AREA_FILES = new Map([
     ['scripts/verify-sidecar.sh', 'sidecar'],
+    // Read by another area's tests: window_chrome.rs include_str!, test_hb_sim.py,
+    // test_virtual_loring.py, and notify-roast/message.ts (deno check).
+    ['src/App.css', 'clippy'],
+    ['scripts/hb-sim.py', 'sidecar'],
+    ['src/entities/machine/roasterRegistry.generated.json', 'sidecar'],
+    ['src/shared/types/database.types.ts', 'edge'],
     ['deno.json', 'edge'],
     ['deno.jsonc', 'edge'],
     ['deno.lock', 'edge'],

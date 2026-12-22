@@ -56,6 +56,11 @@ const CASES = [
     ],
     ['rust toolchain', ['rust-toolchain.toml', '.cargo/config.toml', 'clippy.toml'], true, false, false],
     ['root cargo', ['Cargo.toml', 'Cargo.lock'], true, false, false],
+    // Files outside an area that the area's tests read at run time.
+    ['css read by native test', ['src/App.css'], true, false, false],
+    ['script loaded by sidecar test', ['scripts/hb-sim.py'], false, true, false],
+    ['registry json read by sidecar test', ['src/entities/machine/roasterRegistry.generated.json'], false, true, false],
+    ['db types imported by edge', ['src/shared/types/database.types.ts'], false, false, true],
 ];
 
 test('area selection matches the PR path table', () => {
@@ -152,6 +157,11 @@ test('React Doctor docs-only ignore matches CI', () => {
         skipDocsList(read('.github/workflows/react-doctor.yml')),
         skipDocsList(read('.github/workflows/ci.yml')),
     );
+});
+
+test('the CSP check runs in CI', () => {
+    const ci = read('.github/workflows/ci.yml');
+    assert.match(ci.slice(ci.indexOf('\n  check:'), ci.indexOf('\n  test:')), /pnpm check:tauri-csp/);
 });
 
 test('PR area jobs fail open and main push does not depend on a successful filter', () => {
