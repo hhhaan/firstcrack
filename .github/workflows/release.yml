@@ -198,7 +198,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: pnpm
+          # Our Mac downloads caches at about 1 MB/s. Installing and compiling there is faster.
+          cache: ${{ runner.environment == 'github-hosted' && 'pnpm' || '' }}
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f # master
@@ -210,6 +211,7 @@ jobs:
       # saved on a tag ref are never reusable. Warming happens in
       # warm-release-cache.yml (main) with the same shared-key.
       - name: Rust cache
+        if: runner.environment == 'github-hosted'
         uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           workspaces: src-tauri

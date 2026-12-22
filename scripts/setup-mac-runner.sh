@@ -65,7 +65,8 @@ XML
     grep -qF "$work/choices.xml" "$work/python/setup.sh"
     current=$(readlink "$FRAMEWORK/Current" || true)
     sudo rm -rf "$TOOLS/Python/$PYTHON_VERSION"
-    (cd "$work/python" && sudo env HOME="$RUNNER_HOME" AGENT_TOOLSDIRECTORY="$TOOLS" bash ./setup.sh)
+    # System PATH only: pip runs rustc when it finds one, and as root that leaves a ~/.rustup the runner cannot write.
+    (cd "$work/python" && sudo env PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME="$RUNNER_HOME" AGENT_TOOLSDIRECTORY="$TOOLS" bash ./setup.sh)
     [ -z "$current" ] || sudo ln -sfhn "$current" "$FRAMEWORK/Current"
     sudo chown -R runner:staff "$TOOLS" "$FRAMEWORK/3.13"
 fi
