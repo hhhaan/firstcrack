@@ -1898,6 +1898,32 @@
         "exportPdfConfirm": "保存先: {{path}}\nこの焙煎グラフをA4縦向き1ページのPDFに書き出しますか？",
         "exportPdfUnavailable": "書き出せるチャートがありません。",
         "exportPdfFailed": "焙煎グラフPDFを書き出せませんでした。",
+        "share": {
+            "button": "共有",
+            "title": "焙煎グラフを共有",
+            "preview": "共有画像のプレビュー",
+            "format": "サイズ",
+            "formats": {
+                "square": "正方形",
+                "story": "ストーリー",
+                "wide": "ワイド"
+            },
+            "background": "背景",
+            "themes": {
+                "light": "ライト",
+                "dark": "ダーク"
+            },
+            "include": "表示項目",
+            "showTitle": "名前・生豆",
+            "shareTo": "他のアプリで共有",
+            "copy": "画像をコピー",
+            "copied": "コピーしました",
+            "save": "PNGを保存",
+            "saved": "ダウンロードに保存しました: {{filename}}",
+            "copyFailed": "画像をコピーできませんでした。PNGで保存してください。",
+            "saveFailed": "画像を保存できませんでした。",
+            "shareFailed": "共有画面を開けませんでした。画像をコピーまたは保存してください。"
+        },
         "exportCsvFailed": "CSVファイルを保存できませんでした。",
         "exportXlsxFailed": "XLSXファイルを保存できませんでした。",
         "exportCurveFailed": "バッチ {{batch}} の曲線を読み込めないため、書き出しを中止しました。",

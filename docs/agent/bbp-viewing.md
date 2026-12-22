@@ -35,7 +35,8 @@ when `bbpJoinCharge` is on. It defaults to off. When it is off, the charged live
 and its event log start at Charge. History independently includes saved BBP by
 default; its chart button hides or restores actual and target BBP together, and
 PDF export follows that selection. This view-only choice is not persisted and
-does not change the live setting. The pre-Charge wait chart is unchanged.
+does not change the live setting. The share image (History detail → Share)
+always runs from Charge to Drop and never includes BBP. The pre-Charge wait chart is unchanged.
 Recording and save do not follow this switch.
 The two grids share the same range. The recorded BBP belongs to the incoming roast,
 not to the previous completed batch (#1048).

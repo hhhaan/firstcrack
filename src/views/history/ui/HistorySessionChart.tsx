@@ -52,6 +52,7 @@ import {
     referenceStatusKey,
     roastChartStatusKey,
 } from '../lib/session-chart-view';
+import { HistoryShareButton } from './HistoryShareButton';
 
 function ChartMeta({
     session,
@@ -323,6 +324,11 @@ export function HistorySessionChart({
                             >
                                 {t('history.exportPdf')}
                             </Button>
+                            <HistoryShareButton
+                                session={session}
+                                points={points}
+                                disabled={points.length === 0 || roasting}
+                            />
                         </>,
                         exportContainer,
                     )}

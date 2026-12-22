@@ -1898,6 +1898,32 @@
         "exportPdfConfirm": "保存到：{{path}}\n将此烘焙曲线导出为纵向 A4 单页 PDF？",
         "exportPdfUnavailable": "没有可导出的图表。",
         "exportPdfFailed": "无法导出烘焙曲线 PDF。",
+        "share": {
+            "button": "分享",
+            "title": "分享烘焙曲线",
+            "preview": "分享图片预览",
+            "format": "尺寸",
+            "formats": {
+                "square": "方形",
+                "story": "快拍",
+                "wide": "宽屏"
+            },
+            "background": "背景",
+            "themes": {
+                "light": "浅色",
+                "dark": "深色"
+            },
+            "include": "显示内容",
+            "showTitle": "名称和生豆",
+            "shareTo": "分享到其他应用",
+            "copy": "复制图片",
+            "copied": "已复制",
+            "save": "保存 PNG",
+            "saved": "已保存到下载文件夹：{{filename}}",
+            "copyFailed": "无法复制图片。请保存为 PNG。",
+            "saveFailed": "无法保存图片。",
+            "shareFailed": "无法打开分享窗口。请复制或保存图片。"
+        },
         "exportCsvFailed": "无法保存 CSV 文件。",
         "exportXlsxFailed": "无法保存 XLSX 文件。",
         "exportCurveFailed": "无法加载批次 {{batch}} 的曲线，已停止导出。",
