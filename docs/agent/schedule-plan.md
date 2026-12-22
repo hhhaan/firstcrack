@@ -38,6 +38,10 @@ See `planBatchApi.updateSingle` and `materializePlanBatch` in `src/entities/plan
 
 ---
 
+## Range reads
+
+`listForDateRange` scopes recurring exception rows through their owning plan's workspace. It reads rows whose original or scheduled date is in the requested range: moved-out rows suppress the original virtual occurrence, and moved-in rows retain their concrete ID and linked-session progress. Overrides match both recurrence rule and original date. Cancelled rows stay hidden, and normal occurrences are suppressed by their own rule's overrides. An earlier original occurrence moved after that rule end remains visible on its scheduled date. A cutoff suppresses later original occurrences only when they are still pending with no linked roast sessions; recorded progress and non-pending batch states remain visible.
+
 ## Write flows
 
 ### Create / edit one-off batch
