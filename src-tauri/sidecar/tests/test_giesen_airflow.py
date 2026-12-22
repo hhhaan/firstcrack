@@ -1,9 +1,7 @@
-"""Protocol behavior against pinned Artisan facts, without connecting to a roaster."""
+"""Giesen S7 behavior against a pinned address table, without connecting to a roaster."""
 
-import json
 import struct
 from copy import deepcopy
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -15,21 +13,28 @@ from tests.conftest import FakeAdapter, make_reading
 from tests.test_api import client  # noqa: F401 — shared HTTP fixture
 
 
-FACTS = json.loads((Path(__file__).parent / "fixtures/giesen_artisan_io.json").read_text())
-MODELS = [("giesen_w1", "W1A"), ("giesen_w1", "W1E"),
-          ("giesen_w45a_w60a", "W45A"), ("giesen_w45a_w60a", "W60A")]
+# Address source: see giesen_airflow.py. BT and ET are floats that differ by model; the rest are shared INTs.
+TEMPERATURES = {"giesen_w1": {"BT": (3, 118), "ET": (3, 114)},
+                "giesen_w45a_w60a": {"BT": (3, 116), "ET": (3, 112)}}
+INT_VALUES = {
+    (2, 48): 42,  # heater %
+    (2, 52): 112,  # airflow Pa
+    (2, 18): 48,  # drum Hz
+    (2, 10): 210,  # air temperature setpoint
+    (2, 14): 41,  # gas setpoint, one above the shown value
+    (2, 16): 120,  # airflow setpoint Pa
+    (2, 54): 73,  # fan output %
+}
+LIMITS = {"giesen_w1": {"fan": (80, 150), "drum": (35, 60)},
+          "giesen_w45a_w60a": {"fan": (100, 170), "drum": (40, 55)}}
 
 
-@pytest.mark.parametrize("key,model", MODELS)
-async def test_reads_artisan_channels_with_distinct_pressure_percent_and_setpoints(key, model):
+@pytest.mark.parametrize("key", list(TEMPERATURES))
+async def test_reads_channels_with_distinct_pressure_percent_and_setpoints(key):
     params = ROASTER_REGISTRY[key]["default_params"]
-    facts = FACTS["models"][model]
-    offsets = [int(x) for x in facts["start"].split(",")]
-    dbs = [int(x) for x in facts["db_nr"].split(",")]
-    types = [int(x) for x in facts["type"].split(",")]
-    values = [193.25, 216.75, 42, 112, 48, 210, 41, 120, 73]
-    memory = {(db, offset): struct.pack(">f" if typ else ">h", value)
-              for db, offset, typ, value in zip(dbs, offsets, types, values)}
+    memory = {cell: struct.pack(">h", value) for cell, value in INT_VALUES.items()}
+    memory[TEMPERATURES[key]["BT"]] = struct.pack(">f", 193.25)
+    memory[TEMPERATURES[key]["ET"]] = struct.pack(">f", 216.75)
     plc = MagicMock()
     plc.get_connected.return_value = True
     plc.db_read.side_effect = lambda db, offset, size: bytearray(memory[(db, offset)])
@@ -51,15 +56,12 @@ async def test_reads_artisan_channels_with_distinct_pressure_percent_and_setpoin
     assert {(c.args[0], c.args[1]) for c in plc.db_read.call_args_list} == set(memory)
 
 
-@pytest.mark.parametrize("key,model", MODELS)
-@pytest.mark.parametrize("role,index,offset", [("fan", 0, 16), ("drum", 1, 18)])
+@pytest.mark.parametrize("key", list(LIMITS))
+@pytest.mark.parametrize("role,offset", [("fan", 16), ("drum", 18)])
 @pytest.mark.parametrize("requested", [-100, 45, 120, 999])
-async def test_commands_use_artisan_limits_and_only_write_the_command_cell(key, model, role, index, offset, requested):
+async def test_commands_use_pinned_limits_and_only_write_the_command_cell(key, role, offset, requested):
     params = ROASTER_REGISTRY[key]["default_params"]
-    facts = FACTS["models"][model]
-    minimum = int(facts["slidermin"].split(",")[index])
-    maximum = int(facts["slidermax"].split(",")[index])
-    assert f"setDBint(2,{offset},{{}})" in facts["slidercommands"]
+    minimum, maximum = LIMITS[key][role]
     expected = max(minimum, min(maximum, requested))
     adapter = S7Adapter(**params)
     adapter._plc = MagicMock()

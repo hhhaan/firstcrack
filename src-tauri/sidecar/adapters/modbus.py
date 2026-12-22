@@ -464,7 +464,7 @@ class ModbusAdapter:
                 f"{'%s:%d' % (self._host, self._port) if is_net else self._comport}"
             ) from cause
         if is_net:
-            await asyncio.sleep(0.3)  # Artisan: "avoid possible hickups on startup"
+            await asyncio.sleep(0.3)  # 연결 직후 첫 요청 전 안정화 대기 (값은 Artisan과 같다)
         else:
             await asyncio.sleep(config.MODBUS_RTU_CONNECT_DELAY)
         self._device_fahrenheit = False

@@ -21,6 +21,5 @@
 
 ## 남은 정리 (별도 작업)
 
-- 레지스트리·어댑터 주석의 외부 프로젝트 인용 정리 (`roaster_registry.py`, `config.py`, `modbus.py`, `s7.py` 등).
-- `tests/fixtures/giesen_artisan_io.json` 등 외부 설정 추출본을 장비 매뉴얼·실측 기반 데이터로 교체.
+- `roaster_registry.py`, `config.py`, `modbus.py`, `s7.py` 등의 출처 주석은 해당 코드나 값을 다시 만들거나 재검증한 뒤에만 갱신한다. 출처만 먼저 지우지 않는다.
 - 프리셋 주소의 출처를 제조사 문서 또는 실기 확인으로 재검증.

@@ -22,7 +22,6 @@ _EXTRA_LABELS = {"AT": "Intake air", "ambient_AT": "Ambient air", "cooling_AT": 
 class ProbatWSAdapter:
     """
     Probat WebSocket 어댑터 (G/UG WebSockets, P Series III, Sample Roaster).
-    extern/wsport.py는 Qt + ApplicationWindow에 깊게 결합돼 있어 직접 구현.
 
     프로토콜:
       ws://{host}:{port}/WebSocket
@@ -80,10 +79,7 @@ class ProbatWSAdapter:
         self._ws = await asyncio.wait_for(
             websockets.connect(
                 self._url(),
-                ping_interval=20,
-                ping_timeout=20,
                 open_timeout=self._CONNECT_TIMEOUT,
-                compression="deflate",
                 origin=websockets.Origin(f"http://{socket.gethostname()}"),
                 user_agent_header="FC-Desktop/1.0 websockets",
             ),

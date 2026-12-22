@@ -92,7 +92,7 @@ def plan_blocks(channels: list[dict[str, Any]], fetch_max_blocks: bool = False) 
 class S7Adapter:
     """
     Siemens S7 PLC 어댑터 (Giesen, Probat S7 모델).
-    python-snap7 직접 사용 (extern/s7port.py는 Qt에 깊게 결합돼 있어 사용 불가).
+    python-snap7을 직접 사용한다.
 
     channels: roaster_registry의 "channels" 배열 (읽기 전용)
       [{"role": "BT"|"ET"|"heater"|"fan", "db": N, "offset": N, "area": 6, "type": 0|1, "div": 0|1|2}, ...]
