@@ -6,7 +6,7 @@ import type { TsvPoint } from '@shared/lib/tsv';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { Button } from '@shared/ui/Button';
 import { Share2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { shareCardData } from '../lib/share-card-data';
 
@@ -16,23 +16,19 @@ const ShareDialog = ({ session, points, onClose }: Props & { onClose: () => void
     const { t, i18n } = useTranslation();
     const { showET, showRoRChart } = useRoastSettings();
     const curves = useCurveStyles();
-    const data = useMemo(
-        () =>
-            shareCardData({
-                session,
-                points,
-                curveColors: {
-                    bt: curves.bt.current.color,
-                    et: curves.et.current.color,
-                    ror: curves.ror.current.color,
-                },
-                showEt: showET,
-                showRor: showRoRChart,
-                language: i18n.language,
-                t,
-            }),
-        [session, points, curves, showET, showRoRChart, i18n.language, t],
-    );
+    const data = shareCardData({
+        session,
+        points,
+        curveColors: {
+            bt: curves.bt.current.color,
+            et: curves.et.current.color,
+            ror: curves.ror.current.color,
+        },
+        showEt: showET,
+        showRor: showRoRChart,
+        language: i18n.language,
+        t,
+    });
     return (
         <ShareRoastImageModal
             data={data}
