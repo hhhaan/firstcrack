@@ -7,12 +7,16 @@ import { ciCommit } from './release-commit.mjs';
 
 const arg = process.argv[2];
 const force = process.argv.includes('--force');
+const macMode = process.argv.find((flag) => flag.startsWith('--mac='))?.slice('--mac='.length) ?? 'auto';
+const MAC_RUNNER_LABEL = 'first-crack-mac';
 const BUMP_KINDS = new Set(['patch', 'minor', 'major']);
 const SEMVER_RE = /^\d+\.\d+\.\d+$/;
 const TAG_RE = /^v\d+\.\d+\.\d+$/;
 
-if (!arg || (!SEMVER_RE.test(arg) && !BUMP_KINDS.has(arg))) {
-    console.error('Usage: node scripts/release.mjs <major.minor.patch|patch|minor|major> [--force]');
+if (!arg || (!SEMVER_RE.test(arg) && !BUMP_KINDS.has(arg)) || !['auto', 'local', 'github'].includes(macMode)) {
+    console.error(
+        'Usage: node scripts/release.mjs <major.minor.patch|patch|minor|major> [--mac=local|github] [--force]',
+    );
     process.exit(1);
 }
 
@@ -131,6 +135,33 @@ if (!force) {
     ciParent = head;
     process.stdout.write(`✅ 사전확인 통과 — HEAD=origin/main, CI ${runs.length}종 green, release ${version}\n`);
 }
+
+// Mac 빌드를 어디서 돌릴지 태그 전에 정한다. GITHUB_TOKEN은 러너 상태를 못 읽어서 워크플로 안에서는 고를 수 없다.
+// 내 Mac이 꺼져 있으면 잡이 대기만 하고, 앱이 9999 포트를 쓰면 사이드카 스모크 테스트가 실패하므로 GitHub Mac으로 보낸다.
+const localMacProblem = () => {
+    try {
+        const query = `[.runners[] | select(.status == "online" and any(.labels[]; .name == "${MAC_RUNNER_LABEL}"))] | length`;
+        if (!(Number(run('gh', ['api', 'repos/{owner}/{repo}/actions/runners', '--jq', query])) > 0)) {
+            return '내 Mac 러너가 연결돼 있지 않음';
+        }
+    } catch {
+        return '러너 상태 조회 실패';
+    }
+    try {
+        run('curl', ['-s', '-o', '/dev/null', '--max-time', '2', 'http://127.0.0.1:9999/']);
+        return 'First Crack 또는 tauri dev 실행 중(9999 포트)';
+    } catch {
+        return null;
+    }
+};
+const macProblem = macMode === 'github' ? '--mac=github' : localMacProblem();
+if (macMode === 'local' && macProblem) fail(`내 Mac에서 빌드할 수 없음: ${macProblem}`);
+try {
+    run('gh', ['variable', 'set', 'MAC_RUNNER', '--body', macProblem ? 'macos-latest' : MAC_RUNNER_LABEL]);
+} catch {
+    fail('MAC_RUNNER 변수 설정 실패 — gh auth 확인');
+}
+process.stdout.write(`🖥️ Mac 빌드: ${macProblem ? `GitHub Mac (${macProblem})` : '내 Mac'}\n`);
 
 runInherit(process.execPath, ['scripts/version-bump.mjs', version]);
 runInherit('git', ['add', 'package.json', 'src-tauri/tauri.conf.json', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock']);

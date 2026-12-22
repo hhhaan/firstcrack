@@ -36,6 +36,7 @@
 | Task | Guide |
 | --- | --- |
 | Check a change, handle a hook exception or release the desktop app | [Verification and releases](agent/development.md) |
+| Run release Mac builds on our own Mac | [Self-hosted Mac runner](agent/self-hosted-mac-runner.md) |
 | Run browser tests | [End-to-end tests](../e2e/README.md) |
 | Check supported desktop platforms | [Desktop support](agent/desktop-support.md) |
 | Build the tablet app | [Mobile build notes](MOBILE.md) |

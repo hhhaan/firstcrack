@@ -116,7 +116,9 @@ jobs:
   # the length of the test job. Nothing reaches users until migrate, which needs both.
   build:
     needs: setup
-    runs-on: ${{ matrix.runner }}
+    # `pnpm release` sets MAC_RUNNER to our Mac's label when it is online, else to macos-latest.
+    # See docs/agent/self-hosted-mac-runner.md.
+    runs-on: ${{ matrix.runner == 'macos-latest' && vars.MAC_RUNNER || matrix.runner }}
     timeout-minutes: 90
     strategy:
       fail-fast: false

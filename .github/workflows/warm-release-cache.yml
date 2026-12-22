@@ -23,7 +23,9 @@ concurrency:
 
 jobs:
   warm:
-    runs-on: ${{ matrix.runner }}
+    # A dispatch follows release.yml's switch, so it rehearses the release build without publishing.
+    # The weekly run stays on GitHub's Mac: ours may be asleep, and the fallback build needs a warm cache.
+    runs-on: ${{ matrix.runner == 'macos-latest' && github.event_name == 'workflow_dispatch' && vars.MAC_RUNNER || matrix.runner }}
     timeout-minutes: 90
     strategy:
       fail-fast: false

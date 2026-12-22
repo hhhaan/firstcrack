@@ -318,6 +318,45 @@ test('release policy fails closed and is shared by CLI, local release and workfl
     }
 });
 
+test('release picks our Mac only when it can build, and stops before the bump when it is forced but unavailable', (t) => {
+    const { cwd, env, mock } = workspace(t);
+    const log = join(cwd, 'gh.log');
+    mkdirSync(join(cwd, 'scripts'));
+    for (const file of ['release.mjs', 'check-release-ci.mjs', 'release-commit.mjs'])
+        writeFileSync(join(cwd, 'scripts', file), read(`scripts/${file}`));
+    writeFileSync(join(cwd, 'package.json'), '{"version":"1.0.0"}');
+    writeFileSync(join(cwd, 'scripts/version-bump.mjs'), 'process.stdout.write("BUMP_REACHED"); process.exit(42);');
+    mock('git', 'exit 0');
+    mock('curl', '[ "$APP_RUNNING" = true ]');
+    mock(
+        'gh',
+        'case "$*" in *actions/runners*) printf "%s" "$ONLINE";; variable*) printf "%s" "$5" > "$GH_LOG";; esac',
+    );
+    const local = 'first-crack-mac';
+    const github = 'macos-latest';
+    for (const [flag, ONLINE, APP_RUNNING, expected] of [
+        [null, '1', 'false', local],
+        [null, '0', 'false', github],
+        [null, '', 'false', github],
+        [null, '1', 'true', github],
+        ['--mac=github', '1', 'false', github],
+        ['--mac=local', '1', 'false', local],
+        ['--mac=local', '0', 'false', null],
+        ['--mac=local', '1', 'true', null],
+        ['--mac=typo', '1', 'false', null],
+    ]) {
+        writeFileSync(log, '');
+        const result = spawnSync(
+            process.execPath,
+            ['scripts/release.mjs', 'patch', '--force', ...(flag ? [flag] : [])],
+            { cwd, env: { ...env, ONLINE, APP_RUNNING, GH_LOG: log }, encoding: 'utf8' },
+        );
+        const label = `${flag} online=${ONLINE} app=${APP_RUNNING}`;
+        assert.equal(readFileSync(log, 'utf8'), expected ?? '', `${label}: ${result.stderr}`);
+        assert.equal(result.stdout.includes('BUMP_REACHED'), expected !== null, label);
+    }
+});
+
 test('official release workflows publish and roll back supported platforms without touching Intel files', (t) => {
     for (const workflow of ['release.yml', 'warm-release-cache.yml', 'ci.yml']) {
         assert.doesNotMatch(read(`.github/workflows/${workflow}`), /macos-15-intel|x86_64-apple-darwin/);
