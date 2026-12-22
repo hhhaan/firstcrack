@@ -12,7 +12,6 @@ export type RoastQcState = {
 
 export const ROAST_QC_ERRORS = [
     'qc_no_inbound',
-    'qc_stock_consumed',
     'qc_reason_required',
     'qc_event_conflict',
     'roast_qc_failed',
@@ -61,13 +60,15 @@ export const roastQcApi = {
      * One decision through record_roast_qc: a fail writes off the roast's roasted inbound and a
      * pass after a fail books it back, in the same transaction. `eventId` makes a retry a replay.
      */
-    record: async (eventId: string, input: RecordRoastQcInput): Promise<void> => {
-        const { error } = await supabase.rpc('record_roast_qc', {
+    record: async (eventId: string, input: RecordRoastQcInput): Promise<{ stockAfter: number | null }> => {
+        const { data, error } = await supabase.rpc('record_roast_qc', {
             p_event_id: eventId,
             p_session_id: input.sessionId,
             p_decision: input.decision,
             ...(input.reason ? { p_reason: input.reason } : {}),
         });
         if (error) throw error;
+        // Below zero: the coffee was already packaged or blended when it failed.
+        return { stockAfter: (data as { stock_after?: number | null } | null)?.stock_after ?? null };
     },
 };

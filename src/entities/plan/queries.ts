@@ -449,8 +449,9 @@ export const useRecordRoastQc = (ownerId: string) => {
     const opIds = useRef(createPayloadOpIdSlot());
     return useMutation({
         mutationFn: async (input: RecordRoastQcInput) => {
-            await roastQcApi.record(opIds.current.idFor(JSON.stringify([ownerId, input])), input);
+            const result = await roastQcApi.record(opIds.current.idFor(JSON.stringify([ownerId, input])), input);
             opIds.current.clear();
+            return result;
         },
         // Callers map the known refusals to messages; the reason text never reaches a report.
         meta: { silentError: true, feature: 'roast-qc', rpc: 'record_roast_qc' },

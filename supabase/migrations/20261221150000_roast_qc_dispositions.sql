@@ -73,9 +73,9 @@ REVOKE ALL ON FUNCTION private.roast_qc_failed(uuid) FROM PUBLIC, anon, authenti
 -- ── 3. Record a decision ──────────────────────────────────────────────────────
 -- Errors: access_denied (42501), invalid_qc_decision / qc_reason_required (22023),
 -- qc_event_conflict (23505, the id was used for another decision), qc_no_inbound (the roast has
--- no roasted inbound of its own, e.g. a batch completed without a saved roast), and
--- qc_stock_consumed (bulk stock of that bean or blend is already below the roast's output, so it
--- was packaged or blended: adjust that stock first). All 23514 unless noted.
+-- no roasted inbound of its own, e.g. a batch completed without a saved roast; 23514).
+-- A fail is never refused for a short balance (negative inventory policy, 20261127000000): the
+-- result carries stock_after, and below zero means the coffee was already packaged or blended.
 
 CREATE OR REPLACE FUNCTION public.record_roast_qc(
   p_event_id uuid,
@@ -137,15 +137,11 @@ BEGIN
     END IF;
     v_bean := v_inbound.bean_id;
     v_blend := v_inbound.blend_id;
-    SELECT COALESCE(SUM(delta_grams), 0) INTO v_balance FROM public.roasted_stock_events
-    WHERE user_id = v_owner AND bean_id IS NOT DISTINCT FROM v_bean AND blend_id IS NOT DISTINCT FROM v_blend;
-    IF v_balance < v_inbound.delta_grams THEN
-      RAISE EXCEPTION 'qc_stock_consumed' USING ERRCODE = '23514',
-        DETAIL = format('balance=%s output=%s', v_balance, v_inbound.delta_grams);
-    END IF;
     v_delta := -v_inbound.delta_grams;
     INSERT INTO public.roasted_stock_events(user_id, bean_id, blend_id, delta_grams, event_type, reference_id, note, created_by)
     VALUES (v_owner, v_bean, v_blend, v_delta, 'write_off', p_event_id, 'QC 불합격', auth.uid());
+    SELECT SUM(delta_grams) INTO v_balance FROM public.roasted_stock_events
+    WHERE user_id = v_owner AND bean_id IS NOT DISTINCT FROM v_bean AND blend_id IS NOT DISTINCT FROM v_blend;
   ELSIF p_decision = 'pass' AND v_current = 'fail' THEN
     -- Book back exactly what is still written off: the session's net QC grams (each earlier
     -- fail/pass pair nets to zero; a repeated fail books nothing). The inbound cannot change
@@ -168,7 +164,7 @@ BEGIN
   RETURNING * INTO v_row;
 
   RETURN jsonb_build_object('id', v_row.id, 'session_id', v_row.session_id, 'decision', v_row.decision,
-    'ledger_grams', v_row.ledger_grams, 'replayed', false);
+    'ledger_grams', v_row.ledger_grams, 'stock_after', v_balance, 'replayed', false);
 END;
 $$;
 

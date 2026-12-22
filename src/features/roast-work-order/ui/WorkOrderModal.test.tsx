@@ -353,7 +353,15 @@ it('fails a roast with a reason, undoes it, and explains a refusal', () => {
         { sessionId: 's2', decision: 'pass', reason: undefined },
         expect.anything(),
     );
-    const options = recordQc.mock.lastCall?.[1] as { onError: (e: unknown) => void };
-    options.onError({ message: 'qc_stock_consumed' });
-    expect(show).toHaveBeenCalledWith('schedule.workOrder.qc.stockConsumed', 'error');
+    const options = recordQc.mock.lastCall?.[1] as {
+        onError: (e: unknown) => void;
+        onSuccess: (r: { stockAfter: number | null }) => void;
+    };
+    options.onError({ message: 'qc_no_inbound' });
+    expect(show).toHaveBeenCalledWith('schedule.workOrder.qc.noInbound', 'error');
+    show.mockClear();
+    options.onSuccess({ stockAfter: 0 });
+    expect(show).not.toHaveBeenCalled();
+    options.onSuccess({ stockAfter: -3000 });
+    expect(show).toHaveBeenCalledWith('schedule.workOrder.qc.stockShort', 'info');
 });

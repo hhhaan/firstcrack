@@ -36,7 +36,7 @@ it('replays a failed write with the same event id, and starts fresh after a conf
     const record = vi
         .spyOn(roastQcApi, 'record')
         .mockRejectedValueOnce(new Error('network'))
-        .mockResolvedValue(undefined);
+        .mockResolvedValue({ stockAfter: null });
     const { hook, keys } = mount();
     const input = { sessionId: 's1', decision: 'fail' as const, reason: 'scorched' };
 

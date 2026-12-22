@@ -2,7 +2,7 @@
 -- the output of fixtures/roast_qc_fixture.sh, and migrations 20261221120000 and 20261221150000.
 -- Covers: fail writes off the roast's own inbound and reopens the order demand, the top-up batch
 -- is allocated, replay and id conflicts, edits and deletes refused while failed, QC ledger rows
--- locked, revert books the same grams back, no inbound, reason required, stock already consumed,
+-- locked, revert books the same grams back, no inbound, reason required, fail after packaging,
 -- workspace isolation, read-only and starter gates through the RPC, history after delete.
 BEGIN;
 
@@ -168,13 +168,14 @@ BEGIN
   RAISE NOTICE 'PASS 4 revert';
 END $$;
 
--- ── 5. Refusals: no inbound, reason, bad decision, stock already consumed ──────
+-- ── 5. Refusals: no inbound, reason, bad decision. A short balance never refuses ──
 DO $$
 DECLARE
   o uuid := (SELECT v FROM ids WHERE k = 'o');
   s1 uuid := (SELECT v FROM ids WHERE k = 's1');
   ken uuid := (SELECT v FROM ids WHERE k = 'ken');
   s2 uuid;
+  res jsonb;
 BEGIN
   PERFORM pg_temp.act_as(o);
   INSERT INTO public.roast_sessions(user_id, bean_id, weight_grams) VALUES (o, ken, 0) RETURNING id INTO s2;
@@ -185,8 +186,10 @@ BEGIN
   PERFORM public.record_roast_qc(gen_random_uuid(), s1, 'pass');
   INSERT INTO public.roasted_stock_events(user_id, bean_id, delta_grams, event_type, reference_id)
     VALUES (o, ken, -3000, 'packaging', gen_random_uuid());
-  ASSERT pg_temp.refused(format('SELECT public.record_roast_qc(gen_random_uuid(), %L, ''fail'', ''late'')', s1), 'qc_stock_consumed'), 'consumed stock refused';
-  ASSERT pg_temp.stock(ken) = 300, 'nothing booked by the refusal';
+  res := public.record_roast_qc(gen_random_uuid(), s1, 'fail', 'late');
+  ASSERT (res->>'stock_after')::int = -3000, format('recorded below zero, got %s', res);
+  ASSERT pg_temp.stock(ken) = -3000, 'the ledger shows the packaged coffee as short';
+  PERFORM public.record_roast_qc(gen_random_uuid(), s1, 'pass');
   RAISE NOTICE 'PASS 5 refusals';
 END $$;
 
@@ -223,7 +226,7 @@ BEGIN
   PERFORM pg_temp.act_as(o);
   PERFORM public.delete_roast_session(s1);
   ASSERT NOT EXISTS (SELECT 1 FROM public.roast_sessions WHERE id = s1), 'deleted after revert';
-  ASSERT (SELECT count(*) FROM public.roast_qc_events WHERE session_id = s1) = 6, 'history kept';
+  ASSERT (SELECT count(*) FROM public.roast_qc_events WHERE session_id = s1) = 8, 'history kept';
   RAISE NOTICE 'PASS 8 history after delete';
 END $$;
 

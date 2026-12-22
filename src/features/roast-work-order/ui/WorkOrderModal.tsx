@@ -57,7 +57,6 @@ type Props = {
 /** Refusals with their own message; anything else gets the generic one. */
 const QC_ERROR_KEYS = {
     qc_no_inbound: 'noInbound',
-    qc_stock_consumed: 'stockConsumed',
     roast_qc_failed: 'locked',
 } as const;
 
@@ -134,6 +133,11 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
         recordQc.mutate(
             { sessionId, decision, reason },
             {
+                onSuccess: ({ stockAfter }) => {
+                    if (stockAfter == null || stockAfter >= 0) return;
+                    const kg = (-stockAfter / 1000).toFixed(2);
+                    useToastStore.getState().show(t('schedule.workOrder.qc.stockShort', { kg }), 'info');
+                },
                 onError: (err) => {
                     // Known refusals get their own message; the reason text is never logged.
                     const code = roastQcErrorCode(err);
