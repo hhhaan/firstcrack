@@ -104,7 +104,7 @@ const RecurringScopeDialog = ({
                                 value={scope}
                                 checked={selectedScope === scope}
                                 onChange={() => setSelectedScope(scope)}
-                                className="mt-0.5 size-4 shrink-0 cursor-pointer accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                                className="mt-0.5 size-4 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                             />
                             <span className="min-w-0">
                                 <span className="block text-[13px] font-medium leading-5 text-primary">{title}</span>

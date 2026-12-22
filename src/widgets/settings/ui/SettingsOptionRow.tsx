@@ -4,7 +4,7 @@ import type { InputHTMLAttributes, ReactNode } from 'react';
 
 const rowBase = 'flex min-w-0 gap-4 border-b border-border-subtle py-4 first:pt-0 last:border-b-0 last:pb-0';
 const checkboxCls =
-    'h-4 w-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40';
+    'h-4 w-4 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed';
 const labelCls = 'text-sm text-primary';
 const descCls = 'mt-0.5 text-xs leading-relaxed text-muted';
 
@@ -58,7 +58,7 @@ type SettingsCheckRowProps = {
     className?: string;
 } & Pick<InputHTMLAttributes<HTMLInputElement>, 'disabled'>;
 
-/** Switches for preferences; native checkboxes and radios for selection. */
+/** Switches for preferences; checkboxes and radios (drawn in App.css) for selection. */
 export function SettingsCheckRow({
     type = 'switch',
     checked,

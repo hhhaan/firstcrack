@@ -763,7 +763,7 @@ export const RoastSummaryModal = ({
                             data-testid="roast-summary-discard-dont-ask"
                             checked={dontAskAgain}
                             onChange={(e) => setDontAskAgain(e.target.checked)}
-                            className="h-4 w-4 accent-primary"
+                            className="h-4 w-4"
                         />
                         {t('activeRoast.summary.discardDontAskAgain')}
                     </label>

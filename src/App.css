@@ -6,6 +6,44 @@
     [role="button"]:not(:disabled) {
         cursor: pointer;
     }
+
+    /* WebKit(macOS)과 WebView2(Windows)의 기본 모양이 달라 직접 그린다. 크기·여백은 utility가 덮어쓴다. */
+    input:where([type="checkbox"], [type="radio"]) {
+        appearance: none;
+        flex-shrink: 0;
+        width: 1rem;
+        height: 1rem;
+        border: 1px solid var(--color-palette-gray);
+        border-radius: 4px;
+        background: var(--color-input-bg) center / 100% 100% no-repeat;
+    }
+
+    input:where([type="radio"]) {
+        border-radius: 50%;
+    }
+
+    input:where([type="checkbox"], [type="radio"]):checked {
+        border-color: var(--color-action);
+        background-color: var(--color-action);
+    }
+
+    input:where([type="checkbox"]):checked {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23fff' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.25 7.25l2.5 2.5 5-5.5'/%3E%3C/svg%3E");
+    }
+
+    input:where([type="radio"]):checked {
+        background-image: radial-gradient(circle closest-side, var(--color-on-action) 40%, transparent 46%);
+    }
+
+    input:where([type="checkbox"], [type="radio"]):disabled {
+        border-color: var(--color-strong-border);
+        background-color: var(--color-surface);
+    }
+
+    input:where([type="checkbox"], [type="radio"]):checked:disabled {
+        border-color: var(--color-palette-gray);
+        background-color: var(--color-palette-gray);
+    }
 }
 
 /* Dark mode is removed. This keeps the last `dark:` classes inert until they are deleted, instead of following the OS setting. */

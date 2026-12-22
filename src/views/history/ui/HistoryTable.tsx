@@ -26,7 +26,7 @@ import { ColorCell, LevelCell, TitleCell } from './HistoryInlineCells';
 // ── Constants ──
 
 const SELECT_COL_PX = 36;
-const checkboxCls = 'h-3.5 w-3.5 cursor-pointer accent-(--color-primary)';
+const checkboxCls = 'h-3.5 w-3.5 cursor-pointer';
 
 // ── Types ──
 
