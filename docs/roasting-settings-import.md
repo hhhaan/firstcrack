@@ -18,6 +18,8 @@
 
 Windows의 Qt는 목록을 문자열 목록(`REG_MULTI_SZ`)으로 저장하므로 추가 장치 번호·`ChannelTares`·S7 목록만 숫자로 되돌린다. 이름과 수식 목록은 문자열로 둔다. Artisan 추가 센서는 읽기 전용 채널로만 가져온다.
 
+Artisan의 S7(장치 79번)은 Giesen만 가져온다. 머신 이름(`roastertype_setup`)이 Artisan 기본 Giesen 설정이고 BT·ET의 DB·offset·형식·단위가 FC 프리셋과 같을 때 그 프리셋으로 추가하며, 저장된 host·port·rack·slot만 옮긴다. 나머지 채널과 제어 주소는 비교하지 않고 프리셋 값을 쓰므로 새 머신 추가에서 같은 기종을 고른 것과 같다. BT·ET 주소가 다르거나 보정이 있으면 가져오지 않는다. Artisan의 W140A v2 파일은 이름이 v1이라 BT·ET 주소로 구분한다.
+
 Artisan의 binary/XML plist 및 QSettings 형식, Cropster의 재귀적 JSON 중복 키 거부·두 파일 버전 일치 검증을 유지한다. 반환값은 기존 설정 허용 목록으로 제한한다. 계정·인증·재고·프로파일·명령·제어 상태는 가져오지 않는다.
 
 프런트엔드는 기존 Zod 계약·ReactQuery·변환·미리보기·버전 확인·선택·저장·중복·quota 검사를 유지한다. 설정 저장은 장비에 연결하지 않는다.

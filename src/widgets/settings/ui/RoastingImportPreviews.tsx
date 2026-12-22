@@ -207,6 +207,7 @@ const machineBadgeKey = (mapping: MachineMapping, imported: boolean, updateAvail
 };
 
 const connectionSummary = (connection: MachineConnection, tk: Translate) => {
+    if (connection.protocol === null) return null;
     const link = connection.serial ? tk('usb') : tk('network');
     const protocol =
         connection.protocol === 'modbus' ? 'Modbus' : connection.protocol === 's7' ? 'Siemens S7' : tk('dedicated');
@@ -231,7 +232,7 @@ const feedbackSummary = (mapping: MachineMapping, tk: Translate) => {
                 ? params.channels.find((value) => readValue(value, 'role') === role)
                 : readValue(params?.modbus_registers, role);
             const unit = readValue(channel, 'unit');
-            return `${tk(`feedback.${role === 'fan' && unit === 'Pa' ? 'airPressure' : role}`)} (${unit})`;
+            return `${tk(`feedback.${role === 'fan' && unit === 'Pa' ? 'airPressure' : role}`)}${unit ? ` (${unit})` : ''}`;
         }) ?? []),
         ...extras.map(
             (channel) =>
@@ -304,6 +305,7 @@ export function RoastingMachinePreview({
 }) {
     const enabled = machineSelectable(mapping.draft, imported);
     const blocking = blockingIssue(mapping);
+    const summary = connectionSummary(connection, tk);
     return (
         <div className={previewRowClass(enabled, selected)}>
             <label className="flex items-start gap-3 p-4">
@@ -319,7 +321,7 @@ export function RoastingMachinePreview({
                         <span className="text-[13px] font-medium text-primary">{mapping.name}</span>
                         <Badge size="sm">{tk(machineBadgeKey(mapping, imported, updateAvailable, current))}</Badge>
                     </span>
-                    <span className="mt-1 block text-xs text-secondary">{connectionSummary(connection, tk)}</span>
+                    {summary && <span className="mt-1 block text-xs text-secondary">{summary}</span>}
                     <MachinePreviewDetails
                         endpoint={connection.endpoint}
                         blockingCode={blocking?.code ?? null}

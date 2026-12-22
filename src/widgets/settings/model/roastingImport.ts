@@ -70,13 +70,16 @@ const firescopeConnection = (settings: Record<string, unknown>): ImportCandidate
     };
 };
 
-const singleConnection = (mapping: ArtisanMachineMapping | CropsterMachineMapping): ImportCandidate['connection'] => {
+export const singleConnection = (
+    mapping: ArtisanMachineMapping | CropsterMachineMapping,
+): ImportCandidate['connection'] => {
     const serial = ['rtu', 'ascii'].includes(mapping.transport ?? '');
     return {
         serial,
         endpoint: mapping.draft?.connectionParams[serial ? 'comport' : 'host'],
         subtype: mapping.transport,
-        protocol: 'modbus',
+        // An unknown Artisan device has no driver, so the preview must not name a connection.
+        protocol: mapping.driver.toLowerCase() || null,
     };
 };
 

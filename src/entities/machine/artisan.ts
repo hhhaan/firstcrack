@@ -10,6 +10,7 @@ export type ArtisanMachineIssue = {
         | 'invalid-value'
         | 'needs-version'
         | 'unsupported-device'
+        | 'preset-mismatch'
         | 'unsupported-transport'
         | 'unsupported-sensor-type'
         | 'unsupported-calibration'
@@ -32,8 +33,6 @@ const V4_DEFAULTS: Record<string, unknown> = {
     'Modbus/bytesize': 8,
     'Modbus/parity': 'N',
     'Modbus/stopbits': 1,
-    'Modbus/host': '127.0.0.1',
-    'Modbus/port': 502,
     'Modbus/wordorderLittle': true,
 };
 
@@ -81,8 +80,74 @@ export const LOCKED_PRESET_BY_ARTISAN_SETUP: Record<string, string> = {
     TRINITAST7GAS: 'trinitas_t7',
     TRINITAST7LEGACY: 'trinitas_t7',
 };
+/**
+ * Giesen setup names → presets. Artisan ships W140A v2 under the v1 name, and `setupKey` drops the
+ * `+` of WxA+, so the BT/ET addresses pick between the candidates.
+ */
+export const GIESEN_PRESETS_BY_ARTISAN_SETUP: Record<string, string[]> = {
+    GIESENGPE: ['giesen_sample'],
+    GIESENWPG: ['giesen_sample'],
+    GIESENW1A: ['giesen_w1'],
+    GIESENW1E: ['giesen_w1'],
+    GIESENW6A: ['giesen_standard'],
+    GIESENW6E: ['giesen_standard'],
+    GIESENW6APRO: ['giesen_w6a_pro'],
+    GIESENW15A: ['giesen_w15a'],
+    GIESENW15E: ['giesen_w15e'],
+    GIESENW30A: ['giesen_w30a'],
+    GIESENW30APRO: ['giesen_w30a_pro'],
+    GIESENW45A: ['giesen_w45a_w60a'],
+    GIESENW60A: ['giesen_w45a_w60a'],
+    GIESENW140AV1: ['giesen_w140a_v1', 'giesen_w140a_v2'],
+    GIESENWXA: ['giesen_wxa', 'giesen_wxa_plus'],
+    GIESENWXAIR: ['giesen_wxa', 'giesen_wxa_plus'],
+    GIESENWXAIRENV: ['giesen_wxa', 'giesen_wxa_plus'],
+    GIESENWXACOARSE: ['giesen_wxa_coarse'],
+};
+/** These read BT/ET as INT; every other Giesen preset reads REAL. */
+const GIESEN_INT_PRESETS = new Set(['giesen_wxa', 'giesen_wxa_coarse']);
+/** Compares Artisan BT (channel 0) and ET (channel 1) with the preset: area DB, °C, no divider. */
+const matchesGiesenPreset = (settings: Record<string, unknown>, key: string): boolean => {
+    const params = ROASTER_REGISTRY[key]?.default_params;
+    const type = GIESEN_INT_PRESETS.has(key) ? 0 : 1;
+    return (['bt', 'et'] as const).every((role, channel) => {
+        const at = (field: string) => listItem(settings[`S7/${field}`], channel);
+        return (
+            params !== undefined &&
+            at('db_nr') === params[`${role}_db`] &&
+            at('start') === params[`${role}_offset`] &&
+            at('area') === 6 &&
+            at('type') === type &&
+            at('mode') === 1 &&
+            (at('div') ?? 0) === 0
+        );
+    });
+};
 const setupKey = (value: unknown) => (typeof value === 'string' ? value.toUpperCase().replace(/[^A-Z0-9]/g, '') : '');
 const TRANSPORT_KEYS = ['mode', 'comport', 'baudrate', 'bytesize', 'parity', 'stopbits', 'host', 'port'];
+
+/** Artisan main device ids. Its default, 18 (none), is not saved. */
+const MODBUS_DEVICE = 29;
+const S7_DEVICE = 79;
+
+/** Connection values only: the sidecar fills in the preset's own address map. */
+const presetDraft = (
+    roasterKey: string,
+    connectionParams: Record<string, unknown>,
+): Omit<Machine, 'id' | 'createdAt'> => {
+    const preset = ROASTER_REGISTRY[roasterKey];
+    return {
+        name: preset.display_name,
+        roasterKey,
+        displayName: preset.display_name,
+        brand: preset.brand,
+        models: preset.models,
+        protocol: preset.protocol,
+        connectionParams,
+        capabilities: preset.capabilities,
+        importSource: { product: 'Artisan', sourceId: 'native' },
+    };
+};
 
 export const mapArtisanMachine = (
     source: ArtisanSettingsSnapshot,
@@ -91,10 +156,12 @@ export const mapArtisanMachine = (
     const issues: ArtisanMachineIssue[] = [];
     const issue = (field: string, code: ArtisanMachineIssue['code']) => issues.push({ field, code });
     const settings = source.settings;
+    const deviceId = settings?.['Device/id'];
+    const driver = deviceId === MODBUS_DEVICE ? 'Modbus' : deviceId === S7_DEVICE ? 'S7' : '';
     const result = (draft: ArtisanMachineMapping['draft'], transport = ''): ArtisanMachineMapping => ({
         sourceId: 'native',
-        name: draft?.name ?? 'Artisan Modbus',
-        driver: 'Modbus',
+        name: draft?.name ?? `Artisan ${driver}`.trim(),
+        driver,
         transport,
         draft,
         issues,
@@ -107,7 +174,8 @@ export const mapArtisanMachine = (
         issue('settings', 'missing');
         return result(null);
     }
-    if (settings['Device/id'] !== 29) {
+    const presets = deviceId === S7_DEVICE ? GIESEN_PRESETS_BY_ARTISAN_SETUP[setupKey(settings.roastertype_setup)] : [];
+    if (!driver || !presets) {
         issue('Device/id', 'unsupported-device');
         return result(null);
     }
@@ -115,6 +183,42 @@ export const mapArtisanMachine = (
         issue('source/version', 'needs-version');
         return result(null);
     }
+    const value = (key: string, fallback: unknown) => (key in settings ? settings[key] : fallback);
+    const checkCalibration = () => {
+        for (const key of ['BTfunction', 'ETfunction']) {
+            if (!(key in settings)) continue;
+            if (typeof settings[key] !== 'string') issue(key, 'invalid-type');
+            else if (nonempty(settings[key])) issue(key, 'unsupported-calibration');
+        }
+        const tares = settings.ChannelTares;
+        if ('ChannelTares' in settings) {
+            if (!Array.isArray(tares)) issue('ChannelTares', 'invalid-type');
+            else if (tares.some((tare) => typeof tare !== 'number' || tare !== 0))
+                issue('ChannelTares', 'unsupported-calibration');
+        }
+    };
+    const networkAddress = (group: 'Modbus' | 'S7', defaultPort: number) => {
+        const host = nonempty(value(`${group}/host`, '127.0.0.1'));
+        const port = finiteInteger(value(`${group}/port`, defaultPort), 1, 65535);
+        if (!host || /[\s/]/.test(host)) issue(`${group}/host`, 'invalid-value');
+        if (port === null) issue(`${group}/port`, 'invalid-value');
+        return { host, port };
+    };
+
+    if (driver === 'S7') {
+        // Extra curves are not read: the preset already has its own channels.
+        checkCalibration();
+        const presetKey = presets.find((key) => matchesGiesenPreset(settings, key));
+        if (!presetKey) issue('S7/start', 'preset-mismatch');
+        const address = networkAddress('S7', 102);
+        const rack = finiteInteger(value('S7/rack', 0), 0, 7);
+        const slot = finiteInteger(value('S7/slot', 0), 0, 31);
+        if (rack === null) issue('S7/rack', 'invalid-value');
+        if (slot === null) issue('S7/slot', 'invalid-value');
+        if (issues.length || !presetKey) return result(null);
+        return result(presetDraft(presetKey, { ...address, rack, slot }));
+    }
+
     const extraInputs: { input: number; name: string; field: string; expression: unknown }[] = [];
     if ('ExtraDev/extradevices' in settings) {
         const extraDevices = settings['ExtraDev/extradevices'];
@@ -139,19 +243,8 @@ export const mapArtisanMachine = (
                 }
             });
     }
-    for (const key of ['BTfunction', 'ETfunction']) {
-        if (!(key in settings)) continue;
-        if (typeof settings[key] !== 'string') issue(key, 'invalid-type');
-        else if (nonempty(settings[key])) issue(key, 'unsupported-calibration');
-    }
-    const tares = settings.ChannelTares;
-    if ('ChannelTares' in settings) {
-        if (!Array.isArray(tares)) issue('ChannelTares', 'invalid-type');
-        else if (tares.some((value) => typeof value !== 'number' || value !== 0))
-            issue('ChannelTares', 'unsupported-calibration');
-    }
+    checkCalibration();
 
-    const value = (key: string, fallback: unknown) => (key in settings ? settings[key] : fallback);
     const type = finiteInteger(value('Modbus/type', V4_DEFAULTS['Modbus/type']), 0, 4);
     const modes = ['rtu', 'ascii', '', 'tcp', 'udp'] as const;
     const mode = type === null ? '' : modes[type];
@@ -171,11 +264,7 @@ export const mapArtisanMachine = (
         if (stopbits !== 1 && stopbits !== 2) issue('Modbus/stopbits', 'invalid-value');
         Object.assign(connectionParams, { comport, baudrate, bytesize, parity, stopbits });
     } else if (mode === 'tcp' || mode === 'udp') {
-        const host = nonempty(value('Modbus/host', V4_DEFAULTS['Modbus/host']));
-        const port = finiteInteger(value('Modbus/port', V4_DEFAULTS['Modbus/port']), 1, 65535);
-        if (!host || /[\s/]/.test(host)) issue('Modbus/host', 'invalid-value');
-        if (port === null) issue('Modbus/port', 'invalid-value');
-        Object.assign(connectionParams, { host, port });
+        Object.assign(connectionParams, networkAddress('Modbus', 502));
     }
 
     const readInput = (number: number, temperature: 'required' | 'optional') => {
@@ -238,20 +327,7 @@ export const mapArtisanMachine = (
         const transport = Object.fromEntries(
             TRANSPORT_KEYS.flatMap((key) => (key in connectionParams ? [[key, connectionParams[key]]] : [])),
         );
-        return result(
-            {
-                name: preset.display_name,
-                roasterKey: presetKey,
-                displayName: preset.display_name,
-                brand: preset.brand,
-                models: preset.models,
-                protocol: 'modbus',
-                connectionParams: transport,
-                capabilities: preset.capabilities,
-                importSource: { product: 'Artisan', sourceId: 'native' },
-            },
-            mode,
-        );
+        return result(presetDraft(presetKey, transport), mode);
     }
     return result(
         {

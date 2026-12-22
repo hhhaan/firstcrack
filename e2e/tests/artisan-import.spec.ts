@@ -91,6 +91,38 @@ test('imports Artisan machine and graph settings once without connecting hardwar
     expect(connections).toBe(0);
 });
 
+test('imports a Giesen S7 machine as its preset', async ({ authedPage: page }, testInfo) => {
+    await mockTauriCommand(page, 'read_artisan_settings', () => ({
+        ...snapshot(),
+        settings: {
+            'Device/id': 79,
+            Mode: 'C',
+            roastertype_setup: 'Giesen W1A',
+            'S7/host': '172.30.30.31',
+            'S7/area': [6, 6],
+            'S7/db_nr': [3, 3],
+            'S7/start': [118, 114],
+            'S7/type': [1, 1],
+            'S7/mode': [1, 1],
+            'S7/div': [0, 0],
+        },
+    }));
+    await installPersistentStore(page);
+    const settings = await openImporter(page);
+    const machine = settings.getByRole('checkbox', { name: /Giesen W1A \/ W1E.*Siemens S7/ });
+    await machine.check();
+    await expect(settings.getByText('undefined')).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('artisan-giesen.png'), animations: 'disabled' });
+    await settings.getByRole('button', { name: /^Import 1 machine/ }).click();
+    await expect(settings.getByText('Selected settings imported.', { exact: true })).toBeVisible();
+    const state = await page.evaluate(() => JSON.parse(localStorage.getItem('fc_machines') ?? '{}'));
+    expect(state.state.machines[0]).toMatchObject({
+        roasterKey: 'giesen_w1',
+        protocol: 's7',
+        connectionParams: { host: '172.30.30.31', port: 102, rack: 0, slot: 0 },
+    });
+});
+
 test('requires explicit version confirmation before reconstructing omitted machine defaults', async ({
     authedPage: page,
 }) => {

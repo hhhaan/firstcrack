@@ -1,7 +1,7 @@
 import type { ArtisanSettingsSnapshot } from '@shared/types/artisan';
 import { describe, expect, it } from 'vitest';
 import { flattenAddressMaps, nestAddressMaps } from './addressMap';
-import { LOCKED_PRESET_BY_ARTISAN_SETUP, mapArtisanMachine } from './artisan';
+import { GIESEN_PRESETS_BY_ARTISAN_SETUP, LOCKED_PRESET_BY_ARTISAN_SETUP, mapArtisanMachine } from './artisan';
 import { roasterLock } from './roasterAccess';
 import { ROASTER_REGISTRY } from './roasterRegistry';
 
@@ -71,6 +71,88 @@ describe('mapArtisanMachine', () => {
     it.each(Object.entries(LOCKED_PRESET_BY_ARTISAN_SETUP))('%s maps to a locked Modbus preset', (_, key) => {
         expect(ROASTER_REGISTRY[key]?.protocol).toBe('modbus');
         expect(roasterLock(key, 'starter')).not.toBeNull();
+    });
+
+    // First two channels (BT, ET) of every Artisan 4.2.0 and 5.0.0 Giesen .aset file.
+    const giesen = (setup: string, db: number[], start: number[], type = [1, 1]) => ({
+        'Device/id': 79,
+        roastertype_setup: setup,
+        'S7/host': '10.0.0.7',
+        'S7/area': [6, 6],
+        'S7/db_nr': db,
+        'S7/start': start,
+        'S7/type': type,
+        'S7/mode': [1, 1],
+        'S7/div': [0, 0],
+        'ExtraDev/extradevices': [80, 81, 82, 25, 110],
+        'ExtraDev/extramathexpression1': ['', '', 'x-1', '', ''],
+    });
+    const w1a = giesen('Giesen W1A', [3, 3], [118, 114]);
+
+    it.each([
+        ['Giesen GPE', [3, 3], [118, 114], [1, 1], 'giesen_sample'],
+        ['Giesen WPG', [3, 3], [118, 114], [1, 1], 'giesen_sample'],
+        ['Giesen W1A', [3, 3], [118, 114], [1, 1], 'giesen_w1'],
+        ['Giesen W1E', [3, 3], [118, 114], [1, 1], 'giesen_w1'],
+        ['Giesen W6A', [3, 3], [116, 112], [1, 1], 'giesen_standard'],
+        ['Giesen W6E', [3, 3], [116, 112], [1, 1], 'giesen_standard'],
+        ['Giesen W6A PRO', [1006, 1006], [30, 16], [1, 1], 'giesen_w6a_pro'],
+        ['Giesen W15A', [3, 3], [116, 112], [1, 1], 'giesen_w15a'],
+        ['Giesen W15E', [3, 3], [116, 112], [1, 1], 'giesen_w15e'],
+        ['Giesen W30A', [3, 3], [116, 112], [1, 1], 'giesen_w30a'],
+        ['Giesen W30A PRO', [3, 3], [116, 112], [1, 1], 'giesen_w30a_pro'],
+        ['Giesen W45A', [3, 3], [116, 112], [1, 1], 'giesen_w45a_w60a'],
+        ['Giesen W60A', [3, 3], [116, 112], [1, 1], 'giesen_w45a_w60a'],
+        ['Giesen W140A v1', [3, 3], [116, 112], [1, 1], 'giesen_w140a_v1'],
+        ['Giesen W140A v1', [3, 3], [196, 192], [1, 1], 'giesen_w140a_v2'],
+        ['Giesen WxA', [2, 2], [38, 36], [0, 0], 'giesen_wxa'],
+        ['Giesen WxA IR', [2, 2], [38, 36], [0, 0], 'giesen_wxa'],
+        ['Giesen WxA IR Env', [2, 2], [38, 36], [0, 0], 'giesen_wxa'],
+        ['Giesen WxA+', [4, 4], [10, 6], [1, 1], 'giesen_wxa_plus'],
+        ['Giesen WxA+ IR', [4, 4], [10, 6], [1, 1], 'giesen_wxa_plus'],
+        ['Giesen WxA+ IR Env', [4, 4], [10, 6], [1, 1], 'giesen_wxa_plus'],
+        ['Giesen WxA coarse', [2, 2], [38, 36], [0, 0], 'giesen_wxa_coarse'],
+    ])('imports %s %j %j as its preset with only the saved network address', (setup, db, start, type, key) => {
+        const mapped = mapArtisanMachine(snapshot(giesen(setup, db, start, type)), true);
+        expect(mapped.issues).toEqual([]);
+        expect(mapped.driver).toBe('S7');
+        expect(mapped.draft).toMatchObject({ roasterKey: key, brand: 'Giesen', protocol: 's7' });
+        expect(mapped.draft?.connectionParams).toEqual({ host: '10.0.0.7', port: 102, rack: 0, slot: 0 });
+    });
+
+    it('lists only existing S7 presets for Giesen setups', () => {
+        for (const key of Object.values(GIESEN_PRESETS_BY_ARTISAN_SETUP).flat())
+            expect(ROASTER_REGISTRY[key]?.protocol).toBe('s7');
+    });
+
+    it.each([
+        [{ 'S7/start': [120, 114] }, 'S7/start', 'preset-mismatch'],
+        [{ 'S7/start': [118, 116] }, 'S7/start', 'preset-mismatch'],
+        [{ 'S7/type': [0, 1] }, 'S7/start', 'preset-mismatch'],
+        [{ 'S7/mode': [2, 2] }, 'S7/start', 'preset-mismatch'],
+        [{ 'S7/div': [1, 0] }, 'S7/start', 'preset-mismatch'],
+        [{ 'S7/db_nr': null }, 'S7/start', 'preset-mismatch'],
+        [{ roastertype_setup: 'Probat G' }, 'Device/id', 'unsupported-device'],
+        [{ roastertype_setup: '' }, 'Device/id', 'unsupported-device'],
+        [{ BTfunction: 'x+1' }, 'BTfunction', 'unsupported-calibration'],
+        [{ ChannelTares: [2] }, 'ChannelTares', 'unsupported-calibration'],
+        [{ 'S7/host': 'bad host' }, 'S7/host', 'invalid-value'],
+        [{ 'S7/rack': 8 }, 'S7/rack', 'invalid-value'],
+    ])('blocks a Giesen that differs from the preset %#', (change, field, code) => {
+        const mapped = mapArtisanMachine(snapshot({ ...w1a, ...change }), true);
+        expect(mapped).toMatchObject({ draft: null, name: 'Artisan S7' });
+        expect(mapped.issues).toContainEqual({ field, code });
+    });
+
+    it('asks for the Artisan version before importing a Giesen', () => {
+        expect(mapArtisanMachine(snapshot(w1a), false).issues).toEqual([
+            { field: 'source/version', code: 'needs-version' },
+        ]);
+    });
+
+    it('does not call an unknown device Modbus', () => {
+        expect(mapArtisanMachine(snapshot({ 'Device/id': 34 }), true)).toMatchObject({ name: 'Artisan', driver: '' });
+        expect(mapArtisanMachine(snapshot({}), true)).toMatchObject({ name: 'Artisan', driver: '' });
     });
 
     it('keeps a small machine with the same addresses as a locked one custom', () => {
