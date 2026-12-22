@@ -25,7 +25,7 @@ Desktop app for roast logging, machine control, inventory and orders.
 
 - Prefer clear separation of concerns over a smaller diff. Across slices, import only from lower layers in `shared → entities → features → widgets → views → app`.
 - Never import one entity from another or one feature from another. Move common logic to `shared` and compose features in widgets or views.
-- Put React Query hooks and axios calls in entities or features. Never fetch in effects or directly in views. Invalidate affected keys after mutations. Do not call `refetch()` for this.
+- Put React Query hooks and network calls in entities or features. Never fetch in effects or directly in views. Invalidate affected keys after mutations. Do not call `refetch()` for this.
 - Use the singleton `settings.json` LazyStore for settings and Zustand for client state. Never persist auth, live roast sessions or sensor state.
 - Use a single landscape desktop layout. Wrap Radix in `src/shared/ui` and import wrappers in screens. Keep chart overlays and machine sliders custom. For comboboxes use Radix Popover with a custom list.
 - After Radix changes verify a single `@radix-ui/react-focus-scope` with `pnpm why`. Never raise or hand-edit the design baseline. Run `pnpm check:design --update` and commit reductions.
