@@ -99,6 +99,47 @@ pub fn match_shell(window: &tauri::WebviewWindow) {
             eprintln!("[window] Native caption attribute {attribute} unavailable: {result:#x}");
         }
     }
+    hide_caption_icon(hwnd.0);
+}
+
+/// Hides the caption icon only. Clearing the window icon would also drop it from the taskbar.
+#[cfg(target_os = "windows")]
+fn hide_caption_icon(hwnd: *mut std::ffi::c_void) {
+    #[repr(C)]
+    struct WtaOptions {
+        flags: u32,
+        mask: u32,
+    }
+
+    const WTA_NONCLIENT: i32 = 1;
+    const WTNCA_NODRAWICON: u32 = 0x2;
+    // Without this the hidden icon still opens the system menu, and a double-click closes the app.
+    const WTNCA_NOSYSMENU: u32 = 0x4;
+
+    #[link(name = "uxtheme")]
+    extern "system" {
+        fn SetWindowThemeAttribute(
+            hwnd: *mut std::ffi::c_void,
+            attribute: i32,
+            value: *const WtaOptions,
+            size: u32,
+        ) -> i32;
+    }
+
+    let flags = WTNCA_NODRAWICON | WTNCA_NOSYSMENU;
+    let options = WtaOptions { flags, mask: flags };
+    // SAFETY: Tauri owns a live HWND; options matches WTA_OPTIONS and outlives the synchronous call.
+    let result = unsafe {
+        SetWindowThemeAttribute(
+            hwnd,
+            WTA_NONCLIENT,
+            &options,
+            std::mem::size_of::<WtaOptions>() as u32,
+        )
+    };
+    if result < 0 {
+        eprintln!("[window] Could not hide the caption icon: {result:#x}");
+    }
 }
 
 #[cfg(test)]
