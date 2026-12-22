@@ -186,6 +186,13 @@ test('only a verified version-only bump borrows its parent CI and is not a Rust 
     }
 });
 
+test('PR native tests leave out the Mac and main keeps it', () => {
+    assert.match(
+        read('.github/workflows/ci.yml'),
+        /os: \$\{\{ fromJSON\(github\.event_name == 'pull_request' && '\["windows-latest"\]' \|\| '\["macos-latest", "windows-latest"\]'\) \}\}/,
+    );
+});
+
 test('a verified bump skips every CI job and release.yml reads the resolved commit', () => {
     const ci = read('.github/workflows/ci.yml');
     const jobs = ci
