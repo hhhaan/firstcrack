@@ -1,6 +1,7 @@
 import { useBeans } from '@entities/bean';
 import { useRoastingRequirements } from '@entities/order';
 import { useActiveWorkspace } from '@entities/organization';
+import { PackagingModal } from '@features/packaging-work-order';
 import { ProductionPlanModal, plannedSurplus } from '@features/production-plan';
 import { cn } from '@shared/lib/cn';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
@@ -8,7 +9,7 @@ import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
 import { capsLabelCls } from '@shared/ui/form-styles';
 import { Skeleton } from '@shared/ui/Skeleton';
-import { AlertTriangle, CalendarPlus, Flame } from 'lucide-react';
+import { AlertTriangle, CalendarPlus, Flame, Package } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -23,6 +24,7 @@ export const RoastingRequirementsCard = () => {
     const { data: req, isLoading } = useRoastingRequirements(userId);
     const { data: beans = EMPTY_ARRAY } = useBeans(userId);
     const [planOpen, setPlanOpen] = useState(false);
+    const [packOpen, setPackOpen] = useState(false);
 
     const beanName = useMemo(() => {
         const map = new Map(beans.map((b) => [b.id, b.name]));
@@ -70,6 +72,10 @@ export const RoastingRequirementsCard = () => {
                 >
                     <CalendarPlus size={14} />
                     {t('orders.requirements.plan')}
+                </Button>
+                <Button size="sm" variant="secondary" className="gap-1.5" onClick={() => setPackOpen(true)}>
+                    <Package size={14} />
+                    {t('orders.packaging.open')}
                 </Button>
             </div>
 
@@ -139,6 +145,7 @@ export const RoastingRequirementsCard = () => {
             ) : null}
 
             <ProductionPlanModal open={planOpen} onClose={() => setPlanOpen(false)} />
+            <PackagingModal open={packOpen} onClose={() => setPackOpen(false)} userId={userId} />
         </Card>
     );
 };

@@ -218,6 +218,9 @@ _Avoid_: Stock reservation.
 **QC disposition**: The pass or fail decision on one saved roast, kept as history. A fail writes that roast's output off roasted stock and locks its weights; undoing it books the same grams back. Rework is a new batch planned from the reopened order demand, not a change to the failed roast.
 _Avoid_: Deleting a failed roast or editing its output to zero.
 
+**Packaging run**: One recorded packing of one product: units made, defective units, other loss and the roasts the packer declared. Several runs can cover one order's demand.
+_Avoid_: Treating it as a shipment, or deducting roasted stock again at dispatch.
+
 **Between-batch protocol (BBP)**: A procedure for managing the roaster's thermal condition between one batch's discharge and the next charge. It is distinct from cooling the discharged coffee. The BBP recorded on a reference batch ends at that batch's Charge.
 _Avoid_: Cooling the roasted coffee. Treating the live wait and the reference batch's BBP as one curve.
 

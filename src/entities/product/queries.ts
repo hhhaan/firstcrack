@@ -1,4 +1,4 @@
-import { productStockKeys } from '@shared/lib/query-keys';
+import { orderKeys, productStockKeys } from '@shared/lib/query-keys';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Product, ProductChannelSkuInsert, ProductInsert, ProductUpdate } from './api';
 import { productApi, productChannelSkuApi } from './api';
@@ -33,6 +33,8 @@ export const useUpdateProduct = (userId: string) => {
             qc.setQueryData<Product[]>(productKeys.all(userId), (prev) =>
                 prev?.map((p) => (p.id === updated.id ? updated : p)),
             );
+            // Weight, source and grind feed the roasting requirements and the packaging work order.
+            void qc.invalidateQueries({ queryKey: orderKeys.requirements(userId) });
         },
     });
 };

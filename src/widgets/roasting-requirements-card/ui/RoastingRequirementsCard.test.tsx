@@ -16,6 +16,8 @@ vi.mock('@entities/order', () => ({
     useRoastingRequirements: () => ({ data: requirements.current, isLoading: false }),
 }));
 
+vi.mock('@features/packaging-work-order', () => ({ PackagingModal: () => null }));
+
 vi.mock('@features/production-plan', () => ({
     ProductionPlanModal: () => null,
     plannedSurplus: () => [],

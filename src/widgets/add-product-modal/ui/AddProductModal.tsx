@@ -7,6 +7,7 @@ import { useRoastProfiles } from '@entities/roast-profile';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { cn } from '@shared/lib/cn';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
+import { grindLabelKey, PRODUCT_GRINDS } from '@shared/lib/product-grind';
 import { Button } from '@shared/ui/Button';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { filledInputCls, modalTitleCls, sectionLabelCls } from '@shared/ui/form-styles';
@@ -186,6 +187,45 @@ const AddProductForm = ({ onClose, editing }: Omit<Props, 'open'>) => {
                                 </FormSelect>
                             )}
                         />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                        <div>
+                            <label className={`${sectionLabelCls} block`} htmlFor="product-grind">
+                                {t('orders.product.grind')}
+                            </label>
+                            <Controller
+                                control={control}
+                                name="grind"
+                                render={({ field }) => (
+                                    <FormSelect
+                                        id="product-grind"
+                                        className={selectCls}
+                                        value={field.value}
+                                        onChange={(e) => field.onChange(e.target.value)}
+                                        onBlur={field.onBlur}
+                                    >
+                                        {['', ...PRODUCT_GRINDS].map((g) => (
+                                            <option key={g} value={g}>
+                                                {t(grindLabelKey(g))}
+                                            </option>
+                                        ))}
+                                    </FormSelect>
+                                )}
+                            />
+                        </div>
+                        <div>
+                            <label className={`${sectionLabelCls} block`} htmlFor="product-material">
+                                {t('orders.product.packageMaterial')}
+                            </label>
+                            <input
+                                id="product-material"
+                                maxLength={80}
+                                {...register('packageMaterial')}
+                                className={filledInputCls}
+                                autoComplete="off"
+                            />
+                        </div>
                     </div>
                 </ModalScrollBody>
 

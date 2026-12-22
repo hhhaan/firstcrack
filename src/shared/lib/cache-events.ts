@@ -101,6 +101,14 @@ export const roastedOutputChanged = async (qc: QueryClient, userId: string): Pro
     );
 };
 
+/** Goods were packed or failed inspection: both stocks, the need they cover and the alerts follow. */
+export const packagingChanged = async (qc: QueryClient, userId: string): Promise<void> => {
+    await Promise.all([
+        roastedOutputChanged(qc, userId),
+        qc.invalidateQueries({ queryKey: productStockKeys.byUser(userId) }),
+    ]);
+};
+
 /** An order was created, edited or cancelled without moving product stock. */
 export const orderChanged = async (qc: QueryClient, userId: string): Promise<void> => {
     await Promise.all([

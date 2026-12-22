@@ -2771,6 +2771,18 @@
                 "weight": "Net",
                 "stock": "In stock",
                 "action": ""
+            },
+            "grind": "Grind",
+            "grindNone": "Grind not set",
+            "packageMaterial": "Packaging material",
+            "grindOption": {
+                "whole_bean": "Whole bean",
+                "espresso": "Espresso",
+                "moka_pot": "Moka pot",
+                "hand_drip": "Hand drip",
+                "drip_machine": "Drip machine",
+                "french_press": "French press",
+                "cold_brew": "Cold brew"
             }
         },
         "channel": {
@@ -2841,6 +2853,94 @@
                 "sent": "Ship requested",
                 "confirmed": "Shipped (confirmed)",
                 "failed": "Ship failed"
+            }
+        },
+        "packaging": {
+            "open": "Pack orders",
+            "title": "Packaging work order",
+            "loading": "Loading…",
+            "empty": "No open orders to pack.",
+            "units": "{{n}} units",
+            "totals": "{{left}} units to pack · {{ready}} ready now · {{orders}} orders",
+            "record": "Record packing",
+            "packReady": "Pack all ready ({{units}})",
+            "packReadyTitle": "Record {{units}} units as packed?",
+            "saved": "Packing recorded. Stock updated.",
+            "checklistTitle": "Packing checklist",
+            "view": {
+                "label": "View",
+                "product": "By product",
+                "order": "By order"
+            },
+            "col": {
+                "product": "Product",
+                "spec": "Spec",
+                "ordered": "Ordered",
+                "onHand": "In stock",
+                "left": "To pack",
+                "ready": "Ready",
+                "bulk": "Roasted stock",
+                "status": "Status",
+                "orders": "Orders",
+                "lots": "Recent roasts",
+                "packed": "Packed"
+            },
+            "status": {
+                "covered": "In stock",
+                "partial": "Partly in stock",
+                "pending": "To pack"
+            },
+            "waiting": {
+                "roast": "Needs roasting",
+                "blend": "Needs blending"
+            },
+            "checklist": {
+                "lot": "Roast lot checked",
+                "grind": "Grind checked",
+                "weigh": "Weight checked",
+                "seal": "Sealed",
+                "label": "Labelled"
+            },
+            "form": {
+                "unitsPacked": "Units packed",
+                "unitsDefect": "Defective units",
+                "lossGrams": "Other loss (g)",
+                "lots": "Roasts used",
+                "noLots": "No weighed roast to choose.",
+                "assignee": "Packed by",
+                "unassigned": "Not set",
+                "note": "Note",
+                "submit": "Record packing"
+            },
+            "runs": {
+                "title": "Recent packing",
+                "empty": "Nothing packed yet.",
+                "defect": "{{n}} defective",
+                "loss": "{{g}} g lost",
+                "sourceFailed": "A roast used here failed QC afterwards",
+                "passed": "Inspection passed",
+                "failed": "{{n}} failed inspection",
+                "pass": "Pass",
+                "fail": "Fail",
+                "failedUnits": "Failed units",
+                "reason": "Reason",
+                "confirmFail": "Remove failed units",
+                "labels": "Labels"
+            },
+            "label": {
+                "roasted": "Roasted",
+                "lot": "Lot",
+                "packed": "Packed"
+            },
+            "error": {
+                "loadFailed": "Could not load the packaging work order. Reopen to try again.",
+                "saveFailed": "Could not save. Nothing was recorded twice; try again.",
+                "printFailed": "Could not create the PDF.",
+                "sourceFailedQc": "A selected roast failed QC. Remove it and try again.",
+                "sourceMismatch": "A selected roast does not belong to this product.",
+                "productNotFound": "This product no longer exists.",
+                "alreadyInspected": "This packing was already inspected.",
+                "assigneeNotMember": "That person is not in this workspace."
             }
         }
     },

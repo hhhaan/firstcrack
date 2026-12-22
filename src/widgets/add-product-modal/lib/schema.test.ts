@@ -25,6 +25,17 @@ describe('productFormSchema', () => {
         for (const yieldPct of ['100', '85.5']) expect(ok({ yieldPct })).toBe(true);
     });
 
+    it('keeps an unspecified grind and material null, never whole bean', () => {
+        const payload = (patch: Partial<typeof valid>) =>
+            toProductPayload(productFormSchema.parse({ ...valid, ...patch }));
+        expect(payload({})).toMatchObject({ grind: null, package_material: null });
+        expect(payload({ grind: 'hand_drip', packageMaterial: ' Kraft ' })).toMatchObject({
+            grind: 'hand_drip',
+            package_material: 'Kraft',
+        });
+        expect(productFormSchema.safeParse({ ...valid, grind: 'fine' }).success).toBe(false);
+    });
+
     it('maps the source value to bean_id / blend_id', () => {
         const parse = (source: string) => toProductPayload(productFormSchema.parse({ ...valid, source }));
         expect(parse('')).toMatchObject({ bean_id: null, blend_id: null, sku: null, roast_profile_id: null });

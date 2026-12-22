@@ -1,19 +1,9 @@
-import { Document, Font, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
+import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
+import { pdfFontFamily } from '@shared/lib/pdf-fonts';
 import type { PrintPalette } from '@shared/lib/print-palette';
 import { roastPdfLayout } from '@shared/lib/roast-pdf-layout';
 import { formatDuration, formatOrderRef, type WorkOrder } from '../lib/compose';
 import type { WorkOrderPdfLabels } from '../lib/pdf-labels';
-
-Font.register({
-    family: roastPdfLayout.fontFamily,
-    fonts: [
-        { src: `${import.meta.env.BASE_URL}fonts/SUIT-Regular.ttf`, fontWeight: 400 },
-        { src: `${import.meta.env.BASE_URL}fonts/SUIT-SemiBold.ttf`, fontWeight: 600 },
-    ],
-});
-Font.register({ family: 'Noto PDF', src: `${import.meta.env.BASE_URL}fonts/NotoSansJP-Regular.woff` });
-// Korean words must wrap as words, not split into hyphenated syllables.
-Font.registerHyphenationCallback((word) => [word]);
 
 const COLUMNS = [
     { key: 'sequence', width: 22 },
@@ -34,7 +24,7 @@ const makeStyles = (c: PrintPalette) =>
     StyleSheet.create({
         page: {
             padding: roastPdfLayout.margin,
-            fontFamily: [roastPdfLayout.fontFamily, 'Noto PDF'],
+            fontFamily: pdfFontFamily,
             fontSize: 8,
             color: c.text,
             backgroundColor: c.page,

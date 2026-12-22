@@ -2771,6 +2771,18 @@
                 "weight": "净含量",
                 "stock": "库存",
                 "action": ""
+            },
+            "grind": "研磨度",
+            "grindNone": "未设置研磨度",
+            "packageMaterial": "包装材料",
+            "grindOption": {
+                "whole_bean": "咖啡豆",
+                "espresso": "意式浓缩",
+                "moka_pot": "摩卡壶",
+                "hand_drip": "手冲",
+                "drip_machine": "滴滤机",
+                "french_press": "法压壶",
+                "cold_brew": "冷萃"
             }
         },
         "channel": {
@@ -2841,6 +2853,94 @@
                 "sent": "已请求发货",
                 "confirmed": "已确认发货",
                 "failed": "发货失败"
+            }
+        },
+        "packaging": {
+            "open": "包装作业",
+            "title": "包装作业单",
+            "loading": "加载中…",
+            "empty": "没有需要包装的未发货订单。",
+            "units": "{{n}} 件",
+            "totals": "待包装 {{left}} 件 · 现在可包装 {{ready}} 件 · {{orders}} 个订单",
+            "record": "记录包装",
+            "packReady": "包装全部可用数量 ({{units}})",
+            "packReadyTitle": "将 {{units}} 件记录为已包装？",
+            "saved": "已记录包装，库存已更新。",
+            "checklistTitle": "包装检查清单",
+            "view": {
+                "label": "视图",
+                "product": "按商品",
+                "order": "按订单"
+            },
+            "col": {
+                "product": "商品",
+                "spec": "规格",
+                "ordered": "订购",
+                "onHand": "成品库存",
+                "left": "待包装",
+                "ready": "可包装",
+                "bulk": "烘焙库存",
+                "status": "状态",
+                "orders": "订单号",
+                "lots": "最近烘焙",
+                "packed": "包装数量"
+            },
+            "status": {
+                "covered": "库存充足",
+                "partial": "部分有库存",
+                "pending": "待包装"
+            },
+            "waiting": {
+                "roast": "需要烘焙",
+                "blend": "需要拼配"
+            },
+            "checklist": {
+                "lot": "已核对烘焙批次",
+                "grind": "已核对研磨度",
+                "weigh": "已核对重量",
+                "seal": "已密封",
+                "label": "已贴标签"
+            },
+            "form": {
+                "unitsPacked": "包装数量",
+                "unitsDefect": "不良数量",
+                "lossGrams": "其他损耗 (g)",
+                "lots": "使用的烘焙批次",
+                "noLots": "没有可选的已称重烘焙。",
+                "assignee": "包装负责人",
+                "unassigned": "未设置",
+                "note": "备注",
+                "submit": "记录包装"
+            },
+            "runs": {
+                "title": "最近包装记录",
+                "empty": "还没有包装记录。",
+                "defect": "不良 {{n}} 件",
+                "loss": "损耗 {{g}} g",
+                "sourceFailed": "所用烘焙批次之后 QC 不合格",
+                "passed": "检验合格",
+                "failed": "检验不合格 {{n}} 件",
+                "pass": "合格",
+                "fail": "不合格",
+                "failedUnits": "不合格数量",
+                "reason": "原因",
+                "confirmFail": "剔除不合格品",
+                "labels": "标签"
+            },
+            "label": {
+                "roasted": "烘焙",
+                "lot": "批次",
+                "packed": "包装"
+            },
+            "error": {
+                "loadFailed": "无法加载包装作业单，请重新打开。",
+                "saveFailed": "保存失败。重试不会重复记录。",
+                "printFailed": "无法生成 PDF。",
+                "sourceFailedQc": "所选烘焙批次 QC 不合格，请移除后重试。",
+                "sourceMismatch": "所选烘焙批次与该商品的豆子不符。",
+                "productNotFound": "找不到该商品。",
+                "alreadyInspected": "该包装已检验。",
+                "assigneeNotMember": "此人不在该工作区。"
             }
         }
     },

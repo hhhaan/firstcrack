@@ -210,6 +210,22 @@ SQL checks (local, roll back): `supabase/tests/order_production_plans.sql` and
 
 ---
 
+## Packaging work orders
+
+Orders → roasting requirements card → Pack orders. `src/features/packaging-work-order`, `src/entities/packaging-run`, migration `20261221160000_packaging_work_orders.sql`.
+
+- **Need** comes from `get_roasting_requirements` (`shortfall_units`), so the open-order filter exists once. `get_packaging_work_order` adds order numbers, units, bulk stock and recent weighed roasts. No buyer data.
+- **Ready now** (`composePackaging`) splits the bulk of one bean or blend across its products in list order. A blend packs from blend bulk only; component beans show as "needs blending".
+- **Completion** (`record_packaging_runs`): one append-only `packaging_runs` row per product and submit. A partial completion is another row. No status is stored: what is left is demand minus stock on hand. Short bulk goes negative and is never refused.
+- **Loss**: defective units × net weight plus other grams is a bulk `write_off`, separate from the `packaging` row. It reopens exactly that much roasting need.
+- **Dispatch** (`fulfill_order`) deducts products only. Never add a bulk deduction there.
+- **Roasts used** are declared by the packer. The roasted ledger is per bean or blend, so never derive or print a guessed lot. A roast that failed QC is refused; one that fails later flags the runs that declared it.
+- **Inspection** is one decision per run. Failed units leave product stock and reopen the demand. A wrong decision is corrected with a stock adjustment.
+- **Grind and packaging material** are product fields, because each sales option is mapped to its own product. An unset grind prints as not set, never as whole bean. Option text and order memos are not synced from the channels.
+- **Gate**: `order_integration_allowed` plus the read-only and starter triggers. Packaging from the products table stays ungated and unlinked to runs.
+- Tests: `supabase/tests/packaging_work_orders.sql` with `fixtures/packaging_fixture.sh`.
+- Not built: assigning packed units to an order (picking), customer order requests, blending lots as a declared source.
+
 ## Secrets & forbidden client paths
 
 | Secret / table | Allowed writer |

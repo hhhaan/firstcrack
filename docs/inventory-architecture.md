@@ -48,6 +48,7 @@ All stock is the **SUM of append-only events**. There are no denormalized quanti
 | Roast save auto inbound | `src/features/active-roast/model/useSaveRoast.ts` + `lib/roastedInbound.ts` → `upsert_roasted_inbound` | `roast_inbound`, ref = session.id; estimate if unweighed |
 | History output edit | `src/views/history/ui/OutputWeightEditor.tsx` → same RPC | estimate → measured upsert; server resolves bean/blend from session + plan batch |
 | Packaging | `src/features/package-product/model/usePackageProduct.ts` → `insert_packaging_op` | bulk `packaging` − + product `roast_inbound` + **one TX** |
+| Packaging work order | `src/features/packaging-work-order` → `useRecordPackaging` → `record_packaging_runs` → `insert_packaging_op` | same two legs, ref = `packaging_runs.id`, plus a separate bulk `write_off` − for defective units × net weight and other loss (same ref). All products of one submit in **one TX**; the request id replays |
 | Blending | `src/features/blend-roasted/model/useBlendRoasted.ts` → `insert_roasted_stock_events_batch` | `blend_consume` − (per component bean) + `blend_produce` +, shared op id. Output ≤ input sum; the RPC raises `blend_output_exceeds_input` (#897) |
 | QC fail / undo | `src/features/roast-work-order/ui/RoastQcList.tsx` → `useRecordRoastQc` → `record_roast_qc` | fail: `write_off` − the session's own `roast_inbound` grams; undo: `adjustment` + the same grams. ref = QC event id (`roast_qc_events.id`, payload-keyed op id). Inbound, green deduction and session untouched. Refused only when the roast has no own inbound (`qc_no_inbound`); a short balance goes negative like every other write |
 
@@ -58,6 +59,7 @@ QC lock: while a roast's latest QC decision is fail, `roast_sessions` refuses ch
 | Action | Code | Event |
 |---|---|---|
 | Packaging inbound | `src/features/package-product` → `insert_packaging_op` | `roast_inbound` +, ref = packaging op uuid |
+| Packaging inspection | `src/features/packaging-work-order` → `inspect_packaging_run` | failed units: `write_off` −, ref = `packaging_runs.id`. Bulk untouched: it was deducted when packed |
 | Order fulfill | `fulfill_order(p_order_id)` via `src/entities/order/api.ts` → `src/features/fulfill-order` | `order_fulfillment` −, ref = `order_line.id` |
 | Order cancel (restore) | `cancel_order(p_order_id)` via `src/entities/order/api.ts` → `src/features/cancel-order` | restores fulfilled lines (`order_cancel` +) |
 | Channel cancel / inbound | `sync_channel_orders_batch` RPC | atomically writes cancel/restore paths when platform status changes |

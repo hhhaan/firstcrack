@@ -143,7 +143,6 @@ const WorkOrderBody = ({ onClose, userId, date, batches, onStart }: Omit<Props, 
                     const code = roastQcErrorCode(err);
                     const key =
                         code && code in QC_ERROR_KEYS ? QC_ERROR_KEYS[code as keyof typeof QC_ERROR_KEYS] : null;
-                    if (!key) logger.capture(err, { feature: 'roast-qc', rpc: 'record_roast_qc', code });
                     useToastStore.getState().show(t(`schedule.workOrder.qc.${key ?? 'saveFailed'}`), 'error');
                 },
             },

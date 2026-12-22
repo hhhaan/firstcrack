@@ -110,6 +110,8 @@ export const orderKeys = {
     /** Nested under `all` so every existing invalidate(all) also drops the paged caches. */
     paginated: (userId: string, params: Record<string, unknown>) => ['orders', userId, 'paginated', params] as const,
     requirements: (userId: string) => [...roastingRequirementsRoot, userId] as const,
+    /** Under requirements: everything that moves demand, stock or roasts refreshes the packaging work order too. */
+    packaging: (userId: string) => [...roastingRequirementsRoot, userId, 'packaging'] as const,
     productionTrace: (orderId: string) => [...orderProductionTraceRoot, orderId] as const,
     /** Under the trace root so a new production plan refreshes work orders too. */
     batchAllocations: (batchIds: readonly string[]) =>

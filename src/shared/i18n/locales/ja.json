@@ -2771,6 +2771,18 @@
                 "weight": "内容量",
                 "stock": "在庫",
                 "action": ""
+            },
+            "grind": "挽き目",
+            "grindNone": "挽き目未指定",
+            "packageMaterial": "包装資材",
+            "grindOption": {
+                "whole_bean": "豆のまま",
+                "espresso": "エスプレッソ",
+                "moka_pot": "モカポット",
+                "hand_drip": "ハンドドリップ",
+                "drip_machine": "コーヒーメーカー",
+                "french_press": "フレンチプレス",
+                "cold_brew": "水出し"
             }
         },
         "channel": {
@@ -2841,6 +2853,94 @@
                 "sent": "出荷リクエスト済み",
                 "confirmed": "出荷確認済み",
                 "failed": "出荷失敗"
+            }
+        },
+        "packaging": {
+            "open": "包装作業",
+            "title": "包装作業指示書",
+            "loading": "読み込み中…",
+            "empty": "包装する未出荷の注文はありません。",
+            "units": "{{n}}個",
+            "totals": "包装する数量 {{left}}個 · 現在可能 {{ready}}個 · 注文 {{orders}}件",
+            "record": "包装を記録",
+            "packReady": "可能な数量をすべて包装 ({{units}})",
+            "packReadyTitle": "{{units}}個を包装済みとして記録しますか？",
+            "saved": "包装を記録しました。在庫に反映されました。",
+            "checklistTitle": "包装チェックリスト",
+            "view": {
+                "label": "表示",
+                "product": "商品別",
+                "order": "注文別"
+            },
+            "col": {
+                "product": "商品",
+                "spec": "規格",
+                "ordered": "注文",
+                "onHand": "製品在庫",
+                "left": "包装する数量",
+                "ready": "包装可能",
+                "bulk": "焙煎在庫",
+                "status": "状態",
+                "orders": "注文番号",
+                "lots": "最近の焙煎",
+                "packed": "包装数量"
+            },
+            "status": {
+                "covered": "在庫あり",
+                "partial": "一部在庫あり",
+                "pending": "包装待ち"
+            },
+            "waiting": {
+                "roast": "焙煎が必要",
+                "blend": "ブレンドが必要"
+            },
+            "checklist": {
+                "lot": "焙煎ロット確認",
+                "grind": "挽き目確認",
+                "weigh": "重量確認",
+                "seal": "密封確認",
+                "label": "ラベル貼付"
+            },
+            "form": {
+                "unitsPacked": "包装数量",
+                "unitsDefect": "不良数量",
+                "lossGrams": "その他のロス (g)",
+                "lots": "使用した焙煎",
+                "noLots": "選択できる計量済みの焙煎がありません。",
+                "assignee": "包装担当者",
+                "unassigned": "未設定",
+                "note": "メモ",
+                "submit": "包装を記録"
+            },
+            "runs": {
+                "title": "最近の包装記録",
+                "empty": "包装記録がありません。",
+                "defect": "不良 {{n}}個",
+                "loss": "ロス {{g}} g",
+                "sourceFailed": "使用した焙煎がその後QC不合格になりました",
+                "passed": "検品合格",
+                "failed": "検品不合格 {{n}}個",
+                "pass": "合格",
+                "fail": "不合格",
+                "failedUnits": "不合格数量",
+                "reason": "理由",
+                "confirmFail": "不合格分を除外",
+                "labels": "ラベル"
+            },
+            "label": {
+                "roasted": "焙煎",
+                "lot": "ロット",
+                "packed": "包装"
+            },
+            "error": {
+                "loadFailed": "包装作業指示書を読み込めませんでした。開き直してください。",
+                "saveFailed": "保存できませんでした。再試行しても二重に記録されません。",
+                "printFailed": "PDFを作成できませんでした。",
+                "sourceFailedQc": "選択した焙煎はQC不合格です。外して再試行してください。",
+                "sourceMismatch": "選択した焙煎はこの商品の豆と異なります。",
+                "productNotFound": "商品が見つかりません。",
+                "alreadyInspected": "この包装は検品済みです。",
+                "assigneeNotMember": "このワークスペースのメンバーではありません。"
             }
         }
     },

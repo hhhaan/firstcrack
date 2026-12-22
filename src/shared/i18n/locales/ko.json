@@ -2771,6 +2771,18 @@
                 "weight": "중량",
                 "stock": "재고",
                 "action": ""
+            },
+            "grind": "분쇄도",
+            "grindNone": "분쇄도 미지정",
+            "packageMaterial": "포장재",
+            "grindOption": {
+                "whole_bean": "홀빈",
+                "espresso": "에스프레소",
+                "moka_pot": "모카포트",
+                "hand_drip": "핸드드립",
+                "drip_machine": "커피메이커",
+                "french_press": "프렌치프레스",
+                "cold_brew": "콜드브루"
             }
         },
         "channel": {
@@ -2841,6 +2853,94 @@
                 "sent": "발송 요청됨",
                 "confirmed": "배송중 확인",
                 "failed": "발송 실패"
+            }
+        },
+        "packaging": {
+            "open": "포장 작업",
+            "title": "포장 작업지시서",
+            "loading": "불러오는 중…",
+            "empty": "포장할 미출고 주문이 없습니다.",
+            "units": "{{n}}개",
+            "totals": "포장할 수량 {{left}}개 · 지금 가능 {{ready}}개 · 주문 {{orders}}건",
+            "record": "포장 기록",
+            "packReady": "가능 수량 모두 포장 ({{units}})",
+            "packReadyTitle": "{{units}}개를 포장 완료로 기록할까요?",
+            "saved": "포장을 기록했습니다. 재고에 반영됐습니다.",
+            "checklistTitle": "포장 체크리스트",
+            "view": {
+                "label": "보기",
+                "product": "상품별",
+                "order": "주문별"
+            },
+            "col": {
+                "product": "상품",
+                "spec": "규격",
+                "ordered": "주문",
+                "onHand": "완제품 재고",
+                "left": "포장할 수량",
+                "ready": "포장 가능",
+                "bulk": "로스팅 재고",
+                "status": "상태",
+                "orders": "주문번호",
+                "lots": "최근 로스팅",
+                "packed": "포장 수량"
+            },
+            "status": {
+                "covered": "재고 충분",
+                "partial": "일부 재고 있음",
+                "pending": "포장 대기"
+            },
+            "waiting": {
+                "roast": "로스팅 필요",
+                "blend": "블렌딩 필요"
+            },
+            "checklist": {
+                "lot": "로스팅 LOT 확인",
+                "grind": "분쇄도 확인",
+                "weigh": "중량 확인",
+                "seal": "밀봉 확인",
+                "label": "라벨 부착"
+            },
+            "form": {
+                "unitsPacked": "포장 수량",
+                "unitsDefect": "불량 수량",
+                "lossGrams": "기타 손실 (g)",
+                "lots": "사용한 로스팅",
+                "noLots": "선택할 수 있는 계량된 로스팅이 없습니다.",
+                "assignee": "포장 담당자",
+                "unassigned": "미지정",
+                "note": "메모",
+                "submit": "포장 기록"
+            },
+            "runs": {
+                "title": "최근 포장 기록",
+                "empty": "포장 기록이 없습니다.",
+                "defect": "불량 {{n}}개",
+                "loss": "손실 {{g}} g",
+                "sourceFailed": "사용한 로스팅이 이후 QC에서 불합격했습니다",
+                "passed": "검수 합격",
+                "failed": "검수 불합격 {{n}}개",
+                "pass": "합격",
+                "fail": "불합격",
+                "failedUnits": "불합격 수량",
+                "reason": "사유",
+                "confirmFail": "불합격 수량 제외",
+                "labels": "라벨"
+            },
+            "label": {
+                "roasted": "로스팅",
+                "lot": "LOT",
+                "packed": "포장"
+            },
+            "error": {
+                "loadFailed": "포장 작업지시서를 불러오지 못했습니다. 다시 열어 주세요.",
+                "saveFailed": "저장하지 못했습니다. 다시 시도해도 중복 기록되지 않습니다.",
+                "printFailed": "PDF를 만들지 못했습니다.",
+                "sourceFailedQc": "선택한 로스팅이 QC 불합격입니다. 제외하고 다시 시도하세요.",
+                "sourceMismatch": "선택한 로스팅이 이 상품의 원두와 다릅니다.",
+                "productNotFound": "상품을 찾을 수 없습니다.",
+                "alreadyInspected": "이미 검수한 포장입니다.",
+                "assigneeNotMember": "이 워크스페이스의 구성원이 아닙니다."
             }
         }
     },
