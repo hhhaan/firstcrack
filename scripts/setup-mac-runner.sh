@@ -12,6 +12,8 @@ RUNNER_SHA=7858ee3f0b31047857e4d2a5ab1858ac57dc585152033cc3c806434376826962
 PYTHON_VERSION=3.13.17
 PYTHON_URL=https://github.com/actions/python-versions/releases/download/3.13.17-39711892467/python-3.13.17-darwin-arm64.tar.gz
 PYTHON_SHA=ab98eea7ceede204219dc05b405b52d81746f83bb1dc54a260ebca2693f5d2ea
+# Apple's intermediate that issued our Developer ID certificate. Public, valid until 2031.
+APPLE_CA_SHA=f16cd3c54c7f83cea4bf1a3e6a0819c8aaa8e4a1528fd144715f350643d2df3a
 RUNNER_HOME=/Users/runner
 TOOLS=$RUNNER_HOME/hostedtoolcache
 FRAMEWORK=/Library/Frameworks/Python.framework/Versions
@@ -32,6 +34,8 @@ curl -fL --progress-bar -o "$work/runner.tar.gz" \
     "https://github.com/actions/runner/releases/download/v$RUNNER_VERSION/actions-runner-osx-arm64-$RUNNER_VERSION.tar.gz"
 echo "$PYTHON_SHA  $work/python.tar.gz" | shasum -a 256 -c -
 echo "$RUNNER_SHA  $work/runner.tar.gz" | shasum -a 256 -c -
+curl -fsSL -o "$work/apple-ca.cer" https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
+echo "$APPLE_CA_SHA  $work/apple-ca.cer" | shasum -a 256 -c -
 
 step "Your Mac password (administrator)"
 cd /
@@ -69,6 +73,12 @@ XML
     (cd "$work/python" && sudo env PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME="$RUNNER_HOME" AGENT_TOOLSDIRECTORY="$TOOLS" bash ./setup.sh)
     [ -z "$current" ] || sudo ln -sfhn "$current" "$FRAMEWORK/Current"
     sudo chown -R runner:staff "$TOOLS" "$FRAMEWORK/3.13"
+fi
+
+# Without it codesign fails with "unable to build chain to self-signed root". GitHub's Macs ship it.
+if ! security find-certificate -a -Z /Library/Keychains/System.keychain | grep -qi "$APPLE_CA_SHA"; then
+    step "Installing Apple's Developer ID certificate authority"
+    sudo security add-certificates -k /Library/Keychains/System.keychain "$work/apple-ca.cer"
 fi
 
 step "Installing the runner"

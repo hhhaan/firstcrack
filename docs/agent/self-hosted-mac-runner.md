@@ -23,7 +23,7 @@ With the variable unset, both workflows use `macos-latest`. The weekly cache war
 
 ## Set up
 
-1. From your administrator account, signed in to `gh`, run the [setup script](../../scripts/setup-mac-runner.sh). It asks for your Mac password, then for a new password for the `runner` account. It creates the account, installs Python 3.13 and the runner, and registers the runner. Run it again if it stops halfway.
+1. From your administrator account, signed in to `gh`, run the [setup script](../../scripts/setup-mac-runner.sh). It asks for your Mac password, then for a new password for the `runner` account. It creates the account, installs Python 3.13, Apple's signing certificate authority and the runner, and registers the runner. Run it again if it stops halfway.
 
    ```bash
    bash scripts/setup-mac-runner.sh
