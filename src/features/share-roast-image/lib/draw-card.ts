@@ -1,10 +1,13 @@
+import { backdrop } from './backdrop';
 import { type Box, type Range, rorRange, temperatureRange } from './scale';
 import type { ShareCardData, ShareCardFormat, ShareCardPoint } from './types';
 
 type Layout = {
     width: number;
     height: number;
-    /** Everything but the logo. */
+    panel: Box;
+    radius: number;
+    /** Everything but the logo, inside the panel. */
     inner: Box;
     text: number;
     logoY: number;
@@ -14,24 +17,28 @@ type Layout = {
 
 /**
  * Instagram covers about 250px at the top of a story (progress bar, account) and 340px at the bottom
- * (reply field), so everything stays between them. A phone shows the 1080px at roughly
+ * (reply field), so everything but the artwork stays between them. A phone shows the 1080px at roughly
  * a third of its size, hence the larger text.
  */
 const LAYOUTS: Record<ShareCardFormat, Layout> = {
     card: {
         width: 1600,
         height: 1324,
-        inner: { x: 112, y: 100, w: 1376, h: 980 },
+        panel: { x: 108, y: 106, w: 1384, h: 936 },
+        radius: 52,
+        inner: { x: 180, y: 172, w: 1240, h: 798 },
         text: 30,
-        logoY: 1210,
+        logoY: 1183,
         legendBelow: false,
     },
     story: {
         width: 1080,
         height: 1920,
-        inner: { x: 84, y: 290, w: 912, h: 1090 },
+        panel: { x: 60, y: 270, w: 960, h: 1130 },
+        radius: 56,
+        inner: { x: 124, y: 330, w: 832, h: 1006 },
         text: 37,
-        logoY: 1510,
+        logoY: 1498,
         legendBelow: true,
     },
 };
@@ -45,10 +52,10 @@ const cssColor = (value: string): string => {
     return token ? getComputedStyle(document.documentElement).getPropertyValue(token).trim() : value;
 };
 
-type Palette = { background: string; ink: string; muted: string; line: string };
+type Palette = { panel: string; ink: string; muted: string; line: string };
 
 const readPalette = (): Palette => ({
-    background: cssColor('var(--color-palette-black)'),
+    panel: cssColor('var(--color-palette-black)'),
     ink: cssColor('var(--color-on-action)'),
     muted: cssColor('var(--color-palette-gray)'),
     line: cssColor('var(--color-palette-gray-dark)'),
@@ -102,7 +109,7 @@ const drawLogo = (
 type Frame = { ctx: CanvasRenderingContext2D; data: ShareCardData; layout: Layout; palette: Palette };
 
 const drawBrand = ({ ctx, layout, palette }: Frame, logo: HTMLImageElement | null) => {
-    const size = layout.text * 1.6;
+    const size = layout.text * 1.8;
     const logoH = size * 0.86;
     const gap = size * 0.42;
     ctx.font = font(size, 500);
@@ -223,8 +230,12 @@ export const drawShareCard = (
     if (!ctx) return;
     const palette = readPalette();
     ctx.lineJoin = 'round';
-    ctx.fillStyle = palette.background;
-    ctx.fillRect(0, 0, layout.width, layout.height);
+    const { panel } = layout;
+    ctx.drawImage(backdrop(layout.width, layout.height, layout.logoY), 0, 0);
+    ctx.fillStyle = palette.panel;
+    ctx.beginPath();
+    ctx.roundRect(panel.x, panel.y, panel.w, panel.h, layout.radius);
+    ctx.fill();
     const frame: Frame = { ctx, data, layout, palette };
     drawBrand(frame, logo);
     drawChart(frame, drawHeader(frame) + layout.text * 1.2);
