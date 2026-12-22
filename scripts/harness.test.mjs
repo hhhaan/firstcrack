@@ -80,12 +80,65 @@ test('RLS requires activation for each permanent table, not policy text', () => 
 
 test('RLS CLI reports the offending migration and fails', (t) => {
     const { cwd } = workspace(t);
-    writeFileSync(join(cwd, 'fixture.sql'), 'CREATE TABLE t(id int); CREATE POLICY p ON t USING (false);');
+    writeFileSync(
+        join(cwd, '20260101000000_fixture.sql'),
+        'CREATE TABLE t(id int); CREATE POLICY p ON t USING (false);',
+    );
     const result = spawnSync(process.execPath, [join(root, 'scripts/check-migration-rls.mjs'), cwd], {
         encoding: 'utf8',
     });
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /fixture.sql: Missing ENABLE ROW LEVEL SECURITY/);
+    assert.match(result.stderr, /_fixture\.sql: Missing ENABLE ROW LEVEL SECURITY/);
+});
+
+test('migration CLI checks names, empty files and GRANTs of new tables', (t) => {
+    const { cwd } = workspace(t);
+    const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
+    const git = (...args) => {
+        const result = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
+            cwd,
+            env,
+            encoding: 'utf8',
+        });
+        assert.equal(result.status, 0, result.stderr);
+    };
+    const add = (name, sql) => writeFileSync(join(cwd, 'supabase/migrations', name), sql);
+    const commit = () => {
+        git('add', 'supabase');
+        git('commit', '-qm', 'x');
+    };
+    const check = (extra = {}) =>
+        spawnSync(process.execPath, [join(root, 'scripts/check-migration-rls.mjs')], {
+            cwd,
+            env: { ...env, ...extra },
+            encoding: 'utf8',
+        });
+    const table = 'CREATE TABLE t(id int); ALTER TABLE t ENABLE ROW LEVEL SECURITY;';
+
+    mkdirSync(join(cwd, 'supabase/migrations'), { recursive: true });
+    git('init', '-q');
+    add('20260101000000_old.sql', table);
+    add('20260101000001_placeholder.sql', '');
+    commit();
+    assert.equal(check().status, 0, 'no origin/main to compare with');
+    assert.notEqual(check({ MIGRATION_BASE: 'origin/main' }).status, 0, 'CI must not skip');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    assert.equal(check().status, 0, 'older migrations keep passing');
+
+    add('20260102000000_new.sql', table);
+    commit();
+    assert.match(check().stderr, /_new\.sql: CREATE TABLE without GRANT/);
+    add('20260102000000_new.sql', `${table} GRANT SELECT ON t TO authenticated;`);
+    assert.equal(check().status, 0);
+    add('20260102000000_new.sql', `-- skip-grant-check: service_role only\n${table}`);
+    assert.equal(check().status, 0);
+
+    add('bad-name.sql', 'SELECT 1;');
+    add('20260103000000_empty.sql', '');
+    const { status, stderr } = check();
+    assert.equal(status, 1);
+    assert.match(stderr, /bad-name\.sql: Invalid name/);
+    assert.match(stderr, /_empty\.sql: Empty file/);
 });
 
 test('shared changes deploy every consumer, including mixed pushes', (t) => {

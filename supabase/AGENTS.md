@@ -126,7 +126,7 @@ node scripts/append-db-aliases.mjs
 
 Pre-commit blocks a staged migration without that types file. RLS/GRANT-only migrations use `SKIP_TYPES_GEN=1` and still require the local reset.
 
-CI gate (supabase-ci `rls-check`): a **new** migration with `CREATE TABLE` must contain `GRANT ... TO authenticated` in the same file, or opt out with a `-- skip-grant-check: <reason>` comment (service_role-only tables like `sales_channel_secrets`).
+Push hook and CI gate (`scripts/check-migration-rls.mjs`): every file name must be `YYYYMMDDHHMMSS_name.sql`, every created table must enable RLS, and a **new** migration with `CREATE TABLE` must contain `GRANT ... TO authenticated` in the same file, or opt out with a `-- skip-grant-check: <reason>` comment (service_role-only tables like `sales_channel_secrets`).
 
 ---
 
