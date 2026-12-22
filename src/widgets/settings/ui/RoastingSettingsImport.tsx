@@ -59,7 +59,7 @@ function ArtisanVersionConfirm({ model, tk }: { model: ImportModel; tk: Translat
             <input
                 type="checkbox"
                 className={cn(checkboxCls, 'mt-0.5')}
-                checked={model.confirmedVersion !== null}
+                checked={model.versionConfirmed}
                 disabled={model.applying}
                 onChange={(event) => model.confirmVersion(event.currentTarget.checked)}
             />

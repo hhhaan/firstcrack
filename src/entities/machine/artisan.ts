@@ -40,9 +40,11 @@ const V4_DEFAULTS: Record<string, unknown> = {
 const finiteInteger = (value: unknown, min: number, max: number): number | null =>
     typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : null;
 const nonempty = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.trim() : null);
-// shortcut: only v4.2.0 defaults are verified, extend after comparing another release.
-const knownVersion = (source: ArtisanSettingsSnapshot, confirmed: '4.2.0' | null) =>
-    source.source.version === '4.2.0' || (source.source.version === null && confirmed === '4.2.0');
+// shortcut: these releases share the defaults in V4_DEFAULTS, extend after comparing another one.
+const VERIFIED_VERSIONS = ['4.2.0', '5.0.0'];
+/** Artisan saves its version only in exported files, so the user confirms it for native settings. */
+const knownVersion = (source: ArtisanSettingsSnapshot, confirmed: boolean) =>
+    source.source.version === null ? confirmed : VERIFIED_VERSIONS.includes(source.source.version);
 
 /** Artisan `+MODBUS 34/56/78/910` extra devices and their first Modbus input. */
 const MODBUS_EXTRA_FIRST_INPUT: Record<number, number> = { 33: 3, 55: 5, 109: 7, 150: 9 };
@@ -84,7 +86,7 @@ const TRANSPORT_KEYS = ['mode', 'comport', 'baudrate', 'bytesize', 'parity', 'st
 
 export const mapArtisanMachine = (
     source: ArtisanSettingsSnapshot,
-    confirmedVersion: '4.2.0' | null,
+    versionConfirmed: boolean,
 ): ArtisanMachineMapping => {
     const issues: ArtisanMachineIssue[] = [];
     const issue = (field: string, code: ArtisanMachineIssue['code']) => issues.push({ field, code });
@@ -109,7 +111,7 @@ export const mapArtisanMachine = (
         issue('Device/id', 'unsupported-device');
         return result(null);
     }
-    if (!knownVersion(source, confirmedVersion)) {
+    if (!knownVersion(source, versionConfirmed)) {
         issue('source/version', 'needs-version');
         return result(null);
     }

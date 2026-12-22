@@ -25,7 +25,7 @@ export function useRoastingSettingsImport() {
     const [importPlatform] = useState(detectImportPlatform);
     const platformSupported = importPlatform === 'supported';
     const [product, setProduct] = useState<ImportProduct>('Firescope');
-    const [confirmedVersion, setConfirmedVersion] = useState<'4.2.0' | null>(null);
+    const [versionConfirmed, setVersionConfirmed] = useState(false);
     const enabled = importQueryEnabled(platformSupported, product);
     const firescopeQuery = useFirescopeSettings(enabled.firescope);
     const artisanQuery = useArtisanSettings(enabled.artisan);
@@ -43,7 +43,7 @@ export function useRoastingSettingsImport() {
     const { selected, cropster, firescope, ...derived } = deriveRoastingImport({
         platformSupported,
         product,
-        confirmedVersion,
+        versionConfirmed,
         query,
         firescopeQuery,
         artisanQuery,
@@ -88,7 +88,7 @@ export function useRoastingSettingsImport() {
         setProduct(next);
         setSelectedIds(new Set());
         setUnitOverride(null);
-        setConfirmedVersion(null);
+        setVersionConfirmed(false);
         setResult(null);
     };
 
@@ -97,7 +97,7 @@ export function useRoastingSettingsImport() {
         setResult(null);
         setSelectedIds(new Set());
         setUnitOverride(null);
-        setConfirmedVersion(null);
+        setVersionConfirmed(false);
         void queryClient.invalidateQueries({
             queryKey: {
                 Firescope: firescopeSettingsKey,
@@ -108,7 +108,7 @@ export function useRoastingSettingsImport() {
     };
 
     const confirmVersion = (confirmed: boolean) => {
-        setConfirmedVersion(confirmed ? '4.2.0' : null);
+        setVersionConfirmed(confirmed);
         setSelectedIds(new Set());
     };
 
@@ -125,7 +125,7 @@ export function useRoastingSettingsImport() {
         importPlatform,
         platformSupported,
         product,
-        confirmedVersion,
+        versionConfirmed,
         query,
         snapshot: derived.snapshot,
         artisan: derived.artisan,

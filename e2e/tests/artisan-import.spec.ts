@@ -98,7 +98,9 @@ test('requires explicit version confirmation before reconstructing omitted machi
     const settings = await openImporter(page);
     const machine = settings.getByRole('checkbox', { name: /Artisan Modbus/ });
     await expect(machine).toBeDisabled();
-    const version = settings.getByRole('checkbox', { name: /I confirm these settings were saved by Artisan 4.2.0/ });
+    const version = settings.getByRole('checkbox', {
+        name: /I confirm these settings were saved by Artisan 4\.2\.0 or 5\.0\.0/,
+    });
     await version.check();
     await expect(machine).toBeEnabled();
     await machine.check();

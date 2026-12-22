@@ -40,7 +40,7 @@ describe('mapArtisanMachine', () => {
     };
 
     it('imports Modbus extra devices as read-only extras, never control roles', () => {
-        const mapped = mapArtisanMachine(snapshot({ ...trinitasT7Gas, roastertype_setup: '' }), '4.2.0');
+        const mapped = mapArtisanMachine(snapshot({ ...trinitasT7Gas, roastertype_setup: '' }), true);
         expect(mapped.issues).toEqual([]);
         const registers = mapped.draft?.connectionParams.modbus_registers as Record<string, unknown>;
         expect(registers).toMatchObject({
@@ -55,7 +55,7 @@ describe('mapArtisanMachine', () => {
     });
 
     it('imports a locked Artisan machine setup as its preset so the plan lock applies', () => {
-        const mapped = mapArtisanMachine(snapshot(trinitasT7Gas), '4.2.0');
+        const mapped = mapArtisanMachine(snapshot(trinitasT7Gas), true);
         expect(mapped.draft).toMatchObject({ roasterKey: 'trinitas_t7', brand: 'Trinitas', protocol: 'modbus' });
         expect(mapped.draft?.connectionParams).toEqual({
             mode: 'rtu',
@@ -84,17 +84,16 @@ describe('mapArtisanMachine', () => {
             'Modbus/input2div': 1,
             roastertype_setup: 'Besca Bee v2',
         };
-        expect(mapArtisanMachine(snapshot(bee), '4.2.0').draft?.roasterKey).toBe('custom_modbus');
+        expect(mapArtisanMachine(snapshot(bee), true).draft?.roasterKey).toBe('custom_modbus');
         expect(
-            mapArtisanMachine(snapshot({ ...bee, roastertype_setup: 'Besca BSC manual v2' }), '4.2.0').draft
-                ?.roasterKey,
+            mapArtisanMachine(snapshot({ ...bee, roastertype_setup: 'Besca BSC manual v2' }), true).draft?.roasterKey,
         ).toBe('besca_bsc_manual_v2');
     });
 
     it('skips a disabled extra input', () => {
         const mapped = mapArtisanMachine(
             snapshot({ ...trinitasT7Gas, roastertype_setup: '', 'Modbus/input4deviceId': 0 }),
-            '4.2.0',
+            true,
         );
         expect(Object.keys(mapped.draft?.connectionParams.modbus_registers as object)).toEqual(['BT', 'ET', 'extra_3']);
     });
@@ -105,11 +104,11 @@ describe('mapArtisanMachine', () => {
             'Modbus/input1deviceId': 1,
             'Modbus/input1register': 1000,
         });
-        expect(mapArtisanMachine(source, null)).toMatchObject({
+        expect(mapArtisanMachine(source, false)).toMatchObject({
             draft: null,
             issues: [{ field: 'source/version', code: 'needs-version' }],
         });
-        expect(mapArtisanMachine(source, '4.2.0').draft?.connectionParams).toMatchObject({
+        expect(mapArtisanMachine(source, true).draft?.connectionParams).toMatchObject({
             mode: 'rtu',
             baudrate: 115200,
             modbus_registers: {
@@ -117,15 +116,16 @@ describe('mapArtisanMachine', () => {
                 ET: null,
             },
         });
-        expect(mapArtisanMachine(snapshot(source.settings ?? {}, '4.9.0'), null).issues).toContainEqual({
+        expect(mapArtisanMachine(snapshot(source.settings ?? {}, '4.9.0'), false).issues).toContainEqual({
             field: 'source/version',
             code: 'needs-version',
         });
-        expect(mapArtisanMachine(snapshot(source.settings ?? {}, '4.9.0'), '4.2.0').draft).toBeNull();
+        expect(mapArtisanMachine(snapshot(source.settings ?? {}, '4.9.0'), true).draft).toBeNull();
+        expect(mapArtisanMachine(snapshot(source.settings ?? {}, '5.0.0'), false).draft).not.toBeNull();
     });
 
     it('requires active BT and ignores stale settings on disabled ET', () => {
-        expect(mapArtisanMachine(snapshot({ 'Device/id': 29 }), '4.2.0')).toMatchObject({
+        expect(mapArtisanMachine(snapshot({ 'Device/id': 29 }), true)).toMatchObject({
             draft: null,
             issues: [{ field: 'Modbus/input1deviceId', code: 'missing' }],
         });
@@ -138,7 +138,7 @@ describe('mapArtisanMachine', () => {
                 'Modbus/input2float': true,
                 'Modbus/input2mode': 'K',
             }),
-            '4.2.0',
+            true,
         );
         expect(mapped.issues).toEqual([]);
         expect(mapped.draft?.connectionParams).toMatchObject({ modbus_registers: { BT: {}, ET: null } });
@@ -166,7 +166,7 @@ describe('mapArtisanMachine', () => {
                 },
                 '4.2.0',
             ),
-            null,
+            false,
         );
         expect(mapped.draft).toMatchObject({
             protocol: 'modbus',
@@ -192,13 +192,13 @@ describe('mapArtisanMachine', () => {
         const at255 = { 'Device/id': 29, 'Modbus/input1deviceId': 255, 'Modbus/input1register': 5000 };
         const tcp = mapArtisanMachine(
             snapshot({ ...at255, 'Modbus/type': 3, 'Modbus/host': '192.0.2.4', 'Modbus/port': 502 }),
-            '4.2.0',
+            true,
         );
         expect(tcp.issues).toEqual([]);
         expect(tcp.draft?.connectionParams.modbus_registers).toMatchObject({ BT: { unit_id: 255 } });
         expect(tcp.draft?.connectionParams).not.toHaveProperty('write_map');
         expect(tcp.draft?.capabilities ?? []).toEqual([]);
-        const rtu = mapArtisanMachine(snapshot(at255), '4.2.0');
+        const rtu = mapArtisanMachine(snapshot(at255), true);
         expect(rtu.draft).toBeNull();
         expect(rtu.issues).toContainEqual({ field: 'Modbus/input1deviceId', code: 'invalid-value' });
     });
@@ -232,7 +232,7 @@ describe('mapArtisanMachine', () => {
             'invalid-value',
         ],
     ])('blocks unsafe or incompatible settings %#', (settings, field, code) => {
-        const mapped = mapArtisanMachine(snapshot(settings), '4.2.0');
+        const mapped = mapArtisanMachine(snapshot(settings), true);
         expect(mapped.draft).toBeNull();
         expect(mapped.issues).toContainEqual({ field, code });
     });

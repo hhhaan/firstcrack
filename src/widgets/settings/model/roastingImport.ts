@@ -152,7 +152,7 @@ export const importQueryEnabled = (platformSupported: boolean, product: ImportPr
 export const deriveRoastingImport = (input: {
     platformSupported: boolean;
     product: ImportProduct;
-    confirmedVersion: '4.2.0' | null;
+    versionConfirmed: boolean;
     query: SettingsQuery<FirescopeSettingsSnapshot | ArtisanSettingsSnapshot | CropsterSettingsSnapshot>;
     firescopeQuery: SettingsQuery<FirescopeSettingsSnapshot>;
     artisanQuery: SettingsQuery<ArtisanSettingsSnapshot>;
@@ -172,7 +172,7 @@ export const deriveRoastingImport = (input: {
     const unit = importTemperatureUnit(artisan, cropster, firescope, input.unitOverride);
     const graph = importGraph(artisan, cropster, firescope, input.roastSettings, unit);
     const singleMapping = artisan?.settings
-        ? mapArtisanMachine(artisan, input.confirmedVersion)
+        ? mapArtisanMachine(artisan, input.versionConfirmed)
         : cropster?.machine
           ? mapCropsterMachine(cropster)
           : null;
