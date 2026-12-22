@@ -26,6 +26,8 @@ const card = (unit: 'C' | 'F') =>
         points: [point(-60, 180), point(0, 200), point(600, 210), point(640, 180)],
         unit,
         curveColors: { bt: 'blue', et: 'red', ror: 'yellow' },
+        showEt: true,
+        showRor: true,
         language: 'en',
         t: (key) => key,
     });
@@ -34,14 +36,19 @@ describe('shareCardData', () => {
     it('shares Charge to Drop only, without BBP, cooling or notes', () => {
         const data = card('C');
         expect(data.points.map((p) => p.t)).toEqual([0, 600]);
-        expect(data.events.map((event) => event.timeSec)).toEqual([0, 480, 600]);
+        expect(data.events.map((event) => event.timeSec)).toEqual([480, 600]);
         expect(JSON.stringify(data)).not.toContain('private memo');
-        expect(data.stats.map((stat) => stat.value)).toEqual(['10:00', '200.0°C', '210.0°C', '20.0%']);
+        expect(data.headline).toBe('10:00');
+        expect(data.stats.map((stat) => stat.value)).toEqual(['200.0°C', '20.0%']);
     });
 
     it('converts temperatures and rates to the chosen unit', () => {
         const data = card('F');
         expect(data.points[0]).toMatchObject({ bt: 392, ror: 18 });
-        expect(data.unitLabel).toBe('°F');
+        expect(data.stats[0].value).toBe('392.0°F');
+    });
+
+    it('leaves ET out when the roast has none', () => {
+        expect(card('C')).toMatchObject({ showEt: false, showRor: true });
     });
 });

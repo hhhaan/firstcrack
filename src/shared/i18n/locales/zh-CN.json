@@ -1904,25 +1904,15 @@
             "preview": "分享图片预览",
             "format": "尺寸",
             "formats": {
-                "square": "方形",
-                "story": "快拍",
-                "wide": "宽屏"
+                "card": "卡片",
+                "story": "快拍"
             },
-            "background": "背景",
-            "themes": {
-                "light": "浅色",
-                "dark": "深色"
-            },
-            "include": "显示内容",
-            "showTitle": "名称和生豆",
-            "shareTo": "分享到其他应用",
             "copy": "复制图片",
             "copied": "已复制",
             "save": "保存 PNG",
             "saved": "已保存到下载文件夹：{{filename}}",
             "copyFailed": "无法复制图片。请保存为 PNG。",
-            "saveFailed": "无法保存图片。",
-            "shareFailed": "无法打开分享窗口。请复制或保存图片。"
+            "saveFailed": "无法保存图片。"
         },
         "exportCsvFailed": "无法保存 CSV 文件。",
         "exportXlsxFailed": "无法保存 XLSX 文件。",

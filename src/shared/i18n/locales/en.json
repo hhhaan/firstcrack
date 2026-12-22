@@ -1932,25 +1932,15 @@
             "preview": "Share image preview",
             "format": "Size",
             "formats": {
-                "square": "Square",
-                "story": "Story",
-                "wide": "Wide"
+                "card": "Card",
+                "story": "Story"
             },
-            "background": "Background",
-            "themes": {
-                "light": "Light",
-                "dark": "Dark"
-            },
-            "include": "Include",
-            "showTitle": "Name and bean",
-            "shareTo": "Share…",
             "copy": "Copy image",
             "copied": "Copied",
             "save": "Save PNG",
             "saved": "Saved to Downloads: {{filename}}",
             "copyFailed": "Couldn't copy the image. Save it as PNG instead.",
-            "saveFailed": "Couldn't save the image.",
-            "shareFailed": "Couldn't open the share sheet. Copy or save the image instead."
+            "saveFailed": "Couldn't save the image."
         },
         "exportCsvFailed": "Couldn't save the CSV file.",
         "exportXlsxFailed": "Couldn't save the XLSX file.",

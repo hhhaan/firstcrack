@@ -1,12 +1,5 @@
-import {
-    computePhaseSegments,
-    formatTemp,
-    type TemperatureUnit,
-    tempUnitLabel,
-    toDisplayRoR,
-    toDisplayTemp,
-} from '@features/active-roast';
-import { parseStoredRoastEvents, storedEventsToLogEntries } from '@features/active-roast/lib/serialize-roast-events';
+import { formatTemp, type TemperatureUnit, toDisplayRoR, toDisplayTemp } from '@features/active-roast';
+import { parseStoredRoastEvents } from '@features/active-roast/lib/serialize-roast-events';
 import type { ShareCardData } from '@features/share-roast-image';
 import { roastEventLabel } from '@shared/i18n/roast-event-label';
 import { formatDuration } from '@shared/lib/format';
@@ -16,14 +9,7 @@ import { sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
 import type { TsvPoint } from '@shared/lib/tsv';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 
-const CARD_EVENTS = new Set(['Charge', 'TP', 'Yellow', 'FC Start', 'SC Start', 'Drop']);
-
-/** Opaque: the translucent chart fills would wash out on the dark card. */
-const PHASE_COLORS: Record<string, string> = {
-    Drying: 'var(--color-chart-phasebar-drying)',
-    Maillard: 'var(--color-chart-phasebar-maillard)',
-    Development: 'var(--color-chart-phasebar-development)',
-};
+const CARD_EVENTS = new Set(['Yellow', 'FC Start', 'SC Start', 'Drop']);
 
 /** One saved roast as a share card: Charge to Drop only, without BBP or cooling. */
 export const shareCardData = ({
@@ -31,6 +17,8 @@ export const shareCardData = ({
     points,
     unit,
     curveColors,
+    showEt,
+    showRor,
     language,
     t,
 }: {
@@ -38,23 +26,34 @@ export const shareCardData = ({
     points: TsvPoint[];
     unit: TemperatureUnit;
     curveColors: ShareCardData['curveColors'];
+    showEt: boolean;
+    showRor: boolean;
     language: string;
     t: (key: string) => string;
 }): ShareCardData => {
     const metrics = sessionRoastMetrics(session);
     const endSec = metrics.roastDurationSec ?? Number.POSITIVE_INFINITY;
     const events = parseStoredRoastEvents(session.events);
+    // Drop is already labeled on the curve; Charge is not.
     const chargeTemp = events.find((event) => event.type === 'Charge')?.temp_c ?? session.charge_temp_celsius;
     const title = sessionRoastTitle(session)?.trim() || t('history.title');
     const bean = sessionBeanName(session)?.trim();
+    const date = session.roasted_at
+        ? new Intl.DateTimeFormat(language, { dateStyle: 'long' }).format(new Date(session.roasted_at))
+        : null;
     return {
         title,
-        subtitle: [bean === title ? null : bean, session.beans?.origin, session.roast_level]
+        headline: formatDuration(metrics.roastDurationSec),
+        caption: [date, bean === title ? null : bean, session.beans?.origin, session.roast_level]
             .filter(Boolean)
             .join(' · '),
-        date: session.roasted_at
-            ? new Intl.DateTimeFormat(language, { dateStyle: 'long' }).format(new Date(session.roasted_at))
-            : '',
+        stats: [
+            { label: t('history.table.chargeTemp'), value: formatTemp(chargeTemp, unit) },
+            {
+                label: t('history.scorecard.devPct'),
+                value: metrics.dtrPct == null ? '—' : `${metrics.dtrPct.toFixed(1)}%`,
+            },
+        ],
         points: points
             .filter((point) => point.t >= 0 && point.t <= endSec)
             .map((point) => ({
@@ -70,25 +69,8 @@ export const shareCardData = ({
                 timeSec: event.time_sec,
                 value: event.temp_c == null ? formatDuration(event.time_sec) : formatTemp(event.temp_c, unit),
             })),
-        phases: computePhaseSegments(storedEventsToLogEntries(events, unit), metrics.roastDurationSec ?? 0, true).map(
-            (phase) => ({
-                name: t(`history.compare.phase${phase.name}`),
-                startSec: phase.startSec,
-                endSec: phase.endSec,
-                pct: phase.pct,
-                color: PHASE_COLORS[phase.name] ?? phase.color,
-            }),
-        ),
-        stats: [
-            { label: t('history.table.duration'), value: formatDuration(metrics.roastDurationSec) },
-            { label: t('history.table.chargeTemp'), value: formatTemp(chargeTemp, unit) },
-            { label: t('history.table.dropTemp'), value: formatTemp(session.drop_temp_celsius, unit) },
-            {
-                label: t('history.scorecard.devPct'),
-                value: metrics.dtrPct == null ? '—' : `${metrics.dtrPct.toFixed(1)}%`,
-            },
-        ],
         curveColors,
-        unitLabel: tempUnitLabel(unit),
+        showEt: showEt && points.some((point) => point.et != null),
+        showRor: showRor && points.some((point) => point.ror != null),
     };
 };

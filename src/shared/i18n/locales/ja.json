@@ -1904,25 +1904,15 @@
             "preview": "共有画像のプレビュー",
             "format": "サイズ",
             "formats": {
-                "square": "正方形",
-                "story": "ストーリー",
-                "wide": "ワイド"
+                "card": "カード",
+                "story": "ストーリー"
             },
-            "background": "背景",
-            "themes": {
-                "light": "ライト",
-                "dark": "ダーク"
-            },
-            "include": "表示項目",
-            "showTitle": "名前・生豆",
-            "shareTo": "他のアプリで共有",
             "copy": "画像をコピー",
             "copied": "コピーしました",
             "save": "PNGを保存",
             "saved": "ダウンロードに保存しました: {{filename}}",
             "copyFailed": "画像をコピーできませんでした。PNGで保存してください。",
-            "saveFailed": "画像を保存できませんでした。",
-            "shareFailed": "共有画面を開けませんでした。画像をコピーまたは保存してください。"
+            "saveFailed": "画像を保存できませんでした。"
         },
         "exportCsvFailed": "CSVファイルを保存できませんでした。",
         "exportXlsxFailed": "XLSXファイルを保存できませんでした。",

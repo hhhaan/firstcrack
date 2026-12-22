@@ -27,17 +27,17 @@ const ShareDialog = ({ session, points, onClose }: Props & { onClose: () => void
                     et: curves.et.current.color,
                     ror: curves.ror.current.color,
                 },
+                showEt: showET,
+                showRor: showRoRChart,
                 language: i18n.language,
                 t,
             }),
-        [session, points, unit, curves, i18n.language, t],
+        [session, points, unit, curves, showET, showRoRChart, i18n.language, t],
     );
     return (
         <ShareRoastImageModal
             data={data}
             filename={roastGraphFilename(sessionRoastTitle(session), session.roasted_at, 'png')}
-            initialShowEt={showET}
-            initialShowRor={showRoRChart}
             onClose={onClose}
         />
     );

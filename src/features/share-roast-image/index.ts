@@ -1,2 +1,2 @@
-export type { ShareCardData, ShareCardEvent, ShareCardPhase, ShareCardPoint } from './lib/types';
+export type { ShareCardData } from './lib/types';
 export { ShareRoastImageModal } from './ui/ShareRoastImageModal';

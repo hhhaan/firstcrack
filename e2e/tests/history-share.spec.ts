@@ -41,21 +41,17 @@ test('shares a completed roast as an image', async ({ authedPage: page, db }) =>
 
     const dir = 'output/share';
     for (const [format, width, height] of [
-        ['Square', 1080, 1080],
         ['Story', 1080, 1920],
-        ['Wide', 1600, 900],
+        ['Card', 1600, 1324],
     ] as const) {
         await page.getByRole('radio', { name: format }).click();
         await expect(canvas).toHaveAttribute('width', String(width));
         await expect(canvas).toHaveAttribute('height', String(height));
-        for (const theme of ['Light', 'Dark']) {
-            await page.getByRole('radio', { name: theme }).click();
-            const download = page.waitForEvent('download');
-            await page.getByTestId('share-roast-save').click();
-            const file = await download;
-            expect(file.suggestedFilename()).toMatch(/^roast-graph-.+\.png$/);
-            await file.saveAs(`${dir}/${format}-${theme}.png`.toLowerCase());
-        }
+        const download = page.waitForEvent('download');
+        await page.getByTestId('share-roast-save').click();
+        const file = await download;
+        expect(file.suggestedFilename()).toMatch(/^roast-graph-.+\.png$/);
+        await file.saveAs(`${dir}/${format}.png`.toLowerCase());
     }
 
     await page.getByTestId('share-roast-copy').click();
