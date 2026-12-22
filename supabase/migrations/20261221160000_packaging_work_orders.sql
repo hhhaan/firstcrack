@@ -132,7 +132,7 @@ BEGIN
   v_replayed := v_ids IS NOT NULL;
 
   IF NOT v_replayed THEN
-    -- One lock order for overlapping requests.
+    -- One lock order for overlapping requests. NO KEY: order sync and dispatch only take key locks on products.
     FOR v_item IN SELECT value FROM jsonb_array_elements(p_runs) ORDER BY value->>'product_id' LOOP
       BEGIN
         v_packed := COALESCE((v_item->>'units_packed')::integer, 0);
@@ -140,7 +140,7 @@ BEGIN
         v_loss := COALESCE((v_item->>'loss_grams')::integer, 0);
         v_assignee := NULLIF(v_item->>'assignee_id', '')::uuid;
         SELECT * INTO v_product FROM products
-          WHERE id = (v_item->>'product_id')::uuid AND user_id = p_user_id FOR UPDATE;
+          WHERE id = (v_item->>'product_id')::uuid AND user_id = p_user_id FOR NO KEY UPDATE;
         SELECT COALESCE(array_agg(DISTINCT s::uuid), '{}') INTO v_sources
           FROM jsonb_array_elements_text(COALESCE(v_item->'source_session_ids', '[]')) s;
         SELECT COALESCE(array_agg(DISTINCT k), '{}') INTO v_checklist
