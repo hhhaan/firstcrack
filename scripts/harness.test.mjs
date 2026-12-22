@@ -287,7 +287,7 @@ test('release policy fails closed and is shared by CLI, local release and workfl
     cases.push([[...green, { name: 'ios-check', status: 'completed', conclusion: 'failure' }], 'failed']);
     const { cwd, env, mock } = workspace(t);
     mkdirSync(join(cwd, 'scripts'));
-    for (const file of ['release.mjs', 'check-release-ci.mjs'])
+    for (const file of ['release.mjs', 'check-release-ci.mjs', 'release-commit.mjs'])
         writeFileSync(join(cwd, 'scripts', file), read(`scripts/${file}`));
     writeFileSync(join(cwd, 'package.json'), '{"version":"1.0.0"}');
     writeFileSync(join(cwd, 'scripts/version-bump.mjs'), 'process.stdout.write("BUMP_REACHED"); process.exit(42);');

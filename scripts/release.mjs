@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 import { releaseCiStatus } from './check-release-ci.mjs';
+import { ciCommit } from './release-commit.mjs';
 
 const arg = process.argv[2];
 const force = process.argv.includes('--force');
@@ -94,6 +95,8 @@ if (BUMP_KINDS.has(arg)) {
 }
 
 // 태그 전 사전확인 — v1.1.16(red CI 태그) / v1.1.18(push head 아닌 커밋 태그) 재발 방지
+// CI를 확인한 부모. 커밋에 남기면 ci.yml이 버전 커밋을 건너뛴다. --force는 확인을 안 했으므로 비워 CI를 돌린다.
+let ciParent = null;
 if (!force) {
     if (run('git', ['status', '--porcelain']) !== '') {
         fail('working tree가 clean하지 않음 — 커밋/스태시 후 릴리스');
@@ -113,7 +116,7 @@ if (!force) {
         runs = JSON.parse(
             run('gh', [
                 'api',
-                `repos/{owner}/{repo}/commits/${head}/check-runs`,
+                `repos/{owner}/{repo}/commits/${ciCommit(head)}/check-runs`,
                 '--jq',
                 '[.check_runs[] | {name, status, conclusion}]',
             ]),
@@ -125,12 +128,18 @@ if (!force) {
     if (status !== 'ok') {
         fail(`CI gate=${status}: ${runs.map((r) => `${r.name}=${r.conclusion ?? r.status}`).join(', ')}`);
     }
+    ciParent = head;
     process.stdout.write(`✅ 사전확인 통과 — HEAD=origin/main, CI ${runs.length}종 green, release ${version}\n`);
 }
 
 runInherit(process.execPath, ['scripts/version-bump.mjs', version]);
 runInherit('git', ['add', 'package.json', 'src-tauri/tauri.conf.json', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock']);
-runInherit('git', ['commit', '-m', `chore(release): bump version to ${version}`]);
+runInherit('git', [
+    'commit',
+    '-m',
+    `chore(release): bump version to ${version}`,
+    ...(ciParent ? ['-m', `CI-Parent: ${ciParent}`] : []),
+]);
 runInherit('git', ['tag', tagName]);
 // --atomic: 한 번의 push = pre-push verify:push 1회. 비원자적 2회 push는 main 거부 시
 // 태그만 올라가 "push 안 된 커밋에 태그"(v1.1.18) 재발.

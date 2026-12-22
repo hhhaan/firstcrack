@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { areasForPaths, detectFromGit, pathsFromNameStatusZ, UNCERTAIN_AREAS } from './ci-changed-areas.mjs';
+import { ciCommit } from './release-commit.mjs';
 
 // Git hooks export repository paths; fixture commands must use their temporary repository.
 for (const key of execFileSync('git', ['rev-parse', '--local-env-vars'], { encoding: 'utf8' }).trim().split('\n')) {
@@ -18,7 +19,7 @@ const read = (file) => readFileSync(join(root, file), 'utf8');
 
 // Expected PR job selection. Docs-only never reaches these jobs: ci.yml and
 // react-doctor.yml share paths-ignore, so the workflow does not start.
-// main push always runs clippy, sidecar, and edge-check (changes job is skipped).
+// main push uses only the clippy column; sidecar and edge-check always run there.
 const CASES = [
     ['frontend-only', ['src/App.tsx', 'package.json', 'pnpm-lock.yaml'], false, false, false],
     ['rust-only', ['src-tauri/src/lib.rs'], true, false, false],
@@ -133,6 +134,76 @@ test('git diff failure and a missing base run every area check', () => {
     }
 });
 
+test('only a verified version-only bump borrows its parent CI and is not a Rust change', () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'release-commit-'));
+    const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+    const write = (version, extra = '') => {
+        writeFileSync(join(cwd, 'package.json'), `{\n    "version": "${version}",\n    "name": "x"\n}\n`);
+        writeFileSync(join(cwd, 'src-tauri/Cargo.toml'), `[package]\nversion = "${version}"\n${extra}`);
+    };
+    const commit = (...message) => {
+        git('add', '-A');
+        git('commit', '-q', ...message.flatMap((part) => ['-m', part]));
+        return git('rev-parse', 'HEAD');
+    };
+    try {
+        git('init', '-q');
+        git('config', 'user.email', 'ci@example.com');
+        git('config', 'user.name', 'CI');
+        git('config', 'commit.gpgsign', 'false');
+        mkdirSync(join(cwd, 'src-tauri'));
+        write('1.0.0');
+        const green = commit('green');
+        assert.equal(ciCommit(green, cwd), green);
+
+        write('1.0.1');
+        const bump = commit('chore(release): bump version to 1.0.1', `CI-Parent: ${green}`);
+        assert.equal(ciCommit(bump, cwd), green);
+        assert.equal(detectFromGit(green, bump, cwd).clippy, false);
+
+        write('1.0.2');
+        const second = commit('chore(release): bump version to 1.0.2', `CI-Parent: ${bump}`);
+        assert.equal(ciCommit(second, cwd), green, 'a retry on top of a skipped bump');
+
+        write('1.0.3');
+        const forced = commit('chore(release): bump version to 1.0.3');
+        assert.equal(ciCommit(forced, cwd), forced, 'no marker');
+
+        write('1.0.4');
+        const wrongParent = commit('chore(release): bump version to 1.0.4', `CI-Parent: ${green}`);
+        assert.equal(ciCommit(wrongParent, cwd), wrongParent);
+
+        write('1.0.5', 'serde = "1"\n');
+        const extraLine = commit('chore(release): bump version to 1.0.5', `CI-Parent: ${wrongParent}`);
+        assert.equal(ciCommit(extraLine, cwd), extraLine);
+        assert.equal(detectFromGit(wrongParent, extraLine, cwd).clippy, true);
+
+        writeFileSync(join(cwd, 'other.ts'), 'x\n');
+        const extraFile = commit('chore(release): bump version to 1.0.6', `CI-Parent: ${extraLine}`);
+        assert.equal(ciCommit(extraFile, cwd), extraFile);
+    } finally {
+        rmSync(cwd, { recursive: true, force: true });
+    }
+});
+
+test('a verified bump skips every CI job and release.yml reads the resolved commit', () => {
+    const ci = read('.github/workflows/ci.yml');
+    const jobs = ci
+        .slice(ci.indexOf('\njobs:'))
+        .split(/\n(?= {2}[a-z-]+:\n)/)
+        .slice(1);
+    assert.ok(jobs.length >= 12);
+    for (const job of jobs) {
+        // ios-check follows `paths`, which carries the same condition.
+        assert.match(job, /not-verified-bump|CI-Parent: |result != 'skipped'|needs: paths/, job.split('\n')[0]);
+    }
+    assert.match(
+        read('.github/workflows/release.yml'),
+        /CI_SHA=\$\(node scripts\/release-commit\.mjs "\$GITHUB_SHA"\)/,
+    );
+    assert.match(read('scripts/release.mjs'), /CI-Parent: \$\{ciParent\}/);
+});
+
 function skipDocsList(yaml) {
     const lines = yaml.split('\n');
     const start = lines.findIndex((line) => line.includes('paths-ignore: &skip-docs'));
@@ -154,9 +225,11 @@ test('React Doctor docs-only ignore matches CI', () => {
     );
 });
 
-test('PR area jobs fail open and main push does not depend on a successful filter', () => {
+test('area jobs fail open and main push filters only Rust against the last green main', () => {
     const ci = read('.github/workflows/ci.yml');
-    assert.match(ci, /changes:[\s\S]*if: github\.event_name == 'pull_request'/);
+    assert.match(ci, /sidecar: \$\{\{ github\.event_name == 'push' \|\| steps\.detect\.outputs\.sidecar \}\}/);
+    assert.match(ci, /edge: \$\{\{ github\.event_name == 'push' \|\| steps\.detect\.outputs\.edge \}\}/);
+    assert.match(ci, /ci\.yml\/runs\?branch=main&event=push&status=success&per_page=1/);
     assert.match(ci, /node scripts\/ci-changed-areas\.mjs/);
     for (const [job, output] of [
         ['clippy', 'clippy'],
@@ -168,7 +241,7 @@ test('PR area jobs fail open and main push does not depend on a successful filte
         assert.match(
             block,
             new RegExp(
-                `${job}:[\\s\\S]*?if: "\\$\\{\\{ !cancelled\\(\\) && \\(needs\\.changes\\.result != 'success' \\|\\| needs\\.changes\\.outputs\\.${output} == 'true'\\) \\}\\}"`,
+                `${job}:[\\s\\S]*?if: "\\$\\{\\{ !cancelled\\(\\) && needs\\.changes\\.result != 'skipped' && \\(needs\\.changes\\.result != 'success' \\|\\| needs\\.changes\\.outputs\\.${output} == 'true'\\) \\}\\}"`,
             ),
         );
     }
@@ -200,6 +273,22 @@ test('a skipped required check does not satisfy the release gate unless a succes
         ]),
         'failed',
     );
+});
+
+test('native-tests skipped as a whole passes the release gate, but any native run is judged', async () => {
+    const { releaseCiStatus } = await import('./check-release-ci.mjs');
+    const done = (name, conclusion = 'success') => ({ name, status: 'completed', conclusion });
+    const base = ['check', 'test', 'sidecar', 'semgrep', 'gitleaks', 'edge-check', 'actionlint', 'zizmor'].map((name) =>
+        done(name),
+    );
+    const skipped = done('native-tests', 'skipped');
+    const mac = 'native-tests (macos-latest)';
+    assert.equal(releaseCiStatus([...base, skipped]), 'ok');
+    assert.equal(releaseCiStatus(base), 'pending', 'not reported yet');
+    assert.equal(releaseCiStatus([...base, done('native-tests', 'cancelled')]), 'pending');
+    assert.equal(releaseCiStatus([...base, skipped, done(mac, 'failure')]), 'failed');
+    assert.equal(releaseCiStatus([...base, skipped, { name: mac, status: 'queued', conclusion: null }]), 'pending');
+    assert.equal(releaseCiStatus([...base.slice(1), skipped]), 'pending', 'other checks still required');
 });
 
 test('clippy is ignored by the release gate until #1018 is fixed', async () => {

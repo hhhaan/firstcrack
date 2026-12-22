@@ -17,6 +17,9 @@ const required = [
     'native-tests (windows-latest)',
 ];
 const optional = ['paths', 'ios-check'];
+// A matrix job skipped by `if` reports one check run under the bare job id, without the suffix.
+// ci.yml skips native-tests on main only when nothing Rust changed since the last green main.
+const SKIPPED_MATRIX = 'native-tests';
 
 const PENDING_STATUS = ['queued', 'in_progress', 'waiting', 'pending', 'requested'];
 
@@ -38,8 +41,13 @@ function verdictFor(name, runs) {
 export function releaseCiStatus(checkRuns) {
     const runs = checkRuns.filter((run) => required.includes(run.name) || optional.includes(run.name));
     if (!runs.length) return 'empty';
+    const isNative = (name) => name.startsWith(`${SKIPPED_MATRIX} (`);
+    const nativeSkipped =
+        checkRuns.some((run) => run.name === SKIPPED_MATRIX && run.conclusion === 'skipped') &&
+        !runs.some((run) => isNative(run.name));
+    const needed = nativeSkipped ? required.filter((name) => !isNative(name)) : required;
     const verdicts = [
-        ...required.map((name) =>
+        ...needed.map((name) =>
             verdictFor(
                 name,
                 runs.filter((run) => run.name === name),

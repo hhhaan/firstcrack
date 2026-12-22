@@ -37,12 +37,14 @@ concurrency:
 permissions:
   contents: read
 
+# ubuntu-slim (1 CPU, 15 min cap, a third of the price) is for jobs that finish in seconds:
+# every job is billed at least one full minute.
 jobs:
   # Cheap SHA diff so macos ios-check is not queued on frontend-only PRs.
   # ponytail: iPad 미지원 동안 꺼둠 — paths가 skip되면 ios-check도 skip(needs), ci-gate·release.mjs는 skipped=pass.
   # 지원 재개 시 repo variable IOS_CHECK=true 로 켜거나 아래 if 한 줄 삭제.
   paths:
-    if: vars.IOS_CHECK == 'true'
+    if: "${{ vars.IOS_CHECK == 'true' && !(startsWith(github.event.head_commit.message, 'chore(release): bump version to ') && contains(github.event.head_commit.message, 'CI-Parent: ')) }}"
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -71,15 +73,21 @@ jobs:
             echo "src-tauri unchanged — skip ios-check"
           fi
 
-  # PR-only filter. Skipped (main) or failed → clippy/sidecar/edge-check run. Success with output false → skip.
+  # Failed → clippy/native-tests/sidecar/edge-check run. Success with output false → skip.
+  # main push filters only the Rust jobs (clippy, native-tests); sidecar and edge-check always run there.
+  # release.mjs bump commits are skipped as a whole: the parent passed CI and only version lines differ.
+  # scripts/release-commit.mjs verifies that before the release gate reads the parent's checks.
   changes:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    if: &not-verified-bump "${{ !(startsWith(github.event.head_commit.message, 'chore(release): bump version to ') && contains(github.event.head_commit.message, 'CI-Parent: ')) }}"
+    runs-on: ubuntu-slim
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
       clippy: ${{ steps.detect.outputs.clippy }}
-      sidecar: ${{ steps.detect.outputs.sidecar }}
-      edge: ${{ steps.detect.outputs.edge }}
+      sidecar: ${{ github.event_name == 'push' || steps.detect.outputs.sidecar }}
+      edge: ${{ github.event_name == 'push' || steps.detect.outputs.edge }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -89,12 +97,22 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.sha }}
-        run: node scripts/ci-changed-areas.mjs
+          GH_TOKEN: ${{ github.token }}
+        # main compares with the last commit whose CI passed, not the previous push: that run may have
+        # been cancelled or red, and its Rust change would never be tested. Lookup failure → run all.
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            BASE=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" \
+              --jq '.workflow_runs[0].head_sha // ""') || BASE=""
+            echo "Last green main: ${BASE:-none}"
+          fi
+          node scripts/ci-changed-areas.mjs
 
   # Same order as verify:core, then lint + secretlint (those two stay out of the test process).
   # dependency-cruiser and the bundle regression share this install.
   # Job id is the check-run name — keep in sync with scripts/check-release-ci.mjs.
   check:
+    if: *not-verified-bump
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -148,6 +166,7 @@ jobs:
         run: pnpm check:bundle
 
   test:
+    if: *not-verified-bump
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -182,7 +201,7 @@ jobs:
   # Host lint. macOS-only cfg (app_nap imp) is not compiled on ubuntu.
   clippy:
     needs: changes
-    if: "${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.clippy == 'true') }}"
+    if: "${{ !cancelled() && needs.changes.result != 'skipped' && (needs.changes.result != 'success' || needs.changes.outputs.clippy == 'true') }}"
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -216,7 +235,7 @@ jobs:
 
   native-tests:
     needs: changes
-    if: "${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.clippy == 'true') }}"
+    if: "${{ !cancelled() && needs.changes.result != 'skipped' && (needs.changes.result != 'success' || needs.changes.outputs.clippy == 'true') }}"
     strategy:
       fail-fast: false
       matrix:
@@ -239,7 +258,7 @@ jobs:
 
   sidecar:
     needs: changes
-    if: "${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.sidecar == 'true') }}"
+    if: "${{ !cancelled() && needs.changes.result != 'skipped' && (needs.changes.result != 'success' || needs.changes.outputs.sidecar == 'true') }}"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -264,7 +283,7 @@ jobs:
   # from node_modules (byonm), which is not how the edge runtime resolves them.
   edge-check:
     needs: changes
-    if: "${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.edge == 'true') }}"
+    if: "${{ !cancelled() && needs.changes.result != 'skipped' && (needs.changes.result != 'success' || needs.changes.outputs.edge == 'true') }}"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -281,6 +300,7 @@ jobs:
   # SAST — official semgrep image, no pnpm install. Gate on ERROR only (WARNING = mutable action tags etc.).
   # ws:// rule excluded: roasters are LAN devices without TLS. secrets-inherit: reusable workflows by design.
   semgrep:
+    if: *not-verified-bump
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
@@ -299,7 +319,8 @@ jobs:
   # History-range only. Full git history still has a June 2026 sentry-org-token
   # in now-ignored .codex/.mcp.json/repomix dumps — that is the Monday job's catch-up window, not this gate.
   gitleaks:
-    runs-on: ubuntu-latest
+    if: *not-verified-bump
+    runs-on: ubuntu-slim
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
@@ -322,7 +343,8 @@ jobs:
 
   # Workflow syntax. Fast, no pnpm install.
   actionlint:
-    runs-on: ubuntu-latest
+    if: *not-verified-bump
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
@@ -332,7 +354,8 @@ jobs:
 
   # Workflow security. Policy: .github/zizmor.yml. Always on — the scan is seconds.
   zizmor:
-    runs-on: ubuntu-latest
+    if: *not-verified-bump
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
