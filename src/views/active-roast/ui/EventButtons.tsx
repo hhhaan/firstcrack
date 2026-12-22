@@ -88,7 +88,7 @@ export const EventButtons = ({
                     } else if (partial) {
                         background = 'color-mix(in oklch, var(--color-primary) 20%, transparent)';
                         textColor = 'var(--color-primary)';
-                        border = '1px solid var(--color-primary)';
+                        border = 'none';
                         boxShadow = 'none';
                         shortcutColor = 'var(--color-muted)';
                         fontWeight = 600;
