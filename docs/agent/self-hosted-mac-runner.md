@@ -52,7 +52,7 @@ With the variable unset, both workflows use `macos-latest`. The weekly cache war
    gh api "repos/hhhaan/firstcrack/actions/runs/$(gh run list -w warm-release-cache.yml -L 1 --json databaseId --jq '.[0].databaseId')/jobs" --jq '.jobs[] | {name, runner_name}'
    ```
 
-Signing, notarization and DMG packaging run for the first time in the next release. Publishing waits for that build to succeed. DMG packaging arranges the window through Finder. If macOS asks whether the runner may control Finder, allow it in the `runner` login session.
+Signing, notarization and DMG packaging run for the first time in the next release. Publishing waits for that build to succeed. DMG packaging arranges the window through Finder. macOS asks once whether the runner may control Finder. It shows that prompt only while the `runner` session is on screen, and otherwise the build fails with `Not authorised to send Apple events to Finder`. Switch to `runner` before the first packaging build, click Allow within two minutes, then switch back. Later builds work in the background.
 
 ## Operate
 
