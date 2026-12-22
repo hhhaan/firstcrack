@@ -28,6 +28,10 @@ export interface RoasterDef {
     capabilities: string[];
     form_fields: RoasterFormField[];
     default_params: Record<string, unknown>;
+    /** Generated presets only. `doors`: door, cooling and stirrer commands. `cooling_bits`: cooling and stirrer only. */
+    door_control?: 'doors' | 'cooling_bits';
+    /** Generated presets only. The machine's `auto_status` bit marks Charge and Drop. */
+    auto_bit?: boolean;
 }
 
 export type RoastersResponse = Record<string, RoasterDef>;

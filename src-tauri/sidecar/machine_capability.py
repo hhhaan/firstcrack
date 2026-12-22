@@ -12,7 +12,7 @@ from typing import Any
 
 from adapters import WRITABLE_PROTOCOLS
 from adapters.modbus import is_modbus_write_spec
-from control_guard import COOLING_BIT_ROASTERS, DOOR_COMMAND_ROASTERS
+from roaster_registry import ROASTER_REGISTRY
 
 _CONTROL_ROLES = {"heater", "fan", "drum"}
 _BIT_ACTIONS = frozenset({"cooling_on", "cooling_off", "stirrer_on", "stirrer_off"})
@@ -121,15 +121,10 @@ def publishes_control(protocol: str, roaster_key: str, params: Mapping[str, Any]
 def door_action_support(protocol: str, roaster_key: str, action: str) -> tuple[bool, bool]:
     """(이 프로토콜·로스터가 action을 받는가, 쿨링·교반기 비트만 쓰는 변형인가).
 
-    W45A/W60A·W30A PRO(S7)와 가상 시뮬레이터(virtual, virtual_giesen_w45a_w60a)는 모든 문·냉각 명령을 받는다.
-    W1·W6·W15·W30A(S7)는 쿨링팬·교반기 비트만 받는다. 문 명령과 read는 거절한다.
-    그 기종의 가상 머신(virtual_giesen_w1 등)도 같은 버튼만 받는다. 가상 어댑터에는 비트 변형이 없다.
+    프리셋의 door_control 필드가 정한다. "doors"는 모든 문·냉각 명령을, "cooling_bits"는 쿨링팬·교반기만 받는다
+    (문 명령과 read는 거절). 가상 머신도 같은 버튼만 받지만 가상 어댑터에는 비트 변형이 없다.
     """
-    giesen = roaster_key in DOOR_COMMAND_ROASTERS and protocol == "s7"
-    simulator = roaster_key in {"virtual", "virtual_giesen_w45a_w60a"} and protocol == "virtual"
-    bit_action = action in _BIT_ACTIONS
-    bit_only = roaster_key in COOLING_BIT_ROASTERS and protocol == "s7" and bit_action
-    virtual_bits = (
-        protocol == "virtual" and roaster_key.removeprefix("virtual_") in COOLING_BIT_ROASTERS and bit_action
-    )
-    return giesen or simulator or bit_only or virtual_bits, bit_only
+    preset = ROASTER_REGISTRY.get(roaster_key, {})
+    control = preset.get("door_control") if preset.get("protocol") == protocol else None
+    bits = control == "cooling_bits" and action in _BIT_ACTIONS
+    return control == "doors" or bits, bits and protocol == "s7"

@@ -162,3 +162,21 @@ def test_w30a_rejects_door_commands(action):
 @pytest.mark.parametrize("action", _DOOR_ACTIONS + _BIT_ACTIONS)
 def test_no_door_or_cooling_support(protocol, key, action):
     assert cap.door_action_support(protocol, key, action) == (False, False)
+
+
+def test_every_preset_takes_exactly_the_door_and_cooling_actions_listed_here():
+    """A preset copied from another must not pick up its doors. Adding a machine here needs a source for its commands."""
+    doors = {"giesen_w45a_w60a", "giesen_w30a_pro", "virtual", "virtual_giesen_w45a_w60a"}
+    bits = {"giesen_w1", "giesen_standard", "giesen_w15a", "giesen_w15e", "giesen_w30a"}
+    virtual_bits = {"virtual_giesen_w1", "virtual_giesen_standard"}
+    for key, preset in ROASTER_REGISTRY.items():
+        for action in _DOOR_ACTIONS + _BIT_ACTIONS:
+            bit = action in _BIT_ACTIONS
+            expected = (key in doors or (bit and key in bits | virtual_bits), bit and key in bits)
+            assert cap.door_action_support(preset["protocol"], key, action) == expected, (key, action)
+
+
+def test_only_a_preset_with_the_auto_status_channel_declares_the_auto_bit():
+    for key, preset in ROASTER_REGISTRY.items():
+        params = preset["default_params"].get("device_params", preset["default_params"])
+        assert preset.get("auto_bit", False) == ("auto_status" in params.get("modbus_registers", {})), key
