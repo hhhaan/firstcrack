@@ -89,6 +89,8 @@ An acknowledged Replay discharge-open command ends the batch through the same Dr
 2. Log / auto detection / BBP / phases in feature model+lib
 3. Continuous local TSV under app local data (`session_<uuid>.tsv`, optional `bbp_*.tsv`) — durability before network
 
+The local TSV is the only copy of the curve until upload. Appends use plugin-fs. Every whole-file write (session header, Drop clip, Drop cancel, BBP) goes through the `replace_roast_file` host command (`src-tauri/src/roast_file.rs`): temp file in the same directory, fsync, rename. A crash then leaves the old or the new file, never an empty one. Never rewrite these files with plugin-fs `writeTextFile` without `append`. The command accepts only `session_<uuid>.tsv`, `bbp_<uuid>.tsv` and `bbp_inprogress.tsv` in app local data, and is granted to the main window only. Leftover `<name>.<pid>-<n>.tmp` files are removed by the next replace of the same file and never match the `session_`/`bbp_` names.
+
 ---
 
 ## Screen recovery

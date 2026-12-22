@@ -28,6 +28,46 @@ const processing = {
     ror_warmup_reads: 3,
 } as const;
 vi.mock('@shared/lib/logger', () => ({ logger: { capture: loggerCapture } }));
+const native = vi.hoisted(() => ({ invoke: vi.fn(), writeTextFile: vi.fn(), remove: vi.fn() }));
+vi.mock('@tauri-apps/api/core', () => ({ invoke: native.invoke }));
+vi.mock('@tauri-apps/plugin-fs', () => ({
+    BaseDirectory: { AppLocalData: 'AppLocalData' },
+    writeTextFile: native.writeTextFile,
+    remove: native.remove,
+}));
+
+describe('tsv-writer default file access', () => {
+    const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+    beforeEach(() => {
+        vi.clearAllMocks();
+        native.invoke.mockResolvedValue(undefined);
+        native.writeTextFile.mockResolvedValue(undefined);
+        _resetTsvWriterForTests();
+    });
+
+    it('replaces whole roast files through the atomic host command and appends through plugin-fs', async () => {
+        await initSessionTsv(id);
+        enqueueTsvRow(id, '1.00\t150\n');
+        await flushTsv(id);
+        await replaceSessionTsv(id, '2.00\t160\n');
+        await writeBbpTsv('inprogress', 'bbp wait');
+        expect(native.invoke.mock.calls).toEqual([
+            ['replace_roast_file', { name: `session_${id}.tsv`, contents: TSV_HEADER }],
+            ['replace_roast_file', { name: `session_${id}.tsv`, contents: `${TSV_HEADER}2.00\t160\n` }],
+            ['replace_roast_file', { name: 'bbp_inprogress.tsv', contents: 'bbp wait' }],
+        ]);
+        expect(native.writeTextFile.mock.calls).toEqual([
+            [`session_${id}.tsv`, '1.00\t150\n', { baseDir: 'AppLocalData', append: true }],
+        ]);
+    });
+
+    it('surfaces a rejected atomic replace like a failed write', async () => {
+        native.invoke.mockRejectedValue('roast file replace failed: disk full');
+        await expect(replaceSessionTsv(id, '2.00\t160\n')).rejects.toThrow('roast file replace failed: disk full');
+        expect(loggerCapture).toHaveBeenCalledOnce();
+        await expect(writeBbpTsv(id, 'bbp')).rejects.toBe('roast file replace failed: disk full');
+    });
+});
 
 describe('tsv-writer', () => {
     it('orders slow BBP writes, deletion and the next wait while allowing another archive to proceed', async () => {

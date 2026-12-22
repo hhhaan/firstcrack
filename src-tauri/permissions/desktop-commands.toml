@@ -16,4 +16,5 @@ commands.allow = [
     "read_artisan_settings",
     "read_cropster_settings",
     "decode_cropster_workbook",
+    "replace_roast_file",
 ]
