@@ -1,5 +1,4 @@
-import { formatElapsed } from '@shared/lib/format';
-import { type Box, btAt, type Range, rorRange, temperatureRange } from './scale';
+import { type Box, type Range, rorRange, temperatureRange } from './scale';
 import type { ShareCardData, ShareCardFormat, ShareCardPoint } from './types';
 
 type Layout = {
@@ -129,22 +128,6 @@ const drawHeader = ({ ctx, data, layout, palette }: Frame): number => {
     ctx.font = font(text * 3.6, 300);
     ctx.fillText(data.headline, inner.x - text * 0.12, y);
 
-    // Secondary numbers share the headline's baseline, from the right edge inward.
-    let x = right;
-    ctx.textAlign = 'right';
-    for (const stat of [...data.stats].reverse()) {
-        ctx.font = font(text * 0.86);
-        const labelW = ctx.measureText(stat.label).width;
-        ctx.fillStyle = palette.muted;
-        ctx.fillText(stat.label, x, y - text * 1.6);
-        ctx.font = font(text * 1.3);
-        const valueW = ctx.measureText(stat.value).width;
-        ctx.fillStyle = palette.ink;
-        ctx.fillText(stat.value, x, y);
-        x -= Math.max(labelW, valueW) + text * 1.5;
-    }
-    ctx.textAlign = 'left';
-
     y += text * 2.2;
     const captionY = y;
     if (layout.legendBelow) y += text * 1.8;
@@ -157,7 +140,7 @@ const drawHeader = ({ ctx, data, layout, palette }: Frame): number => {
     const dash = text * 1.15;
     const gap = text * 0.9;
     const legendW = legend.reduce((sum, item) => sum + dash + ctx.measureText(item.label).width + gap, 0);
-    x = layout.legendBelow ? inner.x : right - legendW + gap;
+    let x = layout.legendBelow ? inner.x : right - legendW + gap;
     const captionW = layout.legendBelow ? inner.w : x - gap - inner.x;
     for (const item of legend) {
         ctx.fillStyle = cssColor(item.color);
@@ -196,37 +179,13 @@ const drawCurve = (
     ctx.stroke();
 };
 
-/**
- * One column per event under the chart, in the order of the dots. Labels beside the dots would
- * collide whenever first crack and Drop are close.
- */
-const drawEvents = ({ ctx, data, layout, palette }: Frame): number => {
-    const { text, inner } = layout;
-    const bottom = inner.y + inner.h;
-    if (!data.events.length) return bottom;
-    const column = inner.w / Math.max(3, data.events.length);
-    data.events.forEach((event, index) => {
-        const x = inner.x + index * column;
-        const write = (line: string, size: number, color: string, baseline: number) => {
-            ctx.font = font(size);
-            ctx.fillStyle = color;
-            ctx.fillText(ellipsize(ctx, line, column - text * 0.6), x, baseline);
-        };
-        write(event.label, text * 0.86, palette.muted, bottom - text * 2.9);
-        write(event.value, text * 1.15, palette.ink, bottom - text * 1.45);
-        write(formatElapsed(event.timeSec), text * 0.86, palette.muted, bottom - text * 0.2);
-    });
-    return bottom - text * 4.7;
-};
-
-const drawChart = (frame: Frame, top: number) => {
-    const { ctx, data, layout, palette } = frame;
+const drawChart = ({ ctx, data, layout, palette }: Frame, top: number) => {
     const { text, inner } = layout;
     const { points } = data;
     const endSec = points[points.length - 1]?.t ?? 0;
     if (points.length < 2 || endSec <= 0) return;
 
-    const plot: Box = { x: inner.x, y: top, w: inner.w, h: drawEvents(frame) - top };
+    const plot: Box = { x: inner.x, y: top, w: inner.w, h: inner.y + inner.h - top };
     const ror = data.showRor ? rorRange(points) : null;
     const toX = (t: number) => plot.x + (t / endSec) * plot.w;
     const yOf = (range: Range) => (value: number) =>
@@ -245,18 +204,6 @@ const drawChart = (frame: Frame, top: number) => {
     if (data.showEt) drawCurve(ctx, points, (point) => point.et, toX, toY, cssColor(data.curveColors.et), thin);
     drawCurve(ctx, points, (point) => point.bt, toX, toY, cssColor(data.curveColors.bt), text * 0.16);
     ctx.restore();
-
-    ctx.fillStyle = palette.ink;
-    ctx.strokeStyle = palette.background;
-    ctx.lineWidth = text * 0.2;
-    for (const event of data.events) {
-        const bt = btAt(points, event.timeSec);
-        if (bt == null) continue;
-        ctx.beginPath();
-        ctx.arc(toX(event.timeSec), toY(bt), text * 0.32, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.fill();
-    }
 };
 
 /** Text drawn before its web font arrives would stay in the fallback font. */

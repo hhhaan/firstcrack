@@ -20,11 +20,10 @@ const session = {
     ],
 } as unknown as RoastSessionWithRelations;
 
-const card = (unit: 'C' | 'F') =>
+const card = () =>
     shareCardData({
         session,
         points: [point(-60, 180), point(0, 200), point(600, 210), point(640, 180)],
-        unit,
         curveColors: { bt: 'blue', et: 'red', ror: 'yellow' },
         showEt: true,
         showRor: true,
@@ -34,21 +33,13 @@ const card = (unit: 'C' | 'F') =>
 
 describe('shareCardData', () => {
     it('shares Charge to Drop only, without BBP, cooling or notes', () => {
-        const data = card('C');
+        const data = card();
         expect(data.points.map((p) => p.t)).toEqual([0, 600]);
-        expect(data.events.map((event) => event.timeSec)).toEqual([480, 600]);
         expect(JSON.stringify(data)).not.toContain('private memo');
         expect(data.headline).toBe('10:00');
-        expect(data.stats.map((stat) => stat.value)).toEqual(['200.0°C', '20.0%']);
-    });
-
-    it('converts temperatures and rates to the chosen unit', () => {
-        const data = card('F');
-        expect(data.points[0]).toMatchObject({ bt: 392, ror: 18 });
-        expect(data.stats[0].value).toBe('392.0°F');
     });
 
     it('leaves ET out when the roast has none', () => {
-        expect(card('C')).toMatchObject({ showEt: false, showRor: true });
+        expect(card()).toMatchObject({ showEt: false, showRor: true });
     });
 });

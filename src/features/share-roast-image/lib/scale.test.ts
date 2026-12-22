@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { btAt, rorRange, temperatureRange } from './scale';
+import { rorRange, temperatureRange } from './scale';
 
 const point = (t: number, bt: number, et: number | null = null, ror: number | null = null) => ({ t, bt, et, ror });
 
@@ -17,12 +17,5 @@ describe('share card scale', () => {
             max: 20,
         });
         expect(rorRange([point(0, 200)])).toBeNull();
-    });
-
-    it('reads BT between samples and holds the ends', () => {
-        const points = [point(0, 200), point(10, 100)];
-        expect(btAt(points, 5)).toBe(150);
-        expect(btAt(points, 99)).toBe(100);
-        expect(btAt([], 5)).toBeNull();
     });
 });

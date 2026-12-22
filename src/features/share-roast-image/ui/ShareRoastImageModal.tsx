@@ -42,12 +42,7 @@ export const ShareRoastImageModal = ({ data, filename, onClose }: ShareRoastImag
     const [logo, setLogo] = useState<HTMLImageElement | null>();
     const [copied, setCopied] = useState(false);
     const ready = logo !== undefined;
-    const glyphs = [
-        data.title,
-        data.caption,
-        ...data.events.map((event) => event.label),
-        ...data.stats.map((stat) => stat.label),
-    ].join('');
+    const glyphs = data.title + data.caption;
 
     useEffect(() => {
         let active = true;

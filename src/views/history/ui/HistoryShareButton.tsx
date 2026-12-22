@@ -14,14 +14,13 @@ type Props = { session: RoastSessionWithRelations; points: TsvPoint[] };
 
 const ShareDialog = ({ session, points, onClose }: Props & { onClose: () => void }) => {
     const { t, i18n } = useTranslation();
-    const { temperatureUnit: unit, showET, showRoRChart } = useRoastSettings();
+    const { showET, showRoRChart } = useRoastSettings();
     const curves = useCurveStyles();
     const data = useMemo(
         () =>
             shareCardData({
                 session,
                 points,
-                unit,
                 curveColors: {
                     bt: curves.bt.current.color,
                     et: curves.et.current.color,
@@ -32,7 +31,7 @@ const ShareDialog = ({ session, points, onClose }: Props & { onClose: () => void
                 language: i18n.language,
                 t,
             }),
-        [session, points, unit, curves, showET, showRoRChart, i18n.language, t],
+        [session, points, curves, showET, showRoRChart, i18n.language, t],
     );
     return (
         <ShareRoastImageModal

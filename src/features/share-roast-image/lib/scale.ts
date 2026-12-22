@@ -29,13 +29,3 @@ export const rorRange = (points: readonly ShareCardPoint[]): Range | null => {
     if (!rising.length) return null;
     return { min: 0, max: Math.max(5, rising[Math.floor((rising.length - 1) * 0.98)] * 2) };
 };
-
-/** BT on the drawn line at a time. */
-export const btAt = (points: readonly ShareCardPoint[], t: number): number | null => {
-    const next = points.findIndex((point) => point.t >= t);
-    if (next < 0) return points[points.length - 1]?.bt ?? null;
-    if (next === 0) return points[0].bt;
-    const a = points[next - 1];
-    const b = points[next];
-    return a.bt + ((b.bt - a.bt) * (t - a.t)) / (b.t - a.t);
-};
