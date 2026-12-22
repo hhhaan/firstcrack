@@ -78,8 +78,8 @@ def clamp_command(
     return clamped
 
 
-# Mirrors the frontend floors (HOPPER_WAIT_FLOOR_MS 60 s after Drop, DISCHARGE_FLOOR_SEC 180 s
-# after Charge in useReplayControl.ts). Duplicated across languages; change both together.
+# Mirrors the frontend floors (TURNAROUND_FLOOR_MS 60 s after Drop in batchTurnaround.ts,
+# DISCHARGE_FLOOR_SEC 180 s after Charge in useDoorAutomation.ts). Duplicated across languages; change both together.
 # Beans charged while the drum is still emptying land straight in the cooling tray.
 FILL_OPEN_AFTER_DISCHARGE_SECS = 60.0
 # No real roast drops within three minutes of Charge.
