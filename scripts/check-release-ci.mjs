@@ -12,7 +12,7 @@ const required = [
     'edge-check',
     'actionlint',
     'zizmor',
-    // TEMPORARY, revert after #1018 is fixed: clippy is ignorable (slow Ubuntu apt in CI).
+    // The Windows job also runs Clippy.
     'native-tests (macos-latest)',
     'native-tests (windows-latest)',
 ];

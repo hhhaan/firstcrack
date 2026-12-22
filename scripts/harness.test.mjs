@@ -314,10 +314,6 @@ test('release policy fails closed and is shared by CLI, local release and workfl
             'failed',
         ],
         [[...green, { name: 'native-tests (macos-15-intel)', status: 'completed', conclusion: 'failure' }], 'ok'],
-        [[...green, { name: 'clippy', status: 'completed', conclusion: 'failure' }], 'ok'],
-        [[...green, { name: 'clippy', status: 'completed', conclusion: 'cancelled' }], 'ok'],
-        [[...green, { name: 'clippy', status: 'completed', conclusion: 'timed_out' }], 'ok'],
-        [[...green, { name: 'clippy', status: 'in_progress', conclusion: null }], 'ok'],
     ];
     for (const conclusion of [
         'skipped',

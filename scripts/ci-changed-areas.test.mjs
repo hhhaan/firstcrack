@@ -199,7 +199,7 @@ test('a verified bump skips every CI job and release.yml reads the resolved comm
         .slice(ci.indexOf('\njobs:'))
         .split(/\n(?= {2}[a-z-]+:\n)/)
         .slice(1);
-    assert.ok(jobs.length >= 11);
+    assert.ok(jobs.length >= 10);
     for (const job of jobs) {
         assert.match(job, /not-verified-bump|CI-Parent: |result != 'skipped'/, job.split('\n')[0]);
     }
@@ -238,7 +238,6 @@ test('area jobs fail open and main push filters only Rust against the last green
     assert.match(ci, /ci\.yml\/runs\?branch=main&event=push&status=success&per_page=1/);
     assert.match(ci, /node scripts\/ci-changed-areas\.mjs/);
     for (const [job, output] of [
-        ['clippy', 'clippy'],
         ['native-tests', 'clippy'],
         ['sidecar', 'sidecar'],
         ['edge-check', 'edge'],
@@ -297,41 +296,9 @@ test('native-tests skipped as a whole passes the release gate, but any native ru
     assert.equal(releaseCiStatus([...base.slice(1), skipped]), 'pending', 'other checks still required');
 });
 
-test('clippy is ignored by the release gate until #1018 is fixed', async () => {
-    const { releaseCiStatus } = await import('./check-release-ci.mjs');
-    const checks = [
-        'check',
-        'test',
-        'sidecar',
-        'semgrep',
-        'gitleaks',
-        'edge-check',
-        'actionlint',
-        'zizmor',
-        'native-tests (macos-latest)',
-        'native-tests (windows-latest)',
-    ];
-    const green = checks.map((name) => ({ name, status: 'completed', conclusion: 'success' }));
-    for (const conclusion of ['success', 'skipped', 'cancelled', 'failure', 'timed_out', null]) {
-        assert.equal(
-            releaseCiStatus([...green, { name: 'clippy', status: 'completed', conclusion }]),
-            'ok',
-            `clippy conclusion ${conclusion}`,
-        );
-    }
-    for (const status of ['queued', 'in_progress']) {
-        assert.equal(
-            releaseCiStatus([...green, { name: 'clippy', status, conclusion: null }]),
-            'ok',
-            `clippy status ${status}`,
-        );
-    }
-    assert.equal(releaseCiStatus(green), 'ok', 'clippy absent');
-});
-
 test('PRs run related tests and main runs the full suite', () => {
     const ci = read('.github/workflows/ci.yml');
-    const job = ci.slice(ci.indexOf('\n  test:\n'), ci.indexOf('\n  clippy:\n'));
+    const job = ci.slice(ci.indexOf('\n  test:\n'), ci.indexOf('\n  native-tests:\n'));
     assert.match(job, /fetch-depth: 2/);
     assert.match(job, /"\$GITHUB_EVENT_NAME" != "pull_request" \]; then\n\s+pnpm test\n\s+exit\n/);
     assert.match(job, /git rev-parse HEAD\^1\)" \|\n\s+node scripts\/verify\.mjs --tests/);

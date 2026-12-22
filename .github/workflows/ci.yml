@@ -5,7 +5,7 @@ name: CI
 # .gitignore ≠ CI 필터: 이미 추적 중인 docs/plans 등은 ignore여도 push되면 트리거됨.
 # main push는 품질 job을 전부 돈다. private repo는 branch protection이 없고
 # `pnpm release`가 main SHA의 check-run으로 릴리스를 연다.
-# PR만 clippy / sidecar / edge-check를 변경 경로로 좁힌다 (scripts/ci-changed-areas.mjs).
+# PR만 native-tests / sidecar / edge-check를 변경 경로로 좁힌다 (scripts/ci-changed-areas.mjs).
 # diff를 확신할 수 없거나 changes 잡이 실패하면 그 세 잡은 그대로 돈다.
 # main에서는 changes가 스킵된다. 스킵은 success가 아니라서 세 잡이 돈다.
 on:
@@ -40,8 +40,8 @@ permissions:
 # ubuntu-slim (1 CPU, 15 min cap, a third of the price) is for jobs that finish in seconds:
 # every job is billed at least one full minute.
 jobs:
-  # Failed → clippy/native-tests/sidecar/edge-check run. Success with output false → skip.
-  # main push filters only the Rust jobs (clippy, native-tests); sidecar and edge-check always run there.
+  # Failed → native-tests/sidecar/edge-check run. Success with output false → skip.
+  # main push filters only the Rust job (native-tests); sidecar and edge-check always run there.
   # release.mjs bump commits are skipped as a whole: the parent passed CI and only version lines differ.
   # scripts/release-commit.mjs verifies that before the release gate reads the parent's checks.
   changes:
@@ -157,43 +157,6 @@ jobs:
           echo "refs/heads/pr $(git rev-parse HEAD) refs/heads/pr $(git rev-parse HEAD^1)" |
             node scripts/verify.mjs --tests
 
-  # Host lint. macOS-only cfg (app_nap imp) is not compiled on ubuntu.
-  clippy:
-    needs: changes
-    if: "${{ !cancelled() && needs.changes.result != 'skipped' && (needs.changes.result != 'success' || needs.changes.outputs.clippy == 'true') }}"
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f # master
-        with:
-          toolchain: stable
-          components: clippy
-
-      - name: Install Linux build dependencies
-        run: |
-          sudo apt-get update -o Acquire::Retries=3
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
-            -o Acquire::Retries=3 \
-            -o Dpkg::Options::=--force-confdef \
-            -o Dpkg::Options::=--force-confold \
-            libwebkit2gtk-4.1-dev build-essential libxdo-dev libssl-dev \
-            libayatana-appindicator3-dev librsvg2-dev
-
-      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-        with:
-          workspaces: src-tauri
-          # A PR cache helps only that PR and pushes main's out of the 10 GB limit.
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-
-      - name: Clippy
-        run: cargo clippy --locked --all-targets -- -D warnings
-        working-directory: src-tauri
-      - name: Native unit tests
-        run: cargo test --locked --lib
-        working-directory: src-tauri
-
   native-tests:
     needs: changes
     if: "${{ !cancelled() && needs.changes.result != 'skipped' && (needs.changes.result != 'success' || needs.changes.outputs.clippy == 'true') }}"
@@ -212,12 +175,19 @@ jobs:
       - uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f # master
         with:
           toolchain: stable
+          components: clippy
       - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           workspaces: src-tauri
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Native unit tests
         run: cargo test --locked --lib
+        working-directory: src-tauri
+      # Windows only: we ship no Linux build, and a Mac minute costs six Windows ones.
+      # macOS-only code is not linted.
+      - name: Clippy
+        if: runner.os == 'Windows'
+        run: cargo clippy --locked --all-targets -- -D warnings
         working-directory: src-tauri
 
   sidecar:

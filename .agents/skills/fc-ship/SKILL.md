@@ -20,7 +20,7 @@ Default bump is `patch`. Use `minor` or `major` only when the user names that bu
 - A required workflow is red. Fix, push, wait for the new SHA. Do not tag the red SHA.
 - Do not pass `--force`. Do not set `SKIP_VERIFY`.
 
-`scripts/check-release-ci.mjs` ignores Clippy. This skill does not. The `CI` workflow and `React Doctor` must both finish `success` on the SHA you tag.
+`scripts/check-release-ci.mjs` checks only the required jobs. This skill checks more. The `CI` workflow and `React Doctor` must both finish `success` on the SHA you tag.
 
 ## Wait
 
