@@ -267,10 +267,32 @@ pub(super) fn scan(home: &Path) -> Value {
     scan_macos(home).unwrap_or_else(|error| failure(Product::Artisan, error))
 }
 
+/// One registry value as the macOS plist would give it. Qt writes a list as REG_MULTI_SZ text, so
+/// number lists come back as strings. Names and formulas must stay strings: a formula read as a
+/// number would skip the calibration check.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn registry_setting(key: &str, kind: super::qsettings::RegKind, bytes: &[u8]) -> Value {
+    use super::qsettings::{registry_value, string_value};
+    let number_list =
+        key == "ExtraDev/extradevices" || key == "ChannelTares" || key.starts_with("S7/");
+    match registry_value(kind, bytes) {
+        Value::Array(items) if number_list => Value::Array(
+            items
+                .into_iter()
+                .map(|item| match item {
+                    Value::String(text) => string_value(&text),
+                    other => other,
+                })
+                .collect(),
+        ),
+        value => value,
+    }
+}
+
 /// QSettings native format on Windows: `HKCU\Software\artisan-scope\Artisan`, groups as subkeys.
 #[cfg(target_os = "windows")]
 fn scan_windows() -> Result<Value, ImportError> {
-    use super::qsettings::{registry_value, RegKind};
+    use super::qsettings::RegKind;
     use winreg::{enums::*, RegKey};
 
     let root =
@@ -310,7 +332,7 @@ fn scan_windows() -> Result<Value, ImportError> {
             REG_QWORD => RegKind::Qword,
             _ => RegKind::Other,
         };
-        Some(registry_value(kind, &raw.bytes))
+        Some(registry_setting(key, kind, &raw.bytes))
     });
     if super::windows_process_running(&["Artisan.exe"])? {
         return Err(ImportError::Changed);
@@ -471,6 +493,38 @@ mod tests {
         );
         assert_eq!(result["source"]["version"], "4.2.0");
         assert!(result["settings"].get("RoastHubs/token").is_none());
+    }
+
+    #[test]
+    fn registry_number_lists_match_macos_and_text_lists_stay_text() {
+        use super::super::qsettings::RegKind;
+        // Qt's REG_MULTI_SZ: each item NUL-terminated, then one more NUL.
+        let read = |key, items: &[&str]| {
+            let bytes: Vec<u8> = items
+                .iter()
+                .flat_map(|item| item.encode_utf16().chain([0]))
+                .chain([0])
+                .flat_map(u16::to_le_bytes)
+                .collect();
+            registry_setting(key, RegKind::MultiString, &bytes)
+        };
+        assert_eq!(
+            read("ExtraDev/extradevices", &["33", "55"]),
+            serde_json::json!([33, 55])
+        );
+        assert_eq!(
+            read("ChannelTares", &["0", "1.5"]),
+            serde_json::json!([0, 1.5])
+        );
+        assert_eq!(read("S7/area", &["0", "1"]), serde_json::json!([0, 1]));
+        assert_eq!(
+            read("ExtraDev/extraname1", &["1", "{0}"]),
+            serde_json::json!(["1", "{0}"])
+        );
+        assert_eq!(
+            read("ExtraDev/extramathexpression1", &["2"]),
+            serde_json::json!(["2"])
+        );
     }
 
     #[test]
