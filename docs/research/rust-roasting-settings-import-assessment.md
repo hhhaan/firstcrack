@@ -11,8 +11,8 @@
 - **기존 코드 검증:** 현재 macOS에서 `cargo test --manifest-path src-tauri/Cargo.toml --locked --lib`의 기존 Rust 테스트 6개와 세 importer의 pytest 45개가 통과했다. Rust 6개는 Sentry 정제와 사이드카 준비 감시 테스트이며, 새로운 Rust importer를 검증한 결과는 아니다.
 - **포맷 실험:** 프로젝트의 빌드된 `plist`·`serde_json` 라이브러리를 연결한 임시 Rust 프로그램으로 Python이 생성한 binary/XML plist를 모두 읽었다. 문자열·정수·Data 바이트가 보존됐다. 기본 `serde_json::Value`는 중복 `version` 키의 마지막 값을 선택했다. 따라서 plist 해석의 실행 가능성은 확인됐고 Cropster의 중복 키 거부는 별도 구현이 필요하다. 이 실험은 허용 목록·QSettings 변환·전체 scanner의 호환성을 보증하지 않는다.
 - **잠금 실험:** Rust 1.94.1에서 별도 프로세스의 Python `fcntl.lockf`가 exclusive lock을 보유한 동안 Rust `File::try_lock_shared()`도 잠금 획득을 거부했다. 임시 파일만 사용했다. 현재 macOS 실행 환경의 호환성 근거이며, 실제 Chromium DB 및 다른 OS·파일시스템을 검증한 결과는 아니다.
-- **CI 공백:** 현재 CI는 Ubuntu의 `cargo clippy --locked --all-targets`를 실행하지만 Rust unit test 실행 job은 없다. macOS 전용 reader를 추가하면 해당 OS에서 테스트를 실행하는 검증이 필요하다. iOS check는 `IOS_CHECK` 변수로 선택 실행된다. [CI](../../.github/workflows/ci.yml)
-- **남는 비용:** 가져오기만 옮겨도 serial/S7/Modbus/Phidget/BLE 등 장비용 Python 의존성과 PyInstaller 배포는 유지된다. 모바일은 로컬 Python 대신 LAN 사이드카 허브를 사용하는 설계이므로 장비 통신 HTTP 경로를 함께 없애는 작업은 아니다. [의존성](../../src-tauri/sidecar/requirements.txt), [모바일 설계](../MOBILE.md)
+- **CI 공백:** 현재 CI는 Ubuntu의 `cargo clippy --locked --all-targets`를 실행하지만 Rust unit test 실행 job은 없다. macOS 전용 reader를 추가하면 해당 OS에서 테스트를 실행하는 검증이 필요하다. [CI](../../.github/workflows/ci.yml)
+- **남는 비용:** 가져오기만 옮겨도 serial/S7/Modbus/Phidget/BLE 등 장비용 Python 의존성과 PyInstaller 배포는 유지된다. [의존성](../../src-tauri/sidecar/requirements.txt)
 
 ## 결론
 

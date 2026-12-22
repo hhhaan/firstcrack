@@ -199,10 +199,9 @@ test('a verified bump skips every CI job and release.yml reads the resolved comm
         .slice(ci.indexOf('\njobs:'))
         .split(/\n(?= {2}[a-z-]+:\n)/)
         .slice(1);
-    assert.ok(jobs.length >= 12);
+    assert.ok(jobs.length >= 11);
     for (const job of jobs) {
-        // ios-check follows `paths`, which carries the same condition.
-        assert.match(job, /not-verified-bump|CI-Parent: |result != 'skipped'|needs: paths/, job.split('\n')[0]);
+        assert.match(job, /not-verified-bump|CI-Parent: |result != 'skipped'/, job.split('\n')[0]);
     }
     assert.match(
         read('.github/workflows/release.yml'),

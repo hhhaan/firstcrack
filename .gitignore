@@ -63,7 +63,6 @@ docs/*
 docs/research/*
 !docs/research/cropster-firescope-import-feasibility.md
 !docs/research/loring-connection-2026-12-14.md
-!docs/MOBILE.md
 !docs/abstraction-roi.md
 !docs/domain-architecture-code-review.md
 !docs/inventory-architecture.md

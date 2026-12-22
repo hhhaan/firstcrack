@@ -40,39 +40,6 @@ permissions:
 # ubuntu-slim (1 CPU, 15 min cap, a third of the price) is for jobs that finish in seconds:
 # every job is billed at least one full minute.
 jobs:
-  # Cheap SHA diff so macos ios-check is not queued on frontend-only PRs.
-  # ponytail: iPad 미지원 동안 꺼둠 — paths가 skip되면 ios-check도 skip(needs), ci-gate·release.mjs는 skipped=pass.
-  # 지원 재개 시 repo variable IOS_CHECK=true 로 켜거나 아래 if 한 줄 삭제.
-  paths:
-    if: "${{ vars.IOS_CHECK == 'true' && !(startsWith(github.event.head_commit.message, 'chore(release): bump version to ') && contains(github.event.head_commit.message, 'CI-Parent: ')) }}"
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      tauri: ${{ steps.detect.outputs.tauri }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - id: detect
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          HEAD: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          if [ -z "${BASE:-}" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
-            echo "tauri=true" >> "$GITHUB_OUTPUT"
-            echo "No base SHA — run ios-check"
-            exit 0
-          fi
-          if git diff --name-only "$BASE" "$HEAD" | grep -q '^src-tauri/'; then
-            echo "tauri=true" >> "$GITHUB_OUTPUT"
-            echo "src-tauri changed — run ios-check"
-          else
-            echo "tauri=false" >> "$GITHUB_OUTPUT"
-            echo "src-tauri unchanged — skip ios-check"
-          fi
-
   # Failed → clippy/native-tests/sidecar/edge-check run. Success with output false → skip.
   # main push filters only the Rust jobs (clippy, native-tests); sidecar and edge-check always run there.
   # release.mjs bump commits are skipped as a whole: the parent passed CI and only version lines differ.
@@ -176,28 +143,6 @@ jobs:
 
       - name: Vitest
         run: pnpm test
-
-  # 모바일 cfg 게이트 회귀 방지 — 데스크톱 전용 코드(사이드카/업데이터)가
-  # 게이트 없이 추가되면 여기서 잡힌다. 빌드/서명 없이 컴파일만 확인.
-  ios-check:
-    needs: paths
-    if: needs.paths.outputs.tauri == 'true'
-    runs-on: macos-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Add iOS target
-        run: rustup target add aarch64-apple-ios
-
-      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-        with:
-          workspaces: src-tauri
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-
-      - name: Cargo check (iOS)
-        run: cargo check --target aarch64-apple-ios
-        working-directory: src-tauri
 
   # Host lint. macOS-only cfg (app_nap imp) is not compiled on ubuntu.
   clippy:

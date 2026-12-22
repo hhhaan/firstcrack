@@ -39,7 +39,6 @@
 | Run release Mac builds on our own Mac | [Self-hosted Mac runner](agent/self-hosted-mac-runner.md) |
 | Run browser tests | [End-to-end tests](../e2e/README.md) |
 | Check supported desktop platforms | [Desktop support](agent/desktop-support.md) |
-| Build the tablet app | [Mobile build notes](MOBILE.md) |
 | Add queries, invalidate caches or persist settings | [Data fetching and client state](agent/data-fetching.md) |
 | Style the UI | [Design tokens](../DESIGN.md) |
 | Change panel sizing | [Resizable panels](agent/panel-resize.md) |

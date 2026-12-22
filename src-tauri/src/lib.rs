@@ -1,18 +1,12 @@
 mod app_nap;
-#[cfg(desktop)]
 mod menu_bar_metrics;
 mod browser_defaults;
-#[cfg(desktop)]
 mod app_pin;
 mod webview_environment;
-#[cfg(desktop)]
 mod roast_monitor;
-#[cfg(desktop)]
 mod poll_clock;
 mod sentry_config;
-#[cfg(desktop)]
 mod shortcut_hook;
-#[cfg(any(desktop, test))]
 mod sidecar_diagnostics;
 #[cfg(any(target_os = "windows", test))]
 mod window_chrome;
@@ -21,38 +15,25 @@ mod window_chrome;
 mod roasting_import;
 mod cropster_workbook;
 mod environment_snapshot;
-#[cfg(desktop)]
 mod power_diagnostics;
 
 use tauri::RunEvent;
-#[cfg(desktop)]
 use std::io::{Read, Write};
-#[cfg(desktop)]
 use std::net::TcpStream;
-#[cfg(desktop)]
 use std::sync::atomic::{AtomicU64, Ordering};
-#[cfg(desktop)]
 use std::sync::{Arc, Mutex};
-#[cfg(desktop)]
 use std::time::Duration;
-#[cfg(desktop)]
 use std::time::Instant;
-#[cfg(desktop)]
 use tauri::{Emitter, Manager};
-#[cfg(desktop)]
 use tauri_plugin_shell::ShellExt;
-#[cfg(desktop)]
 use tauri_plugin_shell::process::{CommandChild, CommandEvent};
 
-#[cfg(desktop)]
 struct SidecarChild(Mutex<Option<CommandChild>>);
 
 /// 사이드카 HTTP 인증 토큰. 앱 프로세스당 1개 — 최초 spawn·respawn·/shutdown이 모두 이 값을 쓴다.
-#[cfg(desktop)]
 struct SidecarToken(String);
 
 /// 사이드카 자동 재시작 백오프 (초). 길이 = 최대 시도 횟수.
-#[cfg(desktop)]
 const RESTART_BACKOFFS_SECS: [u64; 3] = [2, 5, 10];
 
 /// 사이드카 HTTP 토큰 생성.
@@ -62,7 +43,6 @@ const RESTART_BACKOFFS_SECS: [u64; 3] = [2, 5, 10];
 /// env로만 전달되며 웹 페이지는 이를 읽을 수 없다 — 즉 "추측 불가"면 충분하고,
 /// 암호학적 키가 아니다. 그래서 외부 crypto 의존성 없이 OS 엔트로피로 시드되는
 /// `RandomState`(SipHash 키)를 사용한다.
-#[cfg(desktop)]
 fn generate_sidecar_token() -> String {
     use std::collections::hash_map::RandomState;
     use std::hash::{BuildHasher, Hasher};
@@ -83,7 +63,6 @@ fn generate_sidecar_token() -> String {
 }
 
 /// 프론트엔드(`src/shared/lib/sidecar.ts`)가 `X-Sidecar-Token` 헤더에 실을 토큰.
-#[cfg(desktop)]
 #[tauri::command]
 fn sidecar_token(app: tauri::AppHandle) -> String {
     app.state::<SidecarToken>().0.clone()
@@ -91,7 +70,6 @@ fn sidecar_token(app: tauri::AppHandle) -> String {
 
 /// 준비 완료 판정: HTTP 200만 인정한다.
 /// 401은 이전 프로세스의 토큰을 든 좀비 사이드카라는 뜻이므로 준비된 게 아니다.
-#[cfg(desktop)]
 fn is_ready_response(response: &[u8]) -> bool {
     response.starts_with(b"HTTP/1.1 200 ") || response.starts_with(b"HTTP/1.0 200 ")
 }
@@ -101,7 +79,6 @@ fn is_ready_response(response: &[u8]) -> bool {
 /// TCP 연결만으로 판정하면 안 된다 — 죽어가는 좀비 사이드카가 포트를 약 1초간
 /// 계속 accept하면서 이전 토큰을 들고 있는 구간이 실제 로그로 확인됐다.
 /// 그 구간에는 연결은 되지만 우리 토큰에는 401이 돌아온다.
-#[cfg(desktop)]
 fn probe_sidecar_ready(token: &str) -> bool {
     let Ok(mut stream) = TcpStream::connect_timeout(
         &"127.0.0.1:9999".parse().unwrap(),
@@ -131,16 +108,13 @@ fn probe_sidecar_ready(token: &str) -> bool {
 }
 
 /// 준비 감시 세대. `watch_sidecar_ready` 호출마다 +1 되고, 자기 세대가 아닌 워처는 은퇴한다.
-#[cfg(desktop)]
 static READY_WATCHER_GENERATION: AtomicU64 = AtomicU64::new(0);
 
 /// 새 워처 세대를 발급. 이 시점부터 이전 세대는 모두 무효다.
-#[cfg(desktop)]
 fn claim_watcher_generation() -> u64 {
     READY_WATCHER_GENERATION.fetch_add(1, Ordering::SeqCst) + 1
 }
 
-#[cfg(desktop)]
 fn is_latest_watcher(generation: u64) -> bool {
     READY_WATCHER_GENERATION.load(Ordering::SeqCst) == generation
 }
@@ -151,7 +125,6 @@ fn is_latest_watcher(generation: u64) -> bool {
 /// bind 전에 죽은 사이드카의 워처가 남아 있으면 재시작으로 뜬 워처와 함께 같은 200을 보고
 /// `sidecar-ready`를 중복 emit한다. 그래서 세대 카운터로 최신 워처 1개만 살려둔다 —
 /// 세대는 spawn 스레드에서 미리 올려서(스레드 시작 순서에 의존하지 않도록) 넘긴다.
-#[cfg(desktop)]
 fn watch_sidecar_ready(app: tauri::AppHandle, hub: Arc<sentry::Hub>) {
     let generation = claim_watcher_generation();
     std::thread::spawn(move || {
@@ -184,7 +157,6 @@ fn watch_sidecar_ready(app: tauri::AppHandle, hub: Arc<sentry::Hub>) {
 }
 
 /// 업데이트 적용 재시작. single-instance 소켓을 먼저 제거해 재시작 프로세스가 즉시 종료되지 않도록 한다.
-#[cfg(desktop)]
 #[tauri::command]
 fn relaunch_for_update(app: tauri::AppHandle) -> Result<(), String> {
     tauri_plugin_single_instance::destroy(&app);
@@ -195,7 +167,6 @@ fn relaunch_for_update(app: tauri::AppHandle) -> Result<(), String> {
 
 /// 포트 9999를 점유한 프로세스가 우리 사이드카 바이너리인지 확인 후 kill.
 /// 정상 twin이 없다고 single-instance 플러그인이 이미 보장한 상태에서만 호출된다.
-#[cfg(desktop)]
 fn kill_zombie_sidecar() {
     #[cfg(not(target_os = "windows"))]
     {
@@ -287,7 +258,6 @@ fn kill_zombie_sidecar() {
 
 /// 메인 창: 맥과 같은 1260×810. 화면이 그보다 작으면 비율을 유지한 채 줄인다.
 /// `tauri.conf.json`의 min은 OS 공통(1024×680).
-#[cfg(desktop)]
 fn configure_main_window(app: &tauri::App) {
     use tauri::{LogicalSize, Size};
 
@@ -333,7 +303,6 @@ fn configure_main_window(app: &tauri::App) {
 
 /// 사이드카 1회 스폰. 최초 spawn과 워치독 재시작이 같은 env를 쓰도록 한 곳에 모은다.
 /// (예전에는 재시작 경로가 `SIDECAR_VERSION`을 빠뜨려 Sentry release가 어긋났다.)
-#[cfg(desktop)]
 fn spawn_sidecar(
     app: &tauri::AppHandle,
 ) -> Result<
@@ -356,13 +325,12 @@ fn spawn_sidecar(
     Ok((rx, child))
 }
 
-/// 사이드카 스폰 + stdout/stderr 드레인 + 백오프 재시작 워치독. 데스크톱 전용.
+/// 사이드카 스폰 + stdout/stderr 드레인 + 백오프 재시작 워치독.
 ///
 /// 최초 spawn 실패는 **비치명**이다 — 바이너리 누락/권한/안티바이러스 차단으로
 /// 앱 전체가 못 뜨면 재고·히스토리 등 사이드카가 필요 없는 기능까지 막힌다.
 /// 실패 시에는 자식 없이 워치독 루프에 진입해 백오프 재시도하고, 모두 실패하면
 /// 기존 `sidecar-dead` 이벤트로 UI에 알린다 (그 시점엔 webview가 리스너를 붙인 뒤다).
-#[cfg(desktop)]
 fn spawn_and_watch_sidecar(app: &tauri::App) {
     // DEBUG: `tauri dev` 시 beforeDevCommand가 띄운 venv Python 사이드카를
     // 존중한다. 포트 9999가 이미 응답하면 스폰을 건너뜀 (X1).
@@ -559,7 +527,6 @@ fn spawn_and_watch_sidecar(app: &tauri::App) {
     });
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // context를 먼저 만들어 tauri.conf.json의 앱 버전(= 프론트 release와 같은 값)을
     // 읽는다. sentry::release_name!()은 crate 이름을 써서 roastery-agent@x가 된다.
@@ -568,9 +535,8 @@ pub fn run() {
 
     let builder = tauri::Builder::default();
 
-    // 데스크톱 전용: single-instance(반드시 첫 번째, deep-link feature로 OAuth 콜백을 기존 인스턴스에 전달),
-    // 업데이터/재시작, 사이드카 핸들. 모바일은 스토어 배포 + LAN 사이드카 허브 접속이라 해당 없음.
-    #[cfg(desktop)]
+    // single-instance(반드시 첫 번째, deep-link feature로 OAuth 콜백을 기존 인스턴스에 전달),
+    // 업데이터/재시작, 사이드카 핸들.
     let builder = builder
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             roast_monitor::focus_main(app);
@@ -626,14 +592,11 @@ pub fn run() {
             browser_defaults::create_main_window(app)?;
             #[cfg(target_os = "macos")]
             browser_defaults::configure_quit_menu(app)?;
-            #[cfg(desktop)]
-            {
-                configure_main_window(app);
-                app_nap::hold();
-                poll_clock::start(app.handle().clone());
-                // 실패해도 setup을 깨뜨리지 않는다 — 사이드카 없이도 앱은 떠야 한다
-                spawn_and_watch_sidecar(app);
-            }
+            configure_main_window(app);
+            app_nap::hold();
+            poll_clock::start(app.handle().clone());
+            // 실패해도 setup을 깨뜨리지 않는다 — 사이드카 없이도 앱은 떠야 한다
+            spawn_and_watch_sidecar(app);
 
             Ok(())
         })
@@ -655,35 +618,32 @@ pub fn run() {
         }
 
         if let RunEvent::Exit = event {
-            // 사이드카 정리 — 데스크톱 전용 (모바일은 사이드카 없음)
-            #[cfg(desktop)]
+            // 사이드카 정리
+            // 1. graceful shutdown: /shutdown 엔드포인트로 sidecar 자체 종료 유도 (C1)
             {
-                // 1. graceful shutdown: /shutdown 엔드포인트로 sidecar 자체 종료 유도 (C1)
-                {
-                    if let Ok(mut stream) = TcpStream::connect_timeout(
-                        &"127.0.0.1:9999".parse().unwrap(),
-                        Duration::from_millis(200),
-                    ) {
-                        // 사이드카가 토큰 검증 중이면 헤더 없이는 401 → graceful shutdown 실패
-                        let token = _app.state::<SidecarToken>().0.clone();
-                        let request = format!(
-                            "POST /shutdown HTTP/1.0\r\nHost: 127.0.0.1\r\nX-Sidecar-Token: {token}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-                        );
-                        let _ = stream.write_all(request.as_bytes());
-                        // sidecar가 /shutdown 후 os._exit(0) — 0.3초면 충분
-                        std::thread::sleep(Duration::from_millis(300));
-                    }
+                if let Ok(mut stream) = TcpStream::connect_timeout(
+                    &"127.0.0.1:9999".parse().unwrap(),
+                    Duration::from_millis(200),
+                ) {
+                    // 사이드카가 토큰 검증 중이면 헤더 없이는 401 → graceful shutdown 실패
+                    let token = _app.state::<SidecarToken>().0.clone();
+                    let request = format!(
+                        "POST /shutdown HTTP/1.0\r\nHost: 127.0.0.1\r\nX-Sidecar-Token: {token}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                    );
+                    let _ = stream.write_all(request.as_bytes());
+                    // sidecar가 /shutdown 후 os._exit(0) — 0.3초면 충분
+                    std::thread::sleep(Duration::from_millis(300));
                 }
-                // 2. fallback: 부트로더 kill (워치독으로 자식은 이미 죽어 있어야 함)
-                if let Some(child) = _app.state::<SidecarChild>().0.lock().unwrap().take() {
-                    let _ = child.kill();
-                }
+            }
+            // 2. fallback: 부트로더 kill (워치독으로 자식은 이미 죽어 있어야 함)
+            if let Some(child) = _app.state::<SidecarChild>().0.lock().unwrap().take() {
+                let _ = child.kill();
             }
         }
     });
 }
 
-#[cfg(all(test, desktop))]
+#[cfg(test)]
 mod sidecar_ready_tests {
     use super::{claim_watcher_generation, is_latest_watcher, is_ready_response};
 

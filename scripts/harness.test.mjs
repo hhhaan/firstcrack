@@ -313,8 +313,6 @@ test('release policy fails closed and is shared by CLI, local release and workfl
             green.map((run) => (run.name === 'native-tests (macos-latest)' ? { ...run, conclusion: 'failure' } : run)),
             'failed',
         ],
-        [[...green, { name: 'ios-check', status: 'completed', conclusion: 'skipped' }], 'ok'],
-        [[...green, { name: 'paths', status: 'completed', conclusion: 'skipped' }], 'ok'],
         [[...green, { name: 'native-tests (macos-15-intel)', status: 'completed', conclusion: 'failure' }], 'ok'],
         [[...green, { name: 'clippy', status: 'completed', conclusion: 'failure' }], 'ok'],
         [[...green, { name: 'clippy', status: 'completed', conclusion: 'cancelled' }], 'ok'],
@@ -337,7 +335,6 @@ test('release policy fails closed and is shared by CLI, local release and workfl
     for (const status of ['queued', 'in_progress']) {
         cases.push([[{ ...green[0], status, conclusion: null }, ...green.slice(1)], 'pending']);
     }
-    cases.push([[...green, { name: 'ios-check', status: 'completed', conclusion: 'failure' }], 'failed']);
     const { cwd, env, mock } = workspace(t);
     mkdirSync(join(cwd, 'scripts'));
     for (const file of ['release.mjs', 'check-release-ci.mjs', 'release-commit.mjs'])
