@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// CI check-run names include matrix suffixes; release preflight and tag gates share this policy.
+// CI check-run names. Release preflight and tag gates share this policy.
 const required = [
     'check',
     'test',
@@ -12,13 +12,11 @@ const required = [
     'edge-check',
     'actionlint',
     'zizmor',
-    // The Windows job also runs Clippy.
-    'native-tests (macos-latest)',
-    'native-tests (windows-latest)',
+    // Windows tests and Clippy. The Mac tests run in release.yml's build job.
+    'native-tests',
 ];
-// A matrix job skipped by `if` reports one check run under the bare job id, without the suffix.
-// ci.yml skips native-tests on main only when nothing Rust changed since the last green main.
-const SKIPPED_MATRIX = 'native-tests';
+// ci.yml skips this job on main only when nothing Rust changed since the last green main.
+const MAY_SKIP = 'native-tests';
 
 const PENDING_STATUS = ['queued', 'in_progress', 'waiting', 'pending', 'requested'];
 
@@ -27,25 +25,25 @@ function isPending(run) {
 }
 
 // One name can have a PR skip and a main success on the same SHA.
-// Skipped alone is not success. A failure still fails when another run was skipped.
-function verdictFor(runs) {
+// Skipped alone is not success, except for MAY_SKIP. A failure still fails when another run was skipped.
+function verdictFor(name, runs) {
     if (!runs.length) return 'missing';
     const failed = runs.some((run) => !isPending(run) && run.conclusion !== 'success' && run.conclusion !== 'skipped');
     if (failed) return 'failed';
     if (runs.some(isPending)) return 'pending';
-    if (runs.some((run) => run.conclusion === 'success')) return 'ok';
+    if (name === MAY_SKIP || runs.some((run) => run.conclusion === 'success')) return 'ok';
     return 'failed';
 }
 
 export function releaseCiStatus(checkRuns) {
     const runs = checkRuns.filter((run) => required.includes(run.name));
     if (!runs.length) return 'empty';
-    const isNative = (name) => name.startsWith(`${SKIPPED_MATRIX} (`);
-    const nativeSkipped =
-        checkRuns.some((run) => run.name === SKIPPED_MATRIX && run.conclusion === 'skipped') &&
-        !runs.some((run) => isNative(run.name));
-    const needed = nativeSkipped ? required.filter((name) => !isNative(name)) : required;
-    const verdicts = needed.map((name) => verdictFor(runs.filter((run) => run.name === name)));
+    const verdicts = required.map((name) =>
+        verdictFor(
+            name,
+            runs.filter((run) => run.name === name),
+        ),
+    );
     if (verdicts.includes('failed')) return 'failed';
     if (verdicts.includes('missing') || verdicts.includes('pending')) return 'pending';
     return 'ok';

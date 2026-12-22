@@ -300,19 +300,15 @@ test('release policy fails closed and is shared by CLI, local release and workfl
         'edge-check',
         'actionlint',
         'zizmor',
-        'native-tests (macos-latest)',
-        'native-tests (windows-latest)',
+        'native-tests',
     ];
     const green = checks.map((name) => ({ name, status: 'completed', conclusion: 'success' }));
     const cases = [
         [green, 'ok'],
         [[], 'empty'],
         [green.slice(1), 'pending'],
-        [green.filter((run) => run.name !== 'native-tests (windows-latest)'), 'pending'],
-        [
-            green.map((run) => (run.name === 'native-tests (macos-latest)' ? { ...run, conclusion: 'failure' } : run)),
-            'failed',
-        ],
+        [green.filter((run) => run.name !== 'native-tests'), 'pending'],
+        [green.map((run) => (run.name === 'native-tests' ? { ...run, conclusion: 'failure' } : run)), 'failed'],
         [[...green, { name: 'native-tests (macos-15-intel)', status: 'completed', conclusion: 'failure' }], 'ok'],
     ];
     for (const conclusion of [

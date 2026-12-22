@@ -10,7 +10,7 @@ Every release picks its Mac before tagging. The [release command](../../scripts/
 | `pnpm release patch --mac=github` | GitHub's Mac |
 | `pnpm release patch --mac=local` | This Mac. Stops before tagging if it is unavailable |
 
-With the variable unset, both workflows use `macos-latest`. The weekly cache warming always uses GitHub's Mac, so the fallback build stays warm.
+With the variable unset, both workflows use `macos-latest`. The weekly cache warming covers Windows only, so a build on GitHub's Mac may compile from scratch and take a few minutes longer.
 
 ## Rules
 
@@ -37,7 +37,7 @@ With the variable unset, both workflows use `macos-latest`. The weekly cache war
    gh api repos/hhhaan/firstcrack/actions/runners --jq '.runners[] | {name, status}'
    ```
 
-4. Push the workflow change to main first. A dispatched run reads the workflow on GitHub. Then turn the switch on and rehearse. Cache warming compiles the release build and smoke-tests the sidecar. It does not sign or publish. The first command deletes the cached sidecar so that the Python steps run too.
+4. Push the workflow change to main first. A dispatched run reads the workflow on GitHub. Then turn the switch on and rehearse. Cache warming runs the native tests, compiles the release build and smoke-tests the sidecar. It does not sign or publish. The first command deletes the cached sidecar so that the Python steps run too.
 
    ```bash
    gh cache list --key sidecar-aarch64-apple-darwin- --json id --jq '.[].id' | xargs -n1 gh cache delete

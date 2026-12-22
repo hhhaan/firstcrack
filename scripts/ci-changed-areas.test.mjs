@@ -186,11 +186,16 @@ test('only a verified version-only bump borrows its parent CI and is not a Rust 
     }
 });
 
-test('PR native tests leave out the Mac and main keeps it', () => {
-    assert.match(
-        read('.github/workflows/ci.yml'),
-        /os: \$\{\{ fromJSON\(github\.event_name == 'pull_request' && '\["windows-latest"\]' \|\| '\["macos-latest", "windows-latest"\]'\) \}\}/,
-    );
+test('CI leaves the Mac to the release build, which tests before it compiles', () => {
+    assert.doesNotMatch(read('.github/workflows/ci.yml'), /macos-/);
+    const release = read('.github/workflows/release.yml');
+    const tests = release.indexOf("if: runner.os == 'macOS'\n        run: cargo test --locked --lib");
+    assert.ok(tests > release.indexOf('\n  build:\n') && tests < release.indexOf('pnpm install'));
+    const warm = read('.github/workflows/warm-release-cache.yml');
+    const [weekly, manual] = [...warm.matchAll(/'(\[\{.*\}\])'/g)].map((match) => JSON.parse(match[1]));
+    const windows = { runner: 'windows-latest', target: 'x86_64-pc-windows-msvc' };
+    assert.deepEqual(weekly, [windows]);
+    assert.deepEqual(manual, [{ runner: 'macos-latest', target: 'aarch64-apple-darwin' }, windows]);
 });
 
 test('a verified bump skips every CI job and release.yml reads the resolved commit', () => {
@@ -263,8 +268,7 @@ test('a skipped required check does not satisfy the release gate unless a succes
         'edge-check',
         'actionlint',
         'zizmor',
-        'native-tests (macos-latest)',
-        'native-tests (windows-latest)',
+        'native-tests',
     ];
     const green = checks.map((name) => ({ name, status: 'completed', conclusion: 'success' }));
     const onlySkipped = (name) =>
@@ -280,19 +284,21 @@ test('a skipped required check does not satisfy the release gate unless a succes
     );
 });
 
-test('native-tests skipped as a whole passes the release gate, but any native run is judged', async () => {
+test('skipped native tests pass the release gate, but a native run is judged', async () => {
     const { releaseCiStatus } = await import('./check-release-ci.mjs');
     const done = (name, conclusion = 'success') => ({ name, status: 'completed', conclusion });
     const base = ['check', 'test', 'sidecar', 'semgrep', 'gitleaks', 'edge-check', 'actionlint', 'zizmor'].map((name) =>
         done(name),
     );
     const skipped = done('native-tests', 'skipped');
-    const mac = 'native-tests (macos-latest)';
     assert.equal(releaseCiStatus([...base, skipped]), 'ok');
     assert.equal(releaseCiStatus(base), 'pending', 'not reported yet');
-    assert.equal(releaseCiStatus([...base, done('native-tests', 'cancelled')]), 'pending');
-    assert.equal(releaseCiStatus([...base, skipped, done(mac, 'failure')]), 'failed');
-    assert.equal(releaseCiStatus([...base, skipped, { name: mac, status: 'queued', conclusion: null }]), 'pending');
+    assert.equal(releaseCiStatus([...base, done('native-tests', 'cancelled')]), 'failed');
+    assert.equal(releaseCiStatus([...base, skipped, done('native-tests', 'failure')]), 'failed');
+    assert.equal(
+        releaseCiStatus([...base, skipped, { name: 'native-tests', status: 'queued', conclusion: null }]),
+        'pending',
+    );
     assert.equal(releaseCiStatus([...base.slice(1), skipped]), 'pending', 'other checks still required');
 });
 

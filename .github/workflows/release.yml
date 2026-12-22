@@ -219,6 +219,14 @@ jobs:
           shared-key: rust-${{ matrix.target }}
           save-if: false
 
+      # CI tests Windows only. A failure here stops the release before migrate and publish.
+      - name: Native unit tests
+        if: runner.os == 'macOS'
+        run: cargo test --locked --lib
+        working-directory: src-tauri
+        env:
+          TAURI_CONFIG: '{"bundle":{"externalBin":[]}}'
+
       - name: Install frontend deps
         run: pnpm install
 

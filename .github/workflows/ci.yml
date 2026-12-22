@@ -160,13 +160,8 @@ jobs:
   native-tests:
     needs: changes
     if: "${{ !cancelled() && needs.changes.result != 'skipped' && (needs.changes.result != 'success' || needs.changes.outputs.clippy == 'true') }}"
-    strategy:
-      fail-fast: false
-      matrix:
-        # A Mac minute bills like ten Linux minutes, so PRs test Windows only and main adds the Mac.
-        # The release gate requires both.
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["windows-latest"]' || '["macos-latest", "windows-latest"]') }}
-    runs-on: ${{ matrix.os }}
+    # The Mac tests run in release.yml, on the Mac that builds the app.
+    runs-on: windows-latest
     timeout-minutes: 25
     env:
       TAURI_CONFIG: '{"bundle":{"externalBin":[]}}'
@@ -183,10 +178,8 @@ jobs:
       - name: Native unit tests
         run: cargo test --locked --lib
         working-directory: src-tauri
-      # Windows only: we ship no Linux build, and a Mac minute costs six Windows ones.
       # macOS-only code is not linted.
       - name: Clippy
-        if: runner.os == 'Windows'
         run: cargo clippy --locked --all-targets -- -D warnings
         working-directory: src-tauri
 
