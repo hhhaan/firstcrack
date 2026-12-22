@@ -1,7 +1,7 @@
 import type { TsvPoint } from '@shared/lib/tsv';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { describe, expect, it } from 'vitest';
-import { shareCardData } from './share-card-data';
+import { canShareRoast, shareCardData } from './share-card-data';
 
 const point = (t: number, bt: number) => ({ t, bt, et: null, ror: 10 }) as TsvPoint;
 const session = {
@@ -20,10 +20,10 @@ const session = {
     ],
 } as unknown as RoastSessionWithRelations;
 
-const card = () =>
+const card = (points = [point(-60, 180), point(0, 200), point(600, 210), point(640, 180)]) =>
     shareCardData({
         session,
-        points: [point(-60, 180), point(0, 200), point(600, 210), point(640, 180)],
+        points,
         curveColors: { bt: 'blue', et: 'red', ror: 'yellow' },
         showEt: true,
         showRor: true,
@@ -41,5 +41,16 @@ describe('shareCardData', () => {
 
     it('leaves ET out when the roast has none', () => {
         expect(card()).toMatchObject({ showEt: false, showRor: true });
+    });
+
+    it('ignores ET and RoR recorded only outside Charge to Drop', () => {
+        const outside = { t: -60, bt: 180, et: 200, ror: 5 } as TsvPoint;
+        const inside = [0, 600].map((t) => ({ t, bt: 200, et: null, ror: null }) as TsvPoint);
+        expect(card([outside, ...inside, { ...outside, t: 640 }])).toMatchObject({ showEt: false, showRor: false });
+    });
+
+    it('needs a curve between Charge and Drop to share', () => {
+        expect(canShareRoast(session, [point(-60, 180), point(-30, 181), point(0, 200)])).toBe(false);
+        expect(canShareRoast(session, [point(0, 200), point(600, 210)])).toBe(true);
     });
 });

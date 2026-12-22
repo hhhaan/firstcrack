@@ -52,6 +52,7 @@ import {
     referenceStatusKey,
     roastChartStatusKey,
 } from '../lib/session-chart-view';
+import { canShareRoast } from '../lib/share-card-data';
 import { HistoryShareButton } from './HistoryShareButton';
 
 function ChartMeta({
@@ -327,7 +328,7 @@ export function HistorySessionChart({
                             <HistoryShareButton
                                 session={session}
                                 points={points}
-                                disabled={points.length === 0 || roasting}
+                                disabled={!canShareRoast(session, points) || roasting}
                             />
                         </>,
                         exportContainer,
