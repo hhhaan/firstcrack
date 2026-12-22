@@ -23,51 +23,21 @@ With the variable unset, both workflows use `macos-latest`. The weekly cache war
 
 ## Set up
 
-1. From an administrator account, create the account. The command asks for a new password.
+1. From your administrator account, signed in to `gh`, run the [setup script](../../scripts/setup-mac-runner.sh). It asks for your Mac password, then for a new password for the `runner` account. It creates the account, installs Python 3.13 and the runner, and registers the runner. Run it again if it stops halfway.
 
    ```bash
-   sudo sysadminctl -addUser runner -fullName "CI runner" -home /Users/runner -password -
+   bash scripts/setup-mac-runner.sh
    ```
 
-2. Log in to `runner` once from the macOS login window, then switch back.
+2. Log in to `runner` once from the macOS login window, then switch back. The runner starts with that login.
 
-3. From the administrator account, install the Python build that `actions/setup-python` expects. Its installer needs `sudo`, which the `runner` account does not have. This adds Python 3.13 system-wide and may change the `Current` framework link.
-
-   ```bash
-   cd "$(mktemp -d)"
-   curl -fLO https://github.com/actions/python-versions/releases/download/3.13.17-39711892467/python-3.13.17-darwin-arm64.tar.gz
-   tar xzf python-3.13.17-darwin-arm64.tar.gz
-   sudo mkdir -p /Users/runner/hostedtoolcache
-   sudo env AGENT_TOOLSDIRECTORY=/Users/runner/hostedtoolcache bash ./setup.sh
-   sudo chown -R runner:staff /Users/runner/hostedtoolcache /Library/Frameworks/Python.framework/Versions/3.13
-   ```
-
-4. From an account signed in to `gh`, print a registration token. It expires after one hour.
-
-   ```bash
-   gh api -X POST repos/hhhaan/firstcrack/actions/runners/registration-token --jq .token
-   ```
-
-5. In a terminal inside the `runner` login session, install the runner. Paste the token when asked.
-
-   ```bash
-   mkdir -p ~/actions-runner ~/work ~/.npm-global && cd ~/actions-runner
-   curl -fLO https://github.com/actions/runner/releases/download/v2.339.1/actions-runner-osx-arm64-2.339.1.tar.gz
-   echo "7858ee3f0b31047857e4d2a5ab1858ac57dc585152033cc3c806434376826962  actions-runner-osx-arm64-2.339.1.tar.gz" | shasum -a 256 -c || exit 1
-   tar xzf actions-runner-osx-arm64-2.339.1.tar.gz
-   printf '%s\n' NPM_CONFIG_PREFIX=/Users/runner/.npm-global AGENT_TOOLSDIRECTORY=/Users/runner/hostedtoolcache > .env
-   export PATH="$HOME/.npm-global/bin:/opt/homebrew/bin:$PATH"
-   ./config.sh --url https://github.com/hhhaan/firstcrack --name first-crack-mac --labels first-crack-mac --work /Users/runner/work
-   ./svc.sh install && ./svc.sh start
-   ```
-
-6. Confirm that the runner is `online`.
+3. Confirm that the runner is `online`.
 
    ```bash
    gh api repos/hhhaan/firstcrack/actions/runners --jq '.runners[] | {name, status}'
    ```
 
-7. Push the workflow change to main first. A dispatched run reads the workflow on GitHub. Then turn the switch on and rehearse. Cache warming compiles the release build and smoke-tests the sidecar. It does not sign or publish. The first command deletes the cached sidecar so that the Python steps run too.
+4. Push the workflow change to main first. A dispatched run reads the workflow on GitHub. Then turn the switch on and rehearse. Cache warming compiles the release build and smoke-tests the sidecar. It does not sign or publish. The first command deletes the cached sidecar so that the Python steps run too.
 
    ```bash
    gh cache list --key sidecar-aarch64-apple-darwin- --json id --jq '.[].id' | xargs -n1 gh cache delete
@@ -75,14 +45,14 @@ With the variable unset, both workflows use `macos-latest`. The weekly cache war
    gh workflow run warm-release-cache.yml
    ```
 
-8. Check that the macOS job ran on `first-crack-mac` and that `Build sidecar binary` was not skipped.
+5. Check that the macOS job ran on `first-crack-mac` and that `Build sidecar binary` was not skipped.
 
    ```bash
    gh run view "$(gh run list -w warm-release-cache.yml -L 1 --json databaseId --jq '.[0].databaseId')" --json jobs --jq '.jobs[] | {name, conclusion, sidecar: (.steps[] | select(.name == "Build sidecar binary") | .conclusion)}'
    gh api "repos/hhhaan/firstcrack/actions/runs/$(gh run list -w warm-release-cache.yml -L 1 --json databaseId --jq '.[0].databaseId')/jobs" --jq '.jobs[] | {name, runner_name}'
    ```
 
-Signing, notarization and DMG packaging run for the first time in the next release. Publishing waits for that build to succeed.
+Signing, notarization and DMG packaging run for the first time in the next release. Publishing waits for that build to succeed. DMG packaging arranges the window through Finder. If macOS asks whether the runner may control Finder, allow it in the `runner` login session.
 
 ## Operate
 
