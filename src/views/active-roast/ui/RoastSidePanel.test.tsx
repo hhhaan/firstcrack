@@ -137,6 +137,29 @@ describe('RoastSidePanel live readings (#358)', () => {
         expect(container.querySelector('[data-testid="bbp-timer"]')?.textContent).toContain('1:05');
     });
 
+    it('signs the target delta and separates over from under', () => {
+        const delta = (deltaDisplay: number, status: 'within' | 'over' | 'under') => {
+            renderPanel({ targetDelta: { deltaDisplay, status } });
+            return container.querySelector('[data-testid="target-delta"] > span:last-child') as HTMLElement;
+        };
+        expect(delta(3, 'over').textContent).toBe('+3.0');
+        const over = delta(3, 'over').className;
+        expect(delta(-3, 'under').textContent).toBe('−3.0');
+        expect(delta(-3, 'under').className).not.toBe(over);
+        expect(delta(-0.04, 'within').textContent).toBe('+0.0');
+    });
+
+    it('keeps roast buttons outside the readings scroller, with End last and Charge first', () => {
+        renderPanel({ phase: 'standby', charged: false });
+        const actions = container.querySelector('[data-testid="roast-actions"]') as HTMLElement;
+        const scroller = container.querySelector('[data-testid="roast-readings"]')?.closest('.overflow-y-auto');
+        expect(scroller?.contains(actions)).toBe(false);
+        const buttons = [...actions.querySelectorAll('button')];
+        expect(buttons[0].dataset.testid).toBe('roast-charge');
+        expect(buttons[buttons.length - 1].dataset.testid).toBe('roast-end');
+        expect(buttons.some((button) => button.textContent?.includes('Mark Drop'))).toBe(true);
+    });
+
     it('shows RoR after charge and during BBP charge wait, not in first preheat', () => {
         renderPanel({ phase: 'preheating', charged: false });
         expect(container.querySelector('[data-roast-metric="RoR"]')).toBeNull();
