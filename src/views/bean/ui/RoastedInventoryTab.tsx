@@ -45,7 +45,7 @@ export const RoastedInventoryTab = ({ state }: { state: RoastedInventory }) => {
             panel={
                 selected && (
                     <RoastedDetail
-                        key={selected.key}
+                        key={state.openCount}
                         row={selected}
                         events={state.events}
                         historyFailed={state.historyFailed}
@@ -72,7 +72,7 @@ export const RoastedInventoryTab = ({ state }: { state: RoastedInventory }) => {
                     <div className="py-12 text-center text-[13px] text-muted">{t('beans.loading')}</div>
                 ) : rows.length === 0 ? (
                     <div className="px-5 py-10 text-center text-[13px] text-muted">
-                        {t('inventory.roasted.noMatch')}
+                        {t(state.hasStock ? 'inventory.roasted.noMatch' : 'inventory.roasted.empty')}
                     </div>
                 ) : (
                     rows.map((row) => (

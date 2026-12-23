@@ -18,15 +18,17 @@ export type RoastedRow = {
     hasEstimate: boolean;
 };
 
-export const useRoastedInventory = (userId: string) => {
+/** `active` is false while another tab is shown, so its history is not read yet. */
+export const useRoastedInventory = (userId: string, active: boolean) => {
     const { t } = useTranslation();
     const stockQuery = useRoastedStock(userId);
-    const eventsQuery = useRoastedStockEvents(userId);
+    const eventsQuery = useRoastedStockEvents(userId, active);
     const stock = stockQuery.data ?? NO_STOCK;
     const { data: beans = EMPTY_ARRAY } = useBeans(userId);
     const { data: blends = EMPTY_ARRAY } = useBlends(userId);
     const [search, setSearch] = useState('');
     const [picked, setPicked] = useState<{ key: string; adjust: boolean } | null>(null);
+    const [openCount, setOpenCount] = useState(0);
 
     // A failed read must not look like "no stock": hide numbers until the balance loads.
     const stockFailed = stockQuery.isError && !stockQuery.data;
@@ -70,7 +72,12 @@ export const useRoastedInventory = (userId: string) => {
         // Built from the key, so an item picked for its first entry shows before it has a ledger row.
         selected: picked ? rowOf(picked.key) : null,
         startAdjusting: picked?.adjust ?? false,
-        select: (key: string | null, adjust = false) => setPicked(key ? { key, adjust } : null),
+        /** Changes on every selection, so picking the open item for stock entry opens its form too. */
+        openCount,
+        select: (key: string | null, adjust = false) => {
+            setPicked(key ? { key, adjust } : null);
+            setOpenCount(openCount + 1);
+        },
     };
 };
 

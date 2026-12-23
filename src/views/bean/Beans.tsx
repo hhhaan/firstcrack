@@ -49,8 +49,9 @@ export const Beans = ({ onUpgrade }: BeansProps) => {
     const blends = useBlendListState();
     const canRoasted = useFeature(FEATURE.roastedInventory);
     const canProducts = useFeature(FEATURE.productStock);
+    const [activeTab, setActiveTab] = useState<InventoryTab>('green');
     // An empty id keeps a locked tab from reading anything.
-    const roasted = useRoastedInventory(canRoasted ? userId : '');
+    const roasted = useRoastedInventory(canRoasted ? userId : '', activeTab === 'roasted');
     const products = useProductList(canProducts ? userId : '');
 
     // Warm inventory caches so tab switches are cache hits.
@@ -60,7 +61,6 @@ export const Beans = ({ onUpgrade }: BeansProps) => {
         if (canProducts) void prefetchProductStock(qc, userId);
     }, [userId, canRoasted, canProducts, qc]);
 
-    const [activeTab, setActiveTab] = useState<InventoryTab>('green');
     const [beanForm, setBeanForm] = useState<Bean | 'new' | null>(null);
     const [blendForm, setBlendForm] = useState<BlendWithComponents | 'new' | null>(null);
     const [productForm, setProductForm] = useState<Product | 'new' | null>(null);
@@ -226,108 +226,111 @@ export const Beans = ({ onUpgrade }: BeansProps) => {
                 className="mb-3 shrink-0"
             />
 
-            <InventoryTabBar
-                active={activeTab}
-                onChange={setActiveTab}
-                tools={
-                    <>
-                        {searchable && (
-                            <SearchField
-                                value={list.search}
-                                onChange={(event) => list.setSearch(event.target.value)}
-                                placeholder={t('beanList.searchPlaceholder')}
-                                className="h-8 w-28 rounded-lg border-transparent bg-transparent px-2.5 shadow-none focus-within:w-55 focus-within:border-transparent focus-within:bg-surface hover:bg-surface has-[input:not(:placeholder-shown)]:w-55"
-                            />
-                        )}
-                        {stockPicker}
-                        <RowActionMenu label={t('common.more')} actions={listActions[activeTab] ?? []} />
-                    </>
-                }
-            />
-
-            {activeTab === 'green' &&
-                (greenIsEmpty ? (
-                    <EmptyState
-                        framed={false}
-                        icon={<Coffee size={20} strokeWidth={1.5} />}
-                        message={
-                            <>
-                                {t('beans.empty.title')}
-                                <br />
-                                {t('beans.empty.description')}
-                            </>
-                        }
-                        action={
-                            <SurfaceButton
-                                onClick={() => setBeanForm('new')}
-                                icon={<Plus size={14} strokeWidth={2} />}
-                                className="px-4 py-2"
-                            >
-                                {t('beans.addBean')}
-                            </SurfaceButton>
-                        }
-                    />
-                ) : (
-                    <InspectorLayout
-                        onClose={() => green.select(null)}
-                        panel={
-                            selected && (
-                                <BeanDetail
-                                    key={selected.bean.id}
-                                    row={selected}
-                                    summary={green.assets.stockSummaries[selected.bean.id]}
-                                    usedGrams={green.usage?.[selected.bean.id] ?? 0}
-                                    hidden={green.hidden.has(selected.bean.id)}
-                                    onToggleHidden={() => green.toggleHidden(selected.bean)}
-                                    onEdit={() => setBeanForm(selected.bean)}
-                                    onStartRoast={() => startRoast(selected.bean)}
-                                    onDelete={green.remove}
-                                    onRestore={green.restore}
-                                    onClose={() => green.select(null)}
+            {/* One scope, so picking an item for stock entry moves on to the amount in its panel. */}
+            <div data-advance className="contents">
+                <InventoryTabBar
+                    active={activeTab}
+                    onChange={setActiveTab}
+                    tools={
+                        <>
+                            {searchable && (
+                                <SearchField
+                                    value={list.search}
+                                    onChange={(event) => list.setSearch(event.target.value)}
+                                    placeholder={t('beanList.searchPlaceholder')}
+                                    className="h-8 w-28 rounded-lg border-transparent bg-transparent px-2.5 shadow-none focus-within:w-55 focus-within:border-transparent focus-within:bg-surface hover:bg-surface has-[input:not(:placeholder-shown)]:w-55"
                                 />
-                            )
-                        }
-                    >
-                        <BeanList
-                            rows={green.rows}
-                            hidden={green.hidden}
-                            isLoading={green.isLoading}
-                            emptyText={green.search.trim() ? t('beanList.noResults') : t('beanList.allHidden')}
-                            selectedId={selected?.bean.id ?? null}
-                            compact={selected != null}
-                            onSelect={green.select}
-                            onSaveCost={green.saveCost}
-                        />
-                    </InspectorLayout>
-                ))}
-
-            {activeTab === 'blend' && (
-                <BlendList
-                    state={blends}
-                    hasBeans={green.hasActive}
-                    onAddOpen={addBlend}
-                    onNeedBeans={addBlend}
-                    onEditOpen={setBlendForm}
+                            )}
+                            {stockPicker}
+                            <RowActionMenu label={t('common.more')} actions={listActions[activeTab] ?? []} />
+                        </>
+                    }
                 />
-            )}
 
-            {activeTab === 'roasted' &&
-                (canRoasted ? (
-                    <RoastedInventoryTab state={roasted} />
-                ) : (
-                    <div className="mt-5">
-                        <InventoryLocked tab="roasted" onUpgrade={onUpgrade} />
-                    </div>
-                ))}
+                {activeTab === 'green' &&
+                    (greenIsEmpty ? (
+                        <EmptyState
+                            framed={false}
+                            icon={<Coffee size={20} strokeWidth={1.5} />}
+                            message={
+                                <>
+                                    {t('beans.empty.title')}
+                                    <br />
+                                    {t('beans.empty.description')}
+                                </>
+                            }
+                            action={
+                                <SurfaceButton
+                                    onClick={() => setBeanForm('new')}
+                                    icon={<Plus size={14} strokeWidth={2} />}
+                                    className="px-4 py-2"
+                                >
+                                    {t('beans.addBean')}
+                                </SurfaceButton>
+                            }
+                        />
+                    ) : (
+                        <InspectorLayout
+                            onClose={() => green.select(null)}
+                            panel={
+                                selected && (
+                                    <BeanDetail
+                                        key={selected.bean.id}
+                                        row={selected}
+                                        summary={green.assets.stockSummaries[selected.bean.id]}
+                                        usedGrams={green.usage?.[selected.bean.id] ?? 0}
+                                        hidden={green.hidden.has(selected.bean.id)}
+                                        onToggleHidden={() => green.toggleHidden(selected.bean)}
+                                        onEdit={() => setBeanForm(selected.bean)}
+                                        onStartRoast={() => startRoast(selected.bean)}
+                                        onDelete={green.remove}
+                                        onRestore={green.restore}
+                                        onClose={() => green.select(null)}
+                                    />
+                                )
+                            }
+                        >
+                            <BeanList
+                                rows={green.rows}
+                                hidden={green.hidden}
+                                isLoading={green.isLoading}
+                                emptyText={green.search.trim() ? t('beanList.noResults') : t('beanList.allHidden')}
+                                selectedId={selected?.bean.id ?? null}
+                                compact={selected != null}
+                                onSelect={green.select}
+                                onSaveCost={green.saveCost}
+                            />
+                        </InspectorLayout>
+                    ))}
 
-            {activeTab === 'products' &&
-                (canProducts ? (
-                    <ProductsTable state={products} form={productForm} onFormChange={setProductForm} />
-                ) : (
-                    <div className="mt-5">
-                        <InventoryLocked tab="products" onUpgrade={onUpgrade} />
-                    </div>
-                ))}
+                {activeTab === 'blend' && (
+                    <BlendList
+                        state={blends}
+                        hasBeans={green.hasActive}
+                        onAddOpen={addBlend}
+                        onNeedBeans={addBlend}
+                        onEditOpen={setBlendForm}
+                    />
+                )}
+
+                {activeTab === 'roasted' &&
+                    (canRoasted ? (
+                        <RoastedInventoryTab state={roasted} />
+                    ) : (
+                        <div className="mt-5">
+                            <InventoryLocked tab="roasted" onUpgrade={onUpgrade} />
+                        </div>
+                    ))}
+
+                {activeTab === 'products' &&
+                    (canProducts ? (
+                        <ProductsTable state={products} form={productForm} onFormChange={setProductForm} />
+                    ) : (
+                        <div className="mt-5">
+                            <InventoryLocked tab="products" onUpgrade={onUpgrade} />
+                        </div>
+                    ))}
+            </div>
         </PageLayout>
     );
 };

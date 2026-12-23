@@ -21,7 +21,7 @@ interface RoastedDetailProps {
     onClose: () => void;
 }
 
-/** Side panel of one roasted stock item. Mount it with `key={row.key}`. */
+/** Side panel of one roasted stock item. Mount it with a new key per selection. */
 export const RoastedDetail = ({ row, events, historyFailed, startAdjusting, onClose }: RoastedDetailProps) => {
     const { t } = useTranslation();
     const panelRef = useRef<HTMLDivElement>(null);
