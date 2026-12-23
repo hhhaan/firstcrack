@@ -304,6 +304,22 @@ jobs:
         with:
           args: --target ${{ matrix.target }}
 
+      # First-install window around the same MSI (docs/agent/windows-setup.md).
+      # The updater does not use it, so a failure here must not stop the release.
+      - name: Build Windows setup exe
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        working-directory: src-tauri/setup
+        run: |
+          BUNDLE="$GITHUB_WORKSPACE/src-tauri/target/${{ matrix.target }}/release/bundle"
+          MSI=$(find "$BUNDLE/msi" -name '*.msi' | head -1)
+          SETUP_MSI=$(cygpath -w "$MSI") cargo build --release --locked
+          EXE=../target/setup/release/first-crack-setup.exe
+          # Smaller than the MSI means the MSI is not inside.
+          [ "$(wc -c < "$EXE")" -gt "$(wc -c < "$MSI")" ]
+          mkdir -p "$BUNDLE/setup"
+          cp "$EXE" "$BUNDLE/setup/First-Crack-Setup.exe"
+
       # JS 소스맵은 Vite 플러그인이 이미 업로드+삭제했다 — 여기는 Rust 네이티브 심볼만.
       # (macOS .dSYM / Windows .pdb). @sentry/cli는 devDependency — lockfile 핀 + integrity 검증,
       # curl|sh / npm -g 설치 없음.
@@ -336,6 +352,7 @@ jobs:
           path: |
             src-tauri/target/${{ matrix.target }}/release/bundle/msi/*.msi
             src-tauri/target/${{ matrix.target }}/release/bundle/msi/*.msi.sig
+            src-tauri/target/${{ matrix.target }}/release/bundle/setup/*.exe
           retention-days: 1
 
       - name: Notify build failure

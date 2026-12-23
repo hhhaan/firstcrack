@@ -39,6 +39,7 @@
 | Run release Mac builds on our own Mac | [Self-hosted Mac runner](agent/self-hosted-mac-runner.md) |
 | Run browser tests | [End-to-end tests](../e2e/README.md) |
 | Check supported desktop platforms | [Desktop support](agent/desktop-support.md) |
+| Change or test the Windows first-install window | [Windows setup exe](agent/windows-setup.md) |
 | Add queries, invalidate caches or persist settings | [Data fetching and client state](agent/data-fetching.md) |
 | Style the UI | [Design tokens](../DESIGN.md) |
 | Change panel sizing | [Resizable panels](agent/panel-resize.md) |

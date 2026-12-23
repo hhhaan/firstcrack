@@ -471,6 +471,7 @@ test('official release workflows publish and roll back supported platforms witho
         'aws',
         `printf '%s\\n' "$*" >> "$AWS_LOG"
 case "$*" in *x86_64.app.tar.gz*|*x86_64.dmg*|*First-Crack-x64.dmg*) exit 1;; esac
+case "$*" in "s3 ls "*Setup.exe*) [ "$NO_SETUP" != true ] || exit 1;; esac
 for arg in "$@"; do
   case "$arg" in sigs/*.sig) printf fixture-signature > "$arg";; esac
 done
@@ -478,7 +479,7 @@ case "$*" in *app.tar.gz*) [ "$FAIL_UPLOAD" != true ] || exit 1;; esac`,
     );
     for (const [target, files] of [
         ['macos-aarch64-apple-darwin', ['First Crack.app.tar.gz', 'First Crack.app.tar.gz.sig', 'First Crack.dmg']],
-        ['windows-x86_64-pc-windows-msvc', ['First Crack.msi', 'First Crack.msi.sig']],
+        ['windows-x86_64-pc-windows-msvc', ['First Crack.msi', 'First Crack.msi.sig', 'First-Crack-Setup.exe']],
     ]) {
         const directory = join(cwd, 'artifacts', target);
         mkdirSync(directory, { recursive: true });
@@ -523,6 +524,25 @@ case "$*" in *app.tar.gz*) [ "$FAIL_UPLOAD" != true ] || exit 1;; esac`,
         assert.match(calls, /releases\/latest\.json/);
         assert.match(calls, /releases\/latest\/First-Crack-arm64\.dmg/);
         assert.match(calls, /releases\/latest\/First-Crack-Windows\.msi/);
+        assert.match(calls, /releases\/latest\/First-Crack-Setup\.exe/);
+        // The updater would run an exe as an NSIS installer.
+        assert.match(manifest.platforms['windows-x86_64'].url, /\.msi$/);
+    }
+    // The setup exe is optional: a failed build or an older rollback target must not stop either workflow.
+    rmSync(join(cwd, 'artifacts/windows-x86_64-pc-windows-msvc/First-Crack-Setup.exe'));
+    for (const [workflow, step] of [
+        ['_publish-r2-reusable.yml', 'Upload binaries & latest.json to R2'],
+        ['rollback.yml', 'Validate target artifacts on R2'],
+        ['rollback.yml', 'Build latest.json + restore pointer and landing aliases'],
+    ]) {
+        writeFileSync(log, '');
+        const result = spawnSync('bash', ['-e', '-c', runBlock(step, workflow)], {
+            cwd,
+            env: { ...releaseEnv, VERSION: '1.3.27', NO_SETUP: 'true' },
+            encoding: 'utf8',
+        });
+        assert.equal(result.status, 0, `${workflow} without setup: ${result.stdout}\n${result.stderr}`);
+        assert.doesNotMatch(readFileSync(log, 'utf8'), /s3 cp .*Setup\.exe/);
     }
     writeFileSync(log, '');
     const validation = spawnSync('bash', ['-e', '-c', runBlock('Validate target artifacts on R2', 'rollback.yml')], {

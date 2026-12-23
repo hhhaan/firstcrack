@@ -145,13 +145,19 @@ jobs:
           WIN_SIG=$(find artifacts/windows-x86_64-pc-windows-msvc -name "*.msi.sig" | head -1)
           AARCH64_DMG=$(find artifacts/macos-aarch64-apple-darwin -name "*.dmg" | head -1)
 
+          WIN_SETUP=$(find artifacts/windows-x86_64-pc-windows-msvc -name "First-Crack-Setup.exe" | head -1)
+
           [ -z "$AARCH64_TAR" ] && echo "ERROR: macOS arm64 .app.tar.gz not found" && exit 1
           [ -z "$WIN_MSI" ]     && echo "ERROR: Windows MSI not found"              && exit 1
+          [ -z "$WIN_SETUP" ]   && echo "::warning::Windows setup exe not found. Its download alias stays on the previous version."
 
           AARCH64_TAR_R2="First-Crack-${VERSION}-aarch64.app.tar.gz"
           AARCH64_DMG_R2="First-Crack-${VERSION}-aarch64.dmg"
           # ponytail: Tauri MSI/DMG basenames include productName space ("First Crack_…") — rename on upload for URL safety; arch tags match latest.json keys (aarch64/x86_64)
           WIN_MSI_R2="First-Crack-${VERSION}-x86_64.msi"
+          # Download page only, never in latest.json: the updater runs any exe as an NSIS installer.
+          # Cloudflare caches .exe by default, so both copies say no-cache (rollback copies the metadata).
+          WIN_SETUP_R2="First-Crack-${VERSION}-Setup.exe"
 
           # Phase 1: fire all binary uploads in parallel
           pids=""
@@ -160,6 +166,8 @@ jobs:
           $S3 "$WIN_MSI"     "s3://$R2_BUCKET/releases/$VERSION/$WIN_MSI_R2" & pids="$pids $!"
           [ -n "$WIN_SIG" ]     && { $S3 "$WIN_SIG"     "s3://$R2_BUCKET/releases/$VERSION/$WIN_MSI_R2.sig" & pids="$pids $!"; }
           [ -n "$AARCH64_DMG" ] && { $S3 "$AARCH64_DMG" "s3://$R2_BUCKET/releases/$VERSION/$AARCH64_DMG_R2" & pids="$pids $!"; }
+
+          [ -n "$WIN_SETUP" ]   && { $S3 "$WIN_SETUP"   "s3://$R2_BUCKET/releases/$VERSION/$WIN_SETUP_R2" --cache-control "no-cache" & pids="$pids $!"; }
 
           # Build latest.json while uploads run
           jq --null-input \
@@ -193,6 +201,7 @@ jobs:
             --content-type "application/json" & pids="$pids $!"
           [ -n "$AARCH64_DMG" ] && { $S3 "$AARCH64_DMG" "s3://$R2_BUCKET/releases/latest/First-Crack-arm64.dmg" & pids="$pids $!"; }
           $S3 "$WIN_MSI" "s3://$R2_BUCKET/releases/latest/First-Crack-Windows.msi" & pids="$pids $!"
+          [ -n "$WIN_SETUP" ] && { $S3 "$WIN_SETUP" "s3://$R2_BUCKET/releases/latest/First-Crack-Setup.exe" --cache-control "no-cache" & pids="$pids $!"; }
 
           fail=0
           for pid in $pids; do wait "$pid" || fail=1; done

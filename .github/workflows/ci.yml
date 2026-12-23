@@ -182,6 +182,39 @@ jobs:
       - name: Clippy
         run: cargo clippy --locked --all-targets -- -D warnings
         working-directory: src-tauri
+      - name: Windows setup exe
+        shell: bash
+        working-directory: src-tauri/setup
+        run: |
+          cargo test --locked
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo build --release --locked
+      # Built without an MSI it opens on the failure screen and never asks for permission.
+      # A desktop glitch on the runner must not block a release, which needs this job green.
+      - name: Open the setup window
+        continue-on-error: true
+        shell: pwsh
+        working-directory: src-tauri/setup
+        run: |
+          $setup = Start-Process ../target/setup/release/first-crack-setup.exe -PassThru
+          Start-Sleep 3
+          $setup.Refresh()
+          $title = $setup.MainWindowTitle
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+          [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+          $image.Save("$env:RUNNER_TEMP/setup.png")
+          Stop-Process $setup
+          if ($title -notlike 'Couldn*install First Crack') { throw "Unexpected window title: '$title'" }
+      - name: Keep the setup screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-setup-screenshot
+          path: ${{ runner.temp }}/setup.png
+          if-no-files-found: ignore
+          retention-days: 7
 
   sidecar:
     needs: changes
