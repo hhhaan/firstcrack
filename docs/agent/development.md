@@ -31,7 +31,7 @@ Local skips leave remote workflow filters unchanged. Skipped checks remain unver
 
 ## Release a desktop version
 
-If the PR changes the sidecar or path handling, manually build for macOS arm64 and Windows before tagging. The release smoke test checks sidecar startup and `/status`. Serial ports, sockets and native drivers still need platform-specific testing.
+The release smoke test checks sidecar startup and `/status`. Serial ports, sockets and native drivers still need platform-specific testing.
 
 The [release command](../../scripts/release.mjs) creates a commit and tag and pushes both atomically. Run it only for an authorized release. Start from a clean main checkout at `origin/main` and confirm the [required CI results](../../scripts/check-release-ci.mjs) on that commit. The documentation job alone cannot satisfy release preflight.
 
