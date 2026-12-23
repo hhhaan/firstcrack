@@ -125,7 +125,7 @@ const order = {
     platform_order_id: 'external',
     status: 'paid',
     fulfilled_at: null,
-    order_lines: [{ platform_line_id: 'line', status: 'active' }],
+    order_lines: [{ user_id: 'owner', platform_line_id: 'line', status: 'active' }],
 };
 const failure = { message: 'database unavailable' };
 
