@@ -27,9 +27,11 @@ S7은 머신 이름(`roastertype_setup`)이 Artisan 기본 설정이고 BT·ET�
 - Kirsch+Mausser 파일은 이름과 주소가 Probat G/UG와 같아 Probat 프리셋이 된다.
 - Brambati 파일에는 이름이 없어 `custom_s7`이 된다.
 
+Modbus는 요금제 제한이 걸린 기종만 이름으로 프리셋에 연결하고, 나머지는 Artisan의 주소로 `custom_modbus`를 만든다. 제한 기종을 프리셋에 새로 추가하면 `LOCKED_PRESET_BY_ARTISAN_SETUP`에도 Artisan 이름을 넣는다. 숫자 형식은 Artisan이 확인하는 순서대로 float → 32비트 정수(`FloatsAsInt`) → 32비트 BCD(`bcd`) → 16비트 BCD(`BCDsAsInt`) 중 먼저 켜진 하나를 쓴다. 워드 순서는 `wordorderLittle`을 따른다.
+
 Artisan 수식은 코드로 실행하지 않고 센서 하나의 1차식(`a × 값 + b`)만 해석한다. Artisan은 소수점 배율 → 표시 단위 변환 → 수식 순서로, 추가 곡선 → ET → BT 순서로 계산하며, `Y1`·`Y2`·`Y3…`은 ET·BT·추가 곡선, `T1…`은 영점값이다. 영점값(`ChannelTares`)은 수식이 이름으로 쓸 때만 온도에 영향을 준다. 이를 FC의 `multiplier`·`raw_offset`·`compensation`으로 바꾸고, 다른 입력을 가리키는 수식은 그 입력의 주소를 읽는다. 프리셋 머신에는 주소 대신 `bt_calibration`·`et_calibration`만 저장한다. 이름으로만 맞춘 Modbus 프리셋은 배율을 비교할 수 없어 더하기·빼기만 옮긴다.
 
-옮길 수 없는 BT·ET 수식은 빼고 가져오며 원래 수식과 함께 온도가 다를 수 있다고 알린다. 읽을 수 없는 추가 센서는 그 센서만 빼고 이름을 보여 준다. Modbus BT·ET가 float·BCD·32비트 정수면 아직 가져오지 않는다.
+옮길 수 없는 BT·ET 수식은 빼고 가져오며 원래 수식과 함께 온도가 다를 수 있다고 알린다. 읽을 수 없는 추가 센서는 그 센서만 빼고 이름을 보여 준다.
 
 Artisan의 binary/XML plist 및 QSettings 형식, Cropster의 재귀적 JSON 중복 키 거부·두 파일 버전 일치 검증을 유지한다. 반환값은 기존 설정 허용 목록으로 제한한다. 계정·인증·재고·프로파일·명령·제어 상태는 가져오지 않는다.
 

@@ -785,7 +785,7 @@
                 "unsupported": "Only native Artisan settings on macOS and Windows are currently supported.",
                 "unreadable": "Settings could not be read. Check file access and integrity."
             },
-            "machineHint": "Import machines connected over Modbus or Siemens S7. Models FC knows are added as that model.",
+            "machineHint": "Import machines connected over Modbus or Siemens S7. Machines without a matching FC model are added for temperature reading only.",
             "sourceUnit": "Artisan temperature unit",
             "unknownUnit": "The saved Artisan temperature unit is unknown, so temperature ranges will not be imported.",
             "applyNote": "Selected machines are added and graph settings are replaced. Values Artisan didn’t save use Artisan’s defaults, so check the connection details. Event commands and PID settings are excluded; machines do not connect automatically.",

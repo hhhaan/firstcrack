@@ -785,7 +785,7 @@
                 "unsupported": "目前仅支持macOS和Windows上的Artisan原生设置。",
                 "unreadable": "无法读取设置。请检查文件访问权限和完整性。"
             },
-            "machineHint": "导入通过Modbus或Siemens S7连接的机器。FC已有的机型将按该机型添加。",
+            "machineHint": "导入通过Modbus或Siemens S7连接的机器。没有匹配的FC机型时，仅用于读取温度。",
             "sourceUnit": "Artisan温度单位",
             "unknownUnit": "无法确认Artisan保存的温度单位，因此不导入温度范围。",
             "applyNote": "添加所选机器并替换图表设置。Artisan未保存的值将使用其默认值，请检查连接信息。不导入事件命令或PID设置，也不会自动连接机器。",

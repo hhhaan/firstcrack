@@ -68,6 +68,23 @@ describe('mapArtisanMachine', () => {
         expect(roasterLock(mapped.draft?.roasterKey ?? '', 'starter')).toBe('starter_capacity');
     });
 
+    it.each([
+        ['IMF RM Auto', 'imf_rm_auto'],
+        ['Neuhaus Neotec Neoroast', 'neuhaus_neoroast'],
+        ['Neuhaus Neotec RFB', 'neuhaus_rfb'],
+    ])('keeps %s behind the Enterprise lock', (setup, key) => {
+        const mapped = mapArtisanMachine(
+            snapshot({
+                'Device/id': 29,
+                roastertype_setup: setup,
+                'Modbus/input1deviceId': 1,
+                'Modbus/input1float': true,
+            }),
+        );
+        expect(mapped.draft?.roasterKey).toBe(key);
+        expect(roasterLock(key, 'starter')).toBe('enterprise');
+    });
+
     it.each(Object.entries(LOCKED_PRESET_BY_ARTISAN_SETUP))('%s maps to a locked Modbus preset', (_, key) => {
         expect(ROASTER_REGISTRY[key]?.protocol).toBe('modbus');
         expect(roasterLock(key, 'starter')).not.toBeNull();
@@ -264,6 +281,34 @@ describe('mapArtisanMachine', () => {
         'ExtraDev/extraname2': ['Gas'],
     };
 
+    it.each([
+        [{ float: true }, { float: true }],
+        [
+            { FloatsAsInt: true, Signed: true },
+            { float: false, int32: true, signed: true },
+        ],
+        [{ bcd: true }, { float: false, bcd: true }],
+        [{ BCDsAsInt: true }, { float: false, bcd_as_int: true }],
+        // Artisan checks float first.
+        [{ float: true, bcd: true, FloatsAsInt: true }, { float: true }],
+        [{}, { float: false }],
+    ])('reads the number format %j', (flags, format) => {
+        const saved = Object.fromEntries(Object.entries(flags).map(([key, on]) => [`Modbus/input1${key}`, on]));
+        const mapped = mapArtisanMachine(snapshot({ ...modbus, ...saved, 'Modbus/wordorderLittle': false }));
+        expect(mapped.issues).toEqual([]);
+        expect(mapped.draft?.connectionParams).toMatchObject({ word_order: 'big' });
+        const registers = mapped.draft?.connectionParams.modbus_registers as Record<string, unknown>;
+        expect(registers.BT).toEqual({
+            register: 10,
+            func: 3,
+            unit_id: 1,
+            signed: false,
+            div: 0,
+            mode: 'C',
+            ...format,
+        });
+    });
+
     it('converts formulas on every channel and follows references to other curves', () => {
         const mapped = mapArtisanMachine(
             snapshot({
@@ -298,7 +343,7 @@ describe('mapArtisanMachine', () => {
         const mapped = mapArtisanMachine(
             snapshot({
                 ...modbus,
-                'Modbus/input4float': true,
+                'Modbus/input4code': 1,
                 'ExtraDev/extradevices': [33, 25],
                 'ExtraDev/extraname1': ['Inlet', 'Virtual'],
                 'ExtraDev/extraname2': ['Gas', ''],
@@ -438,9 +483,19 @@ describe('mapArtisanMachine', () => {
         [{ 'Device/id': 1 }, 'Device/id', 'unsupported-device'],
         [{ 'Device/id': 29, 'Modbus/type': 2 }, 'Modbus/type', 'unsupported-transport'],
         [
-            { 'Device/id': 29, 'Modbus/input1deviceId': 1, 'Modbus/input1float': true },
+            { 'Device/id': 29, 'Modbus/input1deviceId': 1, 'Modbus/input1float': 'yes' },
             'Modbus/input1float',
-            'unsupported-sensor-type',
+            'invalid-type',
+        ],
+        [
+            {
+                'Device/id': 29,
+                'Modbus/input1deviceId': 1,
+                'Modbus/input1register': 65535,
+                'Modbus/input1float': true,
+            },
+            'Modbus/input1register',
+            'invalid-value',
         ],
         [{ 'Device/id': 29, BTfunction: null }, 'BTfunction', 'invalid-type'],
         [

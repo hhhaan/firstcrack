@@ -785,7 +785,7 @@
                 "unsupported": "현재 macOS와 Windows의 Artisan 기본 설정만 지원합니다.",
                 "unreadable": "설정을 읽지 못했습니다. 파일 접근 권한과 상태를 확인하세요."
             },
-            "machineHint": "Modbus와 Siemens S7로 연결한 머신을 가져옵니다. FC에 있는 기종이면 해당 기종으로 추가합니다.",
+            "machineHint": "Modbus와 Siemens S7로 연결한 머신을 가져옵니다. FC에 맞는 기종이 없으면 온도 읽기 전용으로 추가합니다.",
             "sourceUnit": "Artisan 온도 단위",
             "unknownUnit": "Artisan에 저장된 온도 단위를 확인할 수 없어 온도 범위를 가져오지 않습니다.",
             "applyNote": "선택한 머신을 새로 추가하고 그래프 설정을 변경합니다. Artisan에 저장되지 않은 값은 Artisan 기본값을 사용하니 연결 정보를 확인하세요. 이벤트 명령·PID 설정은 가져오지 않으며 머신에 자동 연결하지 않습니다.",

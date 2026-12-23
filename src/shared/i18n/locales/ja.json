@@ -785,7 +785,7 @@
                 "unsupported": "現在はmacOSとWindowsのArtisan標準設定のみ対応しています。",
                 "unreadable": "設定を読み込めません。ファイルのアクセス権と状態を確認してください。"
             },
-            "machineHint": "ModbusまたはSiemens S7で接続したマシンを読み込みます。FCにある機種はその機種として追加します。",
+            "machineHint": "ModbusまたはSiemens S7で接続したマシンを読み込みます。一致するFCの機種がない場合は、温度の読み取り専用として追加します。",
             "sourceUnit": "Artisanの温度単位",
             "unknownUnit": "Artisanの温度単位を確認できないため、温度範囲は読み込みません。",
             "applyNote": "選択したマシンを追加し、グラフ設定を変更します。Artisanに保存されていない値には既定値を使用するため、接続情報を確認してください。イベント命令やPID設定は読み込まず、マシンには自動接続しません。",

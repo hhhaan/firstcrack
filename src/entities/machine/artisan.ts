@@ -75,9 +75,12 @@ export const LOCKED_PRESET_BY_ARTISAN_SETUP: Record<string, string> = {
     CTEGHIBLI: 'coffeetech_ghibli_usb',
     CTEGHIBLITOUCH: 'coffeetech_ghibli_touch',
     IMFRM: 'imf_rm',
+    IMFRMAUTO: 'imf_rm_auto',
     IMFRMCONTROL: 'imf_rm_control',
     IMFRMLEGACY: 'imf_rm_legacy',
     NEUHAUSNEOTECPLC: 'neuhaus_neoroast',
+    NEUHAUSNEOTECNEOROAST: 'neuhaus_neoroast',
+    NEUHAUSNEOTECRFB: 'neuhaus_rfb',
     PETRONCINIASEM: 'petroncini_asem',
     LORING: 'loring_smart_roast',
     LORINGAUTO: 'loring_smart_roast_auto',
@@ -312,6 +315,17 @@ const s7Input =
         return { spec: { db, offset, area, type: realType, div, ...(unit === 'F' ? { mode: 'F' } : {}) }, unit };
     };
 
+/**
+ * Artisan number formats → sidecar channel flags, in the order Artisan checks them. The first one set
+ * wins. `FloatsAsInt` is a 32-bit integer, `bcd` takes two registers, `BCDsAsInt` one.
+ */
+const MODBUS_FORMATS = [
+    ['float', 'float'],
+    ['FloatsAsInt', 'int32'],
+    ['bcd', 'bcd'],
+    ['BCDsAsInt', 'bcd_as_int'],
+] as const;
+
 const modbusInput =
     (settings: Settings, displayUnit: DisplayUnit, network: boolean): ReadInput =>
     (input, role, issue) => {
@@ -330,15 +344,17 @@ const modbusInput =
         const div = finiteInteger(read('div', 0), 0, 2);
         const mode = read('mode', 'C');
         const signed = read('Signed', false);
-        const flags = ['float', 'bcd', 'FloatsAsInt', 'BCDsAsInt'].filter((key) => read(key, false) !== false);
-        if (register === null) issue(`${prefix}register`, 'invalid-value');
+        const format = MODBUS_FORMATS.find(([key]) => read(key, false) !== false);
+        const twoRegisters = format !== undefined && format[1] !== 'bcd_as_int';
+        if (register === null || (twoRegisters && register === 65535)) issue(`${prefix}register`, 'invalid-value');
         if (func === null) issue(`${prefix}code`, 'invalid-value');
         if (div === null) issue(`${prefix}div`, 'invalid-value');
         if (mode !== 'C' && mode !== 'F' && mode !== '') issue(`${prefix}mode`, 'invalid-value');
         if (typeof signed !== 'boolean') issue(`${prefix}Signed`, 'invalid-type');
-        if (flags.length) issue(`${prefix}${flags[0]}`, 'unsupported-sensor-type');
+        if (format && read(format[0], false) !== true) issue(`${prefix}${format[0]}`, 'invalid-type');
         const unit = mode === 'C' || mode === 'F' ? mode : role === 'main' ? displayUnit : null;
-        return { spec: { register, func, unit_id, float: false, signed, div, mode: unit ?? '' }, unit };
+        const spec = { register, func, unit_id, float: false, signed, div, mode: unit ?? '' };
+        return { spec: format ? { ...spec, [format[1]]: true } : spec, unit };
     };
 
 /** The preset with this Artisan name whose BT and ET addresses and format equal the saved ones. */

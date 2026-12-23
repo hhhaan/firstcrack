@@ -45,7 +45,13 @@ export const assembleConnectionParams = (
         const edited = typed.modbus_registers as Record<string, Record<string, unknown> | null>;
         typed.modbus_registers = Object.fromEntries([
             ...Object.entries(saved),
-            ...Object.entries(edited).map(([role, channel]) => [role, channel ? { ...saved[role], ...channel } : null]),
+            ...Object.entries(edited).map(([role, channel]) => {
+                if (!channel) return [role, null];
+                const merged: Record<string, unknown> = { ...saved[role], ...channel };
+                // The form only offers float. Choosing it replaces an imported 32-bit integer or BCD format.
+                if (merged.float) for (const key of ['int32', 'bcd', 'bcd_as_int']) delete merged[key];
+                return [role, merged];
+            }),
         ]);
     }
     if (showAddressMap && selectedDef.protocol === 's7' && Array.isArray(existing?.channels)) {
