@@ -610,3 +610,27 @@ it('shows the reconnect warning with an icon and the warning token', () => {
         act(() => root.unmount());
     }
 });
+
+it('shows notices beside the title without taking space, and only one line about lost readings', () => {
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    const texts = () => [...host.querySelectorAll('[role="status"]')].map((notice) => notice.textContent);
+    try {
+        act(() => root.render(createElement(RoastHeader, props)));
+        expect(host.querySelector('[data-testid="roast-notices"]')).toBeNull();
+        act(() =>
+            root.render(createElement(RoastHeader, { ...props, alerts: ['ror-crash', 'bt-over'], readingsHeld: true })),
+        );
+        expect(host.querySelector('[data-testid="roast-notices"]')?.className).toContain('absolute');
+        expect(texts()).toEqual([
+            'activeRoast.readings.lastReading',
+            'activeRoast.alerts.rorCrash',
+            'activeRoast.alerts.btOver',
+        ]);
+        act(() => useRoastingStore.setState({ reconnecting: true }));
+        expect(texts()[0]).toBe('activeRoast.header.reconnecting');
+        expect(texts()).toHaveLength(3);
+    } finally {
+        act(() => root.unmount());
+    }
+});

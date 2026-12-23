@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import type { RoastAlertKind } from '@features/active-roast/lib/roastAlerts';
 import { getRoastSettings, updateRoastSettings } from '@features/active-roast/model/settings';
 import type { LogEntry } from '@shared/types/roast';
 import { act, type ComponentProps, createElement } from 'react';
@@ -33,7 +32,6 @@ const baseProps = {
     // deltaBT: '1.0',
     // deltaET: '0.5',
     targetDelta: null,
-    activeAlerts: [] as RoastAlertKind[],
     dtrPct: null as number | null,
     devTimeStr: '—',
     logEntries: [],
@@ -72,33 +70,25 @@ describe('RoastSidePanel live readings (#358)', () => {
         void act(() => root.render(createElement(RoastSidePanel, { ...baseProps, ...override })));
     };
 
-    it('labels held readings once without changing sensor values or colors, and clears on recovery', () => {
-        renderPanel();
-        const original = container.querySelector('[data-roast-metric="BT"] > div:last-child');
-        const color = (original as HTMLElement).style.color;
-        renderPanel({ readingsStale: true });
-        const readings = container.querySelector('[data-testid="roast-readings"]');
-        expect(readings?.querySelectorAll('[role="status"]')).toHaveLength(1);
-        expect(readings?.querySelector('[role="status"]')?.textContent).toBe('lastReading');
-        expect(readings?.querySelector('svg')).toBeNull();
-        const bt = readings?.querySelector('[data-roast-metric="BT"] > div:last-child') as HTMLElement;
-        expect(bt.textContent).toBe('200.0');
-        expect(bt.style.color).toBe(color);
-        renderPanel({ readingsStale: false });
-        expect(container.querySelector('[data-testid="roast-readings"] [role="status"]')).toBeNull();
+    it('dims held sensor readings without changing their values or colors, and clears on recovery', () => {
+        const figure = (metric: string) =>
+            container.querySelector(`[data-roast-metric="${metric}"] > div:last-child`) as HTMLElement;
+        const targetDelta = { deltaDisplay: 1.2, status: 'within' } as const;
+        renderPanel({ targetDelta });
+        const color = figure('BT').style.color;
+        renderPanel({ targetDelta, readingsStale: true });
+        for (const metric of ['ET', 'BT', 'RoR']) expect(figure(metric).className).toContain('opacity-40');
+        expect(container.querySelector('[data-testid="target-delta"] .opacity-40')).not.toBeNull();
+        expect(figure('Time').className).not.toContain('opacity-40');
+        expect(figure('BT').textContent).toBe('200.0');
+        expect(figure('BT').style.color).toBe(color);
+        renderPanel({ targetDelta, readingsStale: false });
+        expect(container.querySelector('.opacity-40')).toBeNull();
     });
 
-    it('does not label saved review or absent temperatures as held live readings', () => {
+    it('does not dim a saved review', () => {
         renderPanel({ readingsStale: true, reviewing: true });
-        expect(container.querySelector('[data-testid="roast-readings"] [role="status"]')).toBeNull();
-        renderPanel({ readingsStale: true, rawBT: null, rawET: null, displayRoR: '—' });
-        expect(container.querySelector('[data-testid="roast-readings"] [role="status"]')).toBeNull();
-    });
-
-    it('does not label the clock when every sensor reading is hidden', () => {
-        updateRoastSettings({ hiddenReadings: ['et', 'bt', 'ror'] });
-        renderPanel({ readingsStale: true });
-        expect(container.querySelector('[data-testid="roast-readings"] [role="status"]')).toBeNull();
+        expect(container.querySelector('.opacity-40')).toBeNull();
     });
 
     it('hides 30-second probe deltas while keeping readings and session feedback', () => {
@@ -206,7 +196,7 @@ describe('RoastSidePanel live readings (#358)', () => {
         expect(container.querySelector('[data-testid="dev-row"]')).not.toBeNull();
     });
 
-    it('keeps the display picker, alerts and roast actions when every reading is hidden', () => {
+    it('keeps the display picker and roast actions when every reading is hidden', () => {
         updateRoastSettings({ hiddenReadings: ['et', 'bt', 'ror', 'time', 'dtr', 'dev', 'target-delta', 'bbp'] });
         renderPanel({
             phase: 'standby',
@@ -214,12 +204,10 @@ describe('RoastSidePanel live readings (#358)', () => {
             dtrPct: 20.5,
             devTimeStr: '2:00',
             bbpTimer: '1:05',
-            activeAlerts: ['bt-over'],
         });
         expect(container.querySelector('[data-testid="roast-readings"]')).toBeNull();
         expect(container.querySelector('[data-testid="roast-summary"]')).toBeNull();
         expect(container.querySelector('[data-testid="reading-visibility-trigger"]')).not.toBeNull();
-        expect(container.querySelector('[role="status"]')?.textContent).toContain('btOver');
         expect(container.querySelector('[data-testid="roast-charge"]')).not.toBeNull();
         expect(container.querySelector('[data-testid="roast-end"]')).not.toBeNull();
     });

@@ -8,6 +8,7 @@ import type { RoastSourceCandidate } from '@entities/roast-profile';
 import { useRoastDayCounters, useRoastProfiles } from '@entities/roast-profile';
 import { automaticBatchTitle } from '@features/active-roast/lib/batch-title';
 import { DEFAULT_BEAN_KEY } from '@features/active-roast/lib/constants';
+import type { RoastAlertKind } from '@features/active-roast/lib/roastAlerts';
 import { selectReviewSnapshot } from '@features/active-roast/model/batch';
 import { useRoastSettings } from '@features/active-roast/model/settings';
 import { isChargedPhase, useRoastingStore } from '@features/active-roast/model/status';
@@ -16,10 +17,10 @@ import { batchPrefixes } from '@shared/lib/sessionRoastTitle';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import { format } from 'date-fns';
-import { RefreshCw } from 'lucide-react';
 import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type BeanSourceGroup, BeanSourceMenu } from './BeanSourceMenu';
+import { RoastNotices } from './RoastNotices';
 import { RoastTitleEditor } from './RoastTitleEditor';
 import { type PreviousBatchMenu, TargetMenu } from './TargetMenu';
 
@@ -40,6 +41,8 @@ export const RoastHeader = memo(function RoastHeader({
     onChooseHistoryReference,
     onClearHistoryReference,
     previousBatch = null,
+    alerts = EMPTY_ARRAY,
+    readingsHeld = false,
 }: {
     targetProfileId: string | null;
     selectedBeanId: string | null;
@@ -55,6 +58,8 @@ export const RoastHeader = memo(function RoastHeader({
     onChooseHistoryReference?: () => void;
     onClearHistoryReference?: () => void;
     previousBatch?: PreviousBatchMenu | null;
+    alerts?: readonly RoastAlertKind[];
+    readingsHeld?: boolean;
 }) {
     const { t } = useTranslation();
     const review = useRoastingStore(selectReviewSnapshot);
@@ -238,18 +243,9 @@ export const RoastHeader = memo(function RoastHeader({
             return 0;
         });
     return (
-        <div className="flex items-end justify-between">
+        <div className="relative flex items-end justify-between">
+            <RoastNotices alerts={alerts} reconnecting={reconnecting} readingsHeld={readingsHeld} />
             <div>
-                {reconnecting && (
-                    <p
-                        role="status"
-                        aria-live="assertive"
-                        className="flex items-start gap-1.5 text-xs text-warning mb-1.5 max-w-xs"
-                    >
-                        <RefreshCw size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-                        {t('activeRoast.header.reconnecting')}
-                    </p>
-                )}
                 {!sidecarConnected && sidecarError && (
                     <p className="text-xs text-red-400 mb-1.5 max-w-xs">{sidecarError}</p>
                 )}
