@@ -5,6 +5,10 @@ It has two widths only: 192px and 256px. A left drag selects 256px. A right drag
 Machine Control and the expanded roast log keep their original 160px widths.
 The compact log layout and remembered expanded/collapsed state remain active.
 
+Roast buttons sit in `RoastSidePanelLayout`'s `actions` slot, pinned to the panel bottom outside the readings scroller.
+Anything that appears only sometimes goes at the top of that slot, so the event buttons and End never move.
+The scroller keeps at least 200px. Past that, the event button grid scrolls.
+
 ## Usage
 
 `src/shared/ui/PanelResizeHandle.tsx` renders the divider and uses
