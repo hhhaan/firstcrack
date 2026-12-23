@@ -11,6 +11,7 @@
 | Save or edit a roast, preserve its curve or trace a stock deduction | [Roast save and stock](agent/active-roast-save.md) |
 | Check sensor fields, connections or machine commands | [Sidecar HTTP reference](sidecar-api.md) |
 | Replay a machine read failure (`pnpm repro`) or automatic Charge/Drop decision (`pnpm repro:auto`) | [fc-repro](../.agents/skills/fc-repro/SKILL.md) |
+| Diagnose a failed machine connection or answer a customer who cannot connect | [Machine connection](agent/machine-connection.md) |
 | Set up a Phidget sensor | [Phidget drivers](phidget-driver-setup.md) |
 | Import graph and machine settings | [Settings import](roasting-settings-import.md) |
 
@@ -35,9 +36,9 @@
 | Task | Guide |
 | --- | --- |
 | Check a change, handle a hook exception or release the desktop app | [Verification and releases](agent/development.md) |
+| Run release Mac builds on our own Mac | [Self-hosted Mac runner](agent/self-hosted-mac-runner.md) |
 | Run browser tests | [End-to-end tests](../e2e/README.md) |
 | Check supported desktop platforms | [Desktop support](agent/desktop-support.md) |
-| Build the tablet app | [Mobile build notes](MOBILE.md) |
 | Add queries, invalidate caches or persist settings | [Data fetching and client state](agent/data-fetching.md) |
 | Style the UI | [Design tokens](../DESIGN.md) |
 | Change panel sizing | [Resizable panels](agent/panel-resize.md) |
@@ -47,7 +48,7 @@
 
 These documents describe options and assumptions. Check the current guides and implementation before using a proposal as a requirement.
 
-- Roasting research covers [Drop spike filtering](research/auto-discharge-spike-filter-findings.md), [active screen customization](agent/active-roast-customization-research.md), [batch numbering](agent/roast-batch-numbering-research.md) and [IKAWA integration](agent/ikawa-integration-research.md).
+- Roasting research covers [Drop spike filtering](research/auto-discharge-spike-filter-findings.md), [active screen customization](agent/active-roast-customization-research.md), [batch numbering](agent/roast-batch-numbering-research.md), [IKAWA integration](agent/ikawa-integration-research.md) and [Loring connection](research/loring-connection-2026-12-14.md).
 - Settings research covers [Artisan](research/artisan-settings-import-feasibility.md), [Cropster and Firescope](research/cropster-firescope-import-feasibility.md) and [Rust import options](research/rust-roasting-settings-import-assessment.md).
 - Commercial proposals include the [integrations catalog](pricing/07-integrations-catalog.md), [regional POS comparisons](agent/pos-openapi-integrations.md) and [Toss Place plan](agent/toss-place-integration.md).
 

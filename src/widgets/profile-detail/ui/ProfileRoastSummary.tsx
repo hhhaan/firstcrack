@@ -37,7 +37,7 @@ function Stat({ label, value }: { label: string; value: ReactNode }): ReactEleme
         <div className="min-w-0">
             <dt className="font-body text-xs font-medium leading-5 tracking-[0.14px] text-muted">{label}</dt>
             <dd
-                className={`mt-0.5 whitespace-nowrap font-inconsolata text-xl font-medium leading-7 tracking-[-0.03em] ${value === EMPTY ? 'text-muted' : 'text-primary'}`}
+                className={`mt-0.5 whitespace-nowrap text-xl font-medium leading-7 tracking-[-0.03em] ${value === EMPTY ? 'text-muted' : 'text-primary'}`}
             >
                 {value}
             </dd>

@@ -48,7 +48,6 @@ export const ProfileSessionPicker = ({ sessions, onSelect, onClose }: ProfileSes
                     titleId="new-profile-modal-title"
                     title={t('newProfileModal.selectSession')}
                     onClose={onClose}
-                    closeLabel={t('common.close')}
                     className="px-8 pt-6 pb-4"
                 />
             </div>

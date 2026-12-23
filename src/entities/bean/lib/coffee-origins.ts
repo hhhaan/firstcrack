@@ -247,10 +247,8 @@ export const VARIETIES_BY_ORIGIN: Record<string, string[]> = {
     Tanzania: ['Bourbon', 'Kent', 'N39', 'Gesha'],
 };
 
-export const buildAutoName = (origin: string, region: string, farm = '', variety = '') => {
-    let name = origin;
-    if (region) name += ` · ${region}`;
-    if (farm) name += ` · ${farm}`;
-    if (variety) name += ` · ${variety}`;
-    return name;
-};
+export const buildAutoName = (origin: string, region: string, farm = '', variety = '') =>
+    [origin, region, farm, variety]
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .join(' · ');

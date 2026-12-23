@@ -1,6 +1,6 @@
 # Desktop release support
 
-Official builds, native CI tests, release cache warming, updater publication, health checks, and manual rollback support **Apple Silicon macOS and Windows x86_64**. Intel Mac support ended at **v1.3.26**. Local architecture detection and development helpers still work as before; they do not define official support.
+Official builds, native tests, release cache warming, updater publication, health checks, and manual rollback support **Apple Silicon macOS and Windows x86_64**. Intel Mac support ended at **v1.3.26**. Local architecture detection and development helpers still work as before; they do not define official support.
 
 ## Preserve Intel installations and downloads
 

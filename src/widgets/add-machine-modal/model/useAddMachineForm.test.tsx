@@ -275,16 +275,18 @@ describe('machine form status', () => {
         ...overrides,
     });
 
-    it('uses one Loring preset with S7 initially, and changes only the automatic host for each model', () => {
+    it('starts Loring with no model or IP, and changes only the automatic host for each model', () => {
         act(() => form.selectRoaster('loring_smart_roast'));
-        expect(form.loringModel).toBe('S7');
-        expect(form.params).toMatchObject({ host: '192.168.1.69', port: '502' });
+        expect(form.loringModel).toBe('');
+        expect(form.params).toMatchObject({ host: '', port: '502' });
+        expect(form.canCommit).toBe(false);
         const initial = form.params;
         for (const model of ['S15', 'S35', 'S70', 'S7']) {
             act(() => form.selectLoringModel(model));
             expect(form.params).toEqual({ ...initial, host: model === 'S7' ? '192.168.1.69' : '192.168.1.199' });
             expect(form.selectedKey).toBe('loring_smart_roast');
         }
+        expect(form.canCommit).toBe(true);
         act(() => form.selectLoringModel('S135'));
         expect(form.loringModel).toBe('S7');
     });

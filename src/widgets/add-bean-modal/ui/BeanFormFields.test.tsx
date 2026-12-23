@@ -84,8 +84,8 @@ const clickChip = async (host: HTMLElement, label: string) => {
     });
 };
 
-const typeName = async (host: HTMLElement, value: string) => {
-    const input = host.querySelector('[data-testid="bean-form-name"]') as HTMLInputElement;
+const typeInto = async (host: HTMLElement, selector: string, value: string) => {
+    const input = host.querySelector(selector) as HTMLInputElement;
     await act(async () => {
         const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
         setter?.call(input, value);
@@ -93,6 +93,31 @@ const typeName = async (host: HTMLElement, value: string) => {
         input.dispatchEvent(new Event('change', { bubbles: true }));
     });
 };
+
+const typeName = (host: HTMLElement, value: string) => typeInto(host, '[data-testid="bean-form-name"]', value);
+
+describe('BeanFormFields automatic lot name', () => {
+    const nameOf = (host: HTMLElement) =>
+        (host.querySelector('[data-testid="bean-form-name"]') as HTMLInputElement).value;
+
+    it('follows typed origin, region, farm and variety', async () => {
+        const { host } = mount();
+        await typeInto(host, 'input[name="region"]', 'Guji');
+        expect(nameOf(host)).toBe('Guji');
+        await typeInto(host, 'input[name="origin"]', '에티오피아 ');
+        expect(nameOf(host)).toBe('에티오피아 · Guji');
+        await typeInto(host, 'input[name="farm"]', 'Hambela');
+        await typeInto(host, 'input[name="variety"]', '74110');
+        expect(nameOf(host)).toBe('에티오피아 · Guji · Hambela · 74110');
+    });
+
+    it('keeps a hand-written name when other fields are typed', async () => {
+        const { host } = mount();
+        await typeName(host, 'My lot');
+        await typeInto(host, 'input[name="origin"]', 'Kenya');
+        expect(nameOf(host)).toBe('My lot');
+    });
+});
 
 describe('BeanFormFields lot-name validation', () => {
     it('clears the required error when an origin chip fills the name', async () => {

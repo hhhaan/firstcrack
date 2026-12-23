@@ -312,6 +312,7 @@ export interface DualGridAxesParams {
     rightMargin: number;
     topMargin: number;
     controlChartHeightPct: number;
+    controlGapPct?: number;
     mergeControlChart?: boolean;
     xMin: number;
     xMax: number;
@@ -335,6 +336,7 @@ export const buildDualGridLayout = (params: DualGridAxesParams) => {
         rightMargin,
         topMargin,
         controlChartHeightPct,
+        controlGapPct,
         mergeControlChart = false,
         xMin,
         xMax,
@@ -351,7 +353,7 @@ export const buildDualGridLayout = (params: DualGridAxesParams) => {
         xAxisPointer,
         yAxisPointer,
     } = params;
-    const { tempGridHeight, controlGridTop } = getControlGridLayout(controlChartHeightPct);
+    const { tempGridHeight, controlGridTop } = getControlGridLayout(controlChartHeightPct, controlGapPct);
     // Expand the hidden axis so unchanged control values occupy only the bottom band.
     const controlAxisMax = mergeControlChart
         ? controlYMin + (controlYMax - controlYMin) / MERGED_CONTROL_HEIGHT_RATIO

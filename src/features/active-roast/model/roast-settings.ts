@@ -1,5 +1,13 @@
-import { DEFAULT_TOTAL_BATCH_PREFIX, normalizeTotalBatchPrefix } from '@shared/lib/sessionRoastTitle';
-import type { BatchTitleNumbering } from '@shared/types/roast';
+import {
+    DEFAULT_DAY_BATCH_PREFIX,
+    DEFAULT_PROFILE_BATCH_PREFIX,
+    DEFAULT_TOTAL_BATCH_PREFIX,
+    normalizeBatchTitleDaily,
+    normalizeDayBatchPrefix,
+    normalizeProfileBatchPrefix,
+    normalizeTotalBatchPrefix,
+} from '@shared/lib/sessionRoastTitle';
+import type { BatchTitleDaily, BatchTitleNumbering } from '@shared/types/roast';
 import { type AlertSoundKind, isAlertSoundKind } from '../lib/alertSound';
 import type { AutoChargeMode, AutoDropMode } from '../lib/autoCharge';
 import { BBP_MAX_SECONDS } from '../lib/bbp-types';
@@ -152,8 +160,15 @@ export const ROAST_SETTING_FIELDS = {
     batchTitleNumbering: oneOf<BatchTitleNumbering>(['profile', 'total', 'both', 'none'], 'profile'),
     /** Word before the workspace-wide `#number`. Blank values normalize to `PR`. */
     totalBatchPrefix: always(DEFAULT_TOTAL_BATCH_PREFIX, normalizeTotalBatchPrefix),
-    /** Appends the daily mark (`D17-3`) to the saved title, next to the numbering above. */
-    batchTitleDaily: flag(false),
+    /** Word before the per-profile number. Blank values normalize to `#`. */
+    profileBatchPrefix: always(DEFAULT_PROFILE_BATCH_PREFIX, normalizeProfileBatchPrefix),
+    /** Word before the daily mark (`D17-3`). Blank values normalize to `D`. */
+    dayBatchPrefix: always(DEFAULT_DAY_BATCH_PREFIX, normalizeDayBatchPrefix),
+    /**
+     * Which parts of the daily mark (`D17-3`) the saved title gets, next to the numbering above.
+     * A stored `true` from the single on/off toggle keeps both parts.
+     */
+    batchTitleDaily: always<BatchTitleDaily>('none', normalizeBatchTitleDaily),
     pollIntervalMs: always<PollIntervalMs>(1000, pollIntervalOf),
     rorSpanSec: oneOf<RorSpanSec>([15, 30, 60], 30),
     /** Display smoothing strength, 0–100. 0 shows the sensor sample. */
@@ -284,12 +299,16 @@ export const ROAST_SETTING_FIELDS = {
     autoFillOpen: flag(false),
     /** Door card: open the discharge door at the Drop target BT while roasting. Off by default. */
     autoDischargeOpen: flag(false),
-    /** Between batches: set one fixed heat on the BT rise after Drop. Off by default. */
+    /** Between batches: set one fixed heat on BT's second fall after Drop. Off by default. */
     reheatEnabled: flag(false),
     /** Heat for that reheat, in the machine's heater unit. null = unset, never runs. */
     reheatHeater: always<number | null>(null, finiteOrNull),
-    /** BT (°C) on that rise at which the heat is set. null = as soon as the rise is confirmed. */
+    /** Reheat BT (°C) for the `absolute` mode. null = unset, never runs between batches. */
     reheatTargetBtC: always<number | null>(null, finiteOrNull),
+    /** Where the reheat BT comes from: the typed BT, or the hopper card's Charge target minus an offset. */
+    reheatTargetMode: oneOf(['absolute', 'charge'] as const, 'absolute'),
+    /** °C under the Charge target, for the `charge` mode. null = unset. */
+    reheatChargeOffsetC: always<number | null>(null, finiteOrNull),
     /**
      * Minutes after Charge before auto Drop may fire (Artisan autoDROP default: 7).
      * The detector fires only once elapsed exceeds this value (`elapsed > minutes * 60`).

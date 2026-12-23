@@ -82,6 +82,20 @@ class TestConnectEndpoint:
         assert "connected" in data
 
 
+    async def test_connect_sets_and_clears_sentry_identity(self, client):
+        import sentry_sdk
+        scope = sentry_sdk.get_global_scope()
+        fake = FakeAdapter(readings=[make_reading(bt=150.0)])
+        with patch("manager.make_adapter", return_value=fake):
+            await client.post("/connect", json={"roaster": "virtual", "user_id": "u-1", "workspace_id": "w-1"})
+            assert scope._user == {"id": "u-1"}
+            assert scope._tags["workspace.id"] == "w-1"
+            assert "user_id" not in client.app["manager"]._merged_params
+            await client.post("/connect", json={"roaster": "virtual"})
+        assert scope._user is None
+        assert "workspace.id" not in scope._tags
+
+
 # ---------------------------------------------------------------------------
 # POST /disconnect
 # ---------------------------------------------------------------------------

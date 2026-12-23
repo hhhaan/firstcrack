@@ -28,7 +28,7 @@ vi.mock('@entities/roast/api', async (importOriginal) => {
         ...actual,
         roastSessionApi: {
             ...actual.roastSessionApi,
-            get: vi.fn(async (id: string) => {
+            get: vi.fn(async (_ownerId: string, id: string) => {
                 const row = records.get(id);
                 if (!row) throw new Error('Missing record');
                 return row;

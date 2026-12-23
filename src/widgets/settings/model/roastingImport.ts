@@ -5,9 +5,11 @@ import {
     firescopeFeedbackUpdate,
     isSimulatorMachine,
     type Machine,
+    machineLock,
     mapArtisanMachine,
     mapCropsterMachine,
     mapFirescopeMachine,
+    type RoasterLock,
     useMachines,
 } from '@entities/machine';
 import {
@@ -45,8 +47,11 @@ export type ImportCandidate = {
     mapping: MachineMapping;
     existing: Machine | undefined;
     update: FeedbackPatch | null;
+    /** Set when the plan does not allow adding this model. */
+    lock: RoasterLock | null;
     connection: { serial: boolean; endpoint: unknown; subtype: unknown; protocol: unknown };
 };
+type UnlockedCandidate = Omit<ImportCandidate, 'lock'>;
 
 const loaded = <T>(query: SettingsQuery<T>): T | undefined => (query.error ? undefined : query.data);
 
@@ -70,20 +75,29 @@ const firescopeConnection = (settings: Record<string, unknown>): ImportCandidate
     };
 };
 
-const singleConnection = (mapping: ArtisanMachineMapping | CropsterMachineMapping): ImportCandidate['connection'] => {
+export const singleConnection = (
+    mapping: ArtisanMachineMapping | CropsterMachineMapping,
+): ImportCandidate['connection'] => {
     const serial = ['rtu', 'ascii'].includes(mapping.transport ?? '');
+    const params = mapping.draft?.connectionParams;
+    const endpoint = params?.[serial ? 'comport' : 'host'];
+    // Values Artisan left at its defaults are not in its file, so show what will be used.
+    const detail = serial
+        ? ` · ${params?.baudrate} ${params?.bytesize}${params?.parity}${params?.stopbits}`
+        : `:${params?.port}`;
     return {
         serial,
-        endpoint: mapping.draft?.connectionParams[serial ? 'comport' : 'host'],
+        endpoint: endpoint && `${endpoint}${detail}`,
         subtype: mapping.transport,
-        protocol: 'modbus',
+        // An unknown Artisan device has no driver, so the preview must not name a connection.
+        protocol: mapping.driver.toLowerCase() || null,
     };
 };
 
 const firescopeCandidates = (
     firescope: FirescopeSettingsSnapshot | undefined,
     machines: Machine[],
-): ImportCandidate[] =>
+): UnlockedCandidate[] =>
     (firescope?.machines ?? []).map((candidate) => {
         const mapping = mapFirescopeMachine(candidate.settings);
         const existing = findImportedMachine('Firescope', mapping.sourceId, machines);
@@ -102,7 +116,7 @@ const singleCandidate = (
     product: ImportProduct,
     mapping: ArtisanMachineMapping | CropsterMachineMapping,
     machines: Machine[],
-): ImportCandidate => ({
+): UnlockedCandidate => ({
     sequence: 0,
     current: product === 'Artisan',
     mapping,
@@ -152,13 +166,13 @@ export const importQueryEnabled = (platformSupported: boolean, product: ImportPr
 export const deriveRoastingImport = (input: {
     platformSupported: boolean;
     product: ImportProduct;
-    confirmedVersion: '4.2.0' | null;
     query: SettingsQuery<FirescopeSettingsSnapshot | ArtisanSettingsSnapshot | CropsterSettingsSnapshot>;
     firescopeQuery: SettingsQuery<FirescopeSettingsSnapshot>;
     artisanQuery: SettingsQuery<ArtisanSettingsSnapshot>;
     cropsterQuery: SettingsQuery<CropsterSettingsSnapshot>;
     machines: Machine[];
     plan: string;
+    accountPlan: string;
     roastSettings: RoastSettings;
     selectedIds: ReadonlySet<number>;
     includeGraph: boolean;
@@ -172,16 +186,22 @@ export const deriveRoastingImport = (input: {
     const unit = importTemperatureUnit(artisan, cropster, firescope, input.unitOverride);
     const graph = importGraph(artisan, cropster, firescope, input.roastSettings, unit);
     const singleMapping = artisan?.settings
-        ? mapArtisanMachine(artisan, input.confirmedVersion)
+        ? mapArtisanMachine(artisan)
         : cropster?.machine
           ? mapCropsterMachine(cropster)
           : null;
-    const candidates = singleMapping
+    const found = singleMapping
         ? [singleCandidate(input.product, singleMapping, input.machines)]
         : firescopeCandidates(firescope, input.machines);
+    // Same rule as the model picker: a locked model cannot be added.
+    const candidates: ImportCandidate[] = found.map((candidate) => {
+        const { draft } = candidate.mapping;
+        return { ...candidate, lock: draft && !candidate.existing ? machineLock(draft, input.accountPlan) : null };
+    });
     const selected = candidates.filter(
         (candidate) =>
             candidate.mapping.draft &&
+            !candidate.lock &&
             (!candidate.existing || candidate.update) &&
             input.selectedIds.has(candidate.sequence),
     );

@@ -52,12 +52,21 @@ it('selects profile or bean names independently of the title numbering', async (
     const root = createRoot(host);
     try {
         await act(async () => root.render(createElement(RoastSettingsTab)));
-        const sources = host.querySelectorAll<HTMLInputElement>('input[name="batchTitleSource"]');
+        const sources = [...host.querySelectorAll<HTMLButtonElement>('[role="radio"]')].filter((item) =>
+            item.textContent?.startsWith('activeRoast.batchTitleSettings.name'),
+        );
+        const isOn = (item: HTMLButtonElement) => item.getAttribute('data-state') === 'on';
         expect(sources).toHaveLength(2);
-        expect(sources[1].checked).toBe(true);
+        expect(isOn(sources[1])).toBe(true);
+        expect(host.querySelector('[data-testid="batch-title-sample"]')?.textContent).toBe(
+            'activeRoast.batchTitleSettings.sampleBeanName',
+        );
         act(() => sources[0].click());
         expect(getRoastSettings()).toMatchObject({ batchTitleSource: 'profile', batchTitleNumbering: 'none' });
-        expect(sources[0].checked).toBe(true);
+        expect(isOn(sources[0])).toBe(true);
+        expect(host.querySelector('[data-testid="batch-title-sample"]')?.textContent).toBe(
+            'activeRoast.batchTitleSettings.sampleName',
+        );
         expect(settingsSet).toHaveBeenCalledWith(
             'roast.settings',
             expect.objectContaining({ batchTitleSource: 'profile', batchTitleNumbering: 'none' }),
@@ -65,16 +74,37 @@ it('selects profile or bean names independently of the title numbering', async (
         );
         act(() => sources[1].click());
         expect(getRoastSettings()).toMatchObject({ batchTitleSource: 'bean', batchTitleNumbering: 'none' });
-        const numbering = host.querySelectorAll<HTMLInputElement>('input[name="batchTitleNumbering"]');
+        const numbering = host.querySelectorAll<HTMLButtonElement>('button[name="batchTitleNumbering"]');
         expect(numbering).toHaveLength(2);
-        expect([numbering[0].checked, numbering[1].checked]).toEqual([false, false]);
+        expect([...numbering].map((chip) => chip.getAttribute('aria-pressed'))).toEqual(['false', 'false']);
         act(() => numbering[1].click());
         expect(getRoastSettings()).toMatchObject({ batchTitleSource: 'bean', batchTitleNumbering: 'total' });
         act(() => numbering[0].click());
         expect(getRoastSettings().batchTitleNumbering).toBe('both');
         act(() => numbering[1].click());
         expect(getRoastSettings().batchTitleNumbering).toBe('profile');
+        // The prefix belongs to the overall number, so it is only offered while that number is on.
         expect(host.querySelector('input[name="totalBatchPrefix"]')).toBeNull();
+        act(() => numbering[1].click());
+        expect(getRoastSettings().batchTitleNumbering).toBe('both');
+        const prefix = host.querySelector<HTMLInputElement>('input[name="totalBatchPrefix"]');
+        if (!prefix) throw new Error('Missing prefix input');
+        expect(prefix.value).toBe('PR');
+        const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        act(() => {
+            setValue?.call(prefix, ' LOT# ');
+            prefix.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        // Typing stays a local draft; the setting changes only on blur, normalized.
+        expect(getRoastSettings().totalBatchPrefix).toBe('PR');
+        act(() => prefix.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+        expect(getRoastSettings().totalBatchPrefix).toBe('LOT');
+        expect(prefix.value).toBe('LOT');
+        act(() => {
+            setValue?.call(prefix, '   ');
+            prefix.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        act(() => prefix.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
         expect(getRoastSettings().totalBatchPrefix).toBe('PR');
     } finally {
         act(() => root.unmount());
@@ -92,8 +122,10 @@ it('turns the TP switch off with alarm sound and keeps the saved preference', as
     const host = document.createElement('div');
     const root = createRoot(host);
     const toggle = (key: string) => {
-        const label = [...host.querySelectorAll('label')].find((row) =>
-            row.textContent?.startsWith(`settings.tabs.roast.${key}settings.tabs.roast.${key}Description`),
+        const label = [...host.querySelectorAll('label')].find(
+            (row) =>
+                row.textContent === `settings.tabs.roast.${key}` ||
+                row.textContent?.startsWith(`settings.tabs.roast.${key}settings.tabs.roast.${key}Description`),
         );
         const control = label?.querySelector<HTMLButtonElement>('[role="switch"]');
         if (!control) throw new Error(`Missing ${key} switch`);
@@ -158,7 +190,6 @@ it('keeps section groups in order and commits the font slider only after the ges
             'axes',
             'axes',
             'sensors',
-            'general',
             'general',
             'sensors',
             'general',

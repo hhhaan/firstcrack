@@ -1,12 +1,12 @@
 import { getStatus, statusConfig, stockBarClass, stockLevelPct } from '@entities/bean/lib';
 import type { BeanAssetLine, StockSummary } from '@entities/bean-stock-event';
 import { EMPTY_OBJECT } from '@shared/lib/empty';
+import { currencySymbol, formatAmount } from '@shared/lib/format';
 import type { Bean } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
 import { Card } from '@shared/ui/Card';
 import { CatalogVisibilityButton } from '@shared/ui/CatalogVisibilityControls';
 import { SearchField } from '@shared/ui/SearchField';
-import { currencySymbol, formatAmount } from '@widgets/cost-calculator/lib/format';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 

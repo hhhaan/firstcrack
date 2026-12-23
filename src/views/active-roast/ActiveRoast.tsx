@@ -702,13 +702,24 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
     const setDoorAuto = useCallback((door: 'fill' | 'discharge', enabled: boolean) => {
         updateRoastSettings(door === 'fill' ? { autoFillOpen: enabled } : { autoDischargeOpen: enabled });
     }, []);
-    const setReheat = useCallback((patch: { enabled?: boolean; heater?: number | null; targetBt?: number | null }) => {
-        updateRoastSettings({
-            ...(patch.enabled !== undefined ? { reheatEnabled: patch.enabled } : {}),
-            ...(patch.heater !== undefined ? { reheatHeater: patch.heater } : {}),
-            ...(patch.targetBt !== undefined ? { reheatTargetBtC: patch.targetBt } : {}),
-        });
-    }, []);
+    const setReheat = useCallback(
+        (patch: {
+            enabled?: boolean;
+            heater?: number | null;
+            targetBt?: number | null;
+            targetMode?: 'absolute' | 'charge';
+            chargeOffset?: number | null;
+        }) => {
+            updateRoastSettings({
+                ...(patch.enabled !== undefined ? { reheatEnabled: patch.enabled } : {}),
+                ...(patch.heater !== undefined ? { reheatHeater: patch.heater } : {}),
+                ...(patch.targetBt !== undefined ? { reheatTargetBtC: patch.targetBt } : {}),
+                ...(patch.targetMode !== undefined ? { reheatTargetMode: patch.targetMode } : {}),
+                ...(patch.chargeOffset !== undefined ? { reheatChargeOffsetC: patch.chargeOffset } : {}),
+            });
+        },
+        [],
+    );
     const hopperWaitSessionId = useRoastingStore((state) => state.completed?.snapshot.sessionId ?? 'first');
     const machineControl = useMachineControlComposition({
         hopperWaitId: workspaceOwnerId ? `${workspaceOwnerId}:${user?.id}:${hopperWaitSessionId}` : null,
@@ -744,6 +755,8 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
             enabled: roastSettings.reheatEnabled,
             heater: roastSettings.reheatHeater,
             targetBt: roastSettings.reheatTargetBtC,
+            targetMode: roastSettings.reheatTargetMode,
+            chargeOffset: roastSettings.reheatChargeOffsetC,
         },
         onReheatChange: setReheat,
         liveBt: replayBt,

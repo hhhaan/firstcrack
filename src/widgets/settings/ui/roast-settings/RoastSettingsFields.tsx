@@ -12,7 +12,7 @@ type BooleanSettingKey = {
 export type RoastCheckOption = {
     key: BooleanSettingKey;
     labelKey: string;
-    descKey: string;
+    descKey?: string;
 };
 export const RoastCheckRows = ({ options }: { options: readonly RoastCheckOption[] }) => {
     const { t } = useTranslation();
@@ -23,7 +23,7 @@ export const RoastCheckRows = ({ options }: { options: readonly RoastCheckOption
             type="checkbox"
             checked={roastSettings[key]}
             label={t(labelKey)}
-            description={t(descKey)}
+            description={descKey ? t(descKey) : undefined}
             onChange={() => updateRoastSettings({ [key]: !roastSettings[key] })}
         />
     ));

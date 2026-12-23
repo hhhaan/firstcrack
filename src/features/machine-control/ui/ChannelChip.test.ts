@@ -67,7 +67,7 @@ describe('ChannelChip (#436)', () => {
     it.each([
         [80, 150],
         [100, 170],
-    ])('labels %i–%i Pa airflow and sends pressure in one-Pa steps', (min, max) => {
+    ])('labels %i–%i Pa airflow and sends pressure in five-Pa steps', (min, max) => {
         const { container, onChange, onCommit, unmount } = renderChip({
             limit: { min, max, unit: 'Pa' },
             value: undefined,
@@ -77,18 +77,21 @@ describe('ChannelChip (#436)', () => {
         expect(input.value).toBe('120');
         expect(container.textContent).toContain('Pa');
         act(() => (container.querySelector('[aria-label="Airflow plus"]') as HTMLButtonElement).click());
-        expect(onChange).toHaveBeenCalledExactlyOnceWith('fan', 121);
+        expect(onChange).toHaveBeenCalledExactlyOnceWith('fan', 125);
         expect(onCommit).toHaveBeenCalledTimes(1);
         unmount();
     });
 
     it.each([
-        [40, 'plus', 41],
-        [49, 'plus', 50],
+        [40, 'plus', 45],
+        [43, 'plus', 48],
+        [49, 'plus', 54],
+        [52, 'plus', 55],
+        [47, 'minus', 42],
         [55, 'plus', 55],
-        [55, 'minus', 54],
+        [55, 'minus', 50],
         [40, 'minus', 40],
-    ] as const)('drum %i Hz %s stays within 40–55 Hz in one-Hz steps', (current, direction, expected) => {
+    ] as const)('drum %i Hz %s moves exactly 5 Hz within 40–55 Hz', (current, direction, expected) => {
         const { container, onChange, onCommit, unmount } = renderChip({
             role: 'drum',
             limit: { min: 40, max: 55, unit: 'Hz' },

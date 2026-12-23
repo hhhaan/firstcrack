@@ -87,7 +87,7 @@ it('uses the selected profile name for the automatic title while keeping the bea
     previewNumbers.enabled = true;
     const state = useRoastingStore.getState();
     state.prepareWorkspace('user-1');
-    state.prepareBean('bean-1', 'Colombia Santander');
+    state.prepareBean('bean-1', 'Santander Cooperative');
     state.commitProfile('prof-1', null, 'user-1');
     const host = document.createElement('div');
     const root = createRoot(host);
@@ -99,11 +99,11 @@ it('uses the selected profile name for the automatic title while keeping the bea
         expect(host.querySelector('button[title="activeRoast.header.batchTitle"]')?.textContent).toBe('One #3');
         expect(useRoastingStore.getState().activeSelection).toMatchObject({
             beanId: 'bean-1',
-            beanName: 'Colombia Santander',
+            beanName: 'Santander Cooperative',
             identity: { title: 'One' },
         });
         act(() => updateRoastSettings({ batchTitleSource: 'bean' }));
-        expect(useRoastingStore.getState().activeSelection?.identity?.title).toBe('Colombia Santander');
+        expect(useRoastingStore.getState().activeSelection?.identity?.title).toBe('Santander Cooperative');
         act(() => {
             state.setRunningBatchTitle(useRoastingStore.getState().sessionId ?? '', 'Custom title');
             updateRoastSettings({ batchTitleSource: 'profile' });
@@ -118,7 +118,7 @@ it('refreshes the profile title after canceling Drop when the name changed durin
     updateRoastSettings({ batchTitleSource: 'profile' });
     const state = useRoastingStore.getState();
     state.prepareWorkspace('user-1');
-    state.prepareBean('bean-1', 'Colombia Santander');
+    state.prepareBean('bean-1', 'Santander Cooperative');
     state.commitProfile('prof-1', null, 'user-1');
     const host = document.createElement('div');
     const root = createRoot(host);
@@ -153,15 +153,15 @@ it.each([
     const host = document.createElement('div');
     const root = createRoot(host);
     act(() => root.render(createElement(RoastHeader, { ...props, ...target, selectedBeanId: 'bean-1' })));
-    expect(host.querySelector('span')?.textContent).toBe('Colombia Santander');
+    expect(host.querySelector('span')?.textContent).toBe('Santander Cooperative');
     act(() => {
         state.startCharge(undefined, 'user-1');
     });
-    expect(useRoastingStore.getState().activeSelection?.identity?.title).toBe('Colombia Santander');
+    expect(useRoastingStore.getState().activeSelection?.identity?.title).toBe('Santander Cooperative');
     expect(host.querySelector('input')).toBeNull();
     expect(host.querySelector('label')).toBeNull();
     expect(host.textContent).not.toContain('activeRoast.header.batchTitle');
-    expect(host.querySelector('span')?.textContent).toBe('Colombia Santander');
+    expect(host.querySelector('span')?.textContent).toBe('Santander Cooperative');
     expect(beanTrigger(host)?.disabled).toBe(false);
     expect(host.querySelector('[title="activeRoast.header.batchNumberHint"]')).toBeNull();
     act(() => root.unmount());
@@ -190,8 +190,10 @@ it('uses the selected bean name when charge stored no name', () => {
     const host = document.createElement('div');
     const root = createRoot(host);
     act(() => root.render(createElement(RoastHeader, { ...props, selectedBeanId: 'bean-1' })));
-    expect(host.querySelector('button[title="activeRoast.header.batchTitle"]')?.textContent).toBe('Colombia Santander');
-    expect(useRoastingStore.getState().activeSelection?.identity?.name).toBe('Colombia Santander');
+    expect(host.querySelector('button[title="activeRoast.header.batchTitle"]')?.textContent).toBe(
+        'Santander Cooperative',
+    );
+    expect(useRoastingStore.getState().activeSelection?.identity?.name).toBe('Santander Cooperative');
     act(() => root.unmount());
 });
 
@@ -326,7 +328,7 @@ it('shows a grouped blend option and selects the recipe independently of beans',
     click(trigger);
     const dialog = document.querySelector('[role="dialog"]');
     expect(dialog?.textContent).toContain('newProfileModal.singleOrigin');
-    expect(dialog?.textContent).toContain('Colombia · Santander');
+    expect(dialog?.textContent).toContain('Santander Cooperative');
     expect(dialog?.textContent).toContain('마라닉');
     expect(dialog?.textContent).toContain('newProfileModal.blend');
     click(buttonNamed('Modern'));

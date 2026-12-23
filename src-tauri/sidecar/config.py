@@ -44,6 +44,12 @@ MODBUS_TCP_TIMEOUT = 0.25       # min(delay/2000, 0.4), delay=500ms 기준
 MODBUS_RTU_TIMEOUT = 0.3        # 시리얼 응답 지연 여유
 MODBUS_RTU_CONNECT_DELAY = 0.5  # modbus_serial_connect_delay
 MODBUS_CLOSE_TIMEOUT = 1.0      # 불량 포트에서 close() 행 방지
+# Artisan은 샘플(1s)마다 재연결한다. 우리는 연결 요청 한 번에 이만큼만 다시 시도한다.
+MODBUS_CONNECT_ATTEMPTS = 3
+MODBUS_CONNECT_RETRY_DELAY = 1.0
+# pymodbus는 접속 실패 원인을 버린다. 실패 뒤 소켓을 한 번 열어 원인을 남긴다.
+# Windows는 RST를 받아도 ~1s SYN을 재시도하므로 거부가 드러나도록 3s.
+MODBUS_TCP_PROBE_TIMEOUT = 3.0
 S7_MIN_REQUEST_INTERVAL = 0.04  # PLC 과부하 방지 40ms
 # snap7 connect 전 TCP 프로브 상한. Artisan isOpen()은 0.3s — 무선/VLAN 여유로 1s.
 # snap7 Cli_ConnectTo는 도달 불가 호스트에서 커널 SYN 타임아웃(macOS 75s)까지

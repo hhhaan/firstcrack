@@ -78,7 +78,7 @@ export function ProfileRoastChart({
     return (
         <section
             ref={sectionRef}
-            className="@container mb-5 min-w-0 overflow-hidden rounded-xl border border-border-subtle bg-(--color-roast-bg) px-4 pt-3 pb-2 @xl:px-5"
+            className="@container mb-5 min-w-0 overflow-hidden bg-(--color-roast-bg)"
             aria-label={t('profiles.detail.profileCurve')}
             aria-busy={isLoading}
         >

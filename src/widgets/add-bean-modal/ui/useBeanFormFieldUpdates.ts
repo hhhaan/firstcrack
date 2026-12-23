@@ -15,6 +15,12 @@ export const useBeanFormFieldUpdates = (
         setValue('name', name, { shouldValidate: name.length > 0 });
     };
 
+    /** Typed values keep the other fields; only the name follows. */
+    const syncAutoName = () => {
+        const v = getValues();
+        setAutoName(v.origin, v.region, v.farm, v.variety);
+    };
+
     const updateOrigin = (origin: string) => {
         const v = getValues();
         const newOrigin = v.origin === origin ? '' : origin;
@@ -52,5 +58,5 @@ export const useBeanFormFieldUpdates = (
         setValue('process', v.process === process ? '' : process);
     };
 
-    return { updateOrigin, updateRegion, updateFarm, updateVariety, updateProcess };
+    return { syncAutoName, updateOrigin, updateRegion, updateFarm, updateVariety, updateProcess };
 };

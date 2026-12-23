@@ -13,6 +13,8 @@
 - snap7 라이브러리의 recv timeout ERROR 로그는 버린다. 같은 사고는 manager가
   `read_failed_disconnected` 등으로 분류해 capture_exception한다.
 - 비밀·연결 대상·로컬 경로는 before_send/before_breadcrumb 한 곳에서만 지운다.
+- 같은 fingerprint는 DUPLICATE_WINDOW_S(10분)에 한 번만 보낸다. 버린 횟수는 다음에 나가는
+  같은 fingerprint 이벤트의 extra `duplicates_suppressed`에 붙는다 (#1314).
 """
 from __future__ import annotations
 
@@ -20,7 +22,10 @@ import asyncio
 import os
 import re
 import sys
-from typing import Any, Mapping
+import threading
+import time
+from collections import OrderedDict
+from typing import Any, Callable, Mapping, Sequence
 
 import sentry_sdk
 from sentry_sdk.integrations.aiohttp import AioHttpIntegration
@@ -62,6 +67,81 @@ _IP_ENDPOINT = re.compile(
     r"|\[[0-9a-fA-F:]+\](?::\d+)?"
     r"|(?<![\w:])(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}(?![\w:])"
 )
+
+
+# 같은 fingerprint 이벤트를 다시 보내기까지의 간격. Sentry는 이벤트 수로 과금한다 (#1314).
+DUPLICATE_WINDOW_S = 600.0
+_DUPLICATE_MAX_KEYS = 512
+_DIGITS = re.compile(r"\d+")
+
+
+class DuplicateWindow:
+    """fingerprint마다 window_s에 한 번만 통과시키고, 막은 횟수를 다음 통과분에 넘긴다.
+
+    before_send(SDK 전송 스레드)와 manager(이벤트 루프)가 함께 쓰므로 잠근다.
+    키 수는 상한을 두고 가장 오래된 것부터 버린다 — 버려진 키는 다음 이벤트가 바로 나간다.
+    """
+
+    def __init__(
+        self,
+        window_s: float = DUPLICATE_WINDOW_S,
+        max_keys: int = _DUPLICATE_MAX_KEYS,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.window_s = window_s
+        self._max_keys = max_keys
+        self._clock = clock
+        self._lock = threading.Lock()
+        # key → (마지막으로 보낸 시각, 그 뒤로 막은 횟수)
+        self._entries: OrderedDict[str, tuple[float, int]] = OrderedDict()
+
+    def would_admit(self, key: str) -> bool:
+        with self._lock:
+            entry = self._entries.get(key)
+            return entry is None or self._clock() - entry[0] >= self.window_s
+
+    def admit(self, key: str) -> int | None:
+        """통과면 직전 창에서 막은 횟수(0 이상), 막으면 None."""
+        with self._lock:
+            now = self._clock()
+            entry = self._entries.get(key)
+            if entry is not None and now - entry[0] < self.window_s:
+                self._entries[key] = (entry[0], entry[1] + 1)
+                return None
+            self._entries[key] = (now, 0)
+            self._entries.move_to_end(key)
+            while len(self._entries) > self._max_keys:
+                self._entries.popitem(last=False)
+            return entry[1] if entry is not None else 0
+
+    def reset(self) -> None:
+        with self._lock:
+            self._entries.clear()
+
+
+DUPLICATES = DuplicateWindow()
+# 호출부가 이미 DUPLICATES.admit()을 통과시킨 이벤트 표시. before_send가 지우고 창을 다시 세지 않는다.
+ADMITTED_MARKER = "_duplicate_window_admitted"
+
+
+def fingerprint_key(fingerprint: Sequence[Any]) -> str:
+    return "\x1f".join(str(part) for part in fingerprint)
+
+
+def duplicate_key(event: Mapping[str, Any]) -> str:
+    """명시 fingerprint가 있으면 그것, 없으면 예외 타입+값 또는 메시지로 키를 만든다. 웹뷰 duplicateKey와 같은 규칙."""
+    fingerprint = event.get("fingerprint")
+    if fingerprint and list(fingerprint) != ["{{ default }}"]:
+        return fingerprint_key(fingerprint)
+    values = (event.get("exception") or {}).get("values") or []
+    if values:
+        last = values[-1]
+        # 포트·재시도 횟수처럼 바뀌는 숫자는 같은 사고로 본다.
+        detail = _DIGITS.sub("#", str(last.get("value") or ""))[:200]
+        return fingerprint_key(("exception", last.get("type") or "", detail))
+    logentry = event.get("logentry") or {}
+    message = logentry.get("message") or event.get("message") or ""
+    return fingerprint_key(("message", _DIGITS.sub("#", str(message))[:200]))
 
 
 def _env(env: Mapping[str, str] | None) -> Mapping[str, str]:
@@ -123,6 +203,19 @@ def scrub(value: Any, depth: int = 0) -> Any:
     }
 
 
+def set_identity(user_id: Any, workspace_id: Any) -> None:
+    """Attribute machine failures like the webview does: ids only, cleared when absent."""
+    user = user_id if isinstance(user_id, str) and 0 < len(user_id) <= 64 else None
+    workspace = workspace_id if isinstance(workspace_id, str) and 0 < len(workspace_id) <= 64 else None
+    # Global scope: aiohttp forks an isolation scope per request, so /connect's would not reach /temperatures.
+    scope = sentry_sdk.get_global_scope()
+    scope.set_user({"id": user} if user else None)
+    if workspace:
+        scope.set_tag("workspace.id", workspace)
+    else:
+        scope.remove_tag("workspace.id")
+
+
 def is_actionable(exc: BaseException | None) -> bool:
     """미처리 예외·5xx·재시도 소진만 이슈. 취소/정상 종료/예상된 4xx는 버린다.
 
@@ -155,6 +248,16 @@ def before_send(event: dict[str, Any], hint: Mapping[str, Any] | None) -> dict[s
         return None
     if not is_actionable(_hint_exception(hint)):
         return None
+    extra = event.get("extra")
+    if isinstance(extra, dict) and extra.pop(ADMITTED_MARKER, False):
+        suppressed: int | None = 0
+    else:
+        suppressed = DUPLICATES.admit(duplicate_key(event))
+    if suppressed is None:
+        return None
+    if suppressed:
+        event.setdefault("extra", {})["duplicates_suppressed"] = suppressed
+        event["extra"]["duplicate_window_s"] = int(DUPLICATES.window_s)
     if isinstance(event.get("message"), str):
         event["message"] = scrub_text(event["message"])
     for exception in (event.get("exception") or {}).get("values", []):
@@ -191,7 +294,7 @@ def init(env: Mapping[str, str] | None = None, *, frozen: bool | None = None) ->
         traces_sample_rate=0.1,
         # 전부 탐지 정책: ERROR 로그는 이슈, INFO 이상은 breadcrumb (LoggingIntegration 기본값).
         # AsyncioIntegration 없이는 create_task로 띄운 폴링 루프의 미처리 예외가 조용히 죽는다.
-        # ponytail: 폴링 루프 읽기 실패가 틱마다 이슈가 되면 쿼터가 먼저 닳는다 — 하루치 볼륨 보고 판단.
+        # 폴링 루프가 같은 실패를 반복해도 before_send의 DUPLICATES 창이 10분에 한 건으로 묶는다.
         integrations=[AioHttpIntegration(), AsyncioIntegration()],
         send_default_pii=False,
         include_local_variables=False,

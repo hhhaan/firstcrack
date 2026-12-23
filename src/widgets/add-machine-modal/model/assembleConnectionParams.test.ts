@@ -275,6 +275,36 @@ describe('assembleConnectionParams write-map gate', () => {
         expect(deleted.ok).toBe(true);
     });
 
+    it('keeps an imported 32-bit integer format until the user picks float', () => {
+        const def = buildProtocolRoasterDef('modbus');
+        const bt = { register: 10, func: 3, unit_id: 1, float: false, signed: true, div: 1, mode: 'C', int32: true };
+        const existing = { mode: 'tcp', host: '10.0.0.1', port: 502, modbus_registers: { BT: bt, ET: null } };
+        const form = initRoasterFormParams(def, existing, { includeAddressMap: true });
+        const kept = assembleConnectionParams(def, form, true, false, existing);
+        expect(kept.ok && kept.typed.modbus_registers).toEqual({ BT: bt, ET: null });
+        const picked = assembleConnectionParams(def, { ...form, bt_float: 'true' }, true, false, existing);
+        const { int32: _, ...rest } = bt;
+        expect(picked.ok && picked.typed.modbus_registers).toEqual({ BT: { ...rest, float: true }, ET: null });
+    });
+
+    it('keeps an imported marker address and preset correction through edits', () => {
+        const custom = buildProtocolRoasterDef('s7');
+        const existing = { host: '10.0.0.1', channels: [{ role: 'BT', db: 0, offset: 40, area: 3, type: 0, div: 0 }] };
+        const form = initRoasterFormParams(custom, existing, { includeAddressMap: true });
+        const edited = assembleConnectionParams(custom, form, true, false, existing);
+        expect(edited.ok && edited.typed.channels).toEqual(existing.channels);
+
+        const bt_calibration = { compensation: 1.5, preserve_precision: true };
+        const preset = assembleConnectionParams(
+            ROASTER_REGISTRY.giesen_w1,
+            { host: '10.0.0.2', port: '102', rack: '0', slot: '0' },
+            false,
+            false,
+            { host: '10.0.0.1', bt_calibration },
+        );
+        expect(preset.ok && preset.typed).toMatchObject({ host: '10.0.0.2', bt_calibration });
+    });
+
     it('known machine never persists write_map (includeWriteMap === showWriteMap === false)', () => {
         const def = ROASTER_REGISTRY.giesen_standard;
         const flags = writeMapFormFlags({

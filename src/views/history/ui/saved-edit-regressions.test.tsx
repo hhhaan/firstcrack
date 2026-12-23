@@ -122,7 +122,7 @@ it('refreshes an untouched charge without writing old grams back', async () => {
     await render(ChargeWeightEditor, row);
     await render(ChargeWeightEditor, { ...row, weight_grams: 1200 });
     await blur(input('[data-testid="history-charge-weight"]'));
-    expect(input('[data-testid="history-charge-weight"]').value).toBe('1200');
+    expect(input('[data-testid="history-charge-weight"]').value).toBe('1,200');
     expect(mocks.charge).not.toHaveBeenCalled();
 });
 
@@ -351,7 +351,7 @@ it('keeps a dirty charge on conflict and resets to the latest value with Escape 
     await blur(field);
     expect(mocks.charge).not.toHaveBeenCalled();
     await act(async () => field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
-    expect(field.value).toBe('1200');
+    expect(field.value).toBe('1,200');
     await act(async () => {
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, '1250');
         field.dispatchEvent(new Event('input', { bubbles: true }));
@@ -391,7 +391,7 @@ it('accepts its own normalized charge update without a false conflict or a secon
     await blur(field);
     expect(mocks.charge).toHaveBeenCalledWith({ sessionId: row.id, weightGrams: 1250 });
     await render(ChargeWeightEditor, { ...row, weight_grams: 1250 });
-    expect(field.value).toBe('1250');
+    expect(field.value).toBe('1,250');
     expect(host.querySelector('[role="alert"]')).toBeNull();
     await blur(field);
     expect(mocks.charge).toHaveBeenCalledTimes(1);

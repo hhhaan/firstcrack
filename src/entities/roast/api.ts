@@ -1,7 +1,7 @@
 import { SERVER_SORT_COLUMN, type SessionSortKey } from '@shared/lib/sessionFilter';
 import { supabase } from '@shared/lib/supabase';
 import type { Database, Json, RoastSession, RoastSessionWithRelations } from '@shared/types/database.types';
-import type { BatchTitleNumbering } from '@shared/types/roast';
+import type { BatchTitleDaily, BatchTitleNumbering } from '@shared/types/roast';
 import { addMonths, format, parse } from 'date-fns';
 
 const SELECT_WITH_RELATIONS =
@@ -25,12 +25,18 @@ export type RoastSessionInsert = Omit<
     /** Roaster's local date (yyyy-MM-dd). null → no daily numbers. */
     roast_day?: string | null;
     batch_title_daily?: boolean;
+    /** Which daily parts the title gets. Wins over `batch_title_daily` where the server knows it. */
+    batch_title_day_parts?: BatchTitleDaily;
     /** Client session uuid — save_roast_op idempotency key. Omit → server generates. */
     id?: string;
     batch_name?: string | null;
     batch_title_numbering?: BatchTitleNumbering;
     /** Device prefix for the workspace-wide mark. Omitted values use PR in save_roast_op. */
     batch_title_prefix?: string;
+    /** Word before the per-profile number. Omitted values use `#` in save_roast_op. */
+    batch_title_profile_prefix?: string;
+    /** Word before the daily mark. Omitted values use `D` in save_roast_op. */
+    batch_title_day_prefix?: string;
     created_by?: string | null;
 };
 type RoastSessionUpdate = { id: string } & Partial<
@@ -137,11 +143,12 @@ export const roastSessionApi = {
         );
     },
 
-    get: async (id: string): Promise<RoastSessionWithRelations> => {
+    get: async (userId: string, id: string): Promise<RoastSessionWithRelations> => {
         const { data, error } = await supabase
             .from('roast_sessions')
             .select(SELECT_WITH_RELATIONS)
             .eq('id', id)
+            .eq('user_id', userId)
             .single();
         if (error) throw error;
         return data;

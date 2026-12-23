@@ -11,6 +11,7 @@ import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { formErrorCls } from '@shared/ui/form-styles';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { fieldLabelCls, fieldNoteCls, fieldRowCls } from './field-row';
 import { useFieldDraft } from './useFieldDraft';
 
 type ColorColumn = 'color_whole' | 'color_ground';
@@ -63,24 +64,10 @@ const ColorField = ({
     };
 
     return (
-        <div>
-            <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                <label
-                    htmlFor={`${testId}-${session.id}`}
-                    className="text-[11px] font-medium tracking-[0.3px] text-muted"
-                >
-                    {t(labelKey)}
-                </label>
-                <span
-                    id={`${testId}-${session.id}-average`}
-                    data-testid={`${testId}-average`}
-                    className="min-w-0 break-words text-[11px] font-medium text-secondary"
-                    aria-live="polite"
-                >
-                    {average != null &&
-                        t('history.expanded.colorAverage', { value: average.toFixed(2), count: readings?.length })}
-                </span>
-            </div>
+        <div className={fieldRowCls}>
+            <label htmlFor={`${testId}-${session.id}`} className={fieldLabelCls}>
+                {t(labelKey)}
+            </label>
             <input
                 id={`${testId}-${session.id}`}
                 data-testid={testId}
@@ -92,7 +79,7 @@ const ColorField = ({
                 aria-label={t(labelKey)}
                 maxLength={ROAST_COLOR_INPUT_MAX_LENGTH}
                 aria-invalid={tooLong || invalidNumbers}
-                aria-describedby={`history-color-${session.id}-hint ${testId}-${session.id}-average ${testId}-${session.id}-help`}
+                aria-describedby={`${testId}-${session.id}-average ${testId}-${session.id}-help`}
                 onChange={(e) => {
                     setDraft(e.target.value);
                     setTooLong(false);
@@ -107,11 +94,20 @@ const ColorField = ({
                         setInvalidNumbers(false);
                     }
                 }}
-                className={`w-full min-w-0 rounded-md border bg-main-bg px-2 py-1.5 font-mono text-[13px] font-medium tracking-[0.14px] text-primary outline-none focus-visible:ring-2 focus-visible:ring-strong-border/40 ${
+                className={`h-8 w-full min-w-0 rounded-md border bg-main-bg px-2 py-1.5 text-[13px] font-medium tracking-[0.14px] text-primary outline-none focus-visible:ring-2 focus-visible:ring-strong-border/40 ${
                     tooLong || invalidNumbers ? 'border-danger' : 'border-border-subtle focus:border-strong-border'
                 }`}
             />
-            <div id={`${testId}-${session.id}-help`} aria-live="polite">
+            <span
+                id={`${testId}-${session.id}-average`}
+                data-testid={`${testId}-average`}
+                className={`${fieldNoteCls} min-w-0 break-words text-[11px] font-medium text-secondary empty:hidden`}
+                aria-live="polite"
+            >
+                {average != null &&
+                    t('history.expanded.colorAverage', { value: average.toFixed(2), count: readings?.length })}
+            </span>
+            <div id={`${testId}-${session.id}-help`} className={`${fieldNoteCls} empty:hidden`} aria-live="polite">
                 {conflict && (
                     <p role="alert" className={formErrorCls}>
                         {t('history.edit.conflict')}
@@ -125,26 +121,19 @@ const ColorField = ({
 };
 
 /** History edit of whole-bean / ground color. Blur writes that column on the session. */
-export const RoastColorEditor = ({ session }: { session: RoastSessionWithRelations }) => {
-    const { t } = useTranslation();
-
-    return (
-        <div className="space-y-2">
-            <ColorField
-                session={session}
-                column="color_whole"
-                labelKey="history.expanded.colorWhole"
-                testId="history-color-whole"
-            />
-            <ColorField
-                session={session}
-                column="color_ground"
-                labelKey="history.expanded.colorGround"
-                testId="history-color-ground"
-            />
-            <p id={`history-color-${session.id}-hint`} className="text-[11px] text-muted">
-                {t('history.expanded.colorReadingsHint')}
-            </p>
-        </div>
-    );
-};
+export const RoastColorEditor = ({ session }: { session: RoastSessionWithRelations }) => (
+    <div className="grid gap-1.5">
+        <ColorField
+            session={session}
+            column="color_whole"
+            labelKey="history.expanded.colorWhole"
+            testId="history-color-whole"
+        />
+        <ColorField
+            session={session}
+            column="color_ground"
+            labelKey="history.expanded.colorGround"
+            testId="history-color-ground"
+        />
+    </div>
+);

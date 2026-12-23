@@ -86,7 +86,9 @@ export const AddMachineModal = ({ open, onClose, onAdd, editing, onEdit }: AddMa
                             form.isLoring
                                 ? form.loringHostEdited
                                     ? t('addMachine.loringCustomHost')
-                                    : t('addMachine.loringDefaultHost', { model: form.loringModel })
+                                    : form.loringModel
+                                      ? t('addMachine.loringDefaultHost', { model: form.loringModel })
+                                      : undefined
                                 : undefined
                         }
                         connectionTestControl={

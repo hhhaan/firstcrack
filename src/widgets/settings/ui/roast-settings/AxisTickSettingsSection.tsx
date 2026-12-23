@@ -13,6 +13,7 @@ import {
     useRoastSettings,
 } from '@features/active-roast';
 import { cn } from '@shared/lib/cn';
+import { isCommitEnter } from '@shared/lib/ime';
 import { inputSmCls } from '@shared/ui/form-styles';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/ui/select/Select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/ui/Tabs';
@@ -93,7 +94,7 @@ const RorTickListField = ({ unit, suffix }: { unit: TemperatureUnit; suffix: str
                 className={cn(inputSmCls, 'w-full')}
                 onChange={(event) => setDraft({ value: event.currentTarget.value, unit })}
                 onKeyDown={(event) => {
-                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur();
+                    if (isCommitEnter(event)) event.currentTarget.blur();
                 }}
                 onBlur={(event) => {
                     if (draft?.unit !== unit) return;
@@ -297,8 +298,7 @@ export const AxisTickSettingsSection = () => {
                                 className={cn(inputSmCls, 'w-full')}
                                 onChange={(event) => setTicksDraft({ value: event.currentTarget.value, unit })}
                                 onKeyDown={(event) => {
-                                    if (event.key === 'Enter' && !event.nativeEvent.isComposing)
-                                        event.currentTarget.blur();
+                                    if (isCommitEnter(event)) event.currentTarget.blur();
                                 }}
                                 onBlur={(event) => {
                                     if (ticksDraft?.unit !== unit) return;

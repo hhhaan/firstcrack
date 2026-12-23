@@ -19,6 +19,7 @@ import {
 import { useSidecarStatus } from '@features/machine-control';
 import { cn } from '@shared/lib/cn';
 import { sanitizeDecimal } from '@shared/lib/format';
+import { isCommitEnter } from '@shared/lib/ime';
 import { Button } from '@shared/ui/Button';
 import { checkboxCls, formErrorCls } from '@shared/ui/form-styles';
 import { IconButton } from '@shared/ui/IconButton';
@@ -284,7 +285,7 @@ export function ManualControlSection() {
                             if (error) setError(null);
                         }}
                         onKeyDown={(event) => {
-                            if (event.key === 'Enter') {
+                            if (isCommitEnter(event)) {
                                 event.preventDefault();
                                 add();
                             }

@@ -14,7 +14,8 @@
       ],
       "default_params": {
         "mode": "C"
-      }
+      },
+      "door_control": "doors"
     },
     "virtual_readonly": {
       "display_name": "가상 머신 (읽기 전용)",
@@ -144,7 +145,8 @@
         "bt_offset": 118,
         "et_db": 3,
         "et_offset": 114
-      }
+      },
+      "door_control": "cooling_bits"
     },
     "giesen_standard": {
       "display_name": "Giesen W6A / W6E",
@@ -168,7 +170,8 @@
         "bt_offset": 116,
         "et_db": 3,
         "et_offset": 112
-      }
+      },
+      "door_control": "cooling_bits"
     },
     "giesen_w15e": {
       "display_name": "Giesen W15E",
@@ -191,7 +194,8 @@
         "bt_offset": 116,
         "et_db": 3,
         "et_offset": 112
-      }
+      },
+      "door_control": "cooling_bits"
     },
     "giesen_w30a_pro": {
       "display_name": "Giesen W30A PRO",
@@ -214,7 +218,8 @@
         "bt_offset": 116,
         "et_db": 3,
         "et_offset": 112
-      }
+      },
+      "door_control": "doors"
     },
     "giesen_w140a_v2": {
       "display_name": "Giesen W140A (v2)",
@@ -1340,7 +1345,6 @@
         "S15",
         "S35",
         "S70",
-        "S135",
         "Smart Roast"
       ],
       "protocol": "modbus",
@@ -1359,7 +1363,8 @@
         "interval": 1,
         "bt_register": 768,
         "et_register": 774
-      }
+      },
+      "auto_bit": true
     },
     "loring_smart_roast_auto": {
       "display_name": "Loring Smart Roast Auto",
@@ -1369,7 +1374,6 @@
         "S15 Auto",
         "S35 Auto",
         "S70 Auto",
-        "S135 Auto",
         "Smart Roast Auto"
       ],
       "protocol": "modbus",
@@ -1388,7 +1392,8 @@
         "interval": 1,
         "bt_register": 768,
         "et_register": 774
-      }
+      },
+      "auto_bit": true
     },
     "toper_plc": {
       "display_name": "Toper TKM-SX / Cafemino",
@@ -4029,7 +4034,8 @@
         "bt_offset": 116,
         "et_db": 3,
         "et_offset": 112
-      }
+      },
+      "door_control": "cooling_bits"
     },
     "giesen_w30a": {
       "display_name": "Giesen W30A",
@@ -4052,7 +4058,8 @@
         "bt_offset": 116,
         "et_db": 3,
         "et_offset": 112
-      }
+      },
+      "door_control": "cooling_bits"
     },
     "giesen_w45a_w60a": {
       "display_name": "Giesen W45A / W60A",
@@ -4076,7 +4083,8 @@
         "bt_offset": 116,
         "et_db": 3,
         "et_offset": 112
-      }
+      },
+      "door_control": "doors"
     },
     "giesen_w140a_v1": {
       "display_name": "Giesen W140A (v1)",
@@ -4614,7 +4622,8 @@
             "record_only": true
           }
         ]
-      }
+      },
+      "door_control": "cooling_bits"
     },
     "virtual_giesen_standard": {
       "display_name": "가상 머신 (Giesen W6A / W6E / W15A)",
@@ -4668,7 +4677,8 @@
             "record_only": true
           }
         ]
-      }
+      },
+      "door_control": "cooling_bits"
     },
     "virtual_giesen_w45a_w60a": {
       "display_name": "가상 머신 (Giesen W45A / W60A)",
@@ -4721,7 +4731,8 @@
             "record_only": true
           }
         ]
-      }
+      },
+      "door_control": "doors"
     },
     "virtual_aillio_r1": {
       "display_name": "가상 머신 (Aillio Bullet R1)",
@@ -4839,7 +4850,6 @@
         "S15",
         "S35",
         "S70",
-        "S135",
         "Smart Roast"
       ],
       "protocol": "virtual",
@@ -4848,7 +4858,8 @@
       ],
       "default_params": {
         "emulates": "modbus"
-      }
+      },
+      "auto_bit": true
     }
   },
   "form_fields": {

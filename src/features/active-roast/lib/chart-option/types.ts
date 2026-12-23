@@ -111,6 +111,8 @@ export interface ChartOptionParams {
     xViewMax?: number;
     /** Single-grid space under the plot. The live chart keeps SINGLE_GRID_BOTTOM. */
     gridBottom?: number;
+    /** Temperature ↔ control band gap in %. The live chart keeps CONTROL_GRID_GAP_PCT. */
+    controlGapPct?: number;
     /** Gray interval on the shared temperature/control timeline. */
     bbpRange?: { start: number; end: number; label?: string };
     /** Live chart: omit Charge curve label (t=0 clips it). History keeps it. */

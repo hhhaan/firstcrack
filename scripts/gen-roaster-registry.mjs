@@ -106,6 +106,9 @@ function build(py) {
             protocol: preset.protocol,
             capabilities: preset.capabilities ?? [],
             default_params: { ...params, ...addressDefaults(key, preset) },
+            // Absent unless the preset declares them.
+            door_control: preset.door_control,
+            auto_bit: preset.auto_bit,
         };
     }
     // Python picks the serial port hint by host OS; the app sets its own (roasterRegistry.ts).

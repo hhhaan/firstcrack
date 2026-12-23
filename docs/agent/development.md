@@ -25,7 +25,8 @@ Local skips leave remote workflow filters unchanged. Skipped checks remain unver
 ## Remote checks
 
 - The [documentation workflow](../../.github/workflows/docs.yml) runs on pull requests to main and pushes to main. It covers code-only renames that break links and runs even when Markdown-only changes skip [application CI](../../.github/workflows/ci.yml).
-- Application CI uses [changed areas](../../scripts/ci-changed-areas.mjs) for PR checks on Rust, sidecar and Edge code. Shared CI changes or an uncertain diff run all three. Main runs all three when the workflow triggers.
+- Application CI uses [changed areas](../../scripts/ci-changed-areas.mjs) for PR checks on Rust, sidecar and Edge code. Shared CI changes or an uncertain diff run all three. On main, sidecar and Edge checks always run. The Rust job (native tests and Clippy, on Windows) runs only when Rust files changed since the last main commit whose CI passed. The release gate accepts a Rust job that was skipped this way. The Mac runs the native tests in the [release build](../../.github/workflows/release.yml), so a macOS-only failure appears after the tag and stops that release before migrations and publishing. Fix it and release the next version. CI does not lint macOS-only Rust code.
+- The PR `test` job [selects](../../scripts/verify.mjs) the tests that import a changed file, plus every test that reads files from disk. Root config or dependency changes, removals, renames and an uncertain diff run the full suite. Main always runs the full suite, so a failure the selection missed appears after the merge.
 - The [Edge deployment workflow](../../.github/workflows/deploy-edge-functions.yml) probes deployed functions. The [scheduled secret scan](../../.github/workflows/gitleaks.yml) covers the current tree and recent history.
 
 ## Release a desktop version
@@ -34,6 +35,8 @@ If the PR changes the sidecar or path handling, manually build for macOS arm64 a
 
 The [release command](../../scripts/release.mjs) creates a commit and tag and pushes both atomically. Run it only for an authorized release. Start from a clean main checkout at `origin/main` and confirm the [required CI results](../../scripts/check-release-ci.mjs) on that commit. The documentation job alone cannot satisfy release preflight.
 
-Use `pnpm release patch`, `pnpm release minor`, `pnpm release major` or an explicit `pnpm release <major.minor.patch>`. The baseline is the greater of the package version and the highest local or remote release tag. The target must exceed that baseline and the tag must be unused. `--force` skips preflight only.
+After preflight passes, the bump commit records `CI-Parent: <sha>` and [application CI](../../.github/workflows/ci.yml) skips it. The release gate then reads that parent's checks, but only if the [bump check](../../scripts/release-commit.mjs) finds nothing except version lines changed. `--force` leaves the marker out, so CI runs on the bump commit itself.
 
-The [version script](../../scripts/version-bump.mjs) keeps [Tauri](../../src-tauri/tauri.conf.json), [package.json](../../package.json) and [Cargo.toml](../../src-tauri/Cargo.toml) in sync. The tag determines the version in the [desktop release workflow](../../.github/workflows/release.yml). See [mobile builds](../MOBILE.md) for the separate tablet workflow.
+Use `pnpm release patch`, `pnpm release minor`, `pnpm release major` or an explicit `pnpm release <major.minor.patch>`. The baseline is the greater of the package version and the highest local or remote release tag. The target must exceed that baseline and the tag must be unused. `--force` skips preflight only. The command builds the Mac app on [our own Mac](self-hosted-mac-runner.md) when it is available and on GitHub's Mac otherwise. Use `--mac=local` or `--mac=github` to choose.
+
+The [version script](../../scripts/version-bump.mjs) keeps [Tauri](../../src-tauri/tauri.conf.json), [package.json](../../package.json) and [Cargo.toml](../../src-tauri/Cargo.toml) in sync. The tag determines the version in the [desktop release workflow](../../.github/workflows/release.yml).

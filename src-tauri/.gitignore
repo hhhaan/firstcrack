@@ -23,7 +23,7 @@ build/
 # Rust 컴파일 결과물 (가장 무겁기 때문에 필수)
 src-tauri/target/
 
-# Tauri v2 이상 모바일 자동 생성 파일
+# Tauri v2 자동 생성 파일
 # (네이티브 코드를 직접 수정하지 않는다면 제외하는 것이 깔끔합니다)
 src-tauri/gen/
 

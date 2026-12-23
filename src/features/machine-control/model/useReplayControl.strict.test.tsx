@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import * as Sentry from '@sentry/react';
-import { buildSentryOptions } from '@shared/lib/sentry';
+import { buildSentryOptions, DUPLICATE_WINDOW_MS, resetDuplicateWindowForTests } from '@shared/lib/sentry';
 import { act, createElement, type ReactElement, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
@@ -43,6 +43,8 @@ const mount = (probe: ReactElement) => {
 
 describe('useReplayControl render loop', () => {
     it('reports each committed timing stop once under StrictMode, including after resume', async () => {
+        resetDuplicateWindowForTests();
+        vi.useFakeTimers({ toFake: ['performance'] });
         const events: Sentry.Event[] = [];
         Sentry.init({
             ...buildSentryOptions(),
@@ -76,6 +78,8 @@ describe('useReplayControl render loop', () => {
             await render(37);
             await Sentry.flush(2000);
             expect(events).toHaveLength(1);
+            // The same fingerprint is sent once per duplicate window.
+            vi.advanceTimersByTime(DUPLICATE_WINDOW_MS);
             await act(async () => latest.toggle());
             await render(43);
             await Sentry.flush(2000);
@@ -85,6 +89,7 @@ describe('useReplayControl render loop', () => {
         } finally {
             act(() => root.unmount());
             await Sentry.close();
+            vi.useRealTimers();
             consoleError.mockRestore();
         }
     });

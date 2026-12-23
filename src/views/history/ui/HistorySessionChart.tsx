@@ -33,10 +33,11 @@ import { sessionRoastMetrics } from '@shared/lib/roast-delta';
 import type { TsvPoint } from '@shared/lib/tsv';
 import { useThemeStore } from '@shared/store/theme';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
+import { Button } from '@shared/ui/Button';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { savedRoastCurve, savedRoastEvents } from '@widgets/saved-roast-curve';
 import { ChartNoAxesCombined, Check, FileDown } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useHistoryPdfExport } from '../hooks/useHistoryPdfExport';
@@ -110,7 +111,7 @@ function ChartMeta({
 //                 {phases.map((phase) => (
 //                     <div key={phase.name} className="min-w-0">
 //                         <div className="mb-1 text-[11px] text-muted">{t(`history.compare.phase${phase.name}`)}</div>
-//                         <div className="flex flex-wrap items-baseline gap-x-2 font-mono text-[13px] text-primary">
+//                         <div className="flex flex-wrap items-baseline gap-x-2 text-[13px] text-primary">
 //                             {formatDuration(phase.durationSec)}
 //                             <span className="text-[11px] text-muted">{phase.pct}%</span>
 //                         </div>
@@ -121,12 +122,20 @@ function ChartMeta({
 //     );
 // }
 
+/** Room between the temperature plot and the machine band (live chart: 3%). About 20px at the base height. */
+const HISTORY_CONTROL_GAP_PCT = 3.5;
+
+/** Lets a sibling point at a moment on the curve: a thin vertical line at that time, or none. */
+export type HistoryChartGuide = { show: (timeSec: number | null) => void };
+
 export function HistorySessionChart({
     session,
     exportContainer,
+    guideRef,
 }: {
     session: RoastSessionWithRelations;
     exportContainer: HTMLElement | null;
+    guideRef?: Ref<HistoryChartGuide>;
 }) {
     const { t } = useTranslation();
     const settings = useRoastSettings();
@@ -248,6 +257,12 @@ export function HistorySessionChart({
     const roastStatus = roastChartStatusKey(roast.isLoading, roast.isError);
     const referenceStatus = referenceStatusKey(orNull(profile?.name), targetBbp.isLoading, targetBbp.isError);
     const chartRef = useRef<RoastTempChartHandle>(null);
+    const [guideX, setGuideX] = useState<number | null>(null);
+    useImperativeHandle(
+        guideRef,
+        () => ({ show: (timeSec) => setGuideX(timeSec == null ? null : (chartRef.current?.timeToX(timeSec) ?? null)) }),
+        [],
+    );
     // 로스팅 중 PDF 비활성화는 임시. 나중에 변경 예정.
     const roasting = useRoastingStore((s) => s.phase === 'roasting');
     const { canExport, onExportPdf } = useHistoryPdfExport({
@@ -256,8 +271,8 @@ export function HistorySessionChart({
         canCapture: points.length > 0,
         roasting,
     });
-    // The card stretches to the Summary card beside it; the chart fills what the header leaves.
-    const baseHeight = showControlBand ? 440 : 360;
+    // Tall enough to read the curve without the live screen's crowding; the machine band adds its own room.
+    const baseHeight = showControlBand ? 580 : 460;
     const [slot, setSlot] = useState<HTMLDivElement | null>(null);
     const [slotHeight, setSlotHeight] = useState(0);
     useEffect(() => {
@@ -274,8 +289,7 @@ export function HistorySessionChart({
             aria-pressed={joinBbp}
             disabled={!hasBbpData}
             onClick={() => setJoinBbp((shown) => !shown)}
-            icon={<Check size={14} strokeWidth={2} aria-hidden="true" className={joinBbp ? '' : 'invisible'} />}
-            className="focus-visible:outline-action aria-pressed:border-transparent aria-pressed:bg-action aria-pressed:text-on-action aria-pressed:hover:bg-action aria-pressed:hover:opacity-85"
+            icon={joinBbp && <Check size={14} strokeWidth={2} aria-hidden="true" />}
         >
             {t('history.showBbp')}
         </SurfaceButton>
@@ -283,7 +297,7 @@ export function HistorySessionChart({
 
     return (
         <section
-            className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border-subtle bg-(--color-roast-bg) px-5 pt-5 pb-4"
+            className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-(--color-roast-bg) px-5 pt-5 pb-4"
             aria-label={t('history.compare.tempAndRor')}
         >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
@@ -299,16 +313,16 @@ export function HistorySessionChart({
                     createPortal(
                         <>
                             {bbpToggle}
-                            <button
-                                type="button"
+                            <Button
                                 data-testid="history-export-pdf"
+                                variant="outline"
+                                size="sm"
                                 onClick={() => void onExportPdf()}
                                 disabled={!canExport}
-                                className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border border-transparent bg-palette-black px-4 py-1.5 text-[12px] font-medium leading-4 text-white transition-colors hover:bg-palette-black/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary) disabled:cursor-not-allowed disabled:opacity-40"
+                                icon={<FileDown size={14} strokeWidth={2} aria-hidden="true" />}
                             >
-                                <FileDown size={14} strokeWidth={2} />
                                 {t('history.exportPdf')}
-                            </button>
+                            </Button>
                         </>,
                         exportContainer,
                     )}
@@ -357,8 +371,17 @@ export function HistorySessionChart({
                             printTempBounds={printTempBounds}
                             phaseSegments={settings.showPhaseBar ? phases : []}
                             height={Math.max(baseHeight, slotHeight)}
+                            controlGapPct={HISTORY_CONTROL_GAP_PCT}
                         />
                     </div>
+                    {guideX != null && (
+                        <div
+                            data-testid="history-chart-guide"
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-y-0 w-px bg-primary/50"
+                            style={{ left: guideX }}
+                        />
+                    )}
                 </div>
             )}
             {points.length === 0 && (

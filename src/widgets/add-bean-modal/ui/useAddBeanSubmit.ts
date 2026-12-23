@@ -2,6 +2,7 @@ import { useCreateBean, useUpdateBean } from '@entities/bean/queries';
 import { stockEventKeys, useInsertStockEvent } from '@entities/bean-stock-event';
 import type { Bean } from '@shared/types/database.types';
 import { useQueryClient } from '@tanstack/react-query';
+import { format } from 'date-fns';
 import { useRef } from 'react';
 import type { BeanForm } from '../lib/schema';
 import type { BeanModalTab } from '../lib/types';
@@ -71,6 +72,7 @@ export const useAddBeanSubmit = ({
                     altitude_masl: formData.altitude ? parseInt(formData.altitude, 10) : null,
                     capacity_grams: Math.round(parseFloat(formData.capacity) * 1000) || 5000,
                     cost_per_kg: formData.costPerKg ? parseFloat(formData.costPerKg) : null,
+                    vendor: formData.vendor.trim() || null,
                     tasting_notes: formData.tastingNotes || null,
                 };
                 newBeanId.current ??= crypto.randomUUID();
@@ -80,7 +82,7 @@ export const useAddBeanSubmit = ({
                           id: newBeanId.current,
                           user_id: userId,
                           ...beanFields,
-                          purchase_date: new Date().toISOString().split('T')[0],
+                          purchase_date: format(new Date(), 'yyyy-MM-dd'),
                       });
                 createdBean.current = newBean;
                 if (stockGrams > 0) {
@@ -109,6 +111,7 @@ export const useAddBeanSubmit = ({
                     altitude_masl: formData.altitude ? parseInt(formData.altitude, 10) : null,
                     capacity_grams: Math.round(parseFloat(formData.capacity) * 1000) || 5000,
                     cost_per_kg: formData.costPerKg ? parseFloat(formData.costPerKg) : null,
+                    vendor: formData.vendor.trim() || null,
                     tasting_notes: formData.tastingNotes || null,
                 });
                 onSuccess?.(updated);

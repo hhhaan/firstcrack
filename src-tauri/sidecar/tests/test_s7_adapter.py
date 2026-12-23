@@ -673,6 +673,22 @@ def test_fahrenheit_scale_and_compensation(adapter):
     assert adapter._read_channel_sync(channel, adapter._plc) == 101.0
 
 
+def test_multiplier_and_raw_offset_apply_before_fahrenheit(adapter):
+    # The same rule as Modbus: (raw / 10^div - raw_offset) / multiplier, then °F → °C.
+    channel = {
+        "role": "BT", "db": 2, "offset": 20, "type": 0, "div": 1, "mode": "F",
+        "multiplier": 0.5, "raw_offset": 6.0,
+    }
+    adapter._plc.db_read.return_value = _int_bytes(1120)
+    assert adapter._read_channel_sync(channel, adapter._plc) == 100.0
+
+
+@pytest.mark.parametrize("scaling", [{"multiplier": 0}, {"multiplier": "2"}, {"raw_offset": float("nan")}])
+def test_invalid_scaling_fails_construction(scaling):
+    with pytest.raises(ValueError, match="multiplier"):
+        S7Adapter(channels=[{"role": "BT", "db": 1, "offset": 0, **scaling}])
+
+
 def test_core_precision_is_opt_in(adapter):
     channel = {
         "role": "BT",

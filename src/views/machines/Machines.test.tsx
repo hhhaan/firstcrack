@@ -7,8 +7,26 @@ import { Machines } from './Machines';
 
 const state = vi.hoisted(() => ({ status: null as SidecarStatus | null, connecting: false }));
 const machines = vi.hoisted(() => [
-    { id: 'one', roasterKey: 'same-model', name: 'One', displayName: 'Model', protocol: 'modbus', brand: 'Brand' },
-    { id: 'two', roasterKey: 'same-model', name: 'Two', displayName: 'Model', protocol: 'modbus', brand: 'Brand' },
+    {
+        id: 'one',
+        roasterKey: 'same-model',
+        name: 'One',
+        displayName: 'Model',
+        protocol: 'modbus',
+        brand: 'Brand',
+        capabilities: [],
+        connectionParams: {},
+    },
+    {
+        id: 'two',
+        roasterKey: 'same-model',
+        name: 'Two',
+        displayName: 'Model',
+        protocol: 'modbus',
+        brand: 'Brand',
+        capabilities: [],
+        connectionParams: {},
+    },
 ]);
 
 vi.mock('@entities/machine', () => ({
@@ -42,6 +60,42 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => k
 afterEach(() => {
     state.status = null;
     state.connecting = false;
+});
+
+it('selects named machine cards with Enter, Space and pointer clicks', () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    try {
+        act(() => root.render(createElement(Machines)));
+        const cards = host.querySelectorAll<HTMLElement>('[data-selected]');
+        expect(cards[0].textContent).toContain('One');
+        expect(cards[1].textContent).toContain('Two');
+        expect(cards[0].textContent).toContain('Model');
+        expect(cards[0].textContent).toContain('machines.notConnected');
+        expect(cards[0].hasAttribute('aria-label')).toBe(false);
+        expect([...cards].every((card) => card.tabIndex === 0 && card.getAttribute('role') === 'button')).toBe(true);
+        cards[0].focus();
+        expect(document.activeElement).toBe(cards[0]);
+        for (const [index, key] of [
+            [0, 'Enter'],
+            [1, ' '],
+        ] as const) {
+            const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+            act(() => cards[index].dispatchEvent(event));
+            expect(event.defaultPrevented).toBe(true);
+            expect(cards[index].getAttribute('aria-pressed')).toBe('true');
+            expect(cards[1 - index].getAttribute('aria-pressed')).toBe('false');
+            expect(host.querySelector('h2')?.textContent).toBe(machines[index].name);
+        }
+        act(() => cards[0].click());
+        expect(cards[0].getAttribute('aria-pressed')).toBe('true');
+        act(() => cards[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+        expect(cards[1].getAttribute('aria-pressed')).toBe('false');
+    } finally {
+        act(() => root.unmount());
+        host.remove();
+    }
 });
 
 it.each([

@@ -1,10 +1,11 @@
 import { useCreateEventInvite, useEventInvite, useRevokeCuppingInvite } from '@entities/cupping';
+import { useClipboard } from '@shared/lib/useClipboard';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
 import { Card } from '@shared/ui/Card';
 import { ModalShell } from '@shared/ui/modal-shell/ModalShell';
 import { Check, Copy, Link2, QrCode } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 type CuppingSessionInviteProps = {
@@ -31,15 +32,10 @@ export const CuppingSessionInvite = ({
     const [showQr, setShowQr] = useState(false);
     const [qrUrl, setQrUrl] = useState<string | null>(null);
     const [qrInviteId, setQrInviteId] = useState<string | null>(null);
-    const [copied, setCopied] = useState(false);
-
-    useEffect(() => {
-        if (!copied) return;
-        const id = window.setTimeout(() => setCopied(false), 1500);
-        return () => window.clearTimeout(id);
-    }, [copied]);
+    const { copy, copied, error, reset: resetCopy } = useClipboard();
 
     const handleQr = async () => {
+        resetCopy();
         if (activeInvite) {
             setQrUrl(activeInvite.url);
             setQrInviteId(activeInvite.id);
@@ -117,15 +113,13 @@ export const CuppingSessionInvite = ({
                             />
                         ) : null}
                         <div className="mb-3 break-all font-mono text-[11px] text-secondary">{qrUrl}</div>
+                        {error ? (
+                            <p role="alert" className="mb-3 text-xs text-danger">
+                                {error}
+                            </p>
+                        ) : null}
                         <div className="flex flex-wrap gap-2">
-                            <Button
-                                onClick={async () => {
-                                    await navigator.clipboard.writeText(qrUrl);
-                                    setCopied(true);
-                                }}
-                                variant="outline"
-                                size="sm"
-                            >
+                            <Button onClick={() => void copy(qrUrl)} variant="outline" size="sm">
                                 {copied ? <Check size={14} /> : <Copy size={14} />}
                                 {copied ? t('cupping.copied') : t('cupping.copyLink')}
                             </Button>

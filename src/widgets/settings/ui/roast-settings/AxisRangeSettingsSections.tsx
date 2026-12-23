@@ -216,7 +216,6 @@ export const ControlChartSettingsSection = () => {
                     checked={roastSettings.mergeControlChart}
                     onChange={() => updateRoastSettings({ mergeControlChart: !roastSettings.mergeControlChart })}
                     label={tk('mergeControlChart')}
-                    description={tk('mergeControlChartDescription')}
                 />
                 <div className="grid gap-1.5">
                     <RoastCheckRows options={controlSeriesOptions} />

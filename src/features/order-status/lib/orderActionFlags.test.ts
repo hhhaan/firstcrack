@@ -17,7 +17,7 @@ describe('orderActionFlags', () => {
     });
 
     it('lets shipped/delivered without fulfilled_at fulfill, but not dispatch', () => {
-        for (const status of ['shipped', 'delivered', 'confirmed'] as const) {
+        for (const status of ['shipped', 'delivered'] as const) {
             const flags = orderActionFlags({ ...base, status });
             expect(flags.canFulfill).toBe(true);
             expect(flags.canDispatch).toBe(false);

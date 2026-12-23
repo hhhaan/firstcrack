@@ -23,16 +23,18 @@ concurrency:
 
 jobs:
   warm:
-    runs-on: ${{ matrix.runner }}
+    # A dispatch follows release.yml's switch, so it rehearses the release build without publishing.
+    # The weekly run leaves out the Mac: releases build on ours, which uses no cache.
+    # A release that falls back to GitHub's Mac compiles from scratch.
+    runs-on: ${{ matrix.runner == 'macos-latest' && vars.MAC_RUNNER || matrix.runner }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: macos-latest
-            target: aarch64-apple-darwin
-          - runner: windows-latest
-            target: x86_64-pc-windows-msvc
+        include: >-
+          ${{ fromJSON(github.event_name == 'schedule'
+          && '[{"runner":"windows-latest","target":"x86_64-pc-windows-msvc"}]'
+          || '[{"runner":"macos-latest","target":"aarch64-apple-darwin"},{"runner":"windows-latest","target":"x86_64-pc-windows-msvc"}]') }}
 
     defaults:
       run:
@@ -54,7 +56,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: pnpm
+          # Our Mac downloads caches at about 1 MB/s. Installing and compiling there is faster.
+          cache: ${{ runner.environment == 'github-hosted' && 'pnpm' || '' }}
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f # master
@@ -64,11 +67,20 @@ jobs:
 
       # Same shared-key as release.yml; saved here on main, restored there on tags.
       - name: Rust cache
+        if: runner.environment == 'github-hosted'
         uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           workspaces: src-tauri
           prefix-key: v1-rust
           shared-key: rust-${{ matrix.target }}
+
+      # Same step as release.yml, so a rehearsal covers it.
+      - name: Native unit tests
+        if: runner.os == 'macOS'
+        run: cargo test --locked --lib
+        working-directory: src-tauri
+        env:
+          TAURI_CONFIG: '{"bundle":{"externalBin":[]}}'
 
       - name: Install frontend deps
         run: pnpm install

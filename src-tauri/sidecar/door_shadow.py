@@ -9,7 +9,7 @@ The frontend supplies what only it knows: the switch and its target, the wait or
 belongs to and how long ago that started, and the actual-TP fact. Readings, the read clock and the connection epoch are the sidecar's own.
 
 Rules mirror `doorGates.ts` and `batchTurnaround.ts`. The constants are duplicated across
-languages; change both together.
+languages; change both together. `tests/fixtures/door_traces.json` runs through both sides.
 """
 
 import math

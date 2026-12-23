@@ -1,5 +1,5 @@
 import type { RoasterDef } from '@entities/machine';
-import { isLoringRoasterKey, roasterLock, roasterLockMessageKey } from '@entities/machine';
+import { isLoringRoasterKey, machineLock, roasterLockMessageKey } from '@entities/machine';
 import { getRoastSettings } from '@features/active-roast';
 import { disconnectMachine } from '@features/machine-connection';
 import {
@@ -152,7 +152,7 @@ export const useMachineFormActions = ({
             return;
         }
 
-        const lock = roasterLock(connectKey, accountPlan);
+        const lock = machineLock({ roasterKey: connectKey, planRoasterKey: editing?.planRoasterKey }, accountPlan);
         if (lock) {
             setConnectionTest({ status: 'failed', message: t(roasterLockMessageKey(lock)) });
             return;

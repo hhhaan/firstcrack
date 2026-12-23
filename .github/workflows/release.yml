@@ -62,17 +62,21 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Wait for CI checks
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "Checking CI status for commit ${GITHUB_SHA}..."
+          # A bump commit from `pnpm release` skips CI; its verified parent holds the checks.
+          CI_SHA=$(node scripts/release-commit.mjs "$GITHUB_SHA")
+          echo "Checking CI status for commit ${CI_SHA} (release ${GITHUB_SHA})..."
 
           # Retry up to 10 minutes (20×30s). Names = ci.yml job ids.
-          # Shared policy: required=success, optional paths/ios-check may be skipped or absent.
+          # Shared policy: every required check must succeed.
           for i in $(seq 1 20); do
-            RESPONSE=$(gh api "repos/${{ github.repository }}/commits/${GITHUB_SHA}/check-runs" \
+            RESPONSE=$(gh api "repos/${{ github.repository }}/commits/${CI_SHA}/check-runs" \
               --jq '[.check_runs[] | {name, status, conclusion}]')
 
             STATUS=$(printf '%s' "$RESPONSE" | node scripts/check-release-ci.mjs)
@@ -92,7 +96,7 @@ jobs:
             # No check-runs at all after ~2 min: this SHA was never a push head
             # (tag on a stacked commit — v1.1.18). A partial set keeps waiting.
             if [ "$STATUS" = "empty" ] && [ "$i" -ge 4 ]; then
-              echo "::error::No CI check-runs on ${GITHUB_SHA} after $i attempts — this commit was likely never a push head (tag points at a stacked commit). Tag the pushed main HEAD via 'pnpm release' instead."
+              echo "::error::No CI check-runs on ${CI_SHA} after $i attempts — this commit was likely never a push head (tag points at a stacked commit). Tag the pushed main HEAD via 'pnpm release' instead."
               exit 1
             fi
 
@@ -112,7 +116,9 @@ jobs:
   # the length of the test job. Nothing reaches users until migrate, which needs both.
   build:
     needs: setup
-    runs-on: ${{ matrix.runner }}
+    # `pnpm release` sets MAC_RUNNER to our Mac's label when it is online, else to macos-latest.
+    # See docs/agent/self-hosted-mac-runner.md.
+    runs-on: ${{ matrix.runner == 'macos-latest' && vars.MAC_RUNNER || matrix.runner }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -192,7 +198,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: pnpm
+          # Our Mac downloads caches at about 1 MB/s. Installing and compiling there is faster.
+          cache: ${{ runner.environment == 'github-hosted' && 'pnpm' || '' }}
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f # master
@@ -204,12 +211,21 @@ jobs:
       # saved on a tag ref are never reusable. Warming happens in
       # warm-release-cache.yml (main) with the same shared-key.
       - name: Rust cache
+        if: runner.environment == 'github-hosted'
         uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           workspaces: src-tauri
           prefix-key: v1-rust
           shared-key: rust-${{ matrix.target }}
           save-if: false
+
+      # CI tests Windows only. A failure here stops the release before migrate and publish.
+      - name: Native unit tests
+        if: runner.os == 'macOS'
+        run: cargo test --locked --lib
+        working-directory: src-tauri
+        env:
+          TAURI_CONFIG: '{"bundle":{"externalBin":[]}}'
 
       - name: Install frontend deps
         run: pnpm install

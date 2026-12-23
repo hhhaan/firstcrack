@@ -1,5 +1,6 @@
 import { cn } from '@shared/lib/cn';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ModalCloseButton } from './ModalCloseButton';
 
 type ModalHeaderProps = {
@@ -26,13 +27,14 @@ export function ModalHeader({
     title,
     titleId,
     onClose,
-    closeLabel = 'Close',
+    closeLabel,
     subtitle,
     leading,
     className = '',
     titleClassName = 'font-(--font-display) text-2xl text-primary tracking-[-0.02em] m-0',
     closeClassName = defaultCloseCls,
 }: ModalHeaderProps) {
+    const { t } = useTranslation();
     const titleBlock = (
         <div className="min-w-0">
             <h2 id={titleId} className={titleClassName}>
@@ -52,7 +54,12 @@ export function ModalHeader({
             ) : (
                 titleBlock
             )}
-            <ModalCloseButton corner={false} onClick={onClose} aria-label={closeLabel} className={closeClassName} />
+            <ModalCloseButton
+                corner={false}
+                onClick={onClose}
+                aria-label={closeLabel ?? t('common.close')}
+                className={closeClassName}
+            />
         </div>
     );
 }

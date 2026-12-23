@@ -9,7 +9,7 @@ import {
 import { useRoastSettings } from '@features/active-roast';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { formatDateShort } from '@shared/lib/format';
-import { sessionBatchNumberLabel, sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
+import { batchPrefixes, sessionBatchNumberLabel, sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
 import { useToastStore } from '@shared/store/toast';
 import { Badge } from '@shared/ui/Badge';
 import { IconButton } from '@shared/ui/IconButton';
@@ -38,7 +38,8 @@ export const ProfileReferenceBatches = ({
 }) => {
     const { t } = useTranslation();
     const { workspaceOwnerId } = useActiveWorkspace();
-    const { totalBatchPrefix, batchTitleDaily } = useRoastSettings();
+    const { batchTitleDaily } = useRoastSettings();
+    const prefixes = batchPrefixes(useRoastSettings());
     const { data: batches = EMPTY_ARRAY } = useProfileReferenceBatches(profileId);
     const { data: changes = EMPTY_ARRAY } = useProfileReferenceChanges(workspaceOwnerId, profileId);
     const { mutateAsync, isPending } = useSetProfileReference(workspaceOwnerId);
@@ -134,8 +135,7 @@ export const ProfileReferenceBatches = ({
                                             </time>
                                             <span aria-hidden="true">·</span>
                                             <span className="break-all">
-                                                {sessionBatchNumberLabel(batch, totalBatchPrefix, batchTitleDaily) ??
-                                                    '—'}
+                                                {sessionBatchNumberLabel(batch, prefixes, batchTitleDaily) ?? '—'}
                                             </span>
                                         </div>
                                     </button>

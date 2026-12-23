@@ -176,9 +176,17 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
                                 return (
                                     <div
                                         key={machine.id}
+                                        role="button"
+                                        tabIndex={0}
+                                        aria-pressed={selected?.id === machine.id}
                                         data-selected={selected?.id === machine.id}
                                         onClick={() => setSelectedId(machine.id)}
-                                        className="cursor-pointer rounded-2xl border border-border bg-main-bg px-4 py-4 transition-colors duration-150 hover:border-strong-border data-[selected=true]:border-strong-border data-[selected=true]:shadow-xs"
+                                        onKeyDown={(event) => {
+                                            if (event.key !== 'Enter' && event.key !== ' ') return;
+                                            event.preventDefault();
+                                            setSelectedId(machine.id);
+                                        }}
+                                        className="cursor-pointer rounded-2xl border border-border bg-main-bg px-4 py-4 transition-colors duration-150 hover:border-strong-border data-[selected=true]:border-strong-border data-[selected=true]:shadow-xs focus-visible:outline-2 focus-visible:outline-(--color-primary) focus-visible:-outline-offset-2"
                                     >
                                         <div className="flex items-start justify-between mb-2">
                                             <div>

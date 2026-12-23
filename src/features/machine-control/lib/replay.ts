@@ -12,6 +12,7 @@
  * BT 도달"로 판정한다 (Artisan의 TP 이전 시간 폴백과 동일).
  */
 
+import { ROASTER_REGISTRY } from '@entities/machine';
 import { TP_MIN_ELAPSED_S } from '@shared/lib/turning-point';
 
 export interface ReplayPoint {
@@ -40,20 +41,14 @@ export interface HeaterReplayEvent {
 /** Heat steps only. Door actions live on the door card, not in the plan. */
 export type ReplayEvent = HeaterReplayEvent;
 
-/** Mirrors DOOR_COMMAND_ROASTERS in the sidecar control_guard.py. Change both together. */
-/** Mirrors door_action_support in machine_capability.py. The W45A/W60A stand-in takes the same commands. */
-export const supportsDischargeOpen = (roaster: string | null | undefined): boolean =>
-    roaster === 'giesen_w45a_w60a' ||
-    roaster === 'giesen_w30a_pro' ||
-    roaster === 'virtual' ||
-    roaster === 'virtual_giesen_w45a_w60a';
+/** What the preset declares (`door_control` in roaster_registry.py). The sidecar checks the same field before it writes. */
+const doorControl = (roaster: string | null | undefined) =>
+    roaster == null ? undefined : ROASTER_REGISTRY[roaster]?.door_control;
 
-/** Classic Giesen with a cooling fan and stirrer but no doors. Mirrors COOLING_BIT_ROASTERS in control_guard.py. */
-const COOLING_BIT_ROASTERS = new Set(['giesen_w1', 'giesen_standard', 'giesen_w15a', 'giesen_w15e', 'giesen_w30a']);
+export const supportsDischargeOpen = (roaster: string | null | undefined): boolean => doorControl(roaster) === 'doors';
 
-/** Cooling fan and stirrer buttons. A classic Giesen's virtual stand-in (virtual_giesen_standard) shows them too. */
-export const supportsCoolingControls = (roaster: string | null | undefined): boolean =>
-    supportsDischargeOpen(roaster) || (roaster != null && COOLING_BIT_ROASTERS.has(roaster.replace(/^virtual_/, '')));
+/** Cooling fan and stirrer buttons. Classic Giesens have these and no doors. */
+export const supportsCoolingControls = (roaster: string | null | undefined): boolean => doorControl(roaster) != null;
 
 /** Lead (stirrer + cooler) and door close switch separately. */
 export type DischargeAssist = {

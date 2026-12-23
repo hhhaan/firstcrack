@@ -184,9 +184,12 @@ it('sends the migrated W60 key and saved connection settings to the sidecar', as
     }
 });
 
-it('does not open the sidecar for Giesen W45A / W60A unless the account is enterprise', async () => {
+it.each([
+    ['its preset', { roasterKey: 'giesen_w45a_w60a' }],
+    ['a custom import of that model', { roasterKey: 'custom_s7', planRoasterKey: 'giesen_w45a_w60a' }],
+])('does not open the sidecar for Giesen W45A / W60A as %s unless the account is enterprise', async (_, keys) => {
     planMock.plan = 'pro';
-    const gated = { ...machine, roasterKey: 'giesen_w45a_w60a', name: 'W60' };
+    const gated = { ...machine, ...keys, name: 'W60' };
     const { root, api } = renderHook([gated]);
     try {
         await flush();
@@ -196,7 +199,7 @@ it('does not open the sidecar for Giesen W45A / W60A unless the account is enter
         expect(mocks.connect).not.toHaveBeenCalled();
         expect(api.current?.sidecarStatus).toMatchObject({
             connected: false,
-            roaster: 'giesen_w45a_w60a',
+            roaster: keys.roasterKey,
             error: 'machines.enterpriseOnly',
         });
     } finally {

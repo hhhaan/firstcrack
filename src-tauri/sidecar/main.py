@@ -165,6 +165,7 @@ async def handle_connect(request: web.Request) -> web.Response:
         body: dict[str, Any] = await request.json()
     except Exception:
         return web.json_response({"error": "invalid JSON"}, status=400)
+    sentry_config.set_identity(body.pop("user_id", None), body.pop("workspace_id", None))
     roaster_key = body.pop("roaster", None)
     machine_id = body.pop("machine_id", None)
     if machine_id is not None and (not isinstance(machine_id, str) or not machine_id):

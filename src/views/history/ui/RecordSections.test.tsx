@@ -228,9 +228,9 @@ describe('History record editor baseline', () => {
             ['drop', 600, 210],
         ]);
         await render(server);
-        expect(document.querySelector('[data-testid="history-section-events"]')?.textContent).toContain('7:50');
-        expect(document.querySelector('[data-testid="history-section-events"]')?.textContent).toContain('190');
-        expect(document.querySelector('[data-testid="history-section-events"]')?.textContent).toContain('10:00');
+        expect(document.querySelector('[data-testid="history-record-timeline"]')?.textContent).toContain('7:50');
+        expect(document.querySelector('[data-testid="history-record-timeline"]')?.textContent).toContain('190');
+        expect(document.querySelector('[data-testid="history-record-timeline"]')?.textContent).toContain('10:00');
         await click('[data-testid="history-edit-events"]');
         expect(document.querySelector<HTMLInputElement>('input[aria-label="FC Start history.edit.time"]')?.value).toBe(
             '7:50',
@@ -239,5 +239,24 @@ describe('History record editor baseline', () => {
             '190',
         );
         expect(mocks.points[1].bt).toBe(190);
+    });
+    it('lists marks and heat steps by time, points the chart at a hovered row and opens the editor on click', async () => {
+        const onHoverTime = vi.fn();
+        await act(async () =>
+            root.render(createElement(RecordSections, { key: server.id, session: server, onHoverTime })),
+        );
+        const rows = [
+            ...document.querySelectorAll<HTMLTableRowElement>('[data-testid="history-record-timeline"] tbody tr'),
+        ];
+        expect(rows.map((row) => row.dataset.kind)).toEqual(['event', 'heat', 'event', 'event']);
+        expect(rows.map((row) => row.cells[0]?.textContent)).toEqual(['0:00', '0:30', '8:00', '10:00']);
+
+        await act(async () => rows[2].dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+        expect(onHoverTime).toHaveBeenLastCalledWith(480);
+        await act(async () => rows[2].parentElement?.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })));
+        expect(onHoverTime).toHaveBeenLastCalledWith(null);
+
+        await act(async () => rows[2].click());
+        expect(document.querySelector('[data-testid="record-events-editor"]')).not.toBeNull();
     });
 });

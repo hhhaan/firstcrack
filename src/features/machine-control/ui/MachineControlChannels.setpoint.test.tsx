@@ -84,14 +84,14 @@ it('shows the SV readback as a chip, steps from it, and swaps into a 10 °C scal
     render(210);
     expect(svInput()?.value).toBe('210');
     await press('Air SV plus');
-    expect(setTemperatureSetpoint).toHaveBeenCalledExactlyOnceWith(211, 7);
+    expect(setTemperatureSetpoint).toHaveBeenCalledExactlyOnceWith(215, 7);
 
     // A second step while the first write is in flight waits, then sends only the latest value.
     await press('Air SV plus');
     await press('Air SV plus');
     expect(setTemperatureSetpoint).toHaveBeenCalledTimes(1);
     await act(async () => release());
-    expect(setTemperatureSetpoint).toHaveBeenLastCalledWith(213, 7);
+    expect(setTemperatureSetpoint).toHaveBeenLastCalledWith(225, 7);
     await act(async () => release());
 
     await press('Air SV scale');

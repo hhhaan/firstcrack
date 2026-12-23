@@ -87,6 +87,15 @@ def reset_trace():
     TRACE.clear()
 
 
+@pytest.fixture(autouse=True)
+def reset_sentry_duplicates():
+    """The duplicate window is process-wide; one test's capture must not silence the next."""
+    from sentry_config import DUPLICATES
+    DUPLICATES.reset()
+    yield
+    DUPLICATES.reset()
+
+
 @pytest.fixture
 async def manager():
     m = RoasterManager()

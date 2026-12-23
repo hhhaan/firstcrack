@@ -720,6 +720,58 @@ describe('Cafe24 webhook', () => {
     });
 });
 
+describe('Shopify webhook', () => {
+    const body = { id: 123, line_items: [] };
+    const signedHeaders = async (webhookId: string) => {
+        const encoder = new TextEncoder();
+        const key = await crypto.subtle.importKey(
+            'raw',
+            encoder.encode('shared-secret'),
+            { name: 'HMAC', hash: 'SHA-256' },
+            false,
+            ['sign'],
+        );
+        const signature = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(JSON.stringify(body))));
+        return {
+            'X-Shopify-Shop-Domain': 'demo.myshopify.com',
+            'X-Shopify-Topic': 'orders/create',
+            'X-Shopify-Webhook-Id': webhookId,
+            'X-Shopify-Hmac-Sha256': btoa(String.fromCharCode(...signature)),
+        };
+    };
+
+    it('reclaims a stale running claim instead of dropping the retry as a duplicate', async () => {
+        mocks.query.mockImplementation((q) => {
+            if (q.table === 'order_sync_runs' && q.operation === 'insert') {
+                return { data: null, error: { code: '23505', message: 'duplicate key' } };
+            }
+            if (q.table === 'order_sync_runs' && q.operation === 'select') {
+                return { data: { id: 'run-dead', status: 'running', started_at: '2020-01-01T00:00:00Z' } };
+            }
+            return defaultResult(q);
+        });
+        const response = await request('order-webhook', body, await signedHeaders('delivery'), 'shopify');
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({ ok: true, upserted: 1 });
+        expect(mocks.upsert).toHaveBeenCalledOnce();
+    });
+
+    it('acknowledges a delivery that already succeeded without upserting again', async () => {
+        mocks.query.mockImplementation((q) => {
+            if (q.table === 'order_sync_runs' && q.operation === 'insert') {
+                return { data: null, error: { code: '23505', message: 'duplicate key' } };
+            }
+            if (q.table === 'order_sync_runs' && q.operation === 'select') {
+                return { data: { id: 'run-done', status: 'success', started_at: new Date().toISOString() } };
+            }
+            return defaultResult(q);
+        });
+        const response = await request('order-webhook', body, await signedHeaders('delivery'), 'shopify');
+        expect(await response.json()).toEqual({ ok: true, skipped: 'duplicate delivery' });
+        expect(mocks.upsert).not.toHaveBeenCalled();
+    });
+});
+
 it('releases the Shopify delivery key when success-run persistence fails', async () => {
     mocks.query.mockImplementation((q) =>
         q.table === 'order_sync_runs' && q.values.status === 'success' ? { error: failure } : defaultResult(q),

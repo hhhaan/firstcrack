@@ -1,6 +1,5 @@
-import { cn } from '@shared/lib/cn';
+import { roasterLockMessageKey } from '@entities/machine';
 import { FormSelect } from '@shared/ui/FormSelect';
-import { checkboxCls } from '@shared/ui/form-styles';
 import { PillButton } from '@shared/ui/PillButton';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { useTranslation } from 'react-i18next';
@@ -52,22 +51,6 @@ function ImportScanStatus({ model, tk }: { model: ImportModel; tk: Translate }) 
     );
 }
 
-function ArtisanVersionConfirm({ model, tk }: { model: ImportModel; tk: Translate }) {
-    if (!model.artisan || model.artisan.source.version !== null) return null;
-    return (
-        <label className="flex items-start gap-3 text-xs text-secondary">
-            <input
-                type="checkbox"
-                className={cn(checkboxCls, 'mt-0.5')}
-                checked={model.confirmedVersion !== null}
-                disabled={model.applying}
-                onChange={(event) => model.confirmVersion(event.currentTarget.checked)}
-            />
-            <span>{tk('confirmVersion')}</span>
-        </label>
-    );
-}
-
 function ImportApplyResult({ result, tk }: { result: ImportModel['result']; tk: Translate }) {
     if (!result) return null;
     const failed = result === 'failed' || result === 'graphSavedMachinesFailed';
@@ -82,17 +65,17 @@ function ImportApplyResult({ result, tk }: { result: ImportModel['result']; tk: 
 }
 
 function ImportFoundSettings({ model, tk }: { model: ImportModel; tk: Translate }) {
+    const { t } = useTranslation();
     const graph = model.graph;
     return (
         <>
-            <ArtisanVersionConfirm model={model} tk={tk} />
             <div className="min-w-0 overflow-hidden rounded-xl border border-border">
                 <div className="border-b border-border-subtle px-4 py-3">
                     <h3 className="m-0 text-[13px] font-medium text-primary">{tk('machineHeading')}</h3>
                     <p className="mb-0 mt-1 text-xs text-muted">{tk('machineHint')}</p>
                 </div>
                 <div className="divide-y divide-border-subtle">
-                    {model.candidates.map(({ sequence, current, connection, mapping, existing, update }) => (
+                    {model.candidates.map(({ sequence, current, connection, mapping, existing, update, lock }) => (
                         <RoastingMachinePreview
                             key={sequence}
                             current={current}
@@ -100,6 +83,7 @@ function ImportFoundSettings({ model, tk }: { model: ImportModel; tk: Translate 
                             mapping={mapping}
                             imported={Boolean(existing) && !update}
                             updateAvailable={Boolean(update)}
+                            lockMessage={lock && t(roasterLockMessageKey(lock))}
                             selected={model.selectedIds.has(sequence)}
                             disabled={model.applying}
                             onSelectedChange={(checked) => model.selectMachine(sequence, checked)}

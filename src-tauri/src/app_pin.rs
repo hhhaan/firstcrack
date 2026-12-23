@@ -6,12 +6,12 @@
 
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
 use std::path::Path;
-#[cfg(any(target_os = "macos", test))]
+#[cfg(any(target_os = "macos", all(test, unix)))]
 use std::path::PathBuf;
 
 /// 실행 파일이 든 `.app`. `/Applications` 밖(DMG, App Translocation, dev 빌드)이면 `None` —
 /// 그 경로로 고정하면 나중에 깨진 아이콘이 남는다.
-#[cfg(any(target_os = "macos", test))]
+#[cfg(any(target_os = "macos", all(test, unix)))]
 fn installed_bundle(exe: &Path) -> Option<PathBuf> {
     exe.ancestors()
         .find(|path| path.extension().is_some_and(|ext| ext == "app"))
@@ -20,7 +20,7 @@ fn installed_bundle(exe: &Path) -> Option<PathBuf> {
 }
 
 /// `defaults write … -array-add`에 넘기는 plist 조각.
-#[cfg(any(target_os = "macos", test))]
+#[cfg(any(target_os = "macos", all(test, unix)))]
 fn dock_tile(bundle: &Path, identifier: &str) -> Option<String> {
     // URL이 공백·`<`·비ASCII를 인코딩한다. XML에서 남는 특수 문자는 `&`뿐이다.
     let url = tauri::Url::from_directory_path(bundle).ok()?.as_str().replace('&', "&amp;");
@@ -115,7 +115,7 @@ pub fn app_pin_target(app: tauri::AppHandle) -> Option<PinTarget> {
             .data_dir()
             .ok()?
             .join("Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar");
-        return (!on_taskbar(&pinned_dir, &app.package_info().name)).then_some(PinTarget::Taskbar);
+        (!on_taskbar(&pinned_dir, &app.package_info().name)).then_some(PinTarget::Taskbar)
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {

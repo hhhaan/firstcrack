@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type BeanForm, EMPTY_BEAN_FORM } from '../lib/schema';
 import { useAddBeanSubmit } from './useAddBeanSubmit';
 
@@ -59,6 +59,7 @@ const mount = async (overrides: Partial<Params>) => {
         onClose,
         submit: (form: BeanForm = EMPTY_BEAN_FORM) => act(() => submit(form)),
         rerender: (p: Partial<Params>) => render({ ...params, ...p }),
+        unmount: () => act(() => root.unmount()),
     };
 };
 
@@ -68,6 +69,31 @@ describe('useAddBeanSubmit retry', () => {
     beforeEach(() => {
         for (const fn of Object.values(m)) fn.mockReset();
         m.insert.mockResolvedValue({});
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllEnvs();
+    });
+
+    it.each([
+        ['Asia/Seoul', '2026-12-13T16:05:00Z', '2026-12-14'],
+        ['America/Los_Angeles', '2026-12-14T07:05:00Z', '2026-12-13'],
+        ['Asia/Seoul', '2026-12-31T16:05:00Z', '2027-01-01'],
+        ['UTC', '2026-12-14T00:05:00Z', '2026-12-14'],
+    ])('records the received calendar date in %s', async (timezone, now, expectedDate) => {
+        vi.stubEnv('TZ', timezone);
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date(now));
+        m.create.mockResolvedValue(BEAN);
+        const modal = await mount({ tab: 'new' });
+        try {
+            await modal.submit({ ...EMPTY_BEAN_FORM, name: 'Kenya', stock: '0' });
+            expect(m.create).toHaveBeenCalledWith(expect.objectContaining({ purchase_date: expectedDate }));
+            expect(modal.onClose).toHaveBeenCalledOnce();
+        } finally {
+            modal.unmount();
+        }
     });
 
     it('retries a failed restock with the same reference_id, then starts fresh after success', async () => {
@@ -130,5 +156,17 @@ describe('useAddBeanSubmit retry', () => {
         expect(ids[0]).toEqual(expect.any(String));
         expect(ids[1]).toBe(ids[0]);
         expect(ids[2]).not.toBe(ids[0]);
+    });
+
+    it('saves the supplier on create and edit, and clears a blank one', async () => {
+        m.create.mockResolvedValue({ id: 'bean-new', cost_per_kg: null });
+        const created = await mount({ tab: 'new' });
+        await created.submit({ ...EMPTY_BEAN_FORM, name: 'Kenya', vendor: ' Coffee Libre ' });
+        expect(m.create).toHaveBeenCalledWith(expect.objectContaining({ vendor: 'Coffee Libre' }));
+
+        m.update.mockResolvedValue(BEAN);
+        const edited = await mount({ tab: 'edit', initialData: BEAN });
+        await edited.submit({ ...EMPTY_BEAN_FORM, name: 'Kenya', vendor: '  ' });
+        expect(m.update).toHaveBeenCalledWith(expect.objectContaining({ id: 'bean-1', vendor: null }));
     });
 });

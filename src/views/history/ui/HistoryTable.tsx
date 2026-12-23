@@ -2,12 +2,18 @@ import { summarizeSessionEvents } from '@entities/roast-profile';
 import { formatTemp, type TemperatureUnit, useRoastSettings } from '@features/active-roast';
 import { parseStoredRoastEvents } from '@features/active-roast/lib/serialize-roast-events';
 import { COMPARE_COLORS } from '@shared/lib/compare-style';
-import { formatDateShort, formatDuration } from '@shared/lib/format';
+import { formatDateShort, formatDateTimeShort, formatDuration } from '@shared/lib/format';
 import { sessionRoastMetrics } from '@shared/lib/roast-delta';
 import { levelBg, levelColor } from '@shared/lib/roast-level-styles';
 import { computeRoastWeights } from '@shared/lib/roastWeight';
-import { sessionBatchNumberLabel } from '@shared/lib/sessionRoastTitle';
+import {
+    type BatchPrefixes,
+    batchPrefixes,
+    sessionBatchNumberLabel,
+    sessionRoastTitle,
+} from '@shared/lib/sessionRoastTitle';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
+import type { BatchTitleDaily } from '@shared/types/roast';
 import { Card } from '@shared/ui/Card';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { TablePagination } from '@shared/ui/TablePagination';
@@ -20,7 +26,7 @@ import { ColorCell, LevelCell, TitleCell } from './HistoryInlineCells';
 // ── Constants ──
 
 const SELECT_COL_PX = 36;
-const checkboxCls = 'h-3.5 w-3.5 cursor-pointer accent-(--color-primary)';
+const checkboxCls = 'h-3.5 w-3.5 cursor-pointer';
 
 // ── Types ──
 
@@ -38,7 +44,7 @@ type Column = {
     render: (s: RoastSessionWithRelations) => ReactNode;
 };
 
-const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string, daily: boolean): Column[] => [
+const columnsFor = (unit: TemperatureUnit, prefixes: BatchPrefixes, daily: BatchTitleDaily): Column[] => [
     { key: 'date', id: 'date', width: '112px', sortable: true, render: (s) => formatDateShort(s.roasted_at) },
     {
         key: null,
@@ -58,7 +64,7 @@ const columnsFor = (unit: TemperatureUnit, totalBatchPrefix: string, daily: bool
         id: 'batchNumbers',
         width: '140px',
         sortable: false,
-        render: (s) => sessionBatchNumberLabel(s, totalBatchPrefix, daily) ?? '—',
+        render: (s) => sessionBatchNumberLabel(s, prefixes, daily) ?? '—',
     },
     {
         key: 'profile',
@@ -207,9 +213,10 @@ export const HistoryTable = ({
 }: HistoryTableProps): ReactNode => {
     const { t } = useTranslation();
     const scrollRef = useRef<HTMLDivElement>(null);
-    const { temperatureUnit: unit, totalBatchPrefix, batchTitleDaily } = useRoastSettings();
+    const { temperatureUnit: unit, batchTitleDaily } = useRoastSettings();
+    const prefixes = batchPrefixes(useRoastSettings());
     const { order, hidden } = useHistoryColumns();
-    const byId = new Map(columnsFor(unit, totalBatchPrefix, batchTitleDaily).map((col) => [col.id, col]));
+    const byId = new Map(columnsFor(unit, prefixes, batchTitleDaily).map((col) => [col.id, col]));
     const columns = order.filter((id) => !hidden.includes(id)).flatMap((id) => byId.get(id) ?? []);
     // Bean has no width so it absorbs leftover. Other columns stay at their px width.
     const beanMinPx = 180;
@@ -276,6 +283,17 @@ export const HistoryTable = ({
                     <tbody>
                         {sessions.map((session) => {
                             const compareIdx = compareIds.indexOf(session.id);
+                            const compareLabel = compareMode
+                                ? [
+                                      t('history.compare.button'),
+                                      t('history.table.select'),
+                                      sessionRoastTitle(session) ?? session.id,
+                                      formatDateTimeShort(session.roasted_at),
+                                      sessionBatchNumberLabel(session, prefixes, batchTitleDaily),
+                                  ]
+                                      .filter(Boolean)
+                                      .join(' · ')
+                                : undefined;
                             return (
                                 <tr
                                     key={session.id}
@@ -291,27 +309,44 @@ export const HistoryTable = ({
                                     className="group cursor-pointer border-b border-divider last:border-b-0 transition hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-(--color-primary)"
                                 >
                                     {compareMode ? (
-                                        <td className="px-3 py-3.5">
-                                            <div
-                                                className="flex h-4 w-4 items-center justify-center rounded border transition"
-                                                style={
-                                                    compareIdx >= 0
-                                                        ? {
-                                                              backgroundColor:
-                                                                  COMPARE_COLORS[compareIdx % COMPARE_COLORS.length],
-                                                              borderColor:
-                                                                  COMPARE_COLORS[compareIdx % COMPARE_COLORS.length],
-                                                          }
-                                                        : { borderColor: 'var(--color-muted)' }
-                                                }
+                                        <td className="px-3 py-2.5">
+                                            <label
+                                                className="block h-4 w-4 cursor-pointer"
+                                                onClick={(event) => event.stopPropagation()}
                                             >
-                                                {compareIdx >= 0 && (
-                                                    <Check size={11} strokeWidth={3} className="text-white" />
-                                                )}
-                                            </div>
+                                                <input
+                                                    type="checkbox"
+                                                    className="peer sr-only"
+                                                    checked={compareIdx >= 0}
+                                                    onChange={() => onRowClick(session.id)}
+                                                    aria-label={compareLabel}
+                                                />
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="flex h-4 w-4 items-center justify-center rounded border transition peer-focus-visible:outline-2 peer-focus-visible:outline-(--color-primary) peer-focus-visible:-outline-offset-2"
+                                                    style={
+                                                        compareIdx >= 0
+                                                            ? {
+                                                                  backgroundColor:
+                                                                      COMPARE_COLORS[
+                                                                          compareIdx % COMPARE_COLORS.length
+                                                                      ],
+                                                                  borderColor:
+                                                                      COMPARE_COLORS[
+                                                                          compareIdx % COMPARE_COLORS.length
+                                                                      ],
+                                                              }
+                                                            : { borderColor: 'var(--color-muted)' }
+                                                    }
+                                                >
+                                                    {compareIdx >= 0 && (
+                                                        <Check size={11} strokeWidth={3} className="text-white" />
+                                                    )}
+                                                </span>
+                                            </label>
                                         </td>
                                     ) : (
-                                        <td className="px-3 py-3.5" onClick={(event) => event.stopPropagation()}>
+                                        <td className="px-3 py-2.5" onClick={(event) => event.stopPropagation()}>
                                             <input
                                                 type="checkbox"
                                                 className={`${checkboxCls} block`}
@@ -324,7 +359,7 @@ export const HistoryTable = ({
                                     {columns.map((col) => {
                                         const cellClass =
                                             col.key === 'date'
-                                                ? 'font-mono text-muted'
+                                                ? 'text-muted'
                                                 : col.key === 'bean'
                                                   ? 'font-medium tracking-[0.14px] text-primary'
                                                   : 'tracking-[0.14px] text-secondary';
@@ -334,7 +369,7 @@ export const HistoryTable = ({
                                             <td
                                                 key={col.id}
                                                 title={cellTitle}
-                                                className={`overflow-hidden px-3 py-3.5 text-[13px] whitespace-nowrap ${cellClass} ${responsiveClass}`}
+                                                className={`overflow-hidden px-3 py-2.5 text-[13px] whitespace-nowrap ${cellClass} ${responsiveClass}`}
                                                 style={{ width: col.width, minWidth: col.minWidth }}
                                             >
                                                 {col.render(session)}

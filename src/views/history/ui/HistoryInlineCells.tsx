@@ -7,6 +7,7 @@ import {
     ROAST_COLOR_INPUT_MAX_LENGTH,
     roastColorDisplay,
 } from '@features/active-roast/lib/roastColorText';
+import { isCommitEnter } from '@shared/lib/ime';
 import { sessionRoastTitle } from '@shared/lib/sessionRoastTitle';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { Badge } from '@shared/ui/Badge';
@@ -25,7 +26,6 @@ type InlineTextCellProps = {
     display: ReactNode;
     label: string;
     canWrite: boolean;
-    mono?: boolean;
     maxLength?: number;
     placeholder?: string;
     /** Returns an error message to keep the input open, or null when saved. */
@@ -33,16 +33,7 @@ type InlineTextCellProps = {
 };
 
 /** Click to edit in the table cell. Enter/blur saves, Escape cancels. */
-const InlineTextCell = ({
-    value,
-    display,
-    label,
-    canWrite,
-    mono,
-    maxLength,
-    placeholder,
-    onSave,
-}: InlineTextCellProps) => {
+const InlineTextCell = ({ value, display, label, canWrite, maxLength, placeholder, onSave }: InlineTextCellProps) => {
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState(value);
     const [error, setError] = useState<string | null>(null);
@@ -85,14 +76,14 @@ const InlineTextCell = ({
                 }}
                 onBlur={() => void commit()}
                 onKeyDown={(event) => {
-                    if (event.key === 'Enter') event.currentTarget.blur();
+                    if (isCommitEnter(event)) event.currentTarget.blur();
                     if (event.key === 'Escape') {
                         skipBlur.current = true;
                         setError(null);
                         setEditing(false);
                     }
                 }}
-                className={`-my-1 w-full min-w-0 rounded-md border bg-main-bg px-1.5 py-1 text-[13px] text-primary outline-none ${mono ? 'font-mono' : ''} ${error ? 'border-danger' : 'border-strong-border'}`}
+                className={`-my-1 w-full min-w-0 rounded-md border bg-main-bg px-1.5 py-1 text-[13px] text-primary outline-none ${error ? 'border-danger' : 'border-strong-border'}`}
             />
         );
     }
@@ -157,7 +148,6 @@ export const ColorCell = ({
             display={roastColorDisplay(stored)}
             label={t(column === 'color_whole' ? 'history.expanded.colorWhole' : 'history.expanded.colorGround')}
             canWrite={canWrite}
-            mono
             maxLength={ROAST_COLOR_INPUT_MAX_LENGTH}
             placeholder="58.4, 59.1"
             onSave={async (draft) => {

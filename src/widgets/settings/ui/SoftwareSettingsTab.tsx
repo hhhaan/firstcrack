@@ -47,10 +47,7 @@ export const SoftwareSettingsTab = () => {
     return (
         <div className="grid gap-8">
             <SettingsSection>
-                <SettingsSection.Header
-                    title={t('settings.tabs.software.version')}
-                    description={t('settings.tabs.software.versionDescription')}
-                />
+                <SettingsSection.Header title={t('settings.tabs.software.version')} />
                 <SettingsSection.Body>
                     <SettingsOptionRow justify="between" align="center">
                         <div className="min-w-0">
@@ -105,6 +102,14 @@ export const SoftwareSettingsTab = () => {
                         </div>
                         <SurfaceButton onClick={() => void openUrl(TERMS_URL)}>
                             {t('settings.tabs.software.licenseTerms')}
+                        </SurfaceButton>
+                    </SettingsOptionRow>
+                    <SettingsOptionRow justify="between" align="center">
+                        <div className="min-w-0">
+                            <div className={settingsOptionLabelCls}>{t('settings.tabs.software.privacySummary')}</div>
+                        </div>
+                        <SurfaceButton onClick={() => void openUrl(t('settings.tabs.software.privacyUrl'))}>
+                            {t('settings.tabs.software.privacyPolicy')}
                         </SurfaceButton>
                     </SettingsOptionRow>
                 </SettingsSection.Body>

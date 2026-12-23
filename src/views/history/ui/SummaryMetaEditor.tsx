@@ -7,6 +7,7 @@ import { useRoastStockRecorded, useSetRoastLevel, useUpdateRoastSession } from '
 import { useUpdateRoastBeanOrigin } from '@features/update-roast-bean-origin';
 import { cn } from '@shared/lib/cn';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
+import { isCommitEnter } from '@shared/lib/ime';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
@@ -16,8 +17,7 @@ import { inputSmCls } from '@shared/ui/form-styles';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRecordWriteAccess } from '../hooks/useRecordWriteAccess';
-
-const labelCls = 'mb-1 block text-[11px] font-medium tracking-[0.3px] text-muted';
+import { fieldLabelCls, fieldRowCls } from './field-row';
 
 const isKnownLevel = (level: string): level is (typeof ROAST_LEVELS)[number] =>
     (ROAST_LEVELS as readonly string[]).includes(level);
@@ -151,9 +151,9 @@ export const SummaryMetaEditor = ({ session }: { session: RoastSessionWithRelati
     const busy = sessionPending || levelPending;
 
     return (
-        <div className="grid grid-cols-2 items-start gap-2">
-            <div className="col-span-2 min-w-0">
-                <label htmlFor={`history-bean-${session.id}`} className={labelCls}>
+        <div className="grid gap-1.5">
+            <div className={fieldRowCls}>
+                <label htmlFor={`history-bean-${session.id}`} className={fieldLabelCls}>
                     {t('activeRoast.summary.bean')}
                 </label>
                 <BeanCombobox
@@ -175,23 +175,20 @@ export const SummaryMetaEditor = ({ session }: { session: RoastSessionWithRelati
                         void commitBeanLabel(name);
                     }}
                 />
-                {stockRecorded && (
-                    <p className="mt-1 mb-0 text-[11px] text-muted">{t('history.expanded.beanLocked')}</p>
-                )}
             </div>
-            <div className="col-span-2 min-w-0">
-                <span className={labelCls}>{t('history.table.profile')}</span>
+            <div className={fieldRowCls}>
+                <span className={fieldLabelCls}>{t('history.table.profile')}</span>
                 <p
                     id={`history-profile-${session.id}`}
                     data-testid="history-profile"
-                    className="m-0 text-[13px] text-secondary"
+                    className="m-0 flex min-h-8 min-w-0 items-center text-[13px] text-secondary"
                 >
                     {session.roast_profiles?.name || '—'}
                     {session.profile_batch_number != null && ` #${session.profile_batch_number}`}
                 </p>
             </div>
-            <div className="min-w-0">
-                <label htmlFor={`history-origin-${session.id}`} className={labelCls}>
+            <div className={fieldRowCls}>
+                <label htmlFor={`history-origin-${session.id}`} className={fieldLabelCls}>
                     {t('history.expanded.origin')}
                 </label>
                 {session.bean_id ? (
@@ -205,7 +202,7 @@ export const SummaryMetaEditor = ({ session }: { session: RoastSessionWithRelati
                         onChange={(e) => setOrigin(e.target.value)}
                         onBlur={() => void commitOrigin()}
                         onKeyDown={(e) => {
-                            if (e.key === 'Enter') e.currentTarget.blur();
+                            if (isCommitEnter(e)) e.currentTarget.blur();
                         }}
                         className={cn(inputSmCls, 'w-full h-8')}
                     />
@@ -213,8 +210,8 @@ export const SummaryMetaEditor = ({ session }: { session: RoastSessionWithRelati
                     <p className="m-0 flex h-8 items-center text-[13px] text-secondary">—</p>
                 )}
             </div>
-            <div className="min-w-0">
-                <label htmlFor={`history-level-${session.id}`} className={labelCls}>
+            <div className={fieldRowCls}>
+                <label htmlFor={`history-level-${session.id}`} className={fieldLabelCls}>
                     {t('history.table.level')}
                 </label>
                 <FormSelect
@@ -227,7 +224,7 @@ export const SummaryMetaEditor = ({ session }: { session: RoastSessionWithRelati
                         setLevel(e.target.value);
                         void commitLevel(e.target.value);
                     }}
-                    className="min-h-8 rounded-md py-1 pl-2 text-[13px] shadow-none"
+                    className="h-8 min-h-8 rounded-md py-1 pl-2 pr-2 text-[13px] shadow-none"
                 >
                     <option value="">—</option>
                     {levelOptions.map((level) => (

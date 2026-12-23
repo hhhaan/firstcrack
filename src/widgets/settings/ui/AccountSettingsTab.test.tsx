@@ -23,6 +23,8 @@ vi.mock('@entities/profile', async () => {
     };
 });
 
+vi.mock('@features/delete-account', () => ({ DeleteAccountButton: () => null }));
+
 vi.mock('@shared/lib/locationStore', () => ({
     locationStore: { get: vi.fn().mockResolvedValue(null), set: vi.fn() },
     parseLocationString: vi.fn().mockReturnValue(null),

@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import { useTemperatureSetpoint } from '../api/useTemperatureSetpoint';
 
 /**
- * Air SV as a chip/scale channel. One write in flight; a held ± sends only the last value after it lands.
+ * Air SV as a chip/scale channel. One write in flight; rapid ± clicks send only the last value after it lands.
  * Replay and the heater sender never touch it. The value shown comes from the machine's SV readback.
  */
 export function useTemperatureSetpointChannel(connectionEpoch: number | null) {

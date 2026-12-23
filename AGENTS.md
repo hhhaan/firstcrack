@@ -10,6 +10,9 @@ Desktop app for roast logging, machine control, inventory and orders.
 - Update the owning guide when behavior changes. List new guides in the index and run `pnpm check:docs` after staging.
 - After code changes, briefly report what changed and what remains unverified. Skip greetings and restating the diff.
 - Stage with `git add`, then `git commit` with your own conventional subject (feat, fix, refactor, docs, style, test or chore, ≤72 characters). Never use `scripts/ai-commit.sh` or gen-cmt. Do not ask for a message.
+- Collect finished work as separate local commits on `main` and push them together once the user says to push. Do not open a pull request per fix. Each pull request update and each push to `main` spends paid Actions minutes.
+- Open a pull request only for machine control changes or when the user asks. Its Windows tests then run before the change reaches `main`.
+- Never push unfinished work under `supabase/functions/` to `main`. That push deploys it to production.
 
 ## Protect users and equipment
 
@@ -25,7 +28,7 @@ Desktop app for roast logging, machine control, inventory and orders.
 
 - Prefer clear separation of concerns over a smaller diff. Across slices, import only from lower layers in `shared → entities → features → widgets → views → app`.
 - Never import one entity from another or one feature from another. Move common logic to `shared` and compose features in widgets or views.
-- Put React Query hooks and axios calls in entities or features. Never fetch in effects or directly in views. Invalidate affected keys after mutations. Do not call `refetch()` for this.
+- Put React Query hooks and network calls in entities or features. Never fetch in effects or directly in views. Invalidate affected keys after mutations. Do not call `refetch()` for this.
 - Use the singleton `settings.json` LazyStore for settings and Zustand for client state. Never persist auth, live roast sessions or sensor state.
 - Use a single landscape desktop layout. Wrap Radix in `src/shared/ui` and import wrappers in screens. Keep chart overlays and machine sliders custom. For comboboxes use Radix Popover with a custom list.
 - After Radix changes verify a single `@radix-ui/react-focus-scope` with `pnpm why`. Never raise or hand-edit the design baseline. Run `pnpm check:design --update` and commit reductions.

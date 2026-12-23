@@ -333,6 +333,9 @@ verify_jwt = true
 [functions.channel-disconnect]
 verify_jwt = true
 
+[functions.delete-account]
+verify_jwt = true
+
 # REQUIRED false: authenticates in-function — x-cron-secret (pg_cron) or user
 # JWT via getAuthenticatedUser. The gateway JWT gate would reject the cron
 # POST, which carries no Authorization header.

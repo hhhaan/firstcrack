@@ -108,8 +108,9 @@ exports[`roast settings normalization (pinned) > applies the same values as an e
     "true": "everything else",
   },
   "batchTitleDaily": {
-    "=": "true false",
-    "false": "everything else",
+    ""both"": "true",
+    ""none"": "everything else",
+    "=": ""profile" "both" "none"",
   },
   "batchTitleNumbering": {
     ""profile"": "everything else",
@@ -190,6 +191,11 @@ exports[`roast settings normalization (pinned) > applies the same values as an e
   },
   "curveStyles": {
     "{"bt":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"et":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"ror":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"etRor":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"heat":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"fan":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"drum":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"}}": "everything else",
+  },
+  "dayBatchPrefix": {
+    ""D"": "everything else",
+    ""LOT#"": ""  LOT# "",
+    "=": ""x" "7" "profile" "bean" "total" "both" "none" "C" "F" "line" "tempLine" "callout" "point" "interval" "list" "preset" "custom" "standard" "sensitive" "hold" "zero" "pulse" "chime" "tubular" "color" "gray"",
   },
   "dischargeAssistCloseSec": {
     "0": "-1000000000 -101 -100 -99.5 -51 -50 -21 -20 -5 -1 -0.4 -0 0.2 0.4",
@@ -314,9 +320,18 @@ exports[`roast settings normalization (pinned) > applies the same values as an e
     "500": "250",
     "=": "500 1000",
   },
+  "profileBatchPrefix": {
+    ""#"": "everything else",
+    ""LOT#"": ""  LOT# "",
+    "=": ""x" "7" "profile" "bean" "total" "both" "none" "C" "F" "line" "tempLine" "callout" "point" "interval" "list" "preset" "custom" "standard" "sensitive" "hold" "zero" "pulse" "chime" "tubular" "color" "gray"",
+  },
   "recordVirtualControls": {
     "=": "true false",
     "true": "everything else",
+  },
+  "reheatChargeOffsetC": {
+    "=": "everything else",
+    "null": "missing undefined true false [] [1,2] [200,100,100,180] [-50,20] ["et","","et",2] {} {"a":1} NaN Infinity -Infinity "" "x" "7" "profile" "bean" "total" "both" "none" "C" "F" "line" "tempLine" "callout" "point" "interval" "list" "preset" "custom" "standard" "sensitive" "hold" "zero" "pulse" "chime" "tubular" "color" "gray" "  LOT# "",
   },
   "reheatEnabled": {
     "=": "true false",
@@ -329,6 +344,9 @@ exports[`roast settings normalization (pinned) > applies the same values as an e
   "reheatTargetBtC": {
     "=": "everything else",
     "null": "missing undefined true false [] [1,2] [200,100,100,180] [-50,20] ["et","","et",2] {} {"a":1} NaN Infinity -Infinity "" "x" "7" "profile" "bean" "total" "both" "none" "C" "F" "line" "tempLine" "callout" "point" "interval" "list" "preset" "custom" "standard" "sensitive" "hold" "zero" "pulse" "chime" "tubular" "color" "gray" "  LOT# "",
+  },
+  "reheatTargetMode": {
+    ""absolute"": "everything else",
   },
   "replayOnCharge": {
     "=": "true false",
@@ -645,7 +663,7 @@ exports[`roast settings normalization (pinned) > lists every setting with its de
   "autoDropStartMin": "7",
   "autoFillOpen": "false",
   "autoYellowEnabled": "true",
-  "batchTitleDaily": "false",
+  "batchTitleDaily": ""none"",
   "batchTitleNumbering": ""profile"",
   "batchTitleSource": ""bean"",
   "bbpEnabled": "true",
@@ -657,6 +675,7 @@ exports[`roast settings normalization (pinned) > lists every setting with its de
   "controlYMax": "100",
   "controlYMin": "0",
   "curveStyles": "{"bt":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"et":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"ror":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"etRor":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"heat":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"fan":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"drum":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"}}",
+  "dayBatchPrefix": ""D"",
   "dischargeAssistCloseSec": "10",
   "dischargeAssistEnabled": "true",
   "dischargeAssistLeadC": "1",
@@ -678,10 +697,13 @@ exports[`roast settings normalization (pinned) > lists every setting with its de
   "mergeControlChart": "false",
   "pidDropBehavior": ""hold"",
   "pollIntervalMs": "1000",
+  "profileBatchPrefix": ""#"",
   "recordVirtualControls": "true",
+  "reheatChargeOffsetC": "null",
   "reheatEnabled": "false",
   "reheatHeater": "null",
   "reheatTargetBtC": "null",
+  "reheatTargetMode": ""absolute"",
   "replayOnCharge": "false",
   "rorLabelInterval": "5",
   "rorSmoothing": "0",
@@ -834,8 +856,9 @@ exports[`roast settings normalization (pinned) > loads each stored field: missin
     "true": "everything else",
   },
   "batchTitleDaily": {
-    "=": "true false",
-    "false": "everything else",
+    ""both"": "true",
+    ""none"": "everything else",
+    "=": ""profile" "both" "none"",
   },
   "batchTitleNumbering": {
     ""profile"": "everything else",
@@ -914,6 +937,11 @@ exports[`roast settings normalization (pinned) > loads each stored field: missin
   },
   "curveStyles": {
     "{"bt":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"et":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"ror":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"etRor":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"heat":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"fan":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"},"drum":{"color":null,"width":2,"lineType":"solid","backgroundWidth":2,"backgroundLineType":"solid"}}": "everything else",
+  },
+  "dayBatchPrefix": {
+    ""D"": "everything else",
+    ""LOT#"": ""  LOT# "",
+    "=": ""x" "7" "profile" "bean" "total" "both" "none" "C" "F" "line" "tempLine" "callout" "point" "interval" "list" "preset" "custom" "standard" "sensitive" "hold" "zero" "pulse" "chime" "tubular" "color" "gray"",
   },
   "dischargeAssistCloseSec": {
     "0": "-1000000000 -101 -100 -99.5 -51 -50 -21 -20 -5 -1 -0.4 -0 0.2 0.4",
@@ -1065,9 +1093,18 @@ exports[`roast settings normalization (pinned) > loads each stored field: missin
     "500": "250",
     "=": "500 1000",
   },
+  "profileBatchPrefix": {
+    ""#"": "everything else",
+    ""LOT#"": ""  LOT# "",
+    "=": ""x" "7" "profile" "bean" "total" "both" "none" "C" "F" "line" "tempLine" "callout" "point" "interval" "list" "preset" "custom" "standard" "sensitive" "hold" "zero" "pulse" "chime" "tubular" "color" "gray"",
+  },
   "recordVirtualControls": {
     "=": "true false",
     "true": "everything else",
+  },
+  "reheatChargeOffsetC": {
+    "=": "everything else",
+    "null": "missing undefined true false [] [1,2] [200,100,100,180] [-50,20] ["et","","et",2] {} {"a":1} NaN Infinity -Infinity "" "x" "7" "profile" "bean" "total" "both" "none" "C" "F" "line" "tempLine" "callout" "point" "interval" "list" "preset" "custom" "standard" "sensitive" "hold" "zero" "pulse" "chime" "tubular" "color" "gray" "  LOT# "",
   },
   "reheatEnabled": {
     "=": "true false",
@@ -1080,6 +1117,9 @@ exports[`roast settings normalization (pinned) > loads each stored field: missin
   "reheatTargetBtC": {
     "=": "everything else",
     "null": "missing undefined true false [] [1,2] [200,100,100,180] [-50,20] ["et","","et",2] {} {"a":1} NaN Infinity -Infinity "" "x" "7" "profile" "bean" "total" "both" "none" "C" "F" "line" "tempLine" "callout" "point" "interval" "list" "preset" "custom" "standard" "sensitive" "hold" "zero" "pulse" "chime" "tubular" "color" "gray" "  LOT# "",
+  },
+  "reheatTargetMode": {
+    ""absolute"": "everything else",
   },
   "replayOnCharge": {
     "=": "true false",
