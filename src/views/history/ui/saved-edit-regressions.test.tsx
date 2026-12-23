@@ -1,15 +1,11 @@
 // @vitest-environment jsdom
 
-import type { StockSummary } from '@entities/bean-stock-event';
 import type { RoastProfileWithSource } from '@entities/roast-profile';
 import { validateHeaterDraft } from '@features/machine-control/lib/heater-events';
-import type { Bean, RoastSessionWithRelations } from '@shared/types/database.types';
-import { EMPTY_BEAN_FORM } from '@widgets/add-bean-modal/lib/schema';
-import { useAddBeanFormReset } from '@widgets/add-bean-modal/ui/useAddBeanFormReset';
+import type { RoastSessionWithRelations } from '@shared/types/database.types';
 import { useNewProfileForm } from '@widgets/new-profile-modal/model/useNewProfileForm';
 import { act, type ComponentType, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { useForm } from 'react-hook-form';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { reviewHeaterToSave } from '../../active-roast/model/review-heater';
 import { ChargeWeightEditor, QcMeasurementEditor } from './HistoryQcEditor';
@@ -276,66 +272,6 @@ it('saves only the renamed profile field after its description and sources chang
     expect(mocks.profile).toHaveBeenCalledWith({ id: profile.id, name: 'renamed only' });
 });
 
-const setters = {
-    setTab: () => {},
-    setSelectedBeanId: () => {},
-    setRestockAmount: () => {},
-    setRestockCost: () => {},
-    setAdjustType: () => {},
-    setAdjustSign: () => {},
-    setAdjustAmount: () => {},
-    setAdjustNote: () => {},
-    setShowAllBeans: () => {},
-    setNameIsAuto: () => {},
-};
-const BeanProbe = ({
-    summaries,
-    open = true,
-    data = null,
-}: {
-    summaries: Record<string, StockSummary>;
-    open?: boolean;
-    data?: Bean | null;
-}) => {
-    const { register, reset, getValues, setValue } = useForm({ defaultValues: EMPTY_BEAN_FORM });
-    useAddBeanFormReset({
-        open,
-        initialTab: data ? 'edit' : 'new',
-        initialBeanId: null,
-        initialData: data,
-        stockSummaries: summaries,
-        reset,
-        getValues,
-        setValue,
-        ...setters,
-    });
-    return (
-        <>
-            <input data-testid="bean-name" {...register('name')} />
-            <input data-testid="bean-stock" {...register('stock')} />
-        </>
-    );
-};
-
-it('preserves the new-bean draft when unrelated stock summaries refresh', async () => {
-    const old = { currentGrams: 1000, availableGrams: 1000, reservedGrams: 0, effectiveGrams: 1000 };
-    await act(async () => root.render(createElement(BeanProbe, { summaries: { otherBean: old } })));
-    const field = input('[data-testid="bean-name"]');
-    await act(async () => {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, 'unsaved new lot');
-        field.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    expect(field.value).toBe('unsaved new lot');
-    await act(async () =>
-        root.render(
-            createElement(BeanProbe, {
-                summaries: { otherBean: { ...old, currentGrams: 2000, effectiveGrams: 2000, availableGrams: 2000 } },
-            }),
-        ),
-    );
-    expect(field.value).toBe('unsaved new lot');
-});
-
 it('keeps a dirty charge on conflict and resets to the latest value with Escape before a new edit', async () => {
     const row = session();
     await render(ChargeWeightEditor, row);
@@ -443,60 +379,4 @@ it('saves an explicit profile source change with its matching default fields onl
         default_bean_id: null,
         default_blend_id: 'chosen-blend',
     });
-});
-
-it('starts a fresh bean draft after closing and reopening', async () => {
-    const summaries = {};
-    await act(async () => root.render(createElement(BeanProbe, { summaries })));
-    const field = input('[data-testid="bean-name"]');
-    await act(async () => {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, 'draft');
-        field.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    await act(async () => root.render(createElement(BeanProbe, { summaries, open: false })));
-    await act(async () => root.render(createElement(BeanProbe, { summaries, open: true })));
-    expect(field.value).toBe('');
-});
-
-it('loads refreshed stock into a clean stock field without resetting the bean name or an edited stock value', async () => {
-    const data: Bean = {
-        id: 'bean',
-        user_id: 'owner',
-        name: 'original',
-        origin: null,
-        region: null,
-        farm: null,
-        process: null,
-        variety: null,
-        altitude_masl: null,
-        capacity_grams: 5000,
-        cost_per_kg: null,
-        tasting_notes: null,
-        created_at: '',
-        updated_at: '',
-        low_stock_threshold_grams: 1000,
-        purchase_date: null,
-        vendor: null,
-        archived_at: null,
-    };
-    await act(async () => root.render(createElement(BeanProbe, { summaries: {}, data })));
-    const name = input('[data-testid="bean-name"]');
-    const stock = input('[data-testid="bean-stock"]');
-    await act(async () => {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(name, 'edited name');
-        name.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    const summary = { currentGrams: 2000, availableGrams: 2000, reservedGrams: 0, effectiveGrams: 2000 };
-    await act(async () => root.render(createElement(BeanProbe, { summaries: { bean: summary }, data })));
-    expect(name.value).toBe('edited name');
-    expect(stock.value).toBe('2');
-    await act(async () => {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(stock, '3');
-        stock.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    await act(async () =>
-        root.render(createElement(BeanProbe, { summaries: { bean: { ...summary, effectiveGrams: 4000 } }, data })),
-    );
-    expect(name.value).toBe('edited name');
-    expect(stock.value).toBe('3');
 });

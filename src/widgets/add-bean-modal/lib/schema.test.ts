@@ -4,7 +4,7 @@ import en from '../../../shared/i18n/locales/en.json';
 import ja from '../../../shared/i18n/locales/ja.json';
 import ko from '../../../shared/i18n/locales/ko.json';
 import zhCN from '../../../shared/i18n/locales/zh-CN.json';
-import { buildBeanFormSchema, EMPTY_BEAN_FORM } from './schema';
+import { beanFormValues, buildBeanFormSchema } from './schema';
 
 const resources = {
     en: { translation: en },
@@ -13,7 +13,7 @@ const resources = {
     'zh-CN': { translation: zhCN },
 } as const;
 
-const emptyName = { ...EMPTY_BEAN_FORM, name: '' };
+const emptyName = beanFormValues(null);
 
 describe('buildBeanFormSchema', () => {
     beforeAll(async () => {
@@ -31,12 +31,12 @@ describe('buildBeanFormSchema', () => {
         }
     });
 
-    it('rejects empty lot name with the i18n key, not hardcoded Korean', () => {
+    it('rejects an empty name with the i18n key, not hardcoded Korean', () => {
         const result = buildBeanFormSchema((key) => key).safeParse(emptyName);
         expect(result.success).toBe(false);
         if (result.success) return;
         expect(result.error.issues[0].path).toEqual(['name']);
-        expect(result.error.issues[0].message).toBe('addBeanModal.form.lotNameRequired');
+        expect(result.error.issues[0].message).toBe('addBeanModal.form.nameRequired');
     });
 
     it('resolves English copy when the active locale is English', async () => {
@@ -44,7 +44,7 @@ describe('buildBeanFormSchema', () => {
         const result = buildBeanFormSchema((key) => i18n.t(key)).safeParse(emptyName);
         expect(result.success).toBe(false);
         if (result.success) return;
-        expect(result.error.issues[0].message).toBe('Enter a lot name');
+        expect(result.error.issues[0].message).toBe('Enter a name');
         expect(result.error.issues[0].message).not.toMatch(/[\uAC00-\uD7A3]/);
     });
 
@@ -53,12 +53,12 @@ describe('buildBeanFormSchema', () => {
         const result = buildBeanFormSchema((key) => i18n.t(key)).safeParse(emptyName);
         expect(result.success).toBe(false);
         if (result.success) return;
-        expect(result.error.issues[0].message).toBe('로트 이름을 입력하세요');
+        expect(result.error.issues[0].message).toBe('이름을 입력하세요');
     });
 
-    it('accepts a named lot', () => {
+    it('accepts a named bean', () => {
         const result = buildBeanFormSchema((key) => key).safeParse({
-            ...EMPTY_BEAN_FORM,
+            ...beanFormValues(null),
             name: 'Yirgacheffe',
         });
         expect(result.success).toBe(true);

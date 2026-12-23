@@ -29,7 +29,7 @@ export const useBlendListState = () => {
     const viewingArchived = showArchived && archivedCount > 0;
     const blends = viewingArchived ? allBlends.filter((b) => b.archived_at != null) : unarchived;
 
-    const selected = blends.find((b) => b.id === selectedId) ?? blends[0] ?? null;
+    const selected = blends.find((b) => b.id === selectedId) ?? null;
 
     const roastableByBlendId = useMemo(
         () => blendRoastableByBlends(allBlends, stockSummaries),
@@ -55,7 +55,7 @@ export const useBlendListState = () => {
                     );
             },
         });
-        if (selectedId === id) setSelectedId(blends.find((b) => b.id !== id)?.id ?? null);
+        if (selectedId === id) setSelectedId(null);
     };
 
     const handleRestore = (id: string) => {
@@ -69,11 +69,13 @@ export const useBlendListState = () => {
         hasAnyBlend: allBlends.length > 0,
         archivedCount,
         viewingArchived,
-        toggleArchived: () => setShowArchived((v) => !v),
+        toggleArchived: () => {
+            setShowArchived(!viewingArchived);
+            setSelectedId(null);
+        },
         isLoading,
         selected,
-        selectedId,
-        setSelectedId,
+        select: setSelectedId,
         roastableByBlendId,
         roastable,
         selectedRoastedGrams,
@@ -82,3 +84,5 @@ export const useBlendListState = () => {
         handleRestore,
     };
 };
+
+export type BlendListState = ReturnType<typeof useBlendListState>;

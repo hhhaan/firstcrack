@@ -8,11 +8,6 @@ export const activeBlends = <T extends Pick<Blend, 'id' | 'archived_at'>>(
 
 export type BlendRatioComponent = { ratio_pct: number };
 
-export type BlendNamedComponent = BlendRatioComponent & {
-    beans: { name: string };
-    id?: string;
-};
-
 export type BlendSegmentSource = {
     ratioPct: number;
     label: string;
@@ -21,10 +16,3 @@ export type BlendSegmentSource = {
 
 export const blendTotalRatio = (components: BlendRatioComponent[]): number =>
     components.reduce((sum, c) => sum + (Number(c.ratio_pct) || 0), 0);
-
-export const blendSegmentsFromComponents = (components: BlendNamedComponent[]): BlendSegmentSource[] =>
-    components.map((c) => ({
-        ratioPct: Number(c.ratio_pct),
-        label: c.beans.name,
-        id: c.id,
-    }));

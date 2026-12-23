@@ -64,13 +64,14 @@ export const invalidateScheduledBatchQueries = (qc: QueryClient) => {
     }
 };
 
-/** Both stock ledgers a roast writes: green summaries (list and per bean), green events, roasted stock. */
+/** Both stock ledgers a roast writes: green summaries (list and per bean), green events and usage, roasted stock. */
 export const invalidateRoastStock = async (qc: QueryClient, userId: string, refetch?: Refetch): Promise<void> => {
     await Promise.all(
         [
             inventoryQueryRoots.beanStockSummaries,
             inventoryQueryRoots.beanStockSummary,
             inventoryQueryRoots.beanStockEvents,
+            inventoryQueryRoots.beanGreenUsage,
             roastedStockKeys.byUser(userId),
         ].map((queryKey) => qc.invalidateQueries({ queryKey, ...refetch })),
     );

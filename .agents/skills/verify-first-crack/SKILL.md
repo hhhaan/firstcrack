@@ -62,7 +62,7 @@ Stable handles:
 
 - Sidebar: `data-testid="app-sidebar"`. Each view button is `data-testid="nav-<view>"` and `aria-label` is the English name (`Dashboard`, `Bean Inventory`, `Roast History`, `Profiles`, `Active Roast`). `aria-current="page"` marks the open view.
 - Content: `data-testid="app-content"` when you need the panel. Prefer the heading or the test id named in the feature file.
-- Bean lot fields have visible labels that are not wired with `htmlFor`. Use `bean-form-name`, `bean-form-stock`, and `bean-form-submit`. Do not tab through the form.
+- The bean dialog: use `bean-form-name`, `bean-form-stock`, and `bean-form-submit`. Do not tab through the form.
 
 Do not call `window.__FC_E2E__`, `forceChargedSession`, or any other test setter. Do not `page.route` a shortcut that skips the click the feature file names. The feature file's command is the whole drive:
 

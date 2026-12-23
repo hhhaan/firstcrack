@@ -8,7 +8,8 @@ vi.mock('@shared/lib/supabase', () => ({
     },
 }));
 
-const { POSTGREST_MAX_ROWS, roastSessionApi } = await import('./api');
+const { roastSessionApi } = await import('./api');
+const { POSTGREST_MAX_ROWS } = await import('@shared/lib/postgrest');
 
 const row = (id: string) => ({ id });
 
