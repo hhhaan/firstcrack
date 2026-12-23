@@ -80,7 +80,9 @@ jobs:
   # Job id is the check-run name — keep in sync with scripts/check-release-ci.mjs.
   check:
     if: *not-verified-bump
-    runs-on: ubuntu-latest
+    # CI_RUNNER moves these four jobs to our own Mac: docs/agent/self-hosted-linux-runner.md.
+    # Dependabot's pull requests install packages nobody has reviewed, so they stay on GitHub.
+    runs-on: &linux-runner ${{ github.event.pull_request.user.login != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -134,7 +136,7 @@ jobs:
 
   test:
     if: *not-verified-bump
-    runs-on: ubuntu-latest
+    runs-on: *linux-runner
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -186,7 +188,7 @@ jobs:
   sidecar:
     needs: changes
     if: "${{ !cancelled() && needs.changes.result != 'skipped' && (needs.changes.result != 'success' || needs.changes.outputs.sidecar == 'true') }}"
-    runs-on: ubuntu-latest
+    runs-on: *linux-runner
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -211,7 +213,7 @@ jobs:
   edge-check:
     needs: changes
     if: "${{ !cancelled() && needs.changes.result != 'skipped' && (needs.changes.result != 'success' || needs.changes.outputs.edge == 'true') }}"
-    runs-on: ubuntu-latest
+    runs-on: *linux-runner
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7

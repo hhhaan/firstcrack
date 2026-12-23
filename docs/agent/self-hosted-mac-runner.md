@@ -1,6 +1,6 @@
 # Self-hosted Mac runner
 
-GitHub still schedules the work and stores the secrets. This Mac only runs the macOS build job of the [release](../../.github/workflows/release.yml) and [cache warming](../../.github/workflows/warm-release-cache.yml) workflows. Windows, Ubuntu, pull request and deployment jobs stay on GitHub's machines.
+GitHub still schedules the work and stores the secrets. This Mac only runs the macOS build job of the [release](../../.github/workflows/release.yml) and [cache warming](../../.github/workflows/warm-release-cache.yml) workflows. Windows and deployment jobs stay on GitHub's machines. Some CI jobs can run in an isolated VM on this Mac through the separate [Linux runner](self-hosted-linux-runner.md).
 
 Every release picks its Mac before tagging. The [release command](../../scripts/release.mjs) stores the choice in the repository variable `MAC_RUNNER`, which holds a runner label.
 
@@ -16,7 +16,7 @@ With the variable unset, both workflows use `macos-latest`. The weekly cache war
 
 - Use a separate standard macOS account named `runner`. The hosted image uses `/Users/runner`, and the prebuilt Python and the Rust cache depend on that path.
 - The `runner` account can still read any world-readable file in other home directories. Run `chmod 700 ~` in the main account to close that.
-- Do not route pull request jobs here. Their install and build scripts would run on a machine that outlives the job.
+- Do not route pull request jobs to this account. Their install and build scripts would run on a machine that outlives the job.
 - Do not register this runner while the repository is public.
 - Quit First Crack and `pnpm tauri dev` before a release build. The app and the sidecar smoke test both use port 9999. Starting the app during the test kills the tested sidecar.
 - Never release-build on this Mac while it is logging a roast.
