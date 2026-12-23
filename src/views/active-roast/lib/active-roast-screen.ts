@@ -17,12 +17,6 @@ export const bbpElapsedWhenEnabled = <T>(enabled: boolean, elapsed: T): T | null
 
 const APP_WINDOW_TITLE = 'First Crack';
 
-/** Same inset as `CAPTION_TITLE` in `src-tauri/src/window_chrome.rs`. Every title update must keep it. */
-const WINDOWS_CAPTION_INSET = '   ';
-
-export const insetWindowTitle = (title: string, isWindows: boolean): string =>
-    isWindows ? `${WINDOWS_CAPTION_INSET}${title}` : title;
-
 /** Native window title while roasting or during BBP (idle Charge-wait included). */
 export const liveWindowTitle = (input: {
     bbpElapsed: string | null;

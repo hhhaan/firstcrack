@@ -5,10 +5,6 @@ const TEXT_COLOR: u32 = 0x00281810;
 /// Mac main window in `tauri.conf.json`. Windows uses the same logical size.
 pub const MAC_WINDOW_WIDTH: f64 = 1260.0;
 pub const MAC_WINDOW_HEIGHT: f64 = 810.0;
-/// Hiding the caption icon leaves the title about 2px from the window edge, and Windows has no
-/// caption inset setting. Three spaces (about 10px) line it up with the sidebar logo.
-#[cfg(target_os = "windows")]
-const CAPTION_TITLE: &str = "   First Crack";
 const WORK_AREA_MARGIN: f64 = 0.95;
 
 /// Scale that fits the Mac window into the work area without changing its 1260:810 ratio.
@@ -103,15 +99,12 @@ pub fn match_shell(window: &tauri::WebviewWindow) {
             eprintln!("[window] Native caption attribute {attribute} unavailable: {result:#x}");
         }
     }
-    hide_caption_icon(hwnd.0);
-    if let Err(error) = window.set_title(CAPTION_TITLE) {
-        eprintln!("[window] Could not inset the caption title: {error}");
-    }
+    hide_caption_title_and_icon(hwnd.0);
 }
 
-/// Hides the caption icon only. Clearing the window icon would also drop it from the taskbar.
+/// Hides the title and icon in the caption only. The taskbar and Alt+Tab keep showing both.
 #[cfg(target_os = "windows")]
-fn hide_caption_icon(hwnd: *mut std::ffi::c_void) {
+fn hide_caption_title_and_icon(hwnd: *mut std::ffi::c_void) {
     #[repr(C)]
     struct WtaOptions {
         flags: u32,
@@ -119,6 +112,7 @@ fn hide_caption_icon(hwnd: *mut std::ffi::c_void) {
     }
 
     const WTA_NONCLIENT: i32 = 1;
+    const WTNCA_NODRAWCAPTION: u32 = 0x1;
     const WTNCA_NODRAWICON: u32 = 0x2;
     // Without this the hidden icon still opens the system menu, and a double-click closes the app.
     const WTNCA_NOSYSMENU: u32 = 0x4;
@@ -133,7 +127,7 @@ fn hide_caption_icon(hwnd: *mut std::ffi::c_void) {
         ) -> i32;
     }
 
-    let flags = WTNCA_NODRAWICON | WTNCA_NOSYSMENU;
+    let flags = WTNCA_NODRAWCAPTION | WTNCA_NODRAWICON | WTNCA_NOSYSMENU;
     let options = WtaOptions { flags, mask: flags };
     // SAFETY: Tauri owns a live HWND; options matches WTA_OPTIONS and outlives the synchronous call.
     let result = unsafe {
@@ -145,7 +139,7 @@ fn hide_caption_icon(hwnd: *mut std::ffi::c_void) {
         )
     };
     if result < 0 {
-        eprintln!("[window] Could not hide the caption icon: {result:#x}");
+        eprintln!("[window] Could not hide the caption title and icon: {result:#x}");
     }
 }
 
