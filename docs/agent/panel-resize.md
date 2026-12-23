@@ -10,6 +10,7 @@ Anything that appears only sometimes goes at the top of that slot, so the event 
 The scroller keeps at least 200px. Past that, the event button grid scrolls.
 
 Alerts, reconnecting and held readings show in `RoastNotices`, right of the roast title and out of flow.
+Time alarms (after Charge, before First Crack, before and after Drop) are toasts from `useRoastAlerts`. On this screen toasts sit at the top.
 Do not add notice rows to the panel or above the title: they push the readings down.
 While no new readings arrive, the panel only dims ET, BT, RoR and Δ Target.
 

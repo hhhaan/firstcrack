@@ -619,7 +619,13 @@ it('shows notices beside the title without taking space, and only one line about
         act(() => root.render(createElement(RoastHeader, props)));
         expect(host.querySelector('[data-testid="roast-notices"]')).toBeNull();
         act(() =>
-            root.render(createElement(RoastHeader, { ...props, alerts: ['ror-crash', 'bt-over'], readingsHeld: true })),
+            root.render(
+                createElement(RoastHeader, {
+                    ...props,
+                    alerts: ['ror-crash', 'after-charge', 'bt-over'],
+                    readingsHeld: true,
+                }),
+            ),
         );
         expect(host.querySelector('[data-testid="roast-notices"]')?.className).toContain('absolute');
         expect(texts()).toEqual([

@@ -48,9 +48,14 @@ export const useToastStore = create<ToastState>((set, get) => ({
         if (same && !action) return;
         if (same) get().dismiss(same.id);
         const id = crypto.randomUUID();
-        const oldest = get().toasts.length === MAX_VISIBLE ? get().toasts[0] : undefined;
-        if (oldest) get().dismiss(oldest.id);
-        set((state) => ({ toasts: [...state.toasts, { id, message, tone, action }].slice(-MAX_VISIBLE) }));
+        const { toasts } = get();
+        if (toasts.length >= MAX_VISIBLE) {
+            // A failure must not be pushed out by a passing message. Only another failure replaces one.
+            const evicted =
+                toasts.find((toast) => toast.tone !== 'error') ?? (tone === 'error' ? toasts[0] : undefined);
+            if (evicted) get().dismiss(evicted.id);
+        }
+        set((state) => ({ toasts: [...state.toasts, { id, message, tone, action }] }));
         startTimer(id, AUTO_DISMISS_MS);
     },
     dismiss: (id) => {

@@ -1,5 +1,6 @@
 import { cn } from '@shared/lib/cn';
 import { selectIsAnyModalOpen, useModalStackStore } from '@shared/store/modalStack';
+import { useNavigationStore } from '@shared/store/navigation';
 import { useToastStore } from '@shared/store/toast';
 import { AlertCircle, CheckCircle, Info, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +9,8 @@ import { LinkButton } from './LinkButton';
 /** Mirrors bottom-6 when no modal; clears centered modal footers (Roast Complete, etc.). */
 export const TOAST_VIEWPORT_BOTTOM_CLASS = 'bottom-6';
 export const TOAST_VIEWPORT_TOP_CLASS = 'top-6';
+/** Roast screen: over the title, left of its notices. The bottom would cover the burner buttons. */
+export const TOAST_VIEWPORT_ROAST_CLASS = 'top-6 left-[calc(50%-8rem)]';
 
 /** Global feedback surface. Above modal overlays (z-[10000]) and spotlight tour (z-[10050]). */
 export const ToastViewport = () => {
@@ -17,6 +20,7 @@ export const ToastViewport = () => {
     const pause = useToastStore((s) => s.pause);
     const resume = useToastStore((s) => s.resume);
     const modalOpen = useModalStackStore(selectIsAnyModalOpen);
+    const onRoast = useNavigationStore((s) => s.view === 'roast');
 
     if (toasts.length === 0) return null;
 
@@ -26,7 +30,11 @@ export const ToastViewport = () => {
             data-modal-open={modalOpen ? 'true' : 'false'}
             className={cn(
                 'pointer-events-none fixed left-1/2 z-[10051] flex w-full max-w-[440px] -translate-x-1/2 flex-col gap-2 px-4',
-                modalOpen ? TOAST_VIEWPORT_TOP_CLASS : TOAST_VIEWPORT_BOTTOM_CLASS,
+                modalOpen
+                    ? TOAST_VIEWPORT_TOP_CLASS
+                    : onRoast
+                      ? TOAST_VIEWPORT_ROAST_CLASS
+                      : TOAST_VIEWPORT_BOTTOM_CLASS,
             )}
         >
             {toasts.map((toast) => (

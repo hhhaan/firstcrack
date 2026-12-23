@@ -1,17 +1,13 @@
-import type { RoastAlertKind } from '@features/active-roast/lib/roastAlerts';
-import { useRoastSettings } from '@features/active-roast/model/settings';
+import type { ConditionAlertKind, RoastAlertKind } from '@features/active-roast/lib/roastAlerts';
 import { type LucideIcon, RefreshCw, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-const ALERT_KEYS: Record<RoastAlertKind, string> = {
+/** Time alarms are toasts (`useRoastAlerts`), so they have no notice. */
+const ALERT_KEYS: Partial<Record<RoastAlertKind, string>> = {
     'ror-crash': 'activeRoast.alerts.rorCrash',
     'bt-over': 'activeRoast.alerts.btOver',
     'charge-temp': 'activeRoast.alerts.chargeTemp',
-    'after-charge': 'activeRoast.alerts.afterCharge',
-    'before-fc': 'activeRoast.alerts.beforeFc',
-    'before-drop': 'activeRoast.alerts.beforeDrop',
-    'after-drop': 'activeRoast.alerts.afterDrop',
-};
+} satisfies Record<ConditionAlertKind, string>;
 
 const TONES = {
     danger: { text: 'text-danger-text', surface: 'bg-danger-bg' },
@@ -45,16 +41,8 @@ export const RoastNotices = ({
     readingsHeld: boolean;
 }) => {
     const { t } = useTranslation();
-    const settings = useRoastSettings();
-    if (alerts.length === 0 && !reconnecting && !readingsHeld) return null;
-
-    const minutesFor = (kind: RoastAlertKind): number | undefined => {
-        if (kind === 'after-charge') return settings.alertAfterChargeMin;
-        if (kind === 'before-fc') return settings.alertBeforeFcMin;
-        if (kind === 'before-drop') return settings.alertBeforeDropMin;
-        if (kind === 'after-drop') return settings.alertAfterDropMin;
-        return undefined;
-    };
+    const alertKeys = alerts.flatMap((kind) => ALERT_KEYS[kind] ?? []);
+    if (alertKeys.length === 0 && !reconnecting && !readingsHeld) return null;
 
     return (
         <div
@@ -68,13 +56,8 @@ export const RoastNotices = ({
                     <Notice tone="warning" icon={TriangleAlert} text={t('activeRoast.readings.lastReading')} />
                 )
             )}
-            {alerts.map((kind) => (
-                <Notice
-                    key={kind}
-                    tone="danger"
-                    icon={TriangleAlert}
-                    text={t(ALERT_KEYS[kind], { minutes: minutesFor(kind) })}
-                />
+            {alertKeys.map((key) => (
+                <Notice key={key} tone="danger" icon={TriangleAlert} text={t(key)} />
             ))}
         </div>
     );
