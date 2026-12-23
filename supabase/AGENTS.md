@@ -37,7 +37,7 @@ Schema lives in `supabase/migrations/`. Privileged network and secret handling l
 | `coffee-futures` | public | Yahoo `KC=F` proxy (short cache) | `functions/coffee-futures/` |
 | `get-cupping-session` | invite token | Public cupping payload; own scorecards only with the `participantId` from `claim` | `functions/get-cupping-session/` |
 | `submit-cupping` | invite/owner | Claim seat / batch publish / legacy sample upsert. A seat resumes only by `participantId`; a taken name returns 409 `name_taken` | `functions/submit-cupping/` |
-| `get-cupping-results` | results/invite token | Aggregated results. An invite the owner revoked before the session ended returns 410 `revoked` | `functions/get-cupping-results/` |
+| `get-cupping-results` | results/invite token | Aggregated results. An invite the owner revoked, other than by ending the session, returns 410 `revoked` | `functions/get-cupping-results/` |
 
 Secrets: `SLACK_WEBHOOK_URL` (signup + payment + roast saves), separate `MACHINE_SLACK_WEBHOOK_URL` (machine incidents only; provisioned separately for `#machine-alerts`, never overwritten by Edge deployment or copied from release/shared webhooks), optional `SENTRY_DSN` for Edge.
 

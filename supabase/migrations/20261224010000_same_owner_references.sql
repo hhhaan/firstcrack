@@ -41,9 +41,10 @@ CREATE TRIGGER orders_same_owner_references
     'connection_id', 'sales_channel_connections');
 
 CREATE TRIGGER order_lines_same_owner_references
-  BEFORE INSERT OR UPDATE OF user_id, order_id ON public.order_lines
+  BEFORE INSERT OR UPDATE OF user_id, order_id, product_id ON public.order_lines
   FOR EACH ROW EXECUTE FUNCTION public.enforce_same_owner_references(
-    'order_id', 'orders');
+    'order_id', 'orders',
+    'product_id', 'products');
 
 CREATE TRIGGER cupping_samples_same_owner_references
   BEFORE INSERT OR UPDATE OF user_id, event_id, roast_session_id ON public.cupping_samples
@@ -59,11 +60,12 @@ CREATE TRIGGER cupping_invites_same_owner_references
     'roast_session_id', 'roast_sessions');
 
 CREATE TRIGGER cuppings_same_owner_references
-  BEFORE INSERT OR UPDATE OF user_id, invite_id, sample_id, roast_session_id ON public.cuppings
+  BEFORE INSERT OR UPDATE OF user_id, invite_id, sample_id, roast_session_id, roast_profile_id ON public.cuppings
   FOR EACH ROW EXECUTE FUNCTION public.enforce_same_owner_references(
     'invite_id', 'cupping_invites',
     'sample_id', 'cupping_samples',
-    'roast_session_id', 'roast_sessions');
+    'roast_session_id', 'roast_sessions',
+    'roast_profile_id', 'roast_profiles');
 
 -- A row planted by another owner before this migration must not capture or block an invited scorecard.
 DROP INDEX public.cuppings_invite_sample_cupper_uidx;

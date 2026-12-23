@@ -368,19 +368,6 @@ async function ensureSeat(
         return { participant: existing };
     }
 
-    // Checked before a seat is counted; the unique (invite_id, cupped_by) key settles a race below.
-    const { data: taken, error: takenErr } = await supabase
-        .from('cupping_participants')
-        .select('id')
-        .eq('invite_id', invite.id)
-        .eq('cupped_by', cuppedBy)
-        .maybeSingle();
-    if (takenErr) {
-        console.error('[submit-cupping] participant by name', takenErr);
-        return respondServerError('submit-cupping', 'lookup failed', takenErr);
-    }
-    if (taken) return jsonResponse({ error: 'name_taken' }, 409);
-
     const { data: priorScore, error: priorErr } = await supabase
         .from('cuppings')
         .select('id')
@@ -392,11 +379,6 @@ async function ensureSeat(
     if (priorErr) {
         console.error('[submit-cupping] prior cupper', priorErr);
         return respondServerError('submit-cupping', 'lookup failed', priorErr);
-    }
-
-    if (!priorScore) {
-        const bumped = await bumpUsedCount(supabase, invite);
-        if (bumped instanceof Response) return bumped;
     }
 
     const { data: inserted, error: insErr } = await supabase
@@ -413,6 +395,16 @@ async function ensureSeat(
     if (insErr || !inserted) {
         console.error('[submit-cupping] participant insert', insErr);
         return respondServerError('submit-cupping', 'insert failed', insErr);
+    }
+
+    // Counted after the insert, so a taken name never spends a use. A full or closed invite gives the seat back.
+    if (!priorScore) {
+        const bumped = await bumpUsedCount(supabase, invite);
+        if (bumped instanceof Response) {
+            const { error } = await supabase.from('cupping_participants').delete().eq('id', inserted.id);
+            if (error) return respondServerError('submit-cupping', 'seat release failed', error);
+            return bumped;
+        }
     }
     return { participant: inserted };
 }
@@ -528,7 +520,16 @@ async function handleOwner(supabase: Sb, req: Request, body: Body): Promise<Resp
             .maybeSingle();
         if (sessionErr) return respondServerError('submit-cupping', 'lookup failed', sessionErr);
         if (!session) return jsonResponse({ error: 'session_not_found' }, 404);
-        profileId = session.profile_id;
+        if (session.profile_id) {
+            const { data: profile, error: profileErr } = await supabase
+                .from('roast_profiles')
+                .select('id')
+                .eq('id', session.profile_id)
+                .eq('user_id', user.id)
+                .maybeSingle();
+            if (profileErr) return respondServerError('submit-cupping', 'lookup failed', profileErr);
+            profileId = profile?.id ?? null;
+        }
     }
 
     if (!sampleId && !roastSessionId) {
