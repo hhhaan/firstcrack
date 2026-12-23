@@ -2684,7 +2684,6 @@
             "deleteStockWarning": "현재 재고는 {{n}}개입니다.",
             "archived": "상품을 보관했습니다.",
             "deleted": "상품을 삭제했습니다.",
-            "showArchived": "보관됨 보기 ({{n}})",
             "restore": "보관 해제",
             "col": {
                 "name": "상품명",
@@ -2793,23 +2792,19 @@
             "singleBadge": "싱글",
             "unknownBean": "(삭제된 생두)",
             "unknownBlend": "(삭제된 블렌드)",
-            "searchPlaceholder": "원두 재고 검색…",
             "noMatch": "일치하는 원두 재고가 없습니다.",
             "total": "합계 {{kg}} kg",
             "col": {
                 "name": "이름",
                 "type": "유형",
-                "stock": "잔량",
-                "status": "상태"
-            },
-            "adjust": "조정"
+                "stock": "잔량"
+            }
         },
         "products": {
             "inbound": "입고",
             "unitSuffix": "봉지",
             "empty": "등록된 제품이 없습니다. 판매 SKU를 등록해 봉지 재고를 추적하세요.",
             "shortageWarning": "벌크 원두가 장부상 {{kg}}kg 부족합니다. 입고는 완료됐습니다 — 재고를 확인하고 조정하세요.",
-            "searchPlaceholder": "완제품 검색…",
             "noMatch": "일치하는 제품이 없습니다.",
             "sourceNone": "—",
             "col": {
@@ -2819,7 +2814,8 @@
                 "weight": "용량",
                 "stock": "재고"
             },
-            "adjust": "조정"
+            "inboundUnits": "입고 수량",
+            "about": "제품 정보"
         },
         "blending": {
             "title": "로스팅 후 블렌딩",
@@ -2834,18 +2830,10 @@
             "note": "메모 (선택)"
         },
         "adjust": {
-            "title": "재고 조정",
-            "adjustment": "조정",
-            "writeOff": "폐기",
-            "amount": "수량",
-            "reason": "사유",
-            "submit": "저장",
-            "grams": "g",
-            "units": "봉",
-            "writeOffPlaceholder": "예: 손실, 샘플",
-            "adjustPlaceholder": "예: 실사",
-            "currentStock": "현재 재고: {{stock}}",
-            "exceedsStock": "재고를 초과합니다 (보유 {{amount}})"
+            "differenceUnits": "기록과 {{n}}봉지 차이",
+            "afterUnits": "폐기 후 {{n}}봉지",
+            "countedDoneUnits": "재고를 {{n}}봉지로 맞췄습니다.",
+            "writeOffDoneUnits": "{{n}}봉지 폐기했습니다."
         },
         "event": {
             "roast_inbound": "로스팅 입고",

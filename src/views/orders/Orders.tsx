@@ -40,7 +40,7 @@ export const Orders = ({ onUpgrade }: OrdersProps) => {
     }
 
     return (
-        <PageLayout>
+        <PageLayout fill={tab === 'products'}>
             <PageHeader title={t('orders.title')} />
 
             <SegmentedControl

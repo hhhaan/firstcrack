@@ -1,312 +1,108 @@
-import { activeBeans } from '@entities/bean/lib';
-import { useBeans } from '@entities/bean/queries';
-import { useBlends } from '@entities/blend';
-import { activeBlends } from '@entities/blend/lib';
-import { useActiveWorkspace } from '@entities/organization';
-import { type RoastedStockSummary, useRoastedStock, useRoastedStockEvents } from '@entities/roasted-stock-event';
-import { AdjustStockModal } from '@features/adjust-stock';
-import { EMPTY_ARRAY } from '@shared/lib/empty';
-import { Badge } from '@shared/ui/Badge';
+import { cn } from '@shared/lib/cn';
+import { formatKg } from '@shared/lib/format';
 import { Button } from '@shared/ui/Button';
-import { Card } from '@shared/ui/Card';
+import { DenseList } from '@shared/ui/DenseList';
 import { EmptyState } from '@shared/ui/EmptyState';
-import { FormSelect } from '@shared/ui/FormSelect';
-import { SearchField } from '@shared/ui/SearchField';
-import { TableSkeleton } from '@shared/ui/TableSkeleton';
-import { tableHeadCellCls, tableRowCls, tableWrapCls } from '@shared/ui/table-styles';
-import { AlertTriangle, Coffee, RotateCw, SlidersHorizontal } from 'lucide-react';
-import { Fragment, useMemo, useState } from 'react';
+import { InspectorLayout } from '@shared/ui/Inspector';
+import { denseHeadCls, denseRowCls } from '@shared/ui/table-styles';
+import { AlertTriangle, Coffee, RotateCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import type { RoastedInventory } from '../model/useRoastedInventory';
+import { RoastedDetail } from './RoastedDetail';
 
-const fmtKg = (grams: number) => `${(grams / 1000).toFixed(2)} kg`;
-
-const skeletonCols = [
-    { width: '36%', bar: '65%' },
-    { width: '14%', bar: 48, height: 18, borderRadius: '9999px' },
-    { width: '16%', bar: '50%' },
-    { width: '18%', bar: 72, height: 18, borderRadius: '9999px' },
-    { width: '16%', bar: 48 },
-];
-
-const NO_STOCK: Record<string, RoastedStockSummary> = {};
-
-export const RoastedInventoryTab = () => {
+export const RoastedInventoryTab = ({ state }: { state: RoastedInventory }) => {
     const { t } = useTranslation();
-    const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const stockQuery = useRoastedStock(userId);
-    const eventsQuery = useRoastedStockEvents(userId);
-    const stock = stockQuery.data ?? NO_STOCK;
-    const events = eventsQuery.data ?? [];
-    const isLoading = stockQuery.isLoading;
-    // A failed read must not look like "no stock": hide numbers until the balance loads.
-    const stockFailed = stockQuery.isError && !stockQuery.data;
-    const historyFailed = eventsQuery.isError && !eventsQuery.data;
-    const { data: beans = EMPTY_ARRAY } = useBeans(userId);
-    const { data: blends = EMPTY_ARRAY } = useBlends(userId);
-    const pickerBeans = activeBeans(beans);
-    const pickerBlends = activeBlends(blends);
-    const [search, setSearch] = useState('');
-    const [expandedKey, setExpandedKey] = useState<string | null>(null);
-    const [adjustTarget, setAdjustTarget] = useState<{
-        name: string;
-        beanId: string | null;
-        blendId: string | null;
-        grams: number | undefined;
-        kind: 'bean' | 'blend';
-    } | null>(null);
+    const { rows, selected, select, stockFailed, isLoading } = state;
 
-    // Opening stock entry: any bean or blend, including ones with no ledger events yet.
-    const recordStockFor = (value: string) => {
-        const [kind, id] = value.split(':');
-        const name = kind === 'blend' ? blends.find((b) => b.id === id)?.name : beans.find((b) => b.id === id)?.name;
-        if (!id || name == null) return;
-        setAdjustTarget({
-            name,
-            beanId: kind === 'bean' ? id : null,
-            blendId: kind === 'blend' ? id : null,
-            grams: stockFailed ? undefined : (stock[value]?.grams ?? 0),
-            kind: kind === 'blend' ? 'blend' : 'bean',
-        });
-    };
+    if (stockFailed && !selected) {
+        return (
+            <div role="alert" className="flex flex-col items-center gap-3 py-16 text-center">
+                <AlertTriangle size={20} strokeWidth={1.5} className="text-warning" />
+                <p className="max-w-sm text-sm leading-relaxed text-muted">{t('inventory.stockLoad.error')}</p>
+                <Button variant="outline" size="sm" disabled={state.retrying} onClick={state.retry}>
+                    <RotateCw size={13} strokeWidth={1.75} />
+                    {t('inventory.stockLoad.retry')}
+                </Button>
+            </div>
+        );
+    }
 
-    const rows = useMemo(() => {
-        const q = search.trim().toLowerCase();
-        return Object.entries(stock)
-            .map(([key, s]) => {
-                const [kind, id] = key.split(':');
-                const name =
-                    kind === 'bean'
-                        ? (beans.find((b) => b.id === id)?.name ?? t('inventory.roasted.unknownBean'))
-                        : (blends.find((b) => b.id === id)?.name ?? t('inventory.roasted.unknownBlend'));
-                return {
-                    key,
-                    id,
-                    kind: kind === 'blend' ? ('blend' as const) : ('bean' as const),
-                    name,
-                    grams: s.grams,
-                    hasEstimate: s.hasEstimate,
-                };
-            })
-            .filter((r) => !q || r.name.toLowerCase().includes(q))
-            .sort((a, b) => b.grams - a.grams);
-    }, [stock, beans, blends, search, t]);
+    if (!isLoading && !state.hasStock && !selected) {
+        return (
+            <EmptyState
+                framed={false}
+                icon={<Coffee size={20} strokeWidth={1.5} />}
+                message={t('inventory.roasted.empty')}
+            />
+        );
+    }
 
-    const totalGrams = useMemo(() => rows.reduce((sum, r) => sum + r.grams, 0), [rows]);
-    const hasAnyStock = Object.keys(stock).length > 0;
+    const columns = selected ? 'grid-cols-[minmax(0,1fr)_116px]' : 'grid-cols-[minmax(0,1fr)_120px_140px]';
 
     return (
-        <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <SearchField
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder={t('inventory.roasted.searchPlaceholder')}
-                    className="flex-1 sm:max-w-xs"
-                />
-                <div className="flex items-center gap-3">
-                    {!isLoading && hasAnyStock && (
-                        <span className="font-mono text-[12px] text-muted">
-                            {t('inventory.roasted.total', { kg: (totalGrams / 1000).toFixed(2) })}
-                        </span>
-                    )}
-                    {pickerBeans.length + pickerBlends.length > 0 && (
-                        <FormSelect
-                            value=""
-                            onChange={(e) => recordStockFor(e.target.value)}
-                            aria-label={t('inventory.roasted.recordStock')}
-                            wrapperClassName="w-48"
+        <InspectorLayout
+            onClose={() => select(null)}
+            panel={
+                selected && (
+                    <RoastedDetail
+                        key={selected.key}
+                        row={selected}
+                        events={state.events}
+                        historyFailed={state.historyFailed}
+                        startAdjusting={state.startAdjusting}
+                        onClose={() => select(null)}
+                    />
+                )
+            }
+        >
+            <DenseList
+                label={t('inventory.tabs.roasted')}
+                ids={rows.map((row) => row.key)}
+                selectedId={selected?.key ?? null}
+                onSelect={select}
+                head={
+                    <div className={cn(denseHeadCls, columns)}>
+                        <div>{t('inventory.roasted.col.name')}</div>
+                        {!selected && <div>{t('inventory.roasted.col.type')}</div>}
+                        <div className="text-right">{t('inventory.roasted.col.stock')} (kg)</div>
+                    </div>
+                }
+            >
+                {isLoading ? (
+                    <div className="py-12 text-center text-[13px] text-muted">{t('beans.loading')}</div>
+                ) : rows.length === 0 ? (
+                    <div className="px-5 py-10 text-center text-[13px] text-muted">
+                        {t('inventory.roasted.noMatch')}
+                    </div>
+                ) : (
+                    rows.map((row) => (
+                        <div
+                            key={row.key}
+                            data-row-id={row.key}
+                            data-selected={selected?.key === row.key}
+                            onClick={() => select(selected?.key === row.key ? null : row.key)}
+                            className={cn(denseRowCls, columns)}
                         >
-                            <option value="" disabled>
-                                {t('inventory.roasted.recordStock')}
-                            </option>
-                            {pickerBeans.length > 0 && (
-                                <optgroup label={t('inventory.roasted.singleBadge')}>
-                                    {pickerBeans.map((b) => (
-                                        <option key={b.id} value={`bean:${b.id}`}>
-                                            {b.name}
-                                        </option>
-                                    ))}
-                                </optgroup>
+                            <div className="flex min-w-0 items-baseline gap-2" title={row.name}>
+                                <span className="truncate font-medium">{row.name}</span>
+                                {row.hasEstimate && !selected && (
+                                    <span className="shrink-0 text-xs text-warning">
+                                        {t('inventory.roasted.estimateBadge')}
+                                    </span>
+                                )}
+                            </div>
+                            {!selected && (
+                                <div className="text-muted">
+                                    {t(row.blendId ? 'inventory.roasted.blendBadge' : 'inventory.roasted.singleBadge')}
+                                </div>
                             )}
-                            {pickerBlends.length > 0 && (
-                                <optgroup label={t('inventory.roasted.blendBadge')}>
-                                    {pickerBlends.map((b) => (
-                                        <option key={b.id} value={`blend:${b.id}`}>
-                                            {b.name}
-                                        </option>
-                                    ))}
-                                </optgroup>
-                            )}
-                        </FormSelect>
-                    )}
-                </div>
-            </div>
-
-            {isLoading ? (
-                <TableSkeleton cols={skeletonCols} rows={5} minWidth="560px" />
-            ) : stockFailed ? (
-                <Card role="alert" padding="xl" className="flex flex-col items-center justify-center gap-3 text-center">
-                    <AlertTriangle size={20} strokeWidth={1.5} className="text-warning" />
-                    <p className="max-w-sm text-sm leading-relaxed tracking-[0.14px] text-muted">
-                        {t('inventory.stockLoad.error')}
-                    </p>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={stockQuery.isFetching}
-                        onClick={() => void stockQuery.refetch()}
-                    >
-                        <RotateCw size={13} strokeWidth={1.75} />
-                        {t('inventory.stockLoad.retry')}
-                    </Button>
-                </Card>
-            ) : !hasAnyStock ? (
-                <EmptyState icon={<Coffee size={20} strokeWidth={1.5} />} message={t('inventory.roasted.empty')} />
-            ) : rows.length === 0 ? (
-                <div className="py-16 text-center text-sm text-muted">{t('inventory.roasted.noMatch')}</div>
-            ) : (
-                <div className={tableWrapCls}>
-                    <table className="w-full min-w-[560px] border-collapse text-left">
-                        <thead>
-                            <tr className="border-b border-divider">
-                                {(['name', 'type', 'stock', 'status'] as const).map((c) => (
-                                    <th key={c} className={tableHeadCellCls}>
-                                        {t(`inventory.roasted.col.${c}`)}
-                                    </th>
-                                ))}
-                                <th className="px-4 py-3" />
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {rows.map((r) => {
-                                const history = events.filter((e) =>
-                                    r.kind === 'bean' ? e.bean_id === r.id : e.blend_id === r.id,
-                                );
-                                return (
-                                    <Fragment key={r.key}>
-                                        <tr className={tableRowCls}>
-                                            <td className="px-4 py-4 text-sm font-medium tracking-[0.14px] text-primary">
-                                                <button
-                                                    type="button"
-                                                    className="text-left hover:underline"
-                                                    onClick={() => setExpandedKey((k) => (k === r.key ? null : r.key))}
-                                                >
-                                                    {r.name}
-                                                </button>
-                                            </td>
-                                            <td className="px-4 py-4">
-                                                <Badge tone={r.kind === 'blend' ? 'lavenderSoft' : 'soft'} size="sm">
-                                                    {r.kind === 'blend'
-                                                        ? t('inventory.roasted.blendBadge')
-                                                        : t('inventory.roasted.singleBadge')}
-                                                </Badge>
-                                            </td>
-                                            <td
-                                                className={`px-4 py-4 font-mono text-sm font-medium ${
-                                                    r.grams < 0 ? 'text-danger' : 'text-primary'
-                                                }`}
-                                            >
-                                                {fmtKg(r.grams)}
-                                            </td>
-                                            <td className="px-4 py-4">
-                                                {r.hasEstimate ? (
-                                                    <Badge tone="warn" size="sm">
-                                                        {t('inventory.roasted.estimateBadge')}
-                                                    </Badge>
-                                                ) : (
-                                                    <span className="text-[12px] text-muted">—</span>
-                                                )}
-                                            </td>
-                                            <td className="px-4 py-4 text-right">
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() =>
-                                                        setAdjustTarget({
-                                                            name: r.name,
-                                                            beanId: r.kind === 'bean' ? r.id : null,
-                                                            blendId: r.kind === 'blend' ? r.id : null,
-                                                            grams: r.grams,
-                                                            kind: r.kind,
-                                                        })
-                                                    }
-                                                >
-                                                    <SlidersHorizontal size={13} strokeWidth={1.75} />
-                                                    {t('inventory.roasted.adjust')}
-                                                </Button>
-                                            </td>
-                                        </tr>
-                                        {expandedKey === r.key && (
-                                            <tr className="border-b border-divider">
-                                                <td colSpan={5} className="bg-surface/40 px-4 py-3">
-                                                    <p className="mb-2 text-sm font-medium leading-5 text-muted">
-                                                        {t('inventory.event.history')}
-                                                    </p>
-                                                    {historyFailed ? (
-                                                        <p className="text-[12px] text-warning">
-                                                            {t('inventory.stockLoad.historyError')}
-                                                        </p>
-                                                    ) : history.length === 0 ? (
-                                                        <p className="text-[12px] text-muted">—</p>
-                                                    ) : (
-                                                        <ul className="max-h-28 space-y-1.5 overflow-y-auto">
-                                                            {history.slice(0, 20).map((ev) => (
-                                                                <li
-                                                                    key={ev.id}
-                                                                    className="flex gap-2 font-mono text-[12px] text-secondary"
-                                                                >
-                                                                    <span
-                                                                        className={
-                                                                            ev.delta_grams > 0
-                                                                                ? 'text-palette-green'
-                                                                                : 'text-palette-purple'
-                                                                        }
-                                                                    >
-                                                                        {ev.delta_grams > 0 ? '+' : ''}
-                                                                        {ev.delta_grams}g
-                                                                    </span>
-                                                                    <span>
-                                                                        {t(`inventory.event.${ev.event_type}`, {
-                                                                            defaultValue: ev.event_type,
-                                                                        })}
-                                                                    </span>
-                                                                    {ev.note ? (
-                                                                        <span className="text-muted">— {ev.note}</span>
-                                                                    ) : null}
-                                                                    <span className="ml-auto text-muted">
-                                                                        {new Date(ev.created_at).toLocaleDateString()}
-                                                                    </span>
-                                                                </li>
-                                                            ))}
-                                                        </ul>
-                                                    )}
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </Fragment>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
-            )}
-
-            {adjustTarget && (
-                <AdjustStockModal
-                    kind="roasted"
-                    open
-                    onClose={() => setAdjustTarget(null)}
-                    name={adjustTarget.name}
-                    beanId={adjustTarget.beanId}
-                    blendId={adjustTarget.blendId}
-                    currentGrams={adjustTarget.grams}
-                    kindLabel={
-                        adjustTarget.kind === 'blend'
-                            ? t('inventory.roasted.blendBadge')
-                            : t('inventory.roasted.singleBadge')
-                    }
-                />
-            )}
-        </div>
+                            <div className={cn('text-right', (row.grams ?? 0) < 0 && 'text-danger')}>
+                                {row.grams === undefined ? '—' : formatKg(row.grams)}
+                            </div>
+                        </div>
+                    ))
+                )}
+            </DenseList>
+        </InspectorLayout>
     );
 };

@@ -2684,7 +2684,6 @@
             "deleteStockWarning": "当前库存为 {{n}} 件。",
             "archived": "已归档该商品。",
             "deleted": "已删除该商品。",
-            "showArchived": "显示已归档（{{n}}）",
             "restore": "取消归档",
             "col": {
                 "name": "名称",
@@ -2793,23 +2792,19 @@
             "singleBadge": "单品",
             "unknownBean": "（已删除生豆）",
             "unknownBlend": "（已删除拼配）",
-            "searchPlaceholder": "搜索熟豆库存…",
             "noMatch": "没有匹配的熟豆库存。",
             "total": "合计 {{kg}} kg",
             "col": {
                 "name": "名称",
                 "type": "类型",
-                "stock": "库存",
-                "status": "状态"
-            },
-            "adjust": "调整"
+                "stock": "库存"
+            }
         },
         "products": {
             "inbound": "入库",
             "unitSuffix": "袋",
             "empty": "尚未注册产品。添加可售 SKU 以跟踪袋装库存。",
             "shortageWarning": "散装熟豆账面短缺 {{kg}}kg。入库已完成 — 请核对并调整库存。",
-            "searchPlaceholder": "搜索成品…",
             "noMatch": "没有匹配的产品。",
             "sourceNone": "—",
             "col": {
@@ -2819,7 +2814,8 @@
                 "weight": "净重",
                 "stock": "库存"
             },
-            "adjust": "调整"
+            "inboundUnits": "入库数量",
+            "about": "产品信息"
         },
         "blending": {
             "title": "烘焙后拼配",
@@ -2834,18 +2830,10 @@
             "note": "备注（可选）"
         },
         "adjust": {
-            "title": "库存调整",
-            "adjustment": "调整",
-            "writeOff": "报废",
-            "amount": "数量",
-            "reason": "原因",
-            "submit": "保存",
-            "grams": "g",
-            "units": "袋",
-            "writeOffPlaceholder": "如：损耗、样品",
-            "adjustPlaceholder": "如：盘点",
-            "currentStock": "当前库存：{{stock}}",
-            "exceedsStock": "超过库存（可用 {{amount}}）"
+            "differenceUnits": "与记录相差 {{n}} 袋",
+            "afterUnits": "报废后 {{n}} 袋",
+            "countedDoneUnits": "库存已设为 {{n}} 袋。",
+            "writeOffDoneUnits": "已报废 {{n}} 袋。"
         },
         "event": {
             "roast_inbound": "烘焙入库",

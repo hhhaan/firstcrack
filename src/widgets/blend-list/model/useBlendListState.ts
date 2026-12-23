@@ -22,14 +22,21 @@ export const useBlendListState = () => {
 
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [showArchived, setShowArchived] = useState(false);
+    const [search, setSearch] = useState('');
 
     const unarchived = activeBlends(allBlends);
     const archivedCount = allBlends.length - unarchived.length;
     // Restoring the last archived blend drops back to the active list instead of an empty view.
     const viewingArchived = showArchived && archivedCount > 0;
-    const blends = viewingArchived ? allBlends.filter((b) => b.archived_at != null) : unarchived;
+    const listed = viewingArchived ? allBlends.filter((b) => b.archived_at != null) : unarchived;
+    const query = search.trim().toLowerCase();
+    const blends = listed.filter(
+        (b) =>
+            !query ||
+            [b.name, ...b.blend_components.map((c) => c.beans.name)].some((name) => name.toLowerCase().includes(query)),
+    );
 
-    const selected = blends.find((b) => b.id === selectedId) ?? null;
+    const selected = listed.find((b) => b.id === selectedId) ?? null;
 
     const roastableByBlendId = useMemo(
         () => blendRoastableByBlends(allBlends, stockSummaries),
@@ -66,6 +73,10 @@ export const useBlendListState = () => {
 
     return {
         blends,
+        /** Unfiltered, for the count under the title. */
+        total: listed.length,
+        search,
+        setSearch,
         hasAnyBlend: allBlends.length > 0,
         archivedCount,
         viewingArchived,

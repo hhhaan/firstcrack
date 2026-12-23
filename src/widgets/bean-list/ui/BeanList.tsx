@@ -1,10 +1,11 @@
 import { cn } from '@shared/lib/cn';
 import { formatKg } from '@shared/lib/format';
 import type { Bean } from '@shared/types/database.types';
+import { DenseList } from '@shared/ui/DenseList';
 import { LinkButton } from '@shared/ui/LinkButton';
 import { denseHeadCls, denseRowCls } from '@shared/ui/table-styles';
 import { ChevronDown, ChevronUp, EyeOff } from 'lucide-react';
-import { type KeyboardEvent, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     type BeanRow,
@@ -83,94 +84,82 @@ export const BeanList = ({
     const originCls = '@max-3xl:hidden';
     const valueCls = compact && '@max-md:hidden';
 
-    const moveSelection = (event: KeyboardEvent<HTMLDivElement>) => {
-        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-        if (event.target !== event.currentTarget || sorted.length === 0) return;
-        event.preventDefault();
-        const index = sorted.findIndex((row) => row.bean.id === selectedId);
-        const step = event.key === 'ArrowDown' ? 1 : -1;
-        const next = sorted[Math.max(0, Math.min(sorted.length - 1, index + step))];
-        onSelect(next.bean.id);
-        event.currentTarget.querySelector(`[data-bean-id="${next.bean.id}"]`)?.scrollIntoView({ block: 'nearest' });
-    };
-
     return (
-        <div
-            role="grid"
-            aria-label={t('beanList.column.name')}
-            tabIndex={0}
-            onKeyDown={moveSelection}
-            className="@container flex min-h-0 flex-1 flex-col outline-none"
+        <DenseList
+            label={t('beanList.column.name')}
+            ids={sorted.map((row) => row.bean.id)}
+            selectedId={selectedId}
+            onSelect={onSelect}
+            head={
+                <div className={cn(denseHeadCls, columns)}>
+                    {COLUMNS.filter(({ key }) => !compact || key !== 'origin').map(({ key, numeric }) => {
+                        const active = sort.key === key;
+                        const Arrow = sort.desc ? ChevronDown : ChevronUp;
+                        return (
+                            <LinkButton
+                                key={key}
+                                size="sm"
+                                aria-pressed={active}
+                                onClick={() => setSort(nextBeanSort(sort, key))}
+                                className={cn(
+                                    'h-7 whitespace-nowrap font-normal',
+                                    numeric && 'justify-end',
+                                    active && 'text-primary',
+                                    key === 'origin' && originCls,
+                                    key === 'value' && valueCls,
+                                )}
+                            >
+                                {t(`beanList.column.${key}`)}
+                                {active && <Arrow size={12} strokeWidth={2} />}
+                            </LinkButton>
+                        );
+                    })}
+                </div>
+            }
         >
-            <div className={cn(denseHeadCls, columns)}>
-                {COLUMNS.filter(({ key }) => !compact || key !== 'origin').map(({ key, numeric }) => {
-                    const active = sort.key === key;
-                    const Arrow = sort.desc ? ChevronDown : ChevronUp;
-                    return (
-                        <LinkButton
-                            key={key}
-                            size="sm"
-                            aria-pressed={active}
-                            onClick={() => setSort(nextBeanSort(sort, key))}
-                            className={cn(
-                                'h-7 whitespace-nowrap font-normal',
-                                numeric && 'justify-end',
-                                active && 'text-primary',
-                                key === 'origin' && originCls,
-                                key === 'value' && valueCls,
-                            )}
-                        >
-                            {t(`beanList.column.${key}`)}
-                            {active && <Arrow size={12} strokeWidth={2} />}
-                        </LinkButton>
-                    );
-                })}
-            </div>
-            <div className="min-h-0 overflow-y-auto pb-2">
-                {isLoading
-                    ? Array.from({ length: 8 }, (_, i) => (
-                          <div key={i} className={cn(denseRowCls, columns, 'cursor-default')}>
-                              <div className="h-3 w-45 animate-pulse rounded bg-surface" />
-                          </div>
-                      ))
-                    : sorted.map((row) => {
-                          const { bean, currentGrams, outlook } = row;
-                          const quiet = outlook === 'idle' || outlook === 'empty';
-                          return (
-                              <div
-                                  key={bean.id}
-                                  data-testid={`bean-list-item-${bean.id}`}
-                                  data-bean-id={bean.id}
-                                  data-stock-kg={currentGrams == null ? undefined : (currentGrams / 1000).toFixed(2)}
-                                  data-selected={selectedId === bean.id}
-                                  onClick={() => onSelect(selectedId === bean.id ? null : bean.id)}
-                                  className={cn(denseRowCls, columns, quiet && 'text-muted')}
-                              >
-                                  <div className="flex min-w-0 items-center gap-1.5 font-medium" title={bean.name}>
-                                      <span className="truncate">{bean.name}</span>
-                                      {hidden.has(bean.id) && (
-                                          <EyeOff size={13} strokeWidth={1.75} className="shrink-0 text-muted" />
-                                      )}
-                                  </div>
-                                  {!compact && (
-                                      <div className={cn('truncate text-muted', originCls)}>{beanOriginText(bean)}</div>
+            {isLoading
+                ? Array.from({ length: 8 }, (_, i) => (
+                      <div key={i} className={cn(denseRowCls, columns, 'cursor-default')}>
+                          <div className="h-3 w-45 animate-pulse rounded bg-surface" />
+                      </div>
+                  ))
+                : sorted.map((row) => {
+                      const { bean, currentGrams, outlook } = row;
+                      const quiet = outlook === 'idle' || outlook === 'empty';
+                      return (
+                          <div
+                              key={bean.id}
+                              data-testid={`bean-list-item-${bean.id}`}
+                              data-row-id={bean.id}
+                              data-stock-kg={currentGrams == null ? undefined : (currentGrams / 1000).toFixed(2)}
+                              data-selected={selectedId === bean.id}
+                              onClick={() => onSelect(selectedId === bean.id ? null : bean.id)}
+                              className={cn(denseRowCls, columns, quiet && 'text-muted')}
+                          >
+                              <div className="flex min-w-0 items-center gap-1.5 font-medium" title={bean.name}>
+                                  <span className="truncate">{bean.name}</span>
+                                  {hidden.has(bean.id) && (
+                                      <EyeOff size={13} strokeWidth={1.75} className="shrink-0 text-muted" />
                                   )}
-                                  <div className={cn('text-right', outlook === 'negative' && 'text-danger')}>
-                                      {currentGrams == null ? '—' : formatKg(currentGrams)}
-                                  </div>
-                                  <div className="truncate text-right">
-                                      <Outlook row={row} />
-                                  </div>
-                                  <div className={cn('text-right', valueCls)}>
-                                      <CostCell row={row} onSaveCost={(cost) => onSaveCost(bean, cost)} />
-                                  </div>
                               </div>
-                          );
-                      })}
-                {!isLoading && sorted.length === 0 && (
-                    <div className="px-5 py-10 text-center text-[13px] text-muted">{emptyText}</div>
-                )}
-            </div>
-        </div>
+                              {!compact && (
+                                  <div className={cn('truncate text-muted', originCls)}>{beanOriginText(bean)}</div>
+                              )}
+                              <div className={cn('text-right', outlook === 'negative' && 'text-danger')}>
+                                  {currentGrams == null ? '—' : formatKg(currentGrams)}
+                              </div>
+                              <div className="truncate text-right">
+                                  <Outlook row={row} />
+                              </div>
+                              <div className={cn('text-right', valueCls)}>
+                                  <CostCell row={row} onSaveCost={(cost) => onSaveCost(bean, cost)} />
+                              </div>
+                          </div>
+                      );
+                  })}
+            {!isLoading && sorted.length === 0 && (
+                <div className="px-5 py-10 text-center text-[13px] text-muted">{emptyText}</div>
+            )}
+        </DenseList>
     );
 };
