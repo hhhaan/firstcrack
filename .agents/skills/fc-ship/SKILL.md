@@ -18,7 +18,7 @@ Default bump is `patch`. Use `minor` or `major` only when the user names that bu
 - Tracked changes are uncommitted (`git status --porcelain` lines other than `??`). Say so. Do not commit them as part of ship.
 - `HEAD` is behind `origin/main`. Merge `origin/main` first, then ship that result. No force-push.
 - A required workflow is red. Fix, push, wait for the new SHA. Do not tag the red SHA.
-- Do not pass `--force`. Do not set `SKIP_VERIFY`.
+- Do not pass `--force`. Do not set `SKIP_VERIFY` yourself.
 
 `scripts/check-release-ci.mjs` checks only the required jobs. This skill checks more. The `CI` workflow and `React Doctor` must both finish `success` on the SHA you tag.
 
@@ -71,7 +71,7 @@ fi
 exit "$code"
 ```
 
-Use `minor`, `major`, or an explicit version in place of `patch` when the user asked for that. The script fetches `origin/main`, checks `scripts/check-release-ci.mjs`, bumps `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, and `Cargo.lock`, commits `chore(release): bump version to X`, tags `vX`, and runs `git push --atomic origin main vX`. The push hook runs `pnpm verify:push`. Let it finish.
+Use `minor`, `major`, or an explicit version in place of `patch` when the user asked for that. The script fetches `origin/main`, checks `scripts/check-release-ci.mjs`, bumps `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, and `Cargo.lock`, commits `chore(release): bump version to X`, tags `vX`, and runs `git push --atomic origin main vX`. The script skips the push hook's tests when the commit changes only version lines on a parent that passed CI. With other changes in the commit, the hook runs `pnpm verify:push`. Let it finish.
 
 If preflight fails, stop and quote its message. Do not retry with `--force`.
 
