@@ -144,6 +144,7 @@ export const Login = ({ onLogin }: LoginProps) => {
                                             </label>
                                             <input
                                                 id="auth-email"
+                                                autoFocus
                                                 name="email"
                                                 type="email"
                                                 value={email}

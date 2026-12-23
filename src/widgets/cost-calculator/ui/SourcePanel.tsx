@@ -94,7 +94,7 @@ export const SourcePanel = ({
             />
 
             {mode === 'single' ? (
-                <div className="grid grid-cols-1 gap-4 @md:grid-cols-2">
+                <div data-advance className="grid grid-cols-1 gap-4 @md:grid-cols-2">
                     <div>
                         <label className={labelCls} htmlFor="pricing-bean-select">
                             {t('pricing.source.bean')}
@@ -138,7 +138,7 @@ export const SourcePanel = ({
                     )}
                 </div>
             ) : (
-                <div className="flex flex-col gap-4">
+                <div data-advance className="flex flex-col gap-4">
                     <SegmentedControl
                         className="self-start"
                         value={blendSource}

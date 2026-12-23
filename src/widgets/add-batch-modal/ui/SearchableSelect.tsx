@@ -1,4 +1,5 @@
 import { cn } from '@shared/lib/cn';
+import { advanceFrom } from '@shared/lib/form-focus';
 import { ComboboxPopover } from '@shared/ui/ComboboxPopover';
 import { filledInputCls, inputCls } from '@shared/ui/form-styles';
 import { Check } from 'lucide-react';
@@ -91,6 +92,8 @@ export const SearchableSelect = ({
             anchor={
                 <button
                     ref={triggerRef}
+                    data-form-field
+                    data-value={selectedId}
                     type="button"
                     onClick={() => setOpen(!open)}
                     aria-invalid={invalid || undefined}
@@ -149,6 +152,7 @@ export const SearchableSelect = ({
                             onClick={() => {
                                 onSelect(item.id);
                                 setOpen(false);
+                                advanceFrom(triggerRef.current);
                             }}
                             className="w-full flex items-center justify-between px-4 py-2.5 text-left text-[13px] hover:bg-surface cursor-pointer border-none bg-transparent transition-colors"
                         >

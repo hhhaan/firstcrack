@@ -1,4 +1,5 @@
 import { cn } from '@shared/lib/cn';
+import { advanceFrom } from '@shared/lib/form-focus';
 import { Check, ChevronDown } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ComboboxPopover } from './ComboboxPopover';
@@ -92,6 +93,12 @@ export const BeanCombobox = ({
         else groups.set(item.group, [item]);
     }
 
+    const pick = (item: BeanComboboxOption) => {
+        onSelect(item.id);
+        setQuery(item.name);
+        setOpen(false);
+    };
+
     const commitFreeOrMatch = (raw: string) => {
         const trimmed = raw.trim();
         if (!trimmed) {
@@ -160,9 +167,8 @@ export const BeanCombobox = ({
                                     if (e.nativeEvent.isComposing) return;
                                     e.preventDefault();
                                     if (matches.length === 1) {
-                                        onSelect(matches[0].id);
-                                        setQuery(matches[0].name);
-                                        setOpen(false);
+                                        pick(matches[0]);
+                                        advanceFrom(inputRef.current);
                                     } else {
                                         commitFreeOrMatch(query);
                                         setOpen(false);
@@ -226,9 +232,8 @@ export const BeanCombobox = ({
                                             className={`w-full flex items-center justify-between px-4 py-2.5 text-left text-[13px] hover:bg-surface cursor-pointer border-none bg-transparent transition-colors ${group ? 'pl-7' : ''}`}
                                             onMouseDown={(e) => {
                                                 e.preventDefault();
-                                                onSelect(item.id);
-                                                setQuery(item.name);
-                                                setOpen(false);
+                                                pick(item);
+                                                advanceFrom(inputRef.current);
                                             }}
                                         >
                                             <span className="text-primary truncate">{item.name}</span>

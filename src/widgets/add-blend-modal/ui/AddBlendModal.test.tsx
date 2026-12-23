@@ -119,6 +119,8 @@ const pickBean = async (index: number, value: string) => {
             .querySelector(`[role="option"][data-value="${value}"]`)
             ?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
     });
+    // The next field takes focus one frame later.
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
 };
 
 const addButton = () =>
