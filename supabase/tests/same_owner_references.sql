@@ -20,10 +20,14 @@ BEGIN
     INSERT INTO public.orders(id, user_id, platform, platform_order_id, status, ordered_at, connection_id)
       VALUES (('e2000000-0000-4000-8000-00000000000' || n)::uuid, owner_id, 'shopify', 'same-owner-' || n, 'paid', now(),
               ('e1000000-0000-4000-8000-00000000000' || n)::uuid);
+    INSERT INTO public.products(id, user_id, name, net_weight_grams)
+      VALUES (('e8000000-0000-4000-8000-00000000000' || n)::uuid, owner_id, 'Bag', 200);
     INSERT INTO public.cupping_events(id, user_id, title, form_snapshot)
       VALUES (('e3000000-0000-4000-8000-00000000000' || n)::uuid, owner_id, 'Event', '{}');
     INSERT INTO public.roast_sessions(id, user_id, weight_grams, status)
       VALUES (('e4000000-0000-4000-8000-00000000000' || n)::uuid, owner_id, 1000, 'scheduled');
+    INSERT INTO public.roast_profiles(id, user_id, name, target_level, source_session_id)
+      VALUES (('e9000000-0000-4000-8000-00000000000' || n)::uuid, owner_id, 'Profile', 'Medium', ('e4000000-0000-4000-8000-00000000000' || n)::uuid);
     INSERT INTO public.cupping_samples(id, user_id, event_id, roast_session_id, label)
       VALUES (('e5000000-0000-4000-8000-00000000000' || n)::uuid, owner_id, ('e3000000-0000-4000-8000-00000000000' || n)::uuid,
               ('e4000000-0000-4000-8000-00000000000' || n)::uuid, 'A');
@@ -46,6 +50,8 @@ BEGIN
     format('INSERT INTO public.orders(user_id, platform, platform_order_id, status, ordered_at, connection_id) VALUES (%s, ''shopify'', ''x'', ''paid'', now(), ''e1000000-0000-4000-8000-000000000001'')', me),
     'UPDATE public.orders SET connection_id = ''e1000000-0000-4000-8000-000000000001'' WHERE id = ''e2000000-0000-4000-8000-000000000002''',
     format('INSERT INTO public.order_lines(order_id, user_id, platform_line_id, title, quantity) VALUES (''e2000000-0000-4000-8000-000000000001'', %s, ''x'', ''x'', 1)', me),
+    format('INSERT INTO public.order_lines(order_id, user_id, platform_line_id, title, quantity, product_id) VALUES (''e2000000-0000-4000-8000-000000000002'', %s, ''x'', ''x'', 1, ''e8000000-0000-4000-8000-000000000001'')', me),
+    format('INSERT INTO public.cuppings(user_id, roast_profile_id, scores, total_score) VALUES (%s, ''e9000000-0000-4000-8000-000000000001'', ''{}'', 1)', me),
     format('INSERT INTO public.cupping_samples(user_id, event_id, label) VALUES (%s, ''e3000000-0000-4000-8000-000000000001'', ''x'')', me),
     'UPDATE public.cupping_samples SET roast_session_id = ''e4000000-0000-4000-8000-000000000001'' WHERE id = ''e5000000-0000-4000-8000-000000000002''',
     format('INSERT INTO public.cupping_invites(user_id, event_id, token, expires_at) VALUES (%s, ''e3000000-0000-4000-8000-000000000001'', ''x'', now() + interval ''1 day'')', me),
@@ -69,8 +75,12 @@ BEGIN
   INSERT INTO public.roast_profiles(user_id, name, target_level, source_session_id)
     VALUES ('e0000000-0000-4000-8000-000000000002', 'Own', 'Medium', 'e4000000-0000-4000-8000-000000000002');
   INSERT INTO public.cuppings(user_id, sample_id, invite_id, roast_session_id, scores, total_score)
+  INSERT INTO public.order_lines(order_id, user_id, platform_line_id, title, quantity, product_id)
+    VALUES ('e2000000-0000-4000-8000-000000000002', 'e0000000-0000-4000-8000-000000000002', 'own', 'Bag', 1, 'e8000000-0000-4000-8000-000000000002');
+  INSERT INTO public.cuppings(user_id, sample_id, invite_id, roast_session_id, roast_profile_id, scores, total_score)
     VALUES ('e0000000-0000-4000-8000-000000000002', 'e5000000-0000-4000-8000-000000000002',
-            'e6000000-0000-4000-8000-000000000002', 'e4000000-0000-4000-8000-000000000002', '{}', 80);
+            'e6000000-0000-4000-8000-000000000002', 'e4000000-0000-4000-8000-000000000002',
+            'e9000000-0000-4000-8000-000000000002', '{}', 80);
 END $$;
 RESET ROLE;
 

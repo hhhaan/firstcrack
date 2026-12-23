@@ -9,7 +9,7 @@ export function fakeSupabase(tables: Tables, rpc: (name: string, args: Row) => u
 
     const from = (table: string) => {
         const filters: Array<(row: Row) => boolean> = [];
-        let mode: 'select' | 'insert' | 'update' = 'select';
+        let mode: 'select' | 'insert' | 'update' | 'delete' = 'select';
         let values: Row = {};
 
         const run = (): { data: Row[]; error: { code: string } | null } => {
@@ -24,18 +24,18 @@ export function fakeSupabase(tables: Tables, rpc: (name: string, args: Row) => u
                 return { data: [row], error: null };
             }
             const hit = rows.filter((r) => filters.every((f) => f(r)));
+            if (mode === 'delete') tables[table] = rows.filter((r) => !hit.includes(r));
             if (mode === 'update') for (const r of hit) Object.assign(r, values);
             return { data: hit.map((r) => ({ ...r })), error: null };
         };
-        const one = async () => {
-            const { data, error } = run();
-            return { data: data[0] ?? null, error };
-        };
+        // Runs once, after the synchronous filter chain is complete.
+        const result = Promise.resolve().then(run);
+        const one = () => result.then(({ data, error }) => ({ data: data[0] ?? null, error }));
         const where = (f: (row: Row) => boolean) => {
             filters.push(f);
             return query;
         };
-        const query = {
+        const query = Object.assign(result, {
             select: () => query,
             order: () => query,
             limit: () => query,
@@ -49,17 +49,19 @@ export function fakeSupabase(tables: Tables, rpc: (name: string, args: Row) => u
                 values = row;
                 return query;
             },
+            delete: () => {
+                mode = 'delete';
+                return query;
+            },
             eq: (column: string, value: unknown) => where((r) => r[column] === value),
             is: (column: string, value: unknown) => where((r) => (r[column] ?? null) === value),
             in: (column: string, list: unknown[]) => where((r) => list.includes(r[column])),
             lt: (column: string, value: number) => where((r) => Number(r[column]) < value),
             maybeSingle: one,
             single: one,
-            // biome-ignore lint/suspicious/noThenProperty: PostgREST builders are awaited directly.
-            then: (resolve: (value: ReturnType<typeof run>) => unknown) => Promise.resolve(run()).then(resolve),
-        };
+        });
         return query;
     };
 
-    return { from, rpc: async (name: string, args: Row) => ({ data: rpc(name, args), error: null }) };
+    return { from, rpc: (name: string, args: Row) => Promise.resolve({ data: rpc(name, args), error: null }) };
 }
