@@ -9,10 +9,10 @@ export function normalizeCuppedBy(raw: unknown): string {
 
 /**
  * Ending a session stamps the same instant on `ended_at` and on `revoked_at` of its open invites, and those
- * links keep opening the results. An earlier `revoked_at` is the owner withdrawing the link.
+ * links keep opening the results. Any other `revoked_at` is the owner withdrawing the link.
  */
-export function inviteWithdrawnBeforeEnd(revokedAt: string | null, endedAt: string): boolean {
-    return revokedAt != null && Date.parse(revokedAt) < Date.parse(endedAt);
+export function inviteWithdrawn(revokedAt: string | null, endedAt: string): boolean {
+    return revokedAt != null && Date.parse(revokedAt) !== Date.parse(endedAt);
 }
 
 export type RawPublishSample = {
