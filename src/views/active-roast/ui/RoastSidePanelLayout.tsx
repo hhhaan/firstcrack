@@ -14,7 +14,6 @@ const SIDE_PANEL_WIDE_PX = 256;
 
 export const RoastSidePanelLayout = ({
     children,
-    actions,
     roastLogDisplayEntries,
     onRemoveLogEntry,
     logEditOptions,
@@ -25,8 +24,6 @@ export const RoastSidePanelLayout = ({
     readingsAtTop = false,
 }: {
     children: ReactNode;
-    /** Roast buttons. Pinned to the panel bottom, outside the readings scroller. */
-    actions?: ReactNode;
     roastLogDisplayEntries: LogEntry[];
     onRemoveLogEntry: (id: string) => void;
     logEditOptions?: RoastLogEditOptions;
@@ -76,7 +73,7 @@ export const RoastSidePanelLayout = ({
                 />
                 <div
                     onScroll={(event) => setReadingsScrolled(event.currentTarget.scrollTop > 0)}
-                    className="flex min-h-50 flex-1 flex-col gap-2.5 overflow-y-auto px-3 pb-2.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                    className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-3 pb-5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                 >
                     {children}
                     {!logExpanded && (
@@ -114,14 +111,6 @@ export const RoastSidePanelLayout = ({
                         </>
                     )}
                 </div>
-                {actions != null && (
-                    <div
-                        data-testid="roast-actions"
-                        className="flex min-h-0 flex-col gap-1.5 border-t border-border-subtle px-3 pt-2.5"
-                    >
-                        {actions}
-                    </div>
-                )}
             </div>
             {logExpanded && (
                 <section

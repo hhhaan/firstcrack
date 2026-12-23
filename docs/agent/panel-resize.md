@@ -5,10 +5,6 @@ It has two widths only: 192px and 256px. A left drag selects 256px. A right drag
 Machine Control and the expanded roast log keep their original 160px widths.
 The compact log layout and remembered expanded/collapsed state remain active.
 
-Roast buttons sit in `RoastSidePanelLayout`'s `actions` slot, pinned to the panel bottom outside the readings scroller.
-Anything that appears only sometimes goes at the top of that slot, so the event buttons and End never move.
-The scroller keeps at least 200px. Past that, the event button grid scrolls.
-
 Alerts, reconnecting and held readings show in `RoastNotices`, right of the roast title and out of flow.
 Time alarms (after Charge, before First Crack, before and after Drop) are toasts from `useRoastAlerts`. On this screen toasts sit at the top.
 Do not add notice rows to the panel or above the title: they push the readings down.

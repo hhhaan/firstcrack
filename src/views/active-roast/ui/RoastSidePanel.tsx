@@ -350,167 +350,6 @@ export const RoastSidePanel = ({
             logEditOptions={logEditOptions}
             deletableEvent={reviewing ? isReviewDeletableEvent : undefined}
             editableEvent={reviewing ? isReviewEditableEvent : undefined}
-            actions={
-                <>
-                    {/* Rows that come and go sit on top: the group is pinned to the bottom, so nothing below moves. */}
-                    {phase === 'preheating' && !chargeWait && (
-                        <button
-                            data-testid="roast-ready"
-                            onClick={onEnterStandby}
-                            className="flex shrink-0 items-center justify-center gap-1 py-2 rounded-md border-none text-xs font-semibold cursor-pointer"
-                            style={{ background: PHASE_COLORS.readyBg, color: PHASE_COLORS.ready }}
-                            type="button"
-                        >
-                            <Play size={12} />
-                            {roastReadyLabel()}
-                        </button>
-                    )}
-                    {(phase === 'standby' || chargeWait) &&
-                        (reviewing ? (
-                            <button
-                                data-testid="return-to-charge-wait"
-                                onClick={onDismissReview}
-                                disabled={chargeLocked}
-                                className={`flex shrink-0 items-center justify-center gap-1 rounded-md border border-border bg-main-bg px-2 py-2 text-xs font-semibold text-primary ${
-                                    chargeLocked ? 'cursor-default opacity-60' : 'cursor-pointer'
-                                }`}
-                                type="button"
-                            >
-                                {t('activeRoast.review.return')}
-                            </button>
-                        ) : (
-                            <button
-                                data-testid="roast-charge"
-                                onClick={onManualCharge}
-                                disabled={chargeLocked}
-                                className={`flex shrink-0 items-center justify-center gap-1 py-2 rounded-md border-none text-xs font-semibold ${
-                                    chargeLocked ? 'cursor-default opacity-60' : 'cursor-pointer'
-                                }`}
-                                style={{ background: 'oklch(0.86 0.11 155)', color: 'oklch(0.4 0.16 155)' }}
-                                type="button"
-                            >
-                                <Play size={12} />
-                                {roastEventLabel('Charge')}
-                            </button>
-                        ))}
-                    {reviewing && reviewSaveError && (
-                        <p role="alert" className="shrink-0 text-xs text-secondary">
-                            {reviewSaveError}
-                        </p>
-                    )}
-                    {reviewing && eventDraft && logEditOptions && onAddEvent && (
-                        <div
-                            className="shrink-0 rounded border border-border-subtle p-2"
-                            role="group"
-                            aria-label={roastEventLabel(eventDraft.event)}
-                        >
-                            <p className="m-0 text-xs text-primary">{roastEventLabel(eventDraft.event)}</p>
-                            <RoastLogEntryEditor
-                                key={eventDraft.id}
-                                entry={eventDraft}
-                                options={{
-                                    ...logEditOptions,
-                                    onEditEntry: (_id, patch) => {
-                                        if (patch.timeSec != null)
-                                            onAddEvent(eventDraft.event, patch.timeSec, patch.tempC);
-                                    },
-                                }}
-                                onClose={() => setEventDraft(null)}
-                            />
-                        </div>
-                    )}
-                    <div className="min-h-0 overflow-y-auto [scrollbar-width:none]">
-                        <EventButtons
-                            variant="sidebar"
-                            logEntries={logEntries}
-                            pressedButtons={pressedButtons}
-                            disabled={!marksEnabled}
-                            buttons={[
-                                ...(eventButtons.yellow
-                                    ? [
-                                          {
-                                              label: roastEventLabel('Yellow'),
-                                              event: 'Yellow',
-                                              shortcutId: 'yellow' as const,
-                                              pressKey: 'Mark Yellow',
-                                              disabled: reviewing && reviewMarkToAdd(logEntries, 'Yellow') == null,
-                                              onClick: () =>
-                                                  requestMark('Yellow', 'Color change visible', 'Mark Yellow'),
-                                          },
-                                      ]
-                                    : []),
-                                ...(eventButtons.fcStart || eventButtons.fcEnd
-                                    ? [
-                                          {
-                                              // Start → End (half) → End (done) → clear: the third press drops both marks.
-                                              label: roastEventLabel(fcStage === 0 ? 'FC Start' : 'FC End'),
-                                              event: fcMark.event,
-                                              stage: fcStage,
-                                              shortcutId: 'fcStart' as const,
-                                              pressKey: fcMark.pressKey,
-                                              disabled: reviewing && reviewMarkToAdd(logEntries, fcMark.event) == null,
-                                              onClick: () => requestMark(fcMark.event, fcMark.note, fcMark.pressKey),
-                                          },
-                                      ]
-                                    : []),
-                                ...(eventButtons.scStart
-                                    ? [
-                                          {
-                                              label: roastEventLabel('SC Start'),
-                                              event: 'SC Start',
-                                              shortcutId: 'scStart' as const,
-                                              pressKey: 'Mark SC Start',
-                                              disabled: reviewing && reviewMarkToAdd(logEntries, 'SC Start') == null,
-                                              onClick: () =>
-                                                  requestMark('SC Start', 'Second crack started', 'Mark SC Start'),
-                                          },
-                                      ]
-                                    : []),
-                                ...eventButtons.custom
-                                    .filter((item) => item.enabled)
-                                    .map((item) => {
-                                        const shortcut = customShortcutById.get(item.id);
-                                        return {
-                                            label: item.name,
-                                            event: item.name,
-                                            pressKey: item.id,
-                                            ...(shortcut ? { shortcutKeys: [shortcut] } : {}),
-                                            onClick: () => {
-                                                requestMark(item.name, '', item.id);
-                                            },
-                                        };
-                                    }),
-                                {
-                                    label: markDropLabel(),
-                                    event: 'Drop',
-                                    shortcutId: 'drop' as const,
-                                    pressKey: 'Mark Drop',
-                                    disabled: reviewing || !canMark,
-                                    onClick: () => {
-                                        if (reviewing || !canMark) return;
-                                        onHandleDrop();
-                                    },
-                                },
-                            ]}
-                        />
-                    </div>
-                    <button
-                        data-testid="roast-end"
-                        onClick={onEndRoast}
-                        disabled={endDisabled}
-                        aria-label={endRoastLabel()}
-                        type="button"
-                        className={`flex shrink-0 items-center justify-center gap-1 py-2 rounded-md border-none text-xs font-semibold transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                            endDisabled
-                                ? 'bg-surface dark:bg-surface-elevated text-muted cursor-default'
-                                : 'bg-action text-on-action hover:bg-action/85 active:bg-secondary cursor-pointer'
-                        }`}
-                    >
-                        <Square size={12} />
-                        {endRoastLabel()}
-                    </button>
-                </>
-            }
         >
             {readings.length > 0 && (
                 <div data-testid="roast-readings">
@@ -573,6 +412,163 @@ export const RoastSidePanel = ({
                 </div>
             )}
             {readFeedback}
+
+            {/* Control Panel */}
+            <div className="flex flex-col gap-1.5 border-t border-border-subtle pt-2.5">
+                <div className="flex flex-col gap-1.5">
+                    {phase === 'preheating' && !chargeWait && (
+                        <button
+                            data-testid="roast-ready"
+                            onClick={onEnterStandby}
+                            className="flex items-center justify-center gap-1 py-2 rounded-md border-none text-xs font-semibold cursor-pointer"
+                            style={{ background: PHASE_COLORS.readyBg, color: PHASE_COLORS.ready }}
+                            type="button"
+                        >
+                            <Play size={12} />
+                            {roastReadyLabel()}
+                        </button>
+                    )}
+                    {(phase === 'standby' || chargeWait) &&
+                        (reviewing ? (
+                            <button
+                                data-testid="return-to-charge-wait"
+                                onClick={onDismissReview}
+                                disabled={chargeLocked}
+                                className={`flex items-center justify-center gap-1 rounded-md border border-border bg-main-bg px-2 py-2 text-xs font-semibold text-primary ${
+                                    chargeLocked ? 'cursor-default opacity-60' : 'cursor-pointer'
+                                }`}
+                                type="button"
+                            >
+                                {t('activeRoast.review.return')}
+                            </button>
+                        ) : (
+                            <button
+                                data-testid="roast-charge"
+                                onClick={onManualCharge}
+                                disabled={chargeLocked}
+                                className={`flex items-center justify-center gap-1 py-2 rounded-md border-none text-xs font-semibold ${
+                                    chargeLocked ? 'cursor-default opacity-60' : 'cursor-pointer'
+                                }`}
+                                style={{ background: 'oklch(0.86 0.11 155)', color: 'oklch(0.4 0.16 155)' }}
+                                type="button"
+                            >
+                                <Play size={12} />
+                                {roastEventLabel('Charge')}
+                            </button>
+                        ))}
+                    {reviewing && reviewSaveError && (
+                        <p role="alert" className="text-xs text-secondary">
+                            {reviewSaveError}
+                        </p>
+                    )}
+                    <button
+                        data-testid="roast-end"
+                        onClick={onEndRoast}
+                        disabled={endDisabled}
+                        aria-label={endRoastLabel()}
+                        type="button"
+                        className={`flex items-center justify-center gap-1 py-2 rounded-md border-none text-xs font-semibold transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                            endDisabled
+                                ? 'bg-surface dark:bg-surface-elevated text-muted cursor-default'
+                                : 'bg-action text-on-action hover:bg-action/85 active:bg-secondary cursor-pointer'
+                        }`}
+                    >
+                        <Square size={12} />
+                        {endRoastLabel()}
+                    </button>
+                </div>
+                <EventButtons
+                    variant="sidebar"
+                    logEntries={logEntries}
+                    pressedButtons={pressedButtons}
+                    disabled={!marksEnabled}
+                    buttons={[
+                        ...(eventButtons.yellow
+                            ? [
+                                  {
+                                      label: roastEventLabel('Yellow'),
+                                      event: 'Yellow',
+                                      shortcutId: 'yellow' as const,
+                                      pressKey: 'Mark Yellow',
+                                      disabled: reviewing && reviewMarkToAdd(logEntries, 'Yellow') == null,
+                                      onClick: () => requestMark('Yellow', 'Color change visible', 'Mark Yellow'),
+                                  },
+                              ]
+                            : []),
+                        ...(eventButtons.fcStart || eventButtons.fcEnd
+                            ? [
+                                  {
+                                      // Start → End (half) → End (done) → clear: the third press drops both marks.
+                                      label: roastEventLabel(fcStage === 0 ? 'FC Start' : 'FC End'),
+                                      event: fcMark.event,
+                                      stage: fcStage,
+                                      shortcutId: 'fcStart' as const,
+                                      pressKey: fcMark.pressKey,
+                                      disabled: reviewing && reviewMarkToAdd(logEntries, fcMark.event) == null,
+                                      onClick: () => requestMark(fcMark.event, fcMark.note, fcMark.pressKey),
+                                  },
+                              ]
+                            : []),
+                        ...(eventButtons.scStart
+                            ? [
+                                  {
+                                      label: roastEventLabel('SC Start'),
+                                      event: 'SC Start',
+                                      shortcutId: 'scStart' as const,
+                                      pressKey: 'Mark SC Start',
+                                      disabled: reviewing && reviewMarkToAdd(logEntries, 'SC Start') == null,
+                                      onClick: () => requestMark('SC Start', 'Second crack started', 'Mark SC Start'),
+                                  },
+                              ]
+                            : []),
+                        ...eventButtons.custom
+                            .filter((item) => item.enabled)
+                            .map((item) => {
+                                const shortcut = customShortcutById.get(item.id);
+                                return {
+                                    label: item.name,
+                                    event: item.name,
+                                    pressKey: item.id,
+                                    ...(shortcut ? { shortcutKeys: [shortcut] } : {}),
+                                    onClick: () => {
+                                        requestMark(item.name, '', item.id);
+                                    },
+                                };
+                            }),
+                        {
+                            label: markDropLabel(),
+                            event: 'Drop',
+                            shortcutId: 'drop' as const,
+                            pressKey: 'Mark Drop',
+                            disabled: reviewing || !canMark,
+                            onClick: () => {
+                                if (reviewing || !canMark) return;
+                                onHandleDrop();
+                            },
+                        },
+                    ]}
+                />
+                {reviewing && eventDraft && logEditOptions && onAddEvent && (
+                    <div
+                        className="mt-2 rounded border border-border-subtle p-2"
+                        role="group"
+                        aria-label={roastEventLabel(eventDraft.event)}
+                    >
+                        <p className="m-0 text-xs text-primary">{roastEventLabel(eventDraft.event)}</p>
+                        <RoastLogEntryEditor
+                            key={eventDraft.id}
+                            entry={eventDraft}
+                            options={{
+                                ...logEditOptions,
+                                onEditEntry: (_id, patch) => {
+                                    if (patch.timeSec != null) onAddEvent(eventDraft.event, patch.timeSec, patch.tempC);
+                                },
+                            }}
+                            onClose={() => setEventDraft(null)}
+                        />
+                    </div>
+                )}
+            </div>
 
             {/* Add Note */}
             <div className="flex flex-col gap-1.5">
