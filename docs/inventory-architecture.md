@@ -76,6 +76,8 @@ Retries must not double-count. Pattern: partial unique + `ON CONFLICT DO NOTHING
 | roasted | packaging / blend_produce / blend_consume partial uniques | `20260721000000` |
 | product | `(reference_id, product_id, event_type) WHERE reference_id IS NOT NULL` | `20260717000000` |
 
+Each `insert_packaging_op` call carries one product inbound and one matching bulk deduction for coffee, or an empty bulk array for merchandise. Retries reuse the same operation ID, product, units, source and grams. A changed operation must use a new ID after resolving the earlier result.
+
 Manual `purchase` / adjust with `reference_id` null has **no** DB idempotency — client submit guards only.
 
 ---

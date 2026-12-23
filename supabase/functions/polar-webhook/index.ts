@@ -104,7 +104,9 @@ serveWithSentry('polar-webhook', async (req) => {
         if (event.type === 'subscription.revoked') sub.status = 'revoked';
         if (event.type === 'subscription.canceled') {
             sub.status = 'canceled';
-            sub.cancel_at_period_end = true;
+            // Preserve an explicit immediate cancellation. Older payloads
+            // omit the flag on scheduled cancellation.
+            sub.cancel_at_period_end ??= sub.ended_at == null;
         }
         if (event.type === 'subscription.uncanceled') sub.cancel_at_period_end = false;
         if (sub.trial_end == null && sub.trial_end_at != null) sub.trial_end = sub.trial_end_at;

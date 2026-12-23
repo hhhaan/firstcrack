@@ -2506,6 +2506,10 @@ export type Database = {
                 Args: { p_bean_id: string; p_horizon_days?: number };
                 Returns: Json;
             };
+            get_polar_entitlement: {
+                Args: { p_user_id: string };
+                Returns: { customer_id: string; effective_plan: string }[];
+            };
             get_product_current_stock: {
                 Args: { p_product_id: string };
                 Returns: number;
