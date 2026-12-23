@@ -47,6 +47,15 @@ describe('exchangeOAuthCallbackUrl', () => {
         expect(exchangeCodeForSession).toHaveBeenCalledWith('abc');
     });
 
+    it('never installs a session from tokens in the URL', async () => {
+        const result = await exchangeOAuthCallbackUrl(
+            'firstcrack://auth/callback#access_token=attacker&refresh_token=attacker',
+        );
+        expect(result).toEqual({ ok: false, code: 'oauth_failed' });
+        expect(setSession).not.toHaveBeenCalled();
+        expect(exchangeCodeForSession).not.toHaveBeenCalled();
+    });
+
     it('captures exchange failure', async () => {
         const err = new Error('exchange failed');
         exchangeCodeForSession.mockResolvedValue({ error: err });
