@@ -60,8 +60,42 @@ const realMachineCount = (machines: Machine[]) => machines.filter((machine) => !
 const allowsAdditions = (plan: string, machines: Machine[], additions: number) =>
     additions === 0 || canAddMachine(plan, realMachineCount(machines) + additions - 1);
 
-const findImportedMachine = (product: ImportProduct, sourceId: string | number | null, machines: Machine[]) =>
-    machines.find((machine) => machine.importSource?.product === product && machine.importSource.sourceId === sourceId);
+type ConnectedMachine = Pick<Machine, 'roasterKey' | 'connectionParams'>;
+
+const btAddress = ({ connectionParams }: ConnectedMachine): Record<string, unknown> | undefined => {
+    const { modbus_registers: registers, channels } = connectionParams;
+    if (Array.isArray(channels)) return channels.find((channel) => channel?.role === 'BT');
+    return (registers as { BT?: Record<string, unknown> } | undefined)?.BT;
+};
+
+/** Model, endpoint and BT address. Names, corrections and serial settings can change on the same machine. */
+const sameMachine = (saved: ConnectedMachine, draft: ConnectedMachine) => {
+    const same = (keys: string[], a?: Record<string, unknown>, b?: Record<string, unknown>) =>
+        keys.every((key) => String(a?.[key] ?? '') === String(b?.[key] ?? ''));
+    const address = btAddress(draft);
+    return (
+        saved.roasterKey === draft.roasterKey &&
+        same(['mode', 'comport', 'host', 'port'], saved.connectionParams, draft.connectionParams) &&
+        // Presets keep their addresses in the sidecar, so only custom machines have one to compare.
+        (!address || same(['register', 'func', 'unit_id', 'area', 'db', 'offset'], btAddress(saved), address))
+    );
+};
+
+/**
+ * Artisan and Cropster hold one machine at a time under a fixed source id, so the connection tells
+ * whether it is still the machine imported before. Firescope ids are per machine.
+ */
+const findImportedMachine = (
+    product: ImportProduct,
+    { sourceId, draft }: Pick<MachineMapping, 'sourceId' | 'draft'>,
+    machines: Machine[],
+) =>
+    machines.find(
+        (machine) =>
+            machine.importSource?.product === product &&
+            machine.importSource.sourceId === sourceId &&
+            (product === 'Firescope' || !draft || sameMachine(machine, draft)),
+    );
 
 const firescopeConnection = (settings: Record<string, unknown>): ImportCandidate['connection'] => {
     const raw = settings.connection as Record<string, unknown> | undefined;
@@ -100,7 +134,7 @@ const firescopeCandidates = (
 ): UnlockedCandidate[] =>
     (firescope?.machines ?? []).map((candidate) => {
         const mapping = mapFirescopeMachine(candidate.settings);
-        const existing = findImportedMachine('Firescope', mapping.sourceId, machines);
+        const existing = findImportedMachine('Firescope', mapping, machines);
         const update = existing && mapping.draft ? firescopeFeedbackUpdate(existing, mapping.draft) : null;
         return {
             sequence: candidate.sequence,
@@ -120,7 +154,7 @@ const singleCandidate = (
     sequence: 0,
     current: product === 'Artisan',
     mapping,
-    existing: findImportedMachine(product, mapping.sourceId, machines),
+    existing: findImportedMachine(product, mapping, machines),
     update: null,
     connection: singleConnection(mapping),
 });
@@ -237,9 +271,7 @@ export const deriveRoastingImport = (input: {
 
 export const importExceedsPlan = (selected: ImportCandidate[], product: ImportProduct, plan: string) => {
     const machines = useMachines.getState().machines;
-    const additions = selected.filter(
-        ({ mapping }) => !findImportedMachine(product, mapping.sourceId, machines),
-    ).length;
+    const additions = selected.filter(({ mapping }) => !findImportedMachine(product, mapping, machines)).length;
     return !allowsAdditions(plan, machines, additions);
 };
 
@@ -259,7 +291,7 @@ const pendingMachineWrites = (product: ImportProduct, selected: ImportCandidate[
     const updates: { id: string; patch: FeedbackPatch }[] = [];
     for (const { mapping } of selected) {
         if (!mapping.draft) continue;
-        const existing = findImportedMachine(product, mapping.sourceId, machines);
+        const existing = findImportedMachine(product, mapping, machines);
         if (!existing) pending.push(mapping.draft);
         else if (product === 'Firescope') {
             const patch = firescopeFeedbackUpdate(existing, mapping.draft);

@@ -48,6 +48,8 @@ Artisan의 binary/XML plist 및 QSettings 형식, Cropster의 재귀적 JSON 중
 
 프런트엔드는 기존 Zod 계약·ReactQuery·변환·미리보기·선택·저장·중복·quota 검사를 유지한다. 설정 저장은 장비에 연결하지 않는다.
 
+Artisan과 Cropster는 머신을 한 대만 저장하고 `sourceId`가 고정값이라, 이미 가져온 머신인지는 기종(`roasterKey`)·연결 방식·주소(host·port 또는 COM 포트)·BT 주소가 모두 같은지로 판단한다. 하나라도 다르면 새 머신으로 가져올 수 있다. 이름·보정값·통신 속도만 바뀌면 같은 머신이다. BT 주소는 프리셋이 아닌 머신에서만 비교한다. FC에서 비교 항목을 고친 머신도 다시 가져올 수 있게 되며, 기존 머신은 바뀌지 않는다. Firescope는 머신마다 다른 ID로 판단한다.
+
 Firescope 가져오기는 읽기 설정만 허용한다. 원본의 쓰기 함수·`write_map` 등 쓰기 설정은 native snapshot과 저장할 머신 설정에서 제외한다. 온도·화력·팬·드럼과 추가 센서의 읽기 주소, 이름, 단위, 배율, 보정값과 시리얼 ASCII를 포함한 연결 설정을 유지하며, 가져오기에서 장비 제어를 활성화하지 않는다.
 
 Modbus integer는 signed 16-bit, BCD는 한 레지스터, float32/float32-le는 각각 big/little word order와 big byte order로 읽는다. 모든 형식에 decimalPlace 배율을 적용한다. Firescope가 온도를 변환한 다음 보정하는 순서를 유지하며, 화씨 온도·보정은 FC의 섭씨 수집 기준으로 변환한다. 추가 센서는 `extra_<원본 순번>` 읽기 채널로 수집·표시하고 로스팅/BBP TSV와 기록 CSV에 보존한다. 기존 TSV도 읽을 수 있다. 재가져오기는 없는 채널만 추가하며 기존 편집값을 덮어쓰지 않는다. 원본 센서 순서가 바뀐 경우 기존 채널은 유지된다.
