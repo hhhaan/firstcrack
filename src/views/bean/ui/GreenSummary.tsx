@@ -14,7 +14,7 @@ export const GreenSummary = ({ green }: { green: ReturnType<typeof useGreenInven
     return (
         <span className="text-[13px] tabular-nums">
             {t('beans.summary.count', { count: green.shownCount })}
-            {!assets.isLoading && (
+            {!green.viewingArchived && !assets.isLoading && (
                 <>
                     <Dot />
                     {assets.isError ? t('inventoryAsset.error') : t('beans.summary.asset', { amount })}

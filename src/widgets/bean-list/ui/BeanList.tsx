@@ -77,8 +77,11 @@ export const BeanList = ({
     const [sort, setSort] = useState<BeanSort>({ key: 'depletion', desc: false });
     const sorted = sortBeanRows(rows, sort);
     const columns = compact
-        ? 'grid-cols-[minmax(0,1fr)_104px_88px_108px]'
-        : 'grid-cols-[minmax(0,1fr)_190px_116px_100px_120px]';
+        ? 'grid-cols-[minmax(0,1fr)_104px_88px_108px] @max-md:grid-cols-[minmax(0,1fr)_104px_88px]'
+        : 'grid-cols-[minmax(0,1fr)_190px_116px_100px_120px] @max-3xl:grid-cols-[minmax(0,1fr)_116px_100px_120px]';
+    // In a small window one more column gives way, so bean names stay readable.
+    const originCls = '@max-3xl:hidden';
+    const valueCls = compact && '@max-md:hidden';
 
     const moveSelection = (event: KeyboardEvent<HTMLDivElement>) => {
         if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
@@ -97,7 +100,7 @@ export const BeanList = ({
             aria-label={t('beanList.column.name')}
             tabIndex={0}
             onKeyDown={moveSelection}
-            className="flex min-h-0 flex-1 flex-col outline-none"
+            className="@container flex min-h-0 flex-1 flex-col outline-none"
         >
             <div className={cn(denseHeadCls, columns)}>
                 {COLUMNS.filter(({ key }) => !compact || key !== 'origin').map(({ key, numeric }) => {
@@ -113,6 +116,8 @@ export const BeanList = ({
                                 'h-7 whitespace-nowrap font-normal',
                                 numeric && 'justify-end',
                                 active && 'text-primary',
+                                key === 'origin' && originCls,
+                                key === 'value' && valueCls,
                             )}
                         >
                             {t(`beanList.column.${key}`)}
@@ -147,14 +152,16 @@ export const BeanList = ({
                                           <EyeOff size={13} strokeWidth={1.75} className="shrink-0 text-muted" />
                                       )}
                                   </div>
-                                  {!compact && <div className="truncate text-muted">{beanOriginText(bean)}</div>}
+                                  {!compact && (
+                                      <div className={cn('truncate text-muted', originCls)}>{beanOriginText(bean)}</div>
+                                  )}
                                   <div className={cn('text-right', outlook === 'negative' && 'text-danger')}>
                                       {currentGrams == null ? '—' : formatKg(currentGrams)}
                                   </div>
                                   <div className="truncate text-right">
                                       <Outlook row={row} />
                                   </div>
-                                  <div className="text-right">
+                                  <div className={cn('text-right', valueCls)}>
                                       <CostCell row={row} onSaveCost={(cost) => onSaveCost(bean, cost)} />
                                   </div>
                               </div>
