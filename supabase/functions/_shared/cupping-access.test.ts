@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { inviteWithdrawnBeforeEnd } from './cupping-publish';
+import { inviteWithdrawn } from './cupping-publish';
 import { fakeSupabase, type Tables } from './fake-supabase';
 
 const state = vi.hoisted(() => ({
@@ -119,10 +119,11 @@ describe('cross-workspace references', () => {
 });
 
 describe('withdrawn invites', () => {
-    it('separates an early revocation from the one written at session end', () => {
-        expect(inviteWithdrawnBeforeEnd('2026-12-01T09:59:59.999Z', ENDED)).toBe(true);
-        expect(inviteWithdrawnBeforeEnd('2026-12-01T10:00:00+00:00', ENDED)).toBe(false);
-        expect(inviteWithdrawnBeforeEnd(null, ENDED)).toBe(false);
+    it('separates a revocation from the one written at session end', () => {
+        expect(inviteWithdrawn('2026-12-01T09:59:59.999Z', ENDED)).toBe(true);
+        expect(inviteWithdrawn('2026-12-02T00:00:00Z', ENDED)).toBe(true);
+        expect(inviteWithdrawn('2026-12-01T10:00:00+00:00', ENDED)).toBe(false);
+        expect(inviteWithdrawn(null, ENDED)).toBe(false);
     });
 
     it('keeps results closed for a link the owner revoked, and open for one closed at the end', async () => {
@@ -181,6 +182,17 @@ describe('cupper seats', () => {
             expect(res).toEqual({ status: 409, body: { error: 'name_taken' } });
         }
         expect(tables.cupping_invites[0].used_count).toBe(1);
+    });
+
+    it('spends one use when the same name is claimed twice at once, and keeps no seat on a full invite', async () => {
+        const claim = (cuppedBy: string) => call('submit-cupping', { token: 'tok', action: 'claim', cuppedBy });
+        const both = await Promise.all([claim('Mina'), claim('Mina')]);
+        expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+        expect(tables.cupping_invites[0].used_count).toBe(1);
+
+        tables.cupping_invites[0].max_uses = 1;
+        expect((await claim('Jun')).body.error).toBe('full');
+        expect(tables.cupping_participants).toHaveLength(1);
     });
 
     it('shows scorecards only to the holder of the seat id', async () => {
