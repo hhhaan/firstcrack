@@ -3,7 +3,7 @@ import type { Bean } from '@shared/types/database.types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type BeanForm, beanFormValues } from '../lib/schema';
 import { useSaveBean } from './useSaveBean';
 
@@ -46,6 +46,27 @@ describe('useSaveBean', () => {
     beforeEach(() => {
         for (const fn of Object.values(m)) fn.mockReset();
         m.insert.mockResolvedValue({});
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllEnvs();
+    });
+
+    it.each([
+        ['Asia/Seoul', '2026-12-13T16:05:00Z', '2026-12-14'],
+        ['America/Los_Angeles', '2026-12-14T07:05:00Z', '2026-12-13'],
+        ['Asia/Seoul', '2026-12-31T16:05:00Z', '2027-01-01'],
+        ['UTC', '2026-12-14T00:05:00Z', '2026-12-14'],
+    ])('records the local received date by default in %s', async (timezone, now, expectedDate) => {
+        vi.stubEnv('TZ', timezone);
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date(now));
+        m.create.mockResolvedValue({ id: 'bean-new', cost_per_kg: null });
+        const modal = await mount();
+        await modal.save({ ...beanFormValues(null), name: 'Kenya' });
+        expect(m.create).toHaveBeenCalledWith(expect.objectContaining({ purchase_date: expectedDate }));
+        expect(modal.onClose).toHaveBeenCalledOnce();
     });
 
     it('reuses the bean it already created when the opening stock insert failed', async () => {
