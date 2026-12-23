@@ -84,7 +84,7 @@ Settings → Account → Delete account (`src/features/delete-account/`) calls t
 
 - No secrets in `VITE_*` (bundled).
 - Supabase anon key is public by design; service role never in client.
-- OAuth deep link: `src/features/auth/` — keep redirect handling platform-safe.
+- OAuth deep link: `src/features/auth/` — keep redirect handling platform-safe. Accept only a PKCE `code`; never call `setSession` with tokens from the URL, because any web page can open `firstcrack://`.
 - Email signup lives in the desktop login screen (`signUpWithEmail`). Confirmation `emailRedirectTo` is `https://firstcrackiscoming.com/auth/callback?next=/`. After signup the app shows check-inbox, then sign-in.
 
 ---
