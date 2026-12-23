@@ -175,12 +175,15 @@ async def test_disconnect_after_a_late_reply_hands_remote_control_back(machine):
 
 async def test_disconnect_after_a_late_reply_does_not_reopen_without_a_claim(machine):
     adapter, plc = machine
+    adapter._control_session = {"db": 2, "offset": 100, "bit": 0, "value": True, "release": False}
     plc.late_request = 1
     with pytest.raises(ReplyTimedOut):
         await adapter.read()
     plc.requests.clear()
-    plc.connect = None  # would raise if called
+    connects = []
+    plc.connect = lambda *address: connects.append(address)  # teardown swallows errors, so count calls
     await adapter.disconnect()
+    assert connects == []
     assert plc.requests == []
 
 
