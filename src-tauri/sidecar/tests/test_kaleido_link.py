@@ -159,3 +159,43 @@ async def test_cancelled_shutdown_propagates_and_closes_the_pipe(slow: str):
     with pytest.raises(asyncio.CancelledError):
         await shutdown
     assert pipe.closed is True
+
+
+class SlowClosePipe(QueuePipe):
+    """release가 풀릴 때까지 닫기가 끝나지 않는다."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.closing = asyncio.Event()
+        self.release = asyncio.Event()
+        self.done = asyncio.Event()
+
+    async def aclose(self) -> None:
+        self.closing.set()
+        await self.release.wait()
+        await super().aclose()
+        self.done.set()
+
+
+async def test_cancel_during_close_propagates_without_aborting_the_close():
+    pipe = SlowClosePipe()
+
+    async def opener(**_: object) -> SlowClosePipe:
+        return pipe
+
+    link = KaleidoLink(opener)
+    await link.start_session(unit="C", host="127.0.0.1", port=80, path="ws", serial=None)
+    await asyncio.wait_for(pipe.sent.get(), 1)
+
+    shutdown = asyncio.create_task(link.shutdown())
+    await asyncio.wait_for(pipe.closing.wait(), 1)
+    shutdown.cancel()
+
+    # 취소는 닫기를 기다리지 않고 올라온다.
+    with pytest.raises(asyncio.CancelledError):
+        await asyncio.wait_for(shutdown, 1)
+    assert pipe.closed is False
+
+    pipe.release.set()
+    await asyncio.wait_for(pipe.done.wait(), 1)
+    assert pipe.closed is True

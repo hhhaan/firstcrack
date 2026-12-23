@@ -20,6 +20,8 @@ _SAMPLE_WAIT = 0.6
 _CLOSE_WAIT = 1.2
 _PING_GAP = 1.0
 _READ_STREAM = "A0"
+# 취소된 shutdown이 남긴 닫기 태스크가 끝까지 살아 있게 붙잡는다.
+_closing: set[asyncio.Future[None]] = set()
 
 
 class Pipe(Protocol):
@@ -303,5 +305,9 @@ class KaleidoLink:
             pipe = self._pipe
             self._pipe = None
             if pipe is not None:
+                closing = asyncio.ensure_future(pipe.aclose())
+                _closing.add(closing)
+                closing.add_done_callback(_closing.discard)
+                # 닫는 도중 취소돼도 닫기는 이어진다. WebSocket은 응답이 없으면 스스로 끊는다.
                 with suppress(Exception):
-                    await pipe.aclose()
+                    await asyncio.shield(closing)
