@@ -246,9 +246,3 @@ export const VARIETIES_BY_ORIGIN: Record<string, string[]> = {
     Nicaragua: ['Caturra', 'Bourbon', 'Catuaí', 'Maracaturra', 'Gesha'],
     Tanzania: ['Bourbon', 'Kent', 'N39', 'Gesha'],
 };
-
-export const buildAutoName = (origin: string, region: string, farm = '', variety = '') =>
-    [origin, region, farm, variety]
-        .map((part) => part.trim())
-        .filter(Boolean)
-        .join(' · ');

@@ -86,7 +86,12 @@
         "edit": "Edit",
         "delete": "Delete",
         "confirm": "Confirm",
-        "dismiss": "Dismiss"
+        "dismiss": "Dismiss",
+        "undo": "Undo",
+        "more": "More",
+        "optional": "Optional",
+        "saveAction": "Save",
+        "addAction": "Add"
     },
     "auth": {
         "oauthCompleting": "Completing sign-in…",
@@ -1145,27 +1150,17 @@
     },
     "beans": {
         "title": "Bean Inventory",
-        "addBeanLot": "Add Bean Lot",
-        "addBean": "Add Bean",
+        "addBean": "Add bean",
         "loading": "Loading…",
-        "tab": {
-            "single": "Single Origin",
-            "blend": "Blend"
-        },
         "empty": {
             "title": "No beans registered yet.",
             "description": "Add your first bean to get started."
         },
-        "addFirst": "Add your first bean to get started",
         "blend": {
             "empty": "No blends registered yet",
             "addBlendFirst": "Add your first blend recipe to get started",
             "needBeansFirst": "Register a green bean before creating a blend",
-            "addBlend": "Add Blend",
-            "componentBeans": "Component Beans",
-            "selectBlend": "Select a blend to view details",
-            "edit": "Edit",
-            "delete": "Delete",
+            "addBlend": "Add blend",
             "deleteConfirm": {
                 "title": "Delete this blend?",
                 "description": "If {{name}} has any history, it is archived; otherwise it is deleted.",
@@ -1175,25 +1170,14 @@
                 "archived": "Blend archived.",
                 "deleted": "Blend deleted."
             },
-            "summary_one": "{{count}} bean · {{total}}% total",
-            "summary_other": "{{count}} beans · {{total}}% total",
-            "roastableCapacity": "Roastable Capacity",
-            "roastableKg": "Up to {{kg}}kg",
-            "limitingBean": "Limiting bean: {{name}} ({{grams}}g available)",
-            "noStock": "Insufficient stock to roast",
+            "noStock": "Not enough stock to roast.",
             "modal": {
-                "titleCreate": "Add Blend",
-                "titleEdit": "Edit Blend",
-                "nameLabel": "Blend Name",
-                "namePlaceholder": "Blend name",
-                "descriptionLabel": "Description (optional)",
-                "descriptionPlaceholder": "Description (optional)",
-                "componentsLabel": "Component Beans",
+                "titleEdit": "Edit blend",
+                "nameLabel": "Name",
+                "namePlaceholder": "e.g. House blend",
                 "totalRatio": "Total {{total}}%",
                 "selectBean": "Select bean",
-                "addComponent": "+ Add bean",
-                "cancel": "Cancel",
-                "save": "Save",
+                "addComponent": "Add bean",
                 "add": "Add",
                 "form": {
                     "nameRequired": "Enter a blend name",
@@ -1201,15 +1185,45 @@
                     "componentsMin": "At least one green bean is required",
                     "ratioSum": "Component ratios must sum to 100%",
                     "duplicateBean": "Each bean can be added only once"
-                }
+                },
+                "beanColumn": "Bean",
+                "ratioColumn": "Ratio",
+                "beanAt": "Bean {{n}}",
+                "ratioAt": "Ratio {{n}}",
+                "removeAt": "Remove bean {{n}}",
+                "noBeanMatch": "No matching beans.",
+                "addDescription": "Add a description",
+                "totalShort": "{{n}}% short",
+                "totalOver": "{{n}}% over",
+                "roastable": "Can roast {{kg}} kg",
+                "short": "Not enough {{name}}",
+                "added": "Blend added.",
+                "saved": "Blend saved."
             },
-            "componentCount_one": "{{count}} bean",
-            "componentCount_other": "{{count}} beans",
-            "totalRatioLabel": "Total Ratio",
-            "limitingBeanLabel": "Limiting Bean",
             "composition": "Composition",
-            "effectiveStock": "Effective {{kg}}kg",
-            "description": "Description"
+            "description": "Description",
+            "column": {
+                "name": "Blend",
+                "roastable": "Can roast (kg)"
+            },
+            "short": "Not enough stock",
+            "shortBean": "Not enough",
+            "runsOutFirst": "Runs out first",
+            "left": "{{kg}} kg left",
+            "roastableNow": "What you can roast with the stock you have"
+        },
+        "summary": {
+            "count_one": "{{count}} item",
+            "count_other": "{{count}} items",
+            "asset": "Stock value {{amount}}",
+            "missingCost_one": "{{count}} without a price left out",
+            "missingCost_other": "{{count}} without a price left out",
+            "missingCostOnly_one": "Showing {{count}} without a price, show all",
+            "missingCostOnly_other": "Showing {{count}} without a price, show all"
+        },
+        "menu": {
+            "concealHidden": "Stop showing hidden items",
+            "backToList": "Show active items"
         }
     },
     "activeRoast": {
@@ -2224,9 +2238,26 @@
         "sourceSession": "Edited record"
     },
     "beanList": {
-        "searchPlaceholder": "Search beans...",
-        "empty": "No beans yet. Add your first lot!",
-        "noResults": "No results found."
+        "searchPlaceholder": "Search",
+        "noResults": "No results found.",
+        "allHidden": "No beans to show.",
+        "column": {
+            "name": "Bean",
+            "origin": "Origin",
+            "stock": "In stock (kg)",
+            "depletion": "Runs out",
+            "value": "Stock value"
+        },
+        "outlook": {
+            "days_one": "{{count}} day",
+            "days_other": "{{count}} days",
+            "negative": "Check stock",
+            "empty": "Out of stock",
+            "new": "Not used yet",
+            "idle": "Not in use"
+        },
+        "enterCost": "Enter price",
+        "costSaved": "Price saved."
     },
     "deleteBeanModal": {
         "title": "Delete bean?",
@@ -2244,94 +2275,89 @@
         "deleted": "Bean deleted."
     },
     "addBeanModal": {
-        "newTitle": "New Bean Lot",
-        "editTitle": "Edit Bean Details",
-        "restockTitle": "Restock Existing",
-        "adjustTitle": "Adjust Stock",
-        "newTab": "New Lot",
-        "restockTab": "Restock",
-        "adjustTab": "Adjust",
-        "selectBean": "Select Bean",
-        "selectBeanRestock": "Select Bean to Restock",
-        "more": "+{{count}} more",
-        "cancel": "Cancel",
-        "saving": "Saving...",
-        "create": "Create Bean Lot",
-        "update": "Update Bean Details",
-        "confirmRestock": "Confirm Restock",
-        "confirmWriteOff": "Confirm Write-off",
-        "confirmAdjustment": "Confirm Adjustment",
-        "adjust": {
-            "adjustment": "Adjustment",
-            "writeOff": "Write Off",
-            "amount": "Amount (kg)",
-            "exceedsStock": "Exceeds current stock ({{amount}}kg)",
-            "reason": "Reason (optional)",
-            "writeOffPlaceholder": "e.g. Expired",
-            "adjustPlaceholder": "e.g. Physical count correction"
-        },
+        "editTitle": "Edit bean",
         "form": {
-            "lotName": "Lot Name",
             "lotNameRequired": "Enter a lot name",
-            "lotNamePlaceholder": "Auto-filled when origin is selected",
-            "origin": "Origin Country",
-            "originPlaceholder": "e.g. Ethiopia",
+            "origin": "Origin",
             "region": "Region",
-            "regionPlaceholder": "e.g. Guji Zone",
             "farm": "Farm / Producer",
-            "farmPlaceholder": "e.g. Guji Zone",
             "variety": "Variety",
-            "varietyPlaceholder": "e.g. Heirloom",
             "process": "Process",
-            "altitude": "Altitude (masl)",
-            "altitudePlaceholder": "e.g. 2100",
-            "stock": "Stock (kg)",
-            "capacity": "Bag Capacity (kg)",
-            "cost": "Cost ($/kg)",
-            "costPlaceholder": "e.g. 12",
+            "altitude": "Altitude",
+            "stock": "Amount received",
+            "cost": "Price per kg",
             "vendor": "Supplier",
-            "vendorPlaceholder": "e.g. Green coffee importer",
             "tastingNotes": "Tasting Notes",
-            "tastingNotesPlaceholder": "e.g. Jasmine, Blueberry, Milk Chocolate"
+            "name": "Name",
+            "nameRequired": "Enter a name",
+            "namePlaceholder": "e.g. Ethiopia Yirgacheffe Konga Washed",
+            "nameHint": "Origin, region, process and variety are filled in from the name.",
+            "purchasedOn": "Received on",
+            "showMore": "Add farm, altitude, supplier and tasting notes",
+            "total": "Purchase total {{amount}}"
         },
-        "restock": {
-            "weight": "Weight to Add (kg)",
-            "cost": "Cost ($/kg)",
-            "clear": "Clear"
-        }
+        "added": "Bean added.",
+        "saved": "Bean saved."
     },
     "beanDetail": {
-        "empty": {
-            "select": "Select a bean to view details",
-            "addFirst": "Add your first bean lot to get started."
-        },
         "origin": "Origin",
         "region": "Region",
         "farm": "Farm",
         "vendor": "Supplier",
         "altitude": "Altitude",
-        "received": "Received",
-        "currentStock": "Current Stock",
-        "available": "Available",
-        "effective": "Effective (28d plan)",
+        "received": "Last received",
         "tastingNotes": "Tasting Notes",
-        "stockLevel": "Stock Level",
         "startRoast": "Start Roast",
         "restock": "Restock",
-        "stockCards": {
-            "current": "Current",
-            "reserved": "Reserved",
-            "available": "Available"
-        },
         "stockHistory": {
             "title": "Stock History",
-            "empty": "No history",
             "purchase": "Inbound",
             "roast": "Roast",
             "adjustment": "Adjustment",
             "writeOff": "Write-off",
             "showMore": "Show more",
-            "showLess": "Show less"
+            "showLess": "Show less",
+            "balance": "Left after",
+            "showAll_one": "Show all {{count}}",
+            "showAll_other": "Show all {{count}}"
+        },
+        "outlook": {
+            "runsOut": "Runs out around {{date}}",
+            "negative": "{{kg}} kg more was used than recorded. If a delivery is missing, add it with Restock.",
+            "empty": "Nothing left in stock.",
+            "new": "Not used yet.",
+            "idle": "Not used in the last 28 days."
+        },
+        "menu": {
+            "edit": "Edit details",
+            "adjust": "Adjust stock",
+            "hide": "Hide",
+            "unhide": "Unhide"
+        },
+        "used28": "Used in 28 days",
+        "reserved28": "Planned for 28 days",
+        "afterReserved": "After planned roasts",
+        "avgCost": "Average price",
+        "about": "About this bean",
+        "variety": "Variety",
+        "restockForm": {
+            "amount": "Amount received",
+            "date": "Received on",
+            "submit": "Restock",
+            "done": "{{kg}} kg added to stock."
+        },
+        "adjustForm": {
+            "counted": "Match a count",
+            "writeOff": "Write off",
+            "countedAmount": "Actual stock",
+            "writeOffAmount": "Amount to write off",
+            "countedSubmit": "Match",
+            "writeOffSubmit": "Write off",
+            "note": "Reason",
+            "difference": "{{kg}} kg from the record",
+            "after": "{{kg}} kg after writing off",
+            "countedDone": "Stock set to {{kg}} kg.",
+            "writeOffDone": "{{kg}} kg written off."
         }
     },
     "pricing": {
@@ -2743,7 +2769,8 @@
         "tabs": {
             "green": "Green",
             "roasted": "Roasted (bulk)",
-            "products": "Products"
+            "products": "Products",
+            "blend": "Blends"
         },
         "locked": {
             "cta": "Upgrade plan",
@@ -2834,15 +2861,6 @@
         "blendDeduction": "{{name}} blend deduction"
     },
     "inventoryAsset": {
-        "totalLabel": "Total green inventory value",
-        "summary": "{{evaluated}} evaluated",
-        "summaryWithMissing": "{{evaluated}} evaluated · {{missing}} missing cost",
-        "missingCost": "No unit cost",
-        "missingCostCount": "{{count}} missing cost",
-        "missingCostHint": "No unit cost — add cost on restock or edit",
-        "masterFallbackHint": "No purchase cost history · using master unit cost",
-        "avgCost": "Avg cost",
-        "stockValue": "Stock value",
         "error": "Value unavailable"
     },
     "errors": {
@@ -2884,7 +2902,6 @@
         "hide": "Hide {{name}}",
         "restore": "Restore {{name}}",
         "showArchived": "Show archived ({{n}})",
-        "archived": "Archived",
         "unarchive": "Unarchive"
     },
     "themeSelect": {

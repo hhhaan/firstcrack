@@ -2,7 +2,6 @@
     "arbitrary-radius": {
         "src/shared/ui/AdjustStockFields.tsx": 1,
         "src/shared/ui/DangerDeleteConfirmModal.tsx": 1,
-        "src/widgets/add-bean-modal/ui/WarmActionPanel.tsx": 1,
         "src/widgets/bean-detail/ui/BeanDeleteBlockedModal.tsx": 1,
         "src/widgets/settings/ui/SettingsSidebar.tsx": 2,
         "src/widgets/sidebar/ui/Sidebar.tsx": 3,
@@ -40,8 +39,7 @@
         "src/features/active-roast/ui/SpotlightTour.tsx": 1,
         "src/shared/ui/popover/Popover.tsx": 1,
         "src/views/active-roast/ui/BeanSourceMenu.tsx": 1,
-        "src/views/active-roast/ui/TargetMenu.tsx": 1,
-        "src/widgets/add-bean-modal/ui/BeanSelector.tsx": 1
+        "src/views/active-roast/ui/TargetMenu.tsx": 1
     },
     "hardcoded-color": {
         "src/App.tsx": 3,
@@ -96,8 +94,6 @@
         "src/views/schedule/MonthView.tsx": 1,
         "src/widgets/add-batch-modal/ui/BatchFormHeader.tsx": 1,
         "src/widgets/add-batch-modal/ui/SearchableSelect.tsx": 3,
-        "src/widgets/add-bean-modal/ui/BeanAdjustTab.tsx": 1,
-        "src/widgets/add-bean-modal/ui/BeanSelector.tsx": 1,
         "src/widgets/add-machine-modal/ui/ConfirmStepFooter.tsx": 1,
         "src/widgets/add-machine-modal/ui/ConnectionMethodSection.tsx": 5,
         "src/widgets/history-reference/ui/HistoryReferencePicker.tsx": 1,

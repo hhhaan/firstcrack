@@ -86,7 +86,12 @@
         "edit": "编辑",
         "delete": "删除",
         "confirm": "确认",
-        "dismiss": "关闭"
+        "dismiss": "关闭",
+        "undo": "撤销",
+        "more": "更多",
+        "optional": "选填",
+        "saveAction": "保存",
+        "addAction": "添加"
     },
     "auth": {
         "oauthCompleting": "正在完成登录…",
@@ -1145,33 +1150,18 @@
     },
     "beans": {
         "title": "生豆库存",
-        "addBeanLot": "添加生豆批次",
         "addBean": "添加生豆",
         "loading": "加载中…",
-        "tab": {
-            "single": "单品",
-            "blend": "拼配"
-        },
         "empty": {
             "title": "尚未注册生豆",
             "description": "添加您的第一支生豆开始使用"
         },
-        "addFirst": "添加您的第一支生豆",
         "blend": {
             "empty": "尚未注册拼配",
             "addBlendFirst": "添加第一个拼配配方",
             "needBeansFirst": "创建拼配前请先注册生豆",
             "addBlend": "添加拼配",
-            "componentBeans": "构成生豆",
-            "selectBlend": "选择拼配以查看详情",
-            "summary_one": "{{count}}支生豆 · {{total}}%组成",
-            "summary_other": "{{count}}支生豆 · {{total}}%组成",
-            "roastableCapacity": "可烘焙量",
-            "roastableKg": "最多 {{kg}}kg",
-            "limitingBean": "最短缺生豆: {{name}} (可用 {{grams}}g)",
-            "noStock": "库存不足，无法烘焙",
-            "edit": "编辑",
-            "delete": "删除",
+            "noStock": "库存不足，无法烘焙。",
             "deleteConfirm": {
                 "title": "删除此拼配？",
                 "description": "“{{name}}” 如有历史记录将被归档，否则将被删除。",
@@ -1182,18 +1172,12 @@
                 "deleted": "已删除拼配。"
             },
             "modal": {
-                "titleCreate": "添加拼配",
                 "titleEdit": "编辑拼配",
-                "nameLabel": "拼配名称",
-                "namePlaceholder": "拼配名称",
-                "descriptionLabel": "说明 (可选)",
-                "descriptionPlaceholder": "说明 (可选)",
-                "componentsLabel": "构成生豆",
+                "nameLabel": "名称",
+                "namePlaceholder": "例如：招牌拼配",
                 "totalRatio": "合计 {{total}}%",
                 "selectBean": "选择生豆",
-                "addComponent": "+ 添加生豆",
-                "cancel": "取消",
-                "save": "保存",
+                "addComponent": "添加生豆",
                 "add": "添加",
                 "form": {
                     "nameRequired": "请输入拼配名称",
@@ -1201,15 +1185,45 @@
                     "componentsMin": "至少需要一种生豆",
                     "ratioSum": "成分比例合计必须为100%",
                     "duplicateBean": "同一生豆只能添加一次"
-                }
+                },
+                "beanColumn": "生豆",
+                "ratioColumn": "比例",
+                "beanAt": "第 {{n}} 种生豆",
+                "ratioAt": "第 {{n}} 种比例",
+                "removeAt": "移除第 {{n}} 种生豆",
+                "noBeanMatch": "没有匹配的生豆。",
+                "addDescription": "添加说明",
+                "totalShort": "还差 {{n}}%",
+                "totalOver": "超出 {{n}}%",
+                "roastable": "可烘焙 {{kg}} kg",
+                "short": "{{name}} 不足",
+                "added": "已添加拼配。",
+                "saved": "已保存拼配。"
             },
-            "componentCount_one": "{{count}}支生豆",
-            "componentCount_other": "{{count}}支生豆",
-            "totalRatioLabel": "比例合计",
-            "limitingBeanLabel": "最短缺生豆",
-            "composition": "构成比例",
-            "effectiveStock": "可用 {{kg}}kg",
-            "description": "说明"
+            "composition": "构成",
+            "description": "说明",
+            "column": {
+                "name": "拼配",
+                "roastable": "可烘焙量 (kg)"
+            },
+            "short": "库存不足",
+            "shortBean": "不足",
+            "runsOutFirst": "最先用完",
+            "left": "剩余 {{kg}} kg",
+            "roastableNow": "现有库存可烘焙的量"
+        },
+        "summary": {
+            "count_one": "{{count}} 种",
+            "count_other": "{{count}} 种",
+            "asset": "库存资产 {{amount}}",
+            "missingCost_one": "不含 {{count}} 种无单价生豆",
+            "missingCost_other": "不含 {{count}} 种无单价生豆",
+            "missingCostOnly_one": "仅显示 {{count}} 种无单价生豆，查看全部",
+            "missingCostOnly_other": "仅显示 {{count}} 种无单价生豆，查看全部"
+        },
+        "menu": {
+            "concealHidden": "不再显示隐藏项目",
+            "backToList": "显示未归档项目"
         }
     },
     "activeRoast": {
@@ -2067,9 +2081,26 @@
         }
     },
     "beanList": {
-        "searchPlaceholder": "搜索生豆...",
-        "empty": "尚无生豆。请添加您的第一批生豆！",
-        "noResults": "未找到结果。"
+        "searchPlaceholder": "搜索",
+        "noResults": "未找到结果。",
+        "allHidden": "没有可显示的生豆。",
+        "column": {
+            "name": "生豆",
+            "origin": "产地",
+            "stock": "当前库存 (kg)",
+            "depletion": "预计用完",
+            "value": "库存资产"
+        },
+        "outlook": {
+            "days_one": "{{count}} 天",
+            "days_other": "{{count}} 天",
+            "negative": "需核对",
+            "empty": "无库存",
+            "new": "尚未使用",
+            "idle": "近期未用"
+        },
+        "enterCost": "填写单价",
+        "costSaved": "已保存单价。"
     },
     "deleteBeanModal": {
         "title": "删除生豆？",
@@ -2244,94 +2275,89 @@
         "sourceSession": "已编辑的记录"
     },
     "addBeanModal": {
-        "newTitle": "新批次",
         "editTitle": "编辑生豆信息",
-        "restockTitle": "补货",
-        "adjustTitle": "库存调整",
-        "newTab": "新批次",
-        "restockTab": "补货",
-        "adjustTab": "调整",
-        "selectBean": "选择生豆",
-        "selectBeanRestock": "选择要补货的生豆",
-        "more": "+{{count}}更多",
-        "cancel": "取消",
-        "saving": "保存中...",
-        "create": "创建批次",
-        "update": "更新生豆信息",
-        "confirmRestock": "确认补货",
-        "confirmWriteOff": "确认报废",
-        "confirmAdjustment": "确认调整",
-        "adjust": {
-            "adjustment": "库存调整",
-            "writeOff": "报废处理",
-            "amount": "数量 (kg)",
-            "exceedsStock": "超过当前库存 ({{amount}}kg)",
-            "reason": "原因 (可选)",
-            "writeOffPlaceholder": "例如：过期",
-            "adjustPlaceholder": "例如：盘点后调整"
-        },
         "form": {
-            "lotName": "批次名称",
             "lotNameRequired": "请输入批次名称",
-            "lotNamePlaceholder": "选择产地后自动填写",
-            "origin": "产地国",
-            "originPlaceholder": "例如：埃塞俄比亚",
+            "origin": "产地",
             "region": "产区",
-            "regionPlaceholder": "例如：古吉",
             "farm": "农场 / 生产商",
-            "farmPlaceholder": "例如：古吉产区",
             "variety": "品种",
-            "varietyPlaceholder": "例如：原生种",
             "process": "处理法",
-            "altitude": "海拔 (masl)",
-            "altitudePlaceholder": "例如：2100",
-            "stock": "库存 (kg)",
-            "capacity": "袋容量 (kg)",
-            "cost": "成本 (元/kg)",
-            "costPlaceholder": "例如：32000",
+            "altitude": "海拔",
+            "stock": "入库量",
+            "cost": "每 kg 单价",
             "vendor": "生豆供应商",
-            "vendorPlaceholder": "例如：生豆采购商家",
             "tastingNotes": "风味描述",
-            "tastingNotesPlaceholder": "例如：茉莉花、蓝莓、牛奶巧克力"
+            "name": "名称",
+            "nameRequired": "请输入名称",
+            "namePlaceholder": "例如：Ethiopia Yirgacheffe Konga Washed",
+            "nameHint": "产地、产区、处理法和品种会根据名称自动填写。",
+            "purchasedOn": "入库日期",
+            "showMore": "添加农场、海拔、生豆供应商和风味描述",
+            "total": "入库金额 {{amount}}"
         },
-        "restock": {
-            "weight": "添加重量 (kg)",
-            "cost": "成本 (元/kg)",
-            "clear": "清除"
-        }
+        "added": "已添加生豆。",
+        "saved": "已保存生豆信息。"
     },
     "beanDetail": {
-        "empty": {
-            "select": "选择生豆以查看详情",
-            "addFirst": "添加您的第一批生豆开始使用。"
-        },
         "origin": "产地",
         "region": "产区",
         "farm": "农场",
         "vendor": "生豆供应商",
         "altitude": "海拔",
-        "received": "入库日期",
-        "currentStock": "当前库存",
-        "available": "可用",
-        "effective": "有效 (28天计划)",
+        "received": "最近入库",
         "tastingNotes": "风味描述",
-        "stockLevel": "库存水平",
         "startRoast": "开始烘焙",
         "restock": "补货",
-        "stockCards": {
-            "current": "当前库存",
-            "reserved": "已预留",
-            "available": "可用"
-        },
         "stockHistory": {
             "title": "库存历史",
-            "empty": "无记录",
             "purchase": "入库",
             "roast": "烘焙",
             "adjustment": "调整",
             "writeOff": "报废处理",
             "showMore": "查看更多",
-            "showLess": "收起"
+            "showLess": "收起",
+            "balance": "剩余",
+            "showAll_one": "查看全部 {{count}} 条",
+            "showAll_other": "查看全部 {{count}} 条"
+        },
+        "outlook": {
+            "runsOut": "预计 {{date}} 前后用完",
+            "negative": "实际用量比记录多 {{kg}} kg。如有漏记的入库，请通过补货补上。",
+            "empty": "已无库存。",
+            "new": "尚未使用。",
+            "idle": "最近 28 天未使用。"
+        },
+        "menu": {
+            "edit": "编辑信息",
+            "adjust": "调整库存",
+            "hide": "隐藏",
+            "unhide": "取消隐藏"
+        },
+        "used28": "28 天用量",
+        "reserved28": "28 天计划",
+        "afterReserved": "扣除计划后",
+        "avgCost": "平均单价",
+        "about": "生豆信息",
+        "variety": "品种",
+        "restockForm": {
+            "amount": "入库量",
+            "date": "入库日期",
+            "submit": "入库",
+            "done": "已入库 {{kg}} kg。"
+        },
+        "adjustForm": {
+            "counted": "按实测校准",
+            "writeOff": "报废",
+            "countedAmount": "实际库存",
+            "writeOffAmount": "报废量",
+            "countedSubmit": "校准",
+            "writeOffSubmit": "报废",
+            "note": "原因",
+            "difference": "与记录相差 {{kg}} kg",
+            "after": "报废后剩 {{kg}} kg",
+            "countedDone": "库存已校准为 {{kg}} kg。",
+            "writeOffDone": "已报废 {{kg}} kg。"
         }
     },
     "pricing": {
@@ -2743,7 +2769,8 @@
         "tabs": {
             "green": "生豆",
             "roasted": "熟豆（散装）",
-            "products": "成品"
+            "products": "成品",
+            "blend": "拼配"
         },
         "locked": {
             "cta": "升级方案",
@@ -2834,15 +2861,6 @@
         "blendDeduction": "{{name}} 配方扣减"
     },
     "inventoryAsset": {
-        "totalLabel": "生豆库存资产合计",
-        "summary": "已评估 {{evaluated}} 种",
-        "summaryWithMissing": "已评估 {{evaluated}} 种 · 未填单价 {{missing}} 种",
-        "missingCost": "未填单价",
-        "missingCostCount": "未填单价 {{count}} 种",
-        "missingCostHint": "未填单价 — 请在入库/编辑中填写单价",
-        "masterFallbackHint": "无入库单价历史 · 使用主档单价",
-        "avgCost": "加权平均单价",
-        "stockValue": "库存资产",
         "error": "资产计算失败"
     },
     "errors": {
@@ -2884,7 +2902,6 @@
         "hide": "隐藏{{name}}",
         "restore": "恢复{{name}}",
         "showArchived": "显示已归档（{{n}}）",
-        "archived": "已归档",
         "unarchive": "取消归档"
     },
     "themeSelect": {

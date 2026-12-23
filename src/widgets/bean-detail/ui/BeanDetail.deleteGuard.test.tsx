@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { StockSummary } from '@entities/bean-stock-event';
 import type { Bean } from '@shared/types/database.types';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -9,7 +10,7 @@ type Usage = { data?: string[]; isFetching: boolean; isError: boolean };
 
 const usage = vi.hoisted(() => ({ current: { isFetching: false, isError: false } as Usage, enabled: [] as boolean[] }));
 const stock = vi.hoisted(() => ({
-    summary: undefined as { currentGrams: number; effectiveGrams: number } | undefined,
+    summary: undefined as StockSummary | undefined,
 }));
 
 vi.mock('react-i18next', () => ({
@@ -21,8 +22,8 @@ vi.mock('react-i18next', () => ({
 }));
 
 vi.mock('@entities/bean-stock-event', () => ({
-    useBeanStockSummary: () => ({ data: stock.summary }),
     useBeanStockEvents: () => ({ data: [] }),
+    runningBalances: () => [],
 }));
 
 vi.mock('@entities/blend', () => ({
@@ -51,25 +52,35 @@ const render = (shown: Bean = bean) =>
     act(() =>
         root.render(
             createElement(BeanDetail, {
-                bean: shown,
-                hasAny: true,
-                isLoading: false,
+                row: { bean: shown, currentGrams: null, daysLeft: null, outlook: 'unknown', asset: null },
+                summary: stock.summary,
+                usedGrams: 0,
+                hidden: false,
+                onToggleHidden: vi.fn(),
                 onEdit: vi.fn(),
-                onRestock: vi.fn(),
                 onStartRoast: vi.fn(),
                 onDelete,
                 onRestore,
+                onClose: vi.fn(),
             }),
         ),
     );
 
-const openDelete = () => {
-    const trash = host.querySelectorAll('button')[1];
-    act(() => trash.click());
-};
+const summaryOf = (grams: number): StockSummary => ({
+    currentGrams: grams,
+    reservedGrams: 0,
+    availableGrams: grams,
+    effectiveGrams: grams,
+});
 
 const buttonByText = (text: string) =>
     [...document.querySelectorAll('button')].find((b) => b.textContent === text) as HTMLButtonElement | undefined;
+
+const chooseMenu = (label: string) => {
+    act(() => host.querySelector<HTMLButtonElement>('button[aria-label="common.more"]')?.click());
+    act(() => buttonByText(label)?.click());
+};
+const openDelete = () => chooseMenu('common.delete');
 
 beforeEach(() => {
     host = document.createElement('div');
@@ -134,10 +145,10 @@ describe('BeanDetail delete guard', () => {
 
     it('warns with the amount when stock is not zero, negative included, and still allows removal', () => {
         usage.current = { data: [], isFetching: false, isError: false };
-        stock.summary = { currentGrams: -1200, effectiveGrams: -1200 };
+        stock.summary = summaryOf(-1200);
         render();
         openDelete();
-        expect(document.body.textContent).toContain('deleteBeanModal.stockWarning|-1.20');
+        expect(document.body.textContent).toContain('deleteBeanModal.stockWarning|−1.20');
         act(() => buttonByText('deleteBeanModal.confirm')?.click());
         expect(onDelete).toHaveBeenCalledWith(bean.id);
     });
@@ -148,7 +159,7 @@ describe('BeanDetail delete guard', () => {
         openDelete();
         expect(document.body.textContent).not.toContain('deleteBeanModal.stockWarning');
         act(() => buttonByText('deleteBeanModal.cancel')?.click());
-        stock.summary = { currentGrams: 0, effectiveGrams: 0 };
+        stock.summary = summaryOf(0);
         render();
         openDelete();
         expect(document.body.textContent).not.toContain('deleteBeanModal.stockWarning');
@@ -156,8 +167,9 @@ describe('BeanDetail delete guard', () => {
 
     it('offers unarchive instead of delete for an archived bean', () => {
         render({ ...bean, archived_at: '2026-11-27T00:00:00Z' });
-        const restore = host.querySelector<HTMLButtonElement>('button[aria-label="catalog.unarchive"]');
-        act(() => restore?.click());
+        chooseMenu('common.delete');
+        expect(buttonByText('common.delete')).toBeUndefined();
+        act(() => buttonByText('catalog.unarchive')?.click());
         expect(onRestore).toHaveBeenCalledWith(bean.id);
         expect(usage.enabled.every((enabled) => !enabled)).toBe(true);
     });

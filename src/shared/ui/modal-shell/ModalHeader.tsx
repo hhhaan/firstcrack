@@ -15,6 +15,8 @@ type ModalHeaderProps = {
     className?: string;
     titleClassName?: string;
     closeClassName?: string;
+    /** Borderless 18px title row for compact form modals. */
+    compact?: boolean;
 };
 
 const defaultCloseCls =
@@ -30,9 +32,12 @@ export function ModalHeader({
     closeLabel,
     subtitle,
     leading,
-    className = '',
-    titleClassName = 'font-(--font-display) text-2xl text-primary tracking-[-0.02em] m-0',
-    closeClassName = defaultCloseCls,
+    compact = false,
+    className = compact ? 'shrink-0 pt-5 pr-4 pl-6' : '',
+    titleClassName = compact
+        ? 'm-0 text-lg font-semibold leading-7 text-primary'
+        : 'font-(--font-display) text-2xl text-primary tracking-[-0.02em] m-0',
+    closeClassName = compact ? cn(defaultCloseCls, 'bg-transparent hover:bg-surface') : defaultCloseCls,
 }: ModalHeaderProps) {
     const { t } = useTranslation();
     const titleBlock = (

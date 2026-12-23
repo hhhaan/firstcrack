@@ -51,6 +51,7 @@ export const inventoryQueryRoots = {
     beanStockSummary: ['bean-stock-summary'] as const,
     beanStockEvents: ['bean-stock-events'] as const,
     beanPurchaseCosts: ['bean-purchase-costs'] as const,
+    beanGreenUsage: ['bean-green-usage'] as const,
     inventoryAlerts: ['inventory-alerts'] as const,
     roastedStock: ['roasted-stock'] as const,
     productStock: ['product-stock'] as const,

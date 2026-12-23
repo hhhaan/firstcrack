@@ -56,24 +56,30 @@ describe('BeanDetail optimistic bean', () => {
                     QueryClientProvider,
                     { client: qc },
                     createElement(BeanDetail, {
-                        bean: bean(),
-                        hasAny: true,
-                        isLoading: false,
+                        row: { bean: bean(), currentGrams: null, daysLeft: null, outlook: 'unknown', asset: null },
+                        summary: undefined,
+                        usedGrams: 0,
+                        hidden: false,
+                        onToggleHidden: vi.fn(),
                         onEdit: vi.fn(),
-                        onRestock: vi.fn(),
                         onStartRoast: vi.fn(),
                         onDelete: vi.fn(),
                         onRestore: vi.fn(),
+                        onClose: vi.fn(),
                     }),
                 ),
             );
         });
-        const buttons = host.querySelectorAll('button');
-        const startRoast = [...buttons].find((b) => b.textContent === 'beanDetail.startRoast');
-        const restock = [...buttons].find((b) => b.textContent === 'beanDetail.restock');
-        expect(startRoast?.disabled).toBe(true);
-        expect(restock?.disabled).toBe(true);
-        const iconButtons = host.querySelectorAll('button[disabled]');
-        expect(iconButtons.length).toBeGreaterThanOrEqual(2);
+        act(() => host.querySelector<HTMLButtonElement>('button[aria-label="common.more"]')?.click());
+        const disabled = [...document.querySelectorAll('button')].filter((b) => b.disabled).map((b) => b.textContent);
+        expect(disabled).toEqual(
+            expect.arrayContaining([
+                'beanDetail.startRoast',
+                'beanDetail.restock',
+                'beanDetail.menu.edit',
+                'beanDetail.menu.adjust',
+                'common.delete',
+            ]),
+        );
     });
 });

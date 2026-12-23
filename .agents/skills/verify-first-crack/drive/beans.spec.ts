@@ -10,7 +10,7 @@ test('create a green bean lot and reopen it', async ({ authedPage: page, db }) =
 
     await page.getByTestId('beans-add-lot').click();
     await expect(page.getByTestId('add-bean-modal')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'New Bean Lot' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Add bean' })).toBeVisible();
     await page.getByTestId('bean-form-name').fill(LOT);
     await page.getByTestId('bean-form-stock').fill('5');
     await captureProof(page, '01-form-filled');

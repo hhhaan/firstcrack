@@ -32,6 +32,7 @@ describe('cache events', () => {
             inventoryQueryRoots.beanStockSummaries,
             inventoryQueryRoots.beanStockSummary,
             inventoryQueryRoots.beanStockEvents,
+            inventoryQueryRoots.beanGreenUsage,
             roastedStockKeys.byUser(uid),
         ]);
         expect(spy.mock.calls.every((call) => (call[0] as { refetchType?: string }).refetchType === 'all')).toBe(true);

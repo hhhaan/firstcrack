@@ -1,164 +1,169 @@
-import { getStatus, statusConfig, stockBarClass, stockLevelPct } from '@entities/bean/lib';
-import type { BeanAssetLine, StockSummary } from '@entities/bean-stock-event';
-import { EMPTY_OBJECT } from '@shared/lib/empty';
-import { currencySymbol, formatAmount } from '@shared/lib/format';
+import { cn } from '@shared/lib/cn';
+import { formatKg } from '@shared/lib/format';
 import type { Bean } from '@shared/types/database.types';
-import { Badge } from '@shared/ui/Badge';
-import { Card } from '@shared/ui/Card';
-import { CatalogVisibilityButton } from '@shared/ui/CatalogVisibilityControls';
-import { SearchField } from '@shared/ui/SearchField';
-import type { ReactNode } from 'react';
+import { LinkButton } from '@shared/ui/LinkButton';
+import { denseHeadCls, denseRowCls } from '@shared/ui/table-styles';
+import { ChevronDown, ChevronUp, EyeOff } from 'lucide-react';
+import { type KeyboardEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import {
+    type BeanRow,
+    type BeanSort,
+    type BeanSortKey,
+    beanOriginText,
+    nextBeanSort,
+    sortBeanRows,
+} from '../model/rows';
+import { CostCell } from './CostCell';
+
+/** A bean that runs out within this many days is marked. */
+const SOON_DAYS = 7;
+
+const COLUMNS: { key: BeanSortKey; numeric?: boolean }[] = [
+    { key: 'name' },
+    { key: 'origin' },
+    { key: 'stock', numeric: true },
+    { key: 'depletion', numeric: true },
+    { key: 'value', numeric: true },
+];
 
 interface BeanListProps {
-    beans: Bean[];
+    rows: BeanRow[];
+    hidden: ReadonlySet<string>;
     isLoading: boolean;
+    emptyText: string;
     selectedId: string | null;
-    onSelect: (id: string) => void;
-    search: string;
-    onSearchChange: (value: string) => void;
-    /** Missing bean = stock unknown (summaries loading or failed). */
-    stockSummaries: Partial<Record<string, StockSummary>>;
-    assetByBeanId?: Record<string, BeanAssetLine>;
-    assetsReady?: boolean;
-    hidden?: ReadonlySet<string>;
-    onToggleHidden?: (id: string) => void;
-    filter?: ReactNode;
+    /** The panel is open: less room, so the origin column goes. */
+    compact: boolean;
+    onSelect: (id: string | null) => void;
+    onSaveCost: (bean: Bean, cost: number) => void;
 }
 
-const Skeleton = () => (
-    <div className="flex flex-col gap-2">
-        {Array.from({ length: 5 }).map((_, i) => (
-            <Card key={i}>
-                <div className="flex justify-between mb-2.5">
-                    <div>
-                        <div className="w-35 h-3 rounded-md bg-surface mb-1.5 animate-pulse" />
-                        <div className="w-22 h-2.75 rounded-md bg-surface animate-pulse" />
-                    </div>
-                    <div className="w-14 h-5 rounded-full bg-surface animate-pulse" />
-                </div>
-                <div className="h-1 rounded-full bg-surface mb-1 animate-pulse" />
-                <div className="w-20 h-2.75 rounded-md bg-surface animate-pulse" />
-            </Card>
-        ))}
-    </div>
-);
+const Outlook = ({ row }: { row: BeanRow }) => {
+    const { t } = useTranslation();
+    switch (row.outlook) {
+        case 'negative':
+            return t('beanList.outlook.negative');
+        case 'empty':
+            return t('beanList.outlook.empty');
+        case 'new':
+            return t('beanList.outlook.new');
+        case 'idle':
+            return t('beanList.outlook.idle');
+        case 'days': {
+            const days = row.daysLeft ?? 0;
+            return (
+                <span className={days <= SOON_DAYS ? 'font-semibold text-warning' : undefined}>
+                    {t('beanList.outlook.days', { count: days })}
+                </span>
+            );
+        }
+        default:
+            return '—';
+    }
+};
 
 export const BeanList = ({
-    beans,
-    isLoading,
-    selectedId,
-    onSelect,
-    search,
-    onSearchChange,
-    stockSummaries,
-    assetByBeanId = EMPTY_OBJECT,
-    assetsReady = false,
+    rows,
     hidden,
-    onToggleHidden,
-    filter,
+    isLoading,
+    emptyText,
+    selectedId,
+    compact,
+    onSelect,
+    onSaveCost,
 }: BeanListProps) => {
-    const { t, i18n } = useTranslation();
-    const searchLower = search.toLowerCase();
-    const filtered = beans.filter(
-        (b) => b.name.toLowerCase().includes(searchLower) || (b.origin ?? '').toLowerCase().includes(searchLower),
-    );
+    const { t } = useTranslation();
+    const [sort, setSort] = useState<BeanSort>({ key: 'depletion', desc: false });
+    const sorted = sortBeanRows(rows, sort);
+    const columns = compact
+        ? 'grid-cols-[minmax(0,1fr)_104px_88px_108px]'
+        : 'grid-cols-[minmax(0,1fr)_190px_116px_100px_120px]';
+
+    const moveSelection = (event: KeyboardEvent<HTMLDivElement>) => {
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        if (event.target !== event.currentTarget || sorted.length === 0) return;
+        event.preventDefault();
+        const index = sorted.findIndex((row) => row.bean.id === selectedId);
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        const next = sorted[Math.max(0, Math.min(sorted.length - 1, index + step))];
+        onSelect(next.bean.id);
+        event.currentTarget.querySelector(`[data-bean-id="${next.bean.id}"]`)?.scrollIntoView({ block: 'nearest' });
+    };
 
     return (
-        <div>
-            <SearchField
-                value={search}
-                onChange={(e) => onSearchChange(e.target.value)}
-                placeholder={t('beanList.searchPlaceholder')}
-                className="mb-2.5"
-            />
-            {filter}
-
-            {isLoading ? (
-                <Skeleton />
-            ) : (
-                <div className="flex flex-col gap-2">
-                    {filtered.map((bean) => {
-                        const currentGrams = stockSummaries[bean.id]?.currentGrams ?? null;
-                        const status =
-                            currentGrams == null ? null : getStatus(currentGrams, bean.low_stock_threshold_grams);
-                        const cfg = status ? statusConfig[status] : null;
-                        const pct = currentGrams == null ? 0 : stockLevelPct(currentGrams, bean.capacity_grams);
-                        const asset = assetsReady ? assetByBeanId[bean.id] : undefined;
-                        const showAssetMeta = asset && asset.valuedGrams > 0;
-
-                        return (
-                            <div
-                                key={bean.id}
-                                data-testid={`bean-list-item-${bean.id}`}
-                                data-stock-kg={currentGrams == null ? undefined : (currentGrams / 1000).toFixed(2)}
-                                data-selected={selectedId === bean.id}
-                                onClick={() => onSelect(bean.id)}
-                                className="cursor-pointer rounded-2xl border border-border bg-main-bg px-4 py-4 transition-colors duration-150 hover:border-strong-border data-[selected=true]:border-strong-border data-[selected=true]:shadow-xs"
-                            >
-                                <div className="flex items-start gap-3">
-                                    <div className="min-w-0 flex-1">
-                                        <div className="truncate text-sm font-medium leading-5 tracking-[0.24px] text-primary">
-                                            {bean.name}
-                                        </div>
-                                        <div className="mt-0.5 truncate text-xs tracking-[0.14px] text-muted">
-                                            {bean.origin ?? '—'} · {bean.process ?? '—'}
-                                        </div>
-                                    </div>
-                                    <div className="flex shrink-0 items-center gap-1">
-                                        {cfg &&
-                                            (status === 'Good' ? (
-                                                <Badge tone="good">{cfg.label}</Badge>
-                                            ) : (
-                                                <Badge color={cfg.color} bg={cfg.bg} className="px-[7px]">
-                                                    {cfg.label}
-                                                </Badge>
-                                            ))}
-                                        {onToggleHidden && (
-                                            <CatalogVisibilityButton
-                                                hidden={hidden?.has(bean.id) ?? false}
-                                                name={bean.name}
-                                                onToggle={() => onToggleHidden(bean.id)}
-                                            />
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="mt-3.5 mb-1.5 h-1 overflow-hidden rounded-full bg-surface">
-                                    <div
-                                        className={`h-full rounded-full ${status ? stockBarClass[status] : ''}`}
-                                        style={{
-                                            width: `${pct}%`,
-                                            transition: 'width 0.5s',
-                                        }}
-                                    />
-                                </div>
-                                <div className="flex items-baseline justify-between gap-2 font-mono text-[11px] tabular-nums">
-                                    <span className="text-muted">
-                                        {currentGrams == null ? '—' : `${(currentGrams / 1000).toFixed(2)}kg`} /{' '}
-                                        {(bean.capacity_grams / 1000).toFixed(2)}kg
-                                    </span>
-                                    {showAssetMeta &&
-                                        (asset.assetValue != null ? (
-                                            <span className="shrink-0 text-secondary">
-                                                {currencySymbol(i18n.language)}
-                                                {formatAmount(asset.assetValue, i18n.language)}
-                                            </span>
-                                        ) : asset.costSource === 'none' ? (
-                                            <span className="shrink-0 text-muted">—</span>
-                                        ) : null)}
-                                </div>
-                            </div>
-                        );
-                    })}
-
-                    {filtered.length === 0 && (
-                        <div className="px-5 py-10 text-center text-sm tracking-[0.14px] text-muted">
-                            {beans.length === 0 ? t('beanList.empty') : t('beanList.noResults')}
-                        </div>
-                    )}
-                </div>
-            )}
+        <div
+            role="grid"
+            aria-label={t('beanList.column.name')}
+            tabIndex={0}
+            onKeyDown={moveSelection}
+            className="flex min-h-0 flex-1 flex-col outline-none"
+        >
+            <div className={cn(denseHeadCls, columns)}>
+                {COLUMNS.filter(({ key }) => !compact || key !== 'origin').map(({ key, numeric }) => {
+                    const active = sort.key === key;
+                    const Arrow = sort.desc ? ChevronDown : ChevronUp;
+                    return (
+                        <LinkButton
+                            key={key}
+                            size="sm"
+                            aria-pressed={active}
+                            onClick={() => setSort(nextBeanSort(sort, key))}
+                            className={cn(
+                                'h-7 whitespace-nowrap font-normal',
+                                numeric && 'justify-end',
+                                active && 'text-primary',
+                            )}
+                        >
+                            {t(`beanList.column.${key}`)}
+                            {active && <Arrow size={12} strokeWidth={2} />}
+                        </LinkButton>
+                    );
+                })}
+            </div>
+            <div className="min-h-0 overflow-y-auto pb-2">
+                {isLoading
+                    ? Array.from({ length: 8 }, (_, i) => (
+                          <div key={i} className={cn(denseRowCls, columns, 'cursor-default')}>
+                              <div className="h-3 w-45 animate-pulse rounded bg-surface" />
+                          </div>
+                      ))
+                    : sorted.map((row) => {
+                          const { bean, currentGrams, outlook } = row;
+                          const quiet = outlook === 'idle' || outlook === 'empty';
+                          return (
+                              <div
+                                  key={bean.id}
+                                  data-testid={`bean-list-item-${bean.id}`}
+                                  data-bean-id={bean.id}
+                                  data-stock-kg={currentGrams == null ? undefined : (currentGrams / 1000).toFixed(2)}
+                                  data-selected={selectedId === bean.id}
+                                  onClick={() => onSelect(selectedId === bean.id ? null : bean.id)}
+                                  className={cn(denseRowCls, columns, quiet && 'text-muted')}
+                              >
+                                  <div className="flex min-w-0 items-center gap-1.5 font-medium" title={bean.name}>
+                                      <span className="truncate">{bean.name}</span>
+                                      {hidden.has(bean.id) && (
+                                          <EyeOff size={13} strokeWidth={1.75} className="shrink-0 text-muted" />
+                                      )}
+                                  </div>
+                                  {!compact && <div className="truncate text-muted">{beanOriginText(bean)}</div>}
+                                  <div className={cn('text-right', outlook === 'negative' && 'text-danger')}>
+                                      {currentGrams == null ? '—' : formatKg(currentGrams)}
+                                  </div>
+                                  <div className="truncate text-right">
+                                      <Outlook row={row} />
+                                  </div>
+                                  <div className="text-right">
+                                      <CostCell row={row} onSaveCost={(cost) => onSaveCost(bean, cost)} />
+                                  </div>
+                              </div>
+                          );
+                      })}
+                {!isLoading && sorted.length === 0 && (
+                    <div className="px-5 py-10 text-center text-[13px] text-muted">{emptyText}</div>
+                )}
+            </div>
         </div>
     );
 };

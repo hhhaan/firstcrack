@@ -86,7 +86,12 @@
         "edit": "編集",
         "delete": "削除",
         "confirm": "確認",
-        "dismiss": "閉じる"
+        "dismiss": "閉じる",
+        "undo": "元に戻す",
+        "more": "その他",
+        "optional": "任意",
+        "saveAction": "保存",
+        "addAction": "追加"
     },
     "auth": {
         "oauthCompleting": "サインインを完了しています…",
@@ -1145,33 +1150,18 @@
     },
     "beans": {
         "title": "生豆在庫",
-        "addBeanLot": "生豆Lot追加",
-        "addBean": "生豆追加",
+        "addBean": "生豆を追加",
         "loading": "読み込み中…",
-        "tab": {
-            "single": "シングル",
-            "blend": "ブレンド"
-        },
         "empty": {
             "title": "登録された生豆はまだありません。",
             "description": "最初の豆を追加して始めましょう。"
         },
-        "addFirst": "最初の生豆を追加してください",
         "blend": {
             "empty": "登録されたブレンドはまだありません",
             "addBlendFirst": "最初のブレンドレシピを追加してください",
             "needBeansFirst": "ブレンドを作る前に生豆を登録してください",
-            "addBlend": "ブレンド追加",
-            "componentBeans": "構成生豆",
-            "selectBlend": "ブレンドを選択すると詳細が表示されます",
-            "summary_one": "{{count}}種の生豆 · {{total}}%構成",
-            "summary_other": "{{count}}種の生豆 · {{total}}%構成",
-            "roastableCapacity": "焙煎可能量",
-            "roastableKg": "最大 {{kg}}kg",
-            "limitingBean": "制限生豆: {{name}} (利用可能 {{grams}}g)",
-            "noStock": "在庫不足のため焙煎不可",
-            "edit": "編集",
-            "delete": "削除",
+            "addBlend": "ブレンドを追加",
+            "noStock": "在庫が足りないため焙煎できません。",
             "deleteConfirm": {
                 "title": "このブレンドを削除しますか？",
                 "description": "「{{name}}」に履歴がある場合はアーカイブされ、ない場合は削除されます。",
@@ -1182,18 +1172,12 @@
                 "deleted": "ブレンドを削除しました。"
             },
             "modal": {
-                "titleCreate": "ブレンドを追加",
                 "titleEdit": "ブレンドを編集",
-                "nameLabel": "ブレンド名",
-                "namePlaceholder": "ブレンド名",
-                "descriptionLabel": "説明 (任意)",
-                "descriptionPlaceholder": "説明 (任意)",
-                "componentsLabel": "構成生豆",
+                "nameLabel": "名前",
+                "namePlaceholder": "例: ハウスブレンド",
                 "totalRatio": "合計 {{total}}%",
                 "selectBean": "生豆を選択",
-                "addComponent": "+ 生豆を追加",
-                "cancel": "キャンセル",
-                "save": "保存",
+                "addComponent": "生豆を追加",
                 "add": "追加",
                 "form": {
                     "nameRequired": "ブレンド名を入力してください",
@@ -1201,15 +1185,45 @@
                     "componentsMin": "生豆を1つ以上追加してください",
                     "ratioSum": "構成比率の合計は100%である必要があります",
                     "duplicateBean": "同じ豆は一度しか追加できません"
-                }
+                },
+                "beanColumn": "生豆",
+                "ratioColumn": "比率",
+                "beanAt": "{{n}}番目の生豆",
+                "ratioAt": "{{n}}番目の比率",
+                "removeAt": "{{n}}番目の生豆を外す",
+                "noBeanMatch": "該当する生豆がありません。",
+                "addDescription": "説明を追加",
+                "totalShort": "{{n}}%不足",
+                "totalOver": "{{n}}%超過",
+                "roastable": "焙煎可能量 {{kg}} kg",
+                "short": "{{name}}が不足",
+                "added": "ブレンドを追加しました。",
+                "saved": "ブレンドを保存しました。"
             },
-            "componentCount_one": "生豆 {{count}}種",
-            "componentCount_other": "生豆 {{count}}種",
-            "totalRatioLabel": "構成比率",
-            "limitingBeanLabel": "制限生豆",
             "composition": "構成",
-            "effectiveStock": "利用可能 {{kg}}kg",
-            "description": "説明"
+            "description": "説明",
+            "column": {
+                "name": "ブレンド",
+                "roastable": "焙煎可能量 (kg)"
+            },
+            "short": "在庫不足",
+            "shortBean": "不足",
+            "runsOutFirst": "先になくなる",
+            "left": "残り {{kg}} kg",
+            "roastableNow": "今の在庫で焙煎できる量"
+        },
+        "summary": {
+            "count_one": "{{count}}種",
+            "count_other": "{{count}}種",
+            "asset": "在庫資産 {{amount}}",
+            "missingCost_one": "単価のない{{count}}種を除く",
+            "missingCost_other": "単価のない{{count}}種を除く",
+            "missingCostOnly_one": "単価のない{{count}}種のみ表示中、すべて表示",
+            "missingCostOnly_other": "単価のない{{count}}種のみ表示中、すべて表示"
+        },
+        "menu": {
+            "concealHidden": "非表示の項目を隠す",
+            "backToList": "アーカイブしていない項目を表示"
         }
     },
     "activeRoast": {
@@ -2224,9 +2238,26 @@
         "sourceSession": "編集済みの記録"
     },
     "beanList": {
-        "searchPlaceholder": "豆を検索...",
-        "empty": "豆がまだありません。最初のロットを追加してください！",
-        "noResults": "結果が見つかりません。"
+        "searchPlaceholder": "検索",
+        "noResults": "結果が見つかりません。",
+        "allHidden": "表示する生豆がありません。",
+        "column": {
+            "name": "生豆",
+            "origin": "産地",
+            "stock": "現在の在庫 (kg)",
+            "depletion": "在庫切れ予測",
+            "value": "在庫資産"
+        },
+        "outlook": {
+            "days_one": "{{count}}日",
+            "days_other": "{{count}}日",
+            "negative": "要確認",
+            "empty": "在庫なし",
+            "new": "未使用",
+            "idle": "使用なし"
+        },
+        "enterCost": "単価を入力",
+        "costSaved": "単価を保存しました。"
     },
     "deleteBeanModal": {
         "title": "豆を削除しますか？",
@@ -2244,94 +2275,89 @@
         "deleted": "豆を削除しました。"
     },
     "addBeanModal": {
-        "newTitle": "新規生豆ロット",
-        "editTitle": "豆の詳細を編集",
-        "restockTitle": "在庫補充",
-        "adjustTitle": "在庫調整",
-        "newTab": "新規ロット",
-        "restockTab": "補充",
-        "adjustTab": "調整",
-        "selectBean": "豆を選択",
-        "selectBeanRestock": "補充する豆を選択",
-        "more": "他 {{count}} 件",
-        "cancel": "キャンセル",
-        "saving": "保存中...",
-        "create": "生豆ロットを作成",
-        "update": "豆の詳細を更新",
-        "confirmRestock": "補充を確認",
-        "confirmWriteOff": "廃棄を確認",
-        "confirmAdjustment": "調整を確認",
-        "adjust": {
-            "adjustment": "調整",
-            "writeOff": "廃棄",
-            "amount": "数量 (kg)",
-            "exceedsStock": "現在の在庫を超えています ({{amount}}kg)",
-            "reason": "理由 (任意)",
-            "writeOffPlaceholder": "例: 期限切れ",
-            "adjustPlaceholder": "例: 実地棚卸し修正"
-        },
+        "editTitle": "生豆の情報を編集",
         "form": {
-            "lotName": "ロット名",
             "lotNameRequired": "ロット名を入力してください",
-            "lotNamePlaceholder": "産地を選択すると自動入力されます",
             "origin": "産地",
-            "originPlaceholder": "例: エチオピア",
             "region": "地域",
-            "regionPlaceholder": "例: ギジゾーン",
             "farm": "農園 / 生産者",
-            "farmPlaceholder": "例: ギジゾーン",
             "variety": "品種",
-            "varietyPlaceholder": "例: ヒアリューム",
             "process": "精製方法",
-            "altitude": "標高 (masl)",
-            "altitudePlaceholder": "例: 2100",
-            "stock": "在庫 (kg)",
-            "capacity": "袋容量 (kg)",
-            "cost": "原価 (円/kg)",
-            "costPlaceholder": "例: 32000",
+            "altitude": "標高",
+            "stock": "入荷量",
+            "cost": "1 kgあたりの単価",
             "vendor": "生豆商社",
-            "vendorPlaceholder": "例: 生豆の購入先",
             "tastingNotes": "テイスティングノート",
-            "tastingNotesPlaceholder": "例: ジャスミン、ブルーベリー、ミルクチョコレート"
+            "name": "名前",
+            "nameRequired": "名前を入力してください",
+            "namePlaceholder": "例: Ethiopia Yirgacheffe Konga Washed",
+            "nameHint": "産地、地域、精製方法、品種は名前から自動で入力します。",
+            "purchasedOn": "入荷日",
+            "showMore": "農園、標高、生豆商社、テイスティングノートを追加",
+            "total": "入荷金額 {{amount}}"
         },
-        "restock": {
-            "weight": "追加数量 (kg)",
-            "cost": "原価 (円/kg)",
-            "clear": "クリア"
-        }
+        "added": "生豆を追加しました。",
+        "saved": "生豆の情報を保存しました。"
     },
     "beanDetail": {
-        "empty": {
-            "select": "豆を選択して詳細を表示",
-            "addFirst": "最初の生豆ロットを追加してください。"
-        },
         "origin": "産地",
         "region": "地域",
         "farm": "農園",
         "vendor": "生豆商社",
         "altitude": "標高",
-        "received": "受入日",
-        "currentStock": "現在の在庫",
-        "available": "利用可能",
-        "effective": "実効 (28日計画)",
+        "received": "直近の入荷",
         "tastingNotes": "テイスティングノート",
-        "stockLevel": "在庫レベル",
         "startRoast": "ロースト開始",
         "restock": "在庫補充",
-        "stockCards": {
-            "current": "現在",
-            "reserved": "予約",
-            "available": "利用可能"
-        },
         "stockHistory": {
             "title": "在庫履歴",
-            "empty": "履歴なし",
             "purchase": "入荷",
             "roast": "ロースト",
             "adjustment": "調整",
             "writeOff": "廃棄処理",
             "showMore": "もっと見る",
-            "showLess": "折りたたむ"
+            "showLess": "折りたたむ",
+            "balance": "残量",
+            "showAll_one": "{{count}}件をすべて表示",
+            "showAll_other": "{{count}}件をすべて表示"
+        },
+        "outlook": {
+            "runsOut": "{{date}}頃に在庫切れ",
+            "negative": "記録より{{kg}} kg多く使われています。入荷の記録漏れがあれば、在庫補充で追加してください。",
+            "empty": "在庫が残っていません。",
+            "new": "まだ使用していません。",
+            "idle": "直近28日間は使用していません。"
+        },
+        "menu": {
+            "edit": "情報を編集",
+            "adjust": "在庫を調整",
+            "hide": "非表示にする",
+            "unhide": "再表示"
+        },
+        "used28": "28日間の使用",
+        "reserved28": "28日間の予定",
+        "afterReserved": "予定を引くと",
+        "avgCost": "平均単価",
+        "about": "生豆の情報",
+        "variety": "品種",
+        "restockForm": {
+            "amount": "入荷量",
+            "date": "入荷日",
+            "submit": "入荷する",
+            "done": "{{kg}} kgを入荷しました。"
+        },
+        "adjustForm": {
+            "counted": "実測に合わせる",
+            "writeOff": "廃棄",
+            "countedAmount": "実際の在庫",
+            "writeOffAmount": "廃棄する量",
+            "countedSubmit": "合わせる",
+            "writeOffSubmit": "廃棄する",
+            "note": "理由",
+            "difference": "記録との差 {{kg}} kg",
+            "after": "廃棄後 {{kg}} kg",
+            "countedDone": "在庫を{{kg}} kgに合わせました。",
+            "writeOffDone": "{{kg}} kgを廃棄しました。"
         }
     },
     "pricing": {
@@ -2743,7 +2769,8 @@
         "tabs": {
             "green": "生豆",
             "roasted": "焙煎豆（バルク）",
-            "products": "完成品"
+            "products": "完成品",
+            "blend": "ブレンド"
         },
         "locked": {
             "cta": "プランをアップグレード",
@@ -2834,15 +2861,6 @@
         "blendDeduction": "{{name}} ブレンド消費"
     },
     "inventoryAsset": {
-        "totalLabel": "生豆在庫資産合計",
-        "summary": "評価 {{evaluated}}種",
-        "summaryWithMissing": "評価 {{evaluated}}種 · 単価未入力 {{missing}}種",
-        "missingCost": "単価未入力",
-        "missingCostCount": "単価未入力 {{count}}種",
-        "missingCostHint": "単価未入力 — 入荷/編集で単価を入力してください",
-        "masterFallbackHint": "入荷単価履歴なし · マスタ単価を使用",
-        "avgCost": "加重平均単価",
-        "stockValue": "在庫資産",
         "error": "資産計算失敗"
     },
     "errors": {
@@ -2884,7 +2902,6 @@
         "hide": "{{name}}を非表示",
         "restore": "{{name}}を再表示",
         "showArchived": "アーカイブを表示（{{n}}）",
-        "archived": "アーカイブ済み",
         "unarchive": "アーカイブ解除"
     },
     "themeSelect": {

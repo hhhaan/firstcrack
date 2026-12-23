@@ -35,6 +35,9 @@ export const selectCls = cn(
 
 export const labelCls = 'mb-2 flex items-center gap-1.5 text-sm font-medium leading-5 text-primary';
 
+/** Quiet 12px label for compact form modals. */
+export const compactLabelCls = 'mb-1 block text-xs text-secondary';
+
 /** Sticky header chrome for form modals (matches AddBeanModal). */
 export const modalHeaderChrome = 'shrink-0 z-10 border-b border-border bg-main-bg';
 

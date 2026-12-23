@@ -3,6 +3,7 @@ import { selectIsAnyModalOpen, useModalStackStore } from '@shared/store/modalSta
 import { useToastStore } from '@shared/store/toast';
 import { AlertCircle, CheckCircle, Info, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { LinkButton } from './LinkButton';
 
 /** Mirrors bottom-6 when no modal; clears centered modal footers (Roast Complete, etc.). */
 export const TOAST_VIEWPORT_BOTTOM_CLASS = 'bottom-6';
@@ -56,6 +57,18 @@ export const ToastViewport = () => {
                     <p className="min-w-0 flex-1 wrap-break-word text-[13px] leading-relaxed text-primary tracking-[0.14px]">
                         {toast.message}
                     </p>
+                    {toast.action && (
+                        <LinkButton
+                            variant="underline"
+                            className="mt-0.5 shrink-0"
+                            onClick={() => {
+                                toast.action?.onSelect();
+                                dismiss(toast.id);
+                            }}
+                        >
+                            {toast.action.label}
+                        </LinkButton>
+                    )}
                     <button
                         type="button"
                         onClick={() => dismiss(toast.id)}
