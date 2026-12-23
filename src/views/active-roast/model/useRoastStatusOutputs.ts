@@ -6,9 +6,18 @@ import { useMenuBarMetrics } from '@features/active-roast/model/useMenuBarMetric
 import { useRoastMonitorBridge } from '@features/active-roast/model/useRoastMonitorBridge';
 import { useNavigationStore } from '@shared/store/navigation';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { platform } from '@tauri-apps/plugin-os';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { liveWindowTitle } from '../lib/active-roast-screen';
+import { insetWindowTitle, liveWindowTitle } from '../lib/active-roast-screen';
+
+const isWindows = (): boolean => {
+    try {
+        return platform() === 'windows';
+    } catch {
+        return false;
+    }
+};
 
 interface RoastStatusOutputsInput {
     /** The roast view is the shown view. The menu bar clears while it is hidden. */
@@ -61,13 +70,16 @@ export const useRoastStatusOutputs = ({
     useEffect(() => {
         if (!('__TAURI_INTERNALS__' in window)) return;
         void getCurrentWindow().setTitle(
-            liveWindowTitle({
-                bbpElapsed: bbpTimer,
-                btLabel: bt,
-                etLabel: et,
-                roastElapsed: timeStr,
-                activePhase: phase === 'roasting' || phase === 'preheating' || phase === 'standby',
-            }),
+            insetWindowTitle(
+                liveWindowTitle({
+                    bbpElapsed: bbpTimer,
+                    btLabel: bt,
+                    etLabel: et,
+                    roastElapsed: timeStr,
+                    activePhase: phase === 'roasting' || phase === 'preheating' || phase === 'standby',
+                }),
+                isWindows(),
+            ),
         );
     }, [phase, bt, et, timeStr, bbpTimer]);
 
