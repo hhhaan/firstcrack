@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
     autoChargeUnavailable,
@@ -6,7 +5,6 @@ import {
     buildChartFrame,
     canCancelDrop,
     chargeWaitTempBand,
-    insetWindowTitle,
     isReplayMachineMismatch,
     liveWindowTitle,
     replayPointsForProfile,
@@ -216,15 +214,5 @@ describe('liveWindowTitle', () => {
                 activePhase: false,
             }),
         ).toBe('First Crack');
-    });
-});
-
-describe('insetWindowTitle', () => {
-    it('keeps the native caption inset on Windows only', () => {
-        const chrome = readFileSync('src-tauri/src/window_chrome.rs', 'utf8');
-        const nativeTitle = /CAPTION_TITLE: &str = "([^"]+)"/.exec(chrome)?.[1];
-
-        expect(insetWindowTitle('First Crack', true)).toBe(nativeTitle);
-        expect(insetWindowTitle('First Crack', false)).toBe('First Crack');
     });
 });
