@@ -1,6 +1,7 @@
 import { corsHeaders, jsonResponse, serviceClient } from '../_shared/auth.ts';
 import { type BeanMeta, beanMetaFromJoin, beanMetaLine } from '../_shared/cupping-bean-meta.ts';
 import { choiceValuesForScores, formSchemaOrSca, tallyChoiceFields } from '../_shared/cupping-form.ts';
+import { inviteWithdrawnBeforeEnd } from '../_shared/cupping-publish.ts';
 import { respondServerError, serveWithSentry } from '../_shared/sentry.ts';
 
 function avg(nums: number[]): number | null {
@@ -40,6 +41,7 @@ serveWithSentry('get-cupping-results', async (req) => {
     // 1) Primary: results_token on event
     let event: {
         id: string;
+        user_id: string;
         title: string;
         held_at: string;
         ended_at: string | null;
@@ -50,7 +52,7 @@ serveWithSentry('get-cupping-results', async (req) => {
     {
         const { data, error } = await supabase
             .from('cupping_events')
-            .select('id, title, held_at, ended_at, results_token, form_snapshot')
+            .select('id, user_id, title, held_at, ended_at, results_token, form_snapshot')
             .eq('results_token', token)
             .maybeSingle();
         if (error) {
@@ -60,11 +62,11 @@ serveWithSentry('get-cupping-results', async (req) => {
         event = data;
     }
 
-    // 2) Fallback: invite token (revoked OK) → same event after end
+    // 2) Fallback: invite token → same event after end, unless the owner withdrew the link before that
     if (!event) {
         const { data: invite, error: invErr } = await supabase
             .from('cupping_invites')
-            .select('event_id, sample_id')
+            .select('user_id, event_id, sample_id, revoked_at')
             .eq('token', token)
             .maybeSingle();
         if (invErr) {
@@ -79,6 +81,7 @@ serveWithSentry('get-cupping-results', async (req) => {
                 .from('cupping_samples')
                 .select('event_id')
                 .eq('id', invite.sample_id)
+                .eq('user_id', invite.user_id)
                 .maybeSingle();
             eventId = sample?.event_id ?? null;
         }
@@ -86,12 +89,16 @@ serveWithSentry('get-cupping-results', async (req) => {
 
         const { data, error } = await supabase
             .from('cupping_events')
-            .select('id, title, held_at, ended_at, results_token, form_snapshot')
+            .select('id, user_id, title, held_at, ended_at, results_token, form_snapshot')
             .eq('id', eventId)
+            .eq('user_id', invite.user_id)
             .maybeSingle();
         if (error) {
             console.error('[get-cupping-results] event by invite', error);
             return respondServerError('get-cupping-results', 'lookup failed', error);
+        }
+        if (data?.ended_at && inviteWithdrawnBeforeEnd(invite.revoked_at, data.ended_at)) {
+            return jsonResponse({ error: 'revoked' }, 410);
         }
         event = data;
     }
@@ -129,6 +136,7 @@ serveWithSentry('get-cupping-results', async (req) => {
         .from('cupping_samples')
         .select('id, label, sort_order, roast_session_id')
         .eq('event_id', event.id)
+        .eq('user_id', event.user_id)
         .order('sort_order', { ascending: true })
         .order('created_at', { ascending: true });
     if (sErr) {
@@ -143,10 +151,11 @@ serveWithSentry('get-cupping-results', async (req) => {
     if (roastIds.length) {
         const { data: sessions } = await supabase
             .from('roast_sessions')
-            .select('id, beans(name, origin, region, variety, process, farm)')
-            .in('id', roastIds);
+            .select('id, beans(user_id, name, origin, region, variety, process, farm)')
+            .in('id', roastIds)
+            .eq('user_id', event.user_id);
         for (const s of sessions ?? []) {
-            const beans = beanMetaFromJoin(s.beans);
+            const beans = beanMetaFromJoin(s.beans, event.user_id);
             if (beans) beanByRoast.set(s.id, beans);
         }
     }
@@ -166,6 +175,7 @@ serveWithSentry('get-cupping-results', async (req) => {
             .from('cuppings')
             .select('sample_id, total_score, cupped_by, descriptors, scores, cupped_at')
             .in('sample_id', sampleIds)
+            .eq('user_id', event.user_id)
             .order('cupped_at', { ascending: true });
         if (cErr) {
             console.error('[get-cupping-results] scores', cErr);
@@ -232,9 +242,7 @@ serveWithSentry('get-cupping-results', async (req) => {
             cuppers: rows.map((r) => ({
                 cuppedBy: (r.cupped_by ?? '').trim() || 'Anonymous',
                 totalScore: Number(r.total_score),
-                descriptors: Array.isArray(r.descriptors)
-                    ? r.descriptors.map((d) => String(d)).filter(Boolean)
-                    : [],
+                descriptors: Array.isArray(r.descriptors) ? r.descriptors.map((d) => String(d)).filter(Boolean) : [],
                 choices: choiceValuesForScores(form, r.scores),
                 cuppedAt: r.cupped_at,
             })),
