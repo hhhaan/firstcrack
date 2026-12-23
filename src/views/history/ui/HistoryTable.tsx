@@ -299,7 +299,11 @@ export const HistoryTable = ({
                                     key={session.id}
                                     data-testid="history-open-row"
                                     tabIndex={0}
-                                    onClick={() => onRowClick(session.id)}
+                                    onClick={(event) => {
+                                        // The compare checkbox already toggles this record; do not toggle it twice.
+                                        if ((event.target as Element).closest('[data-compare-toggle]')) return;
+                                        onRowClick(session.id);
+                                    }}
                                     onKeyDown={(event) => {
                                         if (event.target !== event.currentTarget) return;
                                         if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -310,10 +314,7 @@ export const HistoryTable = ({
                                 >
                                     {compareMode ? (
                                         <td className="px-3 py-2.5">
-                                            <label
-                                                className="block h-4 w-4 cursor-pointer"
-                                                onClick={(event) => event.stopPropagation()}
-                                            >
+                                            <label data-compare-toggle="" className="block h-4 w-4 cursor-pointer">
                                                 <input
                                                     type="checkbox"
                                                     className="peer sr-only"

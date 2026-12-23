@@ -67,7 +67,7 @@ export const DoorAutoControl = ({
                     !state.enabled && 'opacity-40',
                 )}
             >
-                BT
+                <span>BT</span>
                 <input
                     type="text"
                     inputMode="decimal"

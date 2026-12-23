@@ -49,6 +49,7 @@ export const SearchableSelect = ({
     renderOption,
     menuId,
     invalid = false,
+    errorId,
 }: {
     placeholder: string;
     items: { id: string }[];
@@ -58,6 +59,8 @@ export const SearchableSelect = ({
     renderOption?: (item: { id: string }) => React.ReactNode;
     menuId?: string;
     invalid?: boolean;
+    /** Id of the message that says why the choice is invalid. */
+    errorId?: string;
 }) => {
     const { t } = useTranslation();
     const menu = useSelectMenu(menuId);
@@ -93,7 +96,7 @@ export const SearchableSelect = ({
                     ref={triggerRef}
                     type="button"
                     onClick={() => setOpen(!open)}
-                    aria-invalid={invalid || undefined}
+                    aria-describedby={invalid ? errorId : undefined}
                     className={cn(
                         filledInputCls,
                         'text-left flex items-center justify-between gap-2',

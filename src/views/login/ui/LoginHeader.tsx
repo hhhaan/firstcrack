@@ -16,7 +16,7 @@ export const LoginHeader = () => {
                         alt=""
                         className="h-6 w-6 shrink-0"
                     />
-                    First Crack
+                    <span>First Crack</span>
                 </div>
                 <FormSelect
                     id="auth-language"

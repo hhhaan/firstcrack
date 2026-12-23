@@ -4,6 +4,7 @@ import { cn } from '@shared/lib/cn';
 import type { Bean, RoastProfile } from '@shared/types/database.types';
 import { formErrorCls, sectionLabelCls } from '@shared/ui/form-styles';
 import { AlertTriangle } from 'lucide-react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BatchType } from '../lib/types';
 import { SearchableSelect } from './SearchableSelect';
@@ -46,8 +47,9 @@ export const BatchSourceFields = ({
 }: Props) => {
     const { t } = useTranslation();
     const { isShortage, blendShortages } = stockChecks;
+    const sourceErrorId = useId();
     const sourceError = sourceInvalid ? (
-        <p role="alert" className={formErrorCls}>
+        <p id={sourceErrorId} role="alert" className={formErrorCls}>
             {t('schedule.error.sourceRequired')}
         </p>
     ) : null;
@@ -81,6 +83,7 @@ export const BatchSourceFields = ({
                         <SearchableSelect
                             menuId="source"
                             invalid={sourceInvalid}
+                            errorId={sourceErrorId}
                             placeholder={t('addBatchModal.lotPlaceholder')}
                             items={beanItems}
                             selectedId={beanId}
@@ -119,6 +122,7 @@ export const BatchSourceFields = ({
                         <SearchableSelect
                             menuId="source"
                             invalid={sourceInvalid}
+                            errorId={sourceErrorId}
                             placeholder={t('addBatchModal.blendPlaceholder')}
                             items={blends}
                             selectedId={blendId ?? ''}
