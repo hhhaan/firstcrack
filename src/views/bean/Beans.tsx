@@ -48,7 +48,10 @@ export const Beans = ({ onUpgrade }: BeansProps) => {
     const { t, i18n } = useTranslation();
     const qc = useQueryClient();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { data: beans = EMPTY_ARRAY, isLoading } = useBeans(userId);
+    const beansQuery = useBeans(userId);
+    const { data: beans = EMPTY_ARRAY, isLoading } = beansQuery;
+    // A failed first read must not look like "no beans yet" with an add button.
+    const listFailed = beansQuery.isError && !beansQuery.data;
     const authUserId = useAuthStore((state) => state.user?.id ?? '');
     const { hidden, setHidden } = useCatalogVisibility(authUserId, userId, 'beans');
     const [showHidden, setShowHidden] = useState(false);
@@ -240,7 +243,11 @@ export const Beans = ({ onUpgrade }: BeansProps) => {
             </div>
 
             {tab === 'single' &&
-                (!isLoading && beans.length === 0 ? (
+                (listFailed ? (
+                    <Card role="alert" padding="lg" className="text-center text-sm text-muted">
+                        {t('dashboard.inventoryLoadFailed')}
+                    </Card>
+                ) : !isLoading && beans.length === 0 ? (
                     emptyState
                 ) : (
                     <MasterDetailLayout left={leftPanel} detail={detailPanel} />

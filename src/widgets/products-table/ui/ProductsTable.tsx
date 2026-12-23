@@ -11,6 +11,7 @@ import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { useToastStore } from '@shared/store/toast';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
+import { Card } from '@shared/ui/Card';
 import { Chip } from '@shared/ui/Chip';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
@@ -53,7 +54,10 @@ type Props = {
 export const ProductsTable = ({ form, onFormChange }: Props) => {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { data: products = EMPTY_ARRAY, isLoading } = useProducts(userId);
+    const productsQuery = useProducts(userId);
+    const { data: products = EMPTY_ARRAY, isLoading } = productsQuery;
+    // A failed first read must not look like "no products yet" with a create button.
+    const listFailed = productsQuery.isError && !productsQuery.data;
     const stockQuery = useProductStock(userId);
     // A failed read must not look like zero stock: show "—" and a retry until the balance loads.
     const stockFailed = stockQuery.isError && !stockQuery.data;
@@ -182,6 +186,10 @@ export const ProductsTable = ({ form, onFormChange }: Props) => {
 
             {isLoading ? (
                 <TableSkeleton cols={skeletonCols} rows={5} minWidth="640px" />
+            ) : listFailed ? (
+                <Card role="alert" padding="lg" className="text-center text-sm text-muted">
+                    {t('dashboard.inventoryLoadFailed')}
+                </Card>
             ) : !hasActive && !viewingArchived ? (
                 <EmptyState
                     icon={<Package size={20} strokeWidth={1.5} />}
