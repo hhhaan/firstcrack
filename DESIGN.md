@@ -375,6 +375,12 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 - `modalTitleCls`: the 20px (`text-xl`) title of a form modal without `ModalHeader` chrome.
 - Loading indicator: `Spinner`. A refresh icon that turns while refreshing keeps its own `animate-spin`.
 
+### Focus and auto-advance (`src/shared/lib/form-focus.ts`)
+
+- A dialog opens with the cursor in its first empty field (`ModalShell`). `data-autofocus` overrides it; `focusFirstField={false}` turns it off for a dialog that opens by itself mid-roast.
+- Picking a value moves to the next field inside a `form`, a dialog or `data-advance`. `SuggestInput`, `BeanCombobox`, `FormSelect`, `DateField` and `SearchableSelect` already do it. Typing and Enter in a plain input do not.
+- A picker built from a button marks it `data-form-field` with `data-value` so it counts as a field.
+
 ### SearchField
 
 `src/shared/ui/SearchField.tsx`: the one search box. 40px frame (`rounded-xl border border-border bg-input-bg`, `focus-within:border-secondary`), a 14px Lucide `Search` icon, and a borderless `text-sm` input. Props are the input's own (`value`, `onChange`, `placeholder`, `type`, `ref`, `aria-label`); `className` styles the frame, so pass width and margin only.

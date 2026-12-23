@@ -8,6 +8,7 @@ import {
 } from '@entities/machine';
 import { cn } from '@shared/lib/cn';
 import { useAccountPlan } from '@shared/lib/features/useAccountPlan';
+import { advanceFrom } from '@shared/lib/form-focus';
 import { Badge } from '@shared/ui/Badge';
 import { ComboboxPopover } from '@shared/ui/ComboboxPopover';
 import { FormSelect } from '@shared/ui/FormSelect';
@@ -142,11 +143,13 @@ type RoasterModelPickerProps = { selectRoaster: (key: string) => void; className
 export const RoasterModelPicker = ({ selectRoaster, className }: RoasterModelPickerProps) => {
     const { t } = useTranslation();
     const [query, setQuery] = useState('');
+    const searchRef = useRef<HTMLInputElement>(null);
 
     return (
         <div className={cn('min-w-0', className)}>
             <div className="sticky top-0 z-10 bg-main-bg pb-3">
                 <input
+                    ref={searchRef}
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder={t('addMachine.searchRoaster')}
@@ -158,7 +161,16 @@ export const RoasterModelPicker = ({ selectRoaster, className }: RoasterModelPic
                     className={inputCls}
                 />
             </div>
-            <RoasterModelList id="roaster-model-picker" query={query} selectedKey="" onSelect={selectRoaster} columns />
+            <RoasterModelList
+                id="roaster-model-picker"
+                query={query}
+                selectedKey=""
+                onSelect={(key) => {
+                    selectRoaster(key);
+                    advanceFrom(searchRef.current);
+                }}
+                columns
+            />
         </div>
     );
 };
@@ -222,6 +234,8 @@ function RoasterModelSelect({
                                 isEdit && 'cursor-default opacity-70',
                             )}
                             disabled={isEdit}
+                            data-form-field
+                            data-value={selectedKey}
                             aria-haspopup="listbox"
                             aria-expanded={false}
                             onClick={() => setOpen(true)}
@@ -248,6 +262,7 @@ function RoasterModelSelect({
                 onSelect={(key) => {
                     selectRoaster(key);
                     changeOpen(false);
+                    advanceFrom(searchRef.current);
                 }}
             />
         </ComboboxPopover>

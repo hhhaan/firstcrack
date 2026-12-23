@@ -1,6 +1,7 @@
 import { cn } from '@shared/lib/cn';
 import { foldText } from '@shared/lib/fold-text';
-import { type ComponentProps, useId, useState } from 'react';
+import { advanceFrom } from '@shared/lib/form-focus';
+import { type ComponentProps, useId, useRef, useState } from 'react';
 import { ComboboxPopover } from './ComboboxPopover';
 import { inputCls } from './form-styles';
 
@@ -12,7 +13,7 @@ export type SuggestOption = {
     danger?: boolean;
 };
 
-interface SuggestInputProps extends Omit<ComponentProps<'input'>, 'value' | 'onChange'> {
+interface SuggestInputProps extends Omit<ComponentProps<'input'>, 'value' | 'onChange' | 'ref'> {
     text: string;
     onTextChange: (text: string) => void;
     options: SuggestOption[];
@@ -37,6 +38,7 @@ export const SuggestInput = ({
     ...props
 }: SuggestInputProps) => {
     const listId = useId();
+    const inputRef = useRef<HTMLInputElement>(null);
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(-1);
 
@@ -53,6 +55,7 @@ export const SuggestInput = ({
     const pick = (option: SuggestOption) => {
         show(false);
         onPick(option);
+        advanceFrom(inputRef.current);
     };
 
     return (
@@ -62,6 +65,7 @@ export const SuggestInput = ({
             anchor={
                 <input
                     {...props}
+                    ref={inputRef}
                     role="combobox"
                     aria-expanded={listOpen}
                     aria-controls={listId}

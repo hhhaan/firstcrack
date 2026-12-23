@@ -4,7 +4,7 @@ import { IconButton } from '@shared/ui/IconButton';
 import { SuggestInput, type SuggestOption } from '@shared/ui/SuggestInput';
 import { UnitInput } from '@shared/ui/UnitInput';
 import { X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BlendRow } from '../lib/rows';
 
@@ -31,7 +31,6 @@ export const BlendComponentRow = ({
     onRemove,
 }: BlendComponentRowProps) => {
     const { t } = useTranslation();
-    const ratioRef = useRef<HTMLInputElement>(null);
     /** Search text while the field is being used. null = show the chosen bean. */
     const [draft, setDraft] = useState<string | null>(null);
     const chosen = options.find((option) => option.value === row.bean_id);
@@ -55,7 +54,6 @@ export const BlendComponentRow = ({
                     onPick={(option) => {
                         setDraft(null);
                         onPickBean(option.value);
-                        ratioRef.current?.focus();
                     }}
                 />
                 {chosen && draft == null && (
@@ -70,7 +68,6 @@ export const BlendComponentRow = ({
                 )}
             </div>
             <UnitInput
-                ref={ratioRef}
                 unit="%"
                 data-field="ratio"
                 aria-label={t('beans.blend.modal.ratioAt', { n: position })}
