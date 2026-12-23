@@ -74,7 +74,6 @@ BEGIN
   -- Own references still work.
   INSERT INTO public.roast_profiles(user_id, name, target_level, source_session_id)
     VALUES ('e0000000-0000-4000-8000-000000000002', 'Own', 'Medium', 'e4000000-0000-4000-8000-000000000002');
-  INSERT INTO public.cuppings(user_id, sample_id, invite_id, roast_session_id, scores, total_score)
   INSERT INTO public.order_lines(order_id, user_id, platform_line_id, title, quantity, product_id)
     VALUES ('e2000000-0000-4000-8000-000000000002', 'e0000000-0000-4000-8000-000000000002', 'own', 'Bag', 1, 'e8000000-0000-4000-8000-000000000002');
   INSERT INTO public.cuppings(user_id, sample_id, invite_id, roast_session_id, roast_profile_id, scores, total_score)
