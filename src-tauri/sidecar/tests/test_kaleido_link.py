@@ -109,3 +109,53 @@ async def test_unanswered_close_still_releases_the_pipe():
     assert pipe.closed is True
     close_frame = await asyncio.wait_for(pipe.sent.get(), 1)
     assert close_frame == "{[CL AR]}\n"
+
+
+class LingeringPipe(QueuePipe):
+    """지정한 호출이 취소를 받고도 정리에 시간을 쓴다."""
+
+    def __init__(self, slow: str) -> None:
+        super().__init__()
+        self.slow = slow
+        self.waiting = asyncio.Event()
+        self.cancelled = asyncio.Event()
+
+    async def _linger(self) -> None:
+        self.waiting.set()
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            self.cancelled.set()
+            await asyncio.sleep(0.05)
+            raise
+
+    async def send_line(self, line: str) -> None:
+        if self.slow == "send_line":
+            await self._linger()
+        await super().send_line(line)
+
+    async def next_line(self) -> str:
+        if self.slow == "next_line":
+            await self._linger()
+        return await super().next_line()
+
+
+# send_line은 부팅 태스크를, next_line은 읽기 태스크를 붙잡는다.
+@pytest.mark.parametrize("slow", ["send_line", "next_line"])
+async def test_cancelled_shutdown_propagates_and_closes_the_pipe(slow: str):
+    pipe = LingeringPipe(slow)
+
+    async def opener(**_: object) -> LingeringPipe:
+        return pipe
+
+    link = KaleidoLink(opener)
+    await link.start_session(unit="C", host="127.0.0.1", port=80, path="ws", serial=None)
+    await asyncio.wait_for(pipe.waiting.wait(), 1)
+
+    shutdown = asyncio.create_task(link.shutdown())
+    await asyncio.wait_for(pipe.cancelled.wait(), 1)
+    shutdown.cancel()
+
+    with pytest.raises(asyncio.CancelledError):
+        await shutdown
+    assert pipe.closed is True
