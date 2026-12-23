@@ -109,3 +109,78 @@ async def test_unanswered_close_still_releases_the_pipe():
     assert pipe.closed is True
     close_frame = await asyncio.wait_for(pipe.sent.get(), 1)
     assert close_frame == "{[CL AR]}\n"
+
+
+def test_status_line_keeps_non_numeric_and_non_finite_values_out_of_numbers():
+    assert parse_status("{1,BT:200,ET:220,HP:--}") == {"sid": 1, "BT": 200.0, "ET": 220.0, "HP": "--"}
+    assert parse_status("{1,BT:200,HP:inf}") == {"sid": 1, "BT": 200.0, "HP": "inf"}
+    assert parse_status("{1,BT:nan,ET:-inf}") == {"sid": 1, "BT": "nan", "ET": "-inf"}
+    assert parse_status("{inf,BT:200}") is None
+
+
+@pytest.mark.parametrize("heater", ["--", "inf"])
+async def test_malformed_heater_frame_keeps_the_session_reading(heater: str):
+    from adapters.kaleido import KaleidoAdapter
+
+    pipe = QueuePipe()
+
+    async def opener(**_: object) -> QueuePipe:
+        return pipe
+
+    adapter = KaleidoAdapter(mode="TCP", host="127.0.0.1")
+    adapter._new_link = lambda: KaleidoLink(opener)  # type: ignore[method-assign]
+    script = asyncio.create_task(
+        _script(
+            pipe,
+            [
+                ("{[PI]}\n", "{1}"),
+                ("{[TU C]}\n", "{1,TU:C}"),
+                ("{[SC AR]}\n", "{1,SC:AR}"),
+                ("{[RD A0]}\n", "{1,BT:200,ET:220,HP:50}"),
+                ("{[RD A0]}\n", f"{{1,BT:200,ET:220,HP:{heater}}}"),
+                ("{[RD A0]}\n", "{1,BT:201,ET:221,HP:40}"),
+            ],
+        )
+    )
+    await adapter.connect()
+
+    assert (await adapter.read()).heater == 50.0
+    reading = await adapter.read()
+    assert (reading.bt, reading.et, reading.heater) == (200.0, 220.0, None)
+    reading = await adapter.read()
+    assert (reading.bt, reading.heater) == (201.0, 40.0)
+    await script
+
+    await adapter.disconnect()
+
+
+async def test_non_finite_temperature_is_not_published_as_a_number():
+    pipe = QueuePipe()
+
+    async def opener(**_: object) -> QueuePipe:
+        return pipe
+
+    link = KaleidoLink(opener)
+    script = asyncio.create_task(
+        _script(
+            pipe,
+            [
+                ("{[PI]}\n", "{1}"),
+                ("{[TU C]}\n", "{1,TU:C}"),
+                ("{[SC AR]}\n", "{1,SC:AR}"),
+                ("{[RD A0]}\n", "{1,BT:inf,ET:--}"),
+                ("{[RD A0]}\n", "{1,BT:200,ET:220}"),
+            ],
+        )
+    )
+    await link.start_session(unit="C", host="127.0.0.1", port=80, path="ws", serial=None)
+    for _ in range(50):
+        if link.snapshot().get("TU") == "C":
+            break
+        await asyncio.sleep(0.02)
+
+    # -1.0 is the link's "no measurement" value; the manager rejects it as BT.
+    assert await link.read_temperatures() == (-1.0, -1.0)
+    assert await link.read_temperatures() == (200.0, 220.0)
+    await script
+    await link.shutdown()

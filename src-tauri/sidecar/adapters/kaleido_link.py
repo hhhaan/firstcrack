@@ -6,6 +6,7 @@
 
 import asyncio
 import logging
+import math
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from typing import Any, Protocol
@@ -45,7 +46,7 @@ def parse_status(line: str) -> dict[str, str | int | float] | None:
         return None
     try:
         status_id = int(round(float(fields[0])))
-    except ValueError:
+    except (ValueError, OverflowError):
         return None
     parsed: dict[str, str | int | float] = {"sid": status_id}
     for field in fields[1:]:
@@ -61,11 +62,13 @@ def _coerce(name: str, raw: str) -> str | int | float:
     if name in _TEXT_TAGS:
         return raw
     try:
-        if name in _WHOLE_TAGS:
-            return int(round(float(raw)))
-        return float(raw)
+        value = float(raw)
     except ValueError:
         return raw
+    # inf/nan is not a measurement; keep it as text like "--" so it never reads as a number.
+    if not math.isfinite(value):
+        return raw
+    return int(round(value)) if name in _WHOLE_TAGS else value
 
 
 def _as_float(value: object) -> float:

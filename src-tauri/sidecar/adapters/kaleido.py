@@ -16,9 +16,11 @@ _TEARDOWN_TIMEOUT = 2.0
 
 
 def _percent(state: dict[str, Any], key: str) -> float | None:
-    if key not in state or state[key] is None:
+    value = state.get(key)
+    # A non-numeric field ("HP:--") stays text in the link; it means no reading, not a failure.
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    value = float(state[key])
+    value = float(value)
     return value if math.isfinite(value) and value >= 0 else None
 
 

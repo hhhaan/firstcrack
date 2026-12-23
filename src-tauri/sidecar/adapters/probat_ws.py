@@ -146,6 +146,9 @@ class ProbatWSAdapter:
             except json.JSONDecodeError:
                 _log.warning("Probat WS malformed frame (non-JSON), skipping: %s", self._url())
                 continue
+            if not isinstance(j, dict):
+                _log.warning("Probat WS non-object frame, skipping: %s", self._url())
+                continue
             if j.get("id") != msg_id:
                 TRACE.record(
                     "info", "probat_ws",
@@ -154,7 +157,9 @@ class ProbatWSAdapter:
                 continue
 
             TRACE.record("rx", "probat_ws", f"response id={msg_id}", j)
-            data: dict[str, Any] = j.get("data", {})
+            data = j.get("data")
+            if not isinstance(data, dict):
+                data = {}
             nodes = self._channel_nodes
 
             def _get(role: str, default: float | None) -> float | None:
