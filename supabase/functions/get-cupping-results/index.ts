@@ -1,7 +1,7 @@
 import { corsHeaders, jsonResponse, serviceClient } from '../_shared/auth.ts';
 import { type BeanMeta, beanMetaFromJoin, beanMetaLine } from '../_shared/cupping-bean-meta.ts';
 import { choiceValuesForScores, formSchemaOrSca, tallyChoiceFields } from '../_shared/cupping-form.ts';
-import { inviteWithdrawnBeforeEnd } from '../_shared/cupping-publish.ts';
+import { inviteWithdrawn } from '../_shared/cupping-publish.ts';
 import { respondServerError, serveWithSentry } from '../_shared/sentry.ts';
 
 function avg(nums: number[]): number | null {
@@ -62,7 +62,7 @@ serveWithSentry('get-cupping-results', async (req) => {
         event = data;
     }
 
-    // 2) Fallback: invite token → same event after end, unless the owner withdrew the link before that
+    // 2) Fallback: invite token → same event after end, unless the owner withdrew the link
     if (!event) {
         const { data: invite, error: invErr } = await supabase
             .from('cupping_invites')
@@ -97,7 +97,7 @@ serveWithSentry('get-cupping-results', async (req) => {
             console.error('[get-cupping-results] event by invite', error);
             return respondServerError('get-cupping-results', 'lookup failed', error);
         }
-        if (data?.ended_at && inviteWithdrawnBeforeEnd(invite.revoked_at, data.ended_at)) {
+        if (data?.ended_at && inviteWithdrawn(invite.revoked_at, data.ended_at)) {
             return jsonResponse({ error: 'revoked' }, 410);
         }
         event = data;
