@@ -64,7 +64,7 @@ export const FirstEntry = ({
     return (
         // The side padding is room for the highlighted row; the text still lines up with the page title.
         <div className="@container -mx-3 min-h-0 flex-1 overflow-y-auto px-3">
-            <div className="grid grid-cols-[minmax(0,480px)_minmax(0,1fr)] gap-16 pt-8 pb-6 @max-5xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)] @max-5xl:gap-10">
+            <div className="grid grid-cols-[minmax(0,480px)_minmax(0,1fr)] gap-16 pt-8 pb-6 @max-5xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)] @max-5xl:gap-10 @max-5xl:pt-5">
                 <form
                     ref={focusOnMount}
                     noValidate
@@ -77,7 +77,7 @@ export const FirstEntry = ({
                     <h2 className={titleCls}>{title}</h2>
                     <p className={descriptionCls}>{description}</p>
                     <div className="mt-5 grid gap-4">{children}</div>
-                    <div className="mt-6 flex items-center gap-2">
+                    <div className="mt-5 flex items-center gap-2">
                         <Button type="submit" disabled={saving} data-testid={testId && `${testId}-submit`}>
                             {submitLabel}
                         </Button>
