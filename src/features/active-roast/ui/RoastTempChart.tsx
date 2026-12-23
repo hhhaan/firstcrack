@@ -213,8 +213,9 @@ const clampMarkerTime = (event: string, timeSec: number, nowSec: number, axisMax
 /** Chart label value: heater `90%` / `65kPa`, or a fan/drum number. The unit stays put. */
 const labelHeat = (event: string, note?: string): { heat: string; suffix: string } | null => {
     if (event !== 'Heater' && !isFanDrumMarker(event)) return null;
-    const match = /^(\d+(?:\.\d+)?)(.*)$/.exec(note?.trim() ?? '');
-    return match ? { heat: match[1], suffix: match[2] } : { heat: '', suffix: '' };
+    const text = note?.trim() ?? '';
+    const heat = /^\d+(?:\.\d+)?/.exec(text)?.[0] ?? '';
+    return { heat, suffix: heat ? text.slice(heat.length) : '' };
 };
 
 const HEAT_DRAFT = /^\d*(\.\d{0,2})?$/;

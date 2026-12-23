@@ -22,7 +22,7 @@ export const DayBatchPreview = ({
             {visible.map((b) => (
                 <div
                     key={b.id}
-                    className={`truncate ${compact ? 'text-[11px]' : 'text-[11px]'} px-0.5 leading-tight`}
+                    className="truncate text-[11px] px-0.5 leading-tight"
                     title={`${b.bean_name} · ${b.target_roasted_kg} kg`}
                 >
                     <span className="text-foreground/80">{b.bean_name}</span>

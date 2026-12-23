@@ -1,3 +1,4 @@
+import { byCodeUnit } from '@shared/lib/compare';
 import { DOUBLE_PRESS_MS, type PressArm, stepDoublePress } from '@shared/lib/double-press';
 import { parseShortcutPress } from '@shared/lib/shortcut-key';
 import { eventToShortcut, SHORTCUT_HOTKEY_OPTIONS, shortcutHotkeys } from '@shared/store/keyboard-shortcuts';
@@ -41,7 +42,7 @@ const doubleEvents = new WeakSet<KeyboardEvent>();
 
 export const isDoubleShortcutEvent = (event: KeyboardEvent): boolean => doubleEvents.has(event);
 
-const snapshotDoubles = (): string => [...doubledChords.keys()].sort().join('\n');
+const snapshotDoubles = (): string => [...doubledChords.keys()].sort(byCodeUnit).join('\n');
 
 const emitDoubles = (): void => {
     for (const notify of doubledSubscribers) notify();

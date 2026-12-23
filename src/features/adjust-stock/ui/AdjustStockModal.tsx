@@ -55,7 +55,7 @@ export const AdjustStockModal = (props: AdjustStockModalProps) => {
     if (!open) return null;
 
     const isProduct = kind === 'product';
-    const parsed = parseFloat(amount);
+    const parsed = Number.parseFloat(amount);
     const units = isProduct ? (parseAdjustUnits(amount) ?? 0) : 0;
     const grams = !isProduct && Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed * 1000) : 0;
     const amountValue = isProduct ? units : Number.isFinite(parsed) ? parsed : 0;

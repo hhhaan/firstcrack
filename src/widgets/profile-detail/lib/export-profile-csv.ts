@@ -38,7 +38,7 @@ export const profileExportBasename = (name: string, date = new Date()): string =
         .replace(/\s+/g, '-')
         .replace(/-+/g, '-')
         .slice(0, 80)
-        .replace(/^[-.]+|[-.]+$/g, '');
+        .replace(/^[-.]+|(?<![-.])[-.]+$/g, '');
     return `${safe || 'profile'}-${day}`;
 };
 

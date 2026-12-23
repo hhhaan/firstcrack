@@ -67,4 +67,10 @@ describe('profileExportBasename', () => {
         const base = profileExportBasename('Colombia · Pink / Bourbon', new Date(2026, 6, 23, 1));
         expect(base).toBe('Colombia-Pink-Bourbon-2026-07-23');
     });
+
+    it('trims dots and dashes at both ends but keeps them inside', () => {
+        const day = new Date(2026, 6, 23, 12);
+        expect(profileExportBasename('.-.Kenya..AA.-.', day)).toBe('Kenya..AA-2026-07-23');
+        expect(profileExportBasename('..-..', day)).toBe('profile-2026-07-23');
+    });
 });

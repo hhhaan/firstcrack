@@ -209,7 +209,7 @@ export const buildCompareChartOption = (
                   singleAxisChannel.unit,
                   plotSeries.flatMap((session) =>
                       session.points.map(
-                          (point) => compareChannelValue(point, singleAxisChannel, temperatureUnit) ?? NaN,
+                          (point) => compareChannelValue(point, singleAxisChannel, temperatureUnit) ?? Number.NaN,
                       ),
                   ),
               )

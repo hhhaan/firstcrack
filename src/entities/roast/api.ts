@@ -101,7 +101,7 @@ const fetchAllRows = async <T>(
 
 export const roastSessionApi = {
     list: async (userId: string, status?: RoastSession['status']): Promise<RoastSessionWithRelations[]> => {
-        return fetchAllRows(async (from, to) => {
+        return fetchAllRows((from, to) => {
             let query = supabase
                 .from('roast_sessions')
                 .select(SELECT_WITH_RELATIONS)
@@ -116,7 +116,7 @@ export const roastSessionApi = {
 
     /** Every completed roast as a picker option, newest first. */
     listOptions: async (userId: string): Promise<RoastSessionOption[]> => {
-        return fetchAllRows(async (from, to) =>
+        return fetchAllRows((from, to) =>
             supabase
                 .from('roast_sessions')
                 .select(
@@ -132,7 +132,7 @@ export const roastSessionApi = {
 
     /** Lightweight rows for History filter dropdowns + total count (no events/embeds bloat). */
     listFilterMeta: async (userId: string): Promise<RoastSessionFilterMeta[]> => {
-        return fetchAllRows(async (from, to) =>
+        return fetchAllRows((from, to) =>
             supabase
                 .from('roast_sessions')
                 .select('roasted_at, profile_id, beans(origin), roast_profiles!profile_id(name)')

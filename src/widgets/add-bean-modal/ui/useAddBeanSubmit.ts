@@ -119,7 +119,7 @@ export const useAddBeanSubmit = ({
                 const amount = Math.round(parseFloat(restockAmount) * 1000);
                 if (!Number.isFinite(amount) || amount <= 0) return;
                 const currentBean = existingBeans.find((b) => b.id === selectedBeanId);
-                const restockCostValue = restockCost ? parseFloat(restockCost) : NaN;
+                const restockCostValue = restockCost ? Number.parseFloat(restockCost) : Number.NaN;
                 await insertStockEvent.mutateAsync({
                     user_id: userId,
                     bean_id: selectedBeanId,

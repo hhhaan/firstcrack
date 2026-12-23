@@ -322,12 +322,14 @@ export const clampCurveLabelY = (yPx: number, plotY: number, plotHeight: number)
 };
 
 /** Neighboring labels read chronologically from top to bottom while their curve anchors stay fixed. */
+const CANVAS_ORIGIN = { left: 0, top: 0 };
+
 export const layoutCurveLabelBoxes = (
     items: CurveLabelLayoutInput[],
     canvasWidth = Infinity,
     scale = 1,
     canvasHeight = Infinity,
-    origin = { left: 0, top: 0 },
+    origin = CANVAS_ORIGIN,
 ): CurveLabelBox[] => {
     const gap = scaleChartPx(MARKER_LABEL_GAP_PX, scale);
     const order = items

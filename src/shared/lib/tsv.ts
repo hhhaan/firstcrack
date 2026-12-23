@@ -59,7 +59,7 @@ export interface TsvPoint {
 
 const optionalCol = (raw: string | undefined): number | null => {
     if (!raw) return null;
-    const n = parseFloat(raw);
+    const n = Number.parseFloat(raw);
     return Number.isFinite(n) ? n : null;
 };
 

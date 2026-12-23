@@ -1,3 +1,5 @@
+import { byCodeUnit } from '@shared/lib/compare';
+
 /** Factory-scale roasters. Enterprise, tester and event trials share access.
  *  Giesen W45A/W60A and W140A. Bühler RM60/RM120/RM240 share one registry key.
  *  IMF, Petroncini TT, and Neuhaus Neotec are plant lines.
@@ -50,7 +52,7 @@ const STARTER_OVER_5KG_ROASTER_KEYS = new Set([
 export const STARTER_BLOCKED_ROASTER_KEYS: readonly string[] = [
     ...ENTERPRISE_ONLY_ROASTER_KEYS,
     ...STARTER_OVER_5KG_ROASTER_KEYS,
-].sort();
+].sort(byCodeUnit);
 
 export const roasterRequiresEnterprise = (roasterKey: string): boolean => ENTERPRISE_ONLY_ROASTER_KEYS.has(roasterKey);
 

@@ -207,7 +207,9 @@ export const validateAutoDetectionRecording = (value: unknown): AutoDetectionRec
     if (
         !recording ||
         typeof recording !== 'object' ||
-        Object.keys(recording).sort().join(',') !== 'clipped,rows,version' ||
+        Object.keys(recording)
+            .sort((a, b) => a.localeCompare(b))
+            .join(',') !== 'clipped,rows,version' ||
         recording.version !== 1 ||
         typeof recording.clipped !== 'boolean' ||
         !Array.isArray(recording.rows) ||

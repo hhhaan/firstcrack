@@ -148,7 +148,7 @@ const curvesFrom = (sheets: CropsterWorkbook['sheets']): { curves: Curve[]; comm
             continue;
         }
         const unit = text(header[1])
-            .match(/\(([^)]+)\)/)?.[1]
+            .match(/\(([^()]+)\)/)?.[1]
             .trim()
             .toUpperCase();
         const curveName =

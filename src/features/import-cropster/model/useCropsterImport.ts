@@ -4,6 +4,7 @@ import {
     invalidateRoastSessionQueries,
     roastSessionKeys,
 } from '@entities/roast';
+import { byCodeUnit } from '@shared/lib/compare';
 import type { CropsterImportedBatch } from '@shared/types/cropster-import';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -39,7 +40,7 @@ export const useCropsterImport = (ownerId: string, canWrite: boolean) => {
     workspace.current = { ownerId, canWrite };
     const isActiveWorkspace = () => active.current && workspace.current.ownerId === ownerId;
     const canContinueImport = () => isActiveWorkspace() && workspace.current.canWrite;
-    const sourceIds = useMemo(() => [...new Set(rows.map((row) => row.batch.sourceId))].sort(), [rows]);
+    const sourceIds = useMemo(() => [...new Set(rows.map((row) => row.batch.sourceId))].sort(byCodeUnit), [rows]);
     const matches = useQuery({
         queryKey: [...roastSessionKeys.all(ownerId), 'cropster-import-matches', sourceIds],
         queryFn: () => fetchCropsterImportMatches(ownerId, sourceIds),

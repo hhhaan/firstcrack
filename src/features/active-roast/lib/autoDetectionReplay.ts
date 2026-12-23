@@ -39,9 +39,9 @@ export const replayAutoDetection = (input: unknown) => {
         const sample: RawTemperatureSample | null =
             flags & 4
                 ? {
-                      timestamp: deviceMs === null ? NaN : 1_000_000 + deviceMs / 1000,
+                      timestamp: deviceMs === null ? Number.NaN : 1_000_000 + deviceMs / 1000,
                       receivedAtMs: 1_000_000 + t,
-                      bt: bt ?? NaN,
+                      bt: bt ?? Number.NaN,
                       ...(bit === -2 ? {} : { autoStatus: bit === -1 ? null : bit }),
                   }
                 : null;

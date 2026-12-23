@@ -8,6 +8,12 @@ describe('supabaseFunctionUrl', () => {
         );
     });
 
+    it('drops every trailing slash and keeps the ones inside the path', () => {
+        expect(supabaseFunctionUrl('x', { VITE_SUPABASE_URL: 'https://host.test/a//b///' })).toBe(
+            'https://host.test/a//b/functions/v1/x',
+        );
+    });
+
     it('refuses when the project URL is missing', () => {
         expect(() => supabaseFunctionUrl('coffee-futures', { VITE_SUPABASE_URL: ' ' })).toThrow(MISSING_SUPABASE_ENV);
     });

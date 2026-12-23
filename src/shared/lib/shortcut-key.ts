@@ -48,7 +48,7 @@ export function resolveEventKey(event: { key: string; code?: string }): string {
 }
 
 const isPunctuationKey = (key: string): boolean => {
-    const code = key.charCodeAt(0);
+    const code = key.codePointAt(0) ?? 0;
     return key.length === 1 && code >= 33 && code <= 126 && !/^[a-z0-9]$/.test(key);
 };
 

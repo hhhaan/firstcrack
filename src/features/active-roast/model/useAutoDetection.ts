@@ -81,7 +81,7 @@ const acceptedRawSamples = (points: RawPoint[], maxGapSec: number): RawSample[] 
             timestamp == null ||
             !Number.isFinite(timestamp)
         ) {
-            samples.push({ time: point.time, bt: NaN });
+            samples.push({ time: point.time, bt: Number.NaN });
             filter = createBtFilter();
             lastTimestamp = null;
             lastTime = null;
@@ -94,13 +94,13 @@ const acceptedRawSamples = (points: RawPoint[], maxGapSec: number): RawSample[] 
             (lastTimestamp !== null && timestamp - lastTimestamp > maxGapSec) ||
             (lastTime !== null && point.time - lastTime > maxGapSec)
         ) {
-            samples.push({ time: point.time, bt: NaN });
+            samples.push({ time: point.time, bt: Number.NaN });
             filter = createBtFilter();
         }
         lastClock = point.sensorClock;
         lastTimestamp = timestamp;
         lastTime = point.time;
-        samples.push({ time: point.time, bt: filter(point.btRaw, timestamp * 1000) ?? NaN });
+        samples.push({ time: point.time, bt: filter(point.btRaw, timestamp * 1000) ?? Number.NaN });
     }
     return samples;
 };

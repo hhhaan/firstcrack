@@ -45,9 +45,9 @@ export const confirmDialog = (options: ConfirmDialogOptions): Promise<boolean> =
 
 // Splits on ? / ？ only: names and dates interpolated into these messages can contain periods.
 // ponytail: runtime split of one-line messages; add separate title/description keys if a message needs another shape.
-const QUESTION_END = /^(.+?[?？])\s*(.*)$/s;
+const QUESTION_END = /^(.[^?？]*[?？])(.*)$/s;
 
 export const splitConfirmMessage = (message: string): { title: string; description: string } => {
     const match = QUESTION_END.exec(message);
-    return match ? { title: match[1], description: match[2] } : { title: message, description: '' };
+    return match ? { title: match[1], description: match[2].trimStart() } : { title: message, description: '' };
 };

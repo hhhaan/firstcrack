@@ -15,11 +15,11 @@ export const gasOffDiagnosticContext = (sessionId = 'batch-1'): GasOffDiagnostic
 });
 
 export const createSentryMemoryTransport = (events: Event[]): ReturnType<typeof createTransport> => ({
-    send: async (envelope) => {
+    send: (envelope) => {
         for (const [header, payload] of envelope[1]) {
             if (header.type === 'event') events.push(payload as Event);
         }
-        return { statusCode: 200 };
+        return Promise.resolve({ statusCode: 200 });
     },
-    flush: async () => true,
+    flush: () => Promise.resolve(true),
 });

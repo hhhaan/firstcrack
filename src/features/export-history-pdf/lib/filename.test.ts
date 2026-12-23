@@ -14,6 +14,10 @@ describe('historyPdfFilename', () => {
         expect(historyPdfFilename(null, null)).toBe('roast-graph-roast-undated.pdf');
     });
 
+    it('drops separators at both ends of the slug', () => {
+        expect(historyPdfFilename('  -- Kenya! --  ', null)).toBe('roast-graph-kenya-undated.pdf');
+    });
+
     it('keeps CJK letters in the slug', () => {
         const roastedAt = '2026-09-20T12:00:00Z';
         expect(historyPdfFilename('에티오피아', roastedAt)).toBe(

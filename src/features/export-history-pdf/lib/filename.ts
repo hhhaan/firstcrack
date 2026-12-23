@@ -4,7 +4,7 @@ const slug = (value: string): string =>
     value
         .normalize('NFC')
         .replace(/[^\p{L}\p{N}]+/gu, '-')
-        .replace(/^-+|-+$/g, '')
+        .replace(/^-|-$/g, '')
         .slice(0, 40)
         .toLowerCase();
 

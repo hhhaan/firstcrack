@@ -1,3 +1,4 @@
+import { byCodeUnit } from '@shared/lib/compare';
 import { logEntryTimeSec } from '@shared/lib/time-edit';
 import type { Json } from '@shared/types/database.types';
 import type { LogEntry } from '@shared/types/roast';
@@ -13,7 +14,7 @@ const heaterSignature = (entries: readonly LogEntry[] | null): string =>
     (entries ?? [])
         .filter((entry) => !entry.current && entry.event === 'Heater')
         .map((entry) => `${entry.id ?? ''}|${logEntryTimeSec(entry) ?? ''}|${entry.note ?? ''}|${entry.tempC ?? ''}`)
-        .sort()
+        .sort(byCodeUnit)
         .join('\n');
 
 /** Heater marks → `roast_sessions.heater_events`. History draws Heat set from this plan. */

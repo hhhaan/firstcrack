@@ -12,5 +12,5 @@ export type SupabaseEnv = {
 export function supabaseFunctionUrl(name: string, env: SupabaseEnv = import.meta.env): string {
     const url = env.VITE_SUPABASE_URL?.trim() ?? '';
     if (!url) throw new Error(MISSING_SUPABASE_ENV);
-    return `${url.replace(/\/+$/, '')}/functions/v1/${name}`;
+    return `${url.replace(/(?<!\/)\/+$/, '')}/functions/v1/${name}`;
 }

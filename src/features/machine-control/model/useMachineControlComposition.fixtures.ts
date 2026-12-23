@@ -22,8 +22,8 @@ export const writableHeaterStatus = {
     },
 } satisfies Awaited<ReturnType<typeof sidecar.getStatus>>;
 
-export const applyControl = async (cmd: Parameters<typeof sidecar.setControl>[0]) =>
-    ({ applied: cmd }) as Awaited<ReturnType<typeof sidecar.setControl>>;
+export const applyControl = (cmd: Parameters<typeof sidecar.setControl>[0]) =>
+    Promise.resolve({ applied: cmd } as Awaited<ReturnType<typeof sidecar.setControl>>);
 
 export const baseMachineControlInput = (): MachineControlCompositionInput => ({
     sidecarConnected: true,
