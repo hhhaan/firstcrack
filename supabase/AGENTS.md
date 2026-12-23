@@ -113,7 +113,7 @@ A new or edited file under `supabase/migrations/` is applied on the local Supaba
 
 Exit 0 means the chain applies in order (syntax, functions, grants). The local database has no production rows, Auth users, R2, or Polar.
 
-Production apply stays on the release path: `release.yml` → `deploy-migrations.yml` `supabase db push`. Pending files on `main` sit until the next `pnpm release`. Hotfix without a desktop build: Actions → Deploy migrations → `confirm=deploy`, from `main` only. A laptop does not `db push` or `db reset --linked`.
+Production apply stays on the release path: `release.yml` → `deploy-migrations.yml` `supabase db push`. Pending files on `main` sit until the next `pnpm release`. Hotfix without a desktop build: Actions → Deploy migrations → `confirm=deploy`, from `main` or a `v*` tag only. A laptop does not `db push` or `db reset --linked`.
 
 After the local reset succeeds, schema migrations update `src/shared/types/database.types.ts` in the same commit. `pnpm types:gen` reads the **linked** project, so it sees a migration only after that project has it. Until then, generate from the local stack and keep the alias append:
 

@@ -85,6 +85,17 @@ jobs:
     # rules (main + v* tags) hold against that, and only for secrets stored in it.
     environment: production
     steps:
+      # Also covers release.yml, whose workflow_dispatch can start from any branch.
+      - name: Check deploy ref
+        run: |
+          case "$GITHUB_REF" in
+            refs/heads/main | refs/tags/v*) ;;
+            *)
+              echo "::error::Migrations deploy from main or a v* tag only (got '$GITHUB_REF')"
+              exit 1
+              ;;
+          esac
+
       - name: Safety check
         # Nested Release calls inherit the caller's event_name (push or
         # workflow_dispatch). confirm exists only on this workflow's own dispatch.
@@ -95,10 +106,6 @@ jobs:
           CONFIRM: ${{ inputs.confirm }}
         run: |
           set -e
-          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
-            echo "::error::Migrations deploy from main only (got '$GITHUB_REF')"
-            exit 1
-          fi
           if [ "$CONFIRM" != "deploy" ]; then
             echo "::error::confirm must be exactly 'deploy' (got '$CONFIRM')"
             exit 1
