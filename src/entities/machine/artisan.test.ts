@@ -142,6 +142,46 @@ describe('mapArtisanMachine', () => {
         expect(mapped.draft?.connectionParams).toEqual({ host: '10.0.0.7', port: 102, rack: 0, slot: 0 });
     });
 
+    // A hand-made 2.8.4 setup on Windows: two controllers, whole tenths, and no model or extra sensors.
+    it.each([null, '@Invalid()'])('imports a 2.8.4 setup whose extra sensor list is saved as %s', (empty) => {
+        const mapped = mapArtisanMachine(
+            snapshot(
+                {
+                    'Device/id': 29,
+                    Mode: 'C',
+                    roastertype_setup: '',
+                    BTfunction: 'x/10',
+                    ETfunction: 'x/10',
+                    ChannelTares: [0, 0],
+                    'ExtraDev/extradevices': empty,
+                    'ExtraDev/extraname1': empty,
+                    'ExtraDev/extramathexpression1': empty,
+                    'Modbus/type': 0,
+                    'Modbus/comport': 'COM3',
+                    'Modbus/baudrate': 9600,
+                    'Modbus/littleEndianFloats': false,
+                    'Modbus/input1slave': 1,
+                    'Modbus/input1code': 4,
+                    'Modbus/input1Signed': true,
+                    'Modbus/input2slave': 2,
+                    'Modbus/input2code': 4,
+                    'Modbus/input2Signed': true,
+                },
+                '2.8.4',
+            ),
+        );
+        expect(mapped.issues).toEqual([]);
+        expect(mapped.draft?.connectionParams).toMatchObject({
+            mode: 'rtu',
+            comport: 'COM3',
+            baudrate: 9600,
+            modbus_registers: {
+                BT: { unit_id: 1, register: 0, func: 4, signed: true, multiplier: 10 },
+                ET: { unit_id: 2, register: 0, func: 4, signed: true, multiplier: 10 },
+            },
+        });
+    });
+
     // Artisan 3.2 and older saved `slave`; every machine setup file of those versions has it.
     it('reads the device id key of older versions, and lets the newer key win', () => {
         const old = {

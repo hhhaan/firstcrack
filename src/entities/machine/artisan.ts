@@ -277,7 +277,9 @@ const resolveReadings = (settings: Settings, firstInput: Record<number, number>,
 
     const devices = settings['ExtraDev/extradevices'];
     const deviceList: unknown[] = Array.isArray(devices) ? devices : [];
-    if (devices !== undefined && !Array.isArray(devices)) issue('ExtraDev/extradevices', 'unsupported-channel');
+    // Qt saves an empty list as `@Invalid()`, which the Windows reader returns as null.
+    if (devices != null && devices !== '@Invalid()' && !Array.isArray(devices))
+        issue('ExtraDev/extradevices', 'unsupported-channel');
     const inputs = deviceList.map((device) => (typeof device === 'number' ? firstInput[device] : undefined));
     // Artisan draws curve 1 from the lower input, curve 2 from the higher one.
     inputs.forEach((first, index) => {
