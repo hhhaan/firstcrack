@@ -79,6 +79,25 @@ const clearBlockingRows = async (client: SupabaseClient, userId: string): Promis
         const { error } = await client.from(table).delete().eq('user_id', userId);
         if (error) throw error;
     }
+
+    // roast_profiles.source_session_id is ON DELETE RESTRICT. A profile of another owner can still point at
+    // this account's roast from before 20261224030000, and it cannot exist without that roast.
+    const { data: foreignProfiles, error: lookupError } = await client
+        .from('roast_profiles')
+        .select('id, roast_sessions!roast_profiles_source_session_id_fkey!inner(user_id)')
+        .eq('roast_sessions.user_id', userId)
+        .neq('user_id', userId);
+    if (lookupError) throw lookupError;
+    if (foreignProfiles?.length) {
+        const { error } = await client
+            .from('roast_profiles')
+            .delete()
+            .in(
+                'id',
+                foreignProfiles.map((profile) => profile.id),
+            );
+        if (error) throw error;
+    }
 };
 
 serveWithSentry(FUNCTION_NAME, (req) => {

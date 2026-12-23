@@ -1,4 +1,4 @@
--- Same-owner references (20261224010000_same_owner_references.sql).
+-- Same-owner references (20261224010000_same_owner_references.sql, 20261224030000_profile_source_same_owner.sql).
 -- Isolated local database only. Everything rolls back.
 --   docker exec -i <local db container> psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/same_owner_references.sql
 BEGIN;
@@ -53,6 +53,7 @@ BEGIN
     format('INSERT INTO public.cuppings(user_id, sample_id, scores, total_score) VALUES (%s, ''e5000000-0000-4000-8000-000000000001'', ''{}'', 1)', me),
     format('INSERT INTO public.cuppings(user_id, invite_id, scores, total_score) VALUES (%s, ''e6000000-0000-4000-8000-000000000001'', ''{}'', 1)', me),
     format('INSERT INTO public.cuppings(user_id, roast_session_id, scores, total_score) VALUES (%s, ''e4000000-0000-4000-8000-000000000001'', ''{}'', 1)', me),
+    format('INSERT INTO public.roast_profiles(user_id, name, target_level, source_session_id) VALUES (%s, ''x'', ''Medium'', ''e4000000-0000-4000-8000-000000000001'')', me),
     -- A missing parent fails the same way as a foreign one.
     format('INSERT INTO public.cupping_samples(user_id, event_id, label) VALUES (%s, ''e3000000-0000-4000-8000-000000000009'', ''x'')', me)
   ] LOOP
@@ -65,6 +66,8 @@ BEGIN
   END LOOP;
 
   -- Own references still work.
+  INSERT INTO public.roast_profiles(user_id, name, target_level, source_session_id)
+    VALUES ('e0000000-0000-4000-8000-000000000002', 'Own', 'Medium', 'e4000000-0000-4000-8000-000000000002');
   INSERT INTO public.cuppings(user_id, sample_id, invite_id, roast_session_id, scores, total_score)
     VALUES ('e0000000-0000-4000-8000-000000000002', 'e5000000-0000-4000-8000-000000000002',
             'e6000000-0000-4000-8000-000000000002', 'e4000000-0000-4000-8000-000000000002', '{}', 80);
