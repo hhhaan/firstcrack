@@ -67,6 +67,8 @@ export const roastedStockKeys = {
     root: inventoryQueryRoots.roastedStock,
     byUser: (userId: string) => [...inventoryQueryRoots.roastedStock, userId] as const,
     events: (userId: string) => [...inventoryQueryRoots.roastedStock, userId, 'events'] as const,
+    itemEvents: (userId: string, kind: 'bean' | 'blend', itemId: string) =>
+        [...inventoryQueryRoots.roastedStock, userId, 'events', kind, itemId] as const,
 };
 
 /** Product stock + per-product events nested under `byUser`. */
