@@ -81,6 +81,9 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The ref check below lives in a file a branch can edit. Only this environment's protection
+    # rules (main + v* tags) hold against that, and only for secrets stored in it.
+    environment: production
     steps:
       - name: Safety check
         # Nested Release calls inherit the caller's event_name (push or
@@ -92,6 +95,10 @@ jobs:
           CONFIRM: ${{ inputs.confirm }}
         run: |
           set -e
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Migrations deploy from main only (got '$GITHUB_REF')"
+            exit 1
+          fi
           if [ "$CONFIRM" != "deploy" ]; then
             echo "::error::confirm must be exactly 'deploy' (got '$CONFIRM')"
             exit 1
