@@ -13,6 +13,7 @@ _READY = {"sid": 1, "TU": "C"}
 
 def _make_link(state: dict | None = None) -> AsyncMock:
     link = AsyncMock()
+    link.start_session = MagicMock()
     link.snapshot = MagicMock(return_value=dict(state or {}))
     link.read_temperatures.return_value = (0.0, 0.0)
     return link
@@ -42,7 +43,7 @@ class TestKaleidoConnectTimeout:
         with pytest.raises(ConnectionError, match="타임아웃"):
             await adapter.connect()
 
-        link.start_session.assert_awaited_once()
+        link.start_session.assert_called_once()
         link.shutdown.assert_awaited_once()
         assert adapter._link is None
         assert adapter.connected is False
@@ -82,7 +83,7 @@ class TestKaleidoConnectTimeout:
 
         await adapter.connect()
 
-        link.start_session.assert_awaited_once()
+        link.start_session.assert_called_once()
         link.shutdown.assert_not_awaited()
         assert adapter._link is link
         assert adapter.connected is True

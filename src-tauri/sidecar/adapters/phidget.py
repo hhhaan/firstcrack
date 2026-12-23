@@ -701,7 +701,7 @@ class PhidgetAdapter:
     @staticmethod
     def _rtd_temperature(resistance: float, r0: float) -> float:
         """IEC 60751 alpha 3850 for PT100 (r0=100) and PT1000 (r0=1000)."""
-        name = "PT1000" if r0 == 1000.0 else "PT100"
+        name = "PT1000" if math.isclose(r0, 1000.0) else "PT100"
 
         def cvd(temperature: float) -> float:
             # Callendar–Van Dusen, including the subzero term.

@@ -15,7 +15,7 @@ from bisect import bisect_right
 from collections.abc import Callable
 from typing import Any
 
-from adapters.base import Reading
+from adapters.base import ProbeActuators, Reading
 from adapters.recorded_curve import RECORDED_BBP, RECORDED_CURVE
 from adapters.virtual_devices import make_virtual_device
 
@@ -80,7 +80,7 @@ def _noise(scale: float = 0.3) -> float:
 # ── 어댑터 ─────────────────────────────────────────────────
 
 
-class VirtualMachineAdapter:
+class VirtualMachineAdapter(ProbeActuators):
     """개발/테스트용 가상 머신 어댑터.
 
     connect() → 실측 BBP, 이어서 Charge 하락

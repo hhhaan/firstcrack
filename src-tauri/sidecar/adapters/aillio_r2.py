@@ -24,7 +24,7 @@ import threading
 import time
 from typing import Any
 
-from adapters.base import DeviceNotFound, Reading
+from adapters.base import DeviceNotFound, Reading, SensorReader
 from control_guard import ControlUnavailable
 
 _log = logging.getLogger(__name__)
@@ -105,7 +105,7 @@ def parse_reading(frame: bytes, aux: list[dict[str, Any]] | None = None) -> Read
     )
 
 
-class AillioR2Adapter:
+class AillioR2Adapter(SensorReader):
     def __init__(self, **_: Any) -> None:
         self._device: Any = None
         self._endpoint: Any = None

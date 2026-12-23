@@ -14,7 +14,7 @@ from typing import Any
 
 from pymodbus.framer.rtu import FramerRTU
 
-from adapters.base import Reading
+from adapters.base import Reading, SensorReader
 from control_guard import ControlUnavailable
 from protocol_trace import TRACE
 
@@ -25,7 +25,7 @@ _SAMPLE_TIMEOUT = 3.0
 _STALE_AFTER = 3.0
 
 
-class SantokerRXAdapter:
+class SantokerRXAdapter(SensorReader):
     def __init__(
         self,
         mode: str = "ble",

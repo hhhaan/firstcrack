@@ -11,7 +11,7 @@ import asyncio
 import struct
 from collections.abc import Callable
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Protocol
 
 from adapters.aillio_r1 import AillioR1Adapter
 from adapters.aillio_r2 import AillioR2Adapter
@@ -189,7 +189,15 @@ class _VirtualTC4(TC4Adapter):
         return self._exchange()
 
 
-class _LoringPlc:
+class _RegisterReads(Protocol):
+    """The pymodbus client calls ModbusAdapter awaits."""
+
+    async def read_holding_registers(self, address: int, *, count: int, device_id: int) -> Any: ...
+
+    async def read_discrete_inputs(self, address: int, *, count: int, device_id: int) -> Any: ...
+
+
+class _LoringPlc(_RegisterReads):
     """Read-only Smart Roast holding registers and its roast-active discrete input."""
 
     def __init__(self, sample: Sample, auto_status: Callable[[], bool]) -> None:

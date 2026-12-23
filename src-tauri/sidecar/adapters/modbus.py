@@ -595,7 +595,10 @@ class ModbusAdapter:
             else None
         )
         if isinstance(planned, Exception) and read_retries == 0:
-            raise _BlockFailed(str(planned)) from planned
+            try:
+                raise planned
+            except Exception as exc:
+                raise _BlockFailed(str(exc)) from exc
         last_exc: Exception = RuntimeError("MODBUS 읽기 실패")
         for attempt in range(read_retries + 1):
             try:

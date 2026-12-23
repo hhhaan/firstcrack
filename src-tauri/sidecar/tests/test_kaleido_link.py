@@ -62,7 +62,7 @@ async def test_session_handshakes_then_samples_and_closes():
         )
     )
 
-    await link.start_session(unit="C", host="127.0.0.1", port=80, path="ws", serial=None)
+    link.start_session(unit="C", host="127.0.0.1", port=80, path="ws", serial=None)
     for _ in range(50):
         if link.snapshot().get("TU") == "C":
             break
@@ -98,7 +98,7 @@ async def test_unanswered_close_still_releases_the_pipe():
             ],
         )
     )
-    await link.start_session(unit="C", host="127.0.0.1", port=80, path="ws", serial=None)
+    link.start_session(unit="C", host="127.0.0.1", port=80, path="ws", serial=None)
     for _ in range(50):
         if link.snapshot().get("TU") == "C":
             break
@@ -109,3 +109,43 @@ async def test_unanswered_close_still_releases_the_pipe():
     assert pipe.closed is True
     close_frame = await asyncio.wait_for(pipe.sent.get(), 1)
     assert close_frame == "{[CL AR]}\n"
+
+
+async def _waiting_read(opener) -> tuple[KaleidoLink, asyncio.Task]:
+    """A read that is waiting for the session to open."""
+    link = KaleidoLink(opener)
+    link.start_session(unit="C", host="127.0.0.1", port=80, path="ws", serial=None)
+    read = asyncio.create_task(link.read_temperatures())
+    await asyncio.sleep(0.01)
+    assert not read.done()
+    return link, read
+
+
+async def test_cancelling_a_waiting_read_cancels_it_and_the_opening_session():
+    opening = asyncio.Event()
+
+    async def opener(**_: object) -> QueuePipe:
+        try:
+            await asyncio.sleep(60)
+        except asyncio.CancelledError:
+            opening.set()
+            raise
+        return QueuePipe()
+
+    link, read = await _waiting_read(opener)
+    read.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await read
+    assert opening.is_set()
+    await link.shutdown()
+
+
+async def test_a_read_waiting_on_a_session_that_closes_reports_a_lost_connection():
+    async def opener(**_: object) -> QueuePipe:
+        await asyncio.sleep(60)
+        return QueuePipe()
+
+    link, read = await _waiting_read(opener)
+    await link.shutdown()
+    with pytest.raises(ConnectionError, match="닫혔습니다"):
+        await asyncio.wait_for(read, 1)

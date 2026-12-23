@@ -84,7 +84,7 @@ class KaleidoAdapter:
         link = self._new_link()
         self._link = link
         try:
-            await link.start_session(
+            link.start_session(
                 unit="C",
                 host=self._host,
                 port=self._port,

@@ -161,7 +161,7 @@ class KaleidoLink:
     def snapshot(self) -> dict[str, str | int | float]:
         return dict(self._values)
 
-    async def start_session(
+    def start_session(
         self,
         *,
         unit: str,
@@ -176,15 +176,13 @@ class KaleidoLink:
 
     async def read_temperatures(self) -> tuple[float, float]:
         if self._boot is not None:
-            try:
-                await self._boot
-            except asyncio.CancelledError:
-                current = asyncio.current_task()
-                if current is not None and current.cancelling():
-                    raise
+            # gather: cancelling this read still raises (and cancels the boot), while a boot that
+            # shutdown() cancelled or that failed comes back as a value.
+            [failure] = await asyncio.gather(self._boot, return_exceptions=True)
+            if isinstance(failure, asyncio.CancelledError):
                 raise ConnectionError("Kaleido 세션이 닫혔습니다.") from None
-            except Exception as error:
-                raise ConnectionError("Kaleido 세션이 닫혔습니다.") from error
+            if isinstance(failure, BaseException):
+                raise ConnectionError("Kaleido 세션이 닫혔습니다.") from failure
         if self._closed or self._broken or self._pipe is None:
             raise ConnectionError("Kaleido 세션이 닫혔습니다.")
         if self._values.get("sid") is None or self._values.get("TU") is None:
