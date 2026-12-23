@@ -2684,7 +2684,6 @@
             "deleteStockWarning": "現在の在庫は{{n}}個です。",
             "archived": "商品をアーカイブしました。",
             "deleted": "商品を削除しました。",
-            "showArchived": "アーカイブを表示（{{n}}）",
             "restore": "アーカイブ解除",
             "col": {
                 "name": "名前",
@@ -2793,23 +2792,19 @@
             "singleBadge": "シングル",
             "unknownBean": "（削除された生豆）",
             "unknownBlend": "（削除されたブレンド）",
-            "searchPlaceholder": "焙煎豆を検索…",
             "noMatch": "一致する焙煎豆がありません。",
             "total": "合計 {{kg}} kg",
             "col": {
                 "name": "名前",
                 "type": "種類",
-                "stock": "在庫",
-                "status": "状態"
-            },
-            "adjust": "調整"
+                "stock": "在庫"
+            }
         },
         "products": {
             "inbound": "入庫",
             "unitSuffix": "袋",
             "empty": "登録された製品がありません。販売 SKU を登録して袋在庫を追跡します。",
             "shortageWarning": "バルク焙煎豆が帳簿上 {{kg}}kg 不足しています。入庫は完了済み — 在庫を確認して調整してください。",
-            "searchPlaceholder": "完成品を検索…",
             "noMatch": "一致する製品がありません。",
             "sourceNone": "—",
             "col": {
@@ -2819,7 +2814,8 @@
                 "weight": "内容量",
                 "stock": "在庫"
             },
-            "adjust": "調整"
+            "inboundUnits": "入庫数",
+            "about": "製品情報"
         },
         "blending": {
             "title": "焙煎後ブレンド",
@@ -2834,18 +2830,10 @@
             "note": "メモ（任意）"
         },
         "adjust": {
-            "title": "在庫調整",
-            "adjustment": "調整",
-            "writeOff": "廃棄",
-            "amount": "数量",
-            "reason": "理由",
-            "submit": "保存",
-            "grams": "g",
-            "units": "袋",
-            "writeOffPlaceholder": "例: ロス、サンプル",
-            "adjustPlaceholder": "例: 棚卸し",
-            "currentStock": "現在庫: {{stock}}",
-            "exceedsStock": "在庫を超えています（保有 {{amount}}）"
+            "differenceUnits": "記録との差 {{n}}袋",
+            "afterUnits": "廃棄後 {{n}}袋",
+            "countedDoneUnits": "在庫を{{n}}袋に合わせました。",
+            "writeOffDoneUnits": "{{n}}袋を廃棄しました。"
         },
         "event": {
             "roast_inbound": "焙煎入庫",

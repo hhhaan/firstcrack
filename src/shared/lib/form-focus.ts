@@ -1,12 +1,11 @@
 /** Fields a person fills in. Buttons that open a picker opt in with `data-form-field`. */
-const FIELD = [
+// One compound selector, so matches come back in document order in jsdom too.
+const FIELD = `:is(${[
     'input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"])',
     'textarea',
     '[role="combobox"]',
     '[data-form-field]',
-]
-    .map((field) => `${field}:not(:disabled, [readonly], [tabindex="-1"])`)
-    .join(',');
+].join(', ')}):not(:disabled, [readonly], [tabindex="-1"])`;
 
 /** Picking a value moves on only inside these. Settings, filters and inline edits stay where they are. */
 const SCOPE = 'form, [role="dialog"], [data-advance]';
@@ -46,7 +45,8 @@ export const advanceFrom = (from: Element | null) => {
     const before = document.activeElement;
     requestAnimationFrame(() => {
         // Someone already went to another field in between; do not pull them back.
-        if (document.activeElement !== before && document.activeElement !== document.body) return;
-        focusField(from.isConnected ? nextField(from) : firstEmptyField(scope));
+        if (document.activeElement !== before && document.activeElement?.matches(FIELD)) return;
+        // A pick can replace the whole picker; its stand-in is then the first field.
+        focusField(nextField(from.isConnected ? from : (fieldsIn(scope)[0] ?? null)));
     });
 };

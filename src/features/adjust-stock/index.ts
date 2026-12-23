@@ -1,2 +1,2 @@
-export { useAdjustStock } from './model/useAdjustStock';
-export { AdjustStockModal, type AdjustStockModalProps } from './ui/AdjustStockModal';
+export { parseAdjustUnits } from './lib/parseAdjustUnits';
+export { InlineAdjustForm } from './ui/InlineAdjustForm';

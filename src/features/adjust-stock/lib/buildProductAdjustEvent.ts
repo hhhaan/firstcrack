@@ -1,5 +1,5 @@
 import type { ProductStockEventInsert } from '@entities/product-stock-event';
-import type { AdjustStockSign, AdjustStockType } from '@shared/ui/AdjustStockFields';
+import type { AdjustStockSign, AdjustStockType } from './signedDelta';
 import { signedDelta, trimNote } from './signedDelta';
 
 export type ProductAdjustParams = {

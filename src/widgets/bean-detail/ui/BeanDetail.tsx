@@ -1,6 +1,7 @@
 import { type StockSummary, useBeanStockEvents } from '@entities/bean-stock-event';
 import { useBlendNamesUsingBean } from '@entities/blend';
 import { cn } from '@shared/lib/cn';
+import { dayText, eventDayText } from '@shared/lib/day-text';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { currencySymbol, formatAmount, formatKg } from '@shared/lib/format';
 import { isOptimisticId } from '@shared/lib/optimistic-id';
@@ -12,7 +13,6 @@ import { type BeanRow, beanOriginText } from '@widgets/bean-list/model/rows';
 import { addDays } from 'date-fns';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { dayText, eventDayText } from '../model/day-text';
 import { BeanDeleteBlockedModal } from './BeanDeleteBlockedModal';
 import { AdjustForm, RestockForm } from './StockForms';
 import { StockHistory } from './StockHistory';

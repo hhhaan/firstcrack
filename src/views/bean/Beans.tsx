@@ -1,4 +1,6 @@
+import { activeBeans } from '@entities/bean/lib';
 import type { BlendWithComponents } from '@entities/blend';
+import { activeBlends } from '@entities/blend/lib';
 import { useActiveWorkspace } from '@entities/organization';
 import type { Product } from '@entities/product';
 import { prefetchProductStock } from '@entities/product-stock-event';
@@ -6,9 +8,11 @@ import { prefetchRoastedStock } from '@entities/roasted-stock-event';
 import { useRoastingStore } from '@features/active-roast';
 import { BlendRoastedModal } from '@features/blend-roasted';
 import { FEATURE, useFeature } from '@shared/lib/features';
+import { formatKg } from '@shared/lib/format';
 import { useNavigationStore } from '@shared/store/navigation';
 import type { Bean } from '@shared/types/database.types';
 import { EmptyState } from '@shared/ui/EmptyState';
+import { FormSelect } from '@shared/ui/FormSelect';
 import { InspectorLayout } from '@shared/ui/Inspector';
 import { PageHeader } from '@shared/ui/PageHeader';
 import { PageLayout } from '@shared/ui/PageLayout';
@@ -22,11 +26,12 @@ import { AddBlendModal } from '@widgets/add-blend-modal';
 import { BeanDetail } from '@widgets/bean-detail/ui/BeanDetail';
 import { BeanList } from '@widgets/bean-list/ui/BeanList';
 import { BlendList, useBlendListState } from '@widgets/blend-list';
-import { ProductsTable } from '@widgets/products-table';
+import { ProductsTable, useProductList } from '@widgets/products-table';
 import { Coffee, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGreenInventory } from './model/useGreenInventory';
+import { useRoastedInventory } from './model/useRoastedInventory';
 import { GreenSummary } from './ui/GreenSummary';
 import { InventoryLocked } from './ui/InventoryLocked';
 import { type InventoryTab, InventoryTabBar } from './ui/InventoryTabBar';
@@ -44,6 +49,9 @@ export const Beans = ({ onUpgrade }: BeansProps) => {
     const blends = useBlendListState();
     const canRoasted = useFeature(FEATURE.roastedInventory);
     const canProducts = useFeature(FEATURE.productStock);
+    // An empty id keeps a locked tab from reading anything.
+    const roasted = useRoastedInventory(canRoasted ? userId : '');
+    const products = useProductList(canProducts ? userId : '');
 
     // Warm inventory caches so tab switches are cache hits.
     useEffect(() => {
@@ -107,6 +115,7 @@ export const Beans = ({ onUpgrade }: BeansProps) => {
                       },
                   ]
                 : [],
+        products: products.menuActions,
     };
 
     const addButton = (label: string, onClick: () => void) => (
@@ -129,16 +138,70 @@ export const Beans = ({ onUpgrade }: BeansProps) => {
     };
 
     const greenIsEmpty = !green.isLoading && green.beans.length === 0;
+    const locked = (activeTab === 'roasted' && !canRoasted) || (activeTab === 'products' && !canProducts);
+    const summary = (text: string) => <span className="text-[13px] tabular-nums">{text}</span>;
     const subtitle = () => {
-        if (activeTab === 'green' && !green.isLoading && !greenIsEmpty) return <GreenSummary green={green} />;
-        if (activeTab === 'blend' && blends.blends.length > 0) {
-            return <span className="text-[13px]">{t('beans.summary.count', { count: blends.blends.length })}</span>;
+        switch (activeTab) {
+            case 'green':
+                return !green.isLoading && !greenIsEmpty ? <GreenSummary green={green} /> : undefined;
+            case 'blend':
+                return blends.total > 0 ? summary(t('beans.summary.count', { count: blends.total })) : undefined;
+            case 'roasted':
+                return roasted.hasStock && !roasted.stockFailed
+                    ? summary(t('inventory.roasted.total', { kg: formatKg(roasted.totalGrams) }))
+                    : undefined;
+            case 'products':
+                return products.activeCount > 0
+                    ? summary(t('beans.summary.count', { count: products.activeCount }))
+                    : undefined;
         }
-        return undefined;
     };
 
+    const list = { green, blend: blends, roasted, products }[activeTab];
+    const searchable = {
+        green: !greenIsEmpty,
+        blend: blends.hasAnyBlend,
+        roasted: canRoasted && roasted.hasStock,
+        products: canProducts && (products.hasActive || products.viewingArchived),
+    }[activeTab];
+
+    // Opening stock entry: any bean or blend, including ones with no ledger rows yet.
+    const pickerBeans = activeBeans(roasted.beans);
+    const pickerBlends = activeBlends(roasted.blends);
+    const stockPicker = activeTab === 'roasted' && canRoasted && pickerBeans.length + pickerBlends.length > 0 && (
+        <FormSelect
+            value=""
+            onChange={(event) => roasted.select(event.target.value, true)}
+            aria-label={t('inventory.roasted.recordStock')}
+            wrapperClassName="w-36"
+            className="h-8 min-h-0 rounded-lg border-transparent bg-transparent text-[13px] shadow-none hover:bg-surface"
+        >
+            <option value="" disabled>
+                {t('inventory.roasted.recordStock')}
+            </option>
+            {pickerBeans.length > 0 && (
+                <optgroup label={t('inventory.roasted.singleBadge')}>
+                    {pickerBeans.map((bean) => (
+                        <option key={bean.id} value={`bean:${bean.id}`}>
+                            {bean.name}
+                        </option>
+                    ))}
+                </optgroup>
+            )}
+            {pickerBlends.length > 0 && (
+                <optgroup label={t('inventory.roasted.blendBadge')}>
+                    {pickerBlends.map((blend) => (
+                        <option key={blend.id} value={`blend:${blend.id}`}>
+                            {blend.name}
+                        </option>
+                    ))}
+                </optgroup>
+            )}
+        </FormSelect>
+    );
+
     return (
-        <PageLayout fill={activeTab === 'green' || activeTab === 'blend'}>
+        <PageLayout fill={!locked}>
             {beanForm && (
                 <AddBeanModal
                     userId={userId}
@@ -168,14 +231,15 @@ export const Beans = ({ onUpgrade }: BeansProps) => {
                 onChange={setActiveTab}
                 tools={
                     <>
-                        {activeTab === 'green' && !greenIsEmpty && (
+                        {searchable && (
                             <SearchField
-                                value={green.search}
-                                onChange={(event) => green.setSearch(event.target.value)}
+                                value={list.search}
+                                onChange={(event) => list.setSearch(event.target.value)}
                                 placeholder={t('beanList.searchPlaceholder')}
                                 className="h-8 w-28 rounded-lg border-transparent bg-transparent px-2.5 shadow-none focus-within:w-55 focus-within:border-transparent focus-within:bg-surface hover:bg-surface has-[input:not(:placeholder-shown)]:w-55"
                             />
                         )}
+                        {stockPicker}
                         <RowActionMenu label={t('common.more')} actions={listActions[activeTab] ?? []} />
                     </>
                 }
@@ -247,21 +311,23 @@ export const Beans = ({ onUpgrade }: BeansProps) => {
                 />
             )}
 
-            {activeTab === 'roasted' && (
-                <div className="mt-5">
-                    {canRoasted ? <RoastedInventoryTab /> : <InventoryLocked tab="roasted" onUpgrade={onUpgrade} />}
-                </div>
-            )}
+            {activeTab === 'roasted' &&
+                (canRoasted ? (
+                    <RoastedInventoryTab state={roasted} />
+                ) : (
+                    <div className="mt-5">
+                        <InventoryLocked tab="roasted" onUpgrade={onUpgrade} />
+                    </div>
+                ))}
 
-            {activeTab === 'products' && (
-                <div className="mt-5">
-                    {canProducts ? (
-                        <ProductsTable form={productForm} onFormChange={setProductForm} />
-                    ) : (
+            {activeTab === 'products' &&
+                (canProducts ? (
+                    <ProductsTable state={products} form={productForm} onFormChange={setProductForm} />
+                ) : (
+                    <div className="mt-5">
                         <InventoryLocked tab="products" onUpgrade={onUpgrade} />
-                    )}
-                </div>
-            )}
+                    </div>
+                ))}
         </PageLayout>
     );
 };

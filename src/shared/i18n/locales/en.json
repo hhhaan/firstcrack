@@ -2684,7 +2684,6 @@
             "deleteStockWarning": "Current stock is {{n}} units.",
             "archived": "Product archived.",
             "deleted": "Product deleted.",
-            "showArchived": "Show archived ({{n}})",
             "restore": "Unarchive",
             "col": {
                 "name": "Name",
@@ -2793,23 +2792,19 @@
             "singleBadge": "Single",
             "unknownBean": "(deleted bean)",
             "unknownBlend": "(deleted blend)",
-            "searchPlaceholder": "Search roasted stock…",
             "noMatch": "No matching roasted stock.",
             "total": "Total {{kg}} kg",
             "col": {
                 "name": "Name",
                 "type": "Type",
-                "stock": "On hand",
-                "status": "Status"
-            },
-            "adjust": "Adjust"
+                "stock": "On hand"
+            }
         },
         "products": {
             "inbound": "Inbound",
             "unitSuffix": "bags",
             "empty": "No products yet. Register a sellable SKU to track bag stock.",
             "shortageWarning": "Bulk roasted is short by {{kg}}kg on paper. Inbound completed — check stock and adjust.",
-            "searchPlaceholder": "Search products…",
             "noMatch": "No matching products.",
             "sourceNone": "—",
             "col": {
@@ -2819,7 +2814,8 @@
                 "weight": "Net",
                 "stock": "In stock"
             },
-            "adjust": "Adjust"
+            "inboundUnits": "Bags to add",
+            "about": "Product info"
         },
         "blending": {
             "title": "Post-roast blending",
@@ -2834,18 +2830,10 @@
             "note": "Note (optional)"
         },
         "adjust": {
-            "title": "Adjust stock",
-            "adjustment": "Adjustment",
-            "writeOff": "Write-off",
-            "amount": "Amount",
-            "reason": "Reason",
-            "submit": "Save",
-            "grams": "g",
-            "units": "bags",
-            "writeOffPlaceholder": "e.g. spoilage, sample",
-            "adjustPlaceholder": "e.g. recount",
-            "currentStock": "On hand: {{stock}}",
-            "exceedsStock": "Exceeds stock ({{amount}} available)"
+            "differenceUnits": "{{n}} bags from the record",
+            "afterUnits": "{{n}} bags after write-off",
+            "countedDoneUnits": "Stock set to {{n}} bags.",
+            "writeOffDoneUnits": "Wrote off {{n}} bags."
         },
         "event": {
             "roast_inbound": "Roast inbound",

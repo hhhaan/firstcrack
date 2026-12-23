@@ -1,67 +1,20 @@
 import { cn } from '@shared/lib/cn';
 import { currencySymbol, formatKg, groupDecimal, sanitizeDecimal } from '@shared/lib/format';
 import type { Bean } from '@shared/types/database.types';
-import { Button } from '@shared/ui/Button';
 import { DateField } from '@shared/ui/DateField';
-import { inputSmCls } from '@shared/ui/form-styles';
+import { InlineField, InlineForm, inlineFieldCls } from '@shared/ui/InlineForm';
 import { SegmentedControl } from '@shared/ui/SegmentedControl';
 import { UnitInput } from '@shared/ui/UnitInput';
-import { type FormEvent, type ReactNode, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useManualStock } from '../model/useManualStock';
 
-const fieldCls = cn(inputSmCls, 'h-8.5 w-full rounded-lg text-right');
-const unitFieldCls = cn(fieldCls, 'pr-9');
+const unitFieldCls = cn(inlineFieldCls, 'pr-9');
 
 /** Typed kilograms → grams, or null while empty or unreadable. */
 const toGrams = (text: string): number | null => {
     const kg = Number.parseFloat(text);
     return Number.isFinite(kg) ? Math.round(kg * 1000) : null;
-};
-
-const Field = ({ label, children }: { label: string; children: ReactNode }) => (
-    <label className="flex items-center justify-between gap-3 text-muted">
-        {label}
-        <div className="w-42 shrink-0">{children}</div>
-    </label>
-);
-
-interface FormFrameProps {
-    submitLabel: string;
-    saving: boolean;
-    onSubmit: () => void;
-    onClose: () => void;
-    children: ReactNode;
-}
-
-const FormFrame = ({ submitLabel, saving, onSubmit, onClose, children }: FormFrameProps) => {
-    const { t } = useTranslation();
-    return (
-        <form
-            noValidate
-            className="mt-4 grid gap-2"
-            onSubmit={(event: FormEvent) => {
-                event.preventDefault();
-                onSubmit();
-            }}
-            onKeyDown={(event) => {
-                // An open calendar takes the first Escape and marks it handled.
-                if (event.key !== 'Escape' || event.defaultPrevented) return;
-                event.preventDefault();
-                onClose();
-            }}
-        >
-            {children}
-            <div className="mt-1 grid grid-cols-2 gap-2">
-                <Button size="sm" variant="secondary" onClick={onClose}>
-                    {t('common.cancel')}
-                </Button>
-                <Button size="sm" type="submit" disabled={saving}>
-                    {submitLabel}
-                </Button>
-            </div>
-        </form>
-    );
 };
 
 interface StockFormProps {
@@ -86,8 +39,13 @@ export const RestockForm = ({ bean, onClose }: StockFormProps) => {
     };
 
     return (
-        <FormFrame submitLabel={t('beanDetail.restockForm.submit')} saving={saving} onSubmit={submit} onClose={onClose}>
-            <Field label={t('beanDetail.restockForm.amount')}>
+        <InlineForm
+            submitLabel={t('beanDetail.restockForm.submit')}
+            saving={saving}
+            onSubmit={submit}
+            onClose={onClose}
+        >
+            <InlineField label={t('beanDetail.restockForm.amount')}>
                 <UnitInput
                     ref={amountRef}
                     autoFocus
@@ -100,8 +58,8 @@ export const RestockForm = ({ bean, onClose }: StockFormProps) => {
                     value={amount}
                     onChange={(event) => setAmount(sanitizeDecimal(event.target.value))}
                 />
-            </Field>
-            <Field label={t('addBeanModal.form.cost')}>
+            </InlineField>
+            <InlineField label={t('addBeanModal.form.cost')}>
                 <UnitInput
                     unit={currencySymbol(i18n.language)}
                     inputMode="decimal"
@@ -111,11 +69,11 @@ export const RestockForm = ({ bean, onClose }: StockFormProps) => {
                     value={cost}
                     onChange={(event) => setCost(groupDecimal(event.target.value))}
                 />
-            </Field>
-            <Field label={t('beanDetail.restockForm.date')}>
-                <DateField value={day} onChange={setDay} max={today} className={fieldCls} />
-            </Field>
-        </FormFrame>
+            </InlineField>
+            <InlineField label={t('beanDetail.restockForm.date')}>
+                <DateField value={day} onChange={setDay} max={today} className={inlineFieldCls} />
+            </InlineField>
+        </InlineForm>
     );
 };
 
@@ -143,7 +101,7 @@ export const AdjustForm = ({ bean, currentGrams, onClose }: StockFormProps & { c
     };
 
     return (
-        <FormFrame
+        <InlineForm
             submitLabel={t(`beanDetail.adjustForm.${mode}Submit`)}
             saving={saving}
             onSubmit={submit}
@@ -162,7 +120,7 @@ export const AdjustForm = ({ bean, currentGrams, onClose }: StockFormProps & { c
                     { value: 'writeOff', label: t('beanDetail.adjustForm.writeOff') },
                 ]}
             />
-            <Field label={t(`beanDetail.adjustForm.${mode}Amount`)}>
+            <InlineField label={t(`beanDetail.adjustForm.${mode}Amount`)}>
                 <UnitInput
                     ref={amountRef}
                     autoFocus
@@ -174,18 +132,18 @@ export const AdjustForm = ({ bean, currentGrams, onClose }: StockFormProps & { c
                     value={amount}
                     onChange={(event) => setAmount(sanitizeDecimal(event.target.value))}
                 />
-            </Field>
-            <Field label={t('beanDetail.adjustForm.note')}>
+            </InlineField>
+            <InlineField label={t('beanDetail.adjustForm.note')}>
                 <input
                     autoComplete="off"
                     maxLength={200}
                     placeholder={t('common.optional')}
-                    className={fieldCls}
+                    className={inlineFieldCls}
                     value={note}
                     onChange={(event) => setNote(event.target.value)}
                 />
-            </Field>
+            </InlineField>
             <p className="text-right text-xs text-muted tabular-nums">{preview()}</p>
-        </FormFrame>
+        </InlineForm>
     );
 };

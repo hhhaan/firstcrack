@@ -194,3 +194,27 @@ it('does not pull focus back when someone moved on first', async () => {
     await settle();
     expect(document.activeElement).toBe(byId('c'));
 });
+
+it('moves on when the pick replaces the picker and focus falls to the dialog', async () => {
+    await render(
+        <div role="dialog" tabIndex={-1} id="dialog">
+            <input id="search" />
+        </div>,
+    );
+    const search = byId('search');
+    act(() => search.focus());
+    advanceFrom(search);
+    act(() => {
+        root.render(
+            <div role="dialog" tabIndex={-1} id="dialog">
+                <button type="button" data-form-field>
+                    Model
+                </button>
+                <input id="ip" defaultValue="172.30.30.10" />
+            </div>,
+        );
+    });
+    act(() => byId('dialog').focus());
+    await settle();
+    expect(document.activeElement).toBe(byId('ip'));
+});
