@@ -359,7 +359,35 @@ def _merge_connect_params(
                 for channel in channels
             ]
     reconcile_airflow_override_units(defaults, channels_before_overrides, merged)
+    for prefix, role in (("bt", "BT"), ("et", "ET")):
+        if f"{prefix}_calibration" in params:
+            _apply_calibration(merged, role, merged.pop(f"{prefix}_calibration"))
     return merged
+
+
+_CALIBRATION_KEYS = {"multiplier", "raw_offset", "compensation", "preserve_precision"}
+
+
+def _apply_calibration(merged: dict[str, Any], role: str, calibration: Any) -> None:
+    """Put an imported sensor correction on a preset's own BT or ET channel.
+
+    The address stays the preset's. The adapter checks the numbers when it is built.
+    """
+    if not isinstance(calibration, dict) or not calibration.keys() <= _CALIBRATION_KEYS:
+        raise ValueError(f"{role} calibration must only contain {sorted(_CALIBRATION_KEYS)}")
+    registers = merged.get("modbus_registers")
+    if isinstance(registers, dict) and isinstance(registers.get(role), dict):
+        merged["modbus_registers"] = {**registers, role: {**registers[role], **calibration}}
+        return
+    channels = merged.get("channels")
+    if not isinstance(channels, list) or not any(
+        isinstance(channel, dict) and channel.get("role") == role for channel in channels
+    ):
+        raise ValueError(f"{role} calibration is not available for this model")
+    merged["channels"] = [
+        {**channel, **calibration} if isinstance(channel, dict) and channel.get("role") == role else channel
+        for channel in channels
+    ]
 
 
 def _modbus_channel_from_template(template: Any, register: int) -> dict[str, Any]:

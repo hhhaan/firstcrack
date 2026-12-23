@@ -51,12 +51,17 @@ export const assembleConnectionParams = (
     if (showAddressMap && selectedDef.protocol === 's7' && Array.isArray(existing?.channels)) {
         const savedChannels = existing.channels as Record<string, unknown>[];
         typed.channels = [
-            ...(typed.channels as Record<string, unknown>[]).map((channel) => ({
-                ...savedChannels.find((saved) => saved?.role === channel.role),
-                ...channel,
-            })),
+            ...(typed.channels as Record<string, unknown>[]).map((channel) => {
+                const saved = savedChannels.find((candidate) => candidate?.role === channel.role);
+                // The form has no memory-area field, so an imported marker address keeps its area.
+                return { ...saved, ...channel, area: saved?.area ?? channel.area };
+            }),
             ...savedChannels.filter((channel) => channel?.role !== 'BT' && channel?.role !== 'ET'),
         ];
     }
+    // A preset's imported BT/ET correction has no form field either.
+    if (!showAddressMap)
+        for (const key of ['bt_calibration', 'et_calibration'])
+            if (existing && key in existing) typed[key] = existing[key];
     return { ok: true, typed: persistConnectionParams(typed, includeWriteMap) };
 };

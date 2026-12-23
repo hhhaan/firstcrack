@@ -25,7 +25,6 @@ export function useRoastingSettingsImport() {
     const [importPlatform] = useState(detectImportPlatform);
     const platformSupported = importPlatform === 'supported';
     const [product, setProduct] = useState<ImportProduct>('Firescope');
-    const [versionConfirmed, setVersionConfirmed] = useState(false);
     const enabled = importQueryEnabled(platformSupported, product);
     const firescopeQuery = useFirescopeSettings(enabled.firescope);
     const artisanQuery = useArtisanSettings(enabled.artisan);
@@ -43,7 +42,6 @@ export function useRoastingSettingsImport() {
     const { selected, cropster, firescope, ...derived } = deriveRoastingImport({
         platformSupported,
         product,
-        versionConfirmed,
         query,
         firescopeQuery,
         artisanQuery,
@@ -88,7 +86,6 @@ export function useRoastingSettingsImport() {
         setProduct(next);
         setSelectedIds(new Set());
         setUnitOverride(null);
-        setVersionConfirmed(false);
         setResult(null);
     };
 
@@ -97,7 +94,6 @@ export function useRoastingSettingsImport() {
         setResult(null);
         setSelectedIds(new Set());
         setUnitOverride(null);
-        setVersionConfirmed(false);
         void queryClient.invalidateQueries({
             queryKey: {
                 Firescope: firescopeSettingsKey,
@@ -105,11 +101,6 @@ export function useRoastingSettingsImport() {
                 Cropster: cropsterSettingsKey,
             }[product],
         });
-    };
-
-    const confirmVersion = (confirmed: boolean) => {
-        setVersionConfirmed(confirmed);
-        setSelectedIds(new Set());
     };
 
     const selectMachine = (sequence: number, checked: boolean) => {
@@ -125,7 +116,6 @@ export function useRoastingSettingsImport() {
         importPlatform,
         platformSupported,
         product,
-        versionConfirmed,
         query,
         snapshot: derived.snapshot,
         artisan: derived.artisan,
@@ -145,7 +135,6 @@ export function useRoastingSettingsImport() {
         apply,
         selectProduct,
         rescan,
-        confirmVersion,
         selectMachine,
         setIncludeGraph,
         setUnitOverride,

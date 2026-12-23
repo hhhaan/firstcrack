@@ -18,11 +18,22 @@
 
 Windows의 Qt는 목록을 문자열 목록(`REG_MULTI_SZ`)으로 저장하므로 추가 장치 번호·`ChannelTares`·S7 목록만 숫자로 되돌린다. 이름과 수식 목록은 문자열로 둔다. Artisan 추가 센서는 읽기 전용 채널로만 가져온다.
 
-Artisan의 S7(장치 79번)은 Giesen만 가져온다. 머신 이름(`roastertype_setup`)이 Artisan 기본 Giesen 설정이고 BT·ET의 DB·offset·형식·단위가 FC 프리셋과 같을 때 그 프리셋으로 추가하며, 저장된 host·port·rack·slot만 옮긴다. 나머지 채널과 제어 주소는 비교하지 않고 프리셋 값을 쓰므로 새 머신 추가에서 같은 기종을 고른 것과 같다. BT·ET 주소가 다르거나 보정이 있으면 가져오지 않는다. Artisan의 W140A v2 파일은 이름이 v1이라 BT·ET 주소로 구분한다.
+Artisan 머신은 Modbus(장치 29번)와 S7(79번)을 가져온다. Artisan은 기본값과 같은 항목을 저장하지 않으므로 빠진 값은 4.2.0과 5.0.0이 함께 쓰는 기본값으로 채우고, 미리보기에 포트·주소·통신 속도를 보여 준다. 설정 버전은 묻지 않는다.
+
+S7은 머신 이름(`roastertype_setup`)이 Artisan 기본 설정이고 BT·ET의 area·DB·offset·형식·단위가 FC 프리셋과 같으면 그 프리셋으로 추가하며, 저장된 host·port·rack·slot만 옮긴다. 나머지 채널과 제어 주소는 비교하지 않고 프리셋 값을 쓰므로 새 머신 추가에서 같은 기종을 고른 것과 같다. 이름이나 주소가 다르면 Artisan의 주소로 `custom_s7`을 만들고, 온도 읽기만 하며 제어는 켜지 않는다. 이름과 주소만으로 구분이 안 되는 경우는 다음과 같다.
+
+- W140A v2 파일은 이름이 v1이라 BT·ET 주소로 구분한다.
+- Bühler는 두 번째 곡선이 BT 목표값이라 FC의 ET(흡기 온도)를 input 3과 비교한다.
+- Kirsch+Mausser 파일은 이름과 주소가 Probat G/UG와 같아 Probat 프리셋이 된다.
+- Brambati 파일에는 이름이 없어 `custom_s7`이 된다.
+
+Artisan 수식은 코드로 실행하지 않고 센서 하나의 1차식(`a × 값 + b`)만 해석한다. Artisan은 소수점 배율 → 표시 단위 변환 → 수식 순서로, 추가 곡선 → ET → BT 순서로 계산하며, `Y1`·`Y2`·`Y3…`은 ET·BT·추가 곡선, `T1…`은 영점값이다. 영점값(`ChannelTares`)은 수식이 이름으로 쓸 때만 온도에 영향을 준다. 이를 FC의 `multiplier`·`raw_offset`·`compensation`으로 바꾸고, 다른 입력을 가리키는 수식은 그 입력의 주소를 읽는다. 프리셋 머신에는 주소 대신 `bt_calibration`·`et_calibration`만 저장한다. 이름으로만 맞춘 Modbus 프리셋은 배율을 비교할 수 없어 더하기·빼기만 옮긴다.
+
+옮길 수 없는 BT·ET 수식은 빼고 가져오며 원래 수식과 함께 온도가 다를 수 있다고 알린다. 읽을 수 없는 추가 센서는 그 센서만 빼고 이름을 보여 준다. Modbus BT·ET가 float·BCD·32비트 정수면 아직 가져오지 않는다.
 
 Artisan의 binary/XML plist 및 QSettings 형식, Cropster의 재귀적 JSON 중복 키 거부·두 파일 버전 일치 검증을 유지한다. 반환값은 기존 설정 허용 목록으로 제한한다. 계정·인증·재고·프로파일·명령·제어 상태는 가져오지 않는다.
 
-프런트엔드는 기존 Zod 계약·ReactQuery·변환·미리보기·버전 확인·선택·저장·중복·quota 검사를 유지한다. 설정 저장은 장비에 연결하지 않는다.
+프런트엔드는 기존 Zod 계약·ReactQuery·변환·미리보기·선택·저장·중복·quota 검사를 유지한다. 설정 저장은 장비에 연결하지 않는다.
 
 Firescope 가져오기는 읽기 설정만 허용한다. 원본의 쓰기 함수·`write_map` 등 쓰기 설정은 native snapshot과 저장할 머신 설정에서 제외한다. 온도·화력·팬·드럼과 추가 센서의 읽기 주소, 이름, 단위, 배율, 보정값과 시리얼 ASCII를 포함한 연결 설정을 유지하며, 가져오기에서 장비 제어를 활성화하지 않는다.
 

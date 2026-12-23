@@ -74,9 +74,15 @@ export const singleConnection = (
     mapping: ArtisanMachineMapping | CropsterMachineMapping,
 ): ImportCandidate['connection'] => {
     const serial = ['rtu', 'ascii'].includes(mapping.transport ?? '');
+    const params = mapping.draft?.connectionParams;
+    const endpoint = params?.[serial ? 'comport' : 'host'];
+    // Values Artisan left at its defaults are not in its file, so show what will be used.
+    const detail = serial
+        ? ` · ${params?.baudrate} ${params?.bytesize}${params?.parity}${params?.stopbits}`
+        : `:${params?.port}`;
     return {
         serial,
-        endpoint: mapping.draft?.connectionParams[serial ? 'comport' : 'host'],
+        endpoint: endpoint && `${endpoint}${detail}`,
         subtype: mapping.transport,
         // An unknown Artisan device has no driver, so the preview must not name a connection.
         protocol: mapping.driver.toLowerCase() || null,
@@ -155,7 +161,6 @@ export const importQueryEnabled = (platformSupported: boolean, product: ImportPr
 export const deriveRoastingImport = (input: {
     platformSupported: boolean;
     product: ImportProduct;
-    versionConfirmed: boolean;
     query: SettingsQuery<FirescopeSettingsSnapshot | ArtisanSettingsSnapshot | CropsterSettingsSnapshot>;
     firescopeQuery: SettingsQuery<FirescopeSettingsSnapshot>;
     artisanQuery: SettingsQuery<ArtisanSettingsSnapshot>;
@@ -175,7 +180,7 @@ export const deriveRoastingImport = (input: {
     const unit = importTemperatureUnit(artisan, cropster, firescope, input.unitOverride);
     const graph = importGraph(artisan, cropster, firescope, input.roastSettings, unit);
     const singleMapping = artisan?.settings
-        ? mapArtisanMachine(artisan, input.versionConfirmed)
+        ? mapArtisanMachine(artisan)
         : cropster?.machine
           ? mapCropsterMachine(cropster)
           : null;

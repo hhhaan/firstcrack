@@ -123,44 +123,42 @@ test('imports a Giesen S7 machine as its preset', async ({ authedPage: page }, t
     });
 });
 
-test('requires explicit version confirmation before reconstructing omitted machine defaults', async ({
-    authedPage: page,
-}) => {
-    await mockTauriCommand(page, 'read_artisan_settings', () => snapshot(null));
-    const settings = await openImporter(page);
-    const machine = settings.getByRole('checkbox', { name: /Artisan Modbus/ });
-    await expect(machine).toBeDisabled();
-    const version = settings.getByRole('checkbox', {
-        name: /I confirm these settings were saved by Artisan 4\.2\.0 or 5\.0\.0/,
+test('imports settings without a saved version, with Artisan defaults shown', async ({ authedPage: page }) => {
+    await mockTauriCommand(page, 'read_artisan_settings', () => {
+        const data = snapshot(null);
+        const settings = Object.fromEntries(
+            Object.entries(data.settings ?? {}).filter(([key]) => !['Modbus/type', 'Modbus/port'].includes(key)),
+        );
+        return { ...data, settings };
     });
-    await version.check();
-    await expect(machine).toBeEnabled();
-    await machine.check();
-    await version.uncheck();
-    await expect(machine).toBeDisabled();
-    await expect(machine).not.toBeChecked();
-    await chooseSelect(settings.getByRole('combobox', { name: 'Import from', exact: true }), 'Firescope');
-    await chooseSelect(settings.getByRole('combobox', { name: 'Import from', exact: true }), 'Artisan');
-    await expect(version).not.toBeChecked();
+    const settings = await openImporter(page);
+    await expect(settings.getByRole('checkbox', { name: /Artisan Modbus/ })).toBeEnabled();
+    await expect(settings.getByText('COM5 · 115200 8N1', { exact: true })).toBeVisible();
 });
 
-test('rescan after quitting Artisan and blocks configured sensor corrections', async ({ authedPage: page }) => {
+test('rescans after quitting Artisan, carries corrections over and names a dropped formula', async ({
+    authedPage: page,
+}, testInfo) => {
     let closed = false;
     await mockTauriCommand(page, 'read_artisan_settings', () => {
         const data = snapshot();
         if (!closed) return { ...data, status: 'needs-app-closed', settings: null };
-        return { ...data, settings: { ...data.settings, BTfunction: 'x + 5' } };
+        return { ...data, settings: { ...data.settings, BTfunction: 'x + 5', ETfunction: 'max(x, 0)' } };
     });
+    await installPersistentStore(page);
     const settings = await openImporter(page);
     await expect(settings.getByText('Quit Artisan completely, then search again.', { exact: true })).toBeVisible();
     await expect(settings.getByRole('checkbox', { name: /Artisan Modbus/ })).toHaveCount(0);
     closed = true;
     await settings.getByRole('button', { name: 'Search again', exact: true }).click();
-    await expect(settings.getByRole('checkbox', { name: /Artisan Modbus/ })).toBeDisabled();
-    await expect(
-        settings.getByText('Sensor corrections or formulas cannot be carried over. Manual setup is required.', {
-            exact: true,
-        }),
-    ).toBeVisible();
-    await expect(settings.getByRole('button', { name: 'Import graph settings', exact: true })).toBeEnabled();
+    const machine = settings.getByRole('checkbox', { name: /Artisan Modbus/ });
+    await expect(machine).toBeEnabled();
+    await expect(machine).not.toBeChecked();
+    await expect(settings.getByText(/Temperatures may differ from Artisan: ET = max\(x, 0\)/)).toBeVisible();
+    await machine.check();
+    await page.screenshot({ path: testInfo.outputPath('artisan-formula.png'), animations: 'disabled' });
+    await settings.getByRole('button', { name: /^Import 1 machine/ }).click();
+    await expect(settings.getByText('Selected settings imported.', { exact: true })).toBeVisible();
+    const state = await page.evaluate(() => JSON.parse(localStorage.getItem('fc_machines') ?? '{}'));
+    expect(state.state.machines[0].connectionParams.modbus_registers.BT).toMatchObject({ compensation: 5 });
 });

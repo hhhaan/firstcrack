@@ -275,6 +275,24 @@ describe('assembleConnectionParams write-map gate', () => {
         expect(deleted.ok).toBe(true);
     });
 
+    it('keeps an imported marker address and preset correction through edits', () => {
+        const custom = buildProtocolRoasterDef('s7');
+        const existing = { host: '10.0.0.1', channels: [{ role: 'BT', db: 0, offset: 40, area: 3, type: 0, div: 0 }] };
+        const form = initRoasterFormParams(custom, existing, { includeAddressMap: true });
+        const edited = assembleConnectionParams(custom, form, true, false, existing);
+        expect(edited.ok && edited.typed.channels).toEqual(existing.channels);
+
+        const bt_calibration = { compensation: 1.5, preserve_precision: true };
+        const preset = assembleConnectionParams(
+            ROASTER_REGISTRY.giesen_w1,
+            { host: '10.0.0.2', port: '102', rack: '0', slot: '0' },
+            false,
+            false,
+            { host: '10.0.0.1', bt_calibration },
+        );
+        expect(preset.ok && preset.typed).toMatchObject({ host: '10.0.0.2', bt_calibration });
+    });
+
     it('known machine never persists write_map (includeWriteMap === showWriteMap === false)', () => {
         const def = ROASTER_REGISTRY.giesen_standard;
         const flags = writeMapFormFlags({

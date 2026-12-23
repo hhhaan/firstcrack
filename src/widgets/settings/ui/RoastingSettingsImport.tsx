@@ -1,6 +1,4 @@
-import { cn } from '@shared/lib/cn';
 import { FormSelect } from '@shared/ui/FormSelect';
-import { checkboxCls } from '@shared/ui/form-styles';
 import { PillButton } from '@shared/ui/PillButton';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { useTranslation } from 'react-i18next';
@@ -52,22 +50,6 @@ function ImportScanStatus({ model, tk }: { model: ImportModel; tk: Translate }) 
     );
 }
 
-function ArtisanVersionConfirm({ model, tk }: { model: ImportModel; tk: Translate }) {
-    if (!model.artisan || model.artisan.source.version !== null) return null;
-    return (
-        <label className="flex items-start gap-3 text-xs text-secondary">
-            <input
-                type="checkbox"
-                className={cn(checkboxCls, 'mt-0.5')}
-                checked={model.versionConfirmed}
-                disabled={model.applying}
-                onChange={(event) => model.confirmVersion(event.currentTarget.checked)}
-            />
-            <span>{tk('confirmVersion')}</span>
-        </label>
-    );
-}
-
 function ImportApplyResult({ result, tk }: { result: ImportModel['result']; tk: Translate }) {
     if (!result) return null;
     const failed = result === 'failed' || result === 'graphSavedMachinesFailed';
@@ -85,7 +67,6 @@ function ImportFoundSettings({ model, tk }: { model: ImportModel; tk: Translate 
     const graph = model.graph;
     return (
         <>
-            <ArtisanVersionConfirm model={model} tk={tk} />
             <div className="min-w-0 overflow-hidden rounded-xl border border-border">
                 <div className="border-b border-border-subtle px-4 py-3">
                     <h3 className="m-0 text-[13px] font-medium text-primary">{tk('machineHeading')}</h3>

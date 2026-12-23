@@ -785,17 +785,14 @@
                 "unsupported": "目前仅支持macOS和Windows上的Artisan原生设置。",
                 "unreadable": "无法读取设置。请检查文件访问权限和完整性。"
             },
-            "machineHint": "导入通用Modbus的BT和ET温度连接以及Giesen S7机器。",
+            "machineHint": "导入通过Modbus或Siemens S7连接的机器。FC已有的机型将按该机型添加。",
             "sourceUnit": "Artisan温度单位",
-            "confirmVersion": "我确认这些设置由Artisan 4.2.0或5.0.0保存。未保存的值将使用Artisan的默认值。",
             "unknownUnit": "无法确认Artisan保存的温度单位，因此不导入温度范围。",
-            "applyNote": "添加所选机器并替换图表设置。不导入事件命令或PID设置，也不会自动连接机器。",
+            "applyNote": "添加所选机器并替换图表设置。Artisan未保存的值将使用其默认值，请检查连接信息。不导入事件命令或PID设置，也不会自动连接机器。",
+            "formulaDropped": "FC无法使用的公式将被排除，温度可能与Artisan不同：{{formulas}}",
+            "excludedSensors": "不导入的传感器：{{names}}",
             "issues": {
-                "needs-version": "需要确认设置版本。导入机器前请确认使用Artisan 4.2.0或5.0.0。",
-                "unsupported-device": "只能导入通用Modbus连接和Giesen S7机器。请将此设备添加为新机器。",
-                "preset-mismatch": "Artisan的温度地址与FC的Giesen设置不同。请添加为新机器并检查地址。",
-                "unsupported-calibration": "无法保留传感器校正或公式，需要手动设置。",
-                "unsupported-channel": "已配置额外设备。请手动设置机器连接。"
+                "unsupported-device": "只能导入Modbus和Siemens S7机器。请将此设备添加为新机器。"
             },
             "graphFields": {
                 "Mode": "温度单位",
