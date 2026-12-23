@@ -13,7 +13,7 @@ import sentry_sdk
 import config
 import sentry_config
 from adapters import make_adapter
-from adapters.base import DeviceNotFound, Reading
+from adapters.base import DeviceNotFound, Reading, ReplyTimedOut
 from control_guard import ControlRangeError, ControlUnavailable, clamp_command, door_interlock
 import door_shadow
 import machine_capability
@@ -1016,6 +1016,7 @@ class RoasterManager:
             if (
                 self._consecutive_errors <= config.STALE_TOLERANCE_READS
                 and self._last_good is not None
+                and not isinstance(exc, ReplyTimedOut)  # that connection cannot recover by itself
             ):
                 # fail-open: 일시 오류는 이전 값을 유지해 로스팅을 계속한다 (Artisan 방식)
                 _log.warning(

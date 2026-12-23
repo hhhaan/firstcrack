@@ -1,0 +1,195 @@
+"""A reply that arrives after its request timed out must not be read as the next value (FC-H).
+
+`LatePlc` follows the driver's rules on the wire: replies come in request order, snap7 hands the next
+one to whoever asks, and python-snap7 returns a zero-filled buffer of the requested size.
+"""
+
+import struct
+import time
+from collections import deque
+from unittest.mock import patch
+
+import pytest
+
+import config
+from adapters.base import ReplyTimedOut
+from adapters.s7 import S7Adapter
+from tests.conftest import FakeAdapter, make_reading
+from manager import RoasterManager
+from roaster_registry import ROASTER_REGISTRY
+
+TIMEOUT = RuntimeError("b' ISO : An error occurred during recv TCP : Connection timed out'")
+
+
+class LatePlc:
+    def __init__(self) -> None:
+        self.memory = {2: bytearray(120), 3: bytearray(120)}
+        struct.pack_into(">ff", self.memory[3], 112, 201.9, 108.3)  # ET, BT
+        for offset, value in ((10, 220), (14, 56), (16, 140), (18, 50), (48, 55), (52, 138), (54, 45)):
+            struct.pack_into(">h", self.memory[2], offset, value)
+        self.wire: deque[bytes] = deque()
+        self.requests: list[tuple] = []
+        self.late_request: int | None = None  # which request from now on is answered too late
+        self.refuse: set[tuple[int, int, int]] = set()
+
+    def set_param(self, *_):
+        return 0
+
+    def connect(self, *_):
+        self.wire.clear()
+
+    def disconnect(self):
+        return 0
+
+    def destroy(self):
+        pass
+
+    def get_connected(self):
+        return True  # snap7 keeps saying so after a timeout
+
+    def get_cpu_state(self):
+        return "S7CpuStatusRun"
+
+    def _is_late(self) -> bool:
+        if self.late_request is None:
+            return False
+        self.late_request -= 1
+        if self.late_request:
+            return False
+        self.late_request = None
+        return True
+
+    def db_read(self, db, offset, size):
+        self.requests.append(("read", db, offset, size))
+        if (db, offset, size) in self.refuse:
+            raise RuntimeError("b'CPU : Address out of range'")
+        self.wire.append(bytes(self.memory[db][offset:offset + size]))
+        if self._is_late():
+            raise TIMEOUT
+        reply = self.wire.popleft()[:size]
+        return bytearray(reply + bytes(size - len(reply)))
+
+    def read_area(self, _area, db, offset, size):
+        return self.db_read(db, offset, size)
+
+    def db_write(self, db, offset, payload):
+        self.requests.append(("write", db, offset, bytes(payload)))
+        self.memory[db][offset:offset + len(payload)] = payload
+        self.wire.append(b"")
+        if self._is_late():
+            time.sleep(config.S7_RECV_TIMEOUT_MS / 1000)
+            return 0x000A274C  # returned, never raised
+        self.wire.popleft()
+        return 0
+
+    def write_area(self, _area, db, offset, payload):
+        return self.db_write(db, offset, payload)
+
+
+@pytest.fixture
+async def machine(monkeypatch):
+    monkeypatch.setattr("adapters.s7._probe_tcp", lambda *a, **k: None)
+    monkeypatch.setattr(config, "S7_RECV_TIMEOUT_MS", 50)
+    plc = LatePlc()
+    adapter = S7Adapter(**ROASTER_REGISTRY["giesen_w45a_w60a"]["default_params"])
+    adapter._min_interval = 0.0
+    with patch("snap7.client.Client", return_value=plc):
+        await adapter.connect()
+        plc.requests.clear()
+        yield adapter, plc
+
+
+async def _reconnect(adapter) -> None:
+    await adapter.disconnect()
+    await adapter.connect()
+
+
+async def test_late_reply_never_becomes_another_value(machine):
+    adapter, plc = machine
+    plc.late_request = 1  # the BT/ET block
+
+    for _ in range(4):
+        with pytest.raises(ReplyTimedOut, match="timed out"):
+            await adapter.read()
+
+    assert plc.requests == [("read", 3, 112, 8)]  # nothing more on that connection
+    await _reconnect(adapter)
+    reading = await adapter.read()
+    assert (reading.bt, reading.et, reading.heater, reading.fan, reading.drum) == (108.3, 201.9, 55, 138, 50)
+
+
+async def test_late_optional_channel_keeps_bt_then_drops_the_connection(machine):
+    adapter, plc = machine
+    plc.late_request = 5  # air temperature setpoint, the last request
+
+    reading = await adapter.read()
+    assert (reading.bt, reading.et) == (108.3, 201.9)
+    assert next(r for r in reading.extra_readings if r["id"] == "temperature_setpoint")["value"] is None
+
+    with pytest.raises(ReplyTimedOut):
+        await adapter.read()
+    assert len(plc.requests) == 5
+
+
+async def test_refused_block_is_answered_so_the_connection_stays(machine):
+    adapter, plc = machine
+    plc.refuse.add((3, 112, 8))
+    reading = await adapter.read()
+    assert (reading.bt, reading.et) == (108.3, 201.9)
+
+
+async def test_late_write_reply_fails_the_command(machine):
+    adapter, plc = machine
+    plc.late_request = 1
+    with pytest.raises(ReplyTimedOut):
+        await adapter.control(heater=40)
+    assert [r[0] for r in plc.requests] == ["write"]  # no readback of the wrong reply
+
+
+async def test_late_reply_blocks_the_bit_write_but_still_ends_the_command_word(machine):
+    adapter, plc = machine
+    plc.memory[2][83] = 0b1000_0000
+    plc.late_request = 1  # reading the command word before stirrer on
+
+    with pytest.raises(ReplyTimedOut):
+        await adapter.stirrer_probe(True)
+
+    assert [r for r in plc.requests if r[0] == "write"] == [("write", 2, 30, b"\x00\x00")]
+    assert plc.memory[2][83] == 0b1000_0000
+
+
+async def test_remote_control_claim_survives_a_lost_connection(machine):
+    adapter, plc = machine
+    adapter._control_session = {"db": 2, "offset": 100, "bit": 0, "value": True, "release": False}
+    await adapter.control(drum=50)
+    plc.late_request = 1
+    with pytest.raises(ReplyTimedOut):
+        await adapter.read()
+
+    await _reconnect(adapter)
+    assert plc.memory[2][100] == 1  # not released through a connection that reads wrong bytes
+    await adapter.disconnect()
+    assert plc.memory[2][100] == 0
+
+
+@pytest.mark.parametrize("error, reconnects", [
+    (ReplyTimedOut("S7 reply timed out"), True),
+    (RuntimeError("CPU : Address out of range"), False),
+])
+async def test_manager_reconnects_at_once_only_after_a_late_reply(error, reconnects):
+    manager = RoasterManager()
+    adapter = FakeAdapter([make_reading(bt=150.0)])
+    manager._adapter, manager._protocol, manager._connected = adapter, "s7", True
+    await manager.read_temperatures()
+
+    async def fail():
+        raise error
+
+    adapter.read = fail
+    payload = await manager.read_temperatures()
+    try:
+        assert payload["reconnecting"] is reconnects
+        assert payload["stale"] is not reconnects
+        assert payload["bt"] == (None if reconnects else 150.0)
+    finally:
+        await manager.disconnect()
