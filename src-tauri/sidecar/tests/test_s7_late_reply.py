@@ -158,18 +158,30 @@ async def test_late_reply_blocks_the_bit_write_but_still_ends_the_command_word(m
     assert plc.memory[2][83] == 0b1000_0000
 
 
-async def test_remote_control_claim_survives_a_lost_connection(machine):
+async def test_disconnect_after_a_late_reply_hands_remote_control_back(machine):
     adapter, plc = machine
     adapter._control_session = {"db": 2, "offset": 100, "bit": 0, "value": True, "release": False}
+    plc.memory[2][100] = 0b1000_0000  # another bit of the same byte
     await adapter.control(drum=50)
+    assert plc.memory[2][100] == 0b1000_0001
     plc.late_request = 1
     with pytest.raises(ReplyTimedOut):
         await adapter.read()
 
-    await _reconnect(adapter)
-    assert plc.memory[2][100] == 1  # not released through a connection that reads wrong bytes
+    await adapter.disconnect()  # the user, before any automatic reconnect
+
+    assert plc.memory[2][100] == 0b1000_0000
+
+
+async def test_disconnect_after_a_late_reply_does_not_reopen_without_a_claim(machine):
+    adapter, plc = machine
+    plc.late_request = 1
+    with pytest.raises(ReplyTimedOut):
+        await adapter.read()
+    plc.requests.clear()
+    plc.connect = None  # would raise if called
     await adapter.disconnect()
-    assert plc.memory[2][100] == 0
+    assert plc.requests == []
 
 
 @pytest.mark.parametrize("error, reconnects", [

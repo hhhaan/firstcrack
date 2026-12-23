@@ -61,6 +61,13 @@ class _ReplyGuard:
         """Send a whole value on a lost connection. Its bytes do not depend on any reply."""
         self._client.write_area(*args)
 
+    def renew(self, *address: Any) -> None:
+        """Open a new connection with the same client. The late reply goes with the old one."""
+        self._client.disconnect()
+        self._client.connect(*address)
+        time.sleep(0.2)  # as in connect()
+        self.lost = False
+
     def _exchange(self, request: Callable[..., Any], *args: Any) -> Any:
         if self.lost:
             raise ReplyTimedOut("S7 connection dropped after a reply timed out")
@@ -332,10 +339,7 @@ class S7Adapter:
         self._session += 1
         plc = self._plc
         self._plc = None
-        # The release rewrites a byte it has just read, which a lost connection cannot do safely.
-        # Keep the claim then: the next connection goes on holding the bit and releases it later.
-        held = self._control_session_held
-        self._control_session_held = held and _is_lost(plc)
+        held, self._control_session_held = self._control_session_held, False
 
         def _teardown() -> None:
             if plc is None:
@@ -354,6 +358,11 @@ class S7Adapter:
                 spec = self._control_session
                 if held and spec is not None and "release" in spec:
                     try:
+                        if _is_lost(plc):
+                            # The release rewrites a byte it has just read, so it needs a connection
+                            # without the late reply. This may be the last chance to hand control back.
+                            _probe_tcp(self._host, self._port, config.S7_PROBE_TIMEOUT_S)
+                            plc.renew(self._host, self._rack, self._slot, self._port)
                         if plc.get_connected():
                             self._write_session_bit(plc, spec, spec["release"])
                     except Exception:
