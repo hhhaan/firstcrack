@@ -519,15 +519,15 @@ export const RoastSidePanel = ({
                             <div
                                 key={reading.id}
                                 data-testid={reading.id === 'time' ? 'roast-time' : undefined}
-                                className={`flex items-baseline justify-between ${index === 0 ? '' : 'border-t border-border-subtle'}`}
+                                className={index === 0 ? 'text-right' : 'border-t border-border-subtle pt-3 text-right'}
                             >
                                 <div
-                                    className={`text-[10px] font-medium text-muted ${reading.id === 'ror' ? '' : 'uppercase'}`}
+                                    className={`mb-1 text-[10px] font-medium text-muted ${reading.id === 'ror' ? '' : 'uppercase'}`}
                                 >
                                     {reading.metric}
                                 </div>
                                 <div
-                                    className={`font-inconsolata font-medium leading-[46px] whitespace-nowrap ${reading.id === 'time' ? 'text-[34px]' : 'text-[36px]'} ${reading.id !== 'time' && held ? HELD : ''}`}
+                                    className={`font-inconsolata font-medium leading-tight whitespace-nowrap ${reading.id === 'time' ? 'text-[34px]' : 'text-[36px]'} ${reading.id !== 'time' && held ? HELD : ''}`}
                                     style={{ color: reading.color }}
                                 >
                                     {reading.narrowValue}
