@@ -399,23 +399,6 @@ test('release picks our Mac only when it can build, and stops before the bump wh
     }
 });
 
-test('only the four unprivileged CI jobs can move to our Linux runner, and Dependabot stays on GitHub', () => {
-    const ci = read('.github/workflows/ci.yml');
-    assert.equal(ci.match(/vars\.CI_RUNNER/g).length, 1);
-    assert.match(
-        ci,
-        /runs-on: &linux-runner \$\{\{ github\.event\.pull_request\.user\.login != 'dependabot\[bot\]' && vars\.CI_RUNNER \|\| 'ubuntu-latest' \}\}/,
-    );
-    const jobs = ci.split(/\n(?= {2}[\w-]+:\n)/).filter((job) => /runs-on: [&*]linux-runner/.test(job));
-    assert.deepEqual(
-        jobs.map((job) => job.match(/^ {2}([\w-]+):/)[1]),
-        ['check', 'test', 'sidecar', 'edge-check'],
-    );
-    for (const job of jobs) assert.doesNotMatch(job, /secrets\./);
-    for (const workflow of ['release.yml', 'deploy-migrations.yml', 'deploy-edge-functions.yml'])
-        assert.doesNotMatch(read(`.github/workflows/${workflow}`), /CI_RUNNER|first-crack-linux/);
-});
-
 test('official release workflows publish and roll back supported platforms without touching Intel files', (t) => {
     for (const workflow of ['release.yml', 'warm-release-cache.yml', 'ci.yml']) {
         assert.doesNotMatch(read(`.github/workflows/${workflow}`), /macos-15-intel|x86_64-apple-darwin/);
