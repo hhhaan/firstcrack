@@ -109,6 +109,15 @@ Evidence and the customer guide draft are in the [Loring connection research](..
 
 Add the newest case first. Keep customer names, emails and addresses out.
 
+### 2026-12-23 Two temperature controllers from Artisan 2.8.4, Windows, 1.3.44
+
+- **Symptom:** the Artisan import listed the machine as "manual setup" with a version message and no confirm checkbox, so it could not be selected.
+- **Cause:** three separate blocks. Artisan up to 2.8.4 writes its version to the registry and later releases never remove it, and only 4.2.0 and 5.0.0 were accepted. The unit ids were saved under the old `input<n>slave` key. BT and ET used the formula `x/10`, which was treated as a sensor correction.
+- **Settings:** Modbus RTU, 9600 8N1, function 4, register 0, signed, BT on unit 1 and ET on unit 2, tenths of a degree. No heat or air channels. The machine name was empty.
+- **Fix:** all three are handled after 1.3.44. The values in the customer's exported `.aset` file map to a complete machine; the registry read on their PC and the serial connection were not tested.
+- **Workaround on 1.3.44:** the custom entry tab is hidden, but the `besca_bsc_manual_v1` preset reads the same addresses with the same divider. It is unsigned, which only matters below 0 °C, and it is locked on Starter.
+- **Open:** the customer has not connected yet.
+
 ### 2026-12-14 Loring S35, Kaunas, Windows 10, 1.3.40
 
 - **Symptom:** six `connect_failed` events (Sentry FC-N), each ending 256 ms after the connect started, with no error text.
