@@ -231,7 +231,8 @@ async def test_disconnect_joins_native_reader_before_release(usb_device):
     await adapter.connect()
     assert await asyncio.to_thread(entered.wait, 1)
     close = asyncio.create_task(adapter.disconnect())
-    await asyncio.sleep(0)
+    # disconnect() stops the reader from another thread; a reader released earlier would start one more read.
+    assert await asyncio.to_thread(adapter._stop.wait, 1)
     assert usb_device.events == ["claim"]
     usb_device.endpoint.frames.put(temperature_frame())
     proceed.set()
