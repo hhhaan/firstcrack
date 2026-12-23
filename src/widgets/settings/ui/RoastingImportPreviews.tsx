@@ -10,6 +10,7 @@ import { cn } from '@shared/lib/cn';
 import { Badge } from '@shared/ui/Badge';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { checkboxCls } from '@shared/ui/form-styles';
+import { Lock } from 'lucide-react';
 
 type Translate = (key: string, options?: Record<string, string | number>) => string;
 
@@ -308,6 +309,7 @@ export function RoastingMachinePreview({
     mapping,
     imported,
     updateAvailable,
+    lockMessage,
     selected,
     disabled,
     onSelectedChange,
@@ -318,12 +320,14 @@ export function RoastingMachinePreview({
     mapping: MachineMapping;
     imported: boolean;
     updateAvailable: boolean;
+    /** Why the plan does not allow adding this model. */
+    lockMessage: string | null;
     selected: boolean;
     disabled: boolean;
     onSelectedChange: (selected: boolean) => void;
     tk: Translate;
 }) {
-    const enabled = machineSelectable(mapping.draft, imported);
+    const enabled = machineSelectable(mapping.draft, imported) && !lockMessage;
     const blocking = blockingIssue(mapping);
     const summary = connectionSummary(connection, tk);
     return (
@@ -341,6 +345,12 @@ export function RoastingMachinePreview({
                         <span className="text-[13px] font-medium text-primary">{mapping.name}</span>
                         <Badge size="sm">{tk(machineBadgeKey(mapping, imported, updateAvailable, current))}</Badge>
                     </span>
+                    {lockMessage && (
+                        <span className="mt-1 flex items-center gap-1.5 text-xs text-palette-teal">
+                            <Lock size={12} className="shrink-0" aria-hidden />
+                            {lockMessage}
+                        </span>
+                    )}
                     {summary && <span className="mt-1 block text-xs text-secondary">{summary}</span>}
                     <MachinePreviewDetails
                         endpoint={connection.endpoint}

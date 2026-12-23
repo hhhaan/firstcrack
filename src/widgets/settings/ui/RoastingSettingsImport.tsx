@@ -1,3 +1,4 @@
+import { roasterLockMessageKey } from '@entities/machine';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { PillButton } from '@shared/ui/PillButton';
 import { SurfaceButton } from '@shared/ui/SurfaceButton';
@@ -64,6 +65,7 @@ function ImportApplyResult({ result, tk }: { result: ImportModel['result']; tk: 
 }
 
 function ImportFoundSettings({ model, tk }: { model: ImportModel; tk: Translate }) {
+    const { t } = useTranslation();
     const graph = model.graph;
     return (
         <>
@@ -73,7 +75,7 @@ function ImportFoundSettings({ model, tk }: { model: ImportModel; tk: Translate 
                     <p className="mb-0 mt-1 text-xs text-muted">{tk('machineHint')}</p>
                 </div>
                 <div className="divide-y divide-border-subtle">
-                    {model.candidates.map(({ sequence, current, connection, mapping, existing, update }) => (
+                    {model.candidates.map(({ sequence, current, connection, mapping, existing, update, lock }) => (
                         <RoastingMachinePreview
                             key={sequence}
                             current={current}
@@ -81,6 +83,7 @@ function ImportFoundSettings({ model, tk }: { model: ImportModel; tk: Translate 
                             mapping={mapping}
                             imported={Boolean(existing) && !update}
                             updateAvailable={Boolean(update)}
+                            lockMessage={lock && t(roasterLockMessageKey(lock))}
                             selected={model.selectedIds.has(sequence)}
                             disabled={model.applying}
                             onSelectedChange={(checked) => model.selectMachine(sequence, checked)}

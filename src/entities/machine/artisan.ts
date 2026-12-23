@@ -6,6 +6,7 @@ import {
     type LinearReading,
     parseLinearFormula,
 } from './artisanFormula';
+import { STARTER_BLOCKED_ROASTER_KEYS } from './roasterAccess';
 import { ROASTER_REGISTRY } from './roasterRegistry';
 import type { Machine } from './types';
 
@@ -34,7 +35,7 @@ export type ArtisanMachineMapping = {
     issues: ArtisanMachineIssue[];
 };
 
-// Artisan does not save values that equal its defaults. 4.2.0 and 5.0.0 share these.
+// Newer versions do not save values that equal their defaults. 1.6.2 to 5.0.0 share these.
 const DEFAULTS: Record<string, unknown> = {
     'Modbus/type': 0,
     'Modbus/comport': 'COM5',
@@ -48,8 +49,8 @@ const DEFAULTS: Record<string, unknown> = {
 const finiteInteger = (value: unknown, min: number, max: number): number | null =>
     typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : null;
 const nonempty = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.trim() : null);
-/** Artisan `+MODBUS 34/56/78/910` extra devices and their first Modbus input. */
-const MODBUS_EXTRA_FIRST_INPUT: Record<number, number> = { 33: 3, 55: 5, 109: 7, 150: 9 };
+/** Artisan `+MODBUS 34/56/78/910/1112` extra devices and their first Modbus input. */
+const MODBUS_EXTRA_FIRST_INPUT: Record<number, number> = { 33: 3, 55: 5, 109: 7, 150: 9, 207: 11 };
 /** The same for `+S7 34/56/78/910/1112`. */
 const S7_EXTRA_FIRST_INPUT: Record<number, number> = { 80: 3, 81: 5, 82: 7, 110: 9, 151: 11 };
 /** Artisan's default event type names for `{0}`–`{3}` in extra curve names. */
@@ -68,12 +69,14 @@ const extraName = (raw: unknown, input: number): string =>
  * import stays custom. Exact names only: Besca "Bee v2" shares BSC manual v2's addresses but is small.
  */
 export const LOCKED_PRESET_BY_ARTISAN_SETUP: Record<string, string> = {
+    BESCABSCMANUAL: 'besca_bsc_manual_v1', // Up to 2.1
     BESCABSCMANUALV1: 'besca_bsc_manual_v1',
     BESCABSCMANUALV2: 'besca_bsc_manual_v2',
     BESCABSCAUTO: 'besca_bsc_automatic',
     BESCABSCFULLAUTO: 'besca_bsc_automatic',
     CTEGHIBLI: 'coffeetech_ghibli_usb',
     CTEGHIBLITOUCH: 'coffeetech_ghibli_touch',
+    IMF: 'imf_rm_legacy', // Up to 2.1
     IMFRM: 'imf_rm',
     IMFRMAUTO: 'imf_rm_auto',
     IMFRMCONTROL: 'imf_rm_control',
@@ -107,6 +110,7 @@ const buhler = (key: string): S7PresetMatch => ({ keys: [key], etInput: 3 });
  * the `+` of WxA+ and the `ü` of Bühler. Brambati's file has no name, so it imports as custom.
  */
 export const S7_PRESETS_BY_ARTISAN_SETUP: Record<string, S7PresetMatch[]> = {
+    GIESEN: [giesenInt('giesen_wxa'), giesen('giesen_wxa_plus')], // WxA and WxA+ up to 2.1
     GIESENGPE: [giesen('giesen_sample')],
     GIESENWPG: [giesen('giesen_sample')],
     GIESENW1A: [giesen('giesen_w1')],
@@ -127,7 +131,10 @@ export const S7_PRESETS_BY_ARTISAN_SETUP: Record<string, S7PresetMatch[]> = {
     GIESENWXACOARSE: [giesenInt('giesen_wxa_coarse')],
     // Kirsch+Mausser files carry the Probat names and addresses.
     PROBATGUG: [{ keys: ['probat_gug_s7'] }],
+    KMUGRETRO: [{ keys: ['probat_gug_s7'] }], // Up to 2.1
     PROBATGUGCONTROL: [{ keys: ['probat_gug_control_s7'] }],
+    // One file for all sizes up to 2.8, with the ET as its second curve.
+    BHLERROASTMASTER: [{ keys: ['buhler_rm20_simatic_legacy', 'buhler_rm60_240'] }],
     BHLERRM20PLAYONE: [buhler('buhler_rm20_playone')],
     BHLERRM20SIMATIC: [buhler('buhler_rm20_simatic')],
     BHLERRM20SIMATICLEGACY: [buhler('buhler_rm20_simatic_legacy')],
@@ -140,6 +147,72 @@ export const S7_PRESETS_BY_ARTISAN_SETUP: Record<string, S7PresetMatch[]> = {
     LILLA: [{ keys: ['lilla_plc'], unit: 'F' }],
 };
 const setupKey = (value: unknown) => (typeof value === 'string' ? value.toUpperCase().replace(/[^A-Z0-9]/g, '') : '');
+
+/**
+ * Artisan's Machine menu labels (`machinesetup`) of plan-locked models → setup names above. The user can
+ * rename `roastertype_setup` but not the label. "PLC" and "PLC control" are left out: several brands use them.
+ */
+export const LOCKED_SETUP_BY_MENU_LABEL: Record<string, string> = {
+    BSCAUTOMATIC: 'BESCABSCAUTO',
+    BSCFULLAUTOMATIC: 'BESCABSCFULLAUTO',
+    BSCMANUAL: 'BESCABSCMANUAL',
+    BSCMANUALV1: 'BESCABSCMANUALV1',
+    BSCMANUALV2: 'BESCABSCMANUALV2',
+    GHIBLI: 'CTEGHIBLI',
+    GHIBLIUSB: 'CTEGHIBLI',
+    GHIBLITOUCH: 'CTEGHIBLITOUCH',
+    GUG: 'PROBATGUG',
+    GUGCONTROL: 'PROBATGUGCONTROL',
+    IMFRM: 'IMF',
+    RM: 'IMFRM',
+    RMAUTO: 'IMFRMAUTO',
+    RMCONTROL: 'IMFRMCONTROL',
+    RMLEGACY: 'IMFRMLEGACY',
+    LORINGS: 'LORING',
+    LORINGSMARTROAST: 'LORING',
+    SMARTROAST: 'LORING',
+    SMARTROASTAUTO: 'LORINGAUTO',
+    NEOROAST: 'NEUHAUSNEOTECNEOROAST',
+    NEUHAUSNEOTECPLC: 'NEUHAUSNEOTECPLC',
+    RFB: 'NEUHAUSNEOTECRFB',
+    BUEHLERROASTMASTER: 'BHLERROASTMASTER',
+    RM20PLAYONE: 'BHLERRM20PLAYONE',
+    RM20SIMATIC: 'BHLERRM20SIMATIC',
+    RM20SIMATICLEGACY: 'BHLERRM20SIMATICLEGACY',
+    RM60240: 'BHLERRM60240',
+    T7: 'TRINITAST7',
+    T7GAS: 'TRINITAST7GAS',
+    T7LEGACY: 'TRINITAST7LEGACY',
+    TTASEM: 'PETRONCINIASEM',
+    TTMAESTROAVANTGARDE: 'PETRONCINIMAESTRO',
+    TTMAESTROI06AVANTGARDE: 'PETRONCINIMAESTROI06',
+    TTTRADITIONAL: 'PETRONCINITRADITIONAL',
+    W6A: 'GIESENW6A',
+    W6E: 'GIESENW6E',
+    W6APRO: 'GIESENW6APRO',
+    W15A: 'GIESENW15A',
+    W15E: 'GIESENW15E',
+    W30A: 'GIESENW30A',
+    W30APRO: 'GIESENW30APRO',
+    W45A: 'GIESENW45A',
+    W60A: 'GIESENW60A',
+    W140AV1: 'GIESENW140AV1',
+    W140AV2: 'GIESENW140AV1',
+};
+
+/** The model name: `roastertype_setup`, before 2.4 `roastertype`, and the menu label when neither is known. */
+const setupName = (settings: Settings): string => {
+    const name = setupKey(nonempty(settings.roastertype_setup) ?? settings['RoastProperties/roastertype']);
+    if (name in LOCKED_PRESET_BY_ARTISAN_SETUP || name in S7_PRESETS_BY_ARTISAN_SETUP) return name;
+    return LOCKED_SETUP_BY_MENU_LABEL[setupKey(settings.machinesetup)] ?? name;
+};
+
+/** The locked preset with this name, whatever addresses the machine uses. */
+const lockedPresetKey = (name: string): string | undefined =>
+    [
+        LOCKED_PRESET_BY_ARTISAN_SETUP[name],
+        ...(S7_PRESETS_BY_ARTISAN_SETUP[name] ?? []).flatMap(({ keys }) => keys),
+    ].find((key) => key !== undefined && STARTER_BLOCKED_ROASTER_KEYS.includes(key));
 
 /** Artisan main device ids. Its default, 18 (none), is not saved. */
 const MODBUS_DEVICE = 29;
@@ -326,14 +399,25 @@ const MODBUS_FORMATS = [
     ['BCDsAsInt', 'bcd_as_int'],
 ] as const;
 
+const wordOrderLittle = (settings: Settings): unknown =>
+    settings['Modbus/wordorderLittle'] ?? DEFAULTS['Modbus/wordorderLittle'];
+
+/** `littleEndianFloats` swapped the bytes of each register. 3.1.2 dropped it, but a saved value can remain. */
+const swapsBytes = (settings: Settings, version: string | null): boolean => {
+    if (settings['Modbus/littleEndianFloats'] !== true) return false;
+    const [major, minor = 0, patch = 0] = (version ?? '').split('.').map((part) => Number.parseInt(part, 10));
+    return major < 3 || (major === 3 && (minor < 1 || (minor === 1 && patch < 2)));
+};
+
 const modbusInput =
-    (settings: Settings, displayUnit: DisplayUnit, network: boolean): ReadInput =>
+    (settings: Settings, displayUnit: DisplayUnit, network: boolean, version: string | null): ReadInput =>
     (input, role, issue) => {
         const prefix = `Modbus/input${input}`;
         const read = (suffix: string, fallback: unknown) =>
             `${prefix}${suffix}` in settings ? settings[`${prefix}${suffix}`] : fallback;
         // Unit 255 is the Modbus TCP "no unit" address; serial slaves stop at 247.
-        const unit_id = finiteInteger(read('deviceId', 0), 0, network ? 255 : 247);
+        // Up to 3.2 the key was `slave`. Like Artisan, `deviceId` wins when both are saved.
+        const unit_id = finiteInteger(read('deviceId', read('slave', 0)), 0, network ? 255 : 247);
         if (unit_id === 0) return null;
         if (unit_id === null) {
             issue(`${prefix}deviceId`, 'invalid-value');
@@ -346,6 +430,10 @@ const modbusInput =
         const signed = read('Signed', false);
         const format = MODBUS_FORMATS.find(([key]) => read(key, false) !== false);
         const twoRegisters = format !== undefined && format[1] !== 'bcd_as_int';
+        // The sidecar can swap the bytes of a float or a 32-bit integer only.
+        const swapped = swapsBytes(settings, version);
+        if (swapped && format?.[1] !== 'float' && format?.[1] !== 'int32')
+            issue('Modbus/littleEndianFloats', 'unsupported-sensor-type');
         if (register === null || (twoRegisters && register === 65535)) issue(`${prefix}register`, 'invalid-value');
         if (func === null) issue(`${prefix}code`, 'invalid-value');
         if (div === null) issue(`${prefix}div`, 'invalid-value');
@@ -353,13 +441,18 @@ const modbusInput =
         if (typeof signed !== 'boolean') issue(`${prefix}Signed`, 'invalid-type');
         if (format && read(format[0], false) !== true) issue(`${prefix}${format[0]}`, 'invalid-type');
         const unit = mode === 'C' || mode === 'F' ? mode : role === 'main' ? displayUnit : null;
-        const spec = { register, func, unit_id, float: false, signed, div, mode: unit ?? '' };
-        return { spec: format ? { ...spec, [format[1]]: true } : spec, unit };
+        const spec = {
+            ...{ register, func, unit_id, float: false, signed, div, mode: unit ?? '' },
+            ...(format ? { [format[1]]: true } : {}),
+            // Artisan swapped the bytes inside each register. The sidecar reverses all four, words included.
+            ...(swapped ? { byte_order: 'little', word_order: wordOrderLittle(settings) ? 'big' : 'little' } : {}),
+        };
+        return { spec, unit };
     };
 
 /** The preset with this Artisan name whose BT and ET addresses and format equal the saved ones. */
-const matchS7Preset = (settings: Settings, readings: Readings, readInput: ReadInput) => {
-    for (const match of S7_PRESETS_BY_ARTISAN_SETUP[setupKey(settings.roastertype_setup)] ?? []) {
+const matchS7Preset = (setup: string, readings: Readings, readInput: ReadInput) => {
+    for (const match of S7_PRESETS_BY_ARTISAN_SETUP[setup] ?? []) {
         const etInput = match.etInput ?? ET_INPUT;
         const et = etInput === ET_INPUT ? readings.et : readings.extras.find(({ input }) => input === etInput)?.reading;
         const expected = { area: match.area ?? 6, type: match.type ?? 1, div: 0 };
@@ -434,6 +527,8 @@ export const mapArtisanMachine = (source: ArtisanSettingsSnapshot): ArtisanMachi
         if (port === null) issue(`${group}/port`, 'invalid-value');
         return { host, port };
     };
+    const setup = setupName(settings);
+    const planRoasterKey = lockedPresetKey(setup);
     const customDraft = (protocol: 'modbus' | 's7', connectionParams: Record<string, unknown>) => ({
         name: `Artisan ${driver}`,
         roasterKey: `custom_${protocol}`,
@@ -443,6 +538,7 @@ export const mapArtisanMachine = (source: ArtisanSettingsSnapshot): ArtisanMachi
         protocol,
         connectionParams,
         capabilities: [],
+        ...(planRoasterKey ? { planRoasterKey } : {}),
         importSource: { product: 'Artisan' as const, sourceId: 'native' as const },
     });
     const dropFormula = (role: 'BT' | 'ET', detail = formulaText(settings[`${role}function`])) =>
@@ -457,7 +553,7 @@ export const mapArtisanMachine = (source: ArtisanSettingsSnapshot): ArtisanMachi
         const connection = { ...address, rack, slot };
         const readInput = s7Input(settings, displayUnit);
         const preset = matchS7Preset(
-            settings,
+            setup,
             // The preset has its own extra channels, so extra curves it cannot use are not reported.
             resolveReadings(settings, S7_EXTRA_FIRST_INPUT, () => {}),
             readInput,
@@ -514,8 +610,8 @@ export const mapArtisanMachine = (source: ArtisanSettingsSnapshot): ArtisanMachi
         Object.assign(connectionParams, networkAddress('Modbus', 502));
     }
 
-    const readInput = modbusInput(settings, displayUnit, mode === 'tcp' || mode === 'udp');
-    const presetKey = LOCKED_PRESET_BY_ARTISAN_SETUP[setupKey(settings.roastertype_setup)];
+    const readInput = modbusInput(settings, displayUnit, mode === 'tcp' || mode === 'udp', source.source.version);
+    const presetKey = LOCKED_PRESET_BY_ARTISAN_SETUP[setup];
     const preset = presetKey ? ROASTER_REGISTRY[presetKey] : undefined;
     if (presetKey && preset?.protocol === 'modbus') {
         const readings = resolveReadings(settings, MODBUS_EXTRA_FIRST_INPUT, () => {});
@@ -545,7 +641,7 @@ export const mapArtisanMachine = (source: ArtisanSettingsSnapshot): ArtisanMachi
     const readings = resolveReadings(settings, MODBUS_EXTRA_FIRST_INPUT, issue);
     const { BT, ET, extras } = customChannels(settings, readings, readInput, displayUnit, issue);
     if (!BT && !blocked()) issue(`Modbus/input${BT_INPUT}deviceId`, 'missing');
-    const little = value('Modbus/wordorderLittle', DEFAULTS['Modbus/wordorderLittle']);
+    const little = wordOrderLittle(settings);
     if (typeof little !== 'boolean') issue('Modbus/wordorderLittle', 'invalid-type');
     if (blocked()) return result(null, mode);
     connectionParams.modbus_registers = {

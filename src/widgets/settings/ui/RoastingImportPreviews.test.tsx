@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { singleConnection } from '../model/roastingImport';
 import { RoastingMachinePreview } from './RoastingImportPreviews';
 
-const preview = (settings: Record<string, unknown>) => {
+const preview = (settings: Record<string, unknown>, lockMessage: string | null = null) => {
     const mapping = mapArtisanMachine({
         status: 'found',
         source: { product: 'Artisan', version: null, sourceId: 'native' },
@@ -17,6 +17,7 @@ const preview = (settings: Record<string, unknown>) => {
             mapping={mapping}
             imported={false}
             updateAvailable={false}
+            lockMessage={lockMessage}
             selected={false}
             disabled={false}
             onSelectedChange={() => {}}
@@ -48,6 +49,15 @@ describe('Artisan machine preview', () => {
         const html = preview({ 'Device/id': 34 });
         expect(html).toContain('issues.unsupported-device');
         expect(html).not.toMatch(/Modbus|network/);
+        expect(html).toContain('disabled=""');
+    });
+
+    it('says why a locked model cannot be selected', () => {
+        const html = preview(
+            { 'Device/id': 29, roastertype_setup: 'IMF RM', 'Modbus/input1deviceId': 1 },
+            'Enterprise only',
+        );
+        expect(html).toContain('Enterprise only');
         expect(html).toContain('disabled=""');
     });
 

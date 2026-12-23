@@ -5,9 +5,11 @@ import {
     firescopeFeedbackUpdate,
     isSimulatorMachine,
     type Machine,
+    machineLock,
     mapArtisanMachine,
     mapCropsterMachine,
     mapFirescopeMachine,
+    type RoasterLock,
     useMachines,
 } from '@entities/machine';
 import {
@@ -45,8 +47,11 @@ export type ImportCandidate = {
     mapping: MachineMapping;
     existing: Machine | undefined;
     update: FeedbackPatch | null;
+    /** Set when the plan does not allow adding this model. */
+    lock: RoasterLock | null;
     connection: { serial: boolean; endpoint: unknown; subtype: unknown; protocol: unknown };
 };
+type UnlockedCandidate = Omit<ImportCandidate, 'lock'>;
 
 const loaded = <T>(query: SettingsQuery<T>): T | undefined => (query.error ? undefined : query.data);
 
@@ -92,7 +97,7 @@ export const singleConnection = (
 const firescopeCandidates = (
     firescope: FirescopeSettingsSnapshot | undefined,
     machines: Machine[],
-): ImportCandidate[] =>
+): UnlockedCandidate[] =>
     (firescope?.machines ?? []).map((candidate) => {
         const mapping = mapFirescopeMachine(candidate.settings);
         const existing = findImportedMachine('Firescope', mapping.sourceId, machines);
@@ -111,7 +116,7 @@ const singleCandidate = (
     product: ImportProduct,
     mapping: ArtisanMachineMapping | CropsterMachineMapping,
     machines: Machine[],
-): ImportCandidate => ({
+): UnlockedCandidate => ({
     sequence: 0,
     current: product === 'Artisan',
     mapping,
@@ -167,6 +172,7 @@ export const deriveRoastingImport = (input: {
     cropsterQuery: SettingsQuery<CropsterSettingsSnapshot>;
     machines: Machine[];
     plan: string;
+    accountPlan: string;
     roastSettings: RoastSettings;
     selectedIds: ReadonlySet<number>;
     includeGraph: boolean;
@@ -184,12 +190,18 @@ export const deriveRoastingImport = (input: {
         : cropster?.machine
           ? mapCropsterMachine(cropster)
           : null;
-    const candidates = singleMapping
+    const found = singleMapping
         ? [singleCandidate(input.product, singleMapping, input.machines)]
         : firescopeCandidates(firescope, input.machines);
+    // Same rule as the model picker: a locked model cannot be added.
+    const candidates: ImportCandidate[] = found.map((candidate) => {
+        const { draft } = candidate.mapping;
+        return { ...candidate, lock: draft && !candidate.existing ? machineLock(draft, input.accountPlan) : null };
+    });
     const selected = candidates.filter(
         (candidate) =>
             candidate.mapping.draft &&
+            !candidate.lock &&
             (!candidate.existing || candidate.update) &&
             input.selectedIds.has(candidate.sequence),
     );

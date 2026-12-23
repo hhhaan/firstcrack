@@ -62,6 +62,12 @@ export const roasterLock = (roasterKey: string, plan: string | null | undefined)
     return null;
 };
 
+/** The lock of a saved or imported machine. An import that kept its own addresses is locked by its model. */
+export const machineLock = (
+    machine: { roasterKey: string; planRoasterKey?: string },
+    plan: string | null | undefined,
+): RoasterLock | null => roasterLock(machine.planRoasterKey ?? machine.roasterKey, plan);
+
 export const canConnectRoaster = (roasterKey: string, plan: string | null | undefined): boolean =>
     roasterLock(roasterKey, plan) === null;
 

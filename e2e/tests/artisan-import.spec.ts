@@ -123,6 +123,30 @@ test('imports a Giesen S7 machine as its preset', async ({ authedPage: page }, t
     });
 });
 
+test('does not let a Pro account import an Enterprise model from an older Artisan', async ({
+    authedPage: page,
+}, testInfo) => {
+    await mockTauriCommand(page, 'read_artisan_settings', () => ({
+        ...snapshot('2.0.0'),
+        settings: {
+            'Device/id': 29,
+            Mode: 'C',
+            'RoastProperties/roastertype': 'IMF',
+            'Modbus/type': 3,
+            'Modbus/host': '192.0.2.20',
+            'Modbus/input1slave': 1,
+            'Modbus/input2slave': 1,
+            'Modbus/input2register': 1,
+        },
+    }));
+    const settings = await openImporter(page);
+    await expect(settings.getByRole('checkbox', { name: /IMF/ })).toBeDisabled();
+    await expect(
+        settings.getByText('This model can only be connected from an Enterprise account.', { exact: true }),
+    ).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('artisan-locked.png'), animations: 'disabled' });
+});
+
 test('imports settings without a saved version, with Artisan defaults shown', async ({ authedPage: page }) => {
     await mockTauriCommand(page, 'read_artisan_settings', () => {
         const data = snapshot(null);

@@ -8,7 +8,7 @@ import {
     useCropsterSettings,
     useFirescopeSettings,
 } from '@features/import-roasting-settings';
-import { useEffectivePlan } from '@shared/lib/features';
+import { useAccountPlan, useEffectivePlan } from '@shared/lib/features';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
@@ -33,6 +33,7 @@ export function useRoastingSettingsImport() {
     const queryClient = useQueryClient();
     const machines = useMachines((state) => state.machines);
     const plan = useEffectivePlan();
+    const accountPlan = useAccountPlan();
     const roastSettings = useRoastSettings();
     const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
     const [includeGraph, setIncludeGraph] = useState(true);
@@ -48,6 +49,7 @@ export function useRoastingSettingsImport() {
         cropsterQuery,
         machines,
         plan,
+        accountPlan,
         roastSettings,
         selectedIds,
         includeGraph,

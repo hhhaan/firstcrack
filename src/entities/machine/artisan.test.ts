@@ -1,8 +1,13 @@
 import type { ArtisanSettingsSnapshot } from '@shared/types/artisan';
 import { describe, expect, it } from 'vitest';
 import { flattenAddressMaps, nestAddressMaps } from './addressMap';
-import { LOCKED_PRESET_BY_ARTISAN_SETUP, mapArtisanMachine, S7_PRESETS_BY_ARTISAN_SETUP } from './artisan';
-import { roasterLock } from './roasterAccess';
+import {
+    LOCKED_PRESET_BY_ARTISAN_SETUP,
+    LOCKED_SETUP_BY_MENU_LABEL,
+    mapArtisanMachine,
+    S7_PRESETS_BY_ARTISAN_SETUP,
+} from './artisan';
+import { machineLock, roasterLock } from './roasterAccess';
 import { ROASTER_REGISTRY } from './roasterRegistry';
 
 const snapshot = (settings: Record<string, unknown>, version: string | null = null): ArtisanSettingsSnapshot => ({
@@ -135,6 +140,114 @@ describe('mapArtisanMachine', () => {
         expect(mapped.driver).toBe('S7');
         expect(mapped.draft).toMatchObject({ roasterKey: key, brand: 'Giesen', protocol: 's7' });
         expect(mapped.draft?.connectionParams).toEqual({ host: '10.0.0.7', port: 102, rack: 0, slot: 0 });
+    });
+
+    // Artisan 3.2 and older saved `slave`; every machine setup file of those versions has it.
+    it('reads the device id key of older versions, and lets the newer key win', () => {
+        const old = {
+            'Device/id': 29,
+            'Modbus/input1slave': 1,
+            'Modbus/input1register': 10,
+            'Modbus/input2slave': 2,
+            'Modbus/input2register': 11,
+        };
+        const registers = (settings: Record<string, unknown>) =>
+            mapArtisanMachine(snapshot(settings, '2.4.6')).draft?.connectionParams.modbus_registers;
+        expect(registers(old)).toMatchObject({ BT: { register: 10, unit_id: 1 }, ET: { register: 11, unit_id: 2 } });
+        expect(registers({ ...old, 'Modbus/input1deviceId': 7, 'Modbus/input2deviceId': 0 })).toMatchObject({
+            BT: { unit_id: 7 },
+            ET: null,
+        });
+    });
+
+    it.each([
+        ['IMF', { 'Device/id': 29, 'Modbus/input1slave': 1, 'Modbus/input2slave': 1 }, 'imf_rm_legacy'],
+        ['Besca BSC manual', { 'Device/id': 29, 'Modbus/input1slave': 1 }, 'besca_bsc_manual_v1'],
+        [
+            'Giesen',
+            { 'Device/id': 79, 'S7/area': [6, 6], 'S7/db_nr': [2, 2], 'S7/start': [38, 36], 'S7/mode': [1, 1] },
+            'giesen_wxa',
+        ],
+        [
+            'K+M UG retro',
+            {
+                ...{ 'Device/id': 79, 'S7/area': [6, 6], 'S7/db_nr': [100, 100], 'S7/start': [4, 8] },
+                ...{ 'S7/type': [1, 1], 'S7/mode': [1, 1] },
+            },
+            'probat_gug_s7',
+        ],
+        [
+            'Bühler Roastmaster',
+            {
+                ...{ 'Device/id': 79, 'S7/area': [6, 6], 'S7/db_nr': [1604, 1604], 'S7/start': [16, 12] },
+                ...{ 'S7/type': [1, 1], 'S7/mode': [1, 1] },
+            },
+            'buhler_rm20_simatic_legacy',
+        ],
+    ])('knows the machine name %s of older versions', (name, settings, key) => {
+        const mapped = mapArtisanMachine(snapshot({ ...settings, 'RoastProperties/roastertype': name }, '2.0.0'));
+        expect(mapped.draft?.roasterKey).toBe(key);
+        const renamed = { ...settings, 'RoastProperties/roastertype': name, roastertype_setup: 'Mine' };
+        expect(mapArtisanMachine(snapshot(renamed)).draft?.roasterKey).toMatch(/^custom_/);
+    });
+
+    it('swaps bytes only for versions that used the setting, and only where the sidecar can', () => {
+        const swapped = {
+            'Device/id': 29,
+            'Modbus/input1slave': 1,
+            'Modbus/input1float': true,
+            'Modbus/littleEndianFloats': true,
+        };
+        const map = (settings: Record<string, unknown>, version: string | null) => {
+            const { draft, issues } = mapArtisanMachine(snapshot(settings, version));
+            return { bt: (draft?.connectionParams.modbus_registers as Record<string, unknown>)?.BT, issues };
+        };
+        // Checked against pymodbus 2.5.3: word little + byte little reads r0 r1 as four reversed bytes.
+        expect(map(swapped, '3.1.1').bt).toMatchObject({ byte_order: 'little', word_order: 'big' });
+        expect(map({ ...swapped, 'Modbus/wordorderLittle': false }, '2.0.0').bt).toMatchObject({
+            byte_order: 'little',
+            word_order: 'little',
+        });
+        for (const version of ['3.1.2', '5.0.0', null])
+            expect(map(swapped, version).bt).not.toHaveProperty('byte_order');
+        expect(map({ ...swapped, 'Modbus/input1float': false }, '2.4.6')).toMatchObject({
+            bt: undefined,
+            issues: [{ field: 'Modbus/littleEndianFloats', code: 'unsupported-sensor-type' }],
+        });
+    });
+
+    it.each(Object.entries(LOCKED_SETUP_BY_MENU_LABEL))('the menu label %s names a locked model', (_, setup) => {
+        const s7 = (S7_PRESETS_BY_ARTISAN_SETUP[setup] ?? []).flatMap(({ keys }) => keys);
+        const keys = [LOCKED_PRESET_BY_ARTISAN_SETUP[setup] ?? [], s7].flat();
+        expect(keys.length).toBeGreaterThan(0);
+        for (const key of keys) expect(roasterLock(key, 'starter')).not.toBeNull();
+    });
+
+    it.each([
+        ['its addresses were changed', { roastertype_setup: 'Giesen W45A', machinesetup: 'W45A' }],
+        ['it was also renamed', { roastertype_setup: 'My roaster', machinesetup: 'W45A' }],
+    ])('keeps an Enterprise S7 machine locked when %s', (_, names) => {
+        const mapped = mapArtisanMachine(
+            snapshot({
+                ...{ 'Device/id': 79, 'S7/area': [6, 6], 'S7/db_nr': [9, 9], 'S7/start': [0, 4] },
+                ...{ 'S7/type': [1, 1], 'S7/mode': [1, 1], ...names },
+            }),
+        );
+        expect(mapped.draft).toMatchObject({ roasterKey: 'custom_s7', planRoasterKey: 'giesen_w45a_w60a' });
+        if (!mapped.draft) return;
+        expect(machineLock(mapped.draft, 'pro')).toBe('enterprise');
+        expect(machineLock(mapped.draft, 'enterprise')).toBeNull();
+    });
+
+    it('keeps a renamed Enterprise Modbus machine locked, and other custom machines open', () => {
+        const modbus = { 'Device/id': 29, 'Modbus/input1deviceId': 1 };
+        const renamed = mapArtisanMachine(
+            snapshot({ ...modbus, roastertype_setup: 'Mine', machinesetup: 'RM control' }),
+        );
+        expect(renamed.draft?.roasterKey).toBe('imf_rm_control');
+        const other = mapArtisanMachine(snapshot({ ...modbus, roastertype_setup: 'Nordic PLC', machinesetup: 'PLC' }));
+        expect(other.draft?.roasterKey).toBe('custom_modbus');
+        expect(other.draft).not.toHaveProperty('planRoasterKey');
     });
 
     it('lists only existing S7 presets', () => {
