@@ -3,6 +3,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { findGit } from './git-executable.mjs';
+
 // ponytail: static DDL only, not a permission audit. Function bodies/dynamic SQL
 // are literals; use a database-backed check if those start creating tables.
 function tokens(sql) {
@@ -127,7 +129,7 @@ function addedMigrations(directory) {
     try {
         const range = `${base || 'origin/main'}...HEAD`;
         const args = ['diff', '--name-only', '--no-renames', '--diff-filter=A', range, '--', `${directory}/*.sql`];
-        return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+        return execFileSync(findGit(), args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
             .split('\n')
             .filter((file) => file && existsSync(file));
     } catch (error) {
@@ -138,7 +140,7 @@ function addedMigrations(directory) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-    const directory = process.argv[2] ?? 'supabase/migrations';
+    const directory = 'supabase/migrations';
     const files = readdirSync(directory)
         .filter((file) => file.endsWith('.sql'))
         .sort();

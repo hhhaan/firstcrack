@@ -28,6 +28,7 @@ import asyncio
 import os
 import select
 import sys
+import tempfile
 import threading
 import time
 import tty
@@ -39,8 +40,8 @@ from adapters.virtual import _BBP_END, VirtualMachineAdapter  # noqa: E402
 from adapters.virtual_devices import _HbBoard  # noqa: E402
 from roaster_registry import ROASTER_REGISTRY  # noqa: E402
 
-PORT = "/tmp/cu.usbserial-130"
-OTHER_PORT = "/tmp/cu.usbserial-140"
+PORT = str(Path(tempfile.gettempdir()) / "cu.usbserial-130")
+OTHER_PORT = str(Path(tempfile.gettempdir()) / "cu.usbserial-140")
 READ_DELAY = 0.2  # READ conversion time that gives ~0.6 s per app read when CHAN is answered.
 
 

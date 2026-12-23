@@ -206,7 +206,7 @@ export function createApiHandler(deps: ApiDependencies) {
         }
 
         const hash = await sha256Hex(key);
-        const gateway = await attempt('config', async () => deps.gateway());
+        const gateway = await attempt('config', () => Promise.resolve(deps.gateway()));
 
         const hit = await attempt('key_hit', () => gateway.keyHit(hash));
         if (!isRecord(hit)) throw new ServerFault('key_hit', 'Malformed api_key_hit result');

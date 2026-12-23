@@ -21,20 +21,20 @@ FRAMEWORK=/Library/Frameworks/Python.framework/Versions
 step() { printf '\n== %s\n' "$1"; }
 as_runner() { sudo -H -u runner /bin/bash -c "cd ~ && $1"; }
 
-[ "$(id -u)" -ne 0 ] || { echo "Run without sudo. The script asks when it needs it." >&2; exit 1; }
-[ "$(uname -m)" = arm64 ] || { echo "This needs an Apple Silicon Mac." >&2; exit 1; }
-[ "$(gh api "repos/$REPO" --jq .private)" = true ] || { echo "$REPO must be private." >&2; exit 1; }
+[[ "$(id -u)" -ne 0 ]] || { echo "Run without sudo. The script asks when it needs it." >&2; exit 1; }
+[[ "$(uname -m)" = arm64 ]] || { echo "This needs an Apple Silicon Mac." >&2; exit 1; }
+[[ "$(gh api "repos/$REPO" --jq .private)" = true ]] || { echo "$REPO must be private." >&2; exit 1; }
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 step "Downloading"
-curl -fL --progress-bar -o "$work/python.tar.gz" "$PYTHON_URL"
-curl -fL --progress-bar -o "$work/runner.tar.gz" \
+curl --proto '=https' --tlsv1.2 -fL --progress-bar -o "$work/python.tar.gz" "$PYTHON_URL"
+curl --proto '=https' --tlsv1.2 -fL --progress-bar -o "$work/runner.tar.gz" \
     "https://github.com/actions/runner/releases/download/v$RUNNER_VERSION/actions-runner-osx-arm64-$RUNNER_VERSION.tar.gz"
 echo "$PYTHON_SHA  $work/python.tar.gz" | shasum -a 256 -c -
 echo "$RUNNER_SHA  $work/runner.tar.gz" | shasum -a 256 -c -
-curl -fsSL -o "$work/apple-ca.cer" https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
+curl --proto '=https' --tlsv1.2 -fsSL -o "$work/apple-ca.cer" https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
 echo "$APPLE_CA_SHA  $work/apple-ca.cer" | shasum -a 256 -c -
 
 step "Your Mac password (administrator)"
@@ -46,7 +46,7 @@ if ! id runner >/dev/null 2>&1; then
     sudo sysadminctl -addUser runner -fullName "CI runner" -home "$RUNNER_HOME" -password -
     id runner >/dev/null
 fi
-[ -d "$RUNNER_HOME" ] || sudo createhomedir -c -u runner >/dev/null
+[[ -d "$RUNNER_HOME" ]] || sudo createhomedir -c -u runner >/dev/null
 if id -Gn runner | tr ' ' '\n' | grep -qx admin; then
     echo "The runner account must not be an administrator." >&2
     exit 1
@@ -71,7 +71,7 @@ XML
     sudo rm -rf "$TOOLS/Python/$PYTHON_VERSION"
     # System PATH only: pip runs rustc when it finds one, and as root that leaves a ~/.rustup the runner cannot write.
     (cd "$work/python" && sudo env PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME="$RUNNER_HOME" AGENT_TOOLSDIRECTORY="$TOOLS" bash ./setup.sh)
-    [ -z "$current" ] || sudo ln -sfhn "$current" "$FRAMEWORK/Current"
+    [[ -z "$current" ]] || sudo ln -sfhn "$current" "$FRAMEWORK/Current"
     sudo chown -R runner:staff "$TOOLS" "$FRAMEWORK/3.13"
 fi
 

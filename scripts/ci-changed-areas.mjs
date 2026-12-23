@@ -3,6 +3,7 @@ import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { findGit } from './git-executable.mjs';
 import { BUMP_FILES, onlyVersionChanged } from './release-commit.mjs';
 
 // Path filter for clippy, native-tests, sidecar, and edge-check.
@@ -97,9 +98,10 @@ export function pathsFromNameStatusZ(text) {
 export function detectFromGit(base, head, cwd = process.cwd()) {
     if (!base || !head || base === ZERO_SHA || head === ZERO_SHA) return UNCERTAIN_AREAS;
     try {
-        execFileSync('git', ['cat-file', '-e', `${base}^{commit}`], { cwd, stdio: 'ignore' });
-        execFileSync('git', ['cat-file', '-e', `${head}^{commit}`], { cwd, stdio: 'ignore' });
-        const diff = execFileSync('git', ['diff', '--name-status', '--find-renames', '-z', base, head], {
+        const git = findGit();
+        execFileSync(git, ['cat-file', '-e', `${base}^{commit}`], { cwd, stdio: 'ignore' });
+        execFileSync(git, ['cat-file', '-e', `${head}^{commit}`], { cwd, stdio: 'ignore' });
+        const diff = execFileSync(git, ['diff', '--name-status', '--find-renames', '-z', base, head], {
             cwd,
             encoding: 'utf8',
             maxBuffer: 32 * 1024 * 1024,

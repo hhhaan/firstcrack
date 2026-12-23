@@ -169,7 +169,7 @@ async function remoteRecording(
             .split(',')
             .find((link) => /rel="next"/u.test(link) && /results="true"/u.test(link));
         if (!next) break;
-        const location = next.match(/<([^>]+)>/u)?.[1];
+        const location = next.match(/<([^<>]+)>/u)?.[1];
         const nextUrl = new URL(location, base);
         if (
             nextUrl.origin !== base.origin ||

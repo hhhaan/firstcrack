@@ -13,7 +13,7 @@ function bytes(value: string): Uint8Array<ArrayBuffer> {
     const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (value.length % 4)) % 4);
     const binary = atob(padded);
     const out = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+    for (let i = 0; i < binary.length; i++) out[i] = binary.codePointAt(i) ?? 0;
     return out;
 }
 function json(segment: string): Record<string, unknown> {

@@ -6,6 +6,7 @@ on:
     paths:
       - 'supabase/migrations/**'
       - 'scripts/check-migration-rls.mjs'
+      - 'scripts/git-executable.mjs'
       - '.github/workflows/supabase-ci.yml'
   workflow_dispatch:
 

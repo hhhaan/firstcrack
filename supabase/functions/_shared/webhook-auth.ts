@@ -24,7 +24,7 @@ const toHex = (bytes: Uint8Array): string =>
 
 export function toBase64(bytes: Uint8Array): string {
     let bin = '';
-    for (const b of bytes) bin += String.fromCharCode(b);
+    for (const b of bytes) bin += String.fromCodePoint(b);
     return btoa(bin);
 }
 

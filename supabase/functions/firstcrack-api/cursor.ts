@@ -16,14 +16,14 @@ const encoder = new TextEncoder();
 
 function toBase64Url(bytes: Uint8Array): string {
     let binary = '';
-    for (const byte of bytes) binary += String.fromCharCode(byte);
-    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    for (const byte of bytes) binary += String.fromCodePoint(byte);
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replaceAll('=', '');
 }
 
 function fromBase64Url(text: string): Uint8Array<ArrayBuffer> | null {
     try {
         const binary = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
-        return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+        return Uint8Array.from(binary, (char) => char.codePointAt(0) ?? 0);
     } catch {
         return null;
     }

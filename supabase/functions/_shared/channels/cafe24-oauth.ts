@@ -34,8 +34,8 @@ function stateSecret(): string {
 
 function b64url(bytes: Uint8Array): string {
     let bin = '';
-    for (const b of bytes) bin += String.fromCharCode(b);
-    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    for (const b of bytes) bin += String.fromCodePoint(b);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replaceAll('=', '');
 }
 
 function b64urlJson(obj: unknown): string {

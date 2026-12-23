@@ -35,7 +35,7 @@ function qs(url: URL) {
  * Returns the shared MockDb so tests can seed and assert backend state.
  */
 export async function installMockSupabase(page: Page, db: MockDb) {
-    await page.route('**/auth/v1/**', async (route) => {
+    await page.route('**/auth/v1/**', (route) => {
         if (route.request().method() === 'OPTIONS') {
             return route.fulfill({
                 status: 204,
@@ -79,7 +79,7 @@ export async function installMockSupabase(page: Page, db: MockDb) {
         return json(route, {});
     });
 
-    await page.route('**/rest/v1/**', async (route) => {
+    await page.route('**/rest/v1/**', (route) => {
         if (route.request().method() === 'OPTIONS') {
             return route.fulfill({
                 status: 204,
@@ -313,7 +313,7 @@ export async function installMockSupabase(page: Page, db: MockDb) {
                 const range = route
                     .request()
                     .headers()
-                    .range?.match(/(\d+)-(\d+)/);
+                    .range?.match(/(?<!\d)(\d+)-(\d+)/);
                 if (range) {
                     const from = Number(range[1]);
                     const slice = rows.slice(from, Number(range[2]) + 1);
@@ -388,7 +388,7 @@ export async function installMockSupabase(page: Page, db: MockDb) {
     });
 
     // External / optional APIs — do not fail the shell
-    await page.route('**/functions/v1/**', async (route) => {
+    await page.route('**/functions/v1/**', (route) => {
         if (route.request().method() === 'OPTIONS') {
             return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
         }
@@ -399,7 +399,7 @@ export async function installMockSupabase(page: Page, db: MockDb) {
         return json(route, {});
     });
 
-    await page.route('**/e2e.r2.local/**', async (route) => {
+    await page.route('**/e2e.r2.local/**', (route) => {
         const key = decodeURIComponent(new URL(route.request().url()).pathname.slice(1));
         const tsv = db.tsvFiles.get(key);
         return route.fulfill({
@@ -410,7 +410,7 @@ export async function installMockSupabase(page: Page, db: MockDb) {
         });
     });
 
-    await page.route('**/api.open-meteo.com/**', async (route) => {
+    await page.route('**/api.open-meteo.com/**', (route) => {
         return json(route, { current: { temperature_2m: 20, relative_humidity_2m: 50 } });
     });
 }

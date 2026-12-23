@@ -51,8 +51,8 @@ export async function runWriteHttpChecks(service: IssuerService, gateway: Gatewa
     let landingWriteEnabled = true;
     const native = {
         auth: {
-            getUser: async () => ({ data: { user: { id: member } }, error: null }),
-            getSession: async () => ({ data: { session: { access_token: 'fixture-native-proof' } }, error: null }),
+            getUser: () => Promise.resolve({ data: { user: { id: member } }, error: null }),
+            getSession: () => Promise.resolve({ data: { session: { access_token: 'fixture-native-proof' } }, error: null }),
         },
     };
     const originalFetch = globalThis.fetch;

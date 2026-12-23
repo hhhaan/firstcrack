@@ -15,21 +15,21 @@ function setup() {
     const claims: unknown[] = [];
     const lookups: string[] = [];
     const deps = {
-        getAuthenticatedUser: async (_req: Request): Promise<{ id: string } | null> => ({ id: 'actor' }),
-        resolveWorkspaceOwner: async (_req: Request, owner: string, actor: string): Promise<string | null> => {
+        getAuthenticatedUser: (_req: Request): Promise<{ id: string } | null> => Promise.resolve({ id: 'actor' }),
+        resolveWorkspaceOwner: (_req: Request, owner: string, actor: string): Promise<string | null> => {
             assert.equal(actor, 'actor');
-            return owner;
+            return Promise.resolve(owner);
         },
-        businessName: async (owner: string): Promise<string | null> => {
+        businessName: (owner: string): Promise<string | null> => {
             lookups.push(owner);
-            return '검증된 로스터리';
+            return Promise.resolve('검증된 로스터리');
         },
-        claim: async (actor: string, owner: string, value: Incident) => {
+        claim: (actor: string, owner: string, value: Incident) => {
             claims.push({ actor, owner, incident: value });
-            return 'claimed';
+            return Promise.resolve('claimed');
         },
         webhook: (): string | undefined => WEBHOOK,
-        send: async (_url: string, payload: unknown) => { sends.push(payload); return true; },
+        send: (_url: string, payload: unknown) => { sends.push(payload); return Promise.resolve(true); },
     };
     return { deps, sends, claims, lookups, handle: createHandler(deps) };
 }
@@ -174,7 +174,7 @@ Deno.test('independent workers send once and an ambiguous send stays consumed on
         const handlers = [createHandler(f.deps), createHandler(f.deps)];
         const responses = await Promise.all(handlers.map((handle) => handle(request())));
         assert.equal(f.sends.length, 1);
-        assert.deepEqual(responses.map((r) => r.status).sort(), fails ? [200, 502] : [200, 200]);
+        assert.deepEqual(responses.map((r) => r.status).sort((a, b) => a - b), fails ? [200, 502] : [200, 200]);
         if (fails) assert.equal((await responses.find((r) => r.status === 502)!.json()).retryable, false);
         assert.equal((await handlers[0](request())).status, 200);
         assert.equal(f.sends.length, 1);

@@ -43,12 +43,12 @@ const { issuerConsentClient, proxyIssuerRequest } = await import(
 const key = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
 const publicKey = await crypto.subtle.exportKey('jwk', key.publicKey);
 const encode = (input: Uint8Array | string) =>
-    btoa(typeof input === 'string' ? input : String.fromCharCode(...input))
+    btoa(typeof input === 'string' ? input : String.fromCodePoint(...input))
         .replace(/\+/g, '-')
         .replace(/\//g, '_')
-        .replace(/=+$/, '');
+        .replaceAll('=', '');
 const decode = (input: string) =>
-    Uint8Array.from(atob(input.replace(/-/g, '+').replace(/_/g, '/')), (s) => s.charCodeAt(0));
+    Uint8Array.from(atob(input.replace(/-/g, '+').replace(/_/g, '/')), (s) => s.codePointAt(0) ?? 0);
 async function nativeToken(id: string, extra: Record<string, unknown> = {}) {
     const now = Math.floor(Date.now() / 1000);
     const raw = `${encode(JSON.stringify({ alg: 'ES256', typ: 'JWT', kid: 'native-fixture' }))}.${encode(JSON.stringify({ sub: id, aud: 'authenticated', iss: `${project}/auth/v1`, role: 'authenticated', iat: now, exp: now + 3600, ...extra }))}`;

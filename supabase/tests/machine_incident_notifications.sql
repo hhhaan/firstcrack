@@ -62,7 +62,7 @@ BEGIN
 END $$;
 
 RESET ROLE;
-DELETE FROM private.machine_incident_notifications;
+TRUNCATE private.machine_incident_notifications;
 SET LOCAL ROLE service_role;
 DO $$
 DECLARE

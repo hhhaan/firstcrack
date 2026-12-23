@@ -61,7 +61,7 @@ const eventColumnDefault = () => {
     for (const name of migrations) {
         const file = `${MIGRATIONS_DIR}/${name}`;
         const statements = [
-            ...sql(file).matchAll(/\bALTER\s+TABLE\s+(?:ONLY\s+)?public\.trial_event_grants\s+([^;]+);/gi),
+            ...sql(file).matchAll(/\bALTER\s+TABLE\s+(?:ONLY\s+)?public\.trial_event_grants\s+([^\s;][^;]*);/gi),
         ];
         for (const [, operation] of statements.reverse()) {
             if (

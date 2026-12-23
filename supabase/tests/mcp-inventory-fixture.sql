@@ -50,9 +50,9 @@ ALTER TABLE roast_plan_batches
  ADD COLUMN exception_type text,
  ADD COLUMN original_date date;
 
-UPDATE profiles SET plan='pro_plus';
+UPDATE profiles SET plan='pro_plus' WHERE plan IS DISTINCT FROM 'pro_plus';
 UPDATE bean_stock_events SET event_type='purchase' WHERE event_type='inbound';
-UPDATE products SET net_weight_grams=200, is_active=true, bean_id=id;
+UPDATE products SET net_weight_grams=200, is_active=true, bean_id=id WHERE id IS NOT NULL;
 ALTER TABLE products ALTER COLUMN net_weight_grams SET NOT NULL;
 ALTER TABLE products ADD CONSTRAINT net_weight CHECK(net_weight_grams > 0);
 ALTER TABLE products ADD CONSTRAINT single_source CHECK(num_nonnulls(bean_id,blend_id) <= 1);

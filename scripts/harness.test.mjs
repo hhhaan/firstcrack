@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { delimiter, dirname, isAbsolute, join, relative } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { checkMigrationRls } from './check-migration-rls.mjs';
 import { releaseCiStatus } from './check-release-ci.mjs';
+import { findGit } from './git-executable.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (file) => readFileSync(join(root, file), 'utf8');
@@ -40,6 +41,16 @@ function workspace(t) {
         },
     };
 }
+
+test('Git is resolved from absolute PATH entries only', (t) => {
+    const { cwd } = workspace(t);
+    const git = findGit();
+    assert.ok(isAbsolute(git));
+    writeFileSync(join(cwd, process.platform === 'win32' ? 'git.exe' : 'git'), '', { mode: 0o755 });
+    const relativeDirectory = relative(process.cwd(), cwd);
+    assert.equal(findGit(`${relativeDirectory}${delimiter}${dirname(git)}`), git);
+    assert.throws(() => findGit(relativeDirectory), /Git was not found/);
+});
 
 test('RLS requires activation for each permanent table, not policy text', () => {
     const valid = [
@@ -80,11 +91,13 @@ test('RLS requires activation for each permanent table, not policy text', () => 
 
 test('RLS CLI reports the offending migration and fails', (t) => {
     const { cwd } = workspace(t);
+    mkdirSync(join(cwd, 'supabase/migrations'), { recursive: true });
     writeFileSync(
-        join(cwd, '20260101000000_fixture.sql'),
+        join(cwd, 'supabase/migrations/20260101000000_fixture.sql'),
         'CREATE TABLE t(id int); CREATE POLICY p ON t USING (false);',
     );
-    const result = spawnSync(process.execPath, [join(root, 'scripts/check-migration-rls.mjs'), cwd], {
+    const result = spawnSync(process.execPath, [join(root, 'scripts/check-migration-rls.mjs')], {
+        cwd,
         encoding: 'utf8',
     });
     assert.equal(result.status, 1);

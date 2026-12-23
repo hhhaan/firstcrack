@@ -88,7 +88,7 @@ async function balance(table: string, source: string, column: string) {
     );
     return row.amount;
 }
-async function native<T>(run: (sql: postgres.TransactionSql) => Promise<T>) {
+function native<T>(run: (sql: postgres.TransactionSql) => Promise<T>) {
     return app.begin(async (sql) => {
         await sql`set local role authenticated`;
         await sql`select set_config('request.jwt.claims', ${JSON.stringify({ sub: member, role: 'authenticated' })}, true), set_config('request.jwt.claim.sub', ${member}, true)`;
@@ -701,7 +701,7 @@ try {
         releaseWithoutStock.resolve();
         await noStockTransaction;
     }
-    if (!waitingMcp) throw new Error('Expected concurrent MCP attempt');
+    if (waitingMcp === undefined) throw new Error('Expected concurrent MCP attempt');
     equal(
         (await waitingMcp).error,
         'production_exists',

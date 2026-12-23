@@ -55,7 +55,7 @@ PY
     case "$result" in
         DONE:*|FAILED:*)
             printf '%s\n' "$result"
-            [ "${result#FAILED:}" != "$result" ] && exit 1
+            [[ "${result#FAILED:}" != "$result" ]] && exit 1
             exit 0
             ;;
     esac

@@ -1,19 +1,15 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, dirname, isAbsolute, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { test } from 'node:test';
 
+import { findGit } from './git-executable.mjs';
 import { planPush, pullRequestTestCommand, runVerification, verificationCommands } from './verify.mjs';
 
 const ZERO = '0'.repeat(40);
-const gitExecutable = (process.env.PATH ?? '')
-    .split(delimiter)
-    .filter(isAbsolute)
-    .map((directory) => join(directory, process.platform === 'win32' ? 'git.exe' : 'git'))
-    .find(existsSync);
-assert.ok(gitExecutable, 'Git must be available for integration fixtures');
+const gitExecutable = findGit();
 process.env.VERIFY_GIT_EXECUTABLE = gitExecutable;
 for (const key of execFileSync('git', ['rev-parse', '--local-env-vars'], { encoding: 'utf8' }).trim().split('\n')) {
     delete process.env[key];

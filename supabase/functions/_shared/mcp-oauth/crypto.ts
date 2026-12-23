@@ -1,8 +1,8 @@
 const base64url = (bytes: Uint8Array) =>
-    btoa(String.fromCharCode(...bytes))
+    btoa(String.fromCodePoint(...bytes))
         .replace(/\+/g, '-')
         .replace(/\//g, '_')
-        .replace(/=+$/, '');
+        .replaceAll('=', '');
 export const opaque = (kind: 'at' | 'rt' | 'code') =>
     `fcmcp_${kind}_${base64url(crypto.getRandomValues(new Uint8Array(32)))}`;
 export const isOpaque = (token: string, kind: 'at' | 'rt' | 'code') =>

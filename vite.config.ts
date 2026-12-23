@@ -20,7 +20,7 @@ const sentryProject: string | undefined = process.env.SENTRY_PROJECT;
 const appVersion: string = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 
 // https://vite.dev/config/
-export default defineConfig(async ({ command, mode }) => {
+export default defineConfig(({ command, mode }) => {
     if (command === 'build' && mode === 'production') {
         const env = loadEnv(mode, process.cwd(), 'VITE_');
         if (!env.VITE_SUPABASE_URL?.trim() || !env.VITE_SUPABASE_ANON_KEY?.trim()) {

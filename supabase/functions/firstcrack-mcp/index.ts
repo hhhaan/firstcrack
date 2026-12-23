@@ -10,10 +10,10 @@ const access =
     config && databaseUrl
         ? opaqueDependencies(config, readGateway(databaseUrl))
         : {
-              verify: async () => null,
+              verify: () => Promise.resolve(null),
               userClient: () => ({
-                  hasWorkspaceAccess: async () => ({ data: false, error: null }),
-                  selectRows: async () => ({ data: [], error: null }),
+                  hasWorkspaceAccess: () => Promise.resolve({ data: false, error: null }),
+                  selectRows: () => Promise.resolve({ data: [], error: null }),
               }),
           };
 const handler = createMcpHandler({
