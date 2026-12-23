@@ -2,6 +2,7 @@ import { useBeans } from '@entities/bean/queries';
 import { useBlends } from '@entities/blend';
 import { type RoastedStockSummary, useRoastedStock, useRoastedStockEvents } from '@entities/roasted-stock-event';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
+import { useFirstEntry } from '@shared/lib/useFirstEntry';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -50,6 +51,8 @@ export const useRoastedInventory = (userId: string, active: boolean) => {
     };
 
     const all = Object.keys(stock).map(rowOf);
+    // An item picked for its first count shows in the panel before it has a ledger row.
+    const entry = useFirstEntry(!stockQuery.isLoading && !stockFailed && all.length === 0 && !picked);
     const query = search.trim().toLowerCase();
     const rows = all
         .filter((row) => !query || row.name.toLowerCase().includes(query))
@@ -57,6 +60,7 @@ export const useRoastedInventory = (userId: string, active: boolean) => {
 
     return {
         rows,
+        entry,
         hasStock: all.length > 0,
         totalGrams: rows.reduce((sum, row) => sum + (row.grams ?? 0), 0),
         isLoading: stockQuery.isLoading,

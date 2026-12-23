@@ -6,6 +6,7 @@ import { useRoastedStock } from '@entities/roasted-stock-event';
 import { blendRoastableByBlends, EMPTY_BLEND_ROASTABLE } from '@shared/lib/blend-stock';
 import { EMPTY_ARRAY, EMPTY_OBJECT } from '@shared/lib/empty';
 import { FEATURE, useFeature } from '@shared/lib/features';
+import { useFirstEntry } from '@shared/lib/useFirstEntry';
 import { useToastStore } from '@shared/store/toast';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +29,7 @@ export const useBlendListState = () => {
     const archivedCount = allBlends.length - unarchived.length;
     // Restoring the last archived blend drops back to the active list instead of an empty view.
     const viewingArchived = showArchived && archivedCount > 0;
+    const entry = useFirstEntry(!isLoading && unarchived.length === 0 && !viewingArchived);
     const listed = viewingArchived ? allBlends.filter((b) => b.archived_at != null) : unarchived;
     const query = search.trim().toLowerCase();
     const blends = listed.filter(
@@ -77,7 +79,7 @@ export const useBlendListState = () => {
         total: listed.length,
         search,
         setSearch,
-        hasAnyBlend: allBlends.length > 0,
+        entry,
         archivedCount,
         viewingArchived,
         toggleArchived: () => {

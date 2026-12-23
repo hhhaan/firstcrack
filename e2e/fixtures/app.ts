@@ -50,12 +50,14 @@ export async function chooseSelect(control: Locator, value: string) {
 
 export async function createBeanViaUi(page: Page, name: string, stockKg: string) {
     await goNav(page, 'beans');
-    await page.getByTestId('beans-add-lot').click();
-    await expect(page.getByTestId('add-bean-modal')).toBeVisible();
+    // An empty inventory is the form itself; otherwise the button opens it in a dialog.
+    const addButton = page.getByTestId('beans-add-lot');
+    await expect(addButton.or(page.getByTestId('bean-form'))).toBeVisible();
+    if (await addButton.isVisible()) await addButton.click();
     await page.getByTestId('bean-form-name').fill(name);
     await page.getByTestId('bean-form-stock').fill(stockKg);
     await page.getByTestId('bean-form-submit').click();
-    await expect(page.getByTestId('add-bean-modal')).toBeHidden({ timeout: 15_000 });
+    await expect(page.getByTestId('bean-form')).toBeHidden({ timeout: 15_000 });
 }
 
 export async function runRoastSaveWithDeduct(page: Page, opts: { beanName?: string; weightKg: string }) {

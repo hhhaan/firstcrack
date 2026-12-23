@@ -18,7 +18,7 @@ export const InventoryTabBar = ({ active, onChange, tools }: InventoryTabBarProp
         <div className="mb-1 flex shrink-0 items-center justify-between gap-3 border-b border-border">
             <SegmentedControl
                 variant="underline"
-                className="-ml-4 border-b-0"
+                className="border-b-0"
                 value={active}
                 onValueChange={onChange}
                 options={TABS.map((tab) => ({ value: tab, label: t(`inventory.tabs.${tab}`) }))}

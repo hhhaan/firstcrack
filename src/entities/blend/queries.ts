@@ -31,9 +31,8 @@ export const useCreateBlend = (userId: string) => {
         mutationFn: ({ fields, components }: { fields: BlendFields; components: BlendComponentInput[] }) =>
             blendApi.create(userId, fields, components),
         meta: { feature: 'blend', rpc: 'save_blend' },
-        onSuccess: () => {
-            void qc.invalidateQueries({ queryKey: blendKeys.all(userId) });
-        },
+        // Awaited: whoever saved it selects the new blend next, so it has to be in the list by then.
+        onSuccess: () => qc.invalidateQueries({ queryKey: blendKeys.all(userId) }),
     });
 };
 

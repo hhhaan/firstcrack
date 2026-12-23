@@ -17,21 +17,22 @@ export function ProductsTab() {
     const { workspaceOwnerId: userId } = useActiveWorkspace();
     const products = useProductList(userId);
     const [form, setForm] = useState<Product | 'new' | null>(null);
-    // ProductsTable's empty state carries its own "new product" CTA; without this the two would
-    // stack in the same column (in Beans they don't collide — that button lives in the PageHeader).
-    const listed = products.hasActive || products.viewingArchived;
+    // The first-product form has its own button; the menu stays, as the way back to archived products.
+    const listed = !products.isLoading && !products.entry.shown;
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">
-            {listed ? (
-                <div className="mb-1 flex shrink-0 items-center justify-end gap-1">
+            <div className="mb-1 flex shrink-0 items-center justify-end gap-1">
+                {listed && (
                     <SearchField
                         value={products.search}
                         onChange={(event) => products.setSearch(event.target.value)}
                         placeholder={t('beanList.searchPlaceholder')}
                         className="h-8 w-55 rounded-lg border-transparent bg-transparent px-2.5 shadow-none focus-within:border-transparent focus-within:bg-surface hover:bg-surface"
                     />
-                    <RowActionMenu label={t('common.more')} actions={products.menuActions} />
+                )}
+                <RowActionMenu label={t('common.more')} actions={products.menuActions} />
+                {listed && (
                     <SurfaceButton
                         onClick={() => setForm('new')}
                         icon={<Plus size={14} strokeWidth={2} />}
@@ -39,8 +40,8 @@ export function ProductsTab() {
                     >
                         {t('orders.product.newTitle')}
                     </SurfaceButton>
-                </div>
-            ) : null}
+                )}
+            </div>
 
             <ProductsTable state={products} form={form} onFormChange={setForm} />
         </div>

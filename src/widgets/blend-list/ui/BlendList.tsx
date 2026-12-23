@@ -2,17 +2,17 @@ import type { BlendWithComponents } from '@entities/blend';
 import { cn } from '@shared/lib/cn';
 import { formatKg } from '@shared/lib/format';
 import { DenseList } from '@shared/ui/DenseList';
+import { EntryBlocked } from '@shared/ui/FirstEntry';
 import { InspectorLayout } from '@shared/ui/Inspector';
 import { denseHeadCls, denseRowCls } from '@shared/ui/table-styles';
+import { BlendFirstEntry } from '@widgets/add-blend-modal';
 import { BlendDetail } from '@widgets/blend-detail/ui/BlendDetail';
 import { useTranslation } from 'react-i18next';
 import type { BlendListState } from '../model/useBlendListState';
-import { BlendListEmpty } from './BlendListEmpty';
 
 interface BlendListProps {
     state: BlendListState;
     hasBeans: boolean;
-    onAddOpen: () => void;
     onNeedBeans: () => void;
     onEditOpen: (blend: BlendWithComponents) => void;
 }
@@ -20,12 +20,20 @@ interface BlendListProps {
 const compositionText = (blend: BlendWithComponents) =>
     blend.blend_components.map((c) => `${c.beans.name} ${c.ratio_pct}%`).join(' · ');
 
-export const BlendList = ({ state, hasBeans, onAddOpen, onNeedBeans, onEditOpen }: BlendListProps) => {
+export const BlendList = ({ state, hasBeans, onNeedBeans, onEditOpen }: BlendListProps) => {
     const { t } = useTranslation();
     const { blends, isLoading, selected, select, roastableByBlendId } = state;
 
-    if (!isLoading && !state.hasAnyBlend) {
-        return <BlendListEmpty hasBeans={hasBeans} onAdd={onAddOpen} onNeedBeans={onNeedBeans} />;
+    if (state.entry.shown) {
+        if (hasBeans) return <BlendFirstEntry entry={state.entry} onDone={select} />;
+        return (
+            <EntryBlocked
+                title={t('inventory.entry.needBeans.title')}
+                description={t('inventory.entry.needBeans.blend')}
+                action={t('beans.addBean')}
+                onAction={onNeedBeans}
+            />
+        );
     }
 
     const columns = selected ? 'grid-cols-[minmax(0,1fr)_140px]' : 'grid-cols-[minmax(0,240px)_minmax(0,1fr)_140px]';

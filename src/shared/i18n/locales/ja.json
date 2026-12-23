@@ -1152,14 +1152,7 @@
         "title": "生豆在庫",
         "addBean": "生豆を追加",
         "loading": "読み込み中…",
-        "empty": {
-            "title": "登録された生豆はまだありません。",
-            "description": "最初の豆を追加して始めましょう。"
-        },
         "blend": {
-            "empty": "登録されたブレンドはまだありません",
-            "addBlendFirst": "最初のブレンドレシピを追加してください",
-            "needBeansFirst": "ブレンドを作る前に生豆を登録してください",
             "addBlend": "ブレンドを追加",
             "noStock": "在庫が足りないため焙煎できません。",
             "deleteConfirm": {
@@ -2669,8 +2662,8 @@
             "editTitle": "商品を編集",
             "newTitle": "新規商品",
             "name": "名前",
-            "netWeight": "内容量 (g)",
-            "yield": "歩留まり %",
+            "netWeight": "内容量",
+            "yield": "歩留まり",
             "source": "豆 / ブレンド",
             "sourceNone": "なし（コーヒー以外）",
             "beanGroup": "シングルオリジン",
@@ -2691,7 +2684,12 @@
                 "weight": "内容量",
                 "stock": "在庫",
                 "action": ""
-            }
+            },
+            "namePlaceholder": "例: ハウスブレンド 200g",
+            "nameExample": "ハウスブレンド 200g",
+            "nameRequired": "商品名を入力してください",
+            "netWeightRequired": "1g以上の重さを入力してください",
+            "yieldRange": "1から100の間で入力してください"
         },
         "channel": {
             "intro": "APIキーでストアを接続します。認証情報はサーバー側にのみ保存され、保存後にデスクトップアプリへ送信されることはありません。",
@@ -2803,7 +2801,6 @@
         "products": {
             "inbound": "入庫",
             "unitSuffix": "袋",
-            "empty": "登録された製品がありません。販売 SKU を登録して袋在庫を追跡します。",
             "shortageWarning": "バルク焙煎豆が帳簿上 {{kg}}kg 不足しています。入庫は完了済み — 在庫を確認して調整してください。",
             "noMatch": "一致する製品がありません。",
             "sourceNone": "—",
@@ -2846,7 +2843,44 @@
             "order_fulfillment": "注文履行",
             "order_cancel": "注文キャンセル"
         },
-        "blendDeduction": "{{name}} ブレンド消費"
+        "blendDeduction": "{{name}} ブレンド消費",
+        "entry": {
+            "preview": "プレビュー",
+            "needBeans": {
+                "title": "先に生豆を追加してください",
+                "blend": "追加した生豆でブレンドの比率を決めます。",
+                "roasted": "生豆を焙煎して保存すると、焙煎豆の在庫がここに入ります。"
+            },
+            "green": {
+                "title": "最初の生豆を追加してください",
+                "description": "名前を入力すると、産地と精製方法を読み取って入力します。"
+            },
+            "blend": {
+                "title": "最初のブレンドを作ってください",
+                "description": "生豆と比率を決めると、今の在庫で焙煎できる量を計算します。",
+                "exampleName": "ハウスブレンド",
+                "ifRoasted": "{{kg}} kgをすべて焙煎すると",
+                "used": "使用",
+                "left": "残り",
+                "limiting": "{{name}}の在庫が先になくなります。"
+            },
+            "roasted": {
+                "title": "焙煎を保存するとここに入ります",
+                "description": "すでに焙煎した豆があれば、残量を入力してください。",
+                "item": "焙煎豆",
+                "pick": "焙煎豆またはブレンドを選択",
+                "submit": "在庫を入力",
+                "startRoast": "焙煎を始める"
+            },
+            "products": {
+                "title": "最初の商品を登録してください",
+                "description": "焙煎豆やブレンドを紐づけると、入庫のときにバルク在庫から差し引きます。",
+                "submit": "商品を登録",
+                "done": "商品を登録しました。",
+                "bagsNow": "今あるバルク {{kg}} kgで{{n}}袋作れます。",
+                "noBulk": "この焙煎豆のバルク在庫はまだありません。焙煎を保存すると計算します。"
+            }
+        }
     },
     "inventoryAsset": {
         "error": "資産計算失敗"

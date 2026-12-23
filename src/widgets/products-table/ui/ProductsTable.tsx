@@ -7,12 +7,10 @@ import { useToastStore } from '@shared/store/toast';
 import { Button } from '@shared/ui/Button';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { DenseList } from '@shared/ui/DenseList';
-import { EmptyState } from '@shared/ui/EmptyState';
 import { InspectorLayout } from '@shared/ui/Inspector';
-import { SurfaceButton } from '@shared/ui/SurfaceButton';
 import { denseHeadCls, denseRowCls } from '@shared/ui/table-styles';
-import { AddProductModal } from '@widgets/add-product-modal';
-import { AlertTriangle, Package, Plus, RotateCw } from 'lucide-react';
+import { AddProductModal, ProductFirstEntry } from '@widgets/add-product-modal';
+import { AlertTriangle, RotateCw } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProductList } from '../model/useProductList';
@@ -27,7 +25,7 @@ type Props = {
 export const ProductsTable = ({ state, form, onFormChange }: Props) => {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { rows, selected, select, isLoading, stockOf, sourceOf, viewingArchived } = state;
+    const { rows, selected, select, isLoading, stockOf, sourceOf } = state;
     const deleteProduct = useDeleteProduct(userId);
     const updateProduct = useUpdateProduct(userId);
     // Held here, not in the panel: its retry id must outlive switching rows, or a retry books twice.
@@ -71,38 +69,7 @@ export const ProductsTable = ({ state, form, onFormChange }: Props) => {
         }
     };
 
-    const modals = (
-        <>
-            <MapChannelProductModal product={mapProduct} onClose={() => setMapProduct(null)} />
-            <AddProductModal
-                open={form !== null}
-                onClose={() => onFormChange(null)}
-                editing={form === 'new' ? null : form}
-            />
-        </>
-    );
-
-    if (!isLoading && !state.hasActive && !viewingArchived) {
-        return (
-            <>
-                <EmptyState
-                    framed={false}
-                    icon={<Package size={20} strokeWidth={1.5} />}
-                    message={t('inventory.products.empty')}
-                    action={
-                        <SurfaceButton
-                            onClick={() => onFormChange('new')}
-                            icon={<Plus size={14} strokeWidth={2} />}
-                            className="px-4 py-2"
-                        >
-                            {t('orders.product.newTitle')}
-                        </SurfaceButton>
-                    }
-                />
-                {modals}
-            </>
-        );
-    }
+    if (state.entry.shown) return <ProductFirstEntry entry={state.entry} onDone={select} />;
 
     const columns = selected
         ? 'grid-cols-[minmax(0,1fr)_72px_88px]'
@@ -203,7 +170,12 @@ export const ProductsTable = ({ state, form, onFormChange }: Props) => {
                     )}
                 </DenseList>
             </InspectorLayout>
-            {modals}
+            <MapChannelProductModal product={mapProduct} onClose={() => setMapProduct(null)} />
+            <AddProductModal
+                open={form !== null}
+                onClose={() => onFormChange(null)}
+                editing={form === 'new' ? null : form}
+            />
         </>
     );
 };

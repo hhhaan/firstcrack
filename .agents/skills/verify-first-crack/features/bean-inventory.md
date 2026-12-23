@@ -19,17 +19,16 @@ Preconditions:
 - `verify-fc doctor` has passed.
 - No lot is named `Verify Lot`. The stand-in account starts empty, so this holds after `launch`.
 
-- **Open inventory.** Choose `Bean Inventory`. `node .cursor/skills/verify-first-crack/bin/verify-fc.mjs drive beans` clicks `nav-beans`. The heading reads `Bean Inventory` and `beans-add-lot` is visible. Its accessible name is `Add bean`.
-- **Open the dialog.** Choose `Add bean`. The dialog `add-bean-modal` shows the heading `Add bean`.
-- **Enter the lot.** Type the name and the stock. The command fills `bean-form-name` with `Verify Lot` and `bean-form-stock` with `5`. `Name` and `Amount received` are wired to their inputs, but use the test ids.
-- **Save.** Choose `Add` (`bean-form-submit`). The dialog closes and the new bean opens in the side panel. The stand-in store has a row named `Verify Lot` whose stock is 5000 grams.
+- **Open inventory.** Choose `Bean Inventory`. `node .cursor/skills/verify-first-crack/bin/verify-fc.mjs drive beans` clicks `nav-beans`. The heading reads `Bean Inventory`. The inventory is empty, so the page is the form `bean-form` with the heading `Add your first bean`. There is no header button until a bean exists; after that `beans-add-lot` (`Add bean`) opens the same fields in the dialog `add-bean-modal`.
+- **Enter the lot.** Type the name and the stock. The command fills `bean-form-name` with `Verify Lot` and `bean-form-stock` with `5`. `Name` and `Amount received` are wired to their inputs, but use the test ids. The preview row on the right follows what you type.
+- **Save.** Choose `Add bean` (`bean-form-submit`). The form gives way to the list and the new bean opens in the side panel. The stand-in store has a row named `Verify Lot` whose stock is 5000 grams.
 - **Confirm from the list.** Open Dashboard, then Bean Inventory again. The row `bean-list-item-<id>` contains `Verify Lot` and its `data-stock-kg` is `5.00`.
 - **Reopen the lot.** Choose that row. `bean-current-stock` contains `5.00kg`.
-- **Proof.** The command writes `proof/beans/01-form-filled.png` (the filled dialog), `02-lot-in-list.png`, `03-lot-reopened.png`, matching `.aria.txt` files, and `side-effect.json` with `stockGrams: 5000`.
+- **Proof.** The command writes `proof/beans/01-form-filled.png` (the filled form), `02-lot-in-list.png`, `03-lot-reopened.png`, matching `.aria.txt` files, and `side-effect.json` with `stockGrams: 5000`.
 
 ## Gotchas
 
-- A closed dialog is not proof. Reopen the lot from the list after visiting Dashboard.
+- A list in place of the form is not proof. Reopen the lot from the list after visiting Dashboard.
 - Stock is typed in kilograms and stored in grams. `5` becomes `5.00` on the row and `5.00kg` in the detail. Do not assert `5kg`.
 - Origin, region, process and variety fill themselves from the name (`Ethiopia Guji Washed`). `Verify Lot` names none of them, so they stay empty. Bag size is not asked and saves as 5000 grams.
 - Choosing the row of the open bean closes the panel. Hide, delete, edit and stock adjustment are in the panel's `More` menu.

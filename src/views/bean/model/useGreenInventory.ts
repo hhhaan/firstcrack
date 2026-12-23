@@ -2,6 +2,7 @@ import { activeBeans } from '@entities/bean/lib';
 import { useBeans, useDeleteBean, useUpdateBean } from '@entities/bean/queries';
 import { recomputeInventoryAlerts, useBeanUsage } from '@entities/bean-stock-event';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
+import { useFirstEntry } from '@shared/lib/useFirstEntry';
 import { useAuthStore } from '@shared/store/auth';
 import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import { useToastStore } from '@shared/store/toast';
@@ -37,6 +38,7 @@ export const useGreenInventory = (userId: string) => {
     const hiddenCount = unarchived.filter((bean) => hidden.has(bean.id)).length;
     // Restoring the last archived bean drops back to the active list instead of an empty view.
     const viewingArchived = showArchived && archivedCount > 0;
+    const entry = useFirstEntry(!isLoading && unarchived.length === 0 && !viewingArchived);
     const toRow = (bean: Bean) =>
         buildBeanRow(bean, {
             stock: assets.stockSummaries,
@@ -66,7 +68,7 @@ export const useGreenInventory = (userId: string) => {
     };
 
     return {
-        beans,
+        entry,
         hasActive: unarchived.length > 0,
         rows,
         /** Beans in this view before search and the missing-price filter. */

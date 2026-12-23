@@ -3,6 +3,7 @@ import { useBlends } from '@entities/blend';
 import { type Product, useProducts } from '@entities/product';
 import { useProductStock } from '@entities/product-stock-event';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
+import { useFirstEntry } from '@shared/lib/useFirstEntry';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -34,6 +35,8 @@ export const useProductList = (userId: string) => {
     const viewingArchived = showArchived && archivedCount > 0;
     const listed = products.filter((p) => p.is_active !== viewingArchived);
     const query = search.trim().toLowerCase();
+    const hasActive = products.length > archivedCount;
+    const entry = useFirstEntry(!isLoading && !hasActive && !viewingArchived);
     const rows = listed.filter(
         (p) => !query || [p.name, p.sku ?? '', sourceOf(p)].some((text) => text.toLowerCase().includes(query)),
     );
@@ -41,7 +44,7 @@ export const useProductList = (userId: string) => {
     return {
         rows,
         isLoading,
-        hasActive: products.some((p) => p.is_active),
+        entry,
         activeCount: products.length - archivedCount,
         archivedCount,
         viewingArchived,

@@ -1152,14 +1152,7 @@
         "title": "Bean Inventory",
         "addBean": "Add bean",
         "loading": "Loading…",
-        "empty": {
-            "title": "No beans registered yet.",
-            "description": "Add your first bean to get started."
-        },
         "blend": {
-            "empty": "No blends registered yet",
-            "addBlendFirst": "Add your first blend recipe to get started",
-            "needBeansFirst": "Register a green bean before creating a blend",
             "addBlend": "Add blend",
             "deleteConfirm": {
                 "title": "Delete this blend?",
@@ -2669,8 +2662,8 @@
             "editTitle": "Edit product",
             "newTitle": "New product",
             "name": "Name",
-            "netWeight": "Net (g)",
-            "yield": "Yield %",
+            "netWeight": "Net weight",
+            "yield": "Yield",
             "source": "Bean / Blend",
             "sourceNone": "None (non-coffee)",
             "beanGroup": "Single origin",
@@ -2691,7 +2684,12 @@
                 "weight": "Net",
                 "stock": "In stock",
                 "action": ""
-            }
+            },
+            "namePlaceholder": "e.g. House Blend 200g",
+            "nameExample": "House Blend 200g",
+            "nameRequired": "Enter a product name",
+            "netWeightRequired": "Enter a weight of 1 g or more",
+            "yieldRange": "Enter a number from 1 to 100"
         },
         "channel": {
             "intro": "Connect a store with API keys. Credentials are stored server-side only and never sent to the desktop app after save.",
@@ -2803,7 +2801,6 @@
         "products": {
             "inbound": "Inbound",
             "unitSuffix": "bags",
-            "empty": "No products yet. Register a sellable SKU to track bag stock.",
             "shortageWarning": "Bulk roasted is short by {{kg}}kg on paper. Inbound completed — check stock and adjust.",
             "noMatch": "No matching products.",
             "sourceNone": "—",
@@ -2846,7 +2843,44 @@
             "order_fulfillment": "Order fulfillment",
             "order_cancel": "Order cancel"
         },
-        "blendDeduction": "{{name}} blend deduction"
+        "blendDeduction": "{{name}} blend deduction",
+        "entry": {
+            "preview": "Preview",
+            "needBeans": {
+                "title": "Add green coffee first",
+                "blend": "A blend is made from the beans you add.",
+                "roasted": "Roast your beans and save, and the roasted stock shows up here."
+            },
+            "green": {
+                "title": "Add your first bean",
+                "description": "Type a name and the origin and process fill in from it."
+            },
+            "blend": {
+                "title": "Make your first blend",
+                "description": "Pick beans and ratios to see how much your current stock can roast.",
+                "exampleName": "House Blend",
+                "ifRoasted": "If you roast all {{kg}} kg",
+                "used": "Used",
+                "left": "Left",
+                "limiting": "{{name}} runs out first."
+            },
+            "roasted": {
+                "title": "Saved roasts add up here",
+                "description": "If you already have roasted coffee, enter how much is left.",
+                "item": "Roasted coffee",
+                "pick": "Select a bean or blend",
+                "submit": "Save stock",
+                "startRoast": "Start a roast"
+            },
+            "products": {
+                "title": "Add your first product",
+                "description": "Link a bean or blend, and packing takes the coffee out of bulk stock.",
+                "submit": "Add product",
+                "done": "Product added.",
+                "bagsNow": "The {{kg}} kg in bulk now makes {{n}} bags.",
+                "noBulk": "There is no bulk stock of this coffee yet. Save a roast to see how many bags it makes."
+            }
+        }
     },
     "inventoryAsset": {
         "error": "Value unavailable"

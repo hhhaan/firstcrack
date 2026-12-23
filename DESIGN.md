@@ -335,7 +335,7 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 `src/shared/ui/SegmentedControl.tsx`, built on the Radix `ToggleGroup` wrapper. Takes `value`, `onValueChange`, `options`. Arrow keys move, Space/Enter selects.
 
 - `variant="pill"` (default): gray `bg-surface` track, selected item `bg-main-bg text-action shadow-selected`, `h-7 text-xs`. `fill` stretches it across the container (form-modal modes).
-- `variant="underline"`: page-level tabs on a bottom rule, selected `border-primary text-primary`, `text-[13px]`.
+- `variant="underline"`: page-level tabs on a bottom rule, selected `border-primary text-primary`, `text-[13px]`. The selected rule is as wide as its label, so the first tab lines up with the page title.
 - Roast-screen toggles keep their own `ToggleGroup` styling.
 
 ### MenuItem (the one menu row)
@@ -459,7 +459,7 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 **Bean / Profiles / Machines** — 마스터-디테일 (`MasterDetailLayout`): 1024px 미만 한 열, 이후 300px 목록 + 유동 상세, 1280px 이상 목록 350px. 상세는 큰 화면에서만 sticky
 **Schedule** — 공통 페이지 제목 + 일·주·월 토글, 테두리 패널 안 날짜 탐색·캘린더. 배치 목록은 패널 안에서 독립 스크롤
 
-**Inventory** (생두·블렌드·원두·완제품, 주문의 완제품 탭) — 네 탭이 같은 규칙을 쓴다. 탭 줄 오른쪽에 검색과 `⋯`(보관·숨김 보기), 제목 아래에 합계 한 줄. 목록은 `DenseList` + `denseRowCls`(38px, 숫자는 우측 정렬), 행 안에 버튼을 두지 않는다. 행을 누르면 `InspectorLayout` 옆 패널이 열리고 조정·입고·삭제·이력(`LedgerHistory`)은 모두 그 안에 있다. 패널 안 입력은 `InlineForm`(Enter 저장, Escape 닫기).
+**Inventory** (생두·블렌드·원두·완제품, 주문의 완제품 탭) — 네 탭이 같은 규칙을 쓴다. 탭 줄 오른쪽에 검색과 `⋯`(보관·숨김 보기), 제목 아래에 합계 한 줄. 목록은 `DenseList` + `denseRowCls`(38px, 숫자는 우측 정렬), 행 안에 버튼을 두지 않는다. 행을 누르면 `InspectorLayout` 옆 패널이 열리고 조정·입고·삭제·이력(`LedgerHistory`)은 모두 그 안에 있다. 패널 안 입력은 `InlineForm`(Enter 저장, Escape 닫기). 목록이 비어 있으면 빈 화면 대신 `FirstEntry`를 쓴다. 왼쪽은 추가 창과 같은 입력 칸과 저장 버튼 하나, 오른쪽은 적는 대로 채워지는 행 미리 보기다. 이때 제목 옆 추가 버튼과 검색은 숨긴다. 먼저 있어야 할 것이 없으면 `EntryBlocked`로 그 한 가지만 안내한다.
 
 Machine cards and week-view days support Tab focus and Enter/Space selection, announce their selected state, and show an inset outline only for keyboard focus. History compare checkboxes identify the roast, date/time and batch numbers and announce selection while preserving the colored indicators.
 

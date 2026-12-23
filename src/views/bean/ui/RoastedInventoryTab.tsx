@@ -2,15 +2,22 @@ import { cn } from '@shared/lib/cn';
 import { formatKg } from '@shared/lib/format';
 import { Button } from '@shared/ui/Button';
 import { DenseList } from '@shared/ui/DenseList';
-import { EmptyState } from '@shared/ui/EmptyState';
+import { EntryBlocked } from '@shared/ui/FirstEntry';
 import { InspectorLayout } from '@shared/ui/Inspector';
 import { denseHeadCls, denseRowCls } from '@shared/ui/table-styles';
-import { AlertTriangle, Coffee, RotateCw } from 'lucide-react';
+import { AlertTriangle, RotateCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { RoastedInventory } from '../model/useRoastedInventory';
 import { RoastedDetail } from './RoastedDetail';
+import { RoastedFirstEntry } from './RoastedFirstEntry';
+import { stockItems } from './stockItemOptions';
 
-export const RoastedInventoryTab = ({ state }: { state: RoastedInventory }) => {
+interface RoastedInventoryTabProps {
+    state: RoastedInventory;
+    onNeedBeans: () => void;
+}
+
+export const RoastedInventoryTab = ({ state, onNeedBeans }: RoastedInventoryTabProps) => {
     const { t } = useTranslation();
     const { rows, selected, select, stockFailed, isLoading } = state;
 
@@ -27,12 +34,15 @@ export const RoastedInventoryTab = ({ state }: { state: RoastedInventory }) => {
         );
     }
 
-    if (!isLoading && !state.hasStock && !selected) {
+    if (state.entry.shown) {
+        const { beans, blends } = stockItems(state);
+        if (beans.length + blends.length > 0) return <RoastedFirstEntry state={state} />;
         return (
-            <EmptyState
-                framed={false}
-                icon={<Coffee size={20} strokeWidth={1.5} />}
-                message={t('inventory.roasted.empty')}
+            <EntryBlocked
+                title={t('inventory.entry.needBeans.title')}
+                description={t('inventory.entry.needBeans.roasted')}
+                action={t('beans.addBean')}
+                onAction={onNeedBeans}
             />
         );
     }

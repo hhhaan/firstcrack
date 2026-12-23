@@ -1152,14 +1152,7 @@
         "title": "生豆库存",
         "addBean": "添加生豆",
         "loading": "加载中…",
-        "empty": {
-            "title": "尚未注册生豆",
-            "description": "添加您的第一支生豆开始使用"
-        },
         "blend": {
-            "empty": "尚未注册拼配",
-            "addBlendFirst": "添加第一个拼配配方",
-            "needBeansFirst": "创建拼配前请先注册生豆",
             "addBlend": "添加拼配",
             "noStock": "库存不足，无法烘焙。",
             "deleteConfirm": {
@@ -2669,8 +2662,8 @@
             "editTitle": "编辑商品",
             "newTitle": "新建商品",
             "name": "名称",
-            "netWeight": "净含量 (g)",
-            "yield": "出品率 %",
+            "netWeight": "净含量",
+            "yield": "出品率",
             "source": "咖啡豆 / 拼配",
             "sourceNone": "无（非咖啡）",
             "beanGroup": "单品豆",
@@ -2691,7 +2684,12 @@
                 "weight": "净含量",
                 "stock": "库存",
                 "action": ""
-            }
+            },
+            "namePlaceholder": "例如：招牌拼配 200g",
+            "nameExample": "招牌拼配 200g",
+            "nameRequired": "请输入商品名称",
+            "netWeightRequired": "请输入 1g 以上的重量",
+            "yieldRange": "请输入 1 到 100 之间的数字"
         },
         "channel": {
             "intro": "使用 API 密钥连接店铺。凭证仅存储在服务器端，保存后不会再发送到桌面应用。",
@@ -2803,7 +2801,6 @@
         "products": {
             "inbound": "入库",
             "unitSuffix": "袋",
-            "empty": "尚未注册产品。添加可售 SKU 以跟踪袋装库存。",
             "shortageWarning": "散装熟豆账面短缺 {{kg}}kg。入库已完成 — 请核对并调整库存。",
             "noMatch": "没有匹配的产品。",
             "sourceNone": "—",
@@ -2846,7 +2843,44 @@
             "order_fulfillment": "订单履约",
             "order_cancel": "订单取消"
         },
-        "blendDeduction": "{{name}} 配方扣减"
+        "blendDeduction": "{{name}} 配方扣减",
+        "entry": {
+            "preview": "预览",
+            "needBeans": {
+                "title": "请先添加生豆",
+                "blend": "用添加的生豆设置拼配比例。",
+                "roasted": "烘焙生豆并保存后，熟豆库存会出现在这里。"
+            },
+            "green": {
+                "title": "添加第一款生豆",
+                "description": "输入名称后，会自动识别并填写产地和处理法。"
+            },
+            "blend": {
+                "title": "创建第一个拼配",
+                "description": "选择生豆和比例后，会计算当前库存可烘焙的量。",
+                "exampleName": "招牌拼配",
+                "ifRoasted": "如果 {{kg}} kg 全部烘焙",
+                "used": "使用",
+                "left": "剩余",
+                "limiting": "{{name}} 的库存会最先用完。"
+            },
+            "roasted": {
+                "title": "保存烘焙后，熟豆会累计在这里",
+                "description": "如果已有烘焙好的熟豆，请输入剩余量。",
+                "item": "熟豆",
+                "pick": "选择熟豆或拼配",
+                "submit": "录入库存",
+                "startRoast": "开始烘焙"
+            },
+            "products": {
+                "title": "添加第一个商品",
+                "description": "关联熟豆或拼配后，入库时会从散装熟豆中扣除。",
+                "submit": "添加商品",
+                "done": "已添加商品。",
+                "bagsNow": "现有散装熟豆 {{kg}} kg 可以做 {{n}} 袋。",
+                "noBulk": "这款熟豆还没有散装库存。保存烘焙后会自动计算。"
+            }
+        }
     },
     "inventoryAsset": {
         "error": "资产计算失败"
