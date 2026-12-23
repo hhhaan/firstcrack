@@ -84,7 +84,9 @@ def _values(reading) -> tuple:
 
 
 @pytest.mark.parametrize("key", _MODBUS)
-async def test_modbus_block_reads_match_single_reads(key):
+async def test_modbus_block_reads_match_single_reads(key, monkeypatch):
+    # Values only: a pause of the test process must not skip the optional channels on one side.
+    monkeypatch.setattr(modbus_adapter, "_EXTRA_BUDGET_S", 60.0)
     single, blocked = _ModbusMachine(), _ModbusMachine()
 
     expected = _values(await _modbus(key, single, blocks=False).read())
