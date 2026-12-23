@@ -586,7 +586,7 @@ export const RoastSidePanel = ({
                         }
                     }}
                     placeholder={t('activeRoast.actions.addNotePlaceholder')}
-                    className="h-16 resize-none rounded border border-transparent bg-surface px-2 py-1.5 text-xs text-primary outline-none placeholder:text-muted focus-visible:border-secondary dark:bg-surface-elevated"
+                    className="h-16 resize-none rounded border border-transparent bg-surface px-2 py-1.5 text-xs text-primary outline-none placeholder:text-muted focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring dark:bg-surface-elevated"
                 />
                 <button
                     onClick={onNoteSubmit}

@@ -75,7 +75,7 @@ const WidthInput = ({ value, label, onCommit }: { value: number; label: string; 
             onKeyDown={(event) => {
                 if (isCommitEnter(event)) commit();
             }}
-            className="h-7 w-14 rounded-md border border-transparent bg-surface px-2 text-right font-mono text-[13px] text-primary shadow-(--shadow-inset) outline-none focus-visible:border-secondary"
+            className="h-7 w-14 rounded-md border border-transparent bg-surface px-2 text-right font-mono text-[13px] text-primary shadow-(--shadow-inset) outline-none focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring"
         />
     );
 };

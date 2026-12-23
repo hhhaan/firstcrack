@@ -217,7 +217,7 @@ export const Beans = ({ onUpgrade }: BeansProps) => {
                                     value={list.search}
                                     onChange={(event) => list.setSearch(event.target.value)}
                                     placeholder={t('beanList.searchPlaceholder')}
-                                    className="h-8 w-28 rounded-lg border-transparent bg-transparent px-2.5 shadow-none focus-within:w-55 focus-within:border-transparent focus-within:bg-surface hover:bg-surface has-[input:not(:placeholder-shown)]:w-55"
+                                    className="h-8 w-28 rounded-lg border-transparent bg-transparent px-2.5 shadow-none focus-within:w-55 focus-within:border-transparent focus-within:ring-0 focus-within:bg-surface hover:bg-surface has-[input:not(:placeholder-shown)]:w-55"
                                 />
                             )}
                             {stockPicker}

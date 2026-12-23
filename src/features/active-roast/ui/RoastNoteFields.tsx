@@ -65,7 +65,7 @@ export const RoastNoteFields = ({
     const measureRef = useRef<HTMLInputElement>(null);
     const commentRef = useRef<HTMLTextAreaElement>(null);
     const inputClass =
-        'min-w-0 w-full rounded border border-(--color-border) bg-transparent px-2 py-1 text-xs text-(--color-text-primary) outline-none placeholder:text-muted/40 focus-visible:border-secondary';
+        'min-w-0 w-full rounded border border-(--color-border) bg-transparent px-2 py-1 text-xs text-(--color-text-primary) outline-none placeholder:text-muted/40 focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring';
 
     const labelFor = (id: string, custom: string) => {
         const name = custom.trim();

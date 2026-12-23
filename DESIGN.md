@@ -74,7 +74,9 @@
 | `--color-on-action` | `#ffffff` | 주요 버튼 텍스트 |
 | `--color-input-bg` | `#ffffff` | 입력·선택 필드 |
 | `--color-surface-hover` | `#e5e7eb` | 보조 버튼 hover |
-| `--color-strong-border` | `#d1d5dc` | 포커스·선택 테두리 |
+| `--color-strong-border` | `#d1d5dc` | 선택·hover 테두리 |
+| `--color-focus` | `#99a1af` | 입력 중인 칸의 테두리 |
+| `--color-focus-ring` | `rgba(16, 24, 40, 0.08)` | 입력 중인 칸의 3px 링 |
 | `--color-danger` | `#dc2626` | 오류·삭제·위험 글자와 테두리 |
 | `--color-danger-text` | `#b91c1c` | 위험 배지 문구 (danger-bg 위 AA 대비) |
 | `--color-danger-bg` | `rgba(220, 38, 38, 0.1)` | 위험 배경 (오류 상자, danger 버튼) |
@@ -383,7 +385,7 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 
 ### SearchField
 
-`src/shared/ui/SearchField.tsx`: the one search box. 40px frame (`rounded-xl border border-border bg-input-bg`, `focus-within:border-secondary`), a 14px Lucide `Search` icon, and a borderless `text-sm` input. Props are the input's own (`value`, `onChange`, `placeholder`, `type`, `ref`, `aria-label`); `className` styles the frame, so pass width and margin only.
+`src/shared/ui/SearchField.tsx`: the one search box. 40px frame (`rounded-xl border border-border bg-input-bg`, same focus ring as `inputCls`), a 14px Lucide `Search` icon, and a borderless `text-sm` input. Props are the input's own (`value`, `onChange`, `placeholder`, `type`, `ref`, `aria-label`); `className` styles the frame, so pass width and margin only.
 
 - Pass `type="search"` where the field is a search landmark. The browser's clear button is hidden.
 - `disabled` dims the whole frame.
@@ -437,7 +439,7 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 
 - Shared: `src/shared/ui/form-styles.ts` — `inputCls`, `labelCls`, `selectCls`. 칩은 `Chip`, 탭은 `SegmentedControl`
 - Label: `text-sm font-medium leading-5 text-primary`, 아래 여백 8px. 원래 대소문자 유지
-- Input: 최소 40px, `rounded-xl border border-border bg-input-bg px-3 py-2 shadow-xs`, 14px / 450 / 20px. 포커스 `strong-border` outline/ring
+- Input: 최소 40px, `rounded-xl border border-border bg-input-bg px-3 py-2 shadow-xs`, 14px / 450 / 20px. 포커스 `border-focus ring-3 ring-focus-ring`, 열린 Select도 같다. 오류는 `aria-invalid`로 표시하면 `border-danger`
 - Select: Radix `src/shared/ui/select/Select.tsx` — `h-10 rounded-xl border border-border bg-input-bg text-sm font-[450] shadow-xs`, content `shadow-ring`
 - Calendar: `src/shared/ui/calendar/Calendar.tsx` — day `w-9 h-9 rounded-lg text-[13px]`
 

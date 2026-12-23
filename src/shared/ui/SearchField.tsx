@@ -11,7 +11,7 @@ export interface SearchFieldProps extends ComponentProps<'input'> {
 export const SearchField = ({ className, ...props }: SearchFieldProps) => (
     <label
         className={cn(
-            'flex h-10 min-w-0 items-center gap-2 rounded-xl border border-border bg-input-bg px-3 shadow-xs transition-colors focus-within:border-secondary has-disabled:cursor-not-allowed has-disabled:opacity-50',
+            'flex h-10 min-w-0 items-center gap-2 rounded-xl border border-border bg-input-bg px-3 shadow-xs transition-colors focus-within:border-focus focus-within:ring-3 focus-within:ring-focus-ring has-disabled:cursor-not-allowed has-disabled:opacity-50',
             className,
         )}
     >

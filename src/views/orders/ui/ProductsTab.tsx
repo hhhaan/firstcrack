@@ -28,7 +28,7 @@ export function ProductsTab() {
                         value={products.search}
                         onChange={(event) => products.setSearch(event.target.value)}
                         placeholder={t('beanList.searchPlaceholder')}
-                        className="h-8 w-55 rounded-lg border-transparent bg-transparent px-2.5 shadow-none focus-within:border-transparent focus-within:bg-surface hover:bg-surface"
+                        className="h-8 w-55 rounded-lg border-transparent bg-transparent px-2.5 shadow-none focus-within:border-transparent focus-within:ring-0 focus-within:bg-surface hover:bg-surface"
                     />
                 )}
                 <RowActionMenu label={t('common.more')} actions={products.menuActions} />

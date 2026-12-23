@@ -58,6 +58,7 @@ export const BeanFields = ({ form, hint = true }: { form: BeanFormState; hint?: 
                     id="bean-name"
                     data-testid="bean-form-name"
                     data-autofocus
+                    aria-invalid={Boolean(errors.name)}
                     autoComplete="off"
                     className={inputCls}
                     placeholder={t('addBeanModal.form.namePlaceholder')}

@@ -124,6 +124,9 @@
     --color-input-bg: #ffffff;
     --color-surface-hover: #e5e7eb;
     --color-strong-border: #d1d5dc;
+    /* Field being typed in: a gray line and a soft 3px ring. */
+    --color-focus: #99a1af;
+    --color-focus-ring: rgba(16, 24, 40, 0.08);
 
     /* Status colors: the only reds, ambers and greens screens use for state. */
     --color-danger: #dc2626;

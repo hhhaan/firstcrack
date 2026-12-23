@@ -29,6 +29,7 @@ export const BlendFields = ({ form }: { form: BlendFormState }) => {
                 <input
                     id="blend-name"
                     data-autofocus
+                    aria-invalid={Boolean(nameError)}
                     autoComplete="off"
                     className={inputCls}
                     placeholder={t('beans.blend.modal.namePlaceholder')}

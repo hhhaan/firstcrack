@@ -25,6 +25,7 @@ export const ProductFields = ({ form }: { form: ProductFormState }) => {
                 <input
                     id="product-name"
                     data-autofocus
+                    aria-invalid={Boolean(errors.name)}
                     autoComplete="off"
                     placeholder={t('orders.product.namePlaceholder')}
                     className={inputCls}
@@ -69,6 +70,7 @@ export const ProductFields = ({ form }: { form: ProductFormState }) => {
                     <UnitInput
                         unit="g"
                         id="product-net-weight"
+                        aria-invalid={Boolean(errors.netWeight)}
                         type="number"
                         min={1}
                         className={cn(numberInputCls, 'pr-9')}
@@ -81,6 +83,7 @@ export const ProductFields = ({ form }: { form: ProductFormState }) => {
                     <UnitInput
                         unit="%"
                         id="product-yield"
+                        aria-invalid={Boolean(errors.yieldPct)}
                         type="number"
                         min={1}
                         max={100}

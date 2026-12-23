@@ -103,7 +103,8 @@ export const RoastedFirstEntry = ({ state }: { state: RoastedInventory }) => {
                         inputMode="decimal"
                         autoComplete="off"
                         placeholder="0"
-                        className={cn(inputCls, 'pr-9', tried && grams <= 0 && 'border-danger')}
+                        aria-invalid={tried && grams <= 0}
+                        className={cn(inputCls, 'pr-9')}
                         value={amount}
                         onChange={(event) => setAmount(sanitizeDecimal(event.target.value))}
                     />

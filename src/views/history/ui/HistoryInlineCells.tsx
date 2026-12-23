@@ -83,7 +83,7 @@ const InlineTextCell = ({ value, display, label, canWrite, maxLength, placeholde
                         setEditing(false);
                     }
                 }}
-                className={`-my-1 w-full min-w-0 rounded-md border bg-main-bg px-1.5 py-1 text-[13px] text-primary outline-none ${error ? 'border-danger' : 'border-strong-border'}`}
+                className={`-my-1 w-full min-w-0 rounded-md border bg-main-bg px-1.5 py-1 text-[13px] text-primary outline-none ${error ? 'border-danger' : 'border-focus ring-3 ring-focus-ring'}`}
             />
         );
     }

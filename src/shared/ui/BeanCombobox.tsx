@@ -147,7 +147,7 @@ export const BeanCombobox = ({
                             className={cn(
                                 inputClass,
                                 variant === 'filled' &&
-                                    'min-h-10 rounded-lg border-none bg-surface px-6 py-2.5 pr-12 text-[13px] shadow-none focus-visible:ring-2 focus-visible:ring-strong-border/40',
+                                    'min-h-10 rounded-lg border-none bg-surface px-6 py-2.5 pr-12 text-[13px] shadow-none focus-visible:ring-3 focus-visible:ring-focus-ring',
                             )}
                             placeholder={placeholder}
                             value={query}
