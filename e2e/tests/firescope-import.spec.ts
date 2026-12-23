@@ -6,7 +6,7 @@ import { mockTauriCommand } from '../fixtures/tauri-stub';
 test.use({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' });
 
 for (const desktop of [false, true]) {
-    test.describe(desktop ? 'Windows desktop' : 'Windows browser', () => {
+    test.describe(desktop ? 'Linux desktop' : 'Windows browser', () => {
         test.use({
             userAgent: desktop
                 ? 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'
@@ -16,7 +16,7 @@ for (const desktop of [false, true]) {
         test('disables settings import without scanning local settings', async ({ authedPage: page }) => {
             await page.addInitScript((isDesktop) => {
                 window.isTauri = isDesktop;
-                if (isDesktop) window.__TAURI_OS_PLUGIN_INTERNALS__.platform = 'windows';
+                if (isDesktop) window.__TAURI_OS_PLUGIN_INTERNALS__.platform = 'linux';
             }, desktop);
             let scans = 0;
             await mockTauriCommand(page, 'read_firescope_settings', () => scans++);
@@ -25,8 +25,8 @@ for (const desktop of [false, true]) {
             const settings = await openImporter(page);
             await expect(settings.getByRole('status')).toHaveText(
                 desktop
-                    ? 'Local settings import is only available on macOS.'
-                    : 'Open the macOS desktop app to import local settings.',
+                    ? 'Local settings import is only available on macOS and Windows.'
+                    : 'Open the macOS or Windows desktop app to import local settings.',
             );
             await expect(settings.getByRole('combobox', { name: 'Import from', exact: true })).toBeDisabled();
             await expect(settings.getByRole('button', { name: 'Search again', exact: true })).toBeDisabled();
@@ -140,6 +140,25 @@ const openImporter = async (page: Page) => {
     await expect(settings.getByRole('heading', { name: 'Import Firescope settings', exact: true })).toBeVisible();
     return settings;
 };
+
+test('scans local settings on Windows desktop', async ({ authedPage: page }) => {
+    await page.addInitScript(() => {
+        window.__TAURI_OS_PLUGIN_INTERNALS__.platform = 'windows';
+    });
+    let scans = 0;
+    await mockTauriCommand(page, 'read_firescope_settings', () => {
+        scans += 1;
+        return snapshot([{ sequence: 1, current: true, settings: modbusMachine(1, 'Synthetic RTU') }]);
+    });
+    await page.reload();
+    await expect(page.getByTestId('app-sidebar')).toBeVisible();
+    const settings = await openImporter(page);
+    await expect(settings.getByText('Firescope settings found.', { exact: true })).toBeVisible();
+    await expect(settings.getByRole('checkbox', { name: /Synthetic RTU/ })).toBeVisible();
+    await expect(settings.getByRole('combobox', { name: 'Import from', exact: true })).toBeEnabled();
+    await expect(settings.getByRole('button', { name: 'Search again', exact: true })).toBeEnabled();
+    expect(scans).toBeGreaterThan(0);
+});
 
 test('imports Firescope machine and graph settings once without connecting hardware', async ({
     authedPage: page,
