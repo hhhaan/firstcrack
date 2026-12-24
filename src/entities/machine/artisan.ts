@@ -322,7 +322,6 @@ type Channels = {
     extras: { input: number; name: string; spec: Record<string, unknown>; unit: DisplayUnit | null }[];
 };
 
-/** BT, ET and the readable extra curves of a machine that has no preset. */
 const customChannels = (
     settings: Settings,
     readings: Readings,
@@ -452,7 +451,6 @@ const modbusInput =
         return { spec, unit };
     };
 
-/** The preset with this Artisan name whose BT and ET addresses and format equal the saved ones. */
 const matchS7Preset = (setup: string, readings: Readings, readInput: ReadInput) => {
     for (const match of S7_PRESETS_BY_ARTISAN_SETUP[setup] ?? []) {
         const etInput = match.etInput ?? ET_INPUT;

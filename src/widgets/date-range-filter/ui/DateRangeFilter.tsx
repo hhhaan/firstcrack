@@ -127,7 +127,6 @@ export const DateRangeFilter = ({
                 ))}
             </div>
 
-            {/* 커스텀 범위 — draft 상태로 관리, Apply 버튼으로만 반영 */}
             {preset === 'custom' && (
                 <div className="flex flex-col justify-center gap-3 border-l border-border-subtle px-5 py-4 self-stretch">
                     <YearMonthRangeFields

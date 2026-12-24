@@ -29,7 +29,6 @@ export function beanMetaFromJoin(beans: unknown): BeanMeta | null {
     };
 }
 
-/** origin · region · variety · process · farm */
 export function beanMetaLine(b: BeanMeta | null | undefined): string | null {
     if (!b) return null;
     const line = [b.origin, b.region, b.variety, b.process, b.farm].filter(Boolean).join(' · ');

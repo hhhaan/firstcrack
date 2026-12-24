@@ -14,9 +14,6 @@ def _registry(key: str) -> tuple[str, dict]:
     return reg["protocol"], _merge_connect_params(reg["default_params"], {})
 
 
-# ── read channels / units ──────────────────────────────────────────────────
-
-
 @pytest.mark.parametrize(
     ("protocol", "key", "params", "expected"),
     [
@@ -63,9 +60,6 @@ def test_read_units_keeps_known_units_and_blanks_others():
     assert cap.read_units("modbus", "m", params) == {"heater": "%", "fan": ""}
 
 
-# ── write limits / writable ────────────────────────────────────────────────
-
-
 def test_probat_ws_write_limits_need_node():
     params = {"write_map": {"heater": {**_PCT, "node": "ns=1;s=H"}, "fan": _PCT, "drum": {"node": ""}}}
     assert cap.write_limits("probat_ws", params) == {"heater": {**_PCT, "node": "ns=1;s=H"}}
@@ -103,9 +97,6 @@ def test_registry_giesen_s7_is_writable(key):
     assert cap.control_writable(protocol, key, params) is True
 
 
-# ── published control samples ──────────────────────────────────────────────
-
-
 def test_publishes_control():
     full = {"write_map": {"heater": _PCT}}
     assert cap.publishes_control("virtual", "virtual_readonly", full, "heater") is False
@@ -113,8 +104,6 @@ def test_publishes_control():
     assert cap.publishes_control("virtual", "virtual", full, "fan") is False
     assert cap.publishes_control("s7", "giesen_w30a", {}, "fan") is True
 
-
-# ── door / cooling / stirrer ───────────────────────────────────────────────
 
 _DOOR_ACTIONS = ("read", "fill_open", "fill_close", "discharge_open", "discharge_close")
 _BIT_ACTIONS = ("cooling_on", "cooling_off", "stirrer_on", "stirrer_off")

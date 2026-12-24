@@ -45,7 +45,6 @@ const previewBatchTitle = (
     return null;
 };
 
-/** Resolves curve path and metadata for a batch-list preview selection. */
 export const resolveProfileBatchPreview = (
     profile: RoastProfileWithSource,
     previewSessionId: string,

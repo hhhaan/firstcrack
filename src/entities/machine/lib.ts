@@ -91,7 +91,6 @@ export const initRoasterFormParams = (
     }
     if (options?.includeAddressMap && PROTOCOLS_WITH_ADDRESS_MAP.has(def.protocol)) {
         Object.assign(initial, flattenAddressMaps(def.protocol, existing));
-        // Defaults when no stored map yet
         if (!existing?.modbus_registers && !existing?.channels) {
             Object.assign(initial, addressDefaultsForProtocol(def.protocol));
         }
@@ -164,7 +163,6 @@ export const groupRoastersByBrand = (
     return brands;
 };
 
-/** Unique non-internal protocols present in the registry, sorted. */
 export const listProtocols = (registry: Record<string, RoasterDef>): string[] => {
     const set = new Set<string>();
     for (const [key, def] of Object.entries(registry)) {
@@ -177,7 +175,6 @@ export const listProtocols = (registry: Record<string, RoasterDef>): string[] =>
     return [...set].sort((a, b) => a.localeCompare(b));
 };
 
-/** Synthetic RoasterDef for custom mode: connection form fields only. */
 export const buildProtocolRoasterDef = (protocol: string): RoasterDef => ({
     display_name: 'Custom',
     brand: 'Custom',
@@ -222,7 +219,6 @@ type SidecarSnapshotSource = {
     brand?: string | null;
 };
 
-/** Connected sidecar + local machine list → durable snapshot. Null if not connected. */
 export const snapshotFromSidecar = (
     status: SidecarSnapshotSource | null | undefined,
     machines: Machine[],

@@ -44,7 +44,6 @@ import { RoastSummaryLiveStatus } from './RoastSummaryLiveStatus';
 export type { RoastSummaryData };
 
 export interface RoastSummaryModalHandle {
-    /** The Save button's path: validate the form as it stands, then `onSave`. */
     save: () => void;
 }
 
@@ -62,12 +61,10 @@ interface RoastSummaryModalProps {
     bbpEnabled?: boolean;
     ambientTemp?: number | null;
     ambientHumidity?: number | null;
-    /** Pre-selected bean from roast header / handoff */
     selectedBeanId?: string | null;
     selectedBlendId?: string | null;
     /** Existing schedule handoff — link UI is read-only */
     planBatchHandoff?: PlanBatchHandoff | null;
-    /** Schedule/inventory display name when beans list not resolved yet */
     fallbackBeanName?: string | null;
 }
 
@@ -173,7 +170,6 @@ export const RoastSummaryModal = ({
     const weightGrams = watch('weightGrams');
     const outputWeightKg = watch('outputWeightKg');
 
-    /** null until both green and measured output are present — then the real loss %. */
     const lossPreview = useMemo(() => {
         if (!Number.isFinite(weightGrams) || weightGrams <= 0) return null;
         if (
@@ -402,7 +398,6 @@ export const RoastSummaryModal = ({
                     </div>
 
                     <div className="min-w-0">
-                        {/* ── Link: schedule batch or ad-hoc ── */}
                         {!starter && (
                             <div className="mb-3.5">
                                 <div className={sectionLabelClass}>{t('activeRoast.summary.link')}</div>
@@ -517,7 +512,6 @@ export const RoastSummaryModal = ({
                             </label>
                         )}
 
-                        {/* ── Bean ── */}
                         {(showBeanPicker || showBeanReadonly) && (
                             <div className="mb-3.5">
                                 <div className={sectionLabelClass}>{t('activeRoast.summary.bean')}</div>

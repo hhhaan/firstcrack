@@ -432,7 +432,6 @@ it('Tauri: host poll tick drives polling through the gate', async () => {
         expect(mocks.listen).toHaveBeenCalledWith('sidecar-poll-tick', expect.any(Function));
         const initialPolls = mocks.getTemperatures.mock.calls.length;
 
-        // 500ms 후 tick → 게이트 통과 → 폴링 1회 추가
         await act(async () => {
             await vi.advanceTimersByTimeAsync(500);
             tick?.();
@@ -440,7 +439,6 @@ it('Tauri: host poll tick drives polling through the gate', async () => {
         });
         expect(mocks.getTemperatures.mock.calls.length).toBe(initialPolls + 1);
 
-        // 직후 burst tick은 게이트가 흡수
         await act(async () => {
             tick?.();
             await Promise.resolve();

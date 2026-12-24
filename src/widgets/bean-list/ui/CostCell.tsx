@@ -10,7 +10,6 @@ type CostCellProps = {
     onSaveCost: (cost: number) => void;
 };
 
-/** Stock value, or the place to type the missing price. */
 export const CostCell = ({ row: { asset, bean }, onSaveCost }: CostCellProps) => {
     const { t, i18n } = useTranslation();
     const [draft, setDraft] = useState<string | null>(null);

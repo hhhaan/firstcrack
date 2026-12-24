@@ -10,7 +10,6 @@
  */
 
 export type CaptureOpts = {
-    /** Edge function name → `function` tag. */
     function?: string;
     /** HTTP status about to be returned. 4xx is caller fault and is dropped. */
     status?: number;
@@ -22,7 +21,6 @@ export type CaptureOpts = {
 const REDACTED = '[redacted]';
 const MAX_SCRUB_DEPTH = 6;
 
-/** Key names whose value is a credential, never a diagnostic. */
 const SECRET_KEY_RE =
     /(token|secret|authorization|cookie|password|passwd|credential|signature|hmac|dsn|api[-_]?key|access[-_]?key|private[-_]?key)/i;
 
@@ -33,7 +31,6 @@ function scrubText(text: string): string {
         .replace(/fcsk_live_[A-Za-z0-9_-]{43}/g, REDACTED);
 }
 
-/** Recursively redact credential-shaped keys and presigned query strings. */
 export function scrubSensitive(value: unknown, depth = 0): unknown {
     if (typeof value === 'string') return scrubText(value);
     if (value === null || typeof value !== 'object') return value;

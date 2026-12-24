@@ -14,7 +14,6 @@ export const ORDER_STATUSES = [
 
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
-/** Statuses that end an order. */
 export const TERMINAL_ORDER_STATUSES = ['cancelled', 'refunded'] as const satisfies readonly OrderStatus[];
 
 export const isTerminalOrderStatus = (status: string): boolean =>

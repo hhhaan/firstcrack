@@ -13,7 +13,6 @@ export type BuildPackagingEventsParams = {
     note?: string;
 };
 
-/** 포장 1회 = 완제품 +units & 벌크 −units×net_weight. 순수 — 사이드 이펙트 없음. */
 export const buildPackagingEvents = ({
     userId,
     productId,

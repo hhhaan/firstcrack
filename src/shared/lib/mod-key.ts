@@ -1,6 +1,5 @@
 import { platform } from '@tauri-apps/plugin-os';
 
-/** macOS uses ⌘; Windows/Linux use Ctrl. */
 export const isAppleOs = (): boolean => {
     try {
         return platform() === 'macos';

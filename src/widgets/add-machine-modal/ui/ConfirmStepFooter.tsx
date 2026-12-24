@@ -63,7 +63,6 @@ export const ConfirmStepFooter = ({
 
     return (
         <div className="shrink-0 border-t border-border-subtle bg-main-bg">
-            {/* Confirm step: connection test status */}
             {testState !== 'idle' && (
                 <div
                     className={cn(
@@ -83,7 +82,6 @@ export const ConfirmStepFooter = ({
                 </div>
             )}
 
-            {/* Confirm step: actions */}
             <div className="flex flex-wrap justify-between items-center gap-2.5 px-7 py-4">
                 <Button
                     onClick={onTest}

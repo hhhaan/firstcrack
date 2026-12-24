@@ -13,6 +13,5 @@ export const roastPdfLayout = {
     timeLabelRotate: 45,
     /** Axis line → "Time" name. Must clear the rotated ticks. */
     timeNameGap: 30,
-    /** Space under each print plot for ticks + the Time name. */
     axisSpace: 40,
 } as const;

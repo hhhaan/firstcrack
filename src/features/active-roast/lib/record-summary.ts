@@ -11,7 +11,6 @@ type SessionForSummary = {
 export type RecordSummary = {
     dropTempCelsius: number | null;
     durationSeconds: number | null;
-    /** Derived profile columns for profiles cut from this record. */
     profileSummary: Omit<SessionSummary, 'fc_time_sec'>;
 };
 

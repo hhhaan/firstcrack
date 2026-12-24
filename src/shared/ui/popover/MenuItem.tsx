@@ -3,7 +3,6 @@ import type { ComponentProps, ReactNode } from 'react';
 
 export interface MenuItemProps extends ComponentProps<'button'> {
     children: ReactNode;
-    /** `danger` for delete and other destructive rows. */
     tone?: 'default' | 'danger';
 }
 
@@ -12,7 +11,6 @@ const toneClass = {
     danger: 'text-danger enabled:hover:bg-danger-bg',
 } as const;
 
-/** The one row of a menu inside `PopoverContent`: icon, label, optional trailing mark. */
 export const MenuItem = ({ children, tone = 'default', className, type = 'button', ...props }: MenuItemProps) => (
     <button
         type={type}

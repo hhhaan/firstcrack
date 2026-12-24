@@ -1,7 +1,3 @@
-/**
- * Singleton LazyStore for settings.json.
- * Domain modules (inventory, pricing, roast, i18n) are thin key wrappers over this.
- */
 import { LazyStore } from '@tauri-apps/plugin-store';
 import { logger } from './logger';
 
@@ -40,7 +36,6 @@ export const settingsGet = async <T>(key: string): Promise<T | undefined> => {
     }
 };
 
-/** Write + save immediately (or debounce if `debounce: true`). */
 export const settingsSet = async (
     key: string,
     value: unknown,
@@ -73,7 +68,6 @@ export const settingsSet = async (
     }
 };
 
-/** Force pending debounced save now (tests / app shutdown). */
 export const settingsFlush = async (): Promise<void> => {
     if (saveTimer) {
         clearTimeout(saveTimer);
@@ -82,6 +76,5 @@ export const settingsFlush = async (): Promise<void> => {
     await flushSave();
 };
 
-/** Test / diagnostic: same file path used by LazyStore. */
 export const SETTINGS_STORE_FILE = STORE_FILE;
 export const SETTINGS_SAVE_DEBOUNCE_MS = SAVE_DEBOUNCE_MS;

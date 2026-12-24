@@ -11,7 +11,6 @@ import { useTranslation } from 'react-i18next';
 import { liveWindowTitle } from '../lib/active-roast-screen';
 
 interface RoastStatusOutputsInput {
-    /** The roast view is the shown view. The menu bar clears while it is hidden. */
     isActive: boolean;
     phase: RoastPhase;
     charged: boolean;
@@ -33,7 +32,6 @@ interface RoastStatusOutputsInput {
     onDrop: () => void;
 }
 
-/** The live readings outside the roast view: window title, monitor window and menu bar. */
 export const useRoastStatusOutputs = ({
     isActive,
     phase,

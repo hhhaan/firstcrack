@@ -19,7 +19,6 @@ fn installed_bundle(exe: &Path) -> Option<PathBuf> {
         .map(Path::to_path_buf)
 }
 
-/// `defaults write … -array-add`에 넘기는 plist 조각.
 #[cfg(any(target_os = "macos", all(test, unix)))]
 fn dock_tile(bundle: &Path, identifier: &str) -> Option<String> {
     // URL이 공백·`<`·비ASCII를 인코딩한다. XML에서 남는 특수 문자는 `&`뿐이다.
@@ -98,7 +97,6 @@ pub enum PinTarget {
     Taskbar,
 }
 
-/// 안내할 곳. 설치된 앱이 아니거나 이미 고정돼 있으면 `None`.
 #[tauri::command(async)]
 pub fn app_pin_target(app: tauri::AppHandle) -> Option<PinTarget> {
     #[cfg(target_os = "macos")]

@@ -25,7 +25,6 @@ const CONTROL = {
     limits: { heater: { min: 0, max: 100 } },
 } as NonNullable<Awaited<ReturnType<typeof sidecar.getStatus>>['control']>;
 
-/** 실제 훅을 렌더해 반환값을 노출한다 (repo 표준 패턴 — useAutoDetection.test.ts). */
 const renderHook = async (connected: boolean, onCommitted?: (committed: ControlCommand) => void) => {
     const root = createRoot(document.createElement('div'));
     let latest!: ReturnType<typeof useMachineControl>;
@@ -57,9 +56,8 @@ describe('useMachineControl capability 조회 (#269 회귀)', () => {
 
         const hook = await renderHook(true);
         expect(getStatus).toHaveBeenCalledTimes(1);
-        expect(hook.get().writable).toBe(false); // 아직 — 하지만 포기하지 않는다
+        expect(hook.get().writable).toBe(false);
 
-        // 재시도 타이머 발화 → 두 번째 조회 성공
         await act(async () => {
             vi.advanceTimersByTime(3000);
         });

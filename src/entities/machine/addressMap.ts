@@ -1,6 +1,5 @@
 import type { RoasterFormField } from './types';
 
-/** Sidecar connect keys for free-form custom machines (address maps from client params). */
 export const CUSTOM_CONNECT_KEYS: Record<string, string> = {
     modbus: 'custom_modbus',
     s7: 'custom_s7',
@@ -42,7 +41,6 @@ const S7_TYPE_OPTIONS = [
     { value: '1', label: 'REAL (float)' },
 ];
 
-/** Flat form fields for custom modbus BT/ET register mapping. */
 export const MODBUS_ADDRESS_FORM_FIELDS: RoasterFormField[] = [
     { key: 'bt_register', label: 'BT Register', type: 'number', required: true, placeholder: '0' },
     { key: 'bt_func', label: 'BT Function', type: 'select', required: true, options: FUNC_OPTIONS },
@@ -76,7 +74,6 @@ export const MODBUS_ADDRESS_FORM_FIELDS: RoasterFormField[] = [
     },
 ];
 
-/** Flat form fields for custom S7 BT/ET channel mapping. */
 export const S7_ADDRESS_FORM_FIELDS: RoasterFormField[] = [
     { key: 'bt_db', label: 'BT DB', type: 'number', required: true, placeholder: '3' },
     { key: 'bt_offset', label: 'BT Offset', type: 'number', required: true, placeholder: '0' },
@@ -211,7 +208,6 @@ const buildModbusChannel = (p: Record<string, string>, prefix: 'bt' | 'et'): Mod
     };
 };
 
-/** Nest flat address form values into sidecar adapter params. */
 export const nestAddressMaps = (protocol: string, stringParams: Record<string, string>): Record<string, unknown> => {
     if (protocol === 'modbus') {
         const bt = buildModbusChannel(stringParams, 'bt');
@@ -254,7 +250,6 @@ export const nestAddressMaps = (protocol: string, stringParams: Record<string, s
     return {};
 };
 
-/** Flatten nested maps from stored connectionParams into form string values. */
 export const flattenAddressMaps = (protocol: string, existing?: Record<string, unknown>): Record<string, string> => {
     const base = addressDefaultsForProtocol(protocol);
     if (!existing) return base;
@@ -307,7 +302,6 @@ export const flattenAddressMaps = (protocol: string, existing?: Record<string, u
     return base;
 };
 
-/** Validate required address fields; returns label of first missing field or null. */
 export const validateAddressMaps = (protocol: string, stringParams: Record<string, string>): string | null => {
     const fields = addressFormFieldsForProtocol(protocol);
     for (const field of fields) {

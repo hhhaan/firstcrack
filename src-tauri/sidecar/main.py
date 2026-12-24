@@ -123,11 +123,6 @@ class _SilencePolling(logging.Filter):
 logging.getLogger("aiohttp.access").addFilter(_SilencePolling())
 
 
-# ---------------------------------------------------------------------------
-# Route handlers
-# ---------------------------------------------------------------------------
-
-
 async def handle_roasters(request: web.Request) -> web.Response:
     INTERNAL_KEYS = {
         "channels",
@@ -446,11 +441,6 @@ async def handle_debug_probe(request: web.Request) -> web.Response:
     TRACE.enabled = prev_enabled  # best-effort restore; concurrent /debug/trace POST takes precedence
     result["trace"] = [e for e in TRACE.dump() if e["ts"] >= t0]
     return web.json_response(result)
-
-
-# ---------------------------------------------------------------------------
-# App factory
-# ---------------------------------------------------------------------------
 
 
 # Tauri 프론트엔드가 사용하는 origin 목록.

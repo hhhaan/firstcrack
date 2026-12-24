@@ -9,7 +9,6 @@ import type { TurningPoint } from '../turningPoints';
 export type ResolvedChartColors = ReturnType<typeof getResolvedChartColors>;
 
 export interface RoastEventMarker extends RoastNoteControls {
-    /** Read-only event from the selected reference, drawn behind current events. */
     reference?: boolean;
     /** Archived BBP markers remain visible without entering roast-only editors. */
     readOnly?: boolean;
@@ -55,11 +54,9 @@ export interface ChartOptionParams {
                 'tempTicksC' | 'timeMinorTickIntervalSec' | 'horizontalGridInterval' | 'rorTicksC' | 'rorLabelInterval'
             >
         >;
-    /** Saved-record presentation: sparse grid, no instrument frame. */
     report?: boolean;
     /** Hover data card visibility; axis pointers remain active. */
     showTooltip?: boolean;
-    /** White paper with a separate, compact control band and aligned timelines. */
     print?: boolean;
     xs: number[];
     btActual: (number | null)[];
@@ -81,7 +78,6 @@ export interface ChartOptionParams {
     showProfileDrum?: boolean;
     showProfileHeat?: boolean;
     showProfileFan?: boolean;
-    /** Current-time BT−target ° label on the temp chart */
     showTargetDeltaLabel?: boolean;
     targetXs?: number[];
     targetBt?: (number | null)[];
@@ -101,7 +97,6 @@ export interface ChartOptionParams {
     controlYMin: number;
     controlYMax: number;
     phaseSegments: PhaseSegment[];
-    /** FC Start–End background band (default on) */
     showFcBand?: boolean;
     tempMinC: number;
     tempMaxC: number;
@@ -109,11 +104,8 @@ export interface ChartOptionParams {
     rorYMax: number;
     xViewMin?: number;
     xViewMax?: number;
-    /** Single-grid space under the plot. The live chart keeps SINGLE_GRID_BOTTOM. */
     gridBottom?: number;
-    /** Temperature ↔ control band gap in %. The live chart keeps CONTROL_GRID_GAP_PCT. */
     controlGapPct?: number;
-    /** Gray interval on the shared temperature/control timeline. */
     bbpRange?: { start: number; end: number; label?: string };
     /** Live chart: omit Charge curve label (t=0 clips it). History keeps it. */
     hideChargeLabel?: boolean;
@@ -122,10 +114,7 @@ export interface ChartOptionParams {
     /** Plot-label scale (0.75–2). Compact scales below 1 also shrink axes; enlarged settings keep axes fixed. */
     fontScale?: number;
     colors: ResolvedChartColors;
-    /** User line styles. Omitted = DESIGN.md defaults. */
     curveStyles?: CurveStyles;
-    /** Target profile color. Omitted keeps each channel's color at reference opacity. */
     targetCurveTone?: TargetCurveTone;
-    /** Machine whose manual-control names and units label note markers. */
     machineId?: string | null;
 }

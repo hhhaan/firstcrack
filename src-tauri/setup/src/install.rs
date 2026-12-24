@@ -1,5 +1,3 @@
-//! Runs the embedded MSI and starts the installed app.
-
 use std::{
     ffi::{c_void, OsStr},
     fs, io, mem,
@@ -108,7 +106,6 @@ fn run_msi(msi: &Path, owner: HWND) -> io::Result<u32> {
     }
 }
 
-/// False when the installed app could not be found or started.
 pub fn open_app(owner: HWND) -> bool {
     let Some(command) = registered_command() else {
         return false;

@@ -10,7 +10,6 @@ export type InviteErrorCode =
     | 'network'
     | 'generic';
 
-/** Map PostgREST / RPC RAISE codes to stable UI error codes. */
 export function mapInviteError(err: unknown): InviteErrorCode {
     if (isOpaqueNetworkError(err)) return 'network';
 

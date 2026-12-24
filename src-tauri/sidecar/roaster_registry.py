@@ -39,7 +39,6 @@ from typing import Any
 
 from giesen_airflow import airflow_write_map, with_airflow_controls
 
-# OS별 시리얼 포트 placeholder
 _comport_placeholder = {"Darwin": "/dev/cu.usbserial-XXXX", "Windows": "COM3"}.get(
     platform.system(), "/dev/ttyUSB0"
 )
@@ -72,7 +71,6 @@ _BRIDGE_POLARITY_OPTIONS = [
     {"value": "reversed", "label": "Reversed"},
 ]
 
-# 시리얼 공통 폼 필드 (kaleido/modbus 공유)
 _SERIAL_FORM_FIELDS: list[dict[str, Any]] = [
     {
         "key": "comport",
@@ -441,7 +439,6 @@ def _trinitas_read(register: int, *, unit_id: int) -> dict[str, Any]:
     return {"register": register, "func": 3, "unit_id": unit_id, "float": False, "div": 1, "mode": "", "unit": "%"}
 
 
-# T2 serial settings and temperatures, shared by trinitas_t2 and trinitas_t2_air.
 _TRINITAS_T2_PARAMS: dict[str, Any] = {
     "mode": "rtu",
     "host": "127.0.0.1",
@@ -459,14 +456,7 @@ _TRINITAS_T2_TEMPS: dict[str, Any] = {
 }
 
 
-# ---------------------------------------------------------------------------
-# 로스터 레지스트리
-# ---------------------------------------------------------------------------
-
 ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
-    # -----------------------------------------------------------------------
-    # Virtual Machine (가상 머신)
-    # -----------------------------------------------------------------------
     "virtual": {
         "display_name": "가상 머신",
         "brand": "Internal",
@@ -502,9 +492,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         },
         "capabilities": ["heater", "fan", "drum"],
     },
-    # -----------------------------------------------------------------------
-    # Custom — address maps (modbus_registers / channels) from client params
-    # -----------------------------------------------------------------------
     "custom_modbus": {
         "display_name": "Custom Modbus",
         "brand": "Internal",
@@ -696,7 +683,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         },
         "capabilities": ["heater", "fan", "drum"],
     },
-    # W30A PRO — BT/ET=standard와 동일
     "giesen_w30a_pro": {
         "display_name": "Giesen W30A PRO",
         "brand": "Giesen",
@@ -933,7 +919,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         },
         "capabilities": [],
     },
-    # RM20 Playone — DB1606
     "buhler_rm20_playone": {
         "display_name": "Bühler Roastmaster RM20 Playone",
         "brand": "Bühler",
@@ -954,7 +939,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         },
         "capabilities": [],
     },
-    # RM60 / RM120 / RM240
     "buhler_rm60_240": {
         "display_name": "Bühler Roastmaster RM60 / RM120 / RM240",
         "brand": "Bühler",
@@ -1195,7 +1179,7 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
                     "div": 2,
                     "mode": "C",
                 },
-                "ET": None,  # 비활성
+                "ET": None,
             },
             "version_channels": {
                 # Cropster ProbatPlcSource: 12442 ≥ 11 = Beckhoff v4.1 (Probatone 5/12/25), ET 12393 ÷100.
@@ -1509,7 +1493,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         },
         "capabilities": ["heater", "fan"],
     },
-    # DR — CR과 레지스터 동일, default host만 다름
     "diedrich_dr": {
         "display_name": "Diedrich DR",
         "brand": "Diedrich",
@@ -2059,7 +2042,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         "default_params": {**_TRINITAS_T2_PARAMS, "modbus_registers": dict(_TRINITAS_T2_TEMPS)},
         "capabilities": [],
     },
-    # T2 Air — T2와 같은 BT/ET에 풍량 하나.
     "trinitas_t2_air": {
         "display_name": "Trinitas T2 Air",
         "brand": "Trinitas",
@@ -2117,9 +2099,6 @@ ROASTER_REGISTRY: dict[str, dict[str, Any]] = {
         },
         "capabilities": [],
     },
-    # -----------------------------------------------------------------------
-    # Buja Roaster — MODBUS (4개 항목)
-    # -----------------------------------------------------------------------
     "buja_smart_electric": {
         "display_name": "Buja Smart Electric",
         "brand": "Buja Roaster",
@@ -5200,13 +5179,11 @@ def _virtual_giesen(source_key: str, *, display_name: str, models: list[str]) ->
                 for role, spec in write.items()
                 if role in {"heater", "fan", "drum"}
             },
-            # Feedback the real machine reads, with its units.
             "read_channels": {
                 c["role"]: {"unit": c.get("unit", "")}
                 for c in source["default_params"]["channels"]
                 if c["role"] in {"heater", "fan", "drum"}
             },
-            # The other readouts the real machine shows beside Heat / Fan / Drum (pressure, setpoints).
             "extra_channels": [
                 {
                     "id": c["role"], "label": c.get("label") or c["role"], "unit": c.get("unit", ""),

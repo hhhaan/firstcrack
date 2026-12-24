@@ -43,13 +43,11 @@ describe('history.delete.description', () => {
             await i18n.changeLanguage(lng);
             const text = i18n.t('history.delete.description', { name: SESSION });
             expect(text).toContain(SESSION);
-            // no leftover placeholder
             expect(text).not.toContain('{{name}}');
             // not the broken double-subject composition (name + full sentence about "this record")
             expect(text).not.toMatch(new RegExp(`${SESSION}\\s+이 기록이`));
             expect(text).not.toMatch(new RegExp(`${SESSION}\\s+この記録`));
             expect(text).not.toMatch(new RegExp(`${SESSION}\\s+此记录`));
-            // name appears exactly once
             expect(text.split(SESSION).length - 1).toBe(1);
         }
     });

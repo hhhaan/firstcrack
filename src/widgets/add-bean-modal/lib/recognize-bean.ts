@@ -6,7 +6,6 @@ import {
 } from '@entities/bean/lib/coffee-origins';
 import { foldText } from '@shared/lib/fold-text';
 
-/** The parts of a bean that its name usually spells out. */
 export type BeanTraits = { origin: string; region: string; process: string; variety: string };
 
 export const ALL_VARIETIES = [...new Set(Object.values(VARIETIES_BY_ORIGIN).flat())];
@@ -17,7 +16,6 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&
 const spellings = (value: string) =>
     [value, ...value.split(/[()/]/)].map((part) => foldText(part.trim())).filter(Boolean);
 
-/** The value whose longest spelling appears in `name` as whole words, or ''. */
 const findIn = (name: string, values: readonly string[]): string => {
     const text = foldText(name);
     let best = { value: '', length: 0 };
@@ -32,7 +30,6 @@ const findIn = (name: string, values: readonly string[]): string => {
     return best.value;
 };
 
-/** Reads origin, region, process and variety out of a bean name. '' where the name does not say. */
 export const recognizeBean = (name: string): BeanTraits => {
     const named = findIn(name, COMMON_ORIGINS);
     const region = findIn(name, named ? REGIONS_BY_ORIGIN[named] : Object.values(REGIONS_BY_ORIGIN).flat());
@@ -49,7 +46,6 @@ export const recognizeBean = (name: string): BeanTraits => {
     };
 };
 
-/** Name for a bean described by its fields first. */
 export const nameFromTraits = ({ origin, region, variety, process }: BeanTraits): string =>
     [origin, region, variety, process]
         .map((part) => part.trim())

@@ -18,7 +18,6 @@ import {
 const EMPTY = '\u0000';
 
 type FormSelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'children' | 'onChange'> & {
-    /** Outer wrapper (relative container for the trigger). */
     wrapperClassName?: string;
     children?: ReactNode;
     onChange?: (event: ChangeEvent<HTMLSelectElement>) => void;

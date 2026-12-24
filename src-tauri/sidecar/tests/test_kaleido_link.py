@@ -191,7 +191,6 @@ async def test_cancel_during_close_propagates_without_aborting_the_close():
     await asyncio.wait_for(pipe.closing.wait(), 1)
     shutdown.cancel()
 
-    # 취소는 닫기를 기다리지 않고 올라온다.
     with pytest.raises(asyncio.CancelledError):
         await asyncio.wait_for(shutdown, 1)
     assert pipe.closed is False

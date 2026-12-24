@@ -120,7 +120,6 @@ const ColorField = ({
     );
 };
 
-/** History edit of whole-bean / ground color. Blur writes that column on the session. */
 export const RoastColorEditor = ({ session }: { session: RoastSessionWithRelations }) => (
     <div className="grid gap-1.5">
         <ColorField

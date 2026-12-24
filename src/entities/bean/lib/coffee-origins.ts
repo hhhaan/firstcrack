@@ -37,7 +37,6 @@ export const REGIONS_BY_ORIGIN: Record<string, string[]> = {
 };
 
 export const FARMS_BY_REGION: Record<string, string[]> = {
-    // ====================== ETHIOPIA ======================
     Yirgacheffe: ['Idido', 'Aricha', 'Chelelektu', 'Worka Chelbessa', 'Konga', 'Misty Valley', 'Worka Sakaro', 'Gedeb'],
     Sidama: ['Daye Bensa', 'Shantawene', 'Alde', 'Bookissa', 'Bensa', 'Chire', 'Aleta Wondo'],
     Guji: ['Shakiso', 'Uraga', 'Hambela', 'Anasora', 'Tade GG', 'Kochere', 'Lulo Coffee', 'Gesha Village'],
@@ -46,7 +45,6 @@ export const FARMS_BY_REGION: Record<string, string[]> = {
     Kaffa: ['Kaffa Forest Coffee', 'Bonga Cooperative'],
     'Bench Maji': ['Bench Maji Cooperative'],
 
-    // ====================== COLOMBIA ======================
     Huila: [
         'Finca El Paraiso (Diego Samuel)',
         'La Palma y El Tucan',
@@ -65,7 +63,6 @@ export const FARMS_BY_REGION: Record<string, string[]> = {
     Santander: ['Santander Cooperative'],
     'Sierra Nevada': ['Sierra Nevada Organic'],
 
-    // ====================== BRAZIL ======================
     'Sul de Minas': ['Fazenda Mariano', 'Fazenda Santa Lucia', 'Fazenda Rainha'],
     Cerrado: ['Fazenda Pantano', 'Fazenda Rio Brilhante', 'Fazenda Pântano'],
     Mogiana: ['Fazenda Morada da Prata', 'Fazenda Rainha', 'Alta Mogiana Estate'],
@@ -73,7 +70,6 @@ export const FARMS_BY_REGION: Record<string, string[]> = {
     'Espírito Santo': ['Espírito Santo Robusta Estates'],
     Bahia: ['Bahia Specialty Farms'],
 
-    // ====================== KENYA ======================
     Nyeri: ['Kiama', 'Gichathaini', 'Kibiru', 'Nyeri Hill Farm', 'Spike Farm', 'Gifted Farm'],
     Kirinyaga: ['Kiamuthi', 'Kiangoi', 'Thunguri Coffee Factory', 'Baragwi Cooperative'],
     Kiambu: ['Kiambu Estate'],
@@ -82,7 +78,6 @@ export const FARMS_BY_REGION: Record<string, string[]> = {
     Meru: ['Meru Cooperative'],
     Nandi: ['Nandi Hills'],
 
-    // ====================== GUATEMALA ======================
     Huehuetenango: ['JUMARP Cooperative', 'Apicus Cooperative', 'Finca La Esperanza'],
     Antigua: ['Finca Filadelfia', 'Hacienda La Esmeralda Antigua'],
     Atitlán: ['Finca San Florencio', 'Atitlán Volcanic Estates'],
@@ -91,7 +86,6 @@ export const FARMS_BY_REGION: Record<string, string[]> = {
     Fraijanes: ['Fraijanes Estate'],
     'San Marcos': ['San Marcos Highland'],
 
-    // ====================== HONDURAS ======================
     Copán: ['Finca Santa Elena', 'Finca Fuente Vida'],
     Marcala: ['COMSA Cooperative', 'Café Orgánico Marcala'],
     Comayagua: ['Finca Las Botijas'],
@@ -99,7 +93,6 @@ export const FARMS_BY_REGION: Record<string, string[]> = {
     Agalta: ['Agalta Cooperative'],
     'El Paraíso': ['Finca El Laurel'],
 
-    // ====================== COSTA RICA ======================
     Tarrazú: [
         'Herbazu Micromill',
         'Don Mayo Micromill',
@@ -114,7 +107,6 @@ export const FARMS_BY_REGION: Record<string, string[]> = {
     Brunca: ['Brunca Highland'],
     Turrialba: ['Turrialba Volcanic'],
 
-    // ====================== PANAMA ======================
     Boquete: [
         'Hacienda La Esmeralda',
         'Finca Dos Jefes',
@@ -127,7 +119,6 @@ export const FARMS_BY_REGION: Record<string, string[]> = {
     Volcán: ['Volcán Coffee Farms'],
     Renacimiento: ['Renacimiento Estate'],
 
-    // ====================== PERU ======================
     Cajamarca: ['Cajamarca Cooperative'],
     Puno: ['Puno Highland'],
     Junín: ['Junín Estate'],
@@ -135,28 +126,24 @@ export const FARMS_BY_REGION: Record<string, string[]> = {
     Amazonas: ['Amazonas Cloud Forest'],
     Cusco: ['Cusco Machu Picchu Farms'],
 
-    // ====================== RWANDA ======================
     Nyamasheke: ['Nyamasheke Cooperative'],
     Huye: ['Huye Mountain Coffee'],
     Kayonza: ['Kayonza Farms'],
     Rulindo: ['Rulindo Cooperative'],
     Gakenke: ['Gakenke Hills'],
 
-    // ====================== BURUNDI ======================
     Kayanza: ['Kayanza Cooperative'],
     Ngozi: ['Ngozi Mountain'],
     Muyinga: ['Muyinga Farms'],
     Gitega: ['Gitega Cooperative'],
     Bubanza: ['Bubanza Estate'],
 
-    // ====================== YEMEN ======================
     Haraaz: ['Haraaz Ancient Farms'],
     'Bani Matar': ['Bani Matar Heritage'],
     Rayma: ['Rayma Mountain'],
     Ismaili: ['Ismaili Cooperative'],
     Mattari: ['Mattari Traditional'],
 
-    // ====================== INDONESIA ======================
     Aceh: ['Aceh Gayo Cooperative'],
     Lintong: ['Lintong Sumatra'],
     Mandheling: ['Mandheling Estate'],
@@ -165,20 +152,17 @@ export const FARMS_BY_REGION: Record<string, string[]> = {
     Java: ['Java Preanger'],
     Bali: ['Bali Kintamani'],
 
-    // ====================== EL SALVADOR ======================
     'Apaneca-Ilamatepec': ['Apaneca Estate'],
     'Alotepec-Metapán': ['Metapán Farms'],
     Cacahuatique: ['Cacahuatique Cooperative'],
     'Tecapa-Chinameca': ['Tecapa Volcano Farms'],
 
-    // ====================== NICARAGUA ======================
     Jinotega: ['Jinotega Cooperative'],
     Matagalpa: ['Finca La Esperanza Matagalpa'],
     'Nueva Segovia': ['Nueva Segovia Farms'],
     Madriz: ['Madriz Highland'],
     Estelí: ['Estelí Organic'],
 
-    // ====================== TANZANIA ======================
     Kilimanjaro: ['Kilimanjaro Estate'],
     Arusha: ['Arusha Mountain'],
     Mbeya: ['Mbeya Cooperative'],

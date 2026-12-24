@@ -12,7 +12,6 @@ const ensurePermission = async (): Promise<boolean> => {
     return permissionReady;
 };
 
-/** Fire-and-forget native OS notification. Permission cached after first call. */
 export const sendOsNotification = (title: string, body?: string): void => {
     void ensurePermission().then((granted) => {
         if (granted) {

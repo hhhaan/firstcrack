@@ -7,7 +7,6 @@ test('hidden beans can be restored without deleting the lot', async ({ authedPag
     const row = page.getByTestId(`bean-list-item-${id}`);
     const panel = page.getByRole('complementary').filter({ has: page.getByTestId('bean-current-stock') });
     const panelMenu = () => panel.getByRole('button', { name: 'More', exact: true }).click();
-    // A new bean opens in the panel.
     await expect(row).toHaveAttribute('data-selected', 'true');
     await panelMenu();
     await page.getByRole('button', { name: 'Hide', exact: true }).click();

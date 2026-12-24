@@ -232,7 +232,6 @@ serveWithSentry('order-webhook', async (req) => {
             return await ingestWebhookOrder(admin, conn, 'shopify', externalEventId, order);
         }
 
-        // cafe24
         let payload: Record<string, unknown>;
         try {
             payload = JSON.parse(rawBody);

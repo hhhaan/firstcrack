@@ -37,7 +37,6 @@ type Params = {
     isActive: boolean;
     modalOpen: boolean;
     machines: Machine[];
-    /** Called when sidecar reports a connected roaster so the page can auto-select it. */
     onConnectedMachineId?: (id: string) => void;
 };
 

@@ -47,7 +47,6 @@ export type ImportCandidate = {
     mapping: MachineMapping;
     existing: Machine | undefined;
     update: FeedbackPatch | null;
-    /** Set when the plan does not allow adding this model. */
     lock: RoasterLock | null;
     connection: { serial: boolean; endpoint: unknown; subtype: unknown; protocol: unknown };
 };

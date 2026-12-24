@@ -2,7 +2,6 @@ import { create } from 'zustand';
 
 export type ToastTone = 'error' | 'success' | 'info';
 
-/** One follow-up on the message, such as Undo. Pressing it closes the toast. */
 export interface ToastAction {
     label: string;
     onSelect: () => void;

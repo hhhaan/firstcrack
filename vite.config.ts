@@ -19,7 +19,6 @@ const sentryProject: string | undefined = process.env.SENTRY_PROJECT;
 // → Sentry release가 조용히 깨진다). package.json을 직접 읽어 호출 경로와 무관하게 고정한다.
 const appVersion: string = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 
-// https://vite.dev/config/
 export default defineConfig(async ({ command, mode }) => {
     if (command === 'build' && mode === 'production') {
         const env = loadEnv(mode, process.cwd(), 'VITE_');

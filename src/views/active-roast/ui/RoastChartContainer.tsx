@@ -15,7 +15,6 @@ const applyMarkerPointer = (surface: HTMLElement, on: boolean) => {
     }
 };
 
-/** Chart inputs the screen supplies. The container sets the rest: height, visible time range, Charge label. */
 type ChartInputs = Omit<
     RoastTempChartProps,
     'height' | 'currentTimeSec' | 'xViewMin' | 'xViewMax' | 'hideChargeLabel' | 'charged' | 'showTargetCurve'

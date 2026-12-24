@@ -9,7 +9,6 @@ import { fileURLToPath } from 'node:url';
 const script = join(dirname(fileURLToPath(import.meta.url)), 'check-design.mjs');
 const BUTTON = '<button type="button" />';
 
-// Spawn the real CLI in a throwaway tree: files → baseline (--init) → edits → the run under test.
 function run(before, after, args = []) {
     const root = mkdtempSync(join(tmpdir(), 'firstcrack-design-'));
     const put = (files) => {
@@ -65,7 +64,6 @@ test('an improvement must be locked in, and --update only lowers', () => {
     assert.equal(stale.status, 1);
     assert.match(stale.stderr, /pnpm check:design --update/);
 
-    // a improved and b got worse in the same change: a is lowered, b keeps its old ceiling and still fails.
     const updated = run(before, after, ['--update']);
     assert.equal(updated.status, 1);
     assert.deepEqual(updated.baseline['raw-button'], { 'src/views/a.tsx': 1, 'src/views/b.tsx': 1 });

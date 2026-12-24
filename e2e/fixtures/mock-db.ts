@@ -120,7 +120,6 @@ const asEventRecord = (e: unknown): Record<string, unknown> | null =>
 
 const eventId = (e: Record<string, unknown>): string | null => (typeof e.id === 'string' && e.id ? e.id : null);
 
-/** Existing rows of these types cannot be removed. */
 const UNDELETABLE_RECORD_EVENTS = new Set(['Charge', 'Drop', 'Now', 'Control']);
 /** New rows of these types are rejected. End may be removed, not inserted. */
 const CLOSED_RECORD_EVENTS = new Set(['Charge', 'Drop', 'End', 'Heater', 'Now', 'Control']);
@@ -248,7 +247,6 @@ export class MockDb {
     roastedEvents: { id: string; reference_id: string | null; delta_grams: number; event_type: string }[] = [];
     /** R2 object key → TSV body served by the mocked get-download-url. */
     tsvFiles = new Map<string, string>();
-    /** Last save_roast_op deduct decision — asserted by F3 e2e. */
     lastSaveOpDeductApplied = false;
     lastSaveOpRequestedDeduct = false;
 

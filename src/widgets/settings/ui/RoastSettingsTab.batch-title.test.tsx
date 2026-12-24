@@ -95,7 +95,6 @@ it('selects profile or bean names independently of the title numbering', async (
             setValue?.call(prefix, ' LOT# ');
             prefix.dispatchEvent(new Event('input', { bubbles: true }));
         });
-        // Typing stays a local draft; the setting changes only on blur, normalized.
         expect(getRoastSettings().totalBatchPrefix).toBe('PR');
         act(() => prefix.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
         expect(getRoastSettings().totalBatchPrefix).toBe('LOT');

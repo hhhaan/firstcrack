@@ -29,7 +29,6 @@ interface Props {
     } | null;
     /** Curve points for the batch heat editor. Replay itself reads the same points via the model. */
     replayPoints: ReplayPoint[] | null;
-    /** 표시 온도 단위 — Replay 안내 문구용 */
     temperatureUnit: 'C' | 'F';
     hotkeysEnabled?: boolean;
     /** Saved curve is on screen. Sliders, Replay, and the heat editor stay off. */

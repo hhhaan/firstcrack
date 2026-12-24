@@ -159,7 +159,6 @@ jobs:
           # Cloudflare caches .exe by default, so both copies say no-cache (rollback copies the metadata).
           WIN_SETUP_R2="First-Crack-${VERSION}-Setup.exe"
 
-          # Phase 1: fire all binary uploads in parallel
           pids=""
           $S3 "$AARCH64_TAR" "s3://$R2_BUCKET/releases/$VERSION/$AARCH64_TAR_R2" & pids="$pids $!"
           [ -n "$AARCH64_SIG" ] && { $S3 "$AARCH64_SIG" "s3://$R2_BUCKET/releases/$VERSION/$AARCH64_TAR_R2.sig" & pids="$pids $!"; }
@@ -169,7 +168,6 @@ jobs:
 
           [ -n "$WIN_SETUP" ]   && { $S3 "$WIN_SETUP"   "s3://$R2_BUCKET/releases/$VERSION/$WIN_SETUP_R2" --cache-control "no-cache" & pids="$pids $!"; }
 
-          # Build latest.json while uploads run
           jq --null-input \
             --arg version   "$VERSION" \
             --arg pub_date  "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
@@ -186,7 +184,6 @@ jobs:
             exit 1
           fi
 
-          # Wait for all Phase 1 binary uploads
           fail=0
           for pid in $pids; do wait "$pid" || fail=1; done
           if [ "$fail" -ne 0 ]; then
@@ -194,7 +191,6 @@ jobs:
             exit 1
           fi
 
-          # Phase 2: latest.json + landing page aliases (parallel)
           pids=""
           $S3 latest.json "s3://$R2_BUCKET/releases/latest.json" \
             --cache-control "no-cache, no-store, must-revalidate" \
@@ -241,7 +237,7 @@ jobs:
           set -e
           # 이 스텝의 실패는 이제 롤백을 부른다(#215). 그래서 한 번의 일시적 5xx가
           # 정상 릴리스를 되돌리지 않도록 재시도가 필수다 — purge 직후 전파 지연은 흔하다.
-          retry() { # retry <attempts> <sleep_s> <cmd...>
+          retry() {
             local n=$1 s=$2; shift 2
             for i in $(seq 1 "$n"); do
               "$@" && return 0
@@ -262,7 +258,6 @@ jobs:
           fi
           echo "Public latest.json:"
           cat verified.json
-          # Every platform binary URL must be reachable
           for url in $(jq -r '.platforms[].url' verified.json); do
             retry 3 5 curl -fsSIL --proto '=https' --tlsv1.2 -o /dev/null "$url" \
               || { echo "::error::Unreachable: $url"; exit 1; }

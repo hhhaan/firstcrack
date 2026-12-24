@@ -9,7 +9,6 @@ import { type BeanForm, beanFormValues, buildBeanFormSchema } from '../lib/schem
 
 export const TRAITS = ['origin', 'region', 'process', 'variety'] as const;
 
-/** Values and rules of the bean form. null = a new bean. */
 export const useBeanForm = (bean: Bean | null) => {
     const { t, i18n } = useTranslation();
     const schema = useMemo(() => buildBeanFormSchema(t), [t]);
@@ -35,7 +34,6 @@ export const useBeanForm = (bean: Bean | null) => {
         const changed = value !== getValues(trait);
         ownTraits.current.add(trait);
         setValue(trait, value);
-        // Regions and varieties belong to the old country.
         if (trait === 'origin' && changed && !bean) {
             setValue('region', '');
             setValue('variety', '');
@@ -51,7 +49,6 @@ export const useBeanForm = (bean: Bean | null) => {
         values,
         errors: formState.errors,
         currency,
-        /** What the purchase cost, or null until both numbers are in. */
         totalText:
             !bean && total > 0
                 ? t('addBeanModal.form.total', { amount: `${currency}${formatAmount(total, i18n.language)}` })

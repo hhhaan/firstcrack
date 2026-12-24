@@ -113,7 +113,6 @@ const tone = (
     osc.stop(t + dur);
 };
 
-/** One struck note: sine partials with a shared exponential decay. */
 const strike = (
     ctx: AudioContext,
     dest: AudioNode,
@@ -140,7 +139,6 @@ const strike = (
 type Synth = (ctx: AudioContext, out: AudioNode, t0: number) => void;
 
 const SYNTH: Record<AlertSoundKind, Synth> = {
-    /** 4 Hz square pulses, 2500↔1900 Hz + 1250 Hz sub. Industrial default. */
     pulse(ctx, out, t0) {
         for (let i = 0; i < 8; i++) {
             const t = t0 + i * 0.25;
@@ -149,7 +147,6 @@ const SYNTH: Record<AlertSoundKind, Synth> = {
             tone(ctx, env, t, 0.12, { type: 'square', hz: 1250, gain: 0.35 });
         }
     },
-    /** Glockenspiel C7 E7 G7 ascending, twice. */
     chime(ctx, out, t0) {
         for (const base of [0, 1.0]) {
             [C7, E7, G7].forEach((hz, i) => {
@@ -161,7 +158,6 @@ const SYNTH: Record<AlertSoundKind, Synth> = {
     xylophone(ctx, out, t0) {
         for (let i = 0; i < 16; i++) strike(ctx, out, t0 + i * 0.125, i % 2 ? C7 : E7, XYLO, 0.2, 0.003);
     },
-    /** Sawtooth G6 + D7 through a closing low-pass, 4 Hz. Warm but harmonic-rich. */
     pluck(ctx, out, t0) {
         for (let i = 0; i < 8; i++) {
             const t = t0 + i * 0.25;
@@ -180,7 +176,6 @@ const SYNTH: Record<AlertSoundKind, Synth> = {
     marimba(ctx, out, t0) {
         for (let i = 0; i < 20; i++) strike(ctx, out, t0 + i * 0.1, i % 2 ? G6 : C7, MARIMBA, 0.25, 0.003);
     },
-    /** Thumb-piano up/down melody G6 C7 E7 G7 E7 C7, twice. */
     kalimba(ctx, out, t0) {
         for (const base of [0, 1.0]) {
             [G6, C7, E7, G7, E7, C7].forEach((hz, i) => {
@@ -188,13 +183,11 @@ const SYNTH: Record<AlertSoundKind, Synth> = {
             });
         }
     },
-    /** Tubular bell on C7, two strikes with 1.2 s ring. Calmest. */
     tubular(ctx, out, t0) {
         for (const t of [0, 1.0]) strike(ctx, out, t0 + t, C7, TUBULAR, 1.2);
     },
 };
 
-/** Play one ~2 s burst of `kind`. Safe to call without audio: errors are captured, the banner still shows. */
 export const playAlertSound = (kind: AlertSoundKind) => {
     try {
         const { ctx, out } = graph();

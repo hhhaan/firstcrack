@@ -10,7 +10,6 @@ const productStockByUserQuery = (userId: string) => ({
     ...SHARED_STOCK_FRESHNESS,
 });
 
-/** Warm the product-stock cache without subscribing. Same key as `useProductStock`. */
 export const prefetchProductStock = (qc: QueryClient, userId: string) =>
     qc.prefetchQuery(productStockByUserQuery(userId));
 

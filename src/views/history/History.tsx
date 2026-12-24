@@ -231,7 +231,6 @@ export const History = () => {
     const { exportSessions, exporting } = useExportXlsx();
     const refreshSessions = useRefreshRoastSessions(workspaceOwnerId);
     const [refreshing, setRefreshing] = useState(false);
-    // Leading-edge throttle: one server round per REFRESH_THROTTLE_MS however fast the button is clicked.
     const handleRefresh = useMemo(
         () =>
             throttle(
@@ -269,8 +268,6 @@ export const History = () => {
 
     const deletingSession =
         deletingIds.length === 1 ? findById(deletingIds[0] ?? null, displaySessions, rawSessions) : null;
-
-    // ── Handlers ──
 
     const handleRowClick = (id: string): void => {
         if (compareMode) {

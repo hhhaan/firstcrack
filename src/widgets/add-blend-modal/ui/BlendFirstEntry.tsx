@@ -11,7 +11,6 @@ interface BlendFirstEntryProps {
     onDone: (blendId: string) => void;
 }
 
-/** The blend tab while it is empty. */
 export const BlendFirstEntry = ({ entry, onDone }: BlendFirstEntryProps) => {
     const { t } = useTranslation();
     const form = useBlendForm({

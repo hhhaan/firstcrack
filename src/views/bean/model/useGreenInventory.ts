@@ -15,7 +15,6 @@ import { useGreenInventoryAssets } from './useGreenInventoryAssets';
 
 const lacksCost = ({ asset }: BeanRow) => asset?.costSource === 'none' && asset.valuedGrams > 0;
 
-/** Rows, filters and edits of the green coffee tab. */
 export const useGreenInventory = (userId: string) => {
     const { t } = useTranslation();
     const qc = useQueryClient();

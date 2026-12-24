@@ -23,7 +23,6 @@ export {
     type TimeEditKind,
 } from '@shared/lib/time-edit';
 
-/** 입력 중 숫자. 숫자·점 하나·소수 `decimals`자리까지, 음수 허용 시에만 선행 `-`. */
 export const isDecimalDraft = (value: string, decimals: number, negative = false): boolean =>
     new RegExp(`^${negative ? '-?' : ''}\\d*(\\.\\d{0,${decimals}})?$`).test(value);
 
@@ -37,10 +36,8 @@ export type HeaterBounds = {
     step?: number;
 };
 
-/** m:ss for edit drafts; negatives clamp to 0:00. */
 export const formatEditTime = (sec: number): string => formatDuration(Math.max(0, sec));
 
-/** Typing filter for door and reheat inputs: up to three integer digits and one decimal digit. */
 export const isOneDecimalDraft = (value: string): boolean => /^\d{0,3}(\.\d?)?$/.test(value);
 
 /** BT is shown at 0.1°. Heater keeps two places for fractional units (kPa, 0.5 steps). */

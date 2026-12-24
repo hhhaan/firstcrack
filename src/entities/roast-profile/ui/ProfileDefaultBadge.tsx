@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 
-/** Star pill that toggles whether `id` is the account default profile. */
 export const ProfileDefaultBadge = ({
     id,
     defaultId,

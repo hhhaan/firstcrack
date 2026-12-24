@@ -69,7 +69,6 @@ export const invalidateRoastSessionQueries = async (
     if (failed?.status === 'rejected') throw failed.reason;
 };
 
-/** Alias used by Active Roast save — same helper as update/delete/setOutput. */
 export const invalidateAfterCreateRoastSession = invalidateRoastSessionQueries;
 
 /** Manual refresh: pulls records saved on another device (no realtime, staleTime Infinity). */
@@ -199,7 +198,6 @@ export const useRoastSessionsPaginated = (params: {
     const query = useQuery({
         queryKey: pageKey(params.page),
         queryFn: () => roastSessionApi.listPaginated(params),
-        // Same as Orders: keep previous rows on page/filter key changes instead of a skeleton.
         placeholderData: (prev) => prev,
         enabled,
     });
@@ -223,7 +221,6 @@ export const useRoastSessionsPaginated = (params: {
 
 const INFINITE_PAGE_SIZE = 10;
 
-/** Completed roasts, 10 per page. The background picker scrolls to the next page. */
 export const useRoastSessionsInfinite = (userId: string, status?: RoastSession['status'], enabled = true) =>
     useInfiniteQuery({
         queryKey: roastSessionKeys.infinite(userId, status ?? null, INFINITE_PAGE_SIZE),

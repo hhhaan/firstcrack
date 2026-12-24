@@ -65,7 +65,6 @@ export async function runRoastSaveWithDeduct(page: Page, opts: { beanName?: stri
     // Hardware-free charge: real roasting store phase machine via VITE_E2E bridge
     await page.waitForFunction(() => Boolean(window.__FC_E2E__?.forceChargedSession), null, { timeout: 15_000 });
     await page.evaluate(() => window.__FC_E2E__?.forceChargedSession());
-    // Dismiss tour if still present (persist seed + force)
     const tour = page.locator('[data-tour-overlay="spotlight"]');
     if (await tour.count()) {
         await page.keyboard.press('Escape');
@@ -86,7 +85,6 @@ export async function runRoastSaveWithDeduct(page: Page, opts: { beanName?: stri
     // weight change enables deduct — check after fill
     await page.getByTestId('roast-summary-deduct').check({ force: true });
     await page.getByTestId('roast-summary-save').click();
-    // summary closes after save
     await expect(page.getByTestId('roast-summary-save')).toBeHidden({ timeout: 20_000 });
     // Linked schedule batch may open continue/done modal
     const batchDone = page.getByTestId('plan-batch-done');

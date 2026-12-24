@@ -4,14 +4,11 @@ import { useShortcutKeys, useShortcutStore } from '@shared/store/keyboard-shortc
 import type { RefObject } from 'react';
 
 interface UseChartKeyboardParams {
-    /** The roast view is shown and no end, summary or continue modal is open. */
     shortcutsEnabled: boolean;
     minTime: number;
     maxTime: number;
-    /** 현재 줌 범위 (null = 전체) */
     zoomRange: { start: number; end: number } | null;
     setZoomRange: (range: { start: number; end: number } | null) => void;
-    /** 줌/패닝 중심 계산용 — 현재 가시 영역 데이터 */
     visibleChartData: { time: number }[];
     hoveredChartIndexRef: RefObject<number | null>;
 }

@@ -9,7 +9,6 @@ const TYPE_KEY: Partial<Record<string, string>> = {
     write_off: 'beanDetail.stockHistory.writeOff',
 };
 
-/** The bean's ledger rows with the stock left after each. */
 export const StockHistory = ({ events, currentGrams }: { events: BeanStockEvent[]; currentGrams: number }) => {
     const { t } = useTranslation();
     const balances = runningBalances(events, currentGrams);

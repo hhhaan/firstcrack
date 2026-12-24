@@ -4,7 +4,6 @@ import { combineBbpCurve, curveThroughDrop } from '@shared/lib/roast-curve';
 import type { TsvPoint } from '@shared/lib/tsv';
 import type { StoredRoastEvent } from '@shared/types/roast';
 
-/** The saved roast a curve belongs to. */
 export type SavedCurveRecord = {
     events?: unknown;
     duration_seconds?: number | null;
@@ -16,9 +15,7 @@ export type SavedCurveInput = {
     points: TsvPoint[];
     /** Null = a synthetic curve with no record behind it: drawn as given. */
     record: SavedCurveRecord | null;
-    /** Join these BBP samples before Charge. Omit to draw the roast alone. */
     bbp?: { points: TsvPoint[]; seconds?: number | null };
-    /** Replace the recorded Heat set with the record's edited heat plan. */
     editedHeat?: boolean;
 };
 

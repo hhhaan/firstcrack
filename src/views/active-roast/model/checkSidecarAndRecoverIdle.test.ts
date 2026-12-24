@@ -237,7 +237,6 @@ describe('checkSidecarAndRecoverIdle (#178)', () => {
 
 describe('idle recovery effect wiring (structural)', () => {
     it('useSidecarPolling polls idle status on interval constant', async () => {
-        // Ensures the shipped module still exports the interval used by the effect.
         const mod = await import('./useSidecarPolling');
         expect(mod.IDLE_STATUS_POLL_MS).toBe(5000);
         expect(typeof mod.checkSidecarAndRecoverIdle).toBe('function');

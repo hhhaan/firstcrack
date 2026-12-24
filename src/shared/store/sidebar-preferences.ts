@@ -41,7 +41,6 @@ const readIds = (value: unknown): SidebarNavId[] => {
     return ids;
 };
 
-/** Drop unknown ids and duplicates. Missing defaults are appended in each group's default order. */
 export const normalizeSidebarPreferences = (raw: unknown): SidebarPreferences => {
     const data =
         raw !== null && typeof raw === 'object'
@@ -106,7 +105,6 @@ export const setSidebarItemHidden = (id: SidebarNavId, hidden: boolean) => {
     preference.update({ ...current, hidden: current.order.filter((item) => next.has(item)) });
 };
 
-/** Restores menu order and visibility. Collapse stays as the user left it. */
 export const resetSidebarOrder = () => {
     const current = preference.get();
     preference.update({ ...current, order: [...DEFAULT_ORDER], hidden: [] });

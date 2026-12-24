@@ -31,7 +31,6 @@ export const productFormDefaults = (editing: Product | null | undefined): Produc
     };
 };
 
-/** Form values → the product columns written on create and update. */
 export const toProductPayload = (data: ProductForm) => {
     const [kind, id] = data.source.split(':');
     return {

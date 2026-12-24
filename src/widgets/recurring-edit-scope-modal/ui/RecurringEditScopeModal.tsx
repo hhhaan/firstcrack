@@ -18,18 +18,14 @@ export type { EditScope };
 const KEYS = { edit: 'schedule.recurringEditScope', delete: 'schedule.recurringDeleteScope' } as const;
 
 export interface RecurringScopeModalProps {
-    /** Which action the chosen scope applies to: copy, title id and the confirm button follow it. */
     intent: 'edit' | 'delete';
     open: boolean;
     onClose: () => void;
     onConfirm: (scope: EditScope) => void;
-    /** Human-readable description of the batch (e.g., "Brazil Cerrado / 25kg") */
     batchLabel: string;
-    /** The recurrence pattern description (e.g., "매주 화요일") */
     recurrenceLabel: string;
 }
 
-/** Pick which occurrences of a recurring batch an edit or delete applies to, then confirm. */
 export const RecurringScopeModal = (props: RecurringScopeModalProps) =>
     props.open ? <RecurringScopeDialog {...props} /> : null;
 

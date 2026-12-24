@@ -37,7 +37,6 @@ interface NewProfileModalProps {
     onCreated: (profile: RoastProfile) => void;
     editingProfile?: RoastProfileWithSource | null;
     onUpdated?: (profile: RoastProfileUpdate) => void;
-    /** 열릴 때 이 세션으로 바로 from-session 모드 진입 */
     initialSessionId?: string | null;
 }
 

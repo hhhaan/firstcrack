@@ -28,7 +28,6 @@ export const resolveReplayTpWait = ({
     return 'detected';
 };
 
-/** 접힌 레일 Replay 점. 대기/폴백은 정상 재생과 다른 톤. */
 export const collapsedReplayTpChrome = (
     active: boolean,
     tpWait: ReplayTpWaitState,

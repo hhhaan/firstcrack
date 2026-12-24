@@ -40,7 +40,6 @@ const phidgetPlatform = (): 'windows' | 'macos' => {
 };
 
 type Props = {
-    /** Top of the left column: roaster model picker or custom fields. */
     roasterPicker: ReactNode;
     modelPicker?: ReactNode;
     hostHint?: string;
@@ -103,7 +102,6 @@ export const DriverSettingsSection = ({
             <div className="min-w-0 space-y-3.5">
                 {roasterPicker}
 
-                {/* Driver settings: known model capabilities */}
                 {selectedDef && !isCustom && (
                     <div className="flex flex-wrap gap-2">
                         <div className="flex gap-1.5 flex-wrap">
@@ -126,7 +124,6 @@ export const DriverSettingsSection = ({
 
                 {modelPicker}
 
-                {/* Driver settings: custom protocol capabilities */}
                 {selectedDef && isCustom && selectedDef.capabilities.length > 0 && (
                     <div className="flex gap-1.5 flex-wrap">
                         {selectedDef.capabilities.map((cap) => (
@@ -137,7 +134,6 @@ export const DriverSettingsSection = ({
                     </div>
                 )}
 
-                {/* Driver settings: connection form fields */}
                 {selectedDef && selectedDef.protocol !== 'phidget' && selectedDef.form_fields.length > 0 && (
                     <section aria-label={t('addMachine.connectionSettings')}>
                         <div
@@ -175,7 +171,6 @@ export const DriverSettingsSection = ({
             </div>
 
             <div className="min-w-0 space-y-3.5">
-                {/* Driver settings: phidget notice */}
                 {phidgetDriver && (
                     // mt-7 lines this up with the roaster select, like the address map.
                     <div className="mt-7 flex min-h-10 items-center gap-2 rounded-xl bg-surface px-3.5 py-2.5">
@@ -195,7 +190,6 @@ export const DriverSettingsSection = ({
                     </div>
                 )}
 
-                {/* Driver settings: address map */}
                 {addressFields.length > 0 && (
                     // mt-7 = label row above the roaster select, so this box lines up with that field.
                     <details open className="group mt-7 min-w-0 rounded-xl border border-border bg-main-bg">

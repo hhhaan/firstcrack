@@ -83,7 +83,6 @@ const controlData = (heatSet: ControlData['heatSet']): ControlData => ({
     heatSet,
 });
 
-/** The chart reads display settings itself. Each test starts from the defaults. */
 const defaultSettings = getRoastSettings();
 
 afterEach(() => {

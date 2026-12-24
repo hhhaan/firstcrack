@@ -41,7 +41,6 @@ type Props = {
     /** ACK된 앞쪽 행. 실행 중에는 값을 바꿔도 다시 보내지 않는다. */
     lockedCount?: number;
     boundsNote?: string;
-    /** Maps an onApply rejection to a message; default is the generic save failure. */
     saveErrorMessage?: (error: unknown) => string | null;
     onClose: () => void;
     onApply: (events: ReplayEvent[] | null) => void | Promise<void>;

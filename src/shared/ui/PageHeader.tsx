@@ -3,12 +3,10 @@ import type { ReactNode } from 'react';
 interface PageHeaderProps {
     title: ReactNode;
     subtitle?: ReactNode;
-    /** 우측에 렌더링할 액션 영역 (버튼 등) */
     actions?: ReactNode;
     className?: string;
 }
 
-/** 페이지 헤더 — 좌측 타이틀/서브타이틀, 우측 액션 영역 구조를 공통화 */
 export const PageHeader = ({ title, subtitle, actions, className = '' }: PageHeaderProps) => (
     <div className={`${subtitle ? 'mb-8' : 'mb-6'} flex flex-wrap items-end justify-between gap-4 ${className}`}>
         <div className="min-w-0">

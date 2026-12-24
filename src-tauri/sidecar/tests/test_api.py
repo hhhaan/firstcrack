@@ -19,7 +19,6 @@ async def client(monkeypatch):
     app = create_app()
     async with TestClient(TestServer(app)) as c:
         yield c
-    # Cancel any background task left by tests
     manager = app["manager"]
     for task in (manager._reconnect_task, manager._connect_task):
         if task is not None and not task.done():
@@ -29,10 +28,6 @@ async def client(monkeypatch):
             except (asyncio.CancelledError, Exception):
                 pass
 
-
-# ---------------------------------------------------------------------------
-# GET /status
-# ---------------------------------------------------------------------------
 
 class TestStatusEndpoint:
     async def test_initial_status_not_connected(self, client):
@@ -47,10 +42,6 @@ class TestStatusEndpoint:
         for key in ("connected", "roaster", "error", "uptime"):
             assert key in data
 
-
-# ---------------------------------------------------------------------------
-# POST /connect
-# ---------------------------------------------------------------------------
 
 class TestConnectEndpoint:
     async def test_missing_roaster_field_returns_400(self, client):
@@ -96,10 +87,6 @@ class TestConnectEndpoint:
         assert "workspace.id" not in scope._tags
 
 
-# ---------------------------------------------------------------------------
-# POST /disconnect
-# ---------------------------------------------------------------------------
-
 class TestDisconnectEndpoint:
     async def test_disconnect_when_not_connected(self, client):
         resp = await client.post("/disconnect")
@@ -116,10 +103,6 @@ class TestDisconnectEndpoint:
         data = await resp.json()
         assert data["connected"] is False
 
-
-# ---------------------------------------------------------------------------
-# GET /temperatures
-# ---------------------------------------------------------------------------
 
 class TestTemperaturesEndpoint:
     async def test_temperatures_not_connected_returns_nulls(self, client):
@@ -167,10 +150,6 @@ class TestTemperaturesEndpoint:
         await client.post("/disconnect")
         assert (await (await client.get("/temperatures")).json())["heater_set"] is None
 
-
-# ---------------------------------------------------------------------------
-# POST /control
-# ---------------------------------------------------------------------------
 
 class TestControlEndpoint:
     async def test_control_invalid_json_returns_400(self, client):
@@ -281,10 +260,6 @@ class TestControlEndpoint:
         assert control["limits"] == {}
 
 
-# ---------------------------------------------------------------------------
-# POST /start and /reset
-# ---------------------------------------------------------------------------
-
 class TestStartResetEndpoints:
     async def test_start_returns_ok(self, client):
         resp = await client.post("/start")
@@ -298,10 +273,6 @@ class TestStartResetEndpoints:
         data = await resp.json()
         assert data["ok"] is True
 
-
-# ---------------------------------------------------------------------------
-# GET /roasters
-# ---------------------------------------------------------------------------
 
 class TestRoastersEndpoint:
     async def test_roasters_returns_dict(self, client):
@@ -319,10 +290,6 @@ class TestRoastersEndpoint:
         for key in ("display_name", "brand", "protocol", "capabilities"):
             assert key in entry
 
-
-# ---------------------------------------------------------------------------
-# CORS
-# ---------------------------------------------------------------------------
 
 class TestCors:
     async def test_options_preflight_succeeds(self, client):
@@ -354,10 +321,6 @@ class TestCors:
         resp = await client.get("/status", headers={"Origin": "http://evil.com"})
         assert "Access-Control-Allow-Private-Network" not in resp.headers
 
-
-# ---------------------------------------------------------------------------
-# 토큰 인증 (H3)
-# ---------------------------------------------------------------------------
 
 class TestTokenAuth:
     @pytest.fixture
@@ -399,22 +362,15 @@ class TestTokenAuth:
         assert "X-Sidecar-Token" in resp.headers.get("Access-Control-Allow-Headers", "")
 
 
-# ---------------------------------------------------------------------------
-# GET/POST /debug/trace, GET /debug/probe
-# ---------------------------------------------------------------------------
-
 class TestDebugEndpoints:
     async def test_trace_toggle(self, client):
-        # 기본 OFF
         resp = await client.get("/debug/trace")
         body = await resp.json()
         assert body["enabled"] is False
 
-        # 켜기
         resp = await client.post("/debug/trace", json={"enabled": True})
         assert (await resp.json())["enabled"] is True
 
-        # 끄기 + 클리어
         resp = await client.post("/debug/trace", json={"enabled": False, "clear": True})
         body = await resp.json()
         assert body["enabled"] is False
@@ -429,10 +385,6 @@ class TestDebugEndpoints:
         assert body["ok"] is False
         assert "error" in body
 
-
-# ---------------------------------------------------------------------------
-# GET /scan-network
-# ---------------------------------------------------------------------------
 
 class TestScanNetworkEndpoint:
     async def test_missing_protocol_returns_400(self, client):
@@ -456,10 +408,6 @@ class TestScanNetworkEndpoint:
         assert data == [{"host": "192.168.1.10"}]
         mock_scan.assert_awaited_once_with("s7")
 
-
-# ---------------------------------------------------------------------------
-# POST /disconnect during an in-flight /connect (#208)
-# ---------------------------------------------------------------------------
 
 class TestDisconnectDuringConnect:
     async def test_disconnect_completes_while_connect_pending(self, client):

@@ -20,7 +20,6 @@ const firstValidTime = (events: NumericRoastEvent[], type: string): number | und
     return isValidTimeSec(t) ? t : undefined;
 };
 
-/** Coerce DB/json events to numeric marks. Invalid times are dropped. */
 export const toNumericRoastEvents = (raw: unknown): NumericRoastEvent[] => {
     if (!Array.isArray(raw)) return [];
     const out: NumericRoastEvent[] = [];
@@ -90,6 +89,5 @@ export const sessionRoastMetrics = (
         liveElapsed,
     });
 
-/** 양쪽 값이 있을 때만 actual − target. */
 export const deltaOrNull = (actual: number | null | undefined, target: number | null | undefined): number | null =>
     actual != null && target != null ? actual - target : null;

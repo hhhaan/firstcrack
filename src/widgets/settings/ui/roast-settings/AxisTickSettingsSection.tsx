@@ -31,7 +31,6 @@ type TickMode = 'interval' | 'list';
 
 const isTickMode = (value: string): value is TickMode => value === 'interval' || value === 'list';
 
-/** Mode tabs and the panel they switch. The panel shows the current mode's fields. */
 const TickModeTabs = ({
     mode,
     label,

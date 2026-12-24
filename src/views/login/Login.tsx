@@ -16,7 +16,6 @@ import { PasswordField } from './ui/PasswordField';
 const authLinkCls =
     'cursor-pointer border-0 bg-transparent p-0 text-inherit underline decoration-strong-border underline-offset-3 hover:text-primary focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-secondary disabled:cursor-not-allowed disabled:opacity-50';
 
-/** Terms and privacy links read as part of the surrounding text: inherit its size, weight and color. */
 const LegalLink = ({ url, children }: { url: string; children?: ReactNode }) => (
     <LinkButton
         variant="underline"

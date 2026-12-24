@@ -1,13 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# One-liner Supabase local dev setup.
-# 1. Install/verify supabase CLI
-# 2. Login (if not already)
-# 3. Link project
-# 4. Start local stack
-# 5. Generate types
-
 PROJECT_REF="vjdgdolfxvnxushxrmff"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"

@@ -1,4 +1,3 @@
-/** Fallback shrink factor when neither output weight nor roast level is known. */
 export const DEFAULT_SHRINK_FACTOR = 0.82;
 
 /** Typical output/green ratio per roast level — darker roast, more loss. Estimate only. */
@@ -17,7 +16,6 @@ export interface RoastWeights {
     outputKg: number;
     inputKg: number;
     lossRate: number;
-    /** false when outputKg was estimated via DEFAULT_SHRINK_FACTOR instead of measured. */
     measured: boolean;
 }
 

@@ -5,7 +5,6 @@ import type { useGreenInventory } from '../model/useGreenInventory';
 
 const Dot = () => <span className="mx-2 inline-block h-0.75 w-0.75 rounded-full bg-strong-border align-middle" />;
 
-/** "15종 · 재고 자산 ₩3,120,000 · 단가 없는 4종 제외" under the page title. */
 export const GreenSummary = ({ green }: { green: ReturnType<typeof useGreenInventory> }) => {
     const { t, i18n } = useTranslation();
     const { assets, missingCostCount, viewingMissingCost } = green;

@@ -10,18 +10,11 @@ interface ModalShellProps {
     labelledBy: string;
     overlayClassName?: string;
     contentClassName?: string;
-    /**
-     * When false, backdrop click does not call onClose (explicit actions only).
-     * Default true — existing modals keep dismiss-on-overlay behavior.
-     */
     dismissable?: boolean;
-    /** When false, Escape does not close the dialog. Only the roast summary uses this. */
     closeOnEscape?: boolean;
     /** When false, opening does not put the cursor in a field. For a dialog that opens on its own mid-roast. */
     focusFirstField?: boolean;
-    /** `alertdialog` for a yes/no question that interrupts the user (confirm dialogs). */
     role?: 'dialog' | 'alertdialog';
-    /** Stable selector for e2e (dialog root). */
     'data-testid'?: string;
 }
 

@@ -49,7 +49,6 @@ describe('resolveEffectivePlan', () => {
     });
 
     it('returns empty when membership known but plan missing', () => {
-        // membership present (key exists) but empty plan string
         expect(
             resolveEffectivePlan({
                 personalPlan: 'free',

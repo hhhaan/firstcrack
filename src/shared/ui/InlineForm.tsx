@@ -21,7 +21,6 @@ interface InlineFormProps {
     children: ReactNode;
 }
 
-/** A short form inside a side panel. Enter saves, Escape closes. */
 export const InlineForm = ({ submitLabel, saving, onSubmit, onClose, children }: InlineFormProps) => {
     const { t } = useTranslation();
     return (

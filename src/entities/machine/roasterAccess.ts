@@ -46,7 +46,6 @@ const STARTER_OVER_5KG_ROASTER_KEYS = new Set([
     'loring_smart_roast_auto',
 ]);
 
-/** Every key a Starter account cannot record from. */
 export const STARTER_BLOCKED_ROASTER_KEYS: readonly string[] = [
     ...ENTERPRISE_ONLY_ROASTER_KEYS,
     ...STARTER_OVER_5KG_ROASTER_KEYS,

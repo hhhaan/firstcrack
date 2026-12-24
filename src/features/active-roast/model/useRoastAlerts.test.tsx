@@ -288,7 +288,6 @@ describe('roast alert lifecycle', () => {
                 [4, 215],
             ])
                 read(bt, sec);
-            // Falling through the target.
             for (const [sec, bt] of [
                 [61, 219],
                 [62, 217],

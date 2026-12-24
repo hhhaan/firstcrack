@@ -21,7 +21,6 @@ const buildOrderLinesSchema = (quantityMessage?: string) =>
         )
         .refine((lines) => lines.some((l) => l.productId));
 
-/** Submit only when every line has qty ≥ 1 and at least one product is picked. */
 export function canSubmitOrderLines(lines: OrderLineDraft[]): boolean {
     return buildOrderLinesSchema().safeParse(lines).success;
 }

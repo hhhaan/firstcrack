@@ -11,7 +11,6 @@ export type BuildBlendingEventsParams = {
     note?: string;
 };
 
-/** 로스팅 후 블렌딩: 싱글 벌크 소진 + 블렌드 벌크 생성. 순수. */
 export const buildBlendingEvents = ({
     userId,
     blendId,

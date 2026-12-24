@@ -62,7 +62,6 @@ export function AccountProfileForm({ userId, email, defaultValues }: AccountProf
     const [saveStatus, setSaveStatus] = useState<'idle' | 'saved'>('idle');
     const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    // Unmount cleanup for the status timer, so it cannot set state on an unmounted form.
     useEffect(
         () => () => {
             if (saveTimerRef.current) clearTimeout(saveTimerRef.current);

@@ -241,7 +241,6 @@ serveWithSentry('get-cupping-results', async (req) => {
         };
     });
 
-    // Rank by avg total (nulls last)
     const ranked = [...sampleOut].sort((a, b) => {
         if (a.avgTotal == null && b.avgTotal == null) return a.sortOrder - b.sortOrder;
         if (a.avgTotal == null) return 1;

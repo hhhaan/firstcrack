@@ -40,7 +40,6 @@ export const PlanBatchContinueModal: FC<PlanBatchContinueModalProps> = ({
         }
     };
     const [selectedId, setSelectedId] = useState<string | null>(null);
-    // Opening, closing, or a new candidate list returns the pick to the first batch.
     const [pickedFor, setPickedFor] = useState({ show, candidates });
     if (pickedFor.show !== show || pickedFor.candidates !== candidates) {
         setPickedFor({ show, candidates });

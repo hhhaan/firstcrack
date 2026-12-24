@@ -92,7 +92,7 @@ describe('bbp store', () => {
     });
 
     it('append는 비활성 상태의 샘플을 무시한다', () => {
-        useBbpStore.getState().append(sample(210), 1_000); // begin 전
+        useBbpStore.getState().append(sample(210), 1_000);
         expect(useBbpStore.getState().points).toHaveLength(0);
     });
 
@@ -163,8 +163,8 @@ describe('bbp store', () => {
     it('finalize는 charge 시각 이후 샘플(auto-charge lookback)을 잘라낸다', () => {
         const st = useBbpStore.getState();
         st.begin(0);
-        st.append(sample(210), 10_000); // t=10
-        st.append(sample(205), 20_000); // t=20
+        st.append(sample(210), 10_000);
+        st.append(sample(205), 20_000);
         st.append(sample(150), 30_000); // t=30 — 투입 직후 급락, charge 이후 샘플
 
         // auto-charge onset lookback: 실제 charge는 t=25

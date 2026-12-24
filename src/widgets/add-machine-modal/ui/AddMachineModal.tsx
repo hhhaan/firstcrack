@@ -25,7 +25,6 @@ export const AddMachineModal = ({ open, onClose, onAdd, editing, onEdit }: AddMa
             labelledBy="add-machine-modal-title"
             contentClassName={`${modalPanel.formXl} max-w-[960px] relative`}
         >
-            {/* Same chrome as AddBatchModal: borderless header, floating ghost close. */}
             <ModalCloseButton onClick={() => void form.handleClose()} aria-label={t('common.close')} />
             <div className="shrink-0 px-7 pt-6 pb-5 pe-14">
                 <h2 id="add-machine-modal-title" className={modalTitleCls}>
@@ -33,7 +32,6 @@ export const AddMachineModal = ({ open, onClose, onAdd, editing, onEdit }: AddMa
                 </h2>
             </div>
 
-            {/* Left: roaster and connection. Right: sensor addresses (Phidget: ET). */}
             {/* key: picking a model swaps list for form; remount so the list's scroll offset doesn't carry over. */}
             <ModalScrollBody
                 key={!form.selectedDef && !form.isCustom ? 'picker' : 'form'}

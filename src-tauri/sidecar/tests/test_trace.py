@@ -18,7 +18,7 @@ class TestProtocolTrace:
         assert e["dir"] == "rx"
         assert e["protocol"] == "s7"
         assert e["detail"] == "db_read db=3 offset=116"
-        assert e["data"] == "42 48 00 00"  # bytes → hex 덤프
+        assert e["data"] == "42 48 00 00"
         assert isinstance(e["ts"], float)
 
     def test_non_bytes_data_passes_through(self):
@@ -34,7 +34,7 @@ class TestProtocolTrace:
             t.record("info", "test", f"entry {i}")
         entries = t.dump()
         assert len(entries) == 3
-        assert entries[0]["detail"] == "entry 2"  # 오래된 항목 탈락
+        assert entries[0]["detail"] == "entry 2"
 
     def test_clear_empties_buffer(self):
         t = ProtocolTrace()

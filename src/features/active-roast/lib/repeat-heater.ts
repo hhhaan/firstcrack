@@ -32,7 +32,6 @@ const heaterMarkValue = (entry: Pick<LogEntry, 'event' | 'note' | 'appliedContro
           ? entry.appliedControl.heater
           : null;
 
-/** Latest setpoint from a chart mark or an earlier acknowledged write. */
 export const latestHeaterSetpoint = (
     entries: readonly Pick<LogEntry, 'event' | 'note' | 'timeSec' | 'appliedControl'>[],
 ): number | null => latestMatching(entries, heaterMarkValue);
@@ -52,7 +51,6 @@ export const isRepeatHeaterCommit = (
     value: number,
 ): boolean => latestHeaterSetpoint(entries) === value;
 
-/** Drop a heater role that does not change the setpoint. Other roles in the same write stay. */
 export const controlValuesWithoutRepeatHeater = (
     entries: readonly Pick<LogEntry, 'event' | 'note' | 'timeSec' | 'appliedControl'>[],
     applied: AppliedRoastControl,
@@ -62,7 +60,6 @@ export const controlValuesWithoutRepeatHeater = (
     return rest;
 };
 
-/** Keep the first chart label for a setpoint. A later identical heater click is not another mark. */
 export const omitRepeatHeaterMarks = <T extends HeaterMark>(marks: readonly T[]): T[] => {
     const ranked = marks.map((mark, index) => ({ mark, index }));
     ranked.sort((a, b) => a.mark.timeSec - b.mark.timeSec || a.index - b.index);

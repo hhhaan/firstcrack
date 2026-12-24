@@ -11,13 +11,10 @@ const descCls = 'mt-0.5 text-xs leading-relaxed text-muted';
 type SettingsOptionRowProps = {
     children: ReactNode;
     className?: string;
-    /** `label` for clickable checkbox/radio rows */
     as?: 'div' | 'label';
     interactive?: boolean;
-    /** trailing control layout */
     justify?: 'start' | 'between';
     align?: 'center' | 'start';
-    /** muted fill (info rows) */
     tone?: 'default' | 'muted';
 };
 
@@ -47,13 +44,10 @@ type SettingsCheckRowProps = {
     checked: boolean;
     onChange: () => void;
     label: string;
-    /** Accessible name when the visible label alone is ambiguous (e.g. "Enable" under a section title). */
     ariaLabel?: string;
     description?: string;
     name?: string;
-    /** Right-aligned decoration (lock icon, plan badge, …) */
     trailing?: ReactNode;
-    /** Sits in a horizontal row of options, as radios do. */
     inline?: boolean;
     className?: string;
 } & Pick<InputHTMLAttributes<HTMLInputElement>, 'disabled'>;

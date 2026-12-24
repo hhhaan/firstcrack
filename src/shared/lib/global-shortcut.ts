@@ -55,7 +55,6 @@ export function shortcutToAccelerator(shortcut: string): string | null {
     return [...modifiers, key].join('+');
 }
 
-/** Chord of a single or a double binding, then the plugin accelerator. `null` when it must not be global. */
 export function bindingAccelerator(shortcut: string): string | null {
     const chord = shortcutChord(shortcut);
     if (!chord) return null;
@@ -66,7 +65,6 @@ const isDesktop = (): boolean => typeof window !== 'undefined' && '__TAURI_INTER
 
 type Edge = 'Pressed' | 'Released';
 
-/** The one accelerator this app holds, how to let go of it, and the handler for each edge. */
 let heldAccelerator: string | null = null;
 let release: () => Promise<unknown> = () => Promise.resolve();
 let edgeHandler: ((state: Edge) => void) | null = null;
@@ -87,7 +85,6 @@ const holdWithPlugin = async (accelerator: string) => {
     return () => unregister(accelerator);
 };
 
-/** Holds the accelerator and returns how to let go of it. */
 const hold = async (accelerator: string): Promise<() => Promise<unknown>> => {
     try {
         return await holdWithPlugin(accelerator);

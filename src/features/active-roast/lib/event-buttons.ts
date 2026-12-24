@@ -30,7 +30,6 @@ export const DEFAULT_EVENT_BUTTONS: RoastEventButtons = {
     custom: [],
 };
 
-/** Stored ids and their on-screen names. A custom button must not reuse either. */
 const RESERVED_EVENT_NAMES = [
     'Charge',
     'Yellow',

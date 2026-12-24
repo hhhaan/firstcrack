@@ -2,9 +2,6 @@ import { PHASE_COLORS } from '@features/active-roast/lib/colors';
 import { logEntryTimeSec } from '@shared/lib/time-edit';
 import type { LogEntry } from '@shared/types/roast';
 
-/**
- * 이벤트 로그 기반으로 현재 로스팅 단계 이름을 결정한다.
- */
 export const getRoastPhaseName = (
     charged: boolean,
     phase: string,

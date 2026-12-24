@@ -22,9 +22,6 @@ from adapters.virtual_devices import make_virtual_device
 _log = logging.getLogger(__name__)
 
 
-# ── 선형 보간 ──────────────────────────────────────────────
-
-
 def _interp(x: float, xp: list[float], fp: list[float]) -> float:
     if x <= xp[0]:
         return fp[0]
@@ -69,15 +66,9 @@ _ROAST_PROFILE = _load_recorded_profile(RECORDED_CURVE)
 _BBP_END = _BBP_PROFILE["timex"][-1]
 
 
-# ── 노이즈 ────────────────────────────────────────────────
-
-
 def _noise(scale: float = 0.3) -> float:
     """±scale °C 범위의 부드러운 노이즈."""
     return (random.random() * 2 - 1) * scale
-
-
-# ── 어댑터 ─────────────────────────────────────────────────
 
 
 class VirtualMachineAdapter:
@@ -115,7 +106,6 @@ class VirtualMachineAdapter:
         self._discharge_open = False
         self._cool_fan = False
         self._stirrer = False
-        # Last air temperature SV from Apply. Shown back on the temperature_setpoint readout.
         self._temperature_sv: float | None = None
 
     async def connect(self) -> None:

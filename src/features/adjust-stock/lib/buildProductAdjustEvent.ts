@@ -15,7 +15,6 @@ export type ProductAdjustParams = {
     referenceId: string;
 };
 
-/** Finished-goods manual adjust / write-off. Pure — no API side effects. */
 export const buildProductAdjustEvent = (p: ProductAdjustParams): ProductStockEventInsert | null => {
     const delta = signedDelta(p.type, p.sign, p.units);
     if (delta == null) return null;

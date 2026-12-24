@@ -30,10 +30,6 @@ function qs(url: URL) {
     return Object.fromEntries(url.searchParams.entries());
 }
 
-/**
- * Intercept Supabase Auth + PostgREST for the real Vite app.
- * Returns the shared MockDb so tests can seed and assert backend state.
- */
 export async function installMockSupabase(page: Page, db: MockDb) {
     await page.route('**/auth/v1/**', async (route) => {
         if (route.request().method() === 'OPTIONS') {
@@ -96,7 +92,6 @@ export async function installMockSupabase(page: Page, db: MockDb) {
         const method = route.request().method();
         const prefer = parsePrefer(route);
 
-        // RPCs
         if (path.startsWith('rpc/')) {
             const fn = path.slice(4);
             let body: Record<string, unknown> = {};
@@ -161,11 +156,9 @@ export async function installMockSupabase(page: Page, db: MockDb) {
             if (fn === 'get_roasting_requirements') {
                 return json(route, []);
             }
-            // Default RPC ok
             return json(route, null);
         }
 
-        // Tables
         const table = path.split('?')[0].split('/')[0];
         let body: unknown = null;
         if (method === 'POST' || method === 'PATCH') {
@@ -297,7 +290,6 @@ export async function installMockSupabase(page: Page, db: MockDb) {
                         return { ...row, blends: blend ? { name: blend.name } : (row.blends ?? null) };
                     });
                 }
-                // head count
                 if (
                     method === 'GET' &&
                     route.request().headers().prefer?.includes('count=exact') &&
@@ -308,7 +300,6 @@ export async function installMockSupabase(page: Page, db: MockDb) {
                 if (prefer.count && route.request().headers().accept?.includes('application/json')) {
                     // return data + range
                 }
-                // For count-only (head)
                 if (
                     route.request().method() === 'HEAD' ||
                     route.request().headers()['prefer']?.includes('count=exact')
@@ -329,7 +320,6 @@ export async function installMockSupabase(page: Page, db: MockDb) {
                 return json(route, rows);
             }
             if (method === 'POST') {
-                // rare direct insert
                 return json(route, { id: crypto.randomUUID() }, 201);
             }
         }
@@ -387,7 +377,6 @@ export async function installMockSupabase(page: Page, db: MockDb) {
             return json(route, []);
         }
 
-        // Fallback empty
         if (method === 'GET') return json(route, []);
         return json(route, null);
     });

@@ -11,7 +11,6 @@ import { useManualStock } from '../model/useManualStock';
 
 const unitFieldCls = cn(inlineFieldCls, 'pr-9');
 
-/** Typed kilograms → grams, or null while empty or unreadable. */
 const toGrams = (text: string): number | null => {
     const kg = Number.parseFloat(text);
     return Number.isFinite(kg) ? Math.round(kg * 1000) : null;

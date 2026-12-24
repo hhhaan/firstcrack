@@ -22,11 +22,9 @@ import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SettingsSection } from './SettingsSection';
 
-/** Profile and total are separate toggles stored as one mode; none on is 'none'. */
 const numberingMode = (profile: boolean, total: boolean): BatchTitleNumbering =>
     profile && total ? 'both' : profile ? 'profile' : total ? 'total' : 'none';
 
-/** Example numbers for the preview and each chip's sample part. */
 const SAMPLE_NUMBERS = {
     profile_batch_number: 46,
     total_batch_number: 245,
@@ -34,7 +32,6 @@ const SAMPLE_NUMBERS = {
     day_profile_batch_number: 3,
 };
 
-/** Label column + control, so every row lines up under the preview. */
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
     <div className="grid grid-cols-[6rem_1fr] items-center gap-4 px-4 py-3">
         <span className="text-sm text-secondary">{label}</span>
@@ -42,7 +39,6 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
     </div>
 );
 
-/** Toggles one number part in the title; the chip shows the part it adds, in title order. */
 const NumberChip = ({
     name,
     on,

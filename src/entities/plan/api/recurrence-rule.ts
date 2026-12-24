@@ -1,7 +1,6 @@
 import { supabase } from '@shared/lib/supabase';
 import type { RecurrenceRule, RecurrenceRuleInsert } from '@shared/types/database.types';
 
-/** Master fields stored on recurrence_rules (propagated on scope edits). */
 export type RecurrenceRuleMasterPatch = {
     rrule?: string;
     dtstart?: string;
@@ -38,21 +37,18 @@ export const mergeRecurrenceRuleMaster = (
 });
 
 export const recurrenceRuleApi = {
-    /** Create a recurrence rule (Master) */
     create: async (rule: RecurrenceRuleInsert): Promise<RecurrenceRule> => {
         const { data, error } = await supabase.from('recurrence_rules').insert(rule).select().single();
         if (error) throw error;
         return data;
     },
 
-    /** Get a single recurrence rule by ID */
     get: async (id: string): Promise<RecurrenceRule | null> => {
         const { data, error } = await supabase.from('recurrence_rules').select('*').eq('id', id).maybeSingle();
         if (error) throw error;
         return data;
     },
 
-    /** List all active recurrence rules for a user */
     listActive: async (userId: string): Promise<RecurrenceRule[]> => {
         const { data, error } = await supabase
             .from('recurrence_rules')

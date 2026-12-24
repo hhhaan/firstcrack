@@ -31,7 +31,6 @@ const frozenTitleFor = (session: RoastSessionWithRelations): string | null =>
         ? null
         : session.blends?.name?.trim() || session.bean_label?.trim() || session.beans?.name?.trim() || null;
 
-/** History edit of the linked green bean, its origin, saved profile, and roast level. */
 export const SummaryMetaEditor = ({ session }: { session: RoastSessionWithRelations }) => {
     const { t } = useTranslation();
     const { workspaceOwnerId, canWrite } = useRecordWriteAccess(session);
@@ -116,7 +115,6 @@ export const SummaryMetaEditor = ({ session }: { session: RoastSessionWithRelati
         }
     };
 
-    /** Free-text commit (blur/Enter): no inventory bean, the typed name is the label. */
     const commitBeanLabel = async (raw: string) => {
         if (beanLocked) return;
         const next = raw.trim() || null;

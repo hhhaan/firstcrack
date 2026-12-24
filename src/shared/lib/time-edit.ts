@@ -17,7 +17,6 @@ export type TimeEdit = {
 
 const clampIndex = (value: string, index: number) => Math.max(0, Math.min(index, value.length));
 
-/** 입력 중 부분 시각. 초는 비거나 한 자리, 00–59, 60만. */
 export const isPartialTime = (value: string): boolean => {
     if (value.startsWith('-')) value = value.slice(1);
     const colon = value.indexOf(':');
@@ -62,13 +61,11 @@ const secondsFit = (slots: string): boolean => {
     return slots.length === 4 && Number(slots.slice(2)) <= 60;
 };
 
-/** `mm:ss`에서 숫자 칸의 화면 위치. 콜론(2)은 칸이 아니다. */
 const SLOT_AT = [0, 1, 3, 4] as const;
 
 const slotsInRange = (from: number, to: number): number[] =>
     SLOT_AT.flatMap((at, slot) => (at >= from && at < to ? [slot] : []));
 
-/** 커서가 가리키는 다음 칸. 끝이면 없다. */
 const slotAfterCaret = (caret: number): number | null => {
     if (caret <= 0) return 0;
     if (caret === 1) return 1;
@@ -105,7 +102,6 @@ const filledSlots = (value: string, digits: string, owned: boolean): string => {
     return slotsOf(value) ?? '';
 };
 
-/** `00:00` 칸. 숫자는 왼쪽부터 채우고 커서는 다음 칸으로 간다. */
 const applyUnsignedTimeEdit = (
     prev: string,
     start: number,
@@ -170,7 +166,6 @@ const applyUnsignedTimeEdit = (
     return slots === before ? keep() : showSlots(slots);
 };
 
-/** Keep the sign outside the four digit slots, including selection and caret offsets. */
 export const applyTimeEdit = (
     prev: string,
     start: number,
@@ -201,7 +196,6 @@ export const applyTimeEdit = (
     return negative ? { ...edit, value: `-${edit.value}`, caret: edit.caret + 1 } : edit;
 };
 
-/** 아직 초가 없는 분은 `mm:00`으로 맞춘다. 포커스를 벗어날 때 쓴다. */
 export const commitEditTime = (value: string): string => {
     if (value.startsWith('-')) return `-${commitEditTime(value.slice(1))}`;
     const slots = slotsOf(value);
@@ -223,6 +217,5 @@ export const parseEditTime = (value: string): number | null => {
     return negative ? -parsed : parsed;
 };
 
-/** Prefer stored timeSec; fall back to display "m:ss". null = neither yields a valid time. */
 export const logEntryTimeSec = (entry: Pick<LogEntry, 'time' | 'timeSec'>): number | null =>
     entry.timeSec ?? parseEditTime(entry.time);

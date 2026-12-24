@@ -24,7 +24,6 @@ export const isBatchStockShort = (
     return (effectiveGrams ?? 0) < needed;
 };
 
-/** Green (g) required for all recurring instances within the reservation horizon. */
 export const recurringHorizonGreenNeededGrams = (
     interval: RecurrenceInterval,
     dtstart: Date,

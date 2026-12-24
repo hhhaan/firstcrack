@@ -6,12 +6,10 @@ import { IconButton } from './IconButton';
 
 interface InspectorLayoutProps {
     children: ReactNode;
-    /** Side panel for the selected row. Without it the list takes the full width. */
     panel?: ReactNode;
     onClose: () => void;
 }
 
-/** List with a details panel that opens beside it. Escape closes the panel; each side scrolls on its own. */
 export const InspectorLayout = ({ children, panel, onClose }: InspectorLayoutProps) => (
     <div
         // Focusable so Escape still arrives here after a press on plain text.
@@ -33,7 +31,6 @@ export const InspectorLayout = ({ children, panel, onClose }: InspectorLayoutPro
 
 interface InspectorHeaderProps {
     title: string;
-    /** The `⋯` menu. */
     actions?: ReactNode;
     onClose: () => void;
 }
@@ -62,7 +59,6 @@ export const InspectorSection = ({ title, children }: { title: string; children:
 
 export type InspectorFact = { label: string; value: ReactNode; danger?: boolean };
 
-/** Label and value pairs. A fact with a falsy value is left out. */
 export const InspectorFacts = ({ facts }: { facts: InspectorFact[] }) => {
     const shown = facts.filter((fact) => Boolean(fact.value));
     if (shown.length === 0) return null;

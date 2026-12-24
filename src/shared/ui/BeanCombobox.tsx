@@ -16,7 +16,6 @@ type BeanComboboxProps = {
     onFreeText?: (name: string) => void;
     /** Called only when the typed value is committed (Enter/blur) — safe to persist from here. */
     onFreeTextCommit?: (name: string) => void;
-    /** Initial display when no inventory bean is selected (e.g. a saved free-text label). */
     initialQuery?: string;
     placeholder?: string;
     disabled?: boolean;
@@ -24,15 +23,10 @@ type BeanComboboxProps = {
     emptyLabel?: string;
     compact?: boolean;
     variant?: 'default' | 'filled';
-    /** aria-label for the dropdown chevron */
     listToggleLabel?: string;
     'data-testid'?: string;
 };
 
-/**
- * Inventory bean picker with free-text: type to filter, pick a row, or keep a custom name.
- * Exact name match commits as inventory id; otherwise onFreeText receives the label.
- */
 export const BeanCombobox = ({
     id,
     items,

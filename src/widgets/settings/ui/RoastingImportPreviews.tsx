@@ -247,7 +247,6 @@ const NOTE_CODES = ['unsupported-channel', 'formula-dropped'];
 const blockingIssue = (mapping: MachineMapping) =>
     mapping.issues.find((issue) => !NOTE_CODES.includes(issue.code)) ?? (mapping.draft ? undefined : mapping.issues[0]);
 
-/** Details of the issues that leave something out but do not block, such as sensor names. */
 const noteDetails = (mapping: MachineMapping, code: string) =>
     mapping.issues.flatMap((issue) => (issue.code === code && 'detail' in issue && issue.detail ? [issue.detail] : []));
 
@@ -320,7 +319,6 @@ export function RoastingMachinePreview({
     mapping: MachineMapping;
     imported: boolean;
     updateAvailable: boolean;
-    /** Why the plan does not allow adding this model. */
     lockMessage: string | null;
     selected: boolean;
     disabled: boolean;

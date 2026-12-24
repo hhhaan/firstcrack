@@ -10,7 +10,6 @@ export const dashboardKeys = {
     month: (userId: string, ym: string) => ['dashboard', userId, 'month', ym] as const,
 };
 
-/** Profile row — gates (`useEffectivePlan`) + entity `useProfile` share this cache. */
 export const profileKeys = {
     detail: (userId: string) => ['profile', userId] as const,
 };
@@ -45,7 +44,6 @@ export const roastSessionStockKeys = {
     bySession: (sessionId: string) => ['roast-session-stock', sessionId] as const,
 };
 
-/** Inventory / stock — used by bean-stock-event, inventory-alert, roast deduct, packaging, dashboard */
 export const inventoryQueryRoots = {
     beanStockSummaries: ['bean-stock-summaries'] as const,
     beanStockSummary: ['bean-stock-summary'] as const,
@@ -70,7 +68,6 @@ export const roastedStockKeys = {
     events: (userId: string) => [...inventoryQueryRoots.roastedStock, userId, 'events'] as const,
 };
 
-/** Product stock + per-product events nested under `byUser`. */
 export const productStockKeys = {
     root: inventoryQueryRoots.productStock,
     byUser: (userId: string) => [...inventoryQueryRoots.productStock, userId] as const,
@@ -78,7 +75,6 @@ export const productStockKeys = {
         [...inventoryQueryRoots.productStock, userId, 'events', productId] as const,
 };
 
-/** Plan / schedule — used only via planKeys factories + invalidateScheduledBatchQueries */
 export const planQueryRoots = {
     day: ['day_plan'] as const,
     batches: ['plan_batches'] as const,
@@ -99,7 +95,6 @@ export const coffeeFuturesKeys = {
     all: ['coffee-futures'] as const,
 };
 
-/** Orders — used by order, order-dispatch, sales-channel, fulfill, finished-goods */
 export const orderKeys = {
     all: (userId: string) => ['orders', userId] as const,
     /** Nested under `all` so every existing invalidate(all) also drops the paged caches. */

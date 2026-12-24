@@ -22,7 +22,6 @@ export const sameHeatPlan = (a: ReplayEvent[], b: ReplayEvent[], tpTime: number)
             Math.abs(e.bt - b[i].bt) < 0.1,
     );
 
-/** Heat set rows for a saved record: edited plan, else the recorded TSV steps. */
 export const sessionHeatPlan = (
     session: SessionHeat,
     points: ReplayPoint[],

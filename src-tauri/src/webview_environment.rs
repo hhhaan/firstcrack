@@ -5,7 +5,6 @@
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub const WINDOWS_ADDITIONAL_BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows";
 
-/// Browser args applied when lazily creating the roast-monitor webview on Windows.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub fn roast_monitor_additional_browser_args() -> &'static str {
     WINDOWS_ADDITIONAL_BROWSER_ARGS

@@ -49,7 +49,6 @@ const mount = async (testSession: typeof session) => {
     const root = createRoot(container);
     await act(async () => root.render(<SessionResults session={testSession} />));
     const cells = () => [...container.querySelectorAll('[data-testid^="history-result-"]')];
-    /** The values under one result label, top to bottom: this batch, profile, difference. */
     const column = (label: string) => {
         const cell = cells().find((el) => el.querySelector('[data-part="label"]')?.textContent === label);
         return ['actual', 'target', 'delta'].flatMap((part) => {

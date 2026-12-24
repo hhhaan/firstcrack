@@ -6,7 +6,6 @@ type FeedbackChannel = {
     label: string;
 } & ({ role: FeedbackRole } | { reading: ExtraSensorReading });
 
-/** The picker and strip use the same measured-channel names and availability. */
 export const sidePanelFeedbackChannels = (
     live: Pick<TemperatureReading, 'processing' | 'extra_readings'> | null,
 ): FeedbackChannel[] => {

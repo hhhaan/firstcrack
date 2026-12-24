@@ -52,7 +52,6 @@ function RangeBoundInput({
     ariaLabel: string;
     onCommit: (next: number) => boolean;
 }) {
-    // null = show the stored value; a string = what the user is typing.
     const [draft, setDraft] = useState<string | null>(null);
 
     return (
@@ -82,7 +81,6 @@ function LabelInput({
     ariaLabel: string;
     onCommit: (next: string) => boolean;
 }) {
-    // null = show the stored value; a string = what the user is typing.
     const [draft, setDraft] = useState<string | null>(null);
 
     return (

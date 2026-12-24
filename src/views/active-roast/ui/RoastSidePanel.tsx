@@ -27,7 +27,6 @@ import { RoastSidePanelLayout } from './RoastSidePanelLayout';
 const READING_FIGURE =
     "font-inconsolata font-medium tabular-nums leading-none [font-feature-settings:'kern'_1,'tnum'_1,'lnum'_1,'zero'_0]";
 
-/** The last value received, not a live one. */
 const HELD = 'opacity-40';
 
 const formatProbe = (celsius: number | null, unit: TemperatureUnit) =>
@@ -40,8 +39,6 @@ const MetricColumn = ({
     testId,
     label,
     value,
-    // detailLabel,
-    // detail,
     color,
     held = false,
     className = '',
@@ -50,8 +47,6 @@ const MetricColumn = ({
     testId?: string;
     label: string;
     value: string;
-    // detailLabel?: string;
-    // detail?: string;
     color: string;
     held?: boolean;
     className?: string;
@@ -68,14 +63,6 @@ const MetricColumn = ({
         >
             {value}
         </div>
-        {/*{detailLabel != null && (
-            <>
-                <div className="mt-1.5 text-[11px] font-medium leading-none text-muted">{detailLabel}</div>
-                <div className={`${READING_FIGURE} text-[22px]`} style={{ color }}>
-                    {detail}
-                </div>
-            </>
-        )} */}
     </div>
 );
 
@@ -93,7 +80,6 @@ const SummaryCell = ({
     label: string;
     value: string;
     color?: string;
-    /** Background and text classes that carry a status. */
     pill?: string;
     prominent?: boolean;
     compact?: boolean;
@@ -132,14 +118,11 @@ interface RoastSidePanelProps {
     displayRoR: string;
     timeStr: string;
     unit: TemperatureUnit;
-    /** machine lifecycle phase (preheating/standby/roasting/ended) — control buttons */
     phase: string;
     readFeedback?: ReactNode;
     readingsStale?: boolean;
     charged: boolean;
     roastEnded: boolean;
-    // deltaBT: string | null;
-    // deltaET: string | null;
     targetDelta: TargetDeltaResult | null;
     dtrPct: number | null;
     devTimeStr: string;
@@ -147,7 +130,6 @@ interface RoastSidePanelProps {
     pressedButtons: Set<string>;
     roastLogDisplayEntries: RoastLogDisplayEntry[];
     referenceLog?: ReferenceRoastLog;
-    /** Machine whose control names and units label the live log. */
     machineId?: string | null;
     noteInput: string;
     onNoteChange: (value: string) => void;
@@ -183,8 +165,6 @@ export const RoastSidePanel = ({
     readingsStale = false,
     charged,
     roastEnded,
-    // deltaBT,
-    // deltaET,
     targetDelta,
     dtrPct,
     devTimeStr,
@@ -413,7 +393,6 @@ export const RoastSidePanel = ({
             )}
             {readFeedback}
 
-            {/* Control Panel */}
             <div className="flex flex-col gap-1.5 border-t border-border-subtle pt-2.5">
                 <div className="flex flex-col gap-1.5">
                     {phase === 'preheating' && !chargeWait && (
@@ -570,7 +549,6 @@ export const RoastSidePanel = ({
                 )}
             </div>
 
-            {/* Add Note */}
             <div className="flex flex-col gap-1.5">
                 <textarea
                     value={noteInput}

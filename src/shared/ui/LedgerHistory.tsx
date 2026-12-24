@@ -4,7 +4,6 @@ import { LinkButton } from '@shared/ui/LinkButton';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-/** Rows shown before "show all". */
 const RECENT = 4;
 
 export type LedgerRow = {

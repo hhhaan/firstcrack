@@ -124,7 +124,6 @@ describe('extractReplayEvents', () => {
         // 하강 구간 5건은 시간축, 회복 중 기록된 71·47은 BT 트리거(임계 오름차순 → collapse 없음)
         expect(plan.events.filter((e) => e.t <= plan.tpTime).map((e) => e.heater)).toEqual([75, 90, 12, 84, 18]);
 
-        // 레퍼런스 커브를 라이브 피드로 재생 시뮬레이션 — 7건 전부, 기록 순서대로 발화
         const fired: number[] = [];
         let index = 0;
         for (const p of points) {

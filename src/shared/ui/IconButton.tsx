@@ -4,11 +4,8 @@ import type { ComponentProps, ReactNode } from 'react';
 export interface IconButtonProps extends ComponentProps<'button'> {
     /** The icon. Give the button an `aria-label`. */
     children: ReactNode;
-    /** `ghost` no background until hover (default) · `surface` soft gray background. */
     variant?: 'ghost' | 'surface';
-    /** `sm` 28px · `md` 32px (default) · `lg` 36px. */
     size?: 'sm' | 'md' | 'lg';
-    /** `danger` turns red on hover: delete and remove actions. */
     tone?: 'default' | 'danger';
 }
 

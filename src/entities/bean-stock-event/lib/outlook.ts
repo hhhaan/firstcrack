@@ -1,4 +1,3 @@
-/** Usage window for the depletion estimate. */
 export const USAGE_WINDOW_DAYS = 28;
 
 const DAY_MS = 24 * 60 * 60 * 1000;

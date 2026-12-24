@@ -58,7 +58,6 @@ const NONE: ReplaySessionTransitions = {
 const step = (snapshot: Partial<ReplaySessionSnapshot>, inputs: Partial<ReplaySessionInputs>) =>
     replaySessionTransitions({ ...SNAPSHOT, ...snapshot }, { ...INPUTS, ...inputs });
 
-/** Step 0 is in flight: write sent, response awaited. */
 const inFlight = (heater = 80, nextIndex = 1): Partial<ReplaySessionSnapshot> => ({
     writing: true,
     index: 0,

@@ -6,9 +6,7 @@ type SegmentedControlProps<T extends string> = {
     value: T;
     onValueChange: (value: T) => void;
     options: readonly { value: T; label: ReactNode }[];
-    /** `pill` a gray track with a white thumb (default) · `underline` page-level tabs on a bottom rule. */
     variant?: 'pill' | 'underline';
-    /** Pill only: stretch to the container and share the width equally. */
     fill?: boolean;
     disabled?: boolean;
     className?: string;
@@ -27,7 +25,6 @@ const itemClass = {
         "relative -mb-px border-0 border-b-2 border-transparent bg-transparent px-0 py-2.5 text-[13px] text-muted before:absolute before:-inset-x-3 before:inset-y-0 before:content-[''] hover:text-secondary data-[state=on]:border-primary data-[state=on]:text-primary",
 } as const;
 
-/** The one "pick one of N" control: view switches, form modes, page tabs. Arrow keys move, Space/Enter selects. */
 export const SegmentedControl = <T extends string>({
     value,
     onValueChange,

@@ -46,7 +46,6 @@ function isStaleWebhookClaim(startedAt: string): boolean {
     return startedMs < Date.now() - STALE_RUN_MS;
 }
 
-/** Insert a running webhook row, or reclaim a stale running duplicate (same external_event_id). */
 export async function claimWebhookEventRun(
     admin: WebhookEventRunClient,
     args: { connectionId: string; userId: string; externalEventId: string },

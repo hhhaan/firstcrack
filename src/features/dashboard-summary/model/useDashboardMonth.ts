@@ -12,7 +12,6 @@ const EMPTY_MONTH = {
     dailyMetrics: [] as DailyRoastMetric[],
 };
 
-/** KPIs for a month other than the current one. The current month stays on `useDashboard`. */
 export const useDashboardMonth = (userId: string, month: Date) => {
     const current = isSameMonth(month, new Date());
     const ym = format(startOfMonth(month), 'yyyy-MM');

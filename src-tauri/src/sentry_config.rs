@@ -27,7 +27,6 @@ fn is_smoke() -> bool {
     )
 }
 
-/// release 빌드는 자동, debug는 스모크 opt-in.
 pub fn is_enabled() -> bool {
     !cfg!(debug_assertions) || is_smoke()
 }
@@ -84,7 +83,6 @@ fn scrub_assignments(text: &str) -> String {
     let mut cursor = 0usize;
 
     while cursor < text.len() {
-        // 남은 구간에서 가장 먼저 등장하는 민감 키를 찾는다.
         let hit = SENSITIVE_KEYS
             .iter()
             .filter_map(|key| lower[cursor..].find(key).map(|at| (cursor + at, key.len())))

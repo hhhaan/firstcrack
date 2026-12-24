@@ -1,6 +1,3 @@
-/**
- * CQ-R3: Orders shell is thin; tabs live under views/orders/ui (page-first).
- */
 import { describe, expect, it } from 'vitest';
 import orders from './Orders.tsx?raw';
 import channelsTab from './ui/ChannelsTab.tsx?raw';
@@ -13,7 +10,6 @@ describe('Orders page-first tab split', () => {
         expect(orders).toMatch(/ProductsTab/);
         expect(orders).toMatch(/ChannelsTab/);
         expect(orders).not.toMatch(/useFulfillOrder|usePackageProduct|useOrders\(/);
-        // shell should stay small
         expect(orders.split('\n').length).toBeLessThan(100);
     });
 

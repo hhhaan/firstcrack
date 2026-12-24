@@ -6,7 +6,6 @@ import type { BeanStockEvent, BeanStockEventInsert, StockSummary } from './api';
 import { beanStockEventApi } from './api';
 import { USAGE_WINDOW_DAYS } from './lib/outlook';
 
-/** Optimistic stock summary patch (also used by insert mutation onMutate). */
 export const applyStockEventDelta = (summary: StockSummary, event: BeanStockEventInsert): StockSummary => {
     const nextCurrent = summary.currentGrams + event.delta_grams;
     const nextAvailable = summary.availableGrams + event.delta_grams;
@@ -39,7 +38,6 @@ export const useBeanStockEvents = (beanId: string) =>
         meta: { feature: 'inventory', table: 'bean_stock_events' },
     });
 
-/** Same read as `useBeanStockSummaries`, for a caller that sets its own staleTime on the shared cache. */
 export const beanStockSummariesQuery = (userId: string) => ({
     queryKey: stockEventKeys.summariesByUser(userId),
     queryFn: () => beanStockEventApi.getStockSummariesByUser(userId),

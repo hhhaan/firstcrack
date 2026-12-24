@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type ControlCommand, type ControlSendObserver, createControlSender, settledRoles } from './controlSender';
 
-/** 수동으로 resolve하는 send — in-flight 구간을 정확히 제어하기 위해 */
 const deferredSend = () => {
     const calls: ControlCommand[] = [];
     let resolveCurrent: ((applied: ControlCommand) => void) | null = null;
@@ -21,7 +20,6 @@ const deferredSend = () => {
     };
 };
 
-/** Promise가 이미 settle됐는지 한 틱을 기다린 뒤 확인한다 */
 const peek = async <T>(p: Promise<T>) => {
     const state: { done: boolean; value?: T } = { done: false };
     void p.then((value) => {
@@ -130,7 +128,6 @@ describe('createControlSender', () => {
         sender.queue('heater', 10);
         sender.queue('heater', 20);
         sender.queue('heater', 30);
-        // 시간이 아무리 지나도 저절로 나가지 않는다
         await vi.advanceTimersByTimeAsync(5000);
         expect(send).not.toHaveBeenCalled();
 
@@ -207,14 +204,13 @@ describe('createControlSender', () => {
         await vi.advanceTimersByTimeAsync(0);
         expect(d.calls).toEqual([{ heater: 10 }]);
 
-        // 첫 요청이 아직 응답 전 — 사용자가 슬라이더를 더 움직였다
         sender.queue('heater', 55);
         void sender.commitNow();
         await vi.advanceTimersByTimeAsync(0);
         sender.queue('heater', 80);
         void sender.commitNow();
         await vi.advanceTimersByTimeAsync(0);
-        expect(d.calls).toHaveLength(1); // 아직 겹쳐 보내지 않았다
+        expect(d.calls).toHaveLength(1);
 
         d.resolve();
         await vi.advanceTimersByTimeAsync(0);
@@ -232,13 +228,11 @@ describe('createControlSender', () => {
         await vi.advanceTimersByTimeAsync(0);
         expect(d.calls).toEqual([{ heater: 10 }]);
 
-        // 응답 대기 중 사용자가 드래그만 하고 아직 손을 떼지 않았다
         sender.queue('heater', 40);
         d.resolve();
         await vi.advanceTimersByTimeAsync(5000);
-        expect(d.calls).toHaveLength(1); // 커밋 전에는 나가지 않는다
+        expect(d.calls).toHaveLength(1);
 
-        // 손을 떼면 그때 나간다
         void sender.commitNow();
         await vi.advanceTimersByTimeAsync(0);
         expect(d.calls).toEqual([{ heater: 10 }, { heater: 40 }]);
@@ -296,7 +290,6 @@ describe('createControlSender', () => {
         await vi.advanceTimersByTimeAsync(0);
         expect(d.calls).toHaveLength(1);
 
-        // 연결이 끊겨 상태를 비운 뒤 늦게 응답이 도착하는 상황
         sender.dispose();
         onSendingChange.mockClear();
         d.resolve({ heater: 50 });

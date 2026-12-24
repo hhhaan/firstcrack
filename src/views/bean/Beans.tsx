@@ -129,7 +129,6 @@ export const Beans = ({ onUpgrade }: BeansProps) => {
             case 'green':
                 return addButton(t('beans.addBean'), () => setBeanForm('new'));
             case 'blend':
-                // A blend is made of beans, so without any the first step is a bean.
                 return addButton(t('beans.blend.addBlend'), () =>
                     green.hasActive ? setBlendForm('new') : addFirstBean(),
                 );

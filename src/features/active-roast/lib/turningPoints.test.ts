@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { detectTurningPoints } from './turningPoints';
 
-/** Build monotonic time axis 0..n-1 sec with given BT series. */
 const axis = (bt: number[]) => ({
     xs: bt.map((_, i) => i),
     bt,
@@ -22,8 +21,8 @@ describe('detectTurningPoints', () => {
 
     it('detects a local BT minimum (decline → rise) once', () => {
         const bt: number[] = [];
-        for (let i = 0; i < 20; i++) bt.push(200 - i * 5); // cool to 105
-        for (let i = 0; i < 25; i++) bt.push(105 + i * 1.5); // heat
+        for (let i = 0; i < 20; i++) bt.push(200 - i * 5);
+        for (let i = 0; i < 25; i++) bt.push(105 + i * 1.5);
         const { xs } = axis(bt);
 
         const points = detectTurningPoints(xs, bt);
@@ -88,10 +87,8 @@ describe('detectTurningPoints', () => {
             if (t >= 70 && t <= 71) v -= 1;
             bt.push(v);
         }
-        // 딥 한복판까지만 잘라서 호출 → 단조성 깨짐 → 미발화
         const cut = xs.findIndex((t) => t > 70.5);
         expect(detectTurningPoints(xs.slice(0, cut), bt.slice(0, cut))).toEqual([]);
-        // 전체 시리즈 → 발화 + 정확한 TP
         const points = detectTurningPoints(xs, bt);
         expect(points.length).toBe(1);
         expect(points[0].timeSec).toBeGreaterThanOrEqual(50);
@@ -117,7 +114,6 @@ describe('detectTurningPoints', () => {
             xs.push(t);
             bt.push(180 + 0.02 * (t + 15) * (t + 15));
         }
-        // post-charge: 급락 후 TP≈60s
         for (let t = 0; t <= 200; t += 0.5) {
             xs.push(t);
             bt.push(90 + 95 * Math.exp(-t / 20) + 0.18 * t);

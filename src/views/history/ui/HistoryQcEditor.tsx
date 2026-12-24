@@ -21,7 +21,6 @@ const inputCls = (invalid: boolean) =>
             : 'border-border-subtle focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring'
     }`;
 
-/** Empty → null. Out of range or not a number → undefined (reject). One decimal place. */
 const parseDecimal = (raw: string, min: number, max: number): number | null | undefined => {
     const trimmed = raw.trim();
     if (trimmed === '') return null;

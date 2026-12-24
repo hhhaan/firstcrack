@@ -43,10 +43,8 @@ const setup = async (over: Partial<Input> = {}) => {
         return act(async () => root.render(createElement(Probe)));
     };
     await render();
-    /** One fresh reading `sec` seconds after Drop. */
     const read = (sec: number, liveBt: number, more: Partial<Input> = {}) =>
         render({ liveBt, nowMs: sec * 1000, btReceivedAtMs: sec * 1000, btDeviceTimestamp: sec, ...more });
-    // Drop at t=0: the wait starts here.
     const drop = () => render({ roastFinished: true, roasting: false });
     return {
         get: () => latest,
@@ -74,7 +72,6 @@ describe('between-batch reheat', () => {
     it('ignores everything in the first minute after Drop, including a late render of an early reading', async () => {
         const h = await wait();
         await h.drop();
-        // A whole wait shape inside the first minute still does not count.
         for (const [sec, bt] of shape(1)) await h.read(sec, bt);
         await h.read(59, 150);
         // The +59 s reading drawn again after the floor is still an early reading.
@@ -156,7 +153,6 @@ describe('between-batch reheat', () => {
         await h.read(69, 185);
         await h.read(70, 184);
         expect(h.writeHeater).toHaveBeenCalledOnce();
-        // Target passes without Charge: heat stays, status says so.
         await h.read(71, 218);
         expect(h.get().status).toBe('targetReached');
         expect(h.writeHeater).toHaveBeenCalledOnce();
@@ -229,7 +225,6 @@ describe('between-batch reheat', () => {
                 await h.read(sec, bt);
             expect(h.writeHeater).not.toHaveBeenCalled();
             expect(h.get().status).toBe('trough');
-            // A new rebound and a new fall after it can fire.
             for (const [sec, bt] of [
                 [130, 197],
                 [131, 197],
@@ -296,7 +291,6 @@ describe('between-batch reheat', () => {
         for (const [sec, bt] of shape(62)) await h.read(sec, bt);
         expect(h.writeHeater).not.toHaveBeenCalled();
         expect(h.get().status).toBe('stopped');
-        // Charge, then the next Drop.
         await h.render({ roasting: true, roastFinished: false, liveBt: 200, nowMs: 70_000 });
         await h.render({ roastFinished: true, roasting: false });
         await h.read(71, 200);

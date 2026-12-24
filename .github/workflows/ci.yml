@@ -301,7 +301,6 @@ jobs:
           fi
           gitleaks git . --log-opts="${BASE}..${HEAD}" --verbose --redact --no-banner
 
-  # Workflow syntax. Fast, no pnpm install.
   actionlint:
     if: *not-verified-bump
     runs-on: ubuntu-slim

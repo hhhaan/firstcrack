@@ -39,7 +39,6 @@ const BASE: Omit<ReplayControlInputs, 'writeHeater' | 'cancelUnsentHeater'> = {
     observationQuality: 'valid',
 };
 
-/** repo 표준 패턴 — 실제 훅을 렌더해 반환값을 노출한다 */
 const renderReplay = async (initial: Partial<ReplayControlInputs> = {}) => {
     const writeHeater = vi.fn(async (value: number): Promise<number | null> => value);
     const cancelUnsentHeater = vi.fn();
@@ -604,7 +603,6 @@ describe('useReplayControl', () => {
         await h.rerender({ liveBt: 120, elapsed: 30, confirmedTurningPoint: null });
         expect(h.writeHeater).not.toHaveBeenCalled();
 
-        // TP 확정 + 도달 → 발화
         await h.rerender({ liveBt: 111, elapsed: 130, confirmedTurningPoint: { fallback: false } });
         expect(h.writeHeater).toHaveBeenCalledWith(60);
         h.unmount();
@@ -684,7 +682,7 @@ describe('useReplayControl', () => {
         // setActive(false)는 다음 렌더에나 반영되므로 판정 effect의 stopCause 가드가 막아야 한다.
         for (const cut of [{ sidecarConnected: false }, { heaterWritable: false }]) {
             const h = await renderReplay();
-            await act(async () => h.get().toggle()); // t=0 이벤트 발화
+            await act(async () => h.get().toggle());
             h.writeHeater.mockClear();
             await h.rerender({ ...cut, liveBt: 111, elapsed: 130, confirmedTurningPoint: { fallback: false } });
             expect(h.get().active).toBe(false);
@@ -723,7 +721,7 @@ describe('useReplayControl', () => {
 
     it('수동 중지 후 다시 켜면 현재 레퍼런스 화력을 복원하고 이어간다', async () => {
         const h = await renderReplay();
-        await act(async () => h.get().toggle()); // t=0 h=80, index=1
+        await act(async () => h.get().toggle());
         h.writeHeater.mockClear();
         await act(async () => h.get().stop());
 
@@ -810,7 +808,7 @@ describe('useReplayControl', () => {
 
     it('레퍼런스 교체 커밋에서 옛 인덱스로 새 계획을 판정하지 않는다 — stale write 회귀', async () => {
         const h = await renderReplay();
-        await act(async () => h.get().toggle()); // t=0 이벤트 발화, index=1
+        await act(async () => h.get().toggle());
         h.writeHeater.mockClear();
         // 교체와 동시에 새 계획의 남은 이벤트가 전부 발화 가능한 조건을 준다.
         // 리셋이 effect였다면 판정 effect가 stale active로 한 번 실행돼 catch-up 쓰기가 나간다.
@@ -839,14 +837,13 @@ describe('useReplayControl', () => {
 
     it('stop()은 active일 때만 manual 사유를 남기고, 직접 토글 OFF는 사유가 없다', async () => {
         const h = await renderReplay();
-        // 비활성 상태의 슬라이더 조작(stop 호출)은 사유를 만들지 않는다
         await act(async () => h.get().stop());
         expect(h.get().stopReason).toBeNull();
         await act(async () => h.get().toggle());
         await act(async () => h.get().stop());
         expect(h.get().stopReason).toBe('manual');
         await act(async () => h.get().toggle());
-        await act(async () => h.get().toggle()); // 직접 OFF
+        await act(async () => h.get().toggle());
         expect(h.get().stopReason).toBeNull();
         h.unmount();
     });
@@ -857,7 +854,6 @@ describe('useReplayControl', () => {
         // 배치 1: 늦은 시각 + 고온으로 전 이벤트 소진
         await h.rerender({ liveBt: 210, elapsed: 650, confirmedTurningPoint: { fallback: false } });
         expect(h.get().nextEvent).toBeNull();
-        // 배출 → 종료
         await h.rerender({
             liveBt: 210,
             elapsed: 660,
@@ -865,12 +861,11 @@ describe('useReplayControl', () => {
             roastFinished: true,
             roasting: false,
         });
-        // 배치 2: 같은 레퍼런스로 새로 시작
         await h.rerender({ liveBt: 180, elapsed: 0, confirmedTurningPoint: null });
         h.writeHeater.mockClear();
         await act(async () => h.get().toggle());
         expect(h.get().active).toBe(true);
-        expect(h.writeHeater).toHaveBeenCalledWith(80); // 초기 화력 이벤트가 다시 발화
+        expect(h.writeHeater).toHaveBeenCalledWith(80);
         h.unmount();
     });
 
@@ -954,7 +949,6 @@ describe('useReplayControl', () => {
             await act(async () => h.get().toggle());
             await h.rerender({ dropBehavior: 'zero', ...dropMarked });
             await h.rerender({ dropBehavior: 'zero', ...dropMarked, roasting: false });
-            // 새 배치 차지
             await h.rerender({ dropBehavior: 'zero', liveBt: 180, elapsed: 0, confirmedTurningPoint: null });
             h.writeHeater.mockClear();
             await h.rerender({
@@ -1089,7 +1083,6 @@ describe('useReplayControl', () => {
         expect(h.writeHeater).not.toHaveBeenCalled();
         expect(h.get().active).toBe(false);
         expect(h.get().stopReason).toBe('timingGap');
-        // 사람이 다시 켜면 남은 이벤트부터 이어간다
         await act(async () => h.get().toggle());
         expect(h.writeHeater).toHaveBeenCalledWith(40);
         h.unmount();

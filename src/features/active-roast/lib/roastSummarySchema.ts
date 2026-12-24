@@ -29,7 +29,6 @@ const roastSummaryShape = z.object({
     weightGrams: z.number(),
     /** Measured roasted output, kg. Blank input yields NaN — treated as "not weighed", not invalid. */
     outputWeightKg: z.union([z.number(), z.nan()]).optional(),
-    /** Whole-bean / ground color, same free text as History. Blank = not measured yet. */
     colorWhole: z.string().optional(),
     colorGround: z.string().optional(),
     roastLevel: z.string().nullable(),

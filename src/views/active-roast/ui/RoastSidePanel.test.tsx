@@ -29,8 +29,6 @@ const baseProps = {
     phase: 'roasting',
     charged: true,
     roastEnded: false,
-    // deltaBT: '1.0',
-    // deltaET: '0.5',
     targetDelta: null,
     dtrPct: null as number | null,
     devTimeStr: '—',

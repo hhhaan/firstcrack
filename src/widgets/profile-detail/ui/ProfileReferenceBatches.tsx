@@ -48,7 +48,6 @@ export const ProfileReferenceBatches = ({
         : (batches[0]?.id ?? null);
     const attempted = useRef<string | null>(null);
     const [tab, setTab] = useState<'batches' | 'history'>('batches');
-    // The history tab exists only once something was recorded.
     const shownTab = changes.length > 0 ? tab : 'batches';
 
     useEffect(() => {

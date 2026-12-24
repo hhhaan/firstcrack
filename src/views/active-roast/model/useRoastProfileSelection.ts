@@ -12,7 +12,6 @@ export interface UseRoastProfileSelectionParams {
     isActive: boolean;
     charged: boolean;
     userProfile: UserProfile | null | undefined;
-    /** Inventory beans for the active workspace — used to invalidate stale ids (#176). */
     beans?: Pick<Bean, 'id'>[];
     /** Must be true before clearing — prevents wipe during loading placeholder. */
     beansReady?: boolean;

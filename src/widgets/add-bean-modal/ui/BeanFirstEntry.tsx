@@ -15,7 +15,6 @@ interface BeanFirstEntryProps {
 
 const EXAMPLE = ['Ethiopia Yirgacheffe Konga Washed', 'Ethiopia · Washed', '60.00'];
 
-/** The green coffee tab while it is empty. */
 export const BeanFirstEntry = ({ userId, entry, onDone }: BeanFirstEntryProps) => {
     const { t } = useTranslation();
     const form = useBeanForm(null);

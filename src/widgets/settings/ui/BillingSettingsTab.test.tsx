@@ -59,7 +59,6 @@ describe('BillingSettingsTab trial batch remainder', () => {
         const html = render();
         expect(html).toContain(`${trialStatus}:days=10,batches=199`);
         expect(html).not.toContain('batches=192');
-        // The unrelated credits card stays pending, with its purchase/history actions disabled.
         expect(html).toContain('settings.tabs.billing.creditsPending');
         expect(html).toContain('settings.tabs.billing.creditsSettings');
         expect(html.match(/disabled=""/g)).toHaveLength(2);

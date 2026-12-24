@@ -122,7 +122,6 @@ describe('HistorySessionDetail edit dialog', () => {
         expect(host.querySelector('header')?.textContent).toContain('26-01-15 14:35');
         expect((host.querySelector('[data-testid="history-color-whole"]') as HTMLInputElement).value).toBe('58.4');
         expect((host.querySelector('[data-testid="history-color-ground"]') as HTMLInputElement).value).toBe('63');
-        // Charge temp, Drop temp, duration, development time, development ratio.
         const values = () => [...host.querySelectorAll('[data-testid="history-results"] [data-part="actual"]')];
         expect(values().map((el) => el.textContent)).toEqual(['200.0°C', '210.0°C', '10:00', '2:00', '20.0%']);
         await render({ ...session(2), beans: null, bean_label: null });

@@ -1,4 +1,3 @@
-/** Runs `pnpm check:registry` so a stale generated preset copy also fails the test suite. */
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -25,7 +25,6 @@ interface UseRoastKeyboardShortcutsParams {
     isFullscreen: boolean;
     showEndRoastModal: boolean;
     showSummaryModal: boolean;
-    /** When true, block roast hotkeys while continue-batch modal is open. */
     showContinueModal?: boolean;
     phase: string;
     awaitingNextCharge: boolean;
@@ -34,7 +33,6 @@ interface UseRoastKeyboardShortcutsParams {
     onEnterStandby: () => void;
     onManualCharge: () => void;
     onMarkEvent: (event: string, note: string, pressKey: string) => void;
-    /** mod+2: first-crack button cycle (FC Start → FC End → clear). */
     onCycleFc: () => void;
     onMarkDrop: () => void;
     /** Same path as the summary Save button: form validation, then the roast save. */
@@ -52,7 +50,6 @@ interface UseRoastKeyboardShortcutsParams {
     markWhileReviewing?: boolean;
 }
 
-/** Base gate shared by all roast hotkeys (modals close the keyboard surface). */
 export function isRoastShortcutBaseEnabled(p: {
     isActive: boolean;
     showEndRoastModal: boolean;
@@ -77,7 +74,6 @@ export function isRoastChargeShortcutEnabled(p: {
     );
 }
 
-/** Event-mark buttons + hotkeys: Yellow / FC / Drop only while roasting. */
 export function isRoastEventMarkEnabled(phase: string): boolean {
     return phase === 'roasting';
 }
@@ -87,7 +83,6 @@ export function isRoastRefreshBlocked(phase: string, awaitingNextCharge: boolean
     return phase === 'roasting' || phase === 'ended' || awaitingNextCharge;
 }
 
-/** Summary popup only — save, or Escape for the header X. Neither starts the next batch. */
 export function isRoastSummaryShortcutEnabled(p: {
     isActive: boolean;
     showSummaryModal: boolean;
@@ -98,7 +93,6 @@ export function isRoastSummaryShortcutEnabled(p: {
     return p.isActive && p.showSummaryModal && !p.showEndRoastModal && !p.showContinueModal && !p.roastSummarySaving;
 }
 
-/** Saved-curve overlay after a successful save — same slot as “Return to charge wait”. */
 export function isRoastReturnToChargeWaitShortcutEnabled(p: {
     isActive: boolean;
     reviewing: boolean;
@@ -225,7 +219,6 @@ export const useRoastKeyboardShortcuts = ({
 
     const exitFullscreenHotkey = shortcutHotkeys(exitFullscreenKeys);
 
-    // Escape → exit fullscreen (only when fullscreen and no modal open)
     useHotkeys(
         exitFullscreenHotkey,
         (e) => {
@@ -272,7 +265,6 @@ export const useRoastKeyboardShortcuts = ({
         [canMarkEvents, onMarkEvent],
     );
 
-    // Ctrl/Meta + 2 → same cycle as the first-crack button
     useBoundShortcut(
         fcStartKeys,
         (e) => {

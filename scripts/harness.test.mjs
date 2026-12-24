@@ -12,7 +12,6 @@ import { releaseCiStatus } from './check-release-ci.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (file) => readFileSync(join(root, file), 'utf8');
 
-// Exercise the actual workflow shell blocks, with git/curl replaced in a temporary directory.
 function runBlock(name, workflow = 'deploy-edge-functions.yml') {
     const lines = read(`.github/workflows/${workflow}`).split('\n');
     const start = lines.findIndex((line) => line.includes(`- name: ${name}`));

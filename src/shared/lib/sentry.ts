@@ -27,7 +27,6 @@ import { OPTIMISTIC_ID_REFUSED_CODE } from './optimistic-id';
 const SENTRY_DSN = 'https://6f481b2630095f691ca8bc2464ef5a46@o4512570121191424.ingest.us.sentry.io/4512570137182208';
 
 const smoke = import.meta.env.VITE_SENTRY_SMOKE;
-/** PROD는 자동, DEV는 스모크 opt-in. 커스텀 React 핸들러 설치 여부도 이 값에 따른다. */
 export const isSentryEnabled = import.meta.env.PROD || smoke === 'true' || smoke === '1';
 
 const REDACTED = '[redacted]';
@@ -87,7 +86,6 @@ export const isClientRefusal = (error: unknown): boolean => {
     return true;
 };
 
-/** Query retry: skip deterministic client/PostgREST failures; still retry transport and 5xx. */
 export const retryUnlessClientRefusal = (failureCount: number, error: unknown): boolean =>
     !isClientRefusal(error) && failureCount < 2;
 
@@ -224,7 +222,6 @@ const QUERY_KEY_ROOT_TAGS: Record<string, { rpc?: string; table?: string }> = {
     'bean-purchase-costs': { table: 'bean_stock_events' },
 };
 
-/** Fallback when a query has no meta — infer rpc/table from the first queryKey segment. */
 export const tagsFromQueryKey = (queryKey: readonly unknown[]): Record<string, string> => {
     const root = typeof queryKey[0] === 'string' ? queryKey[0] : undefined;
     const mapping = root ? QUERY_KEY_ROOT_TAGS[root] : undefined;
@@ -344,7 +341,6 @@ export const reactRootOptions = (onHandled?: (error: unknown) => void) => {
     };
 };
 
-/** Sidecar HTTP failures already reported with a fixed message — skip duplicate capture. */
 export const isSidecarSentryReported = (error: unknown): boolean =>
     Boolean(error && typeof error === 'object' && (error as { sentryReported?: unknown }).sentryReported === true);
 
@@ -358,7 +354,6 @@ export const shouldSkipSidecarLoggerCapture = (error: unknown): boolean => {
     return false;
 };
 
-/** 조치 가능한 오류만 Sentry로 보낸다. SDK 미초기화(DEV 기본)면 no-op. */
 export const captureActionable = (error: unknown, context?: CaptureActionableOptions | Record<string, unknown>) => {
     if (isSidecarSentryReported(error)) return;
     const normalized = normalizeSupabaseError(error);

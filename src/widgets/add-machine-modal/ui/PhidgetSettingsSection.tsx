@@ -22,7 +22,6 @@ type Field = { key: string; label: string; options?: { value: string; label: str
 const ROLES: Role[] = ['bt', 'et'];
 const usesHubAddress = (model: string | undefined) => !isPhidgetUsb(model ?? '');
 
-/** One probe's card. Keeps its own advanced-section open state. */
 const PhidgetProbeCard = ({ role, params, setParam }: Props & { role: Role }) => {
     const { t } = useTranslation();
     const id = useId();

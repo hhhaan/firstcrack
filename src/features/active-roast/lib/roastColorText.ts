@@ -11,7 +11,6 @@ export const normalizeRoastColorText = (raw: string | null | undefined): string 
     return trimmed === '' ? null : trimmed;
 };
 
-/** Length cap applies to trimmed text; inputs may include extra surrounding spaces. */
 export const isRoastColorTooLong = (raw: string | null | undefined): boolean =>
     (normalizeRoastColorText(raw)?.length ?? 0) > ROAST_COLOR_MAX_LENGTH;
 

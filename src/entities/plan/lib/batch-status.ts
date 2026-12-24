@@ -1,6 +1,5 @@
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
 
-/** Display status. `done` includes a pending row whose sessions already filled the batch. */
 export type BatchStatus = 'pending' | 'in-progress' | 'done' | 'skipped';
 
 export const batchStatus = (b: PlanBatchWithProgress): BatchStatus => {

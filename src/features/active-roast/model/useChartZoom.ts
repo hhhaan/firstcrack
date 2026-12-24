@@ -3,7 +3,6 @@ import type { RefObject } from 'react';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-/** 줌 시 보장하는 최소 표시 구간 (초) */
 export const MIN_VISIBLE_SECS = 60;
 
 const getChartDataWidth = (rect: DOMRect, rightPad: number) => Math.max(1, rect.width - CHART_GRID_LEFT - rightPad);
@@ -34,7 +33,6 @@ export const useChartZoom = (
     MAX_TIME: number,
     minTime: number = 0,
     rightGridPad: number = CHART_GRID_RIGHT,
-    /** false면 휠 줌 비활성 */
     wheelEnabled: boolean = true,
     coordinateOrigin: number = 0,
     timelineKey: string = '',
@@ -130,9 +128,8 @@ export const useChartZoom = (
         const currentDuration = currentEnd - currentStart;
         if (currentDuration <= 0) return;
 
-        // zoom in (deltaY < 0) / out (deltaY > 0)
         if (event.deltaY < 0 && currentDuration <= MIN_VISIBLE_SECS) return;
-        if (event.deltaY > 0 && !zr) return; // already full range
+        if (event.deltaY > 0 && !zr) return;
 
         const rect = el.getBoundingClientRect();
         const dataWidth = getChartDataWidth(rect, pad);

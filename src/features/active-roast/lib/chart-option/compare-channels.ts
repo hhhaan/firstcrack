@@ -63,7 +63,6 @@ export const isCompareControlChannel = (channel: CompareChannel): boolean =>
     channel.source === 'fan' ||
     channel.source === 'drum';
 
-/** Only channels actually recorded in at least one session are offered. */
 export const compareChannels = (series: { points: ComparePoint[] }[], unit: TemperatureUnit): CompareChannel[] => {
     const points = series.flatMap((s) => s.points);
     const builtins = [

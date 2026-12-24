@@ -46,6 +46,5 @@ export const scaleTrackHeight = (ticks: number[], min: number, max: number, step
     return Math.round(Math.min(SCALE_MAX_PX, Math.max(SCALE_MIN_PX, dense, clear)));
 };
 
-/** 지시가 남아 있고 실측이 수렴 오차를 넘을 때만 라이브 라인·기기 n */
 export const showLiveFollow = (desired: number | undefined, feedback: number | null, tolerance: number): boolean =>
     desired != null && feedback != null && Math.abs(desired - feedback) > tolerance;

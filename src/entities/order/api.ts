@@ -42,7 +42,6 @@ export interface OrderPageParams {
     pageSize: number;
     status?: OrderStatusFilter;
     platform?: string | null;
-    /** Matches buyer name or platform order id. */
     search?: string;
     fromYM?: string | null;
     toYM?: string | null;

@@ -30,7 +30,6 @@ export interface MachineControlCompositionInput {
     /** 사이드카 재연결 대기 — 실측 동결 중이라 이탈 카운트를 멈춘다 (#307) */
     reconnecting: boolean;
     liveData: MachineFeedback;
-    /** 배출·로스팅 종료 */
     roastFinished: boolean;
     /** Heat handling when Replay stops at Drop. */
     pidDropBehavior: 'hold' | 'zero';
@@ -43,9 +42,7 @@ export interface MachineControlCompositionInput {
     referenceTpTime?: number | null;
     /** 프로파일 heater_events jsonb (#435) */
     replayHeaterEvents?: unknown;
-    /** Reference profile Charge BT (°C). Default hopper target on the door card. */
     referenceChargeBtC?: number | null;
-    /** Reference Drop BT (°C). Default discharge target on the door card. */
     referenceDropBtC?: number | null;
     /** Selected reference identity. A typed door target applies only to this reference. */
     referenceKey?: string | null;
@@ -74,9 +71,7 @@ export interface MachineControlCompositionInput {
     liveBt: number | null;
     elapsed: number;
     roasting: boolean;
-    /** Machine phase is preheating (before a Charge). Reheat may set its heat on the way up. */
     preheating?: boolean;
-    /** Settings: start Replay when Charge begins. */
     replayOnCharge?: boolean;
     /** Assembled at this boundary from flat roast settings. Off runs neither lead nor close. */
     dischargeAssist: DischargeAssist;
@@ -443,7 +438,6 @@ export const useMachineControlComposition = ({
             chargeOffset: reheatOffset,
             /** Hopper card target the `charge` mode counts down from. null = no reference Charge temperature. */
             chargeBt: fillTarget.bt,
-            /** Reheat BT in effect, whichever mode gives it. */
             resolvedBt: reheatTargetBt,
             valid: reheatHeater != null,
             bounds: heaterBounds,

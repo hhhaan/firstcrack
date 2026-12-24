@@ -23,7 +23,6 @@ export function SectionCard({ children, className = '' }: SectionCardProps) {
 type SectionCardHeaderProps = {
     title: ReactNode;
     description?: ReactNode;
-    /** Optional leading icon (e.g. Lucide node). */
     icon?: ReactNode;
 };
 
@@ -48,7 +47,6 @@ type SectionCardBodyProps = {
     className?: string;
 };
 
-/** Content region under the header. Put rows / controls here. */
 function SectionCardBody({ children, className = '' }: SectionCardBodyProps) {
     return <div className={`min-w-0 ${className}`}>{children}</div>;
 }

@@ -64,10 +64,6 @@ function liveTimeAtTemperature(
     return best == null ? null : Math.round(best);
 }
 
-/**
- * Apply chart event-marker drag: sync time + BT from nearest live sample, re-sort by time.
- * Pure — unit-tested without rendering the chart.
- */
 export function applyEventMarkerDrag(
     entries: LogEntry[],
     logId: string | undefined,
@@ -79,7 +75,6 @@ export function applyEventMarkerDrag(
     return applyEventMarkerEdit(entries, logId, { timeSec: newTimeSec }, livePoints, unit, maxTimeSec);
 }
 
-/** Move the saved turning point, or insert one, from a chart drag. Record only. */
 export function upsertReviewTurningPoint(
     entries: LogEntry[],
     timeSec: number,
@@ -218,7 +213,6 @@ export function applyEventMarkerEdit(
         .sort((a, b) => (logEntryTimeSec(a) ?? 0) - (logEntryTimeSec(b) ?? 0));
 }
 
-/** The time and BT `applyEventMarkerEdit` would store. Null when that edit is rejected. */
 export function linkedEventReading(
     event: { event: string; timeSec: number; tempC: number | null },
     patch: { timeSec?: number; tempC?: number },

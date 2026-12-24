@@ -44,7 +44,6 @@ import type { SaveRoastFormData, SaveRoastParams, SaveRoastResult, SyncRoastCurv
 
 export type { SaveRoastFormData, SaveRoastParams, SaveRoastResult, SyncRoastCurve };
 
-/** Prefer Drop event temp, then End, then live BT (#173). */
 export function resolveDropTempCelsius(logEntries: LogEntry[], rawBT: number | null | undefined): number | null {
     const drop =
         logEntries.find((e) => e.event === 'Drop' && e.tempC != null) ??
@@ -61,13 +60,11 @@ export type SaveRoastDeps = {
     flushCurve: (sessionId: string) => Promise<void>;
 };
 
-/** Handoff wins; otherwise ad-hoc linked batch from the save form. */
 export const resolveEffectiveBatch = (
     planBatchHandoff: PlanBatchHandoff | null,
     linkedBatch?: PlanBatchHandoff | null,
 ): PlanBatchHandoff | null => planBatchHandoff ?? linkedBatch ?? null;
 
-/** Core save path — testable without React hooks. */
 export async function saveRoastCore(deps: SaveRoastDeps, params: SaveRoastParams): Promise<SaveRoastResult> {
     const { plan, qc, saveOp, flushCurve } = deps;
 

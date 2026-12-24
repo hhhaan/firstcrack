@@ -42,7 +42,6 @@ const qMatch = (s: RoastSessionWithRelations, q: string): boolean => {
 /** Local calendar month key `YYYY-MM` (not the UTC slice of the ISO string). */
 export const localYearMonth = (d: Date): string => format(d, 'yyyy-MM');
 
-/** YYYY-MM range check on ISO roasted_at. Empty bounds = unbounded. */
 export const ymInRange = (iso: string | null, fromYM: string, toYM: string): boolean => {
     if (!fromYM && !toYM) return true;
     if (!iso) return false;
@@ -59,10 +58,6 @@ export const ymInRange = (iso: string | null, fromYM: string, toYM: string): boo
 export const normalizeYMRange = (fromYM: string, toYM: string): { fromYM: string; toYM: string } =>
     fromYM && toYM && fromYM > toYM ? { fromYM: toYM, toYM: fromYM } : { fromYM, toYM };
 
-/**
- * Full filter: search + level + date range + origin + profile — single pass.
- * Used by displayTotal and list filtering (rawSessions).
- */
 export const filterSessions = (
     sessions: RoastSessionWithRelations[],
     { search, levelFilter, fromYM, toYM, originFilter, profileFilter }: SessionFilterCriteria,
@@ -96,7 +91,6 @@ const compareNullable = (
     return dir * String(av).localeCompare(String(bv));
 };
 
-/** Client-side sort for history table columns. */
 export const sortSessions = (
     sessions: RoastSessionWithRelations[],
     sortKey: SessionSortKey,

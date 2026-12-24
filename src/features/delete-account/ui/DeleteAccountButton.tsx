@@ -12,7 +12,6 @@ type DeleteAccountButtonProps = {
     onDeleted: () => void;
 };
 
-/** Danger button that opens a dialog asking for the account email before deleting the account. */
 export const DeleteAccountButton = ({ email, onDeleted }: DeleteAccountButtonProps) => {
     const { t } = useTranslation();
     const tk = (key: string) => t(`settings.tabs.account.deleteAccount.${key}`);

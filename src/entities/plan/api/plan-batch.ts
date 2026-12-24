@@ -21,11 +21,6 @@ export const planBatchApi = {
         return data;
     },
 
-    /**
-     * Update a single batch.
-     * - If recurrence_rule_id is present: insert an exception row (modified)
-     * - If recurrence_rule_id is null: update the existing row directly (one-off batch)
-     */
     updateSingle: async (
         id: string,
         patch: PlanBatchUpdate,
@@ -44,7 +39,6 @@ export const planBatchApi = {
             );
         }
 
-        // One-off batch → update directly
         const { data, error } = await supabase.from('roast_plan_batches').update(patch).eq('id', id).select().single();
         if (error) throw error;
         return data;
@@ -95,36 +89,22 @@ export const planBatchApi = {
             return;
         }
 
-        // One-off batch → delete directly
         const { error } = await supabase.from('roast_plan_batches').delete().eq('id', id);
         if (error) throw error;
     },
 
-    /**
-     * Delete all future instances from a given date onward (from_this).
-     * Closes the existing recurrence_rules.until to (fromDate - 1).
-     */
     deleteFromThis: async (ruleId: string, fromDate: string): Promise<void> => {
-        // Set until to the day before fromDate, effectively truncating
         const untilStr = format(subDays(new Date(fromDate), 1), 'yyyy-MM-dd');
 
         const { error } = await supabase.from('recurrence_rules').update({ until: untilStr }).eq('id', ruleId);
         if (error) throw error;
     },
 
-    /**
-     * Delete all instances of a recurring batch (cancels the entire rule).
-     */
     deleteAll: async (ruleId: string): Promise<void> => {
         const { error } = await supabase.from('recurrence_rules').update({ status: 'cancelled' }).eq('id', ruleId);
         if (error) throw error;
     },
 
-    /**
-     * Update all future instances from a given date onward (from_this).
-     * Closes existing rule's until, then creates a new recurrence_rules record
-     * with the updated params starting from fromDate.
-     */
     updateFromThis: async (
         ruleId: string,
         fromDate: string,
@@ -155,10 +135,6 @@ export const planBatchApi = {
         return data;
     },
 
-    /**
-     * Update all instances of a recurring batch.
-     * Updates the recurrence_rules record (rrule + all master fields).
-     */
     updateAll: async (ruleId: string, patch: RecurrenceRuleMasterPatch): Promise<RecurrenceRule> => {
         const { data, error } = await supabase
             .from('recurrence_rules')
@@ -179,10 +155,6 @@ export const planBatchApi = {
         if (error) throw error;
     },
 
-    /**
-     * Create a single recurring rule (Master).
-     * No expanded instances — rendering will compute them via listForDateRange.
-     */
     createRecurring: async (
         _baseBatch: Omit<PlanBatchInsert, 'plan_id'>,
         rruleStr: string,

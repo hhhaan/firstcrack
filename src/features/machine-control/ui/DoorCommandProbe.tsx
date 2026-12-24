@@ -81,7 +81,6 @@ export const DoorCommandProbe = ({
     openHopper?: () => Promise<DoorProbeResult | null>;
     onFillClose?: () => void;
     hopperCloseError?: string | null;
-    /** Automatic switch and target per door card. Absent = no automatic controls. */
     doors?: {
         fill: DoorAutoState;
         discharge: DoorAutoState;

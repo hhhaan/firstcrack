@@ -56,7 +56,6 @@ export const NumberInput = ({
     step?: number;
     disabled?: boolean;
 }) => {
-    // null = show the stored value; a string = what the user is typing.
     const [draft, setDraft] = useState<string | null>(null);
 
     const clamp = (n: number) => {

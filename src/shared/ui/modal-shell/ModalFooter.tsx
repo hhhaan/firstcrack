@@ -19,9 +19,6 @@ type ModalFooterProps = {
     note?: ReactNode;
 };
 
-/**
- * Sticky footer chrome + cancel/primary actions. Put extra width/weight on `primaryClassName`.
- */
 export function ModalFooter({
     onCancel,
     cancelLabel,

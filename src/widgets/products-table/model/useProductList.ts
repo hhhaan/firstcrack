@@ -48,7 +48,6 @@ export const useProductList = (userId: string) => {
         activeCount: products.length - archivedCount,
         archivedCount,
         viewingArchived,
-        /** Entries of the `⋯` menu next to the search box. */
         menuActions:
             archivedCount > 0
                 ? [

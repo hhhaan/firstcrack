@@ -9,7 +9,6 @@ export const MasterDetailLayout = ({
     left: ReactNode;
     detail?: ReactNode | null;
     placeholder?: ReactNode;
-    /** Columns take the remaining page height; each column scrolls on its own. */
     fill?: boolean;
 }) => (
     <div

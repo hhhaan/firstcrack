@@ -13,7 +13,6 @@ export const formatKg = (grams: number): string => {
     return grams < 0 && Number(text) !== 0 ? `−${text}` : text;
 };
 
-/** Live elapsed clock: floor fractional seconds. 90.6 → "1:30" */
 export const formatElapsed = (secs: number): string => {
     const m = Math.floor(secs / 60);
     const s = Math.floor(secs % 60);
@@ -23,7 +22,6 @@ export const formatElapsed = (secs: number): string => {
 /** History BBP sits before Charge; prefix minus instead of breaking m:ss math. */
 export const formatSignedElapsed = (secs: number): string => `${secs < 0 ? '-' : ''}${formatElapsed(Math.abs(secs))}`;
 
-/** Recorded duration: round fractional seconds; null → "—". 90.6 → "1:31" */
 export const formatDuration = (seconds: number | null): string => {
     if (seconds == null) return '—';
     const total = Math.round(seconds);
@@ -32,7 +30,6 @@ export const formatDuration = (seconds: number | null): string => {
     return `${m}:${String(s).padStart(2, '0')}`;
 };
 
-/** Format ISO → "YY-MM-DD" in the local calendar day (or '—' on null). */
 export const formatDateShort = (iso: string | null, timeZone?: string): string => {
     if (!iso) return '—';
     const d = new Date(iso);
@@ -73,7 +70,6 @@ export const formatAmount = (value: number, lang?: string): string => {
     return Math.round(value).toLocaleString(locale);
 };
 
-/** ko→₩, ja→¥, zh→¥, else→$ (USD fallback). */
 export const currencySymbol = (lang?: string): string => {
     const l = lang?.toLowerCase() ?? '';
     if (l.startsWith('ko')) return '₩';

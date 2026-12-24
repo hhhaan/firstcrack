@@ -66,7 +66,6 @@ export const detectChargeOnset = (
 
     if (found) return onset;
 
-    // fallback: rightmost near-max of global max in lookback
     let maxBt = -Infinity;
     for (const p of window) {
         if (p.bt > maxBt) maxBt = p.bt;

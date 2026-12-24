@@ -103,10 +103,8 @@ const controlAxisLabel = (value: number, unit: string) => {
 export const COMPARE_GRID_LEFT = CHART_GRID_LEFT;
 export const COMPARE_GRID_RIGHT = 56;
 
-/** Shared with zoom and the aligned phase/control plots. */
 export const compareChartRightMargin = (_channels: CompareChannel[]): number => COMPARE_GRID_RIGHT;
 
-/** Multi-session overlay chart (History compare) — same visual grammar as the live roast chart. */
 export const buildCompareChartOption = (
     active: CompareChartSeries[],
     {

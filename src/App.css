@@ -94,7 +94,6 @@
         "zero" 0;
 }
 
-/* ── Light theme ─────────────────────────────────────────────── */
 @theme {
     --font-display: "Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     --font-body: "Inter", "SUIT", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
@@ -124,7 +123,6 @@
     --color-input-bg: #ffffff;
     --color-surface-hover: #e5e7eb;
     --color-strong-border: #d1d5dc;
-    /* Field being typed in: a gray line and a soft 3px ring. */
     --color-focus: #99a1af;
     --color-focus-ring: rgba(16, 24, 40, 0.08);
 
@@ -164,7 +162,6 @@
     --shadow-edge: rgba(0, 0, 0, 0.08) 0px 0px 0px 0.5px;
 }
 
-/* ── Sensor & chart tokens (light) ──────────────────────────── */
 :root {
     --color-compare-blue: oklch(0.6 0.17 225);
     --color-compare-green: oklch(0.6 0.18 155);
@@ -211,7 +208,6 @@
     --color-phase-danger: #dc2626;
     --color-phase-danger-bg: rgba(220, 38, 38, 0.1);
 
-    /* Palette (light) */
     --color-palette-yellow: oklch(0.78 0.18 88);
     --color-palette-green: oklch(0.6 0.18 155);
     --color-palette-teal: oklch(0.62 0.16 165);
@@ -221,11 +217,9 @@
     --color-palette-violet: oklch(0.58 0.15 275);
     --color-palette-lavender: oklch(0.64 0.14 275);
 
-    /* Event marker colors (light) */
     --color-event-mark: oklch(0.55 0 0);
     --color-event-control: oklch(0.55 0.2 25);
 
-    /* Control chart colors (light) */
     --color-control-drum: oklch(0.6 0.15 155);
     --color-control-drum-target: oklch(0.6 0.15 155 / 0.55);
     --color-control-heat: oklch(0.74 0.16 80);
@@ -235,13 +229,10 @@
     --color-control-fan-target: oklch(0.56 0.16 245 / 0.55);
     --color-control-fan-area: oklch(0.56 0.16 245 / 0.22);
 
-    /* Chart misc (light) */
     --color-chart-axis-pointer: #64748b;
     --color-chart-tooltip-time: #9ca3af;
     --color-chart-marker-label: #202020;
 }
-
-/* ── Dark theme ──────────────────────────────────────────────── */
 
 html,
 body,
@@ -306,7 +297,6 @@ html[lang="en"] {
     font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* First-run pin card: the card rises, then the app icon drops into the Dock or taskbar. */
 @media (prefers-reduced-motion: no-preference) {
     .app-pin-enter {
         animation: app-pin-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) both;

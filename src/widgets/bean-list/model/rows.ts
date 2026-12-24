@@ -39,7 +39,6 @@ export const buildBeanRow = (bean: Bean, { stock, assets, usage, now = Date.now(
     return { bean, currentGrams, daysLeft, outlook: outlook(), asset: assets[bean.id] ?? null };
 };
 
-/** Most urgent first: below zero, then the days left, then beans nobody is roasting. */
 const depletionRank = ({ outlook, daysLeft }: BeanRow): number => {
     if (outlook === 'negative') return -1;
     if (daysLeft != null) return daysLeft;
@@ -62,6 +61,5 @@ const COMPARE: Record<BeanSortKey, (a: BeanRow, b: BeanRow) => number> = {
 export const sortBeanRows = (rows: BeanRow[], { key, desc }: BeanSort): BeanRow[] =>
     [...rows].sort((a, b) => (desc ? -1 : 1) * COMPARE[key](a, b) || a.bean.name.localeCompare(b.bean.name));
 
-/** First press on a number column shows the largest first. */
 export const nextBeanSort = (current: BeanSort, key: BeanSortKey): BeanSort =>
     current.key === key ? { key, desc: !current.desc } : { key, desc: key === 'stock' || key === 'value' };

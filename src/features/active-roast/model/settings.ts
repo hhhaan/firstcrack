@@ -159,7 +159,6 @@ export const updateRoastSettings = (patch: Partial<RoastSettings>) => {
     if (_pendingPatch === null) void _flush();
 };
 
-/** Patches one channel. Other channels keep their stored style. */
 export const updateCurveStyle = (channel: CurveChannel, patch: Partial<CurveChannelStyle>) => {
     const merged = { ..._settings.curveStyles[channel], ...patch };
     return updateRoastSettings({

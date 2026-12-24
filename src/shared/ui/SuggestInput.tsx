@@ -8,7 +8,6 @@ import { inputCls } from './form-styles';
 export type SuggestOption = {
     value: string;
     label: string;
-    /** Quiet text at the right edge, such as the stock left. */
     hint?: string;
     danger?: boolean;
 };
@@ -18,13 +17,10 @@ interface SuggestInputProps extends Omit<ComponentProps<'input'>, 'value' | 'onC
     onTextChange: (text: string) => void;
     options: SuggestOption[];
     onPick: (option: SuggestOption) => void;
-    /** Shown instead of the list when nothing matches. Without it the list just closes. */
     emptyText?: string;
-    /** Enter takes the first match. Off: Enter submits the form with the typed text. */
     pickFirst?: boolean;
 }
 
-/** Text field that offers matching values under it. Arrow keys and Enter or a press pick one; typing is always allowed. */
 export const SuggestInput = ({
     text,
     onTextChange,

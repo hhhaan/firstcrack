@@ -22,7 +22,6 @@ type CuppingSampleSummaryProps = {
     eventId: string;
     samples: CuppingSampleWithMeta[];
     isLoading: boolean;
-    /** Ended session: view scores only (no add/reorder/delete). */
     readOnly?: boolean;
     formSnapshot?: unknown;
     onAddClick: () => void;

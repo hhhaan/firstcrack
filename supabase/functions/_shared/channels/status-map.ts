@@ -140,10 +140,8 @@ export function shopifyToCanonical(
     if (fin === 'refunded' || fin === 'voided') return 'refunded';
     if (fin === 'partially_refunded' && (ful === 'restocked' || ful === 'fulfilled')) return 'refunded';
 
-    // Fully shipped / fulfilled (display + filter synonym)
     if (ful === 'fulfilled' || ful === 'shipped') return 'shipped';
 
-    // In-progress fulfillment (display enums + filter synonyms)
     if (
         ful === 'partial' ||
         ful === 'partially_fulfilled' ||

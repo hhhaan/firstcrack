@@ -28,7 +28,6 @@ const show = (value: unknown): string => {
     );
 };
 
-/** Keys whose value differs between two results, `∅` for a key only one side has. */
 const diff = (base: Raw, out: Raw, skip?: string): string =>
     [...new Set([...Object.keys(base), ...Object.keys(out)])]
         .sort()
@@ -268,7 +267,6 @@ const OTHERS = [
     { a: 1 },
 ];
 
-/** `missing` removes the key. Every other probe stores that value under the key. */
 const MISSING = Symbol('missing');
 const PROBES: unknown[] = [MISSING, ...OTHERS, ...NUMBERS, ...STRINGS];
 
@@ -337,7 +335,6 @@ const LEGACY_SPACE: Record<string, unknown[]> = {
     autoChargeDropC: [7],
     autoDropConfirmC: [4],
     dischargeAssistLeadSec: [3],
-    // Current keys the old-key rules read.
     tempTicksC: [[100, 200], []],
     tempTickMode: ['list', 'interval'],
     rorTickMode: ['list', 'interval'],
@@ -388,7 +385,6 @@ const legacyEdits = once(() =>
     }),
 );
 
-/** Every result the other tests pin, built once whichever test runs first. */
 const allSeen = () => {
     for (const field of FIELDS) {
         probeField(field);

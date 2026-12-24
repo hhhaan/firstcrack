@@ -60,7 +60,6 @@ const BASE: Omit<Inputs, 'writeHeater' | 'cancelUnsentHeater'> = {
     dischargeAssist: { enabled: true, closeEnabled: true, closeSec: 10, leadC: 1 },
 };
 
-/** repo 표준 패턴 — 실제 훅을 렌더해 반환값을 노출한다 */
 const renderDoors = async (initial: Partial<Inputs> = {}) => {
     const writeHeater = vi.fn(async (value: number): Promise<number | null> => value);
     const cancelUnsentHeater = vi.fn();
@@ -702,7 +701,6 @@ describe('BT discharge replay', () => {
             liveBt: 200,
             ...over,
         });
-        /** One new valid sidecar read, `step` polls after the first. */
         const read = (options: Partial<Inputs>, step: number, over: Partial<Inputs> = {}): Partial<Inputs> => ({
             ...options,
             elapsed: 400 + step * 0.5,
@@ -1130,7 +1128,6 @@ describe('BT discharge replay', () => {
         const replaced = { ...options, connectionEpoch: 8 };
         await h.rerender({ ...replaced, liveBt: 204 });
         expect(h.get().dischargeStatus).toBe('reconnected');
-        // A full qualifying dwell on the new connection still does not open.
         for (const at of [10_500, 11_000, 11_500, 12_000]) await h.rerender(sample(replaced, at));
         expect(options.writeDischargeOpen).not.toHaveBeenCalled();
         await h.rerender(sample(replaced, 12_500, { dischargeTargetBt: null }));
@@ -1368,7 +1365,6 @@ describe('optional pre-Charge hopper replay', () => {
         auditOwnerId: '10000000-0000-4000-8000-000000000001',
         auditActorId: '10000000-0000-4000-8000-000000000002',
     };
-    /** A roasting sample after Charge: real TP, raw BT at the discharge target. */
     const roastAt = (input: Partial<Inputs>, n: number, elapsed: number) => ({
         ...next(input, n),
         roasting: true,
@@ -1474,16 +1470,13 @@ describe('optional pre-Charge hopper replay', () => {
         const writeFillOpen = vi.fn(async () => ({ wrote: 1 }) as DoorProbeResult);
         const input = waiting({ writeFillOpen });
         const h = await renderDoors(input);
-        // Two low readings right at Drop, then BT stays at the target.
         for (const n of [2, 3]) await h.rerender({ ...next(input, n), liveBt: 150 });
         for (const n of [3, 4, 5, 59, 60, 61, 62, 90]) await h.rerender(next(input, n));
         expect(h.get().fillStatus).toBe('fall');
         expect(writeFillOpen).not.toHaveBeenCalled();
-        // One low reading after the first minute is still only a dip.
         await h.rerender({ ...next(input, 91), liveBt: 170 });
         for (const n of [92, 93, 94]) await h.rerender(next(input, n));
         expect(writeFillOpen).not.toHaveBeenCalled();
-        // A real fall: two consecutive low readings, then the rise back.
         for (const n of [95, 96]) await h.rerender({ ...next(input, n), liveBt: 170 });
         for (const n of [97, 98]) await h.rerender(next(input, n));
         expect(writeFillOpen).toHaveBeenCalledOnce();
@@ -1621,7 +1614,6 @@ describe('optional pre-Charge hopper replay', () => {
         expect(h.get().active).toBe(false);
 
         const roast = { ...input, sessionId: crypto.randomUUID() };
-        // Charge at 65 s on the read clock.
         await h.rerender({ ...roastAt(roast, 64, 0), confirmedTurningPoint: null });
         await h.rerender({ ...roastAt(roast, 65, 0), confirmedTurningPoint: null });
         expect(h.get().dischargeStatus).toBe('tp');
@@ -1704,7 +1696,6 @@ describe('optional pre-Charge hopper replay', () => {
         expect(writeFillOpen).toHaveBeenCalledOnce();
         const guard = guards[0];
         expect(guard()).toBe(true);
-        // A newer valid reading extends the same hold.
         await h.rerender(next(input, 3));
         expect(guard()).toBe(true);
         // The UI stalls past 1.5 polling intervals since the hold was last judged.
@@ -1770,7 +1761,6 @@ describe('door shadow facts', () => {
         });
         await h.jump({ ...armed, confirmedTurningPoint: {} });
         expect(h.get().shadow?.discharge?.afterTp).toBe(true);
-        // Switch off: the roast is still named, with nothing to open.
         await h.jump({ ...armed, dischargeTargetBt: null });
         expect(h.get().shadow?.discharge).toMatchObject({ targetBt: null, enabled: false });
         await h.unmount();
@@ -1792,7 +1782,6 @@ describe('door shadow facts', () => {
             fill: { id: 'shadow-wait-1', targetBt: 200, enabled: true, sinceMs: 10_000 },
             discharge: null,
         });
-        // A manual hopper command ends automatic opening for this wait.
         await act(async () => h.get().cancelHopperWait());
         expect(h.get().shadow?.fill?.enabled).toBe(false);
         await h.unmount();

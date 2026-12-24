@@ -2,12 +2,7 @@ import { cn } from '@shared/lib/cn';
 import type { ComponentProps } from 'react';
 
 export interface CardProps extends ComponentProps<'div'> {
-    /** Rendered element. `section` for a titled region. */
     as?: 'div' | 'section';
-    /**
-     * `none` the content draws its own edges (tables, grids) · `sm` 16px · `md` 20px ·
-     * `lg` detail panels · `xl` empty and locked states.
-     */
     padding?: 'none' | 'sm' | 'md' | 'lg' | 'xl';
 }
 

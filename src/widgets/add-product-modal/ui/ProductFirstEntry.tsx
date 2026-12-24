@@ -14,7 +14,6 @@ interface ProductFirstEntryProps {
     onDone: (productId: string) => void;
 }
 
-/** The finished-goods tab while it is empty. */
 export const ProductFirstEntry = ({ entry, onDone }: ProductFirstEntryProps) => {
     const { t } = useTranslation();
     const { workspaceOwnerId: userId } = useActiveWorkspace();

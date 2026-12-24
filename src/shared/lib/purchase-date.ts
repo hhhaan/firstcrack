@@ -1,6 +1,5 @@
 import { format, isSameDay } from 'date-fns';
 
-/** `beans.purchase_date` for the picked local day. */
 export const purchaseDateKey = (day: Date): string => format(day, 'yyyy-MM-dd');
 
 /**

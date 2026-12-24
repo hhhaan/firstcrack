@@ -7,7 +7,6 @@ describe('recognizeBean', () => {
         ['colombia narino pink bourbon', ['Colombia', 'Nariño', '', 'Pink Bourbon']],
         ['Kenya Nyeri AA SL28 Anaerobic Natural', ['Kenya', 'Nyeri', 'Anaerobic Natural', 'SL28']],
         ['Panama Boquete Geisha', ['Panama', 'Boquete', '', 'Gesha (Geisha)']],
-        // A region alone implies its country.
         ['Huehuetenango SHB', ['Guatemala', 'Huehuetenango', '', '']],
         // Whole words only, and nothing invented.
         ['Kenyatta Naturally', ['', '', '', '']],

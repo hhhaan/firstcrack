@@ -1,4 +1,3 @@
-// i18n 키 동기화 검사: en 기준 누락 키 검출. STRICT 로케일은 exit 1.
 import { readFileSync } from 'node:fs';
 
 const STRICT = ['ko', 'ja', 'zh-CN'];

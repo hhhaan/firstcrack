@@ -20,9 +20,6 @@ const TEMP = {
     timestamp: Date.now() / 1000,
 };
 
-/**
- * Minimal sidecar HTTP mock so Active Roast can Charge without Tauri/Python.
- */
 export function startSidecarMock(port = 9999): Promise<http.Server> {
     let tick = 0;
     const server = http.createServer((req, res) => {

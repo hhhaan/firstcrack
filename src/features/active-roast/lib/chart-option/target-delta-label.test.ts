@@ -90,7 +90,6 @@ describe('buildTargetDeltaMarkPoint', () => {
         }) as { coord: [number, number]; label: { formatter: string; color: string } };
 
         expect(mp).not.toBeNull();
-        // BT 191, target 190 → delta +1, mid 190.5
         expect(mp.coord[0]).toBe(30);
         expect(mp.coord[1]).toBeCloseTo(190.5);
         expect(mp.label.formatter).toBe('+1.0°');

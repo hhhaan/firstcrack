@@ -8,23 +8,17 @@ type ModalHeaderProps = {
     titleId: string;
     onClose: () => void;
     closeLabel?: string;
-    /** Optional subtitle under the title (e.g. edit context). */
     subtitle?: ReactNode;
-    /** Left of the title block (back control, icon). */
     leading?: ReactNode;
     className?: string;
     titleClassName?: string;
     closeClassName?: string;
-    /** Borderless 18px title row for compact form modals. */
     compact?: boolean;
 };
 
 const defaultCloseCls =
     'w-9 h-9 rounded-xl border-none bg-surface text-muted flex items-center justify-center cursor-pointer transition-all hover:text-primary shrink-0';
 
-/**
- * Title row + close control. Put chrome (border/bg) on `className`.
- */
 export function ModalHeader({
     title,
     titleId,

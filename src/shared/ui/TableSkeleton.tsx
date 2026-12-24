@@ -1,9 +1,7 @@
 import { Skeleton } from '@shared/ui/Skeleton';
 
 export type TableSkeletonCol = {
-    /** Column width (th/td style) */
     width: string;
-    /** Skeleton bar width — default 70% */
     bar?: string | number;
     height?: number;
     borderRadius?: string;
@@ -16,7 +14,6 @@ type Props = {
     minWidth?: string;
 };
 
-/** Generic table loading shell — matches History/Orders/Cupping list tables. */
 export const TableSkeleton = ({ cols, rows = 6, className = '', minWidth }: Props) => (
     <div
         className={`overflow-x-auto rounded-2xl border border-border bg-main-bg ${className}`}

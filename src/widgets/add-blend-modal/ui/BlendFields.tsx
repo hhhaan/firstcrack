@@ -7,7 +7,6 @@ import { addRow, removeRow, typeRatio } from '../lib/rows';
 import type { BlendFormState } from '../model/useBlendForm';
 import { BlendComponentRow } from './BlendComponentRow';
 
-/** The blend form without its frame: the modal and the empty inventory both show it. */
 export const BlendFields = ({ form }: { form: BlendFormState }) => {
     const { t } = useTranslation();
     const { rows, changeRows, options, total, nameError, fieldsRef, register, setFocus } = form;

@@ -193,7 +193,6 @@ export const RecordEventsEditor = ({ events, unit, samples, onSave, errorText, o
                                     const error = errors[d.index];
                                     const errorId = `record-event-error-${d.index}`;
                                     const added = d.index < 0;
-                                    // A row added in this dialog can always be taken back out.
                                     const deletable = added || isSavedRowDeletable(d.type);
                                     const fixed = isFixedEventDraft(d.type, curve);
                                     const fixedTitle = fixed

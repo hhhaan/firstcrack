@@ -3,11 +3,9 @@ import { Search } from 'lucide-react';
 import type { ComponentProps } from 'react';
 
 export interface SearchFieldProps extends ComponentProps<'input'> {
-    /** Classes for the frame (width, margin, flex). The input itself is not restyled. */
     className?: string;
 }
 
-/** The one search box: 40px bordered frame, leading search icon, borderless input. Props go to the input. */
 export const SearchField = ({ className, ...props }: SearchFieldProps) => (
     <label
         className={cn(

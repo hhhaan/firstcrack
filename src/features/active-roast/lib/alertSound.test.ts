@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALERT_SOUND_KINDS, playAlertSound } from './alertSound';
 
-/** Minimal Web Audio stand-in: records every scheduled start() so we can see the burst shape. */
 const started: number[] = [];
 
 class Param {

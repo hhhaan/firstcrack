@@ -15,7 +15,6 @@ export const useRoastSourceCandidates = (ownerId: string, profileId: string | nu
     const blends = useBlends(ownerId);
     const profiles = useRoastProfiles(ownerId);
     const history = useProfileSourceHistory(ownerId, profileId);
-    // An archived source drops out of the picker and the automatic default, like a deleted one.
     const pickBeans = useMemo(() => activeBeans(beans.data ?? []), [beans.data]);
     const pickBlends = useMemo(() => activeBlends(blends.data ?? []), [blends.data]);
     const candidates = useMemo(

@@ -104,7 +104,6 @@ serveWithSentry('channel-connect', async (req) => {
         shopIdentifier = test.shopIdentifier;
         displayName = body.displayName?.trim() || test.displayName;
 
-        // Persist refreshed tokens if adapter minted any during test
         const refreshed = await adapter.refreshAuth(credentials);
         if (refreshed) secretsToStore = { ...secretsToStore, ...refreshed };
 

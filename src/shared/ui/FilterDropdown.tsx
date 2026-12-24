@@ -6,7 +6,6 @@ interface FilterDropdownProps {
     value: string;
     options: string[];
     onSelect: (v: string) => void;
-    /** Maps an option value to display text. Omit when the value is already user-facing. */
     optionLabel?: (v: string) => string;
 }
 

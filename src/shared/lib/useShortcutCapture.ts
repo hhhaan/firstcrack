@@ -5,11 +5,6 @@ import { useEffect, useRef, useState } from 'react';
 
 export type ShortcutCaptureDecision = 'accept' | 'reject';
 
-/**
- * Records one chord or a double. The first accepted chord waits `DOUBLE_PRESS_MS`.
- * The same chord again saves the double. The wait ending saves the single.
- * A different chord starts over. Escape cancels.
- */
 export function useShortcutCapture({
     active,
     onCandidate,

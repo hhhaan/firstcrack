@@ -236,7 +236,6 @@ describe('MachineControlPanel display', () => {
         const model = panelModel();
         Object.assign(model.reheat, { enabled: true, targetBt: 100 });
         const { host, unmount } = renderPanel(model, false, false, 'F');
-        // The reheat fields are typed in the dialog the rail's summary opens.
         act(() => host.querySelector<HTMLElement>('[data-testid="reheat-open"]')?.click());
         const input = document.querySelector('[aria-label="machines.reheat.targetBt"]') as HTMLInputElement;
         expect(input.value).toBe('212');

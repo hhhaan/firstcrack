@@ -3,7 +3,6 @@ import type { ComponentProps, ReactNode } from 'react';
 
 export interface ChipProps extends ComponentProps<'button'> {
     children: ReactNode;
-    /** On: filled with the action color. Off: bordered. */
     selected?: boolean;
 }
 

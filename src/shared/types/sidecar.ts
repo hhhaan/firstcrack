@@ -170,6 +170,5 @@ export interface TemperatureReading {
     processing?: TemperatureProcessing;
     /** 직전 read 실패로 이전 값을 유지 중인지 (사이드카 fail-open) */
     stale?: boolean;
-    /** 백그라운드 자동 재연결 진행 중인지 */
     reconnecting?: boolean;
 }

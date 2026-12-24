@@ -16,14 +16,10 @@ const focusOnMount = (form: HTMLFormElement | null) => {
 interface FirstEntryProps {
     title: string;
     description: string;
-    /** Grid columns of the preview. The second column is hidden in a small window. */
     columns: string;
-    /** Name, one text column, then numbers. */
     head: string[];
     example: string[];
-    /** The row as typed so far; null while nothing is typed. */
     draft: string[] | null;
-    /** What the typed values work out to. */
     details?: ReactNode;
     submitLabel: string;
     saving: boolean;
@@ -33,7 +29,6 @@ interface FirstEntryProps {
     children: ReactNode;
 }
 
-/** An empty list as its own first form, next to the row it is about to add. */
 export const FirstEntry = ({
     title,
     description,
@@ -115,7 +110,6 @@ interface EntryBlockedProps {
     onAction: () => void;
 }
 
-/** Shown instead of the form when something else has to exist first. */
 export const EntryBlocked = ({ title, description, action, onAction }: EntryBlockedProps) => (
     <div className="pt-8">
         <h2 className={titleCls}>{title}</h2>

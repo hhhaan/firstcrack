@@ -13,7 +13,6 @@ const sample = (t: number, heaterSet: number | null = 7): TsvPoint => ({
     heaterSet,
 });
 
-// Drop moved earlier to 100 s, End at 120 s; the TSV runs to 150 s.
 const record = {
     events: [
         { id: 'c', type: 'Charge', time_sec: 0, temp_c: 200 },

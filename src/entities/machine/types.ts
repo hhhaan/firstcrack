@@ -10,7 +10,6 @@ export type {
     TemperatureReading,
 } from '@shared/types/sidecar';
 
-/** Persisted machine config (app domain — not a sidecar DTO). */
 export interface Machine {
     id: string;
     name: string;

@@ -19,7 +19,6 @@ type SentryEvent = {
 
 let env: Record<string, string>;
 let fetchMock: ReturnType<typeof vi.fn>;
-/** Handler that serveWithSentry passed to the stubbed Deno.serve. */
 let served: ((req: Request) => Promise<Response>) | null;
 
 const sentEvent = (): SentryEvent => JSON.parse(fetchMock.mock.calls[0][1].body);

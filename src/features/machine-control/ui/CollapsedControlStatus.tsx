@@ -6,7 +6,6 @@ import {
     resolveReplayTpWait,
 } from '../lib/replayStatus';
 
-/** Status dots for the folded rail. Folding hides the editors; it does not drop Replay status. */
 export const CollapsedControlStatus = ({ replay }: { replay: ReplayTpWaitFacts & { observationHold: boolean } }) => {
     const { t } = useTranslation();
     const replayTpWait = resolveReplayTpWait(replay);

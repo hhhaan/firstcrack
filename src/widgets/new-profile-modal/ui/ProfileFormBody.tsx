@@ -32,7 +32,6 @@ type ProfileFormBodyProps = {
     isValid: boolean;
     saveConflict: boolean;
     selectedSession: SessionSummaryRow | null;
-    /** Curve numbers — read-only, cut from the source session. */
     summary: SessionSummary | null;
     beans: Bean[];
     blends: BlendOption[];

@@ -9,7 +9,6 @@ import { useTranslation } from 'react-i18next';
 export const useRoastCloseGuard = () => {
     const { t } = useTranslation();
     const translate = useEffectEvent((key: string) => t(key));
-    // ── Effect: 로스팅 중 / ended 미저장 창 닫기 확인 (#177) ──────
     useEffect(() => {
         if (!('__TAURI_INTERNALS__' in window)) return;
         const win = getCurrentWindow();

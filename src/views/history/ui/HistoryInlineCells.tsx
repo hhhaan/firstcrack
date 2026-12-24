@@ -16,13 +16,10 @@ import { type ReactNode, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRecordWriteAccess } from '../hooks/useRecordWriteAccess';
 
-/** Editing a cell must not open the record (row click). */
 const stopRowClick = (event: { stopPropagation: () => void }) => event.stopPropagation();
 
 type InlineTextCellProps = {
-    /** Raw text the input starts from. */
     value: string;
-    /** What the cell shows when not editing. */
     display: ReactNode;
     label: string;
     canWrite: boolean;
@@ -32,7 +29,6 @@ type InlineTextCellProps = {
     onSave: (draft: string) => Promise<string | null>;
 };
 
-/** Click to edit in the table cell. Enter/blur saves, Escape cancels. */
 const InlineTextCell = ({ value, display, label, canWrite, maxLength, placeholder, onSave }: InlineTextCellProps) => {
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState(value);
@@ -98,7 +94,6 @@ const InlineTextCell = ({ value, display, label, canWrite, maxLength, placeholde
                 setError(null);
                 setEditing(true);
             }}
-            // Plain text at rest; row hover turns every editable cell into a field, cell hover darkens it.
             className="group/cell -mx-1.5 -my-1 flex w-[calc(100%+12px)] max-w-[calc(100%+12px)] cursor-text items-center gap-1 rounded-md border border-transparent bg-transparent px-1.5 py-1 text-start text-inherit transition group-hover:border-border group-hover:bg-input-bg hover:border-strong-border! focus-visible:border-strong-border focus-visible:outline-none"
         >
             <span className="min-w-0 flex-1 truncate">{display}</span>

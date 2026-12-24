@@ -11,7 +11,6 @@ import { BeanFields } from './BeanFields';
 
 interface AddBeanModalProps {
     userId: string;
-    /** null = add a new bean. */
     bean: Bean | null;
     onClose: () => void;
     onAdded: (bean: Bean) => void;

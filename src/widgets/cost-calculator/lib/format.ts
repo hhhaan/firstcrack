@@ -1,6 +1,5 @@
 import { currencySymbol, formatAmount } from '@shared/lib/format';
 
-/** Percentage precision (margin, yield, blend ratio) — all locales. */
 export const PCT_DECIMALS = 2;
 
 export const formatKrw = (value: number, lang?: string): string => {

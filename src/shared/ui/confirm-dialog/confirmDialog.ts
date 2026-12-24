@@ -1,7 +1,5 @@
 export type ConfirmDialogOptions = {
-    /** One-line question from an existing message. Split at the first question mark into title and description. */
     message?: string;
-    /** Explicit title; `message` is then the description. */
     title?: string;
     confirmLabel?: string;
     cancelLabel?: string;

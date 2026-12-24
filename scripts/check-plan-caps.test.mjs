@@ -15,7 +15,6 @@ const original = Object.fromEntries(
     [eventFile, capFile, matrixFile].map((file) => [file, readFileSync(join(repoRoot, file), 'utf8')]),
 );
 
-// Spawn the real CLI against isolated copies of the checked-in migration/client inputs.
 function runFixture(change = () => {}) {
     const root = mkdtempSync(join(tmpdir(), 'firstcrack-plan-caps-'));
     const files = { ...original };

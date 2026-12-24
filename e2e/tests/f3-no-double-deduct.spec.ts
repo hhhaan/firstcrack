@@ -7,7 +7,6 @@ test.describe('2d F3 double-deduct guard', () => {
         db,
     }) => {
         const bean = db.seedBean({ name: 'E2E F3 Bean', stockGrams: 20_000 });
-        // After seed, schedule complete deducts remaining batch green (5kg * 1)
         const batch = db.seedPlanBatchWithDeduction({
             beanId: bean.id,
             beanName: bean.name,
@@ -17,7 +16,6 @@ test.describe('2d F3 double-deduct guard', () => {
         const afterSchedule = db.beanStockGrams(bean.id);
         expect(afterSchedule).toBe(15_000); // 20kg - 5kg
 
-        // Seed planBatchHandoff (real store bridge) then save via UI with deduct checked
         const handoff: PlanBatchHandoff = {
             planBatchId: batch.id,
             planId: batch.plan_id,

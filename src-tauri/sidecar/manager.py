@@ -142,7 +142,6 @@ def _format_connection_error(
     msg = str(exc)
     exc_type = type(exc).__name__
 
-    # ── 라이브러리/드라이버 미설치 ──────────────────────────────────────
     if "No module named 'snap7'" in msg:
         return "snap7 라이브러리가 설치되지 않았습니다. 설치 가이드를 확인하세요."
     if "No module named 'pymodbus'" in msg:
@@ -152,7 +151,6 @@ def _format_connection_error(
     if "No module named 'websockets'" in msg:
         return "websockets 라이브러리가 설치되지 않았습니다."
 
-    # ── 시리얼 포트 (MODBUS RTU, Kaleido Serial, Center 301, TC4) ─────────────
     if protocol in ("center301", "tc4") or (protocol in ("modbus", "kaleido", "phidget_modbus") and params.get("mode", "").lower() in (
         "rtu",
         "ascii",
@@ -166,13 +164,11 @@ def _format_connection_error(
         if "Permission denied" in msg:
             return f"시리얼 포트 '{comport}' 접근 권한이 없습니다. (Linux: sudo usermod -aG dialout $USER)"
 
-    # ── Phidget 장치 미연결 ──────────────────────────────────────────────
     if "PhidgetException" in exc_type or "EPHIDGET" in msg or "Not Attached" in msg:
         return "Phidget 장치가 감지되지 않습니다. USB 연결과 시스템 드라이버 설치를 확인하세요."
     if "Phidget" in exc_type and ("Timeout" in msg or "timed out" in msg.lower()):
         return "Phidget 장치 응답 없음. USB 케이블과 시스템 드라이버를 확인하세요."
 
-    # ── 네트워크 연결 실패 ───────────────────────────────────────────────
     if "Connection refused" in msg:
         host = params.get("host", "")
         port = params.get("port", "")
@@ -199,12 +195,10 @@ def _format_connection_error(
     if "Network is unreachable" in msg or "No route to host" in msg:
         return f"호스트({params.get('host', '')})에 도달할 수 없습니다. 네트워크 연결을 확인하세요."
 
-    # ── S7 PLC 연결 확인 실패 (snap7 connected=False) ───────────────────
     if "S7 연결 실패" in msg or ("S7" in msg and "연결" in msg):
         host = params.get("host", "")
         return f"S7 PLC({host}) 연결 실패. rack/slot 값과 머신 전원을 확인하세요."
 
-    # ── MODBUS 연결 확인 실패 ────────────────────────────────────────────
     if "MODBUS 연결 실패" in msg:
         if params.get("mode", "tcp").lower() in ("tcp", "udp"):
             return f"MODBUS {params.get('mode', 'tcp').upper()} 연결 실패 ({params.get('host')}:{params.get('port')}). IP와 포트를 확인하세요."
@@ -212,7 +206,6 @@ def _format_connection_error(
             f"MODBUS RTU 연결 실패 ({params.get('comport')}). 시리얼 포트를 확인하세요."
         )
 
-    # ── 연결은 됐지만 첫 read부터 실패 (설정 불일치 의심) ──────────────────
     if first_read_failure and protocol == "modbus":
         if params.get("mode", "tcp").lower() in ("tcp", "udp"):
             return "연결됐지만 장치가 응답하지 않습니다. Unit ID와 레지스터 설정을 확인하세요."
@@ -221,7 +214,6 @@ def _format_connection_error(
             "연결 방식(RTU/ASCII)·Baud Rate·Unit ID를 확인하세요."
         )
 
-    # ── fallback: 원본 메시지 ────────────────────────────────────────────
     return msg
 
 
@@ -1526,8 +1518,6 @@ class RoasterManager:
         result["action"] = action
         self._record_door_probe(action, result)
         return result
-
-    # ── Door shadow: judges beside the frontend, never writes ──────────────
 
     def set_door_shadow(self, context: door_shadow.Context) -> None:
         """The frontend's facts for the shadow judgment. No machine I/O."""

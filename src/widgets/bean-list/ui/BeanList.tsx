@@ -17,7 +17,6 @@ import {
 } from '../model/rows';
 import { CostCell } from './CostCell';
 
-/** A bean that runs out within this many days is marked. */
 const SOON_DAYS = 7;
 
 const COLUMNS: { key: BeanSortKey; numeric?: boolean }[] = [
@@ -34,7 +33,6 @@ interface BeanListProps {
     isLoading: boolean;
     emptyText: string;
     selectedId: string | null;
-    /** The panel is open: less room, so the origin column goes. */
     compact: boolean;
     onSelect: (id: string | null) => void;
     onSaveCost: (bean: Bean, cost: number) => void;

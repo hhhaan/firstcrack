@@ -1,7 +1,3 @@
-/**
- * Drives shipped roastSessionApi dashboard methods (CQ-R6 path).
- * Asserts API surface used by features/dashboard-summary — no raw supabase in the feature.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fromMock = vi.fn();
@@ -12,7 +8,6 @@ vi.mock('@shared/lib/supabase', () => ({
     },
 }));
 
-// Import after mock
 const { roastSessionApi } = await import('./api');
 
 function mockSelectChain(data: unknown[] = []) {

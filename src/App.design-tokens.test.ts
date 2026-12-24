@@ -1,7 +1,3 @@
-/**
- * Structural guard: DESIGN.md token tables stay byte-aligned with shipped App.css.
- * Parses real App.css (@theme / :root) — does not re-implement values.
- */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -87,7 +83,6 @@ describe('DESIGN.md ↔ App.css design tokens', () => {
         expect(light['--color-event-mark']).toBe('oklch(0.55 0 0)');
         expect(light['--color-control-drum']).toBe('oklch(0.6 0.15 155)');
 
-        // Doc must carry the same effective strings (not stale hex substitutes)
         expect(designMd).toContain(light['--color-sensor-bt']);
         expect(designMd).toContain('#dc2626');
         expect(designMd).toContain(light['--color-palette-yellow']);

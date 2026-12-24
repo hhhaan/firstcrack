@@ -56,7 +56,6 @@ describe('flowReducer SAVE_SUCCESS', () => {
     });
 });
 
-/** UX contracts: accidental dismiss must not wipe recoverable save state without an explicit discard path. */
 describe('flowReducer summary dismiss paths (UX friction contracts)', () => {
     it('CLOSE_SUMMARY hides modal but keeps summaryData for reopen (#172)', () => {
         const next = flowReducer(base, { type: 'CLOSE_SUMMARY' });

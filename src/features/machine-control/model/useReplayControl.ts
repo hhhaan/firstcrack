@@ -579,13 +579,10 @@ export const useReplayControl = ({
         source: planSource,
         applyBatchEvents,
         overrideInvalid,
-        /** 레퍼런스에 Heat set 지시가 있고(합성 기록 아님) 같은 기기이며 쓰기 가능한가 */
         available: plan != null && !referenceMachineMismatch && heaterWritable && sidecarConnected,
         /** 타겟 곡선 로딩 중 — 이전 계획/기록 없음 문구를 쓰지 않는다 */
         referenceLoading: referencePoints == null,
-        /** 선택한 기준에 재생할 자체 화력 계획이 없다. */
         missingHeatSet: referencePoints != null && resolvedPlan == null && !overrideInvalid,
-        /** 다른 기종 기록 — UI 힌트 분리용 */
         machineMismatch: referenceMachineMismatch,
         /** 지금 켤 수 없는 상태(연결 끊김 등) — 토글이 침묵 무시되므로 UI는 disabled로 보여야 한다 */
         blocked: stopCause != null,

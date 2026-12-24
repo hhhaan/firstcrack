@@ -11,7 +11,6 @@ import type { BlendRow } from '../lib/rows';
 type BlendComponentRowProps = {
     row: BlendRow;
     position: number;
-    /** Beans this row may use: not the ones other rows already took. */
     options: SuggestOption[];
     autoFocus: boolean;
     canRemove: boolean;
@@ -31,7 +30,6 @@ export const BlendComponentRow = ({
     onRemove,
 }: BlendComponentRowProps) => {
     const { t } = useTranslation();
-    /** Search text while the field is being used. null = show the chosen bean. */
     const [draft, setDraft] = useState<string | null>(null);
     const chosen = options.find((option) => option.value === row.bean_id);
 

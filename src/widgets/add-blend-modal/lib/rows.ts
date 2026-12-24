@@ -12,7 +12,6 @@ export const rowTotal = (rows: readonly BlendRow[]): number => rows.reduce((sum,
 
 const newRow = (): BlendRow => ({ key: crypto.randomUUID(), bean_id: '', ratio_pct: 0, typed: false });
 
-/** Splits what the typed rows leave of 100 evenly over the others, in whole percents. */
 const share = (rows: BlendRow[]): BlendRow[] => {
     const free = rows.filter((row) => !row.typed).length;
     const left = Math.max(0, 100 - rowTotal(rows.filter((row) => row.typed)));
@@ -35,7 +34,6 @@ export const initialRows = (blend: BlendWithComponents | null): BlendRow[] =>
           }))
         : share([newRow(), newRow()]);
 
-/** An emptied field goes back to sharing the rest. */
 export const typeRatio = (rows: BlendRow[], index: number, text: string): BlendRow[] =>
     share(rows.map((row, i) => (i === index ? { ...row, ratio_pct: Number(text), typed: text !== '' } : row)));
 
@@ -45,7 +43,6 @@ export const addRow = (rows: BlendRow[]): BlendRow[] => {
     return share([...(full ? rows.map((row) => ({ ...row, typed: false })) : rows), newRow()]);
 };
 
-/** With only typed rows left, the last one takes over the removed share. */
 export const removeRow = (rows: BlendRow[], index: number): BlendRow[] => {
     const rest = rows.filter((_, i) => i !== index);
     const allTyped = rest.every((row) => row.typed);

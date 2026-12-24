@@ -18,7 +18,6 @@ function useOwnSimulatorEnabled(): boolean {
     return enabled;
 }
 
-/** Subscribe to effective workspace plan and resolve a feature key. */
 export function useFeature(key: FeatureKey): boolean {
     const simulatorEnabled = useOwnSimulatorEnabled();
     const profileOverrides =

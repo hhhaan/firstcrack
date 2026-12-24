@@ -11,7 +11,6 @@ describe('classifySidecarConnection', () => {
     });
 
     it('null BT while hardware reconnecting holds session connected', () => {
-        // Failure mode: old path setConnected(false) → preheating/standby reset
         expect(
             classifySidecarConnection({
                 kind: 'null_bt',
@@ -52,7 +51,6 @@ describe('classifySidecarConnection', () => {
     });
 
     it('poll throw while status reconnecting holds session (does not clear reconnecting)', () => {
-        // Failure mode: catch {} always setReconnecting(false) + setConnected(false)
         expect(
             classifySidecarConnection({
                 kind: 'poll_error',

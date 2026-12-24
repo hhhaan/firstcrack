@@ -198,7 +198,6 @@ export const actualTurningPoint = (confirmed: { fallback?: boolean } | null): bo
 export const eventTrigger = (event: ReplayEvent, tpTime: number): ReplayTrigger =>
     event.trigger ?? (event.t <= tpTime ? 'time' : 'bt');
 
-/** Reference-curve time where BT first reaches `bt` at or after `afterSec`. */
 export const referenceTimeAtBt = (
     points: readonly Pick<ReplayPoint, 't' | 'bt'>[],
     bt: number,

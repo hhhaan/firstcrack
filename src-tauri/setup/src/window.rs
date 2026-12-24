@@ -380,7 +380,6 @@ impl Canvas {
         self.line((x - 5, y + 5), (x + 5, y - 5), 1, MUTED);
     }
 
-    /// Close, then Retry, centered together.
     unsafe fn buttons(&self, state: State) -> Vec<(RECT, Button)> {
         let mut labels = vec![(copy().close, Button::Close)];
         if state.can_retry() {
@@ -448,7 +447,6 @@ impl Canvas {
         });
     }
 
-    /// A horizontal bar with round ends inside `from`..`to`.
     unsafe fn stroke(&self, from: (f32, f32), to: (f32, f32), height: f32, color: u32) {
         let cap = height / 2.0;
         self.graphics(|graphics| {

@@ -2,7 +2,6 @@ import type { Profile } from '@shared/types/database.types';
 import { z } from 'zod';
 import { supabase } from './supabase';
 
-/** Shared queryFn for `profileKeys` (`useProfile` + `useEffectivePlan`). */
 export async function fetchProfile(userId: string): Promise<Profile | null> {
     const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).single();
     if (error) throw error;
@@ -20,7 +19,6 @@ const chargeUsageSchema = z.object({
     machine_id: z.string().nullable().optional(),
 });
 
-/** Shared billing entitlement read: workspace gates and settings use the same usage. */
 export async function fetchRoastChargeUsage(userId: string) {
     const { data, error } = await supabase.rpc('get_roast_charge_usage', { p_user_id: userId });
     if (error) throw error;

@@ -14,16 +14,12 @@ export interface SpotlightTourProps {
     target: TargetRect;
     title: string;
     description: string;
-    /** Primary CTA (Next / Got it) */
     primaryLabel: string;
-    /** Always-visible persist opt-out */
     dontShowAgainLabel: string;
     onPrimary: () => void;
     onDontShowAgain: () => void;
-    /** Esc / dim click */
     onDismiss: () => void;
     icon?: LucideIcon;
-    /** Optional keyboard chip next to title (e.g. "F") */
     kbd?: string;
     stepIndex?: number;
     stepCount?: number;
@@ -57,10 +53,6 @@ function buildCutoutPath(vw: number, vh: number, x: number, y: number, w: number
     ].join('');
 }
 
-/**
- * Design-system spotlight tour step (SVG cutout + floating card).
- * Multi-step orchestration lives in the parent.
- */
 export const SpotlightTour = ({
     target,
     title,

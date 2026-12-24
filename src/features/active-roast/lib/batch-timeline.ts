@@ -4,7 +4,6 @@ import { bbpPointsToTsv } from './bbp-archive';
 import { BBP_MAX_SECONDS, type BbpPoint, type BbpResult } from './bbp-types';
 import { serializeRoastEvents } from './serialize-roast-events';
 
-/** Original wait coordinates and the confirmed boundary belong to one batch. */
 export interface BbpCapture {
     sessionId: string;
     generation: string;

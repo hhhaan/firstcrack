@@ -50,9 +50,6 @@ import { PendingRoastRecovery } from './widgets/pending-roast-recovery';
 import { type RoastSettingsGroup, roastSettingsGroups, type SettingsTabId } from './widgets/settings/ui/tabConfig';
 import { Sidebar } from './widgets/sidebar/ui/Sidebar';
 
-// VOC: restore first-run theme picker
-// import { ThemeSelectModal } from './widgets/theme-select-modal/ui/ThemeSelectModal';
-
 const COMPARE_PLANS_URL = 'https://firstcrackiscoming.com/compare-plans';
 
 export const App = () => {
@@ -73,7 +70,6 @@ const AppShell = () => {
     const oauthPending = useAuthStore((s) => s.oauthPending);
     const cancelOAuth = useAuthStore((s) => s.cancelOAuth);
     const init = useAuthStore((s) => s.init);
-    // VOC: restore first-run theme picker — const theme = useThemeStore((s) => s.theme);
     const initTheme = useThemeStore((s) => s.initTheme);
 
     useEffect(() => init(), [init]);
@@ -147,7 +143,6 @@ const AppShell = () => {
         }
     };
 
-    // dev mode: Google OAuth 콜백 처리 (PKCE: ?code= / implicit: #access_token=)
     useEffect(() => {
         if (!import.meta.env.DEV) return;
 
@@ -186,7 +181,6 @@ const AppShell = () => {
         bridge.remountRoast = () => setRoastMount((n) => n + 1);
     }, []);
     const { collapsed: sidebarCollapsed } = useSidebarPreferences();
-    // 로스팅 탭에 들어올 때만 접는다. 탭 안에서 다시 펼치면 그대로 둔다.
     useEffect(() => {
         if (view === 'roast') setSidebarCollapsed(true);
     }, [view]);
@@ -313,7 +307,6 @@ const AppShell = () => {
     return (
         <ErrorBoundary fallback={appShellFallback}>
             <div className="flex h-screen flex-col overflow-hidden bg-shell-bg">
-                {/* VOC: restore first-run theme picker — {theme === null && <ThemeSelectModal />} */}
                 <PendingRoastRecovery
                     starter={starter}
                     onStarterDiscard={(owner) => void qc.invalidateQueries({ queryKey: roastChargeKeys.all(owner) })}

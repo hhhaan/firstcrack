@@ -37,7 +37,6 @@ const ROLES = ['heater', 'fan', 'drum'] as const;
 const hasSample = (values: readonly (number | null)[] | undefined) =>
     values?.some((value) => value != null && Number.isFinite(value)) ?? false;
 
-/** Leading number from a right-click field. "50%" and "1.2 kPa" count. Words do not. */
 export const parseManualControlNumber = (value: string | undefined): number | undefined => {
     const match = /^(\d+(?:\.\d+)?)/.exec(value?.trim() ?? '');
     if (!match) return undefined;

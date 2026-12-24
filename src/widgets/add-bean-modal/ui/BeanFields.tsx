@@ -25,7 +25,6 @@ const traitChoices = (trait: keyof BeanTraits, origin: string): readonly string[
         variety: VARIETIES_BY_ORIGIN[origin] ?? ALL_VARIETIES,
     })[trait];
 
-/** The bean form without its frame: the modal and the empty inventory both show it. */
 export const BeanFields = ({ form, hint = true }: { form: BeanFormState; hint?: boolean }) => {
     const { t } = useTranslation();
     const { bean, values, errors, currency, register, setValue, setFocus, fillFromName, setTrait } = form;

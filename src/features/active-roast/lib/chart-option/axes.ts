@@ -386,7 +386,6 @@ export const buildDualGridLayout = (params: DualGridAxesParams) => {
             // dual grid: 시간 라벨은 하단 x축만
             axisPointer: { ...xAxisPointer, label: { show: false } },
             splitLine: { show: true, lineStyle: { color: colors.gridLine, width: 0.5 } },
-            // labels 60s; minor lines → 30s grid
             interval: TIME_X_INTERVAL_SEC,
             minorTick: { show: false, splitNumber: AXIS_MINOR_SPLIT_NUMBER },
             minorSplitLine: { show: true, lineStyle: { color: colors.gridLineMinor, width: 0.5 } },
@@ -485,7 +484,6 @@ export interface SingleGridAxesParams {
     leftMargin: number;
     rightMargin: number;
     topMargin: number;
-    /** Space under the plot for the time labels. */
     bottom?: number;
     xMin: number;
     xMax: number;

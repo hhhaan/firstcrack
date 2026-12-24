@@ -51,11 +51,9 @@ type RoasterModelListProps = {
     query: string;
     selectedKey: string;
     onSelect: (key: string) => void;
-    /** Brand groups flow into three columns (the inline picker before a roaster is chosen). */
     columns?: boolean;
 };
 
-/** Roaster options grouped by brand, with plan locks. Shared by the dropdown and the inline picker. */
 const RoasterModelList = ({ id, query, selectedKey, onSelect, columns = false }: RoasterModelListProps) => {
     const { t } = useTranslation();
     const accountPlan = useAccountPlan();
@@ -139,7 +137,6 @@ const RoasterModelList = ({ id, query, selectedKey, onSelect, columns = false }:
 
 type RoasterModelPickerProps = { selectRoaster: (key: string) => void; className?: string };
 
-/** Before a roaster is chosen: search plus the full brand list fill the dialog body. */
 export const RoasterModelPicker = ({ selectRoaster, className }: RoasterModelPickerProps) => {
     const { t } = useTranslation();
     const [query, setQuery] = useState('');
@@ -301,24 +298,6 @@ export const ConnectionMethodSection = ({
 
     return (
         <>
-            {/* 기타 / 직접 입력 탭 임시 숨김
-            {!isEdit && (
-                <div className="flex bg-surface p-1 rounded-2xl shadow-(--shadow-inset)">
-                    <button
-                        type="button"
-                        onClick={() => switchTab('supported')}
-                        className={tabCls(tab === 'supported')}
-                    >
-                        {t('addMachine.tabSupported')}
-                    </button>
-                    <button type="button" onClick={() => switchTab('custom')} className={tabCls(tab === 'custom')}>
-                        {t('addMachine.tabCustom')}
-                    </button>
-                </div>
-            )}
-            */}
-
-            {/* Connection method: known roaster model */}
             {!isCustom && (
                 <div>
                     <label htmlFor={roasterModelId} className={labelCls}>
@@ -333,7 +312,6 @@ export const ConnectionMethodSection = ({
                 </div>
             )}
 
-            {/* Connection method: custom name / brand / protocol */}
             {isCustom && (
                 <div className="grid grid-cols-1 gap-3 border-b border-border-subtle pb-4 sm:grid-cols-3">
                     <div className="min-w-0">

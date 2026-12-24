@@ -11,13 +11,10 @@ interface DateFieldProps {
     id?: string;
     value: Date;
     onChange: (date: Date) => void;
-    /** Days after this one cannot be picked. */
     max?: Date;
-    /** Replaces the default form-field look. */
     className?: string;
 }
 
-/** One calendar day in a form. */
 export const DateField = ({ id, value, onChange, max, className = inputCls }: DateFieldProps) => {
     const [open, setOpen] = useState(false);
     const triggerRef = useRef<HTMLButtonElement>(null);

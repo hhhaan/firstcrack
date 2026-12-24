@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-/**
- * Browser CDP analogue: Active Roast stays mounted but inactive, Machines is Live,
- * GET /temperatures fails, GET /status stays connected. The last BT remains on screen.
- */
 import type { Machine, SidecarStatus, TemperatureReading } from '@entities/machine';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { resetMachineLinkNotice, setRoastLinkWatch } from '@features/machine-connection/lib/machineLinkNotice';

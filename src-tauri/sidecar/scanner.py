@@ -13,7 +13,6 @@ from collections.abc import Iterable
 
 _log = logging.getLogger(__name__)
 
-# protocol query key → default TCP port
 PROTOCOL_PORTS: dict[str, int] = {
     "s7": 102,
     "modbus_tcp": 502,

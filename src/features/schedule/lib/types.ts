@@ -2,10 +2,8 @@ import type { RecurrenceInterval } from '@shared/lib/rrule';
 
 export type BatchType = 'Single Origin' | 'Pre-roast Blend' | 'Post-roast Blend';
 
-/** Recurring batch edit/delete reach — one instance, this and later, or the whole rule. */
 export type EditScope = 'single' | 'from_this' | 'all';
 
-/** Add/Edit batch form payload — the input every Plan Day write takes. */
 export interface NewBatchData {
     date: Date;
     machineId: string;

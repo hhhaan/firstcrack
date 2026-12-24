@@ -16,7 +16,6 @@ export type RoastedAdjustParams = {
     referenceId: string;
 };
 
-/** Bulk roasted manual adjust / write-off. Pure — no API side effects. */
 export const buildRoastedAdjustEvent = (p: RoastedAdjustParams): RoastedStockEventInsert | null => {
     if (!p.beanId && !p.blendId) return null;
     const delta = signedDelta(p.type, p.sign, p.grams);

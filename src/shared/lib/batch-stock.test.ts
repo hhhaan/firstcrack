@@ -22,7 +22,6 @@ const batch = (over: Partial<PlanBatchWithProgress> = {}): PlanBatchWithProgress
 
 describe('batchGreenNeededGramsFromBatch', () => {
     it('uses remaining sessions × size', () => {
-        // 2 batches, 0 done, 5kg → 10000g
         expect(batchGreenNeededGramsFromBatch(batch())).toBe(10000);
         expect(batchGreenNeededGramsFromBatch(batch({ completed_sessions: 1 }))).toBe(5000);
     });

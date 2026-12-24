@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clearWaitBottom, newWaitEvidence, noteWaitReading, type WaitEvidence } from './batchTurnaround';
 
-/** A reading `sec` seconds into the wait on the read clock, received at `hostMs` (default: the same second). */
 const note = (wait: WaitEvidence, sec: number, bt: number, hostMs = sec * 1000) =>
     noteWaitReading(wait, { bt, receivedAtMs: hostMs, deviceTimestamp: sec });
 

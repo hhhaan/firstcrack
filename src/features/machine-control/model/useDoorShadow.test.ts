@@ -33,7 +33,6 @@ const Probe = ({ input }: { input: Props }) => {
     useDoorShadow(input);
     return null;
 };
-/** Renders the hook and lets its queued request settle. */
 const mount = async (initial: Props) => {
     const root = createRoot(document.createElement('div'));
     const render = (input: Props) => act(async () => root.render(createElement(Probe, { input })));

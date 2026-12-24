@@ -250,7 +250,7 @@ jobs:
           set -e
           # Same retry as publish (#215): a transient 5xx / purge propagation delay
           # must not report a successful pointer flip as "rollback FAILED".
-          retry() { # retry <attempts> <sleep_s> <cmd...>
+          retry() {
             local n=$1 s=$2; shift 2
             for i in $(seq 1 "$n"); do
               "$@" && return 0

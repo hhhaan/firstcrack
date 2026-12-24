@@ -1,4 +1,3 @@
-/** Reservation horizon for stock alerts (4 weeks). */
 export const STOCK_HORIZON_DAYS = 28;
 
 export type StockSummaryValues = {

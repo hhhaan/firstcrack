@@ -33,7 +33,6 @@ interface UseNewProfileFormArgs {
     onCreated: (profile: RoastProfile) => void;
     editingProfile?: RoastProfileWithSource | null;
     onUpdated?: (profile: RoastProfileUpdate) => void;
-    /** 열릴 때 이 세션으로 바로 from-session 모드 진입 (History "프로파일로 저장") */
     initialSessionId?: string | null;
 }
 

@@ -3,7 +3,6 @@ import { planHasFeature } from './plan-matrix';
 
 export type FeatureContext = {
     plan: string;
-    /** Optional per-user force on/off (profile_feature_flags later). */
     profileOverrides?: ReadonlyMap<string, boolean>;
 };
 
@@ -16,6 +15,5 @@ export function resolveFeature(key: FeatureKey, ctx: FeatureContext): boolean {
         return Boolean(ctx.profileOverrides.get(key));
     }
 
-    // later: integration.* → country_feature_flags AND plan
     return planHasFeature(ctx.plan, key);
 }

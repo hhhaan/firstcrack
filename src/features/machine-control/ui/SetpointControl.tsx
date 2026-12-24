@@ -7,12 +7,9 @@ interface Props {
     limit: ControlLimit;
     /** 지시했지만 머신이 아직 따라오지 않은 값. 따라오면 훅이 지워 undefined가 된다. */
     value: number | undefined;
-    /** 머신이 실제로 보고하는 현재값 (폴링 결과) */
     feedback: number | null;
     disabled: boolean;
-    /** 왜 잠겼는지 (예: Replay가 잡고 있음, 머신 미지원). 없으면 표시하지 않는다. */
     lockedNote?: string;
-    /** 머신에 이 채널이 없음 — 값 대신 대시, fader는 disabled. */
     unsupported?: boolean;
     onChange: (role: ControlRole, value: number) => void;
     onCommit: () => void;
@@ -60,7 +57,6 @@ export const SetpointControl = ({
                 <span className="font-inconsolata text-[15px] font-semibold text-primary">
                     {unsupported ? '—' : `${Math.round(current)}${unit}`}
                 </span>
-                {/* 지시 중에는 머신 실측을 함께 보여준다 — 따라오고 있는지 눈으로 확인 */}
                 {pending && feedback != null && (
                     <span className="font-inconsolata text-[12px] text-muted">
                         {t('machines.deviceValue', { value: Math.round(feedback) })}

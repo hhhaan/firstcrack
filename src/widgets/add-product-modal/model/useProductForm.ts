@@ -9,7 +9,6 @@ import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { useForm } from 'react-hook-form';
 import { type ProductForm, productFormDefaults, productFormSchema, toProductPayload } from '../lib/schema';
 
-/** Values, rules and saving of the product form. null = a new product. */
 export const useProductForm = (editing: Product | null) => {
     const { workspaceOwnerId: userId } = useActiveWorkspace();
     const { data: beans = EMPTY_ARRAY } = useBeans(userId);

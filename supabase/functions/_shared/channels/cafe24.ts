@@ -184,7 +184,6 @@ export async function refreshCafe24Token(secrets: Cafe24Secrets): Promise<Cafe24
 }
 
 interface Cafe24Session {
-    /** Latest credentials for this call. */
     current(): Cafe24Secrets;
     /** Run one API call, retrying once with a forced refresh if the platform answers 401. */
     run<T>(call: (s: Cafe24Secrets) => Promise<T>): Promise<T>;
@@ -322,7 +321,6 @@ export const CAFE24_SECONDARY_MAX_PAGES = 5;
 
 const PAGE_LIMIT = 100;
 
-/** One windowed walk of GET /orders — the page loop shared by the primary and secondary polls. */
 async function fetchOrdersWindow(
     session: Cafe24Session,
     dateType: string,

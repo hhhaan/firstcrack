@@ -164,7 +164,6 @@ export const beanStockEventApi = {
         return mapSummariesRecord((data ?? {}) as Record<string, unknown>);
     },
 
-    /** Purchase events with cost — client WAC input (minimal columns). */
     listPurchaseCostsByUser: async (
         userId: string,
     ): Promise<{ bean_id: string; delta_grams: number; cost_per_kg: number }[]> => {

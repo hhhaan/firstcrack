@@ -16,10 +16,6 @@ from pymodbus.framer import FramerType
 from adapters.modbus import ModbusAdapter, _bcd_decode
 
 
-# ---------------------------------------------------------------------------
-# _bcd_decode pure function tests
-# ---------------------------------------------------------------------------
-
 class TestBcdDecode:
     def test_decode_single_digit(self):
         assert _bcd_decode(0x5) == 5
@@ -40,10 +36,6 @@ class TestBcdDecode:
         assert _bcd_decode(0x9999) == 9999
 
 
-# ---------------------------------------------------------------------------
-# Fixtures
-# ---------------------------------------------------------------------------
-
 @pytest.fixture
 def modbus_regs():
     return {
@@ -63,10 +55,6 @@ def adapter(modbus_regs):
     )
 
 
-# ---------------------------------------------------------------------------
-# __init__ tests
-# ---------------------------------------------------------------------------
-
 class TestInit:
     def test_default_read_retries_tcp(self):
         a = ModbusAdapter(mode="tcp", modbus_registers={"BT": {"register": 0, "func": 3, "unit_id": 1}})
@@ -84,10 +72,6 @@ class TestInit:
         a = ModbusAdapter(word_order="big", modbus_registers={"BT": {"register": 0, "func": 3, "unit_id": 1}})
         assert a._word_order == "big"
 
-
-# ---------------------------------------------------------------------------
-# connect() tests
-# ---------------------------------------------------------------------------
 
 class TestConnect:
     @patch("pymodbus.client.AsyncModbusTcpClient")
@@ -251,10 +235,6 @@ class TestConnect:
         assert adapter._client is second
 
 
-# ---------------------------------------------------------------------------
-# _read_channel() — register decoding tests
-# ---------------------------------------------------------------------------
-
 class MockModbusResponse:
     """Simulates pymodbus register response."""
     def __init__(self, registers=None, bits=None):
@@ -302,7 +282,7 @@ class TestReadChannel:
         cl = connected_adapter._client
         cl.read_holding_registers = AsyncMock(return_value=MockModbusResponse(registers=[1850]))
         val = await connected_adapter._read_channel(cfg)
-        assert val == 185.0  # 1850 ÷ 10
+        assert val == 185.0
 
     async def test_feedback_keeps_scaled_hundredths(self, connected_adapter):
         cfg = {"register": 100, "func": 3, "unit_id": 1,
@@ -317,7 +297,7 @@ class TestReadChannel:
         cl = connected_adapter._client
         cl.read_holding_registers = AsyncMock(return_value=MockModbusResponse(registers=[18500]))
         val = await connected_adapter._read_channel(cfg)
-        assert val == 185.0  # 18500 ÷ 100
+        assert val == 185.0
 
     async def test_negative_signed(self, connected_adapter):
         cfg = {"register": 100, "func": 3, "unit_id": 1,
@@ -325,7 +305,7 @@ class TestReadChannel:
         cl = connected_adapter._client
         cl.read_holding_registers = AsyncMock(return_value=MockModbusResponse(registers=[0xFF00]))
         val = await connected_adapter._read_channel(cfg)
-        assert val == -256.0  # 0xFF00 → -256
+        assert val == -256.0
 
     async def test_positive_signed(self, connected_adapter):
         cfg = {"register": 100, "func": 3, "unit_id": 1,
@@ -339,9 +319,9 @@ class TestReadChannel:
         cfg = {"register": 100, "func": 3, "unit_id": 1,
                "float": False, "div": 0, "mode": "F", "signed": False}
         cl = connected_adapter._client
-        cl.read_holding_registers = AsyncMock(return_value=MockModbusResponse(registers=[212]))  # 212°F
+        cl.read_holding_registers = AsyncMock(return_value=MockModbusResponse(registers=[212]))
         val = await connected_adapter._read_channel(cfg)
-        assert val == pytest.approx(100.0, abs=0.1)  # (212-32)*5/9 = 100°C
+        assert val == pytest.approx(100.0, abs=0.1)
 
     async def test_float_word_order_little(self, connected_adapter):
         cfg = {"register": 100, "func": 3, "unit_id": 1,
@@ -455,13 +435,9 @@ class TestReadChannel:
         a._client = client
         client.read_holding_registers = AsyncMock(side_effect=[IOError("timeout"), MockModbusResponse(registers=[1500])])
         val = await a._read_channel(regs["BT"])
-        assert val == 150.0  # 1500 ÷ 10
+        assert val == 150.0
         assert client.read_holding_registers.call_count == 2
 
-
-# ---------------------------------------------------------------------------
-# read() tests
-# ---------------------------------------------------------------------------
 
 class TestRead:
     async def test_read_returns_reading(self, adapter):
@@ -598,7 +574,7 @@ class TestRead:
         assert calls.count(106) == 3
 
         with patch("pymodbus.client.AsyncModbusTcpClient", return_value=client):
-            await adapter.connect()  # a reconnect reads it again
+            await adapter.connect()
         await adapter.read()
         assert calls.count(106) == 4
 
@@ -722,10 +698,6 @@ class TestRead:
         ModbusAdapter(modbus_registers=channels)
 
 
-# ---------------------------------------------------------------------------
-# disconnect() tests
-# ---------------------------------------------------------------------------
-
 class TestDisconnect:
     async def test_disconnect_closes_client(self, adapter):
         client = AsyncMock()
@@ -739,7 +711,7 @@ class TestDisconnect:
 
     async def test_disconnect_no_client_does_nothing(self, adapter):
         adapter._client = None
-        await adapter.disconnect()  # should not raise
+        await adapter.disconnect()
 
     async def test_disconnect_close_failure_logged(self, adapter, caplog):
         client = AsyncMock()
@@ -747,13 +719,9 @@ class TestDisconnect:
         client.close.side_effect = OSError("port busy")
         adapter._client = client
 
-        await adapter.disconnect()  # should not raise
+        await adapter.disconnect()
         assert adapter._client is None
 
-
-# ---------------------------------------------------------------------------
-# connected property tests
-# ---------------------------------------------------------------------------
 
 class TestConnected:
     def test_not_connected_when_no_client(self, adapter):
@@ -772,10 +740,6 @@ class TestConnected:
         adapter._client = client
         assert adapter.connected is False
 
-
-# ---------------------------------------------------------------------------
-# control() tests
-# ---------------------------------------------------------------------------
 
 class TestControl:
     async def test_ghibli_touch_writes_float_controls_to_command_registers(self):

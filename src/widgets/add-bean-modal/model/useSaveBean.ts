@@ -15,7 +15,6 @@ const DEFAULT_CAPACITY_GRAMS = 5000;
 
 interface UseSaveBeanParams {
     userId: string;
-    /** null = add a new bean. */
     bean: Bean | null;
     onAdded: (bean: Bean) => void;
     onClose: () => void;

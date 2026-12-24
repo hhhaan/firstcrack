@@ -101,7 +101,7 @@ export const useRoastLog = (unit: TemperatureUnit, rawBT: number | null, elapsed
         markEvent,
         flashButton,
         handleDrop,
-        setLogEntries, // reset할 때 필요
+        setLogEntries,
         removeLogEntry,
     };
 };

@@ -15,7 +15,6 @@ interface InlineAdjustFormProps {
     onClose: () => void;
 }
 
-/** Count or write off roasted and finished stock inside its side panel. */
 export const InlineAdjustForm = ({ target, current, onClose }: InlineAdjustFormProps) => {
     const { t } = useTranslation();
     const { saving, setCounted, writeOff } = useManualAdjust(target);

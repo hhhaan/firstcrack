@@ -1,4 +1,3 @@
-/** Stable batch identities across selection, phase bars and result tables. */
 export const COMPARE_COLORS = [
     'var(--color-compare-blue)',
     'var(--color-compare-green)',
@@ -10,7 +9,6 @@ export const COMPARE_COLORS = [
     'var(--color-compare-brown)',
 ] as const;
 
-/** Shared SVG paths keep chart symbols and batch labels identical. */
 export const COMPARE_MARKERS = [
     'M0,-4.5A4.5,4.5 0 1,1 0,4.5A4.5,4.5 0 1,1 0,-4.5Z',
     'M-4,-4H4V4H-4Z',

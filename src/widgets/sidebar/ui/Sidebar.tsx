@@ -49,7 +49,6 @@ export const Sidebar = ({ collapsed, rail = false, onToggleCollapse, onOpenSetti
                 rail ? 'w-[60px]' : collapsed ? 'w-[53px]' : 'w-[170px] sm:w-[200px] lg:w-[224px]',
             )}
         >
-            {/* Header */}
             <div
                 className={cn(
                     'group/sidebar-header pt-3 pb-2 transition-[padding] duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
@@ -97,7 +96,6 @@ export const Sidebar = ({ collapsed, rail = false, onToggleCollapse, onOpenSetti
                 </div>
             </div>
 
-            {/* Workspace selector */}
             <div
                 className={cn(
                     'pt-3 pb-2 transition-[padding] duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
@@ -184,7 +182,6 @@ export const Sidebar = ({ collapsed, rail = false, onToggleCollapse, onOpenSetti
 
             <SidebarNav collapsed={collapsed} rail={rail} edgePad={edgePad} />
 
-            {/* Footer */}
             <div
                 className={cn(
                     'py-2.5 transition-[padding] duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',

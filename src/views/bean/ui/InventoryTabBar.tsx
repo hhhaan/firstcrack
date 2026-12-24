@@ -8,7 +8,6 @@ export type InventoryTab = (typeof TABS)[number];
 interface InventoryTabBarProps {
     active: InventoryTab;
     onChange: (tab: InventoryTab) => void;
-    /** Search and the `⋯` menu of the active tab. */
     tools?: ReactNode;
 }
 

@@ -1,4 +1,3 @@
-/** Gate for the extra active useQuery that prefetches page N+1 of a server-offset list. */
 export const shouldPrefetchNextPage = ({
     enabled,
     page,

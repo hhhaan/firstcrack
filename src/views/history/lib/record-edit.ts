@@ -152,7 +152,6 @@ const sameTempText = (left: string, right: string, unit: TemperatureUnit) => {
     return parsed != null && parsed === parseTempC(right, unit);
 };
 
-/** The field that drove the edit still says the opened reading. */
 const driverStillOpened = (
     draft: { edited?: 'time' | 'temp'; time: string; temp: string },
     opened: { time: string; temp: string },

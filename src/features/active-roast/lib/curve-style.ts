@@ -13,7 +13,6 @@ export type CurveChannel = (typeof CURVE_CHANNELS)[number];
 export const CURVE_LINE_TYPES = ['solid', 'dashed', 'dotted'] as const;
 export type CurveLineType = (typeof CURVE_LINE_TYPES)[number];
 
-/** Target profile stroke. `color` copies the live channel. `gray` is the axis-label gray. Both stay at reference opacity. */
 export const TARGET_CURVE_TONES = ['color', 'gray'] as const;
 export type TargetCurveTone = (typeof TARGET_CURVE_TONES)[number];
 
@@ -90,7 +89,6 @@ export type CurveLineStyle = { color: string; width: number; type: CurveLineType
 export type ResolvedCurveStyle = { current: CurveLineStyle; background: CurveLineStyle };
 export type ResolvedCurveStyles = Record<CurveChannel, ResolvedCurveStyle>;
 
-/** Theme color per channel. The target curve uses this color, or gray, at {@link REFERENCE_CURVE_OPACITY}. */
 export type CurveTokenColors = Record<CurveChannel, { current: string }>;
 
 /**
@@ -126,7 +124,6 @@ export const resolveCurveStyles = (
         }),
     ) as ResolvedCurveStyles;
 
-/** CSS variables for DOM legends. Theme switches need no re-render. */
 export const CSS_CURVE_TOKENS: CurveTokenColors = {
     bt: { current: 'var(--color-sensor-bt)' },
     et: { current: 'var(--color-sensor-et)' },
@@ -137,7 +134,6 @@ export const CSS_CURVE_TOKENS: CurveTokenColors = {
     drum: { current: 'var(--color-control-drum)' },
 };
 
-/** Canvas colors resolved from the same tokens, for ECharts. */
 export const canvasCurveTokens = (colors: ResolvedChartColors): CurveTokenColors => ({
     bt: { current: colors.btActual },
     et: { current: colors.etActual },
@@ -148,7 +144,6 @@ export const canvasCurveTokens = (colors: ResolvedChartColors): CurveTokenColors
     drum: { current: colors.controlDrum },
 });
 
-/** Inline CSS for a short line sample. Tooltip HTML and React legends share it. */
 export const curveSwatchCss = (style: CurveLineStyle): string => {
     const opacity = style.opacity == null ? '' : `opacity:${style.opacity};`;
     return `display:inline-block;width:16px;height:0;border-top:${style.width}px ${style.type} ${style.color};${opacity}flex-shrink:0`;

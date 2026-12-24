@@ -9,8 +9,6 @@ import { type QueryClient, type QueryKey, useMutation, useQuery, useQueryClient 
 import { endOfMonth, endOfWeek, format, startOfMonth, startOfWeek, subDays } from 'date-fns';
 import { dayPlanApi, dayPlanRangeApi, planBatchApi, type RecurrenceRuleMasterPatch } from './api';
 
-// ── Query keys ────────────────────────────────────────────────────────────────
-
 export const planKeys = {
     dayRoot: planQueryRoots.day,
     dayBatchesRoot: planQueryRoots.dayBatches,
@@ -40,7 +38,6 @@ export const invalidateAfterCreatePlanBatch = (qc: QueryClient) => {
     invalidateScheduledBatchQueries(qc);
 };
 
-/** Rollback snapshot of every cached dayBatches variant (with/without lookback). */
 type DayBatchesSnapshot = Array<[QueryKey, PlanBatchWithProgress[] | undefined]>;
 
 /** Exported for regression tests — optimistic patch must hit lookback key variants. */
@@ -79,8 +76,6 @@ export const reorderByIds = (batches: PlanBatchWithProgress[], orderedIds: strin
         .sort((a, b) => a.order_index - b.order_index || a.bean_name.localeCompare(b.bean_name));
 };
 
-// ── Day Plan ──────────────────────────────────────────────────────────────────
-
 export const useDayPlan = (userId: string, date: string) => {
     // Opening a day is a read. The day row is inserted by the batch-add paths that call getOrCreate.
     return useQuery({
@@ -90,8 +85,6 @@ export const useDayPlan = (userId: string, date: string) => {
         staleTime: 60_000,
     });
 };
-
-// ── Plan Batches ──────────────────────────────────────────────────────────────
 
 /** Same read as `useDayBatches`. Callers fetch this instead of defining `listForDateRange`. */
 export const dayBatchesQuery = (userId: string, date: string, lookbackDays?: number) => {
@@ -157,8 +150,6 @@ export const useCreatePlanBatch = (planId: string, userId: string, date: string)
         },
     });
 };
-
-// ── Recurring Batches ─────────────────────────────────────────────────────────
 
 export const useCreateRecurringBatches = (userId: string, currentPlanId?: string) => {
     const qc = useQueryClient();
@@ -229,7 +220,6 @@ export const useCreateRecurringBatches = (userId: string, currentPlanId?: string
     });
 };
 
-/** Scope-based mutations for recurring batch editing */
 export const useDeleteSingleBatch = (scheduleContext?: { userId: string; date: string }) => {
     const qc = useQueryClient();
     return useMutation({
@@ -351,8 +341,6 @@ export const useReorderPlanBatches = ({ userId, date, planId }: { userId: string
         },
     });
 };
-
-// ── Range Summary (week / month views) ───────────────────────────────────────
 
 export const useMonthSummary = (userId: string, year: number, month: number) => {
     const start = format(startOfMonth(new Date(year, month)), 'yyyy-MM-dd');

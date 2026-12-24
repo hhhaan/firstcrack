@@ -1,7 +1,6 @@
 import { sanitizeDecimal } from '@shared/lib/format';
 import type { RoastNoteControls } from '@shared/types/roast';
 
-/** Built-in roast-record controls. A later analog panel uses this same list. */
 export const MANUAL_CONTROL_IDS = ['gas', 'airflow', 'drum'] as const;
 export type ManualControlId = (typeof MANUAL_CONTROL_IDS)[number];
 
@@ -120,7 +119,6 @@ export const normalizeManualControls = (raw: unknown): ManualControlSetting[] =>
     return [...builtins, ...virtual];
 };
 
-/** One list per machine id. A missing id keeps the shared list. */
 export const normalizeManualControlsByMachine = (raw: unknown): Record<string, ManualControlSetting[]> => {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
     const out: Record<string, ManualControlSetting[]> = {};
@@ -132,7 +130,6 @@ export const normalizeManualControlsByMachine = (raw: unknown): Record<string, M
     return out;
 };
 
-/** Machine list when one is stored. Otherwise the shared list, including roasts with no machine. */
 export const manualControlsFor = (
     settings: {
         manualControls?: readonly ManualControlSetting[] | null;
@@ -145,18 +142,14 @@ export const manualControlsFor = (
     return settings.manualControlsByMachine?.[machineId] ?? [...shared];
 };
 
-/** Keystrokes on a ranged control: digits and one decimal point. */
 export const noteControlDraft = (value: string) => sanitizeDecimal(value);
 
-/** Value to store. Drops a trailing dot left in the field while typing. */
 export const noteControlValue = (value: string) => noteControlDraft(value).replace(/\.$/, '');
 
 export const isNumericControlValue = (value: string) => /^\d+(\.\d+)?$/.test(value);
 
-/** Added controls carry a min/max. Gas, airflow, and drum stay free text. */
 export const controlHasRange = (id: string) => isVirtualControlId(id);
 
-/** Ranged fields keep a number inside that range. The others keep the typed text. */
 export const commitManualControl = (id: string, value: string, controls: readonly ManualControlSetting[]) => {
     const row = controls.find((item) => item.id === id);
     if (!controlHasRange(id)) return value.trim();
@@ -168,7 +161,6 @@ export const commitManualControl = (id: string, value: string, controls: readonl
     return numeric;
 };
 
-/** Added-control numbers stored on a note. Unknown ids and words are dropped. */
 export const virtualFromUnknown = (raw: unknown): Record<string, string> | undefined => {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
     const out: Record<string, string> = {};
@@ -181,7 +173,6 @@ export const virtualFromUnknown = (raw: unknown): Record<string, string> | undef
     return Object.keys(out).length ? out : undefined;
 };
 
-/** Builtin and virtual numbers to copy onto a note. Empty fields are omitted. */
 export const noteControlFields = (controls?: RoastNoteControls | null): RoastNoteControls => {
     if (!controls) return {};
     const gas = controls.gas?.trim();
@@ -208,7 +199,6 @@ export type ManualControlDraft = {
     virtual: Record<string, string>;
 };
 
-/** Numbers to store from the right-click form. A disabled row keeps its previous number. */
 export const commitNoteControls = (
     values: ManualControlDraft,
     controls: readonly ManualControlSetting[],

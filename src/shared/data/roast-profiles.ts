@@ -1,4 +1,3 @@
-/** BT 커브를 30초 간격으로 생성. dropTemp와 총 duration(초)를 기반으로 계산. */
 export const generateProfileCurve = (dropTemp: number, duration: number): { t: number; bt: number }[] => {
     const points: { t: number; bt: number }[] = [];
     for (let t = 0; t <= duration; t += 30) {
@@ -16,7 +15,6 @@ export const generateProfileCurve = (dropTemp: number, duration: number): { t: n
     return points;
 };
 
-/** 시간(초)에 대한 BT를 선형 보간으로 반환 */
 export const interpolateProfileBT = (curve: { t: number; bt: number }[], timeSec: number): number | null => {
     if (curve.length === 0) return null;
     if (timeSec <= curve[0].t) return curve[0].bt;

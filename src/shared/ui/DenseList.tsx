@@ -10,7 +10,6 @@ interface DenseListProps {
     children: ReactNode;
 }
 
-/** The inventory list: a head that stays and rows that scroll. Arrow keys move the selection. */
 export const DenseList = ({ label, head, ids, selectedId, onSelect, children }: DenseListProps) => {
     const moveSelection = (event: KeyboardEvent<HTMLDivElement>) => {
         if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;

@@ -86,7 +86,6 @@ it('shows the SV readback as a chip, steps from it, and swaps into a 10 °C scal
     await press('Air SV plus');
     expect(setTemperatureSetpoint).toHaveBeenCalledExactlyOnceWith(215, 7);
 
-    // A second step while the first write is in flight waits, then sends only the latest value.
     await press('Air SV plus');
     await press('Air SV plus');
     expect(setTemperatureSetpoint).toHaveBeenCalledTimes(1);
@@ -102,10 +101,8 @@ it('shows the SV readback as a chip, steps from it, and swaps into a 10 °C scal
     expect(tick200?.disabled).toBe(false);
     await act(async () => tick200?.click());
     expect(setTemperatureSetpoint).toHaveBeenLastCalledWith(200, 7);
-    // Heater moved to the chip slot and stays locked by Replay; the SV scale does not.
     expect(host.querySelector<HTMLButtonElement>('[aria-label="Gas plus"]')?.disabled).toBe(true);
 
-    // A refused write reports through the shared toast, like heater, fan, and drum.
     await act(async () => release());
     setTemperatureSetpoint.mockRejectedValueOnce(new Error('S7 write refused'));
     await act(async () => host.querySelector<HTMLButtonElement>('[data-tick="220"]')?.click());

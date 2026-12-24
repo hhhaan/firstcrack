@@ -8,18 +8,15 @@ export interface RowAction {
     label: ReactNode;
     icon?: ReactNode;
     onSelect: () => void;
-    /** `danger` reads red: cancel and delete. */
     tone?: 'default' | 'danger';
     disabled?: boolean;
 }
 
 interface RowActionMenuProps {
-    /** Accessible name for the trigger. */
     label: string;
     actions: RowAction[];
 }
 
-/** The `⋯` button at the end of a table row with the row's secondary actions. Renders nothing without actions. */
 export const RowActionMenu = ({ label, actions }: RowActionMenuProps): ReactNode => {
     const [open, setOpen] = useState(false);
     if (actions.length === 0) return null;

@@ -17,7 +17,6 @@ export const persistConnectionParams = (
     return rest;
 };
 
-/** Validate form fields and build typed connection params. Returns missing field label on failure. */
 export const assembleConnectionParams = (
     selectedDef: RoasterDef,
     params: Record<string, string>,

@@ -269,7 +269,6 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
                                     </div>
                                 </div>
 
-                                {/* Temperature cards — 항상 표시, 선택된 머신이 연결된 머신일 때만 실제 값 표시 */}
                                 <div className="mb-6">
                                     <div className="grid grid-cols-2 gap-3.5">
                                         {[
@@ -311,7 +310,6 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
                                     ) : null}
                                 </div>
 
-                                {/* Connection params */}
                                 {Object.keys(selected.connectionParams).length > 0 && (
                                     <MachineConnectionDetails machine={selected} />
                                 )}
@@ -324,7 +322,6 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
                                     </div>
                                 )}
 
-                                {/* Connect / Disconnect */}
                                 <div className="flex gap-2.5">
                                     {isSelectedConnected ? (
                                         <Button

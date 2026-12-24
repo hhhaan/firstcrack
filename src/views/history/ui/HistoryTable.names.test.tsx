@@ -84,7 +84,7 @@ it('shows the roast title, linked green bean and profile in distinct cells witho
         );
         const rows = host.querySelectorAll('tbody tr');
         const cells = [...rows[0].querySelectorAll('td')].map((cell) => cell.textContent);
-        expect(cells[0]).toBe(''); // select checkbox
+        expect(cells[0]).toBe('');
         expect(cells[1]).toBe('26-10-19');
         expect(cells.slice(2, 6)).toEqual(['Batch C', 'Green B', '#9 · PR13', 'Profile A']);
         const legacy = [...rows[1].querySelectorAll('td')].map((cell) => cell.textContent);

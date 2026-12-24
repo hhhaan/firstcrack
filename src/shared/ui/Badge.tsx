@@ -6,16 +6,16 @@ import type { HTMLAttributes, ReactNode } from 'react';
  * Not for selectable chips or buttons — use Chip / Button for those.
  */
 export type BadgeTone =
-    | 'neutral' // surface + secondary (tags)
-    | 'soft' // white/elevated inset (machine protocol tags)
-    | 'good' // green
-    | 'bad' // red
-    | 'warn' // amber
+    | 'neutral'
+    | 'soft'
+    | 'good'
+    | 'bad'
+    | 'warn'
     | 'lavender'
     | 'lavenderSoft'
     | 'blue'
     | 'yellow'
-    | 'muted'; // skipped / low emphasis
+    | 'muted';
 
 const toneClass: Record<BadgeTone, string> = {
     neutral: 'text-secondary bg-surface',
@@ -34,11 +34,8 @@ export type BadgeSize = 'sm' | 'md';
 
 type BadgeProps = {
     children?: ReactNode;
-    /** Named palette (ignored when color/bg set) */
     tone?: BadgeTone;
-    /** Dynamic text color (roast level, stock cfg, …) */
     color?: string;
-    /** Dynamic background */
     bg?: string;
     icon?: ReactNode;
     size?: BadgeSize;

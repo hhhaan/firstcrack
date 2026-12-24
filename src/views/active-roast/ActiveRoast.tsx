@@ -53,12 +53,7 @@ import {
     shouldResetChartOnlyPreheatOnPageRestore,
     takePreheatMountEpoch,
 } from './lib/bbp-preheat';
-import {
-    buildRoastLogDisplayEntries,
-    // calcDelta,
-    calcDevTime,
-    calcTargetDelta,
-} from './lib/display-derivatives';
+import { buildRoastLogDisplayEntries, calcDevTime, calcTargetDelta } from './lib/display-derivatives';
 import { prepareDoorCharge } from './lib/door-charge';
 import { applyExplicitDisconnectReset } from './lib/explicit-disconnect-reset';
 import { useLeadingLock } from './lib/leading-gate';
@@ -99,7 +94,6 @@ const chartOnlyPreheatBootMs = Date.now();
 export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
     const { t } = useTranslation();
     const hasRawTemperature = useRoastingStore((state) => state.rawTemperature !== null);
-    // ── 설정 ──────────────────────────────────────────────────────
     const roastSettings = useRoastSettings();
     const pollIntervalMs = useEffectivePollIntervalMs();
     const unit = roastSettings.temperatureUnit;
@@ -122,7 +116,6 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
         }
     }, [bbpEnabled, roastSettings.bbpEnabled, awaitingNextCharge, bbpActive, bbpRecording]);
 
-    // ── 스토어 구독 ───────────────────────────────────────────────
     const {
         phase,
         elapsed,
@@ -160,7 +153,6 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
     const charged = isChargedPhase(phase);
     const roastEnded = phase === 'ended';
 
-    // ── 유저 + DB 프로파일 ────────────────────────────────────────
     const user = useAuthStore((s) => s.user);
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
     const isStarter = useEffectivePlan() === 'starter';
@@ -180,10 +172,8 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
         [updateProfile],
     );
 
-    // ── 배치 핸드오프 ─────────────────────────────────────────────
     const completeBatch = useRoastingStore((s) => s.completeBatch);
 
-    // ── 프로파일/원두 선택 ─────────────────────────────────────────
     const { data: beans = EMPTY_ARRAY, isSuccess: beansLoaded } = useBeans(workspaceOwnerId, { enabled: !isStarter });
     const beansReady = isStarter || beansLoaded;
     const replayActiveRef = useRef(false);
@@ -227,12 +217,10 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
         workspaceOwnerId,
     });
 
-    // ── UI 상태 ───────────────────────────────────────────────────
     const [isFullscreen, setIsFullscreen] = useState(false);
     const toggleFullscreen = useCallback(() => setIsFullscreen((prev) => !prev), []);
     const exitFullscreen = useCallback(() => setIsFullscreen(false), []);
 
-    // ── 도메인 훅 ─────────────────────────────────────────────────
     const rawBT = liveData?.bt ?? null;
     const rawET = liveData?.et ?? null;
     const readingsStale = reconnecting || liveData?.stale === true;
@@ -250,7 +238,6 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
     const curveEntries = reviewing ? (reviewLogEntries ?? reviewSnapshot.logEntries) : logEntries;
     const curveElapsed = reviewSnapshot?.elapsed ?? elapsed;
 
-    // ── 차트 데이터 준비 ──────────────────────────────────────────
     const {
         reference,
         referenceId,
@@ -355,10 +342,8 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
         chargePrepared: chargeAdmission.ready,
     });
 
-    // ── 날씨 데이터 ───────────────────────────────────────────────
     const { data: weatherData } = useWeather();
 
-    // ── 모달/저장 플로우 ──────────────────────────────────────────
     const historyTargetRef = useRef(reference);
     useEffect(() => {
         historyTargetRef.current = reference;
@@ -581,11 +566,9 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
         [setLogEntries, chart.setZoomRange, chart.setHoveredChartIndex],
     );
 
-    // ── 단계 표시 및 파생값 ──────────────────────────────────────
     const roastPhaseName = getRoastPhaseName(charged, phase, elapsed, logEntries, bbpChargeWait);
     const roastPhaseColor = getRoastPhaseColor(charged, roastPhaseName);
     const displayRoR = formatDisplayRoR(liveData?.ror, unit);
-    // ── 화면 밖 표시: 타이틀바, 모니터 창, 메뉴 막대 ─────────────
     useRoastStatusOutputs({
         isActive,
         phase,
@@ -607,7 +590,6 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
         onDrop: markDrop,
     });
 
-    // ── 키보드 단축키 ─────────────────────────────────────────────
     const shortcutsEnabled = isRoastShortcutBaseEnabled({
         isActive,
         showEndRoastModal: saveFlow.flow.endRoastModal,
@@ -669,7 +651,6 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
         [chart.setHoveredChartIndex],
     );
 
-    // ── 이벤트 핸들러 ─────────────────────────────────────────────
     const handleEndRoastClick = useCallback(() => {
         if (selectReviewSnapshot(useRoastingStore.getState())) return;
         if (saveFlow.flow.summaryData) {
@@ -822,8 +803,6 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
         setNoteInput('');
     }, [editing.addNoteNow, noteInput]);
 
-    // ── 표시용 파생값 ─────────────────────────────────────────────
-    // const { deltaBT, deltaET } = useMemo(() => calcDelta(livePoints, unit), [livePoints, unit]);
     const targetDelta = useMemo(
         () =>
             roastSettings.showTargetCurve && charged && !roastEnded
@@ -1014,8 +993,6 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
                         readingsStale={readingsStale}
                         charged={charged}
                         roastEnded={roastEnded}
-                        // deltaBT={deltaBT}
-                        // deltaET={deltaET}
                         targetDelta={targetDelta}
                         dtrPct={dtrPct}
                         devTimeStr={devTimeOnly}

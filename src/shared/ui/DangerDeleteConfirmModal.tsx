@@ -10,14 +10,11 @@ export type DangerDeleteConfirmModalProps = {
     description: string;
     cancelLabel: string;
     confirmLabel: string;
-    /** Shown on the confirm button while `isLoading` (defaults to `confirmLabel`). */
     pendingLabel?: string;
     isLoading?: boolean;
-    /** Keeps only the confirm button disabled, for a dialog that needs input first. */
     confirmDisabled?: boolean;
     warning?: ReactNode;
     showIcon?: boolean;
-    /** `default` for a confirm that is not destructive: neutral confirm button. */
     tone?: 'danger' | 'default';
     onClose: () => void;
     onConfirm: () => void;

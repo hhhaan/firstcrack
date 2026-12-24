@@ -6,7 +6,6 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 SIDECAR_DIR="$REPO_ROOT/src-tauri/sidecar"
 BINARIES_DIR="$REPO_ROOT/src-tauri/binaries"
 
-# Resolve Rust target triple for the current machine
 TARGET=$(rustc --print host-target 2>/dev/null || python3 -c "
 import platform
 m = platform.machine()

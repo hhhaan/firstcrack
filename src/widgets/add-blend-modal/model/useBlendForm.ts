@@ -24,7 +24,6 @@ type Params = {
     onSaved: (blendId: string) => void;
 };
 
-/** Values, rules and saving of the blend form. */
 export const useBlendForm = ({ editing, onSaved }: Params) => {
     const { t } = useTranslation();
     const schema = useMemo(() => buildBlendFormSchema(t), [t]);
@@ -68,7 +67,6 @@ export const useBlendForm = ({ editing, onSaved }: Params) => {
         .sort((a, b) => a.label.localeCompare(b.label));
 
     const total = rowTotal(rows);
-    /** What the stock allows, once every row has a bean and the ratios add up. */
     const roastable = () => {
         if (total !== 100 || rows.some((row) => !row.bean_id || !row.ratio_pct)) return null;
         const inputs = rows.map((row) => ({

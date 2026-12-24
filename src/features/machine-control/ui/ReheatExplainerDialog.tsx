@@ -49,7 +49,6 @@ const yAt = (x: number) => {
     return b.x === a.x ? b.y : a.y + ((x - a.x) / (b.x - a.x)) * (b.y - a.y);
 };
 
-/** The heat trace: off until X_FIRE, then on. */
 const HEAT_AREA = `M${X_FIRE},${HEAT_OFF_Y} L${X_FIRE},${HEAT_ON_Y} L${X1},${HEAT_ON_Y} L${X1},${HEAT_OFF_Y} Z`;
 const HEAT_LINE = `M${X0},${HEAT_OFF_Y} L${X_FIRE},${HEAT_OFF_Y} L${X_FIRE},${HEAT_ON_Y} L${X1},${HEAT_ON_Y}`;
 
@@ -64,7 +63,6 @@ const SEGMENT_ENDS = [X0, X_REBOUND, X_FALL, X_FIRE, X1];
 const segmentStroke = (index: number, stage: number) =>
     index === stage ? 'var(--color-primary)' : index < stage ? 'var(--color-strong-border)' : 'var(--color-border)';
 
-/** Points the curve passes, with where each label sits. */
 const MARKERS = [
     { x: X_LOW, key: 'lowest', tx: 126, ty: 204, anchor: 'start' },
     { x: X_PEAK, key: 'peak', tx: X_PEAK, ty: 54, anchor: 'middle' },

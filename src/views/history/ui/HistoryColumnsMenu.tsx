@@ -15,7 +15,6 @@ import {
     useHistoryColumns,
 } from '../model/history-columns';
 
-/** Column visibility and order for the History table. Saved per device. */
 export const HistoryColumnsMenu = (): ReactNode => {
     const { t } = useTranslation();
     const { order, hidden } = useHistoryColumns();
@@ -31,7 +30,6 @@ export const HistoryColumnsMenu = (): ReactNode => {
     };
     const moveDrag = (event: PointerEvent<HTMLDivElement>) => {
         if (!dragId) return;
-        // Target index = how many other rows sit above the pointer.
         const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-column]')];
         const to = rows.filter((row) => {
             if (row.dataset.column === dragId) return false;
@@ -49,7 +47,6 @@ export const HistoryColumnsMenu = (): ReactNode => {
     return (
         <Popover>
             <PopoverTrigger asChild>
-                {/* Same look as the refresh button beside the filters. */}
                 <Button
                     variant="outline"
                     className="w-10 rounded-xl border-border bg-input-bg px-0 text-muted shadow-xs enabled:hover:bg-input-bg enabled:hover:text-primary"

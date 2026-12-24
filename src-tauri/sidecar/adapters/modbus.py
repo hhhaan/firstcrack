@@ -615,7 +615,6 @@ class ModbusAdapter:
                     raise planned
                 else:
                     result = await self._request(func, register, count, unit_id)
-                    # func=1/2: bit 반환
                     if func in (1, 2):
                         TRACE.record("rx", "modbus", f"register={register} bits", list(result.bits[:count]))
                         _log.debug("READ OK: bits=%s", result.bits)

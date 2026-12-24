@@ -6,7 +6,6 @@ import { Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { ProductFormState } from '../model/useProductForm';
 
-/** The product form without its frame: the modal and the empty inventory both show it. */
 export const ProductFields = ({ form }: { form: ProductFormState }) => {
     const { t } = useTranslation();
     const { register, control, errors, beans, blends, profiles } = form;

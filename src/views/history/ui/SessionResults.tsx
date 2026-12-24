@@ -92,7 +92,6 @@ export const SessionResults = ({ session }: { session: RoastSessionWithRelations
                     {t('history.table.profile')} · <span className="text-secondary">{profile.name}</span>
                 </p>
             )}
-            {/* One cell per number: the batch value large, the profile value and the difference under it. */}
             <dl className="m-0 grid grid-cols-5 divide-x divide-border-subtle">
                 {rows.map((row) => (
                     <div

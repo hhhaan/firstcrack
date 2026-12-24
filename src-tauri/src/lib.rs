@@ -131,7 +131,6 @@ fn watch_sidecar_ready(app: tauri::AppHandle, hub: Arc<sentry::Hub>) {
         let started_at = Instant::now();
         let token = app.state::<SidecarToken>().0.clone();
         loop {
-            // 더 새로운 워처가 떴으면 여기서 종료 — 폴링도 emit도 하지 않는다.
             if !is_latest_watcher(generation) {
                 return;
             }
@@ -656,7 +655,6 @@ mod sidecar_ready_tests {
         assert!(!is_ready_response(b"HTTP/1.1 200"));
     }
 
-    /// 새 세대가 발급되면 이전 세대 워처는 폴링·emit 자격을 잃는다.
     #[test]
     fn stale_watcher_generation_retires() {
         let stale = claim_watcher_generation();

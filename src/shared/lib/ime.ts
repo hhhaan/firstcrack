@@ -9,5 +9,4 @@ type KeyEvent = Pick<KeyboardEvent, 'key' | 'nativeEvent'>;
 export const isImeComposing = (event: KeyEvent): boolean =>
     event.nativeEvent.isComposing || event.key === 'Process' || event.nativeEvent.keyCode === 229;
 
-/** Enter that should commit a field: not part of an IME composition. */
 export const isCommitEnter = (event: KeyEvent): boolean => event.key === 'Enter' && !isImeComposing(event);

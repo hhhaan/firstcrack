@@ -240,7 +240,6 @@ export const usePricingCalculator = () => {
         }
     };
 
-    // Warn when inventory bean has no registered cost and display cost is still empty.
     const missingBeanCost =
         mode === 'single' && !!selectedBeanId && selectedBean?.cost_per_kg == null && greenCostPerKg <= 0;
 

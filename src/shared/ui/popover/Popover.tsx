@@ -2,7 +2,6 @@ import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { cn } from '@shared/lib/cn';
 import { type ComponentPropsWithoutRef, type ElementRef, forwardRef } from 'react';
 
-/** The one Radix Popover wrapper. FilterMenu and ComboboxPopover build on these parts. */
 export const Popover = PopoverPrimitive.Root;
 export const PopoverTrigger = PopoverPrimitive.Trigger;
 export const PopoverAnchor = PopoverPrimitive.Anchor;
