@@ -138,6 +138,11 @@
     --color-success: #16a34a;
     --color-success-text: #166534;
     --color-success-bg: rgba(22, 163, 74, 0.12);
+    /* Roast days grid: levels 1 and 2. Levels 3 and 4 are success and success-text. */
+    --color-grass-1: #b7e4c7;
+    --color-grass-2: #66c78a;
+    --shadow-grass-empty: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+    --shadow-grass-goal: inset 0 0 0 1.5px var(--color-primary), inset 0 0 0 3px var(--color-main-bg);
 
     --color-palette-black: #0b0b0b;
     --color-palette-yellow: #ffff54;
@@ -325,6 +330,27 @@ html[lang="en"] {
     from {
         opacity: 0;
         transform: translateY(-54px);
+    }
+}
+
+/* Roasting stats: a day roasted since the last visit fills its cell, badges follow the count. */
+@media (prefers-reduced-motion: no-preference) {
+    .grass-grow {
+        animation: grass-grow 450ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    .stat-pop {
+        animation: stat-pop 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+}
+@keyframes grass-grow {
+    from {
+        transform: scale(0);
+    }
+}
+@keyframes stat-pop {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
     }
 }
 

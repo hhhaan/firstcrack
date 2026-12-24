@@ -4,9 +4,24 @@ import { supabase } from '@shared/lib/supabase';
 import type { Database, Json, RoastSession, RoastSessionWithRelations } from '@shared/types/database.types';
 import type { BatchTitleDaily, BatchTitleNumbering } from '@shared/types/roast';
 import { addMonths, format, parse } from 'date-fns';
+import { z } from 'zod';
 
 const SELECT_WITH_RELATIONS =
     '*, blends(name), beans(name, origin, region, variety, process, farm), roast_profiles!profile_id(name, target_level)';
+
+const roastTimeDaysSchema = z.array(
+    z.object({
+        /** Local calendar day, yyyy-MM-dd. */
+        day: z.string().date(),
+        /** Charge to Drop, the same end rule as `deriveRoastMetrics`. */
+        seconds: z.number().nonnegative(),
+        batches: z.number().int().nonnegative(),
+        /** Green weight charged. */
+        grams: z.number().nonnegative(),
+    }),
+);
+/** Completed roasting of one local day. Days without a roast are absent. */
+export type RoastTimeDay = z.infer<typeof roastTimeDaysSchema>[number];
 
 /** Insert payload — created_by defaults to auth.uid() in DB. */
 export type RoastSessionInsert = Omit<
@@ -111,6 +126,15 @@ export const roastSessionApi = {
                 .order('created_at', { ascending: false })
                 .range(from, to),
         );
+    },
+
+    timeDays: async (userId: string, timeZone: string): Promise<RoastTimeDay[]> => {
+        const { data, error } = await supabase.rpc('get_roast_time_days', {
+            p_user_id: userId,
+            p_timezone: timeZone,
+        });
+        if (error) throw error;
+        return roastTimeDaysSchema.parse(data);
     },
 
     /** Lightweight rows for History filter dropdowns + total count (no events/embeds bloat). */

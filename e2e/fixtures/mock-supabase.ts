@@ -121,6 +121,9 @@ export async function installMockSupabase(page: Page, db: MockDb) {
             if (fn === 'get_roast_batch_counters') {
                 return json(route, db.roastBatchCounters(String(body.p_user_id)));
             }
+            if (fn === 'get_roast_time_days') {
+                return json(route, []);
+            }
             if (fn === 'save_roast_op') {
                 const session = db.saveRoastOp({
                     session: (body.p_session as Record<string, unknown>) ?? {},

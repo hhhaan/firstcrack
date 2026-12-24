@@ -118,6 +118,24 @@ export const useRoastSessionFilterMeta = (userId: string) =>
         enabled: !!userId,
     });
 
+/** Webviews can report no zone, or `Etc/Unknown`, which Postgres rejects. */
+const localTimeZone = () => {
+    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+    return timeZone && timeZone !== 'Etc/Unknown' ? timeZone : 'UTC';
+};
+
+/** Lifetime totals per local day. Asked again on every opening, so teammates' roasts count too. */
+export const useRoastTimeDays = (userId: string) => {
+    const timeZone = localTimeZone();
+    return useQuery({
+        queryKey: roastSessionKeys.timeDays(userId, timeZone),
+        queryFn: () => roastSessionApi.timeDays(userId, timeZone),
+        enabled: !!userId,
+        refetchOnMount: 'always',
+        meta: { feature: 'roast-time-stats', rpc: 'get_roast_time_days' },
+    });
+};
+
 export const useRoastSessionOptions = (userId: string) =>
     useQuery({
         queryKey: roastSessionKeys.options(userId),
