@@ -92,14 +92,17 @@ const clearBlockingRows = async (client: SupabaseClient, userId: string): Promis
             .limit(100);
         if (lookupError) throw lookupError;
         if (!foreignProfiles?.length) return;
-        const { error } = await client
+        const { data: deleted, error } = await client
             .from('roast_profiles')
             .delete()
             .in(
                 'id',
                 foreignProfiles.map((profile) => profile.id),
-            );
+            )
+            .select('id');
         if (error) throw error;
+        // Every round must make progress, or the same rows would be listed forever.
+        if (!deleted?.length) throw new Error('Foreign roast profiles were listed but none was deleted');
     }
 };
 
