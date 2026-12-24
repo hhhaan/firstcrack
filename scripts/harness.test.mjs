@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
@@ -396,6 +396,66 @@ test('release picks our Mac only when it can build, and stops before the bump wh
         const label = `${flag} online=${ONLINE} app=${APP_RUNNING}`;
         assert.equal(readFileSync(log, 'utf8'), expected ?? '', `${label}: ${result.stderr}`);
         assert.equal(result.stdout.includes('BUMP_REACHED'), expected !== null, label);
+    }
+});
+
+test('release skips the push tests only for a version-only commit whose parent passed CI', (t) => {
+    const green = [...read('scripts/check-release-ci.mjs').matchAll(/^ {4}'([\w-]+)',$/gm)].map(([, name]) => ({
+        name,
+        status: 'completed',
+        conclusion: 'success',
+    }));
+    for (const [label, flags, extra, expected] of [
+        ['green parent', [], '', '1'],
+        ['CI not checked', ['--force'], '', ''],
+        ['another file in the commit', [], 'other.txt', ''],
+    ]) {
+        const { cwd, env, mock } = workspace(t);
+        const remote = mkdtempSync(join(tmpdir(), 'release-remote-'));
+        t.after(() => rmSync(remote, { recursive: true, force: true }));
+        const log = join(remote, 'push.log');
+        const git = (...args) => execFileSync('git', args, { cwd, env, encoding: 'utf8' });
+        mkdirSync(join(cwd, 'scripts'));
+        mkdirSync(join(cwd, 'src-tauri'));
+        for (const file of ['release.mjs', 'check-release-ci.mjs', 'release-commit.mjs'])
+            writeFileSync(join(cwd, 'scripts', file), read(`scripts/${file}`));
+        for (const file of ['package.json', 'src-tauri/tauri.conf.json'])
+            writeFileSync(join(cwd, file), '{\n  "version": "1.0.0"\n}\n');
+        for (const file of ['src-tauri/Cargo.toml', 'src-tauri/Cargo.lock'])
+            writeFileSync(join(cwd, file), 'version = "1.0.0"\n');
+        writeFileSync(
+            join(cwd, 'scripts/version-bump.mjs'),
+            `import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+for (const file of ['package.json', 'src-tauri/tauri.conf.json', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock'])
+    writeFileSync(file, readFileSync(file, 'utf8').replace('1.0.0', process.argv[2]));
+if (process.env.EXTRA) {
+    writeFileSync(process.env.EXTRA, 'x');
+    execFileSync('git', ['add', process.env.EXTRA]);
+}`,
+        );
+        mock('gh', 'case "$*" in *check-runs*) printf "%s" "$CHECK_RUNS";; *actions/runners*) printf 0;; esac');
+        git('init', '-q', '-b', 'main');
+        git('config', 'user.name', 'test');
+        git('config', 'user.email', 'test@example.com');
+        git('config', 'commit.gpgsign', 'false');
+        git('config', 'core.hooksPath', join(cwd, '.git/hooks'));
+        git('add', '-A');
+        git('commit', '-qm', 'base');
+        git('init', '-q', '--bare', join(remote, 'origin.git'));
+        git('remote', 'add', 'origin', join(remote, 'origin.git'));
+        git('push', '-q', 'origin', 'main');
+        writeFileSync(join(cwd, '.git/hooks/pre-push'), '#!/bin/sh\nprintf "%s" "$SKIP_VERIFY" > "$PUSH_LOG"\n', {
+            mode: 0o755,
+        });
+        const result = spawnSync(process.execPath, ['scripts/release.mjs', 'patch', '--mac=github', ...flags], {
+            cwd,
+            env: { ...env, SKIP_VERIFY: '', CHECK_RUNS: JSON.stringify(green), EXTRA: extra, PUSH_LOG: log },
+            encoding: 'utf8',
+        });
+        assert.equal(result.status, 0, `${label}: ${result.stderr}`);
+        assert.equal(readFileSync(log, 'utf8'), expected, label);
+        assert.match(git('ls-remote', 'origin'), /refs\/tags\/v1\.0\.1/, label);
     }
 });
 
