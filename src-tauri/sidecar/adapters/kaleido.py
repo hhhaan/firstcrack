@@ -1,4 +1,5 @@
 import asyncio
+import errno
 import logging
 import math
 import time
@@ -20,6 +21,18 @@ def _percent(state: dict[str, Any], key: str) -> float | None:
         return None
     value = float(state[key])
     return value if math.isfinite(value) and value >= 0 else None
+
+
+def _failure_message(error: Exception) -> str:
+    # 원문을 지키고, manager의 연결 오류 문구가 알아보는 표지를 붙인다.
+    # asyncio의 거부 원문은 "Connect call failed"라 "Connection refused"가 없다.
+    detail = str(error) or type(error).__name__
+    refused = isinstance(error, ConnectionRefusedError) or f"[Errno {errno.ECONNREFUSED}]" in detail
+    if refused and "Connection refused" not in detail:
+        detail = f"{detail} (Connection refused)"
+    elif isinstance(error, TimeoutError) and "timed out" not in detail.lower():
+        detail = f"{detail} (timed out)"
+    return f"Kaleido 연결 실패: {detail}"
 
 
 class KaleidoAdapter:
@@ -101,6 +114,9 @@ class KaleidoAdapter:
                     self._connected = True
                     _log.info("Kaleido connected (mode=%s, TU=%s)", self._mode, state.get("TU"))
                     return
+                failure = link.failure()
+                if failure is not None:
+                    raise ConnectionError(_failure_message(failure)) from failure
             raise ConnectionError(f"Kaleido 핸드셰이크 타임아웃 ({_CONNECT_TIMEOUT}s)")
         except BaseException:
             self._connected = False
