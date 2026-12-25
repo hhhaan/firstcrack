@@ -115,4 +115,60 @@ describe('pricing calculator drafts', () => {
         act(() => current().handleBlendSourceChange('custom'));
         expect(current().blendComponents[0]).toMatchObject({ beanId: '', ratioPct: 0, costPerKg: null });
     });
+
+    describe('a blend component without a cost', () => {
+        const halfAndHalf = {
+            id: 'blend-2',
+            blend_components: [
+                { id: 'component-a', bean_id: 'bean-1', ratio_pct: 50, beans: { name: 'Coffee' } },
+                { id: 'component-b', bean_id: 'bean-2', ratio_pct: 50, beans: { name: 'Unpriced' } },
+            ],
+        };
+
+        beforeEach(async () => {
+            data.beans = [
+                { id: 'bean-1', name: 'Coffee', cost_per_kg: 20000 },
+                { id: 'bean-2', name: 'Unpriced', cost_per_kg: null as unknown as number },
+            ];
+            data.blends = [...data.blends, halfAndHalf];
+            await act(async () => root.render(createElement(Harness)));
+        });
+
+        afterEach(() => {
+            data.blends = data.blends.filter((b) => b.id !== 'blend-2');
+        });
+
+        it('warns on a saved blend instead of pricing that bean as free', () => {
+            act(() => {
+                current().handleModeChange('blend');
+                current().handleBlendSelect('blend-2');
+            });
+            expect(current().missingBeanCost).toBe(true);
+
+            act(() => current().handleBlendComponentChange('component-b', { costPerKg: 10000 }));
+            expect(current().missingBeanCost).toBe(false);
+            expect(current().greenCostPerKg).toBe(15000);
+        });
+
+        it('stays quiet and keeps the number when every component has a cost', () => {
+            act(() => {
+                current().handleModeChange('blend');
+                current().handleBlendSelect('blend-1');
+            });
+            expect(current().missingBeanCost).toBe(false);
+            expect(current().greenCostPerKg).toBe(20000);
+        });
+
+        it('warns on a custom row with a ratio but an empty cost, not on an untouched row', () => {
+            act(() => {
+                current().handleModeChange('blend');
+                current().handleBlendSourceChange('custom');
+            });
+            expect(current().missingBeanCost).toBe(false);
+
+            const id = current().blendComponents[0].id;
+            act(() => current().handleBlendComponentChange(id, { name: 'Guess', ratioPct: 100 }));
+            expect(current().missingBeanCost).toBe(true);
+        });
+    });
 });

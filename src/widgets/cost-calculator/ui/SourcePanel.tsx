@@ -260,6 +260,15 @@ export const SourcePanel = ({
                                 <span>{t('pricing.source.ratioSum', { sum: ratioSumDisplay })}</span>
                             </div>
                         )}
+                        {missingBeanCost && (
+                            <div className="flex items-center gap-2 text-xs text-warning bg-warning-bg rounded-xl px-3 py-2 mt-1">
+                                <AlertTriangle size={13} className="shrink-0" />
+                                <span>{t('pricing.source.missingCost')}</span>
+                                <LinkButton onClick={onGoToBeans} variant="underline">
+                                    {t('pricing.source.goToBeans')}
+                                </LinkButton>
+                            </div>
+                        )}
                     </div>
                 </div>
             )}
