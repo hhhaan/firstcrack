@@ -1,7 +1,17 @@
 import type { TFunction } from 'i18next';
-import { CreditCard, Flame, Info, LayoutDashboard, type LucideIcon, MessageSquare, User, Users } from 'lucide-react';
+import {
+    ChartColumn,
+    CreditCard,
+    Flame,
+    Info,
+    LayoutDashboard,
+    type LucideIcon,
+    MessageSquare,
+    User,
+    Users,
+} from 'lucide-react';
 
-export type SettingsTabId = 'general' | 'roast' | 'account' | 'billing' | 'team' | 'software' | 'feedback';
+export type SettingsTabId = 'general' | 'roast' | 'account' | 'billing' | 'team' | 'stats' | 'software' | 'feedback';
 
 export const roastSettingsGroups = [
     'general',
@@ -82,6 +92,13 @@ export const getTabs = (t: (key: string) => string): TabConfig[] => {
             icon: Users,
             title: tk('team', 'title'),
             description: tk('team', 'description'),
+        },
+        {
+            id: 'stats',
+            label: tk('stats', 'label'),
+            icon: ChartColumn,
+            title: tk('stats', 'title'),
+            description: tk('stats', 'description'),
         },
         {
             id: 'software',

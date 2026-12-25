@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { getSearchTabs, type RoastSettingsGroup, roastSettingsGroups, type SettingsTabId } from './tabConfig';
 
 const groups: { key: 'workspace' | 'account' | 'application'; tabs: SettingsTabId[] }[] = [
-    { key: 'workspace', tabs: ['general', 'roast', 'team'] },
+    { key: 'workspace', tabs: ['general', 'roast', 'team', 'stats'] },
     { key: 'account', tabs: ['account', 'billing'] },
     { key: 'application', tabs: ['software', 'feedback'] },
 ];
