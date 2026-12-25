@@ -20,6 +20,29 @@ def test_parse_frame_rejects_garbage():
         parse_frame(b"\x00" * 7)
 
 
+@pytest.mark.parametrize("frame", [
+    bytes([0, 0, 0x24, 0x1E, 0x23, 0x02, 0x00, 0]),  # T1 "1e23" → float 지수 1e23
+    bytes([0, 0, 0x00, 0x02, 0x00, 0xA1, 0xE2, 0]),  # T2 "a1e2" → "1e2" → 10.0
+])
+def test_parse_frame_rejects_hex_nibble_after_sign(frame):
+    with pytest.raises(ValueError):
+        parse_frame(frame)
+
+
+def test_parse_frame_sign_nibble_with_tenths_still_decodes():
+    assert parse_frame(bytes([0, 0, 0x00, 0xA1, 0x23, 0xB0, 0x45, 0])) == (4.5, 12.3)
+
+
+async def test_read_retries_past_hex_nibble_frame(monkeypatch):
+    monkeypatch.setattr("adapters.center301._RESPONSE_WAIT", 0)
+    bad = bytes([0, 0, 0x24, 0x1E, 0x23, 0x02, 0x00, 0])
+    good = bytes([0, 0, 0x00, 0x15, 0x00, 0x20, 0x00, 0])
+    adapter = Center301Adapter(comport="/dev/null")
+    adapter._port = _FakePort([bad, good])
+    reading = await adapter.read()
+    assert (reading.bt, reading.et) == (200.0, 150.0)
+
+
 class _FakePort:
     def __init__(self, replies: list[bytes]) -> None:
         self.replies = replies

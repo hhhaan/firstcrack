@@ -26,7 +26,11 @@ _RETRIES = 2
 
 def _bcd(raw: bytes) -> float:
     digits = raw.hex()
-    return float(digits if digits[0].isdigit() else digits[1:])
+    digits = digits if digits[0].isdigit() else digits[1:]
+    # hex() 출력은 ASCII뿐이라 isdigit()이 0-9만 통과시킨다. "1e23" 같은 지수 해석을 막는다.
+    if not digits.isdigit():
+        raise ValueError(f"Center 301 BCD가 아님 ({raw.hex()})")
+    return float(digits)
 
 
 def parse_frame(frame: bytes) -> tuple[float, float]:
