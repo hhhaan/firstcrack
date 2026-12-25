@@ -4,13 +4,15 @@ import { orderDispatchApi } from './api';
 
 export const orderDispatchKeys = {
     all: (userId: string) => ['order-dispatches', userId] as const,
+    byOrders: (userId: string, orderIds: readonly string[]) =>
+        [...orderDispatchKeys.all(userId), 'orders', [...orderIds].sort()] as const,
 };
 
-export const useOrderDispatches = (userId: string) =>
+export const useOrderDispatches = (userId: string, orderIds: readonly string[]) =>
     useQuery({
-        queryKey: orderDispatchKeys.all(userId),
-        queryFn: () => orderDispatchApi.listByUser(userId),
-        enabled: !!userId,
+        queryKey: orderDispatchKeys.byOrders(userId, orderIds),
+        queryFn: () => orderDispatchApi.listByOrders(userId, orderIds),
+        enabled: !!userId && orderIds.length > 0,
     });
 
 export const useDispatchOrder = (userId: string) => {

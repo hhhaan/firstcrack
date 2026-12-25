@@ -9,7 +9,8 @@ import { OrdersTab } from './OrdersTab';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const { invalidateQueries, orderRows, dispatches } = vi.hoisted(() => ({
+const { invalidateQueries, orderRows, dispatches, useOrderDispatches } = vi.hoisted(() => ({
+    useOrderDispatches: vi.fn(),
     invalidateQueries: vi.fn(async () => undefined),
     orderRows: [] as OrderWithLines[],
     dispatches: [] as OrderDispatch[],
@@ -31,7 +32,10 @@ vi.mock('@entities/order-dispatch', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@entities/order-dispatch')>();
     return {
         ...actual,
-        useOrderDispatches: () => ({ data: dispatches }),
+        useOrderDispatches: (...args: unknown[]) => {
+            useOrderDispatches(...args);
+            return { data: dispatches };
+        },
     };
 });
 vi.mock('@features/order-status', async (importOriginal) => ({
@@ -57,6 +61,16 @@ describe('OrdersTab refresh', () => {
         invalidateQueries.mockClear();
         orderRows.length = 0;
         dispatches.length = 0;
+    });
+
+    it('asks for dispatches of the orders on the page only', async () => {
+        orderRows.push({ id: 'order-1', order_lines: [] } as unknown as OrderWithLines);
+        orderRows.push({ id: 'order-2', order_lines: [] } as unknown as OrderWithLines);
+        host = document.createElement('div');
+        document.body.appendChild(host);
+        root = createRoot(host);
+        await act(async () => root.render(createElement(OrdersTab)));
+        expect(useOrderDispatches).toHaveBeenLastCalledWith('user-1', ['order-1', 'order-2']);
     });
 
     it('reloads the order list, roast demand, and dispatch badges', async () => {

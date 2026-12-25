@@ -71,7 +71,8 @@ export function OrdersTab() {
     });
     const orders = page?.data ?? [];
     const total = page?.total ?? 0;
-    const { data: dispatches = EMPTY_ARRAY } = useOrderDispatches(userId);
+    const orderIds = useMemo(() => orders.map((o) => o.id), [orders]);
+    const { data: dispatches = EMPTY_ARRAY } = useOrderDispatches(userId, orderIds);
     const fulfill = useFulfillOrder();
     const cancel = useCancelOrder();
     const bulkFulfill = useBulkFulfillOrders();
