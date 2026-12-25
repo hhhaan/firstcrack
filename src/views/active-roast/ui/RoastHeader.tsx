@@ -237,6 +237,12 @@ export const RoastHeader = memo(function RoastHeader({
             label: t('newProfileModal.blend'),
             items: pickerBlends.map((blend) => ({ value: `blend:${blend.id}`, label: blend.name })),
         });
+    // Batches of the same bean read alike, so those rows also name their profile.
+    const batchProfile = (batch: ScheduleSelection['batches'][number]) => {
+        const repeated = schedule?.batches.some((other) => other !== batch && other.bean_name === batch.bean_name);
+        const name = repeated && dbProfiles.find((profile) => profile.id === batch.roast_profile_id)?.name;
+        return name ? `${name} · ` : '';
+    };
     // After Charge the save form links a batch, so the menu offers the schedule only before it.
     const scheduleGroup: ScheduleSourceGroup | null =
         schedule && !charged
@@ -246,7 +252,7 @@ export const RoastHeader = memo(function RoastHeader({
                   items: schedule.batches.map((batch) => ({
                       value: batch.id,
                       label: batch.bean_name,
-                      detail: `${batch.completed_sessions}/${batch.batch_count} · ${batch.batch_size_kg}kg`,
+                      detail: `${batchProfile(batch)}${batch.completed_sessions}/${batch.batch_count} · ${batch.batch_size_kg}kg`,
                   })),
                   onSelect: (id) => {
                       const batch = schedule.batches.find((item) => item.id === id);

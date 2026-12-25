@@ -1280,6 +1280,7 @@
             "batchDraftHint": "将自动填入保存界面。",
             "sourceChangeTitle": "更改烘焙原料",
             "sourceChangeUnlinks": "更改原料会解除当前批次与生产计划的关联。",
+            "scheduleLess": "收起",
             "todaySchedule": "今日计划",
             "profileSources": "曲线候选原料",
             "noBeanSelected": "未选生豆",
