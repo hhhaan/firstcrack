@@ -89,6 +89,7 @@ const initialState = {
     pendingProfileSource: null as BatchState['pendingProfileSource'],
     sessionId: null as string | null,
     sessionOwnerId: null as string | null,
+    sessionUserId: null as string | null,
     reconnecting: false,
     machineSnapshot: null as MachineSnapshot | null,
     awaitingNextCharge: false,
@@ -221,9 +222,16 @@ export const useRoastingStore = create<RoastingState>((set, get) => ({
     },
 
     reset: () => {
-        const { sidecarConnected, machineCapabilities } = get();
+        const { sidecarConnected, machineCapabilities, prepared } = get();
         clearRoastLiveMarker();
-        set({ ...initialState, ...initialBatchState, sidecarConnected, machineCapabilities });
+        set({
+            ...initialState,
+            ...initialBatchState,
+            // Keep the workspace, so the next one still clears what is prepared after this reset.
+            prepared: { ...initialBatchState.prepared, workspaceOwnerId: prepared.workspaceOwnerId },
+            sidecarConnected,
+            machineCapabilities,
+        });
     },
 }));
 

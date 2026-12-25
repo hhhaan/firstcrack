@@ -1532,6 +1532,10 @@
             "scheduleHelp": "仅关联实际进行此烘焙的计划批次。",
             "discardHelp": "无法移除恢复记录。请取消后重试。",
             "discardTitle": "丢弃此恢复记录？",
+            "otherAccount": "其他账号",
+            "recordedBy": "此烘焙由{{name}}记录。只有该账号或工作区所有者可以丢弃。",
+            "confirmOther": "将此烘焙保存为当前登录账号的记录。",
+            "confirmUnknown": "无法确定记录此烘焙的账号。将其保存为当前登录账号的记录。",
             "discardSavedConfirm": "将移除此设备的恢复记录并停止待完成的同步。已保存的烘焙仍保留在历史记录中。此操作无法撤销。",
             "duration": "烘焙时间 {{time}}"
         },

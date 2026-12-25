@@ -1,6 +1,7 @@
+import { useAuthStore } from '@shared/store/auth';
 import type { LiveRoastPoint } from '@shared/types/roast';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { selectDropCancelable, selectReviewSnapshot, selectRoastSelection } from './batch';
+import { completedVisibleTo, selectDropCancelable, selectReviewSnapshot, selectRoastSelection } from './batch';
 import { useBbpStore } from './bbp';
 import { getRoastSettings, updateRoastSettings } from './settings';
 import { useRoastingStore } from './status';
@@ -39,6 +40,60 @@ describe('central batch ownership and transitions', () => {
     afterEach(() => {
         updateRoastSettings({ batchTitleSource: titleSource });
         vi.useRealTimers();
+    });
+
+    describe('account and workspace change on one device', () => {
+        const signIn = (id: string) => useAuthStore.setState({ user: { id } as never });
+        beforeEach(() => signIn('owner'));
+        afterEach(() => {
+            useBbpStore.getState().abort();
+            useAuthStore.setState({ user: null });
+        });
+
+        it('hides a finished batch from another account and keeps it for its own', () => {
+            charge();
+            drop();
+            signIn('other');
+            useRoastingStore.getState().prepareWorkspace('other');
+            const { completed, logEntries } = useRoastingStore.getState();
+            expect(completed?.summary).toBeTruthy();
+            expect(completed?.restore).toBeNull();
+            expect(logEntries).toEqual([]);
+            expect(completedVisibleTo(completed, 'other')).toBeNull();
+            expect(completedVisibleTo(completed, 'owner')).toBe(completed);
+        });
+
+        it('keeps a running roast and its recording account through auth and workspace changes', () => {
+            charge();
+            const before = useRoastingStore.getState();
+            useAuthStore.setState({ user: null });
+            before.prepareWorkspace('');
+            signIn('other');
+            before.prepareWorkspace('other');
+            const after = useRoastingStore.getState();
+            expect(after.sessionId).toBe(before.sessionId);
+            expect(after.phase).toBe(before.phase);
+            expect(after.livePoints).toBe(before.livePoints);
+            expect(after.logEntries).toBe(before.logEntries);
+            drop();
+            expect(useRoastingStore.getState().completed?.snapshot.sessionUserId).toBe('owner');
+        });
+
+        it('lets a teammate who finishes the roast in the same workspace save it', () => {
+            charge();
+            signIn('member');
+            drop();
+            expect(useRoastingStore.getState().completed?.snapshot.sessionUserId).toBe('member');
+        });
+
+        it('never moves a wait into a roast of another workspace', () => {
+            const state = useRoastingStore.getState();
+            state.prepareWorkspace('owner');
+            useBbpStore.getState().begin(Date.now() - 60_000);
+            state.startCharge(undefined, 'other');
+            expect(useBbpStore.getState().active).toBe(false);
+            expect(useRoastingStore.getState().bbpCapture ?? null).toBeNull();
+        });
     });
 
     it('keeps the mid-roast save draft through Drop and starts the next batch without it', () => {
@@ -544,6 +599,7 @@ describe('ad-hoc blend selection', () => {
     it('consumes each explicit Target default once and invalidates it on manual choice', () => {
         const store = useRoastingStore.getState();
         store.reset();
+        store.prepareWorkspace(null);
         store.commitProfile('p1', null, null);
         const request = useRoastingStore.getState().prepared.profileSourceRequest;
         store.applyProfileSource({ beanId: null, blendId: 'blend-a', name: 'Modern' }, false, request);

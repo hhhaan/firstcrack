@@ -47,7 +47,11 @@ describe('DeleteAccountButton', () => {
     });
 
     const render = (email: string | null = 'roaster@example.com') =>
-        act(() => root.render(createElement(DeleteAccountButton, { email, onDeleted: mocks.onDeleted })));
+        act(() =>
+            root.render(
+                createElement(DeleteAccountButton, { email, onDeleted: mocks.onDeleted, forgetRoasts: vi.fn() }),
+            ),
+        );
 
     it('deletes only after the account email is typed', async () => {
         mocks.remove.mockResolvedValue(null);

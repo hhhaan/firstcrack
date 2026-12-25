@@ -1,5 +1,6 @@
 import type { MachineSnapshot } from '@entities/machine';
 import { formatElapsed } from '@shared/lib/format';
+import { useAuthStore } from '@shared/store/auth';
 import type { PlanBatchHandoff } from '@shared/types/database.types';
 import type { LiveRoastPoint, LogEntry } from '@shared/types/roast';
 import { type BbpCapture, captureBatchBbp, splitBatchBbp } from '../lib/batch-timeline';
@@ -64,6 +65,7 @@ export interface CompletedRoastRestore {
     bbpCapture?: BbpCapture | null;
     sessionId: string;
     sessionOwnerId: string | null;
+    sessionUserId?: string | null;
     roastStartMs: number;
     elapsed: number;
     logEntries: LogEntry[];
@@ -77,6 +79,8 @@ export interface CompletedRoastSnapshot {
     sessionId: string;
     curveRecorded: boolean;
     sessionOwnerId: string | null;
+    /** Account that recorded the roast. Another account on this device must not see the summary. */
+    sessionUserId?: string | null;
     roastStartMs: number;
     elapsed: number;
     rawBT: number | null;
@@ -96,6 +100,7 @@ export interface BatchState {
     phase: RoastPhase;
     sessionId: string | null;
     sessionOwnerId: string | null;
+    sessionUserId: string | null;
     elapsed: number;
     roastStartMs: number;
     logEntries: LogEntry[];
@@ -145,6 +150,14 @@ export const selectReviewSnapshot = (state: BatchState): CompletedRoastSnapshot 
     if (!id || !snapshot || snapshot.sessionId !== id || isChargedPhase(state.phase)) return null;
     return snapshot;
 };
+/** The completed batch, unless another account recorded it. Its owner can still save it later. */
+export const completedVisibleTo = (
+    completed: CompletedRoast | null,
+    userId: string | null | undefined,
+): CompletedRoast | null => {
+    const recordedBy = completed?.snapshot.sessionUserId;
+    return !recordedBy || recordedBy === userId ? completed : null;
+};
 export const selectDropCancelable = (state: BatchState): boolean => {
     const completed = state.completed;
     return Boolean(
@@ -168,10 +181,17 @@ const automaticTitleName = (selection: Pick<RoastSelection, 'beanName' | 'profil
     getRoastSettings().batchTitleSource === 'profile'
         ? (selection.profileName ?? selection.beanName)
         : selection.beanName;
+const signedInUserId = () => useAuthStore.getState().user?.id ?? null;
+/** A teammate who finishes a running roast in its own workspace takes it over. Anyone else does not. */
+const recordingUserId = (state: BatchState): string | null =>
+    state.sessionOwnerId === state.prepared.workspaceOwnerId
+        ? (signedInUserId() ?? state.sessionUserId)
+        : (state.sessionUserId ?? signedInUserId());
 const snapshotBatch = (state: BatchState, summary: RoastSummaryData, rawBT: number | null): CompletedRoastSnapshot => ({
     sessionId: summary.sessionId ?? state.sessionId ?? crypto.randomUUID(),
     curveRecorded: Boolean(summary.sessionId || state.sessionId),
     sessionOwnerId: state.sessionOwnerId,
+    sessionUserId: recordingUserId(state),
     roastStartMs: state.roastStartMs,
     elapsed: summary.elapsedSec ?? state.elapsed,
     rawBT,
@@ -206,9 +226,16 @@ export const createBatchActions = (
 ) => ({
     prepareWorkspace: (workspaceOwnerId: string | null) => {
         if (get().prepared.workspaceOwnerId === workspaceOwnerId) return;
-        const previous = get().prepared;
+        const { prepared: previous, completed, phase } = get();
+        useBbpStore.getState().setWorkspace(workspaceOwnerId);
+        // Notes of a restorable Drop wait belong to that batch's workspace. Its save stays clipped at Drop.
+        const restoreOwnerId = completed?.restore?.sessionOwnerId;
+        const foreignWait =
+            !isChargedPhase(phase) &&
+            Boolean(workspaceOwnerId && restoreOwnerId && restoreOwnerId !== workspaceOwnerId);
         set({
             reviewSessionId: null,
+            ...(completed && foreignWait && { completed: { ...completed, restore: null }, logEntries: [] }),
             prepared: {
                 ...(previous.workspaceOwnerId === null ? previous : initialBatchState.prepared),
                 workspaceOwnerId,
@@ -485,6 +512,8 @@ export const createBatchActions = (
         const now = Date.now();
         const origin = originMs != null && originMs > 0 && originMs <= now ? originMs : now;
         const sessionId = charge?.sessionId ?? crypto.randomUUID();
+        const wait = useBbpStore.getState();
+        if (wait.active && ownerId !== undefined && wait.ownerId && wait.ownerId !== ownerId) wait.abort();
         const bbpCapture = captureBatchBbp(
             useBbpStore.getState(),
             sessionId,
@@ -500,6 +529,7 @@ export const createBatchActions = (
             reviewSessionId: null,
             sessionId,
             sessionOwnerId: ownerId || null,
+            sessionUserId: signedInUserId(),
             roastStartMs: origin,
             elapsed: Math.floor((now - origin) / 1000),
             awaitingNextCharge: false,
@@ -680,6 +710,7 @@ export const createBatchActions = (
             phase: 'roasting',
             sessionId: restore.sessionId,
             sessionOwnerId: restore.sessionOwnerId,
+            sessionUserId: restore.sessionUserId ?? null,
             roastStartMs: restore.roastStartMs,
             elapsed,
             awaitingNextCharge: false,

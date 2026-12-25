@@ -2,19 +2,21 @@ import type { User } from '@supabase/supabase-js';
 import type { QueryClient } from '@tanstack/react-query';
 import { create } from 'zustand';
 import { syncRememberedLoginEmail } from '../lib/last-login-email';
-import { profileKeys } from '../lib/query-keys';
 import { supabase } from '../lib/supabase';
 
-/** Bound once from `main.tsx`. Profile plan cache is Infinity-gc and must drop on auth change. */
+/** Bound once from `main.tsx`. Cached rows never expire, so they must drop when the account changes. */
 let queryClient: QueryClient | undefined;
 
 export function bindAuthQueryClient(qc: QueryClient): void {
     queryClient = qc;
 }
 
-function dropProfilePlanCache(userId: string | undefined): void {
-    if (!userId) return;
-    queryClient?.removeQueries({ queryKey: profileKeys.detail(userId) });
+/**
+ * Most keys name the workspace owner, not the signed-in user, so another account could read them.
+ * Call before the new user is set. A token refresh keeps the same id and the cache.
+ */
+function dropCacheOnAccountChange(previousId: string | undefined, nextId: string | undefined): void {
+    if (previousId !== nextId) queryClient?.clear();
 }
 
 /** Stable auth UI error codes — no raw Supabase strings in UI. */
@@ -86,6 +88,7 @@ export const useAuthStore = create<AuthState & AuthActions>((set, get) => ({
             clearTimeout(timeout);
             const next = session?.user ?? null;
             syncRememberedLoginEmail(next);
+            dropCacheOnAccountChange(get().user?.id, next?.id);
             set({
                 user: next,
                 loading: false,
@@ -112,8 +115,8 @@ export const useAuthStore = create<AuthState & AuthActions>((set, get) => ({
 
             clearOAuthTimeout();
 
+            dropCacheOnAccountChange(prevUser?.id, next?.id);
             if (!next) {
-                dropProfilePlanCache(prevUser?.id);
                 set({
                     user: null,
                     loading: false,
@@ -123,7 +126,6 @@ export const useAuthStore = create<AuthState & AuthActions>((set, get) => ({
                 return;
             }
 
-            dropProfilePlanCache(next.id);
             set({
                 user: next,
                 loading: false,
@@ -181,11 +183,10 @@ export const useAuthStore = create<AuthState & AuthActions>((set, get) => ({
     },
 
     signOut: async () => {
-        const prevId = get().user?.id;
         const { error } = await supabase.auth.signOut({ scope: 'local' });
         if (error) throw error;
         clearOAuthTimeout();
-        dropProfilePlanCache(prevId);
+        dropCacheOnAccountChange(get().user?.id, undefined);
         set({ user: null, oauthPending: false, oauthError: null });
     },
 }));

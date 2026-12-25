@@ -285,11 +285,20 @@ export const useSaveRoast = (_handoff: PlanBatchHandoff | null, syncRoastCurve: 
     const resumeSave = useCallback(
         async (pending: PendingRoastSave) => {
             setIsSaving(true);
+            const actorId = useAuthStore.getState().user?.id;
+            // The server records whoever is signed in when the save arrives.
+            const assertSameAccount = () => {
+                if (useAuthStore.getState().user?.id !== actorId)
+                    throw new Error(i18n.t('activeRoast.summary.sessionExpired'));
+            };
             try {
                 return await resumePendingRoastSave({
                     pending,
                     ownerId: workspaceOwnerId,
-                    saveRoast,
+                    saveRoast: async (params) => {
+                        assertSameAccount();
+                        return saveRoast(params);
+                    },
                     findSession: roastSessionApi.find,
                     ensureAccess: async () => {
                         if (
@@ -300,6 +309,7 @@ export const useSaveRoast = (_handoff: PlanBatchHandoff | null, syncRoastCurve: 
                         ) {
                             throw new Error(i18n.t('activeRoast.summary.sessionExpired'));
                         }
+                        assertSameAccount();
                     },
                     resolveForRoast: planBatchApi.resolveForRoast,
                     syncBatch: async (saved) => {

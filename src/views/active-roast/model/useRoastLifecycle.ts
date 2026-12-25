@@ -48,9 +48,10 @@ export interface UseRoastLifecycleReturn {
         holdAutoChargeUntilRecovery: () => void;
     }) => RoastSummaryData | null;
     cancelDrop: (expectedSessionId?: string | null) => boolean;
-    recoverLiveBbp: () => void;
+    recoverLiveBbp: (workspaceOwnerId?: string) => void;
 }
 
+const completedOwnerId = () => useRoastingStore.getState().completed?.snapshot.sessionOwnerId ?? undefined;
 const isTauri = () => '__TAURI_INTERNALS__' in window;
 
 export const useRoastLifecycle = (params: UseRoastLifecycleParams): UseRoastLifecycleReturn => {
@@ -180,7 +181,7 @@ export const useRoastLifecycle = (params: UseRoastLifecycleParams): UseRoastLife
         (commitSummary?: (summary: RoastSummaryData) => void): RoastSummaryData => {
             const summary = useRoastingStore.getState().abortRoast(rawBT, unit);
             commitSummary?.(summary);
-            if (bbpEnabled) useBbpStore.getState().begin(Date.now());
+            if (bbpEnabled) useBbpStore.getState().begin(Date.now(), [], true, completedOwnerId());
             if (commitSummary) resetEffects();
             return summary;
         },
@@ -197,7 +198,10 @@ export const useRoastLifecycle = (params: UseRoastLifecycleParams): UseRoastLife
                 .drop({ ...input, rawBT, unit, replayActive: replayActiveRef?.current ?? false });
             if (!planned) return null;
             input.commitSummary?.(planned.summary);
-            if (bbpEnabled) useBbpStore.getState().begin(planned.bbpStartMs, planned.bbpSeed);
+            if (bbpEnabled)
+                useBbpStore
+                    .getState()
+                    .begin(planned.bbpStartMs, planned.bbpSeed, true, planned.snapshot.sessionOwnerId ?? undefined);
             void replaceSessionTsv(
                 planned.sessionId,
                 formatTsvRows(planned.snapshot.livePoints, formatRoastTsvRow),
@@ -246,14 +250,17 @@ export const useRoastLifecycle = (params: UseRoastLifecycleParams): UseRoastLife
         return true;
     }, []);
 
-    const recoverLiveBbp = useCallback(() => {
-        if (!bbpEnabled) return;
-        const store = useRoastingStore.getState();
-        // A roast already owns the chart. Do not rehydrate a wait on top of it (#433).
-        if (isChargedPhase(store.phase)) return;
-        if (!hydrateLiveBbp()) return;
-        store.recoverChargeWait();
-    }, [bbpEnabled]);
+    const recoverLiveBbp = useCallback(
+        (workspaceOwnerId?: string) => {
+            if (!bbpEnabled) return;
+            const store = useRoastingStore.getState();
+            // A roast already owns the chart. Do not rehydrate a wait on top of it (#433).
+            if (isChargedPhase(store.phase)) return;
+            if (!hydrateLiveBbp(workspaceOwnerId)) return;
+            store.recoverChargeWait();
+        },
+        [bbpEnabled],
+    );
 
     return {
         handleEnterStandby,

@@ -1,4 +1,3 @@
-import { profileKeys } from '@shared/lib/query-keys';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type AuthCb = (
@@ -43,7 +42,7 @@ vi.mock('../lib/osNotification', () => ({
 import { bindAuthQueryClient, useAuthStore } from './auth';
 
 const user = { id: 'user-1' };
-const removeQueries = vi.fn();
+const clear = vi.fn();
 
 describe('auth session lifecycle', () => {
     let cleanup: (() => void) | undefined;
@@ -56,8 +55,8 @@ describe('auth session lifecycle', () => {
         signOut.mockReset();
         sendOsNotification.mockReset();
         from.mockReset();
-        removeQueries.mockReset();
-        bindAuthQueryClient({ removeQueries } as never);
+        clear.mockReset();
+        bindAuthQueryClient({ clear } as never);
         // Keep initialization pending until the test drives an auth event.
         getSession.mockReturnValue(new Promise(() => {}));
         signOut.mockResolvedValue({ error: null });
@@ -120,32 +119,41 @@ describe('auth session lifecycle', () => {
         expect(useAuthStore.getState()).not.toHaveProperty('plan');
     });
 
-    it('clears profile plan cache on SIGNED_IN and logout', async () => {
+    it('clears every cached query on SIGNED_IN and logout', async () => {
         authCb?.('SIGNED_IN', { user });
-        expect(removeQueries).toHaveBeenCalledWith({ queryKey: profileKeys.detail('user-1') });
+        expect(clear).toHaveBeenCalledTimes(1);
 
-        removeQueries.mockClear();
+        clear.mockClear();
         await useAuthStore.getState().signOut();
-        expect(removeQueries).toHaveBeenCalledWith({ queryKey: profileKeys.detail('user-1') });
+        expect(clear).toHaveBeenCalledTimes(1);
     });
 
-    it('clears profile plan cache on SIGNED_OUT', () => {
+    it('clears every cached query on SIGNED_OUT', () => {
         authCb?.('SIGNED_IN', { user });
-        removeQueries.mockClear();
+        clear.mockClear();
         authCb?.('SIGNED_OUT', null);
-        expect(removeQueries).toHaveBeenCalledWith({ queryKey: profileKeys.detail('user-1') });
+        expect(clear).toHaveBeenCalledTimes(1);
+    });
+
+    it('clears the cache before another account becomes visible', () => {
+        authCb?.('SIGNED_IN', { user });
+        const seen: (string | undefined)[] = [];
+        clear.mockImplementation(() => seen.push(useAuthStore.getState().user?.id));
+        authCb?.('SIGNED_IN', { user: { id: 'user-2' } });
+        expect(seen).toEqual(['user-1']);
+        expect(useAuthStore.getState().user?.id).toBe('user-2');
     });
 
     it('preserves the user and cache when signOut fails', async () => {
         authCb?.('SIGNED_IN', { user });
-        removeQueries.mockClear();
+        clear.mockClear();
         const error = new Error('sign-out failed');
         signOut.mockResolvedValue({ error });
 
         await expect(useAuthStore.getState().signOut()).rejects.toBe(error);
 
         expect(useAuthStore.getState().user).toEqual(user);
-        expect(removeQueries).not.toHaveBeenCalled();
+        expect(clear).not.toHaveBeenCalled();
         expect(sendOsNotification).not.toHaveBeenCalled();
     });
 
@@ -195,13 +203,13 @@ describe('auth session lifecycle', () => {
 
     it('keeps the signed-in user and cache on token refresh', () => {
         authCb?.('SIGNED_IN', { user });
-        removeQueries.mockClear();
+        clear.mockClear();
 
         authCb?.('TOKEN_REFRESHED', { user });
 
         expect(useAuthStore.getState().user).toEqual(user);
         expect(useAuthStore.getState().oauthError).toBeNull();
-        expect(removeQueries).not.toHaveBeenCalled();
+        expect(clear).not.toHaveBeenCalled();
         expect(sendOsNotification).not.toHaveBeenCalled();
     });
 });
