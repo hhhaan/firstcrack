@@ -84,9 +84,20 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
     const flow = useRoastCompletionFlow();
     const summaryOwnerId = useRoastingStore((state) => state.completed?.snapshot.sessionOwnerId ?? null);
     const { mutateAsync: syncRoastCurve } = useUploadRoastProfile();
-    const { resumeSave, isSaving } = useSaveRoast(planBatchHandoff, syncRoastCurve);
-    const submitting = useRef(false);
-    const [preparing, setPreparing] = useState(false);
+    const { startSave } = useSaveRoast(planBatchHandoff, syncRoastCurve);
+    // Holds the running operation. A finished one must not release its successor.
+    const submitting = useRef<symbol | null>(null);
+    const [isSaving, setIsSaving] = useState(false);
+    const beginSubmit = useCallback(() => {
+        const token = Symbol('roast-submit');
+        submitting.current = token;
+        setIsSaving(true);
+        return () => {
+            if (submitting.current !== token) return;
+            submitting.current = null;
+            setIsSaving(false);
+        };
+    }, []);
 
     // Everything but the form and log entries is identical between the two snapshots.
     const snapshotParams = useCallback(
@@ -162,10 +173,8 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
 
     const handleSave = useCallback(
         async (formData: RoastSummaryForm) => {
-            // Preparation precedes isSaving, so block re-entry here too.
-            if (submitting.current || isSaving) return;
-            submitting.current = true;
-            setPreparing(true);
+            if (submitting.current) return;
+            const release = beginSubmit();
             const epoch = flowEpoch.current;
             let sharedSaveOwnsFailure = false;
             try {
@@ -236,27 +245,36 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
 
                 const saveStarted = Date.now();
                 sharedSaveOwnsFailure = true;
-                const saveResult = await resumeSave(pending);
+                const run = startSave(pending);
+                const savedSession = await run.committed;
                 sharedSaveOwnsFailure = false;
-                logger.debug('roast-save-stage', { stage: 'resume-save', ms: Date.now() - saveStarted });
-                if (saveResult.savedSession.batch_name)
+                logger.debug('roast-save-stage', { stage: 'commit', ms: Date.now() - saveStarted });
+                // Upload and refresh go on after the modal closes. The coordinator reports their failures.
+                void run.settled
+                    .then(
+                        (result) => Boolean(result.syncPending),
+                        () => true,
+                    )
+                    .then((syncPending) => {
+                        logger.debug('roast-save-stage', { stage: 'resume-save', ms: Date.now() - saveStarted });
+                        if (syncPending && flowOwner.current === workspaceOwnerId)
+                            useToastStore.getState().show(i18n.t('activeRoast.recovery.syncPending'), 'info');
+                    });
+                if (savedSession.batch_name)
                     useRoastingStore
                         .getState()
                         .replaceReviewTitle(
                             pending.params.sessionId ?? '',
                             pending.params.userId,
-                            saveResult.savedSession.batch_name,
+                            savedSession.batch_name,
                         );
                 const matched = useRoastingStore
                     .getState()
                     .saveSucceeded(pending.params.userId, pending.params.sessionId);
                 if (epoch !== flowEpoch.current || flowOwner.current !== workspaceOwnerId || !matched) return;
-                if (saveResult.syncPending) {
-                    useToastStore.getState().show(i18n.t('activeRoast.recovery.syncPending'), 'info');
-                }
 
                 const preferBatchId =
-                    saveResult.savedSession.plan_batch_id ??
+                    savedSession.plan_batch_id ??
                     existing?.params.planBatchHandoff?.planBatchId ??
                     planBatchHandoff?.planBatchId ??
                     linkedBatch?.planBatchId ??
@@ -267,14 +285,15 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
                     ownerId: pending.params.userId,
                     sessionId: pending.params.sessionId,
                 });
-                setPreparing(false);
+                release();
 
                 // Drop already released the machine. A's save must not reset B / Charge-wait / handoff.
                 const live = useRoastingStore.getState();
                 if (isLiveDetachedFromPending(live, pending.params.sessionId)) return;
 
                 let continueCandidates: PlanBatchWithProgress[] = [];
-                if (!starter && !saveResult.syncPending && isWorkspaceReady && workspaceOwnerId) {
+                // The remaining count is right only after this roast's schedule progress is stored.
+                if (!starter && isWorkspaceReady && workspaceOwnerId && (await run.progress)) {
                     const continueStarted = Date.now();
                     try {
                         continueCandidates = await resolveContinueCandidates({
@@ -319,18 +338,17 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
                     kind: 'error',
                 });
             } finally {
-                submitting.current = false;
-                setPreparing(false);
+                release();
             }
         },
         [
             starter,
-            isSaving,
+            beginSubmit,
             workspaceOwnerId,
             isWorkspaceReady,
             today,
             qc,
-            resumeSave,
+            startSave,
             snapshotParams,
             planBatchHandoff,
             dayBatches,
@@ -411,8 +429,7 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
             flow.discardSummary(summaryOwnerId, sessionId);
             return;
         }
-        submitting.current = true;
-        setPreparing(true);
+        const release = beginSubmit();
         void discardPendingStarterRoast(owner, sessionId)
             .then((discarded) => {
                 if (!discarded) return;
@@ -420,11 +437,8 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
                 flow.discardSummary(summaryOwnerId, sessionId);
             })
             .catch((error) => useToastStore.getState().show(formatRoastSaveError(error)))
-            .finally(() => {
-                submitting.current = false;
-                setPreparing(false);
-            });
-    }, [flow.discardSummary, flow.summaryData?.sessionId, summaryOwnerId, workspaceOwnerId, starter, qc]);
+            .finally(release);
+    }, [flow.discardSummary, flow.summaryData?.sessionId, summaryOwnerId, workspaceOwnerId, starter, qc, beginSubmit]);
 
     const handleStartNext = useCallback(
         async (row: PlanBatchWithProgress) => {
@@ -453,7 +467,7 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
 
     return {
         flow,
-        isSaving: isSaving || preparing,
+        isSaving,
         handleSave,
         handleStartNext,
         confirmEndRoast,

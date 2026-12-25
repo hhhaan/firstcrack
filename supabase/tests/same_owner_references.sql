@@ -1,4 +1,4 @@
--- Same-owner references (20261224010000_same_owner_references.sql, 20261224030000_profile_source_same_owner.sql).
+-- Same-owner references (20261225010000_same_owner_references.sql, 20261225030000_profile_source_same_owner.sql).
 -- Isolated local database only. Everything rolls back.
 --   docker exec -i <local db container> psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/same_owner_references.sql
 BEGIN;
