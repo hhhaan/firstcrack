@@ -1,4 +1,5 @@
-/** Passive, process-local evidence. No probes, device/network identifiers or absolute times. */
+/** Passive, process-local evidence. No machine or network probes, device/network identifiers or absolute times. */
+import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
 const RETAIN_MS = 300_000;
@@ -153,7 +154,13 @@ export const startMachineEnvironmentDiagnostics = () => {
     window.addEventListener('online', recordNetwork);
     window.addEventListener('offline', recordNetwork);
     if ('__TAURI_INTERNALS__' in window) {
-        void listen('sidecar-poll-tick', ({ payload }) => diagnostics.recordTick(payload))
+        void listen('sidecar-poll-tick', ({ payload }) => {
+            diagnostics.recordTick(payload);
+            // The host times these answers: a frozen webview cannot report itself.
+            void invoke('ack_poll_tick').catch(() => {
+                /* Diagnostics only. */
+            });
+        })
             .then((remove) => {
                 if (disposed) remove();
                 else unlisten = remove;

@@ -143,6 +143,10 @@ pub fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
         ("main", WindowEvent::Focused(_) | WindowEvent::Resized(_)) => {
             dispatch(window.app_handle().clone(), Action::Refresh)
         }
+        // The page's close guard answers this event. A dead page never will, so close without it.
+        ("main", WindowEvent::CloseRequested { .. }) if crate::stall_watch::webview_gone() => {
+            let _ = window.destroy();
+        }
         ("roast-monitor", WindowEvent::CloseRequested { api, .. }) => {
             api.prevent_close();
             focus_main(window.app_handle());

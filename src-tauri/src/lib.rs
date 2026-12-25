@@ -16,6 +16,11 @@ mod roasting_import;
 mod cropster_workbook;
 mod environment_snapshot;
 mod power_diagnostics;
+mod keep_awake;
+mod stall_watch;
+// Only Windows and macOS report a dead webview process.
+#[cfg_attr(target_os = "linux", allow(dead_code))]
+mod webview_exit;
 
 use tauri::RunEvent;
 use std::io::{Read, Write};
@@ -159,9 +164,13 @@ fn watch_sidecar_ready(app: tauri::AppHandle, hub: Arc<sentry::Hub>) {
 /// 업데이트 적용 재시작. single-instance 소켓을 먼저 제거해 재시작 프로세스가 즉시 종료되지 않도록 한다.
 #[tauri::command]
 fn relaunch_for_update(app: tauri::AppHandle) -> Result<(), String> {
-    tauri_plugin_single_instance::destroy(&app);
-    app.request_restart();
+    restart(&app);
     Ok(())
+}
+
+fn restart<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    tauri_plugin_single_instance::destroy(app);
+    app.request_restart();
 }
 
 
@@ -558,6 +567,8 @@ pub fn run() {
             sidecar_token,
             roast_monitor::sync_roast_monitor,
             roast_monitor::show_roast_main,
+            stall_watch::ack_poll_tick,
+            stall_watch::set_roast_phase,
             menu_bar_metrics::update_menu_bar_metrics,
             environment_snapshot::environment_snapshot,
             shortcut_hook::hold_shortcut_hook,
@@ -582,6 +593,14 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_notification::init());
 
+    // Replaces Tauri's silent reload, which the navigation guard would refuse and leave a blank window.
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder.on_web_content_process_terminate(|webview| {
+            webview_exit::exited(webview.app_handle(), webview.label(), "render", "unknown", None);
+        });
+    }
+
     // Sentry가 꺼진 debug 빌드에서는 플러그인(webview JS 주입 포함)도 붙이지 않는다.
     if let Some(client) = &sentry_client {
         builder = builder.plugin(tauri_plugin_sentry::init(client));
@@ -595,6 +614,7 @@ pub fn run() {
             configure_main_window(app);
             app_nap::hold();
             poll_clock::start(app.handle().clone());
+            stall_watch::start(app.handle().clone());
             // 실패해도 setup을 깨뜨리지 않는다 — 사이드카 없이도 앱은 떠야 한다
             spawn_and_watch_sidecar(app);
 

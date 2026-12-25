@@ -8,6 +8,7 @@ aiohttp 기반. Tauri 프론트엔드와 HTTP로 통신.
   GET  /serial-ports  → 로컬 시리얼 포트 목록
   GET  /scan-network  → ?protocol=s7|modbus_tcp|kaleido|probat_ws → 열린 host 목록
   GET  /status        → 현재 연결 상태
+  GET  /process-gaps  → 이 프로세스가 실행되지 못한 최근 구간 (앱 본체가 멈춤 위치를 가릴 때 사용)
   POST /connect       → {"roaster": "easyster", "host": "...", ...}
   POST /disconnect
   GET  /temperatures  → {"bt", "bt_raw", "et", "et_raw", "ror", "heater", "heater_set", "fan", "timestamp"}
@@ -38,6 +39,7 @@ import control_guard
 import door_shadow
 from manager import RoasterManager
 
+from process_gaps import ProcessGaps
 from protocol_trace import TRACE
 from roaster_registry import ROASTER_REGISTRY, PROTOCOL_FORM_FIELDS
 
@@ -157,6 +159,10 @@ async def handle_roasters(request: web.Request) -> web.Response:
 async def handle_status(request: web.Request) -> web.Response:
     manager: RoasterManager = request.app["manager"]
     return web.json_response(manager.status())
+
+
+async def handle_process_gaps(request: web.Request) -> web.Response:
+    return web.json_response({"gaps": request.app["process_gaps"].snapshot(time.monotonic())})
 
 
 async def handle_connect(request: web.Request) -> web.Response:
@@ -517,9 +523,11 @@ def create_app() -> web.Application:
 
     app = web.Application(middlewares=middlewares)
     app["manager"] = RoasterManager()
+    app["process_gaps"] = ProcessGaps()
 
     async def _start_watchdog(app: web.Application) -> None:
         import asyncio
+        app["process_gaps"].start()
         pid_str = os.environ.get("SIDECAR_PARENT_PID")
         if pid_str:
             # 강참조 보관 — 로컬 변수로 두면 GC가 태스크를 수거할 수 있다 (H9)
@@ -529,6 +537,7 @@ def create_app() -> web.Application:
 
     async def _cleanup_on_app_exit(app: web.Application) -> None:
         import asyncio
+        app["process_gaps"].stop()
         task = app.get("watchdog_task")
         try:
             if task is not None and not task.done():
@@ -546,6 +555,7 @@ def create_app() -> web.Application:
     app.router.add_get("/serial-ports", handle_serial_ports)
     app.router.add_get("/scan-network", handle_scan_network)
     app.router.add_get("/status", handle_status)
+    app.router.add_get("/process-gaps", handle_process_gaps)
     app.router.add_post("/connect", handle_connect)
     app.router.add_post("/disconnect", handle_disconnect)
     app.router.add_get("/temperatures", handle_temperatures)

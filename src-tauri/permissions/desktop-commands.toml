@@ -4,6 +4,8 @@ description = "Allow native desktop commands from the main application window."
 commands.allow = [
     "relaunch_for_update",
     "sidecar_token",
+    "ack_poll_tick",
+    "set_roast_phase",
     "sync_roast_monitor",
     "show_roast_main",
     "update_menu_bar_metrics",
