@@ -87,8 +87,17 @@ const columnsFor = (unit: TemperatureUnit, prefixes: BatchPrefixes, daily: Batch
         width: '112px',
         minWidth: '112px',
         sortable: false,
-        render: (s) =>
-            formatTemp(summarizeSessionEvents(parseStoredRoastEvents(s.events), s).charge_temp_celsius, unit),
+        render: (s) => {
+            const events = parseStoredRoastEvents(s.events);
+            // The summary rounds to whole °C for the DB column; show the recorded Charge reading when there is one.
+            const recorded = events.find((e) => e.type === 'Charge')?.temp_c;
+            return formatTemp(
+                recorded != null && Number.isFinite(recorded)
+                    ? recorded
+                    : summarizeSessionEvents(events, s).charge_temp_celsius,
+                unit,
+            );
+        },
     },
     {
         key: 'drop',
