@@ -39,15 +39,13 @@ serveWithSentry('get-upload-url', async (req) => {
         return jsonResponse({ error: 'Invalid ownerUserId' }, 400);
     }
 
-    // Older app versions send no size and still get a URL without a size limit.
-    const byteSize = body.byteSize ?? undefined;
-    if (byteSize !== undefined) {
-        if (typeof byteSize !== 'number' || !Number.isSafeInteger(byteSize) || byteSize <= 0) {
-            return jsonResponse({ error: 'Invalid byteSize' }, 400);
-        }
-        if (byteSize > MAX_CURVE_BYTES) {
-            return jsonResponse({ error: 'Curve is too large' }, 413);
-        }
+    // Required: a URL signed without a size accepts a file of any size.
+    const { byteSize } = body;
+    if (typeof byteSize !== 'number' || !Number.isSafeInteger(byteSize) || byteSize <= 0) {
+        return jsonResponse({ error: 'Invalid byteSize. Update First Crack.' }, 400);
+    }
+    if (byteSize > MAX_CURVE_BYTES) {
+        return jsonResponse({ error: 'Curve is too large' }, 413);
     }
 
     // Members reach the owner's curves; a failed access check is reported, then answered 403.

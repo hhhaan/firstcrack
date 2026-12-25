@@ -41,12 +41,12 @@ const getBucket = (): string => {
     return bucket;
 };
 
-/** With `byteSize` the signature covers `content-length`, so R2 rejects a body of any other size. */
+/** The signature covers `content-length`, so R2 rejects a body of any other size. */
 export const presignUploadUrl = async (
     userId: string,
     sessionId: string,
-    kind: 'profile' | 'bbp' = 'profile',
-    byteSize?: number,
+    kind: 'profile' | 'bbp',
+    byteSize: number,
 ): Promise<string> => {
     const key = kind === 'bbp' ? bbpKeyForUser(userId, sessionId) : profileKeyForUser(userId, sessionId);
     return getSignedUrl(
