@@ -1,6 +1,6 @@
 import i18n from 'i18next';
-import { beforeAll, describe, expect, it } from 'vitest';
-import { localeForDate } from './format';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { getGreeting, localeForDate } from './format';
 
 describe('localeForDate (dashboard date localization contract)', () => {
     beforeAll(async () => {
@@ -34,5 +34,21 @@ describe('localeForDate (dashboard date localization contract)', () => {
     it('defaults unknown languages to en-US', async () => {
         await i18n.changeLanguage('fr');
         expect(localeForDate()).toBe('en-US');
+    });
+});
+
+describe('getGreeting', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it.each([
+        [new Date(2026, 11, 24, 23, 59), 'evening'],
+        [new Date(2026, 11, 25, 0, 0), 'christmas'],
+        [new Date(2026, 11, 25, 23, 59), 'christmas'],
+        [new Date(2026, 11, 26, 0, 0), 'morning'],
+    ])('at %s returns %s', (now, expected) => {
+        vi.useFakeTimers({ now });
+        expect(getGreeting()).toBe(expected);
     });
 });
