@@ -63,4 +63,26 @@ describe('getGreeting', () => {
         vi.useFakeTimers({ now });
         expect(getGreeting()).toBe(expected);
     });
+
+    it.each([
+        ['ko', new Date(2027, 1, 6, 9), 'morning'],
+        ['ko', new Date(2027, 1, 7, 9), 'lunarNewYear'],
+        ['zh-CN', new Date(2027, 1, 6, 9), 'lunarNewYear'],
+        ['zh-CN', new Date(2027, 1, 7, 9), 'morning'],
+        ['en', new Date(2027, 1, 7, 9), 'morning'],
+        ['ko', new Date(2027, 8, 15, 9), 'midAutumn'],
+        ['zh-CN', new Date(2031, 9, 1, 9), 'midAutumn'],
+        ['ja', new Date(2031, 9, 1, 9), 'coffeeDay'],
+        ['ja', new Date(2027, 6, 7, 9), 'tanabata'],
+        ['ko', new Date(2027, 6, 7, 9), 'morning'],
+        ['en', new Date(2027, 10, 18, 9), 'morning'],
+        ['en', new Date(2027, 10, 25, 9), 'thanksgiving'],
+        ['en', new Date(2029, 10, 22, 9), 'thanksgiving'],
+        ['en', new Date(2029, 10, 29, 9), 'morning'],
+        ['ja', new Date(2027, 10, 25, 9), 'morning'],
+    ])('in %s at %s returns %s', async (language, now, expected) => {
+        await i18n.changeLanguage(language);
+        vi.useFakeTimers({ now });
+        expect(getGreeting()).toBe(expected);
+    });
 });

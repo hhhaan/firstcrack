@@ -1109,7 +1109,11 @@
             "newYear": "Happy New Year",
             "coffeeDay": "Happy Coffee Day",
             "halloween": "Happy Halloween",
-            "newYearsEve": "Happy New Year's Eve"
+            "newYearsEve": "Happy New Year's Eve",
+            "lunarNewYear": "Happy Seollal",
+            "midAutumn": "Happy Chuseok",
+            "tanabata": "Happy Tanabata",
+            "thanksgiving": "Happy Thanksgiving"
         },
         "viewActiveRoast": "진행 중 로스팅 보기",
         "kpi": {
