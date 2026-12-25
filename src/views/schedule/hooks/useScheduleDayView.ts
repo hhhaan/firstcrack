@@ -22,6 +22,14 @@ export function isRoastBlockingScheduleStart(phase: RoastPhase): boolean {
     return phase === 'roasting' || phase === 'ended';
 }
 
+/** Shortage warning for a recurring card. A done or skipped batch needs no more green. */
+export function isRecurringBatchStockShort(batch: PlanBatchWithProgress, effectiveGrams: number | undefined): boolean {
+    if (!batch.recurrence_rule_id || !batch.bean_id) return false;
+    const status = batchStatus(batch);
+    if (status === 'done' || status === 'skipped') return false;
+    return isBatchStockShort(batch, effectiveGrams);
+}
+
 /**
  * Day view state: queries, modal flags, and the user prompts (confirm/alert) around
  * each write. The writes themselves live in `features/schedule` (`usePlanDayWrites`);
@@ -195,10 +203,11 @@ export const useScheduleDayView = ({ userId, selectedDate }: { userId: string; s
     );
 
     const isRecurringStockShort = useCallback(
-        (batch: PlanBatchWithProgress) => {
-            if (!batch.recurrence_rule_id || !batch.bean_id) return false;
-            return isBatchStockShort(batch, stockSummaries[batch.bean_id]?.effectiveGrams);
-        },
+        (batch: PlanBatchWithProgress) =>
+            isRecurringBatchStockShort(
+                batch,
+                batch.bean_id ? stockSummaries[batch.bean_id]?.effectiveGrams : undefined,
+            ),
         [stockSummaries],
     );
 
