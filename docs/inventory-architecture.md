@@ -1,6 +1,6 @@
 # Inventory Architecture — 3-ledger event sourcing
 
-> Last verified: 2026-07-21  
+> Last verified: 2026-07-21 (green write and read paths: 2026-12-23)  
 > Status: green / bulk roasted / finished-goods ledgers in production. Workspace RLS + idempotency hardening applied (`20260721000000_inventory_ledger_fixes.sql`, `20260728010000_inventory_flow_hardening.sql`).
 
 **Audience:** coding agents. Do not invent stock columns or ad-hoc multi-ledger writes.
@@ -38,10 +38,15 @@ Creating a green bean records its received date (`purchase_date`) as the desktop
 
 | Action | Code | Event |
 |---|---|---|
-| Bean create / restock | `src/widgets/add-bean-modal/ui/useAddBeanSubmit.ts` | `purchase` (`reference_id` null) |
+| Bean create with opening stock | `src/widgets/add-bean-modal/model/useSaveBean.ts` | `purchase`, ref = client uuid kept across retries |
+| Restock, count, write-off, and their undo | `src/widgets/bean-detail/model/useManualStock.ts` | `purchase` / `adjustment` / `write_off`, ref = client uuid kept across retries |
 | Roast save deduct | `src/views/active-roast/model/useRoastSaveFlow.ts` → server `save_roast_op` | `roast`, ref = session id. Blend split on the server |
 | Schedule batch complete | `src/views/schedule/hooks/useScheduleDayView.ts` → `src/features/active-roast/model/useDeductPlanBatchStock.ts` → `deduct_plan_batch_remaining` RPC | `roast` + estimated `roast_inbound`, ref = `plan_batch.id`. The server counts remaining sessions under the batch lock (#891) |
-| Manual adjust | `src/features/adjust-*` (product/roasted); bean adjust UI where present | `adjustment` / `write_off` |
+| Manual adjust (product/roasted) | `src/features/adjust-*` | `adjustment` / `write_off` |
+
+A purchase dated before today gets `created_at` = local noon of that day, so the history and the weighted average use the day it arrived.
+
+**Undo deletes the entry.** The toast after a restock, count or write-off offers Undo, which deletes the row that was just inserted (`beanStockEventApi.removeManual`, limited to those three types) and puts back `beans.cost_per_kg`. This is an exception to append-only: a reversing adjustment would leave the mistyped price in the weighted average.
 
 ### roasted_stock_events (bulk)
 
@@ -76,7 +81,7 @@ Retries must not double-count. Pattern: partial unique + `ON CONFLICT DO NOTHING
 | roasted | packaging / blend_produce / blend_consume partial uniques | `20260721000000` |
 | product | `(reference_id, product_id, event_type) WHERE reference_id IS NOT NULL` | `20260717000000` |
 
-Manual `purchase` / adjust with `reference_id` null has **no** DB idempotency — client submit guards only.
+Manual green entries send a client uuid as `reference_id` and reuse it when the same action is retried (`src/shared/lib/useActionReference.ts`). Rows with a null `reference_id` have no DB idempotency.
 
 ---
 
@@ -118,7 +123,9 @@ Blend grams: `save_roast_op` and `deduct_plan_batch_remaining` both order compon
 
 Helpers: `ensureRoastedStock` / `ensureProductStock` (cache-first). Invalidation roots: `src/shared/lib/query-keys.ts` → `inventoryQueryRoots`.
 
-Bean detail shows the three newest stock events by default. For longer histories, the heading's expand/collapse button shows all fetched events; selecting another bean collapses the list again. `listByBean` orders events newest first without a client-side fetch limit.
+The bean panel shows the four newest stock events with the stock left after each, and "Show all" lists the rest. `listByBean` orders events newest first without a client-side fetch limit.
+
+"Runs out" divides the current stock by the green grams roasted in the last 28 days (`getUsageByUser`, a paged client read of `roast` events; `src/entities/bean-stock-event/lib/outlook.ts`). A bean younger than 28 days is divided by its own age, with a minimum of 7 days. Reserved stock is not subtracted.
 
 ---
 
@@ -126,7 +133,7 @@ Bean detail shows the three newest stock events by default. For longer histories
 
 | # | Limit |
 |---|---|
-| 1 | Manual purchase/adjust with null `reference_id` is not DB-idempotent |
+| 1 | Rows with a null `reference_id` (old manual entries) are not DB-idempotent |
 | 2 | `roast_inbound` name collision across ledgers |
 | 3 | No lot-level traceability — sums only at bean/blend/product |
 | 4 | Inventory alerts that key only on auth user miss foreign workspace hosts |

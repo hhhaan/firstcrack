@@ -7,7 +7,10 @@ export type RoastAlertKind =
     | 'before-drop'
     | 'after-drop';
 
-export type TimeAlertKind = Exclude<RoastAlertKind, 'ror-crash' | 'bt-over' | 'charge-temp'>;
+/** Alarms that hold while a reading is out of range. The rest mark one moment. */
+export type ConditionAlertKind = 'ror-crash' | 'bt-over' | 'charge-temp';
+
+export type TimeAlertKind = Exclude<RoastAlertKind, ConditionAlertKind>;
 
 export type RoastAlertThresholds = {
     /** Fire when BT RoR falls to or below this (°C/min). */

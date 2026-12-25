@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { useToastStore } from '@shared/store/toast';
 import type { LogEntry } from '@shared/types/roast';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -10,6 +11,10 @@ import { useRoastingStore } from './status';
 import { useRoastAlerts } from './useRoastAlerts';
 
 vi.mock('../lib/alertSound', () => ({ playAlertSound: vi.fn(), primeAlertAudio: vi.fn() }));
+const showToast = vi.fn();
+vi.mock('@shared/i18n', () => ({
+    i18n: { t: (key: string, values?: { minutes?: number }) => `${key}:${values?.minutes}` },
+}));
 vi.mock('./useEffectivePollInterval', () => ({ useEffectivePollIntervalMs: () => 1000 }));
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -44,6 +49,7 @@ describe('roast alert lifecycle', () => {
     };
     beforeEach(() => {
         vi.clearAllMocks();
+        useToastStore.setState({ show: showToast });
         useRoastingStore.setState({
             phase: 'roasting',
             sessionId: 'batch-1',
@@ -418,6 +424,7 @@ describe('roast alert lifecycle', () => {
         );
         render({ ...muted, afterTurningPoint: true });
         expect(alerts).toEqual(['bt-over']);
+        expect(showToast).not.toHaveBeenCalled();
         expect(playAlertSound).not.toHaveBeenCalled();
     });
 
@@ -492,11 +499,11 @@ describe('roast alert lifecycle', () => {
     });
 
     it.each([
-        ['afterChargeMin', 1, 60, 'after-charge'],
-        ['beforeFcMin', 1, 420, 'before-fc'],
-        ['beforeDropMin', 1, 540, 'before-drop'],
-        ['afterDropMin', 1, 660, 'after-drop'],
-    ] as const)('keeps %s working with TP disabled and sounds once', (key, value, elapsed, expected) => {
+        ['afterChargeMin', 1, 60, 'after-charge', 'afterCharge'],
+        ['beforeFcMin', 1, 420, 'before-fc', 'beforeFc'],
+        ['beforeDropMin', 1, 540, 'before-drop', 'beforeDrop'],
+        ['afterDropMin', 1, 660, 'after-drop', 'afterDrop'],
+    ] as const)('keeps %s working with TP disabled and sounds once', (key, value, elapsed, expected, text) => {
         act(() => useRoastingStore.setState({ elapsed: elapsed - 1 }));
         const patch: Partial<Props> = {
             tpEnabled: false,
@@ -509,6 +516,7 @@ describe('roast alert lifecycle', () => {
         expect(alerts).toEqual([expected]);
         render(patch);
         expect(playAlertSound).toHaveBeenCalledTimes(1);
+        expect(showToast.mock.calls).toEqual([[`activeRoast.alerts.${text}:1`, 'info']]);
     });
 });
 

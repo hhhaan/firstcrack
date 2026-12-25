@@ -1,6 +1,3 @@
-import { activeBeans } from '@entities/bean/lib';
-import { useBeans, useDeleteBean, useUpdateBean } from '@entities/bean/queries';
-import { recomputeInventoryAlerts } from '@entities/bean-stock-event';
 import type { BlendWithComponents } from '@entities/blend';
 import { useActiveWorkspace } from '@entities/organization';
 import type { Product } from '@entities/product';
@@ -8,68 +5,52 @@ import { prefetchProductStock } from '@entities/product-stock-event';
 import { prefetchRoastedStock } from '@entities/roasted-stock-event';
 import { useRoastingStore } from '@features/active-roast';
 import { BlendRoastedModal } from '@features/blend-roasted';
-import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { FEATURE, useFeature } from '@shared/lib/features';
-import { currencySymbol, formatAmount } from '@shared/lib/format';
-import { useAuthStore } from '@shared/store/auth';
-import { useCatalogVisibility } from '@shared/store/catalog-visibility';
+import { formatKg } from '@shared/lib/format';
 import { useNavigationStore } from '@shared/store/navigation';
-import { useToastStore } from '@shared/store/toast';
 import type { Bean } from '@shared/types/database.types';
-import { Card } from '@shared/ui/Card';
-import { CatalogVisibilityFilter } from '@shared/ui/CatalogVisibilityControls';
-import { Chip } from '@shared/ui/Chip';
-import { MasterDetailLayout } from '@shared/ui/MasterDetailLayout';
+import { FormSelect } from '@shared/ui/FormSelect';
+import { InspectorLayout } from '@shared/ui/Inspector';
 import { PageHeader } from '@shared/ui/PageHeader';
 import { PageLayout } from '@shared/ui/PageLayout';
 import { PillButton } from '@shared/ui/PillButton';
-import { SegmentedControl } from '@shared/ui/SegmentedControl';
-import { SurfaceButton } from '@shared/ui/SurfaceButton';
+import { type RowAction, RowActionMenu } from '@shared/ui/RowActionMenu';
+import { SearchField } from '@shared/ui/SearchField';
 import { useQueryClient } from '@tanstack/react-query';
 import { AddBeanModal } from '@widgets/add-bean-modal/ui/AddBeanModal';
+import { BeanFirstEntry } from '@widgets/add-bean-modal/ui/BeanFirstEntry';
 import { AddBlendModal } from '@widgets/add-blend-modal';
 import { BeanDetail } from '@widgets/bean-detail/ui/BeanDetail';
 import { BeanList } from '@widgets/bean-list/ui/BeanList';
-import { BlendList } from '@widgets/blend-list/ui/BlendList';
-import { ProductsTable } from '@widgets/products-table';
-import { Archive, Plus } from 'lucide-react';
+import { BlendList, useBlendListState } from '@widgets/blend-list';
+import { ProductsTable, useProductList } from '@widgets/products-table';
+import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useGreenInventoryAssets } from './model/useGreenInventoryAssets';
+import { useGreenInventory } from './model/useGreenInventory';
+import { useRoastedInventory } from './model/useRoastedInventory';
+import { GreenSummary } from './ui/GreenSummary';
 import { InventoryLocked } from './ui/InventoryLocked';
 import { type InventoryTab, InventoryTabBar } from './ui/InventoryTabBar';
 import { RoastedInventoryTab } from './ui/RoastedInventoryTab';
+import { stockItemOptions, stockItems } from './ui/stockItemOptions';
 
 type BeansProps = {
     onUpgrade?: () => void;
 };
 
 export const Beans = ({ onUpgrade }: BeansProps) => {
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
     const qc = useQueryClient();
     const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { data: beans = EMPTY_ARRAY, isLoading } = useBeans(userId);
-    const authUserId = useAuthStore((state) => state.user?.id ?? '');
-    const { hidden, setHidden } = useCatalogVisibility(authUserId, userId, 'beans');
-    const [showHidden, setShowHidden] = useState(false);
-    const [showArchived, setShowArchived] = useState(false);
-    const unarchivedBeans = activeBeans(beans);
-    const archivedCount = beans.length - unarchivedBeans.length;
-    // Restoring the last archived bean drops back to the active list instead of an empty view.
-    const viewingArchived = showArchived && archivedCount > 0;
-    const visibleBeans = viewingArchived
-        ? beans.filter((bean) => bean.archived_at != null)
-        : unarchivedBeans.filter((bean) => showHidden || !hidden.has(bean.id));
-    const {
-        summary: assetSummary,
-        stockSummaries,
-        isLoading: assetsLoading,
-        isError: assetsError,
-    } = useGreenInventoryAssets(userId, beans);
-    const { mutate: deleteBean } = useDeleteBean(userId);
-    const { mutate: updateBean } = useUpdateBean(userId);
+    const green = useGreenInventory(userId);
+    const blends = useBlendListState();
     const canRoasted = useFeature(FEATURE.roastedInventory);
     const canProducts = useFeature(FEATURE.productStock);
+    const [activeTab, setActiveTab] = useState<InventoryTab>('green');
+    // An empty id keeps a locked tab from reading anything.
+    const roasted = useRoastedInventory(canRoasted ? userId : '', activeTab === 'roasted');
+    const products = useProductList(canProducts ? userId : '');
 
     // Warm inventory caches so tab switches are cache hits.
     useEffect(() => {
@@ -78,255 +59,237 @@ export const Beans = ({ onUpgrade }: BeansProps) => {
         if (canProducts) void prefetchProductStock(qc, userId);
     }, [userId, canRoasted, canProducts, qc]);
 
-    const [activeTab, setActiveTab] = useState<InventoryTab>('green');
-    const [blendModalOpen, setBlendModalOpen] = useState(false);
+    const [beanForm, setBeanForm] = useState<Bean | 'new' | null>(null);
     const [blendForm, setBlendForm] = useState<BlendWithComponents | 'new' | null>(null);
     const [productForm, setProductForm] = useState<Product | 'new' | null>(null);
+    const [blendRoastedOpen, setBlendRoastedOpen] = useState(false);
 
-    const [tab, setTab] = useState<'single' | 'blend'>('single');
-    const [search, setSearch] = useState('');
-    const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [modalConfig, setModalConfig] = useState<{
-        tab: 'new' | 'restock' | 'edit';
-        beanId: string | null;
-        initialData?: Bean | null;
-    } | null>(null);
-
-    const openModal = (
-        nextTab: 'new' | 'restock' | 'edit',
-        beanId: string | null = null,
-        initialData: Bean | null = null,
-    ) => {
-        setModalConfig({ tab: nextTab, beanId, initialData });
+    const list = { green, blend: blends, roasted, products }[activeTab];
+    const showTab = (tab: InventoryTab) => {
+        list.entry.close();
+        setActiveTab(tab);
     };
 
-    const openBeanFirst = () => {
-        setTab('single');
-        openModal('new');
+    const addFirstBean = () => {
+        showTab('green');
+        // An empty green tab is the form already.
+        if (!green.entry.shown) setBeanForm('new');
     };
 
-    const openBlendAdd = () => {
-        if (unarchivedBeans.length === 0) {
-            openBeanFirst();
-            return;
-        }
-        setBlendForm('new');
+    const startRoast = (bean: Bean) => {
+        useRoastingStore.getState().completeBatch();
+        useRoastingStore.getState().setPendingBean(bean.id, bean.name);
+        useNavigationStore.getState().showView('roast');
     };
 
-    const openProductAdd = () => {
-        setProductForm('new');
+    const { selected } = green;
+    const listActions: Partial<Record<InventoryTab, RowAction[]>> = {
+        green: [
+            ...(!green.viewingArchived && (green.hiddenCount > 0 || green.showHidden)
+                ? [
+                      {
+                          label: t(green.showHidden ? 'beans.menu.concealHidden' : 'catalog.showHidden'),
+                          onSelect: green.toggleShowHidden,
+                      },
+                  ]
+                : []),
+            ...(green.archivedCount > 0
+                ? [
+                      {
+                          label: green.viewingArchived
+                              ? t('beans.menu.backToList')
+                              : t('catalog.showArchived', { n: green.archivedCount }),
+                          onSelect: green.toggleArchived,
+                      },
+                  ]
+                : []),
+        ],
+        blend:
+            blends.archivedCount > 0
+                ? [
+                      {
+                          label: blends.viewingArchived
+                              ? t('beans.menu.backToList')
+                              : t('catalog.showArchived', { n: blends.archivedCount }),
+                          onSelect: blends.toggleArchived,
+                      },
+                  ]
+                : [],
+        products: products.menuActions,
     };
 
-    const selected = visibleBeans.find((b) => b.id === selectedId) ?? visibleBeans[0] ?? null;
-
-    const emptyState = (
-        <Card padding="xl" className="flex flex-col items-center justify-center gap-5 select-none">
-            <div className="text-[13px] text-muted text-center leading-relaxed">
-                {t('beans.empty.title')}
-                <br />
-                {t('beans.empty.description')}
-            </div>
-            <SurfaceButton
-                onClick={() => openModal('new')}
-                icon={<Plus size={14} strokeWidth={2} />}
-                className="px-4 py-2"
-            >
-                {t('beans.addBean')}
-            </SurfaceButton>
-        </Card>
+    const addButton = (label: string, onClick: () => void) => (
+        <PillButton data-testid={activeTab === 'green' ? 'beans-add-lot' : undefined} onClick={onClick}>
+            {activeTab !== 'roasted' && <Plus size={15} strokeWidth={2.5} />}
+            {label}
+        </PillButton>
     );
-
-    const leftPanel = (
-        <div className="flex flex-col gap-2">
-            <BeanList
-                filter={
-                    <div className="flex items-start gap-2">
-                        {!viewingArchived && <CatalogVisibilityFilter checked={showHidden} onChange={setShowHidden} />}
-                        {archivedCount > 0 && (
-                            <Chip
-                                onClick={() => setShowArchived((v) => !v)}
-                                selected={viewingArchived}
-                                className="ms-auto mb-3"
-                            >
-                                <Archive size={13} strokeWidth={1.75} />
-                                {t('catalog.showArchived', { n: archivedCount })}
-                            </Chip>
-                        )}
-                    </div>
-                }
-                beans={visibleBeans}
-                hidden={hidden}
-                onToggleHidden={(id) => setHidden(id, !hidden.has(id))}
-                isLoading={isLoading}
-                selectedId={selected?.id ?? null}
-                onSelect={setSelectedId}
-                search={search}
-                onSearchChange={setSearch}
-                stockSummaries={stockSummaries}
-                assetByBeanId={assetSummary.byBeanId}
-                assetsReady={!assetsLoading}
-            />
-        </div>
-    );
-
-    const detailPanel = (
-        <BeanDetail
-            bean={selected}
-            hasAny={beans.length > 0}
-            isLoading={isLoading}
-            assetLine={selected ? (assetSummary.byBeanId[selected.id] ?? null) : null}
-            onEdit={(bean) => openModal('edit', bean.id, bean)}
-            onRestock={(id) => openModal('restock', id)}
-            onStartRoast={() => {
-                useRoastingStore.getState().completeBatch();
-                if (selected?.id) {
-                    useRoastingStore.getState().setPendingBean(selected.id, selected.name);
-                }
-                useNavigationStore.getState().showView('roast');
-            }}
-            onDelete={(id) => {
-                deleteBean(id, {
-                    onSuccess: (outcome) => {
-                        setSelectedId(null);
-                        recomputeInventoryAlerts(qc, userId);
-                        useToastStore
-                            .getState()
-                            .show(
-                                t(outcome === 'archived' ? 'deleteBeanModal.archived' : 'deleteBeanModal.deleted'),
-                                'success',
-                            );
-                    },
-                });
-            }}
-            onRestore={(id) => {
-                // Leaving the archive with its last bean, so the next removal does not reopen it.
-                if (archivedCount === 1) setShowArchived(false);
-                updateBean({ id, archived_at: null }, { onSuccess: () => recomputeInventoryAlerts(qc, userId) });
-            }}
-        />
-    );
-
-    const greenBody = (
-        <>
-            <div className="mb-4 flex items-end justify-between gap-3 border-b border-(--color-border)">
-                <SegmentedControl
-                    variant="underline"
-                    className="min-w-0 border-b-0"
-                    value={tab}
-                    onValueChange={setTab}
-                    options={[
-                        { value: 'single', label: t('beans.tab.single') },
-                        { value: 'blend', label: t('beans.tab.blend') },
-                    ]}
-                />
-                {tab === 'single' && beans.length > 0 && (
-                    <div className="shrink-0 pb-2 text-right">
-                        <div className="font-mono text-[13px] font-medium tracking-[0.14px] text-primary">
-                            {assetsError
-                                ? t('inventoryAsset.error')
-                                : assetsLoading
-                                  ? '—'
-                                  : `${currencySymbol(i18n.language)}${formatAmount(assetSummary.totalAssetValue, i18n.language)}`}
-                        </div>
-                        {!assetsLoading && !assetsError && assetSummary.unevaluatedCount > 0 && (
-                            <div className="text-[11px] tracking-[0.14px] text-muted">
-                                {t('inventoryAsset.missingCostCount', {
-                                    count: assetSummary.unevaluatedCount,
-                                })}
-                            </div>
-                        )}
-                    </div>
-                )}
-            </div>
-
-            {tab === 'single' &&
-                (!isLoading && beans.length === 0 ? (
-                    emptyState
-                ) : (
-                    <MasterDetailLayout left={leftPanel} detail={detailPanel} />
-                ))}
-
-            {tab === 'blend' && (
-                <>
-                    <BlendList
-                        hasBeans={unarchivedBeans.length > 0}
-                        onAddOpen={openBlendAdd}
-                        onNeedBeans={openBeanFirst}
-                        onEditOpen={setBlendForm}
-                    />
-                    <AddBlendModal
-                        key={blendForm && blendForm !== 'new' ? blendForm.id : 'new'}
-                        open={blendForm !== null}
-                        onClose={() => setBlendForm(null)}
-                        editing={blendForm === 'new' ? null : blendForm}
-                    />
-                </>
-            )}
-        </>
-    );
-
-    const headerActions = (() => {
-        if (activeTab === 'green') {
-            return (
-                <PillButton
-                    data-testid="beans-add-lot"
-                    onClick={() => (tab === 'blend' ? openBlendAdd() : openModal('new'))}
-                >
-                    <Plus size={15} strokeWidth={2.5} />
-                    {tab === 'blend' ? t('beans.blend.addBlend') : t('beans.addBeanLot')}
-                </PillButton>
-            );
+    const headerAction = () => {
+        switch (activeTab) {
+            case 'green':
+                return addButton(t('beans.addBean'), () => setBeanForm('new'));
+            case 'blend':
+                // A blend is made of beans, so without any the first step is a bean.
+                return addButton(t('beans.blend.addBlend'), () =>
+                    green.hasActive ? setBlendForm('new') : addFirstBean(),
+                );
+            case 'roasted':
+                return canRoasted && addButton(t('inventory.roasted.blendAction'), () => setBlendRoastedOpen(true));
+            case 'products':
+                return canProducts && addButton(t('orders.product.newTitle'), () => setProductForm('new'));
         }
-        if (activeTab === 'roasted' && canRoasted) {
-            return (
-                <PillButton onClick={() => setBlendModalOpen(true)}>{t('inventory.roasted.blendAction')}</PillButton>
-            );
+    };
+
+    const locked = (activeTab === 'roasted' && !canRoasted) || (activeTab === 'products' && !canProducts);
+    const summary = (text: string) => <span className="text-[13px] tabular-nums">{text}</span>;
+    const subtitle = () => {
+        if (list.entry.shown) return undefined;
+        switch (activeTab) {
+            case 'green':
+                return !green.isLoading ? <GreenSummary green={green} /> : undefined;
+            case 'blend':
+                return blends.total > 0 ? summary(t('beans.summary.count', { count: blends.total })) : undefined;
+            case 'roasted':
+                return roasted.hasStock && !roasted.stockFailed
+                    ? summary(t('inventory.roasted.total', { kg: formatKg(roasted.totalGrams) }))
+                    : undefined;
+            case 'products':
+                return products.activeCount > 0
+                    ? summary(t('beans.summary.count', { count: products.activeCount }))
+                    : undefined;
         }
-        if (activeTab === 'products' && canProducts) {
-            return (
-                <PillButton onClick={openProductAdd}>
-                    <Plus size={15} strokeWidth={2.5} />
-                    {t('orders.product.newTitle')}
-                </PillButton>
-            );
-        }
-        return undefined;
-    })();
+    };
+
+    const searchable = !locked && !list.isLoading && !list.entry.shown && (activeTab !== 'roasted' || roasted.hasStock);
+
+    // Opening stock entry: any bean or blend, including ones with no ledger rows yet.
+    const stockOptions = stockItemOptions(t, stockItems(roasted));
+    const stockPicker = activeTab === 'roasted' && canRoasted && !roasted.entry.shown && stockOptions.length > 0 && (
+        <FormSelect
+            value=""
+            onChange={(event) => roasted.select(event.target.value, true)}
+            aria-label={t('inventory.roasted.recordStock')}
+            wrapperClassName="w-36"
+            className="h-8 min-h-0 rounded-lg border-transparent bg-transparent text-[13px] shadow-none hover:bg-surface"
+        >
+            <option value="" disabled>
+                {t('inventory.roasted.recordStock')}
+            </option>
+            {stockOptions}
+        </FormSelect>
+    );
 
     return (
-        <PageLayout>
-            {modalConfig && (
+        <PageLayout fill={!locked}>
+            {beanForm && (
                 <AddBeanModal
-                    open
-                    onClose={() => setModalConfig(null)}
                     userId={userId}
-                    existingBeans={beans}
-                    initialTab={modalConfig.tab}
-                    initialBeanId={modalConfig.beanId}
-                    initialData={modalConfig.initialData}
-                    onSuccess={(bean) => {
-                        if (bean) setSelectedId(bean.id);
-                    }}
+                    bean={beanForm === 'new' ? null : beanForm}
+                    onClose={() => setBeanForm(null)}
+                    onAdded={green.showAdded}
                 />
             )}
+            {blendForm && (
+                <AddBlendModal
+                    editing={blendForm === 'new' ? null : blendForm}
+                    onClose={() => setBlendForm(null)}
+                    onSaved={blends.select}
+                />
+            )}
+            <BlendRoastedModal open={blendRoastedOpen} onClose={() => setBlendRoastedOpen(false)} />
 
-            <PageHeader title={t('beans.title')} actions={headerActions} />
+            <PageHeader
+                title={t('beans.title')}
+                subtitle={subtitle()}
+                actions={!list.isLoading && !list.entry.shown && headerAction()}
+                className="mb-3 shrink-0"
+            />
 
-            <InventoryTabBar active={activeTab} onChange={setActiveTab} />
+            {/* One scope, so picking an item for stock entry moves on to the amount in its panel. */}
+            <div data-advance className="contents">
+                <InventoryTabBar
+                    active={activeTab}
+                    onChange={showTab}
+                    tools={
+                        <>
+                            {searchable && (
+                                <SearchField
+                                    value={list.search}
+                                    onChange={(event) => list.setSearch(event.target.value)}
+                                    placeholder={t('beanList.searchPlaceholder')}
+                                    className="h-8 w-28 rounded-lg border-transparent bg-transparent px-2.5 shadow-none focus-within:w-55 focus-within:border-transparent focus-within:ring-0 focus-within:bg-surface hover:bg-surface has-[input:not(:placeholder-shown)]:w-55"
+                                />
+                            )}
+                            {stockPicker}
+                            <RowActionMenu label={t('common.more')} actions={listActions[activeTab] ?? []} />
+                        </>
+                    }
+                />
 
-            {activeTab === 'green' && greenBody}
+                {activeTab === 'green' &&
+                    (green.entry.shown ? (
+                        <BeanFirstEntry userId={userId} entry={green.entry} onDone={green.showAdded} />
+                    ) : (
+                        <InspectorLayout
+                            onClose={() => green.select(null)}
+                            panel={
+                                selected && (
+                                    <BeanDetail
+                                        key={selected.bean.id}
+                                        row={selected}
+                                        summary={green.assets.stockSummaries[selected.bean.id]}
+                                        usedGrams={green.usage?.[selected.bean.id] ?? 0}
+                                        hidden={green.hidden.has(selected.bean.id)}
+                                        onToggleHidden={() => green.toggleHidden(selected.bean)}
+                                        onEdit={() => setBeanForm(selected.bean)}
+                                        onStartRoast={() => startRoast(selected.bean)}
+                                        onDelete={green.remove}
+                                        onRestore={green.restore}
+                                        onClose={() => green.select(null)}
+                                    />
+                                )
+                            }
+                        >
+                            <BeanList
+                                rows={green.rows}
+                                hidden={green.hidden}
+                                isLoading={green.isLoading}
+                                emptyText={green.search.trim() ? t('beanList.noResults') : t('beanList.allHidden')}
+                                selectedId={selected?.bean.id ?? null}
+                                compact={selected != null}
+                                onSelect={green.select}
+                                onSaveCost={green.saveCost}
+                            />
+                        </InspectorLayout>
+                    ))}
 
-            {activeTab === 'roasted' &&
-                (canRoasted ? <RoastedInventoryTab /> : <InventoryLocked tab="roasted" onUpgrade={onUpgrade} />)}
+                {activeTab === 'blend' && (
+                    <BlendList
+                        state={blends}
+                        hasBeans={green.isLoading || green.hasActive}
+                        onNeedBeans={addFirstBean}
+                        onEditOpen={setBlendForm}
+                    />
+                )}
 
-            {activeTab === 'products' &&
-                (canProducts ? (
-                    <ProductsTable form={productForm} onFormChange={setProductForm} />
-                ) : (
-                    <InventoryLocked tab="products" onUpgrade={onUpgrade} />
-                ))}
+                {activeTab === 'roasted' &&
+                    (canRoasted ? (
+                        <RoastedInventoryTab state={roasted} onNeedBeans={addFirstBean} />
+                    ) : (
+                        <div className="mt-5">
+                            <InventoryLocked tab="roasted" onUpgrade={onUpgrade} />
+                        </div>
+                    ))}
 
-            <BlendRoastedModal open={blendModalOpen} onClose={() => setBlendModalOpen(false)} />
+                {activeTab === 'products' &&
+                    (canProducts ? (
+                        <ProductsTable state={products} form={productForm} onFormChange={setProductForm} />
+                    ) : (
+                        <div className="mt-5">
+                            <InventoryLocked tab="products" onUpgrade={onUpgrade} />
+                        </div>
+                    ))}
+            </div>
         </PageLayout>
     );
 };

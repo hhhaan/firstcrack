@@ -1,4 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
+import { firstEmptyField, focusField } from '@shared/lib/form-focus';
 import { useModalStackStore } from '@shared/store/modalStack';
 import { type MouseEvent, type PointerEvent, type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
 
@@ -16,6 +17,8 @@ interface ModalShellProps {
     dismissable?: boolean;
     /** When false, Escape does not close the dialog. Only the roast summary uses this. */
     closeOnEscape?: boolean;
+    /** When false, opening does not put the cursor in a field. For a dialog that opens on its own mid-roast. */
+    focusFirstField?: boolean;
     /** `alertdialog` for a yes/no question that interrupts the user (confirm dialogs). */
     role?: 'dialog' | 'alertdialog';
     /** Stable selector for e2e (dialog root). */
@@ -35,6 +38,7 @@ export const ModalShell = ({
     contentClassName,
     dismissable = true,
     closeOnEscape = true,
+    focusFirstField = true,
     role = 'dialog',
     'data-testid': testId,
 }: ModalShellProps) => {
@@ -101,11 +105,12 @@ export const ModalShell = ({
                         }}
                         onOpenAutoFocus={(event) => {
                             // Radix would focus the first button. In the roast summary that is Cancel Drop,
-                            // so a stray Enter could undo a drop. Focus the dialog itself unless a child asks.
+                            // so a stray Enter could undo a drop. Focus a field to fill in, or the dialog itself.
                             event.preventDefault();
                             const dialog = event.currentTarget;
                             if (!(dialog instanceof HTMLElement)) return;
-                            (dialog.querySelector<HTMLElement>('[data-autofocus]') ?? dialog).focus();
+                            const asked = dialog.querySelector<HTMLElement>('[data-autofocus]');
+                            focusField(asked ?? (focusFirstField ? firstEmptyField(dialog) : null) ?? dialog);
                         }}
                         onCloseAutoFocus={(event) => {
                             if (!(returnFocus instanceof HTMLElement) || !returnFocus.isConnected) return;

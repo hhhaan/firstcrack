@@ -13,6 +13,7 @@ from adapters.block_plan import BLOCK_MAX_FAILURES as _BLOCK_MAX_FAILURES  # noq
 from adapters.block_plan import Block, BlockReads
 from adapters.block_plan import plan_blocks as _merge_spans
 from adapters.s7_diagnostics import S7Diagnostics
+from adapters.scaling import unscale, valid_scaling
 from control_guard import ControlUnavailable
 from protocol_trace import TRACE
 
@@ -257,6 +258,8 @@ class S7Adapter:
                     raise ValueError(
                         f"S7 channel {role}.{field} must be an integer from {low} to {high}"
                     )
+            if not valid_scaling(channel):
+                raise ValueError(f"S7 channel {role}.multiplier must be finite and nonzero, raw_offset finite")
             compensation = channel.get("compensation", 0)
             if (
                 isinstance(compensation, bool)
@@ -566,6 +569,7 @@ class S7Adapter:
                     diagnostics.update(stage="decode", db=db, offset=offset)
                 value = float(get_real(ba, 0) if ch_type == 1 else get_int(ba, 0))
                 value /= 10.0 ** div
+                value = unscale(value, ch)
                 if temp_mode == "F":
                     value = (value - 32.0) * 5.0 / 9.0
                 value += compensation

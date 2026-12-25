@@ -1,5 +1,18 @@
 export const sanitizeDecimal = (v: string) => v.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1');
 
+/** Money field text while typing: "15500" → "15,500". `sanitizeDecimal` reads it back. */
+export const groupDecimal = (v: string): string => {
+    const [whole, fraction] = sanitizeDecimal(v).split('.');
+    const grouped = whole.replace(/\B(?=(\d{3})+$)/g, ',');
+    return fraction === undefined ? grouped : `${grouped}.${fraction}`;
+};
+
+/** Grams → "12.40", with a real minus sign. Pair with a kg unit. */
+export const formatKg = (grams: number): string => {
+    const text = (Math.abs(grams) / 1000).toFixed(2);
+    return grams < 0 && Number(text) !== 0 ? `−${text}` : text;
+};
+
 /** Live elapsed clock: floor fractional seconds. 90.6 → "1:30" */
 export const formatElapsed = (secs: number): string => {
     const m = Math.floor(secs / 60);

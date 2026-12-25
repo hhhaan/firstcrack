@@ -28,7 +28,7 @@ import { SettingsCheckRow } from './SettingsOptionRow';
 import { SettingsSection } from './SettingsSection';
 
 const nameInputCls =
-    'h-8 min-w-0 flex-1 rounded-md border border-border bg-transparent px-3 text-xs text-primary outline-none focus-visible:border-secondary';
+    'h-8 min-w-0 flex-1 rounded-md border border-border bg-transparent px-3 text-xs text-primary outline-none focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring';
 const shortcutBtnCls =
     'inline-flex h-7 shrink-0 cursor-pointer items-center rounded-md bg-transparent px-2 text-xs text-secondary ring-primary/30 hover:bg-surface hover:text-primary focus-visible:outline-2 focus-visible:outline-primary aria-pressed:bg-surface aria-pressed:ring-2 disabled:cursor-default disabled:opacity-40';
 

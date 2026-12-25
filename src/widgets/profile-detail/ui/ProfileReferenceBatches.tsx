@@ -75,7 +75,7 @@ export const ProfileReferenceBatches = ({
         <section className="mb-3 overflow-hidden rounded-xl border border-border bg-main-bg">
             <SegmentedControl
                 variant="underline"
-                className="px-2"
+                className="px-4"
                 aria-label={t('profiles.detail.batches')}
                 value={shownTab}
                 onValueChange={setTab}

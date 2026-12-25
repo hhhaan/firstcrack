@@ -13,7 +13,7 @@ export const GoogleSignInButton = ({ onClick, disabled }: GoogleSignInButtonProp
             type="button"
             aria-disabled={disabled || undefined}
             onClick={disabled ? undefined : onClick}
-            className="flex h-[42px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-border bg-main-bg px-5 text-sm font-[550] text-primary shadow-xs transition-colors hover:bg-surface-elevated focus-visible:border-secondary aria-disabled:cursor-not-allowed"
+            className="flex h-[42px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-border bg-main-bg px-5 text-sm font-[550] text-primary shadow-xs transition-colors hover:bg-surface-elevated focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring aria-disabled:cursor-not-allowed"
         >
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
                 <path

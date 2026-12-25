@@ -86,7 +86,12 @@
         "edit": "수정",
         "delete": "삭제",
         "confirm": "확인",
-        "dismiss": "닫기"
+        "dismiss": "닫기",
+        "undo": "되돌리기",
+        "more": "더보기",
+        "optional": "선택 사항",
+        "saveAction": "저장하기",
+        "addAction": "추가하기"
     },
     "auth": {
         "oauthCompleting": "로그인 완료 중…",
@@ -785,17 +790,14 @@
                 "unsupported": "현재 macOS와 Windows의 Artisan 기본 설정만 지원합니다.",
                 "unreadable": "설정을 읽지 못했습니다. 파일 접근 권한과 상태를 확인하세요."
             },
-            "machineHint": "일반 Modbus의 BT·ET 온도 연결과 Giesen S7 머신을 가져옵니다.",
+            "machineHint": "Modbus와 Siemens S7로 연결한 머신을 가져옵니다. FC에 맞는 기종이 없으면 온도 읽기 전용으로 추가합니다.",
             "sourceUnit": "Artisan 온도 단위",
-            "confirmVersion": "Artisan 4.2.0 또는 5.0.0에서 저장한 설정이 맞습니다. 저장되지 않은 값은 Artisan 기본값으로 가져옵니다.",
             "unknownUnit": "Artisan에 저장된 온도 단위를 확인할 수 없어 온도 범위를 가져오지 않습니다.",
-            "applyNote": "선택한 머신을 새로 추가하고 그래프 설정을 변경합니다. 이벤트 명령·PID 설정은 가져오지 않으며 머신에 자동 연결하지 않습니다.",
+            "applyNote": "선택한 머신을 새로 추가하고 그래프 설정을 변경합니다. Artisan에 저장되지 않은 값은 Artisan 기본값을 사용하니 연결 정보를 확인하세요. 이벤트 명령·PID 설정은 가져오지 않으며 머신에 자동 연결하지 않습니다.",
+            "formulaDropped": "FC로 옮길 수 없는 수식은 빼고 가져옵니다. Artisan과 온도가 다를 수 있습니다: {{formulas}}",
+            "excludedSensors": "가져오지 않는 센서: {{names}}",
             "issues": {
-                "needs-version": "설정 버전을 확인할 수 없습니다. Artisan 4.2.0 또는 5.0.0 설정인지 확인해야 머신을 가져올 수 있습니다.",
-                "unsupported-device": "일반 Modbus와 Giesen S7 머신만 가져올 수 있습니다. 이 장치는 새 머신으로 직접 추가하세요.",
-                "preset-mismatch": "Artisan의 온도 주소가 FC의 Giesen 설정과 다릅니다. 새 머신으로 직접 추가하고 주소를 확인하세요.",
-                "unsupported-calibration": "센서 보정이나 수식은 그대로 옮길 수 없어 수동 설정이 필요합니다.",
-                "unsupported-channel": "추가 장치가 포함되어 있어 머신 연결을 수동으로 설정해야 합니다."
+                "unsupported-device": "Modbus와 Siemens S7 머신만 가져올 수 있습니다. 이 장치는 새 머신으로 직접 추가하세요."
             },
             "graphFields": {
                 "Mode": "온도 단위",
@@ -1639,33 +1641,11 @@
     },
     "beans": {
         "title": "Bean Inventory",
-        "addBeanLot": "생두 추가",
         "addBean": "생두 추가",
         "loading": "불러오는 중…",
-        "tab": {
-            "single": "싱글 오리진",
-            "blend": "블렌드"
-        },
-        "empty": {
-            "title": "아직 등록된 생두가 없습니다.",
-            "description": "첫 생두를 추가해 보세요."
-        },
-        "addFirst": "첫 생두를 추가해 시작하세요",
         "blend": {
-            "empty": "등록된 블렌드가 없습니다",
-            "addBlendFirst": "첫 블렌드 레시피를 추가해 시작하세요",
-            "needBeansFirst": "블렌드를 만들려면 생두를 먼저 등록하세요",
             "addBlend": "블렌드 추가",
-            "componentBeans": "구성",
-            "selectBlend": "블렌드를 선택해 상세 정보를 확인하세요",
-            "summary_one": "생두 {{count}}종 · 총 {{total}}%",
-            "summary_other": "생두 {{count}}종 · 총 {{total}}%",
-            "roastableCapacity": "로스팅 가능량",
-            "roastableKg": "최대 {{kg}}kg",
-            "limitingBean": "제한 생두: {{name}} (가용 {{grams}}g)",
-            "noStock": "재고가 부족해 로스팅할 수 없음",
-            "edit": "수정",
-            "delete": "삭제",
+            "noStock": "재고가 모자라 로스팅할 수 없습니다.",
             "deleteConfirm": {
                 "title": "블렌드를 삭제할까요?",
                 "description": "\"{{name}}\" 블렌드에 이력이 있으면 보관되고, 없으면 삭제됩니다.",
@@ -1676,18 +1656,12 @@
                 "deleted": "블렌드를 삭제했습니다."
             },
             "modal": {
-                "titleCreate": "Add Blend",
-                "titleEdit": "Edit Blend",
-                "nameLabel": "블렌드 이름",
-                "namePlaceholder": "블렌드 이름",
-                "descriptionLabel": "설명 (선택)",
-                "descriptionPlaceholder": "설명 (선택)",
-                "componentsLabel": "구성",
+                "titleEdit": "블렌드 수정",
+                "nameLabel": "이름",
+                "namePlaceholder": "예: 하우스 블렌드",
                 "totalRatio": "합계 {{total}}%",
                 "selectBean": "생두 선택",
-                "addComponent": "+ 생두 추가",
-                "cancel": "취소",
-                "save": "저장",
+                "addComponent": "생두 추가",
                 "add": "추가",
                 "form": {
                     "nameRequired": "블렌드 이름을 입력하세요",
@@ -1695,15 +1669,45 @@
                     "componentsMin": "최소 1개의 생두가 필요합니다",
                     "ratioSum": "구성 비율 합계가 100%여야 합니다",
                     "duplicateBean": "같은 생두를 두 번 넣을 수 없습니다"
-                }
+                },
+                "beanColumn": "생두",
+                "ratioColumn": "비율",
+                "beanAt": "{{n}}번째 생두",
+                "ratioAt": "{{n}}번째 비율",
+                "removeAt": "{{n}}번째 생두 빼기",
+                "noBeanMatch": "맞는 생두가 없습니다.",
+                "addDescription": "설명 추가",
+                "totalShort": "{{n}}% 부족",
+                "totalOver": "{{n}}% 초과",
+                "roastable": "로스팅 가능량 {{kg}} kg",
+                "short": "{{name}} 부족",
+                "added": "블렌드를 추가했습니다.",
+                "saved": "블렌드를 저장했습니다."
             },
-            "componentCount_one": "생두 {{count}}종",
-            "componentCount_other": "생두 {{count}}종",
-            "totalRatioLabel": "비율 합계",
-            "limitingBeanLabel": "제한 생두",
-            "composition": "구성 비율",
-            "effectiveStock": "가용 {{kg}}kg",
-            "description": "설명"
+            "composition": "구성",
+            "description": "설명",
+            "column": {
+                "name": "블렌드",
+                "roastable": "로스팅 가능량 (kg)"
+            },
+            "short": "재고 부족",
+            "shortBean": "부족",
+            "runsOutFirst": "먼저 떨어짐",
+            "left": "남은 양 {{kg}} kg",
+            "roastableNow": "지금 재고로 로스팅할 수 있는 양"
+        },
+        "summary": {
+            "count_one": "{{count}}종",
+            "count_other": "{{count}}종",
+            "asset": "재고 자산 {{amount}}",
+            "missingCost_one": "단가 없는 {{count}}종 제외",
+            "missingCost_other": "단가 없는 {{count}}종 제외",
+            "missingCostOnly_one": "단가 없는 {{count}}종만 보는 중, 전체 보기",
+            "missingCostOnly_other": "단가 없는 {{count}}종만 보는 중, 전체 보기"
+        },
+        "menu": {
+            "concealHidden": "숨긴 항목 감추기",
+            "backToList": "보관하지 않은 항목 보기"
         }
     },
     "activeRoast": {
@@ -2227,9 +2231,26 @@
         "sourceSession": "편집된 기록"
     },
     "beanList": {
-        "searchPlaceholder": "생두 검색...",
-        "empty": "아직 등록된 생두가 없습니다. 첫 생두를 추가해 보세요.",
-        "noResults": "검색 결과가 없습니다."
+        "searchPlaceholder": "검색",
+        "noResults": "검색 결과가 없습니다.",
+        "allHidden": "표시할 생두가 없습니다.",
+        "column": {
+            "name": "생두",
+            "origin": "원산지",
+            "stock": "현재 재고 (kg)",
+            "depletion": "소진 예상",
+            "value": "재고 자산"
+        },
+        "outlook": {
+            "days_one": "{{count}}일",
+            "days_other": "{{count}}일",
+            "negative": "확인 필요",
+            "empty": "재고 없음",
+            "new": "사용 전",
+            "idle": "사용 없음"
+        },
+        "enterCost": "단가 입력",
+        "costSaved": "단가를 저장했습니다."
     },
     "deleteBeanModal": {
         "title": "생두를 삭제할까요?",
@@ -2247,61 +2268,29 @@
         "deleted": "생두를 삭제했습니다."
     },
     "addBeanModal": {
-        "newTitle": "새 생두 추가",
         "editTitle": "생두 정보 수정",
-        "restockTitle": "기존 생두 재입고",
-        "adjustTitle": "재고 조정",
-        "newTab": "새 생두",
-        "restockTab": "재입고",
-        "adjustTab": "조정",
-        "selectBean": "생두 선택",
-        "selectBeanRestock": "재입고할 생두 선택",
-        "more": "+{{count}}개 더",
-        "cancel": "취소",
-        "saving": "저장 중...",
-        "create": "생두 추가",
-        "update": "생두 정보 업데이트",
-        "confirmRestock": "재입고 확인",
-        "confirmWriteOff": "폐기 확인",
-        "confirmAdjustment": "조정 확인",
-        "adjust": {
-            "adjustment": "재고 조정",
-            "writeOff": "폐기",
-            "amount": "수량 (kg)",
-            "exceedsStock": "현재 재고({{amount}}kg)를 초과합니다.",
-            "reason": "사유 (선택)",
-            "writeOffPlaceholder": "예: 유통기한 초과",
-            "adjustPlaceholder": "예: 실측 후 재고 보정"
-        },
         "form": {
-            "lotName": "로트 이름",
             "lotNameRequired": "로트 이름을 입력하세요",
-            "lotNamePlaceholder": "원산지 선택 시 자동 입력됩니다",
             "origin": "원산지",
-            "originPlaceholder": "예: 에티오피아",
             "region": "지역",
-            "regionPlaceholder": "예: Guji Zone",
             "farm": "농장 / 생산자",
-            "farmPlaceholder": "예: Guji Zone",
             "variety": "품종",
-            "varietyPlaceholder": "예: Heirloom",
             "process": "가공 방식",
-            "altitude": "고도 (masl)",
-            "altitudePlaceholder": "예: 2100",
-            "stock": "재고 (kg)",
-            "capacity": "포대 용량 (kg)",
-            "cost": "원가 (원/kg)",
-            "costPlaceholder": "예: 32000",
+            "altitude": "고도",
+            "stock": "입고량",
+            "cost": "kg당 단가",
             "vendor": "생두사",
-            "vendorPlaceholder": "예: 생두를 구매한 업체",
             "tastingNotes": "시음 노트",
-            "tastingNotesPlaceholder": "예: 자스민, 블루베리, 밀크 초콜릿"
+            "name": "이름",
+            "nameRequired": "이름을 입력하세요",
+            "namePlaceholder": "예: Ethiopia Yirgacheffe Konga Washed",
+            "nameHint": "원산지, 지역, 가공 방식, 품종은 이름에서 찾아 채웁니다.",
+            "purchasedOn": "입고일",
+            "showMore": "농장, 고도, 생두사, 시음 노트 추가",
+            "total": "입고 금액 {{amount}}"
         },
-        "restock": {
-            "weight": "추가 중량 (kg)",
-            "cost": "원가 (원/kg)",
-            "clear": "초기화"
-        }
+        "added": "생두를 추가했습니다.",
+        "saved": "생두 정보를 저장했습니다."
     },
     "pricing": {
         "title": "Pricing",
@@ -2370,37 +2359,64 @@
         }
     },
     "beanDetail": {
-        "empty": {
-            "select": "생두를 선택해 상세 정보를 확인하세요",
-            "addFirst": "첫 번째 생두를 추가해 시작하세요."
-        },
         "origin": "원산지",
         "region": "지역",
         "farm": "농장",
         "vendor": "생두사",
         "altitude": "고도",
-        "received": "입고일",
-        "currentStock": "현재 재고",
-        "available": "가용 재고",
-        "effective": "실효 재고 (28일 계획)",
+        "received": "최근 입고",
         "tastingNotes": "시음 노트",
-        "stockLevel": "재고 수준",
         "startRoast": "로스팅 시작",
         "restock": "재입고",
-        "stockCards": {
-            "current": "현재 재고",
-            "reserved": "예약됨",
-            "available": "가용"
-        },
         "stockHistory": {
             "title": "재고 이력",
-            "empty": "이력 없음",
             "purchase": "입고",
             "roast": "로스팅",
             "adjustment": "조정",
             "writeOff": "폐기",
             "showMore": "더보기",
-            "showLess": "접기"
+            "showLess": "접기",
+            "balance": "잔량",
+            "showAll_one": "{{count}}건 모두 보기",
+            "showAll_other": "{{count}}건 모두 보기"
+        },
+        "outlook": {
+            "runsOut": "{{date}}쯤 소진",
+            "negative": "기록보다 {{kg}} kg 더 썼습니다. 빠진 입고가 있으면 재입고로 채워 주세요.",
+            "empty": "남은 재고가 없습니다.",
+            "new": "아직 사용하지 않았습니다.",
+            "idle": "최근 28일 동안 사용하지 않았습니다."
+        },
+        "menu": {
+            "edit": "정보 수정",
+            "adjust": "재고 조정",
+            "hide": "숨기기",
+            "unhide": "숨김 해제"
+        },
+        "used28": "28일 사용",
+        "reserved28": "28일 예약",
+        "afterReserved": "예약을 빼면",
+        "avgCost": "평균 단가",
+        "about": "생두 정보",
+        "variety": "품종",
+        "restockForm": {
+            "amount": "입고량",
+            "date": "입고일",
+            "submit": "입고하기",
+            "done": "{{kg}} kg 입고했습니다."
+        },
+        "adjustForm": {
+            "counted": "실측으로 맞추기",
+            "writeOff": "폐기",
+            "countedAmount": "실제 재고",
+            "writeOffAmount": "폐기할 양",
+            "countedSubmit": "맞추기",
+            "writeOffSubmit": "폐기하기",
+            "note": "사유",
+            "difference": "기록과 {{kg}} kg 차이",
+            "after": "폐기 후 {{kg}} kg",
+            "countedDone": "재고를 {{kg}} kg으로 맞췄습니다.",
+            "writeOffDone": "{{kg}} kg 폐기했습니다."
         }
     },
     "cupping": {
@@ -2646,8 +2662,8 @@
             "editTitle": "상품 수정",
             "newTitle": "새 상품",
             "name": "상품명",
-            "netWeight": "중량(g)",
-            "yield": "수율 %",
+            "netWeight": "중량",
+            "yield": "수율",
             "source": "원두 / 블렌드",
             "sourceNone": "없음 (비커피)",
             "beanGroup": "싱글 오리진",
@@ -2661,7 +2677,6 @@
             "deleteStockWarning": "현재 재고는 {{n}}개입니다.",
             "archived": "상품을 보관했습니다.",
             "deleted": "상품을 삭제했습니다.",
-            "showArchived": "보관됨 보기 ({{n}})",
             "restore": "보관 해제",
             "col": {
                 "name": "상품명",
@@ -2669,7 +2684,12 @@
                 "weight": "중량",
                 "stock": "재고",
                 "action": ""
-            }
+            },
+            "namePlaceholder": "예: 하우스 블렌드 200g",
+            "nameExample": "하우스 블렌드 200g",
+            "nameRequired": "상품명을 입력하세요",
+            "netWeightRequired": "중량을 1g 이상 입력하세요",
+            "yieldRange": "1에서 100 사이로 입력하세요"
         },
         "channel": {
             "intro": "API 키로 쇼핑몰을 연결하세요. 입력한 키는 서버에만 저장되고 앱에는 다시 표시되지 않습니다.",
@@ -2746,7 +2766,8 @@
         "tabs": {
             "green": "생두",
             "roasted": "원두 (벌크)",
-            "products": "완제품"
+            "products": "완제품",
+            "blend": "블렌드"
         },
         "locked": {
             "cta": "플랜 업그레이드",
@@ -2769,23 +2790,18 @@
             "singleBadge": "싱글",
             "unknownBean": "(삭제된 생두)",
             "unknownBlend": "(삭제된 블렌드)",
-            "searchPlaceholder": "원두 재고 검색…",
             "noMatch": "일치하는 원두 재고가 없습니다.",
             "total": "합계 {{kg}} kg",
             "col": {
                 "name": "이름",
                 "type": "유형",
-                "stock": "잔량",
-                "status": "상태"
-            },
-            "adjust": "조정"
+                "stock": "잔량"
+            }
         },
         "products": {
             "inbound": "입고",
             "unitSuffix": "봉지",
-            "empty": "등록된 제품이 없습니다. 판매 SKU를 등록해 봉지 재고를 추적하세요.",
             "shortageWarning": "벌크 원두가 장부상 {{kg}}kg 부족합니다. 입고는 완료됐습니다 — 재고를 확인하고 조정하세요.",
-            "searchPlaceholder": "완제품 검색…",
             "noMatch": "일치하는 제품이 없습니다.",
             "sourceNone": "—",
             "col": {
@@ -2795,7 +2811,8 @@
                 "weight": "용량",
                 "stock": "재고"
             },
-            "adjust": "조정"
+            "inboundUnits": "입고 수량",
+            "about": "제품 정보"
         },
         "blending": {
             "title": "로스팅 후 블렌딩",
@@ -2810,18 +2827,10 @@
             "note": "메모 (선택)"
         },
         "adjust": {
-            "title": "재고 조정",
-            "adjustment": "조정",
-            "writeOff": "폐기",
-            "amount": "수량",
-            "reason": "사유",
-            "submit": "저장",
-            "grams": "g",
-            "units": "봉",
-            "writeOffPlaceholder": "예: 손실, 샘플",
-            "adjustPlaceholder": "예: 실사",
-            "currentStock": "현재 재고: {{stock}}",
-            "exceedsStock": "재고를 초과합니다 (보유 {{amount}})"
+            "differenceUnits": "기록과 {{n}}봉지 차이",
+            "afterUnits": "폐기 후 {{n}}봉지",
+            "countedDoneUnits": "재고를 {{n}}봉지로 맞췄습니다.",
+            "writeOffDoneUnits": "{{n}}봉지 폐기했습니다."
         },
         "event": {
             "roast_inbound": "로스팅 입고",
@@ -2834,18 +2843,46 @@
             "order_fulfillment": "주문 출고",
             "order_cancel": "주문 취소"
         },
-        "blendDeduction": "{{name}} 블렌드 차감"
+        "blendDeduction": "{{name}} 블렌드 차감",
+        "entry": {
+            "preview": "미리 보기",
+            "needBeans": {
+                "title": "생두를 먼저 추가해 주세요",
+                "blend": "추가한 생두로 블렌드 비율을 정합니다.",
+                "roasted": "생두를 볶아 저장하면 원두 재고가 여기에 쌓입니다."
+            },
+            "green": {
+                "title": "첫 생두를 추가해 주세요",
+                "description": "이름을 적으면 원산지와 가공 방식을 찾아 채웁니다."
+            },
+            "blend": {
+                "title": "첫 블렌드를 만들어 주세요",
+                "description": "생두와 비율을 정하면 지금 재고로 볶을 수 있는 양을 계산합니다.",
+                "exampleName": "하우스 블렌드",
+                "ifRoasted": "{{kg}} kg을 모두 볶으면",
+                "used": "사용",
+                "left": "남는 양",
+                "limiting": "{{name}} 재고가 먼저 떨어집니다."
+            },
+            "roasted": {
+                "title": "로스팅을 저장하면 여기에 쌓입니다",
+                "description": "이미 볶아 둔 원두가 있으면 남은 양을 적어 주세요.",
+                "item": "원두",
+                "pick": "원두나 블렌드 선택",
+                "submit": "재고 입력",
+                "startRoast": "로스팅 시작"
+            },
+            "products": {
+                "title": "첫 상품을 등록해 주세요",
+                "description": "원두나 블렌드를 연결하면 입고할 때 벌크 원두에서 그만큼 빠집니다.",
+                "submit": "상품 등록",
+                "done": "상품을 등록했습니다.",
+                "bagsNow": "지금 있는 벌크 원두 {{kg}} kg으로 {{n}}봉지를 만들 수 있습니다.",
+                "noBulk": "이 원두의 벌크 재고가 아직 없습니다. 로스팅을 저장하면 계산됩니다."
+            }
+        }
     },
     "inventoryAsset": {
-        "totalLabel": "총 재고 자산",
-        "summary": "평가 {{evaluated}}종",
-        "summaryWithMissing": "평가 {{evaluated}}종 · 단가 미입력 {{missing}}종",
-        "missingCost": "단가 미입력",
-        "missingCostCount": "단가 미입력 {{count}}종",
-        "missingCostHint": "단가가 없습니다. 입고/수정에서 단가를 입력하세요",
-        "masterFallbackHint": "입고 단가 이력 없음 · 마스터 단가 사용",
-        "avgCost": "가중평균 단가",
-        "stockValue": "재고 자산",
         "error": "자산 계산 실패"
     },
     "errors": {
@@ -2887,7 +2924,6 @@
         "hide": "{{name}} 숨기기",
         "restore": "{{name}} 복원",
         "showArchived": "보관됨 보기 ({{n}})",
-        "archived": "보관됨",
         "unarchive": "보관 해제"
     },
     "themeSelect": {

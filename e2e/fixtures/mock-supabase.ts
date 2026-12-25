@@ -247,7 +247,7 @@ export async function installMockSupabase(page: Page, db: MockDb) {
                     const et = params['event_type'].slice(3);
                     rows = rows.filter((e) => e.event_type === et);
                 }
-                if (params['select'] === 'id' || params.select?.includes('id')) {
+                if (params.select === 'id') {
                     // hasRoastDeductionForReference uses select id limit 1
                     return json(
                         route,
@@ -255,6 +255,11 @@ export async function installMockSupabase(page: Page, db: MockDb) {
                     );
                 }
                 return json(route, rows);
+            }
+            if (method === 'DELETE') {
+                const id = params.id?.replace('eq.', '');
+                db.stockEvents = db.stockEvents.filter((e) => e.id !== id);
+                return json(route, { id });
             }
             if (method === 'POST') {
                 const rows = Array.isArray(body) ? body : [body];

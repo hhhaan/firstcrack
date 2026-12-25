@@ -5,9 +5,11 @@ import {
     firescopeFeedbackUpdate,
     isSimulatorMachine,
     type Machine,
+    machineLock,
     mapArtisanMachine,
     mapCropsterMachine,
     mapFirescopeMachine,
+    type RoasterLock,
     useMachines,
 } from '@entities/machine';
 import {
@@ -45,8 +47,11 @@ export type ImportCandidate = {
     mapping: MachineMapping;
     existing: Machine | undefined;
     update: FeedbackPatch | null;
+    /** Set when the plan does not allow adding this model. */
+    lock: RoasterLock | null;
     connection: { serial: boolean; endpoint: unknown; subtype: unknown; protocol: unknown };
 };
+type UnlockedCandidate = Omit<ImportCandidate, 'lock'>;
 
 const loaded = <T>(query: SettingsQuery<T>): T | undefined => (query.error ? undefined : query.data);
 
@@ -55,8 +60,42 @@ const realMachineCount = (machines: Machine[]) => machines.filter((machine) => !
 const allowsAdditions = (plan: string, machines: Machine[], additions: number) =>
     additions === 0 || canAddMachine(plan, realMachineCount(machines) + additions - 1);
 
-const findImportedMachine = (product: ImportProduct, sourceId: string | number | null, machines: Machine[]) =>
-    machines.find((machine) => machine.importSource?.product === product && machine.importSource.sourceId === sourceId);
+type ConnectedMachine = Pick<Machine, 'roasterKey' | 'connectionParams'>;
+
+const btAddress = ({ connectionParams }: ConnectedMachine): Record<string, unknown> | undefined => {
+    const { modbus_registers: registers, channels } = connectionParams;
+    if (Array.isArray(channels)) return channels.find((channel) => channel?.role === 'BT');
+    return (registers as { BT?: Record<string, unknown> } | undefined)?.BT;
+};
+
+/** Model, endpoint and BT address. Names, corrections and serial settings can change on the same machine. */
+const sameMachine = (saved: ConnectedMachine, draft: ConnectedMachine) => {
+    const same = (keys: string[], a?: Record<string, unknown>, b?: Record<string, unknown>) =>
+        keys.every((key) => String(a?.[key] ?? '') === String(b?.[key] ?? ''));
+    const address = btAddress(draft);
+    return (
+        saved.roasterKey === draft.roasterKey &&
+        same(['mode', 'comport', 'host', 'port'], saved.connectionParams, draft.connectionParams) &&
+        // Presets keep their addresses in the sidecar, so only custom machines have one to compare.
+        (!address || same(['register', 'func', 'unit_id', 'area', 'db', 'offset'], btAddress(saved), address))
+    );
+};
+
+/**
+ * Artisan and Cropster hold one machine at a time under a fixed source id, so the connection tells
+ * whether it is still the machine imported before. Firescope ids are per machine.
+ */
+const findImportedMachine = (
+    product: ImportProduct,
+    { sourceId, draft }: Pick<MachineMapping, 'sourceId' | 'draft'>,
+    machines: Machine[],
+) =>
+    machines.find(
+        (machine) =>
+            machine.importSource?.product === product &&
+            machine.importSource.sourceId === sourceId &&
+            (product === 'Firescope' || !draft || sameMachine(machine, draft)),
+    );
 
 const firescopeConnection = (settings: Record<string, unknown>): ImportCandidate['connection'] => {
     const raw = settings.connection as Record<string, unknown> | undefined;
@@ -74,9 +113,15 @@ export const singleConnection = (
     mapping: ArtisanMachineMapping | CropsterMachineMapping,
 ): ImportCandidate['connection'] => {
     const serial = ['rtu', 'ascii'].includes(mapping.transport ?? '');
+    const params = mapping.draft?.connectionParams;
+    const endpoint = params?.[serial ? 'comport' : 'host'];
+    // Values Artisan left at its defaults are not in its file, so show what will be used.
+    const detail = serial
+        ? ` · ${params?.baudrate} ${params?.bytesize}${params?.parity}${params?.stopbits}`
+        : `:${params?.port}`;
     return {
         serial,
-        endpoint: mapping.draft?.connectionParams[serial ? 'comport' : 'host'],
+        endpoint: endpoint && `${endpoint}${detail}`,
         subtype: mapping.transport,
         // An unknown Artisan device has no driver, so the preview must not name a connection.
         protocol: mapping.driver.toLowerCase() || null,
@@ -86,10 +131,10 @@ export const singleConnection = (
 const firescopeCandidates = (
     firescope: FirescopeSettingsSnapshot | undefined,
     machines: Machine[],
-): ImportCandidate[] =>
+): UnlockedCandidate[] =>
     (firescope?.machines ?? []).map((candidate) => {
         const mapping = mapFirescopeMachine(candidate.settings);
-        const existing = findImportedMachine('Firescope', mapping.sourceId, machines);
+        const existing = findImportedMachine('Firescope', mapping, machines);
         const update = existing && mapping.draft ? firescopeFeedbackUpdate(existing, mapping.draft) : null;
         return {
             sequence: candidate.sequence,
@@ -105,11 +150,11 @@ const singleCandidate = (
     product: ImportProduct,
     mapping: ArtisanMachineMapping | CropsterMachineMapping,
     machines: Machine[],
-): ImportCandidate => ({
+): UnlockedCandidate => ({
     sequence: 0,
     current: product === 'Artisan',
     mapping,
-    existing: findImportedMachine(product, mapping.sourceId, machines),
+    existing: findImportedMachine(product, mapping, machines),
     update: null,
     connection: singleConnection(mapping),
 });
@@ -155,13 +200,13 @@ export const importQueryEnabled = (platformSupported: boolean, product: ImportPr
 export const deriveRoastingImport = (input: {
     platformSupported: boolean;
     product: ImportProduct;
-    versionConfirmed: boolean;
     query: SettingsQuery<FirescopeSettingsSnapshot | ArtisanSettingsSnapshot | CropsterSettingsSnapshot>;
     firescopeQuery: SettingsQuery<FirescopeSettingsSnapshot>;
     artisanQuery: SettingsQuery<ArtisanSettingsSnapshot>;
     cropsterQuery: SettingsQuery<CropsterSettingsSnapshot>;
     machines: Machine[];
     plan: string;
+    accountPlan: string;
     roastSettings: RoastSettings;
     selectedIds: ReadonlySet<number>;
     includeGraph: boolean;
@@ -175,16 +220,22 @@ export const deriveRoastingImport = (input: {
     const unit = importTemperatureUnit(artisan, cropster, firescope, input.unitOverride);
     const graph = importGraph(artisan, cropster, firescope, input.roastSettings, unit);
     const singleMapping = artisan?.settings
-        ? mapArtisanMachine(artisan, input.versionConfirmed)
+        ? mapArtisanMachine(artisan)
         : cropster?.machine
           ? mapCropsterMachine(cropster)
           : null;
-    const candidates = singleMapping
+    const found = singleMapping
         ? [singleCandidate(input.product, singleMapping, input.machines)]
         : firescopeCandidates(firescope, input.machines);
+    // Same rule as the model picker: a locked model cannot be added.
+    const candidates: ImportCandidate[] = found.map((candidate) => {
+        const { draft } = candidate.mapping;
+        return { ...candidate, lock: draft && !candidate.existing ? machineLock(draft, input.accountPlan) : null };
+    });
     const selected = candidates.filter(
         (candidate) =>
             candidate.mapping.draft &&
+            !candidate.lock &&
             (!candidate.existing || candidate.update) &&
             input.selectedIds.has(candidate.sequence),
     );
@@ -220,9 +271,7 @@ export const deriveRoastingImport = (input: {
 
 export const importExceedsPlan = (selected: ImportCandidate[], product: ImportProduct, plan: string) => {
     const machines = useMachines.getState().machines;
-    const additions = selected.filter(
-        ({ mapping }) => !findImportedMachine(product, mapping.sourceId, machines),
-    ).length;
+    const additions = selected.filter(({ mapping }) => !findImportedMachine(product, mapping, machines)).length;
     return !allowsAdditions(plan, machines, additions);
 };
 
@@ -242,7 +291,7 @@ const pendingMachineWrites = (product: ImportProduct, selected: ImportCandidate[
     const updates: { id: string; patch: FeedbackPatch }[] = [];
     for (const { mapping } of selected) {
         if (!mapping.draft) continue;
-        const existing = findImportedMachine(product, mapping.sourceId, machines);
+        const existing = findImportedMachine(product, mapping, machines);
         if (!existing) pending.push(mapping.draft);
         else if (product === 'Firescope') {
             const patch = firescopeFeedbackUpdate(existing, mapping.draft);

@@ -74,7 +74,9 @@
 | `--color-on-action` | `#ffffff` | 주요 버튼 텍스트 |
 | `--color-input-bg` | `#ffffff` | 입력·선택 필드 |
 | `--color-surface-hover` | `#e5e7eb` | 보조 버튼 hover |
-| `--color-strong-border` | `#d1d5dc` | 포커스·선택 테두리 |
+| `--color-strong-border` | `#d1d5dc` | 선택·hover 테두리 |
+| `--color-focus` | `#99a1af` | 입력 중인 칸의 테두리 |
+| `--color-focus-ring` | `rgba(16, 24, 40, 0.08)` | 입력 중인 칸의 3px 링 |
 | `--color-danger` | `#dc2626` | 오류·삭제·위험 글자와 테두리 |
 | `--color-danger-text` | `#b91c1c` | 위험 배지 문구 (danger-bg 위 AA 대비) |
 | `--color-danger-bg` | `rgba(220, 38, 38, 0.1)` | 위험 배경 (오류 상자, danger 버튼) |
@@ -265,7 +267,7 @@ Tailwind 참조: `shadow-(--shadow-inset)`, `shadow-(--shadow-ring)`.
 | 섹션 간격 | `24–32px` |
 | 그리드 갭 | `24px` (`gap-6`) |
 
-The ten primary views share an inset content panel in `src/App.tsx`: 0px top and 8px right/bottom margin, 16px corners, `bg-main-bg`, and a 1px border and `shadow-xs`. The sidebar shares the shell background (`shell-bg`); its current item uses `main-bg` with a border and `shadow-xs`. Its logo header uses 12px top and 8px bottom padding. Settings applies the same panel geometry in `SettingsLayout`, using `shell-bg` for its navigation/frame and `main-bg` for content. Its navigation starts with 12px top padding. Active roast uses 18px top padding (`pt-4.5`), 24px side padding, 12px bottom padding and no extra header gap; its windowed chart frame has no extra horizontal padding and uses 20px vertical padding to clear the legends. The chart retains fixed height with independently scrolling control/sensor panels. Dashboard overview and supporting panels use `main-bg` with 16px corners and thin `border` dividers. Windows 11 keeps native window decorations and uses `shell-bg` (`#F3F4F6`) for the titlebar with `primary` (`#101828`) text, applied in `src-tauri/src/window_chrome.rs`; Windows 10 falls back to a native light titlebar. The main window hides the titlebar icon on Windows; the taskbar icon stays. Its title starts with three spaces so the text lines up with the sidebar logo instead of touching the window edge. These native colors follow the current light-only app theme. On macOS 11–15 the main window adds an empty compact unified toolbar so the native title sits beside the window controls instead of centered (titlebar 28→38pt); macOS 26 already left-aligns it, so no toolbar is added there (`src-tauri/src/browser_defaults.rs`).
+The ten primary views share an inset content panel in `src/App.tsx`: 0px top and 8px right/bottom margin, 16px corners, `bg-main-bg`, and a 1px border and `shadow-xs`. The sidebar shares the shell background (`shell-bg`); its current item uses `main-bg` with a border and `shadow-xs`. Its logo header uses 12px top and 8px bottom padding. Settings applies the same panel geometry in `SettingsLayout`, using `shell-bg` for its navigation/frame and `main-bg` for content. Its navigation starts with 12px top padding. Active roast uses 18px top padding (`pt-4.5`), 24px side padding, 12px bottom padding and no extra header gap; its windowed chart frame has no extra horizontal padding and uses 20px vertical padding to clear the legends. The chart retains fixed height with independently scrolling control/sensor panels. Dashboard overview and supporting panels use `main-bg` with 16px corners and thin `border` dividers. Windows 11 keeps native window decorations and uses `shell-bg` (`#F3F4F6`) for the titlebar with `primary` (`#101828`) text, applied in `src-tauri/src/window_chrome.rs`; Windows 10 falls back to a native light titlebar. The main window hides the titlebar icon and title on Windows; the taskbar and Alt+Tab still show both. These native colors follow the current light-only app theme. On macOS 11–15 the main window adds an empty compact unified toolbar so the native title sits beside the window controls instead of centered (titlebar 28→38pt); macOS 26 already left-aligns it, so no toolbar is added there (`src-tauri/src/browser_defaults.rs`).
 
 Settings content is centered at a maximum of 680px, or 760px for roasting controls. In Sensor and RoR, each segmented control sits beside its label. Sections use 16px/24px medium headings, 32px spacing, and 16px rounded cards with thin row dividers. Row labels are 14px with 12px muted descriptions. Independent preferences use right-aligned switches; multi-selection uses left-aligned checkboxes and exclusive choices use radios. Profile forms place labels above inputs and pair business fields on wider screens.
 
@@ -335,7 +337,7 @@ Authentication screens use the neutral `shell-bg` frame and a white `main-bg` in
 `src/shared/ui/SegmentedControl.tsx`, built on the Radix `ToggleGroup` wrapper. Takes `value`, `onValueChange`, `options`. Arrow keys move, Space/Enter selects.
 
 - `variant="pill"` (default): gray `bg-surface` track, selected item `bg-main-bg text-action shadow-selected`, `h-7 text-xs`. `fill` stretches it across the container (form-modal modes).
-- `variant="underline"`: page-level tabs on a bottom rule, selected `border-primary text-primary`, `text-[13px]`.
+- `variant="underline"`: page-level tabs on a bottom rule, selected `border-primary text-primary`, `text-[13px]`. The selected rule is as wide as its label, so the first tab lines up with the page title.
 - Roast-screen toggles keep their own `ToggleGroup` styling.
 
 ### MenuItem (the one menu row)
@@ -375,9 +377,15 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 - `modalTitleCls`: the 20px (`text-xl`) title of a form modal without `ModalHeader` chrome.
 - Loading indicator: `Spinner`. A refresh icon that turns while refreshing keeps its own `animate-spin`.
 
+### Focus and auto-advance (`src/shared/lib/form-focus.ts`)
+
+- A dialog opens with the cursor in its first empty field (`ModalShell`). `data-autofocus` overrides it; `focusFirstField={false}` turns it off for a dialog that opens by itself mid-roast.
+- Picking a value moves to the next field inside a `form`, a dialog or `data-advance`. `SuggestInput`, `BeanCombobox`, `FormSelect`, `DateField` and `SearchableSelect` already do it. Typing and Enter in a plain input do not.
+- A picker built from a button marks it `data-form-field` with `data-value` so it counts as a field.
+
 ### SearchField
 
-`src/shared/ui/SearchField.tsx`: the one search box. 40px frame (`rounded-xl border border-border bg-input-bg`, `focus-within:border-secondary`), a 14px Lucide `Search` icon, and a borderless `text-sm` input. Props are the input's own (`value`, `onChange`, `placeholder`, `type`, `ref`, `aria-label`); `className` styles the frame, so pass width and margin only.
+`src/shared/ui/SearchField.tsx`: the one search box. 40px frame (`rounded-xl border border-border bg-input-bg`, same focus ring as `inputCls`), a 14px Lucide `Search` icon, and a borderless `text-sm` input. Props are the input's own (`value`, `onChange`, `placeholder`, `type`, `ref`, `aria-label`); `className` styles the frame, so pass width and margin only.
 
 - Pass `type="search"` where the field is a search landmark. The browser's clear button is hidden.
 - `disabled` dims the whole frame.
@@ -431,7 +439,7 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 
 - Shared: `src/shared/ui/form-styles.ts` — `inputCls`, `labelCls`, `selectCls`. 칩은 `Chip`, 탭은 `SegmentedControl`
 - Label: `text-sm font-medium leading-5 text-primary`, 아래 여백 8px. 원래 대소문자 유지
-- Input: 최소 40px, `rounded-xl border border-border bg-input-bg px-3 py-2 shadow-xs`, 14px / 450 / 20px. 포커스 `strong-border` outline/ring
+- Input: 최소 40px, `rounded-xl border border-border bg-input-bg px-3 py-2 shadow-xs`, 14px / 450 / 20px. 포커스 `border-focus ring-3 ring-focus-ring`, 열린 Select도 같다. 오류는 `aria-invalid`로 표시하면 `border-danger`
 - Select: Radix `src/shared/ui/select/Select.tsx` — `h-10 rounded-xl border border-border bg-input-bg text-sm font-[450] shadow-xs`, content `shadow-ring`
 - Calendar: `src/shared/ui/calendar/Calendar.tsx` — day `w-9 h-9 rounded-lg text-[13px]`
 
@@ -452,6 +460,8 @@ State is colored with three token pairs, never with Tailwind's `red-*`, `amber-*
 **Active Roast** — 센서 차트(ECharts) + 이벤트 + 머신 컨트롤  
 **Bean / Profiles / Machines** — 마스터-디테일 (`MasterDetailLayout`): 1024px 미만 한 열, 이후 300px 목록 + 유동 상세, 1280px 이상 목록 350px. 상세는 큰 화면에서만 sticky
 **Schedule** — 공통 페이지 제목 + 일·주·월 토글, 테두리 패널 안 날짜 탐색·캘린더. 배치 목록은 패널 안에서 독립 스크롤
+
+**Inventory** (생두·블렌드·원두·완제품, 주문의 완제품 탭) — 네 탭이 같은 규칙을 쓴다. 탭 줄 오른쪽에 검색과 `⋯`(보관·숨김 보기), 제목 아래에 합계 한 줄. 목록은 `DenseList` + `denseRowCls`(38px, 숫자는 우측 정렬), 행 안에 버튼을 두지 않는다. 행을 누르면 `InspectorLayout` 옆 패널이 열리고 조정·입고·삭제·이력(`LedgerHistory`)은 모두 그 안에 있다. 패널 안 입력은 `InlineForm`(Enter 저장, Escape 닫기). 목록이 비어 있으면 빈 화면 대신 `FirstEntry`를 쓴다. 왼쪽은 추가 창과 같은 입력 칸과 저장 버튼 하나, 오른쪽은 적는 대로 채워지는 행 미리 보기다. 이때 제목 옆 추가 버튼과 검색은 숨긴다. 먼저 있어야 할 것이 없으면 `EntryBlocked`로 그 한 가지만 안내한다.
 
 Machine cards and week-view days support Tab focus and Enter/Space selection, announce their selected state, and show an inset outline only for keyboard focus. History compare checkboxes identify the roast, date/time and batch numbers and announce selection while preserving the colored indicators.
 

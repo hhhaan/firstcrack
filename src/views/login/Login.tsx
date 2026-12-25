@@ -1,6 +1,6 @@
 import { useLogin } from '@features/auth';
 import { cn } from '@shared/lib/cn';
-import { checkboxCls, labelCls, loginInputCls } from '@shared/ui/form-styles';
+import { checkboxCls, inputCls, labelCls } from '@shared/ui/form-styles';
 import { LinkButton } from '@shared/ui/LinkButton';
 import { PillButton } from '@shared/ui/PillButton';
 import { Spinner } from '@shared/ui/Spinner';
@@ -144,6 +144,7 @@ export const Login = ({ onLogin }: LoginProps) => {
                                             </label>
                                             <input
                                                 id="auth-email"
+                                                autoFocus
                                                 name="email"
                                                 type="email"
                                                 value={email}
@@ -153,7 +154,7 @@ export const Login = ({ onLogin }: LoginProps) => {
                                                 autoCapitalize="none"
                                                 spellCheck={false}
                                                 required
-                                                className={`${loginInputCls} h-[42px]`}
+                                                className={`${inputCls} h-[42px]`}
                                             />
                                         </div>
                                         <PasswordField

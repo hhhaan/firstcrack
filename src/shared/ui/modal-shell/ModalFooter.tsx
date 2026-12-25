@@ -15,6 +15,8 @@ type ModalFooterProps = {
     primaryClassName?: string;
     primaryTestId?: string;
     className?: string;
+    /** Compact footer: this line on the left, content-width buttons on the right. Pass `null` for no line. */
+    note?: ReactNode;
 };
 
 /**
@@ -31,12 +33,16 @@ export function ModalFooter({
     primaryClassName,
     primaryTestId,
     className,
+    note,
 }: ModalFooterProps) {
     const { t } = useTranslation();
+    const compact = note !== undefined;
+    const width = compact ? undefined : 'flex-1';
     return (
-        <div className={cn(modalFooterChrome, className)}>
-            <div className="flex gap-3">
-                <Button variant="secondary" onClick={onCancel} className="flex-1">
+        <div className={cn(modalFooterChrome, compact && 'border-t-0 px-6 pt-3 pb-5', className)}>
+            <div className={compact ? 'flex items-center gap-2' : 'flex gap-3'}>
+                {compact && <div className="min-w-0 flex-1 truncate text-[13px] text-secondary">{note}</div>}
+                <Button variant="secondary" onClick={onCancel} className={width}>
                     {cancelLabel === undefined ? t('common.cancel') : cancelLabel}
                 </Button>
                 <Button
@@ -45,7 +51,7 @@ export function ModalFooter({
                     onClick={onPrimary}
                     disabled={primaryDisabled}
                     data-testid={primaryTestId}
-                    className={cn('flex-1', primaryClassName)}
+                    className={cn(width, primaryClassName)}
                 >
                     {primaryLabel}
                 </Button>

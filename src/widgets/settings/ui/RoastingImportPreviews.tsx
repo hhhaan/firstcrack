@@ -10,6 +10,7 @@ import { cn } from '@shared/lib/cn';
 import { Badge } from '@shared/ui/Badge';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { checkboxCls } from '@shared/ui/form-styles';
+import { Lock } from 'lucide-react';
 
 type Translate = (key: string, options?: Record<string, string | number>) => string;
 
@@ -241,8 +242,14 @@ const feedbackSummary = (mapping: MachineMapping, tk: Translate) => {
     ];
 };
 
+const NOTE_CODES = ['unsupported-channel', 'formula-dropped'];
+
 const blockingIssue = (mapping: MachineMapping) =>
-    mapping.issues.find((issue) => !mapping.draft || issue.code !== 'unsupported-channel');
+    mapping.issues.find((issue) => !NOTE_CODES.includes(issue.code)) ?? (mapping.draft ? undefined : mapping.issues[0]);
+
+/** Details of the issues that leave something out but do not block, such as sensor names. */
+const noteDetails = (mapping: MachineMapping, code: string) =>
+    mapping.issues.flatMap((issue) => (issue.code === code && 'detail' in issue && issue.detail ? [issue.detail] : []));
 
 const machineSelectable = (draft: unknown, imported: boolean) => Boolean(draft) && !imported;
 
@@ -253,19 +260,24 @@ const previewDisabled = (enabled: boolean, disabled: boolean) => !enabled || dis
 
 const previewChecked = (enabled: boolean, selected: boolean) => enabled && selected;
 
-const extraSensorNote = (blocking: unknown, issueCount: number) => !blocking && issueCount > 0;
+const extraSensorNote = (blocking: unknown, mapping: MachineMapping) =>
+    !blocking && mapping.issues.some((issue) => issue.code === 'unsupported-channel');
 
 function MachinePreviewDetails({
     endpoint,
     blockingCode,
     feedback,
     extraSensors,
+    excluded,
+    droppedFormulas,
     tk,
 }: {
     endpoint: unknown;
     blockingCode: string | null;
     feedback: string[];
     extraSensors: boolean;
+    excluded: string[];
+    droppedFormulas: string[];
     tk: Translate;
 }) {
     return (
@@ -277,7 +289,16 @@ function MachinePreviewDetails({
             )}
             {blockingCode && <span className="mt-2 block text-xs text-muted">{tk(`issues.${blockingCode}`)}</span>}
             {feedback.length > 0 && <span className="mt-2 block text-xs text-secondary">{feedback.join(' · ')}</span>}
-            {extraSensors && <span className="mt-2 block text-xs text-muted">{tk('extraSensors')}</span>}
+            {droppedFormulas.length > 0 && (
+                <span className="mt-2 block break-words text-xs text-phase-danger">
+                    {tk('formulaDropped', { formulas: droppedFormulas.join(', ') })}
+                </span>
+            )}
+            {extraSensors && (
+                <span className="mt-2 block text-xs text-muted">
+                    {excluded.length > 0 ? tk('excludedSensors', { names: excluded.join(', ') }) : tk('extraSensors')}
+                </span>
+            )}
         </>
     );
 }
@@ -288,6 +309,7 @@ export function RoastingMachinePreview({
     mapping,
     imported,
     updateAvailable,
+    lockMessage,
     selected,
     disabled,
     onSelectedChange,
@@ -298,12 +320,14 @@ export function RoastingMachinePreview({
     mapping: MachineMapping;
     imported: boolean;
     updateAvailable: boolean;
+    /** Why the plan does not allow adding this model. */
+    lockMessage: string | null;
     selected: boolean;
     disabled: boolean;
     onSelectedChange: (selected: boolean) => void;
     tk: Translate;
 }) {
-    const enabled = machineSelectable(mapping.draft, imported);
+    const enabled = machineSelectable(mapping.draft, imported) && !lockMessage;
     const blocking = blockingIssue(mapping);
     const summary = connectionSummary(connection, tk);
     return (
@@ -321,12 +345,20 @@ export function RoastingMachinePreview({
                         <span className="text-[13px] font-medium text-primary">{mapping.name}</span>
                         <Badge size="sm">{tk(machineBadgeKey(mapping, imported, updateAvailable, current))}</Badge>
                     </span>
+                    {lockMessage && (
+                        <span className="mt-1 flex items-center gap-1.5 text-xs text-palette-teal">
+                            <Lock size={12} className="shrink-0" aria-hidden />
+                            {lockMessage}
+                        </span>
+                    )}
                     {summary && <span className="mt-1 block text-xs text-secondary">{summary}</span>}
                     <MachinePreviewDetails
                         endpoint={connection.endpoint}
                         blockingCode={blocking?.code ?? null}
                         feedback={feedbackSummary(mapping, tk)}
-                        extraSensors={extraSensorNote(blocking, mapping.issues.length)}
+                        extraSensors={extraSensorNote(blocking, mapping)}
+                        excluded={noteDetails(mapping, 'unsupported-channel')}
+                        droppedFormulas={blocking ? [] : noteDetails(mapping, 'formula-dropped')}
                         tk={tk}
                     />
                 </span>

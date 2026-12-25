@@ -12,6 +12,8 @@ Use that file for purpose, three ledgers, write paths, RPCs, idempotency, RLS, F
 | bulk | `src/entities/roasted-stock-event/api.ts` | `upsert_roasted_inbound`, package, blend |
 | product | `src/entities/product-stock-event/api.ts` | package, `fulfill_order`, `cancel_order` |
 
+Manual counts and write-offs of bulk and product stock go through `src/features/adjust-stock` from the inventory side panel. A count reads the ledger again before booking the difference. Keep `usePackageProduct` mounted on the list, not the panel, so a retry after switching rows reuses its operation id.
+
 Invalidate via `inventoryQueryRoots` in `src/shared/lib/query-keys.ts`.
 
 **Do not:**

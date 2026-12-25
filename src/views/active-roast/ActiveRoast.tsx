@@ -235,6 +235,7 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
     // ── 도메인 훅 ─────────────────────────────────────────────────
     const rawBT = liveData?.bt ?? null;
     const rawET = liveData?.et ?? null;
+    const readingsStale = reconnecting || liveData?.stale === true;
     const timeStr = formatElapsed(elapsed);
 
     const roastLog = useRoastLog(unit, rawBT, elapsed);
@@ -898,6 +899,8 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
                 onChooseHistoryReference={openReferencePicker}
                 onClearHistoryReference={clearHistoryReference}
                 previousBatch={previousBatchMenu || null}
+                alerts={activeAlerts}
+                readingsHeld={readingsStale && !reviewing && (rawBT != null || rawET != null)}
             />
             {referencePickerOpen && (
                 <HistoryReferencePicker
@@ -1008,13 +1011,12 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
                         unit={unit}
                         phase={phase}
                         readFeedback={<ReadFeedback />}
-                        readingsStale={reconnecting || liveData?.stale === true}
+                        readingsStale={readingsStale}
                         charged={charged}
                         roastEnded={roastEnded}
                         // deltaBT={deltaBT}
                         // deltaET={deltaET}
                         targetDelta={targetDelta}
-                        activeAlerts={activeAlerts}
                         dtrPct={dtrPct}
                         devTimeStr={devTimeOnly}
                         logEntries={bbpChartEntries}

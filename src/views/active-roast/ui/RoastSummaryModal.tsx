@@ -260,6 +260,7 @@ export const RoastSummaryModal = ({
                 onClose={onClose}
                 dismissable={false}
                 closeOnEscape={false}
+                focusFirstField={false}
                 labelledBy="roast-summary-modal-title"
                 overlayClassName="z-[10000] bg-[rgba(23,23,23,0.12)]"
                 contentClassName={`${modalPanel.formXl} relative`}
@@ -326,7 +327,7 @@ export const RoastSummaryModal = ({
                                     autoComplete="off"
                                     {...register('batchName')}
                                     placeholder={displayName ?? t('activeRoast.summary.batchNamePlaceholder')}
-                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[13px] font-(--font-body) outline-none box-border"
+                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring bg-surface text-primary text-[13px] font-(--font-body) outline-none box-border"
                                 />
                                 {batchNumbers && (
                                     <span
@@ -395,7 +396,7 @@ export const RoastSummaryModal = ({
                                 {...register('notes')}
                                 placeholder={t('activeRoast.summary.notesPlaceholder')}
                                 rows={3}
-                                className="w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[13px] font-(--font-body) resize-none outline-none box-border"
+                                className="w-full px-3 py-2 rounded border border-transparent focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring bg-surface text-primary text-[13px] font-(--font-body) resize-none outline-none box-border"
                             />
                         </div>
                     </div>
@@ -617,7 +618,7 @@ export const RoastSummaryModal = ({
                                         data-testid="roast-summary-weight"
                                         {...register('weightGrams', { valueAsNumber: true })}
                                         placeholder="0.0"
-                                        className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                        className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                     />
                                 </div>
                                 <div className="min-w-0">
@@ -630,7 +631,7 @@ export const RoastSummaryModal = ({
                                         step={0.01}
                                         {...register('outputWeightKg', { valueAsNumber: true })}
                                         placeholder="0.00"
-                                        className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                        className="min-w-0 w-full pl-3 pr-9 py-2 rounded border border-transparent focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring bg-surface text-primary text-[15px] font-inconsolata outline-none box-border [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                     />
                                 </div>
                             </div>
@@ -660,7 +661,7 @@ export const RoastSummaryModal = ({
                                     {...register('colorWhole')}
                                     placeholder="58.4, 59.1"
                                     aria-invalid={Boolean(errors.colorWhole)}
-                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border"
+                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring bg-surface text-primary text-[15px] font-inconsolata outline-none box-border"
                                 />
                                 {errors.colorWhole && <p className={formErrorCls}>{errors.colorWhole.message}</p>}
                             </div>
@@ -677,7 +678,7 @@ export const RoastSummaryModal = ({
                                     {...register('colorGround')}
                                     placeholder="58.4, 59.1"
                                     aria-invalid={Boolean(errors.colorGround)}
-                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-secondary bg-surface text-primary text-[15px] font-inconsolata outline-none box-border"
+                                    className="min-w-0 w-full px-3 py-2 rounded border border-transparent focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring bg-surface text-primary text-[15px] font-inconsolata outline-none box-border"
                                 />
                                 {errors.colorGround && <p className={formErrorCls}>{errors.colorGround.message}</p>}
                             </div>

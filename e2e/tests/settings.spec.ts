@@ -276,7 +276,7 @@ test('settings is a responsive page and preserves existing preferences and entry
     }
     await settings.getByRole('button', { name: 'Close settings', exact: true }).click();
     await expect(settings).toBeHidden();
-    await expect(page.getByTestId('beans-add-lot')).toBeVisible();
+    await expect(page.getByTestId('bean-form')).toBeVisible();
     await expect(appRail).toHaveCSS('width', '170px');
 
     await page.setViewportSize({ width: 1280, height: 800 });

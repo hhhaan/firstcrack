@@ -1,4 +1,4 @@
-import { PHASE_COLORS, SENSOR_COLORS } from '@features/active-roast/lib/colors';
+import { PHASE_COLORS } from '@features/active-roast/lib/colors';
 import { fcButtonStage, nextFcMark } from '@features/active-roast/lib/constants';
 import { effectiveCustomShortcuts } from '@features/active-roast/lib/event-buttons';
 import {
@@ -6,7 +6,6 @@ import {
     isReviewEditableEvent,
     reviewMarkToAdd,
 } from '@features/active-roast/lib/review-record-events';
-import type { RoastAlertKind } from '@features/active-roast/lib/roastAlerts';
 import { formatTemp, tempUnitLabel, toDisplayTemp } from '@features/active-roast/lib/temperature';
 import { type TemperatureUnit, useRoastSettings } from '@features/active-roast/model/settings';
 import { useCurveStyles } from '@features/active-roast/model/useCurveStyles';
@@ -22,17 +21,19 @@ import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RoastLogDisplayEntry, TargetDeltaResult } from '../lib/display-derivatives';
 import { EventButtons } from './EventButtons';
-import { RoastAlertBanner } from './RoastAlertBanner';
 import type { ReferenceRoastLog } from './RoastLogViewer';
 import { RoastSidePanelLayout } from './RoastSidePanelLayout';
 
 const READING_FIGURE =
     "font-inconsolata font-medium tabular-nums leading-none [font-feature-settings:'kern'_1,'tnum'_1,'lnum'_1,'zero'_0]";
 
+/** The last value received, not a live one. */
+const HELD = 'opacity-40';
+
 const formatProbe = (celsius: number | null, unit: TemperatureUnit) =>
     celsius == null ? '—' : toDisplayTemp(celsius, unit).toFixed(1);
 
-const formatSigned = (value: number) => (value < 0 ? `−${Math.abs(value).toFixed(1)}` : Math.abs(value).toFixed(1));
+const formatSigned = (value: number) => `${value <= -0.05 ? '−' : '+'}${Math.abs(value).toFixed(1)}`;
 
 const MetricColumn = ({
     metric,
@@ -42,6 +43,7 @@ const MetricColumn = ({
     // detailLabel,
     // detail,
     color,
+    held = false,
     className = '',
 }: {
     metric?: string;
@@ -51,6 +53,7 @@ const MetricColumn = ({
     // detailLabel?: string;
     // detail?: string;
     color: string;
+    held?: boolean;
     className?: string;
 }) => (
     <div
@@ -59,7 +62,10 @@ const MetricColumn = ({
         className={`flex min-w-0 flex-col items-end gap-1 text-right ${className}`}
     >
         <div className="text-[10px] font-medium leading-none text-muted">{label}</div>
-        <div className={`${READING_FIGURE} ${metric === 'Time' ? 'text-[34px]' : 'text-[36px]'}`} style={{ color }}>
+        <div
+            className={`${READING_FIGURE} ${metric === 'Time' ? 'text-[34px]' : 'text-[36px]'} ${held ? HELD : ''}`}
+            style={{ color }}
+        >
             {value}
         </div>
         {/*{detailLabel != null && (
@@ -78,15 +84,20 @@ const SummaryCell = ({
     label,
     value,
     color,
+    pill,
     prominent = false,
     compact = false,
+    held = false,
 }: {
     testId?: string;
     label: string;
     value: string;
-    color: string;
+    color?: string;
+    /** Background and text classes that carry a status. */
+    pill?: string;
     prominent?: boolean;
     compact?: boolean;
+    held?: boolean;
 }) => (
     <div data-testid={testId} className="flex min-w-0 flex-col items-end gap-1 text-right odd:last:col-span-2">
         <span
@@ -101,7 +112,7 @@ const SummaryCell = ({
                         ? 'text-[22px] @min-[232px]/readings:text-[28px]'
                         : 'text-[28px] @min-[232px]/readings:text-[32px]'
                     : 'text-[22px]'
-            }`}
+            } ${pill ? `rounded-full px-2 py-1 ${pill}` : ''} ${held ? HELD : ''}`}
             style={{ color }}
         >
             {value}
@@ -109,11 +120,10 @@ const SummaryCell = ({
     </div>
 );
 
-const TARGET_DELTA_COLORS: Record<TargetDeltaResult['status'], string> = {
-    within: PHASE_COLORS.ready,
-    over: PHASE_COLORS.danger,
-    // Target delta "under" stays on the legacy ET accent; live ET readout uses curve styles.
-    under: SENSOR_COLORS.et,
+const TARGET_DELTA_PILL: Record<TargetDeltaResult['status'], string> = {
+    within: 'bg-success-bg text-success-text',
+    over: 'bg-danger-bg text-danger-text',
+    under: 'bg-surface text-secondary',
 };
 
 interface RoastSidePanelProps {
@@ -131,7 +141,6 @@ interface RoastSidePanelProps {
     // deltaBT: string | null;
     // deltaET: string | null;
     targetDelta: TargetDeltaResult | null;
-    activeAlerts: RoastAlertKind[];
     dtrPct: number | null;
     devTimeStr: string;
     logEntries: LogEntry[];
@@ -177,7 +186,6 @@ export const RoastSidePanel = ({
     // deltaBT,
     // deltaET,
     targetDelta,
-    activeAlerts,
     dtrPct,
     devTimeStr,
     logEntries,
@@ -213,8 +221,10 @@ export const RoastSidePanel = ({
         testId?: string;
         label: string;
         value: string;
-        color: string;
+        color?: string;
+        pill?: string;
         prominent?: boolean;
+        compact?: boolean;
     }[] = [];
     if (showStartDev) {
         summaryCells.push(
@@ -241,9 +251,10 @@ export const RoastSidePanel = ({
             id: 'target-delta',
             testId: 'target-delta',
             prominent: true,
+            compact: true,
             label: 'Δ Target',
             value: formatSigned(targetDelta.deltaDisplay),
-            color: TARGET_DELTA_COLORS[targetDelta.status],
+            pill: TARGET_DELTA_PILL[targetDelta.status],
         });
     }
     if (bbpTimer != null) {
@@ -255,6 +266,7 @@ export const RoastSidePanel = ({
             color: 'var(--color-primary)',
         });
     }
+    const held = readingsStale && !reviewing;
     const canMark = isRoastEventMarkEnabled(phase);
     const marksEnabled = reviewing ? Boolean(onAddEvent && logEditOptions) : canMark;
     const [eventDraft, setEventDraft] = useState<LogEntry | null>(null);
@@ -333,22 +345,14 @@ export const RoastSidePanel = ({
             roastLogDisplayEntries={roastLogDisplayEntries}
             referenceLog={referenceLog}
             machineId={machineId}
-            readingsAtTop={readings.length > 0 && activeAlerts.length === 0}
+            readingsAtTop={readings.length > 0}
             onRemoveLogEntry={onRemoveLogEntry}
             logEditOptions={logEditOptions}
             deletableEvent={reviewing ? isReviewDeletableEvent : undefined}
             editableEvent={reviewing ? isReviewEditableEvent : undefined}
         >
-            <RoastAlertBanner alerts={activeAlerts} />
             {readings.length > 0 && (
                 <div data-testid="roast-readings">
-                    {readingsStale &&
-                        !reviewing &&
-                        readings.some((reading) => reading.id !== 'time' && reading.value !== '—') && (
-                            <p role="status" className="mb-2 text-right text-[11px] text-warning">
-                                {t('activeRoast.readings.lastReading')}
-                            </p>
-                        )}
                     <div className="flex flex-col @min-[232px]/readings:hidden">
                         {readings.map((reading, index) => (
                             <div
@@ -362,7 +366,7 @@ export const RoastSidePanel = ({
                                     {reading.metric}
                                 </div>
                                 <div
-                                    className={`font-inconsolata font-medium leading-tight whitespace-nowrap ${reading.id === 'time' ? 'text-[34px]' : 'text-[36px]'}`}
+                                    className={`font-inconsolata font-medium leading-tight whitespace-nowrap ${reading.id === 'time' ? 'text-[34px]' : 'text-[36px]'} ${reading.id !== 'time' && held ? HELD : ''}`}
                                     style={{ color: reading.color }}
                                 >
                                     {reading.narrowValue}
@@ -379,6 +383,7 @@ export const RoastSidePanel = ({
                                 label={reading.label}
                                 value={reading.value}
                                 color={reading.color}
+                                held={reading.id !== 'time' && held}
                                 className={
                                     readings.length === 1
                                         ? 'col-span-2'
@@ -397,7 +402,12 @@ export const RoastSidePanel = ({
                     className={`grid grid-cols-2 gap-x-1 gap-y-2.5 @min-[232px]/readings:gap-x-3 ${readings.length > 0 ? 'border-t border-border-subtle pt-2.5' : ''}`}
                 >
                     {visibleSummaryCells.map((cell) => (
-                        <SummaryCell key={cell.id} {...cell} compact={compactDevelopment} />
+                        <SummaryCell
+                            key={cell.id}
+                            {...cell}
+                            compact={cell.compact || compactDevelopment}
+                            held={cell.id === 'target-delta' && held}
+                        />
                     ))}
                 </div>
             )}
@@ -572,7 +582,7 @@ export const RoastSidePanel = ({
                         }
                     }}
                     placeholder={t('activeRoast.actions.addNotePlaceholder')}
-                    className="h-16 resize-none rounded border border-transparent bg-surface px-2 py-1.5 text-xs text-primary outline-none placeholder:text-muted focus-visible:border-secondary dark:bg-surface-elevated"
+                    className="h-16 resize-none rounded border border-transparent bg-surface px-2 py-1.5 text-xs text-primary outline-none placeholder:text-muted focus-visible:border-focus focus-visible:ring-3 focus-visible:ring-focus-ring dark:bg-surface-elevated"
                 />
                 <button
                     onClick={onNoteSubmit}

@@ -17,13 +17,14 @@ type SegmentedControlProps<T extends string> = {
 
 const rootClass = {
     pill: 'items-center gap-1 rounded-full bg-surface p-1',
-    underline: 'flex gap-1 border-b border-border',
+    underline: 'flex gap-6 border-b border-border',
 } as const;
 
 const itemClass = {
     pill: 'h-7 rounded-full border-0 bg-transparent px-3 text-xs leading-4 text-muted hover:text-primary data-[state=on]:bg-main-bg data-[state=on]:text-action data-[state=on]:shadow-selected',
+    // The rule is as wide as the label, so the first tab lines up with the page title. `before` keeps the click area wide.
     underline:
-        '-mb-px border-0 border-b-2 border-transparent bg-transparent px-4 py-2.5 text-[13px] text-muted hover:text-secondary data-[state=on]:border-primary data-[state=on]:text-primary',
+        "relative -mb-px border-0 border-b-2 border-transparent bg-transparent px-0 py-2.5 text-[13px] text-muted before:absolute before:-inset-x-3 before:inset-y-0 before:content-[''] hover:text-secondary data-[state=on]:border-primary data-[state=on]:text-primary",
 } as const;
 
 /** The one "pick one of N" control: view switches, form modes, page tabs. Arrow keys move, Space/Enter selects. */

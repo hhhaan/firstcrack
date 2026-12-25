@@ -239,7 +239,7 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
                         }}
                         className={cn(
                             inputSmCls,
-                            'w-full resize-y leading-5 read-only:cursor-default read-only:border-transparent read-only:focus-visible:border-transparent read-only:bg-transparent read-only:px-0',
+                            'w-full resize-y leading-5 read-only:cursor-default read-only:border-transparent read-only:focus-visible:border-transparent read-only:focus-visible:ring-0 read-only:bg-transparent read-only:px-0',
                         )}
                     />
                 </div>
@@ -359,7 +359,7 @@ export const RecordTextEditor = ({ session }: { session: RoastSessionWithRelatio
                             );
                         })}
                         {record.canWrite && (
-                            <li className="mt-3 flex items-center gap-2 rounded-lg border border-border bg-input-bg py-1 pr-1 pl-1.5 focus-within:border-secondary">
+                            <li className="mt-3 flex items-center gap-2 rounded-lg border border-border bg-input-bg py-1 pr-1 pl-1.5 focus-within:border-focus focus-within:ring-3 focus-within:ring-focus-ring">
                                 <input
                                     data-testid="history-note-add-time"
                                     data-time-key="new"

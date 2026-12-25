@@ -1,209 +1,117 @@
 import type { StockSummary } from '@entities/bean-stock-event';
 import type { BlendWithComponents } from '@entities/blend';
-import { blendSegmentsFromComponents, blendTotalRatio } from '@entities/blend/lib';
 import type { BlendRoastableResult } from '@shared/lib/blend-stock';
 import { cn } from '@shared/lib/cn';
-import { EMPTY_OBJECT } from '@shared/lib/empty';
-import { Badge } from '@shared/ui/Badge';
-import { Card } from '@shared/ui/Card';
+import { formatKg } from '@shared/lib/format';
 import { DangerDeleteConfirmModal } from '@shared/ui/DangerDeleteConfirmModal';
-import { capsLabelCls } from '@shared/ui/form-styles';
-import { IconButton } from '@shared/ui/IconButton';
-import { BlendCompositionBar, coloredSegmentsFromSources } from '@widgets/blend-list/ui/BlendCompositionBar';
-import { ArchiveRestore, Edit3, Trash2 } from 'lucide-react';
+import { InspectorHeader, InspectorSection } from '@shared/ui/Inspector';
+import { RowActionMenu } from '@shared/ui/RowActionMenu';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export type BlendDetailProps = {
-    blend: BlendWithComponents | null;
+    blend: BlendWithComponents;
     roastable: BlendRoastableResult;
-    stockSummaries?: Record<string, StockSummary>;
+    stockSummaries: Record<string, StockSummary>;
     /** Roasted stock booked to this blend; null = unknown, so no warning. */
-    roastedGrams?: number | null;
+    roastedGrams: number | null;
     onEdit: (blend: BlendWithComponents) => void;
     onDelete: (id: string) => void;
     onRestore: (id: string) => void;
+    onClose: () => void;
 };
 
+/** Side panel of one blend. Mount it with `key={blend.id}`. */
 export const BlendDetail = ({
     blend,
     roastable,
-    stockSummaries = EMPTY_OBJECT,
-    roastedGrams = null,
+    stockSummaries,
+    roastedGrams,
     onEdit,
     onDelete,
     onRestore,
+    onClose,
 }: BlendDetailProps) => {
     const { t } = useTranslation();
-    const [confirmId, setConfirmId] = useState<string | null>(null);
-
-    if (!blend) return null;
-
-    const components = blend.blend_components;
-    const total = blendTotalRatio(components);
-    const segments = coloredSegmentsFromSources(blendSegmentsFromComponents(components));
-    const roastableKg = (roastable.maxGrams / 1000).toFixed(2);
-    const archived = blend.archived_at != null;
-
-    const meta = [
-        {
-            label: t('beans.blend.componentBeans'),
-            value: t('beans.blend.componentCount', { count: components.length }),
-        },
-        {
-            label: t('beans.blend.totalRatioLabel'),
-            value: `${total}%`,
-        },
-        {
-            label: t('beans.blend.roastableCapacity'),
-            value:
-                roastable.maxGrams > 0 ? t('beans.blend.roastableKg', { kg: roastableKg }) : t('beans.blend.noStock'),
-        },
-        {
-            label: t('beans.blend.limitingBeanLabel'),
-            value: roastable.limitingBeanName
-                ? `${roastable.limitingBeanName} (${roastable.limitingEffectiveGrams}g)`
-                : '—',
-        },
-    ];
+    const [confirming, setConfirming] = useState(false);
+    const canRoast = roastable.maxGrams > 0;
 
     return (
-        <Card padding="lg" className="h-fit relative">
+        <div>
             <DangerDeleteConfirmModal
-                open={confirmId === blend.id}
+                open={confirming}
                 titleId="delete-blend-modal-title"
                 title={t('beans.blend.deleteConfirm.title')}
                 description={t('beans.blend.deleteConfirm.description', { name: blend.name })}
                 warning={
                     roastedGrams != null && roastedGrams !== 0 ? (
-                        <p className="mb-5.5 text-sm leading-[1.6] text-(--color-phase-danger)">
-                            {t('beans.blend.deleteConfirm.stockWarning', { kg: (roastedGrams / 1000).toFixed(2) })}
+                        <p className="mb-5.5 text-sm leading-[1.6] text-danger">
+                            {t('beans.blend.deleteConfirm.stockWarning', { kg: formatKg(roastedGrams) })}
                         </p>
                     ) : null
                 }
                 cancelLabel={t('beans.blend.deleteConfirm.cancel')}
                 confirmLabel={t('beans.blend.deleteConfirm.confirm')}
-                onClose={() => setConfirmId(null)}
+                onClose={() => setConfirming(false)}
                 onConfirm={() => {
-                    const id = blend.id;
-                    setConfirmId(null);
-                    onDelete(id);
+                    setConfirming(false);
+                    onDelete(blend.id);
                 }}
             />
-            <div className="absolute top-6 right-6 flex gap-2 z-2">
-                <IconButton onClick={() => onEdit(blend)} variant="surface" size="lg" title={t('beans.blend.edit')}>
-                    <Edit3 size={16} />
-                </IconButton>
-                {archived ? (
-                    <IconButton
-                        onClick={() => onRestore(blend.id)}
-                        variant="surface"
-                        size="lg"
-                        aria-label={t('catalog.unarchive')}
-                        title={t('catalog.unarchive')}
-                    >
-                        <ArchiveRestore size={16} />
-                    </IconButton>
-                ) : (
-                    <IconButton
-                        onClick={() => setConfirmId(blend.id)}
-                        variant="surface"
-                        size="lg"
-                        tone="danger"
-                        title={t('beans.blend.delete')}
-                    >
-                        <Trash2 size={16} />
-                    </IconButton>
-                )}
+            <InspectorHeader
+                title={blend.name}
+                actions={
+                    <RowActionMenu
+                        label={t('common.more')}
+                        actions={[
+                            { label: t('beans.blend.modal.titleEdit'), onSelect: () => onEdit(blend) },
+                            blend.archived_at != null
+                                ? { label: t('catalog.unarchive'), onSelect: () => onRestore(blend.id) }
+                                : {
+                                      label: t('common.delete'),
+                                      onSelect: () => setConfirming(true),
+                                      tone: 'danger',
+                                  },
+                        ]}
+                    />
+                }
+                onClose={onClose}
+            />
+            <div className="mt-4 text-3xl leading-9 tabular-nums text-primary">
+                {formatKg(roastable.maxGrams)}
+                <span className="ml-1 text-sm text-muted">kg</span>
             </div>
+            <p className="mt-1 text-secondary">{t(canRoast ? 'beans.blend.roastableNow' : 'beans.blend.noStock')}</p>
 
-            <div className="mb-6 pr-10">
-                <h2 className="font-heading text-3xl font-normal leading-9 text-primary tracking-[0.24px] mb-1">
-                    {blend.name}
-                </h2>
-                <div className="flex gap-1.5 flex-wrap">
-                    {archived && (
-                        <Badge tone="neutral" className="text-xs px-2.25">
-                            {t('catalog.archived')}
-                        </Badge>
-                    )}
-                    <Badge tone="neutral" className="text-xs px-2.25">
-                        {t('beans.blend.componentCount', { count: components.length })}
-                    </Badge>
-                    <Badge tone="soft" className="text-xs px-2.25">
-                        {total}%
-                    </Badge>
-                    {roastable.maxGrams > 0 ? (
-                        <Badge tone="good">{t('beans.blend.roastableKg', { kg: roastableKg })}</Badge>
-                    ) : (
-                        <Badge tone="neutral" className="text-xs px-2.25">
-                            {t('beans.blend.noStock')}
-                        </Badge>
-                    )}
+            <InspectorSection title={t('beans.blend.composition')}>
+                <div className="grid gap-3">
+                    {blend.blend_components.map((component) => {
+                        const left = stockSummaries[component.bean_id]?.effectiveGrams ?? 0;
+                        const mark = canRoast
+                            ? component.bean_id === roastable.limitingBeanId && t('beans.blend.runsOutFirst')
+                            : left <= 0 && t('beans.blend.shortBean');
+                        return (
+                            <div
+                                key={component.id}
+                                className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 tabular-nums"
+                            >
+                                <span className="font-medium text-primary">{component.beans.name}</span>
+                                <span className="text-right">{component.ratio_pct}%</span>
+                                <span className={cn('text-xs', left < 0 ? 'text-danger' : 'text-muted')}>
+                                    {t('beans.blend.left', { kg: formatKg(left) })}
+                                </span>
+                                <span className="text-right text-xs text-secondary">{mark}</span>
+                            </div>
+                        );
+                    })}
                 </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 mb-6">
-                {meta.map(({ label, value }) => (
-                    <div key={label}>
-                        <div className={cn(capsLabelCls, 'mb-0.75')}>{label}</div>
-                        <div className="text-sm font-medium text-primary tracking-[0.14px]">{value}</div>
-                    </div>
-                ))}
-            </div>
+            </InspectorSection>
 
             {blend.description && (
-                <div className="bg-surface-warm-solid rounded-lg px-4 py-3.5 mb-6">
-                    <div className={cn(capsLabelCls, 'mb-2')}>{t('beans.blend.description')}</div>
-                    <p className="text-sm text-primary tracking-[0.14px] leading-relaxed">{blend.description}</p>
-                </div>
+                <InspectorSection title={t('beans.blend.description')}>
+                    <p className="whitespace-pre-line text-primary">{blend.description}</p>
+                </InspectorSection>
             )}
-
-            <div className="mb-6">
-                <div className="flex justify-between mb-1.5">
-                    <span className="text-xs font-medium text-secondary tracking-[0.14px]">
-                        {t('beans.blend.composition')}
-                    </span>
-                    <span className="text-xs text-muted font-mono">{total}%</span>
-                </div>
-                <BlendCompositionBar segments={segments} height="md" />
-            </div>
-
-            <div className="space-y-3">
-                {components.map((c, i) => {
-                    const effectiveGrams = stockSummaries[c.bean_id]?.effectiveGrams ?? 0;
-                    return (
-                        <div key={c.id} className="flex items-start gap-3">
-                            <span
-                                className="mt-1.5 w-2 h-2 rounded-full shrink-0"
-                                style={{ backgroundColor: segments[i]?.color }}
-                            />
-                            <div className="flex-1 min-w-0">
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="text-sm font-medium text-primary tracking-[0.14px] truncate">
-                                        {c.beans.name}
-                                    </span>
-                                    <span className="text-xs font-mono text-secondary shrink-0">{c.ratio_pct}%</span>
-                                </div>
-                                <div className="text-xs text-muted tracking-[0.14px] mt-0.5">
-                                    {t('beans.blend.effectiveStock', {
-                                        kg: (effectiveGrams / 1000).toFixed(2),
-                                    })}
-                                </div>
-                                <div className="h-1 bg-surface rounded-full overflow-hidden mt-1.5">
-                                    <div
-                                        className="h-full rounded-full transition-[color,background-color,box-shadow,opacity] duration-500"
-                                        style={{
-                                            width: `${total > 0 ? (Number(c.ratio_pct) / total) * 100 : 0}%`,
-                                            backgroundColor: segments[i]?.color,
-                                        }}
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
-        </Card>
+        </div>
     );
 };

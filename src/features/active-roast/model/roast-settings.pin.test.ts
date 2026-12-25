@@ -278,11 +278,20 @@ const FIELDS = Object.keys(DEFAULTS).sort();
 
 const seen: Array<[string, Raw]> = [];
 
+/** Runs `fn` once. Tests that fill `seen` share these results, so any test can run alone. */
+const once = <T>(fn: () => T): (() => T) => {
+    let cached: { value: T } | undefined;
+    return () => {
+        cached ??= { value: fn() };
+        return cached.value;
+    };
+};
+
 /**
  * One line per distinct result. `=` means the probe was stored as given, `also …` lists other fields
  * the probe moved, and the result most probes share is written once as `everything else`.
  */
-const probeField = (field: string, previous?: Raw) => {
+const probeFieldOnce = (field: string, previous?: Raw) => {
     const base = previous ?? DEFAULTS;
     const groups = new Map<string, string[]>();
     for (const probe of PROBES) {
@@ -302,6 +311,13 @@ const probeField = (field: string, previous?: Raw) => {
     return Object.fromEntries(
         [...groups].map(([result, labels]) => [result, result === common ? 'everything else' : labels.join(' ')]),
     );
+};
+
+const probeCache = new Map<string, ReturnType<typeof probeFieldOnce>>();
+const probeField = (field: string, previous?: Raw) => {
+    const key = `${previous ? 'edit' : 'load'}:${field}`;
+    if (!probeCache.has(key)) probeCache.set(key, probeFieldOnce(field, previous));
+    return probeCache.get(key) as ReturnType<typeof probeFieldOnce>;
 };
 
 const LEGACY_SPACE: Record<string, unknown[]> = {
@@ -356,6 +372,36 @@ const legacyBlobs = (count: number, seed: number): Raw[] => {
     });
 };
 
+const legacyLoads = once(() =>
+    legacyBlobs(80, 1).map((raw) => {
+        const out = normalize(raw);
+        seen.push([show(raw), out]);
+        return `${show(raw)} → ${diff(DEFAULTS, out)}`;
+    }),
+);
+
+const legacyEdits = once(() =>
+    legacyBlobs(30, 2).map((raw) => {
+        const out = normalize({ ...PREVIOUS, ...raw }, PREVIOUS);
+        seen.push([`${show(raw)} (edit)`, out]);
+        return `${show(raw)} → ${diff(PREVIOUS, out)}`;
+    }),
+);
+
+/** Every result the other tests pin, built once whichever test runs first. */
+const allSeen = () => {
+    for (const field of FIELDS) {
+        probeField(field);
+        probeField(field, PREVIOUS);
+    }
+    legacyLoads();
+    legacyEdits();
+    return seen;
+};
+
+// The two probe tests take ~1 s each on an idle machine; parallel workers push them past the 5 s default.
+const HEAVY_TEST_TIMEOUT_MS = 30_000;
+
 describe('roast settings normalization (pinned)', () => {
     it('lists every setting with its default', () => {
         expect(Object.fromEntries(FIELDS.map((field) => [field, show(DEFAULTS[field])]))).toMatchSnapshot();
@@ -366,32 +412,28 @@ describe('roast settings normalization (pinned)', () => {
         expect(FIELDS.filter((field) => show(PREVIOUS[field]) === show(DEFAULTS[field]))).toEqual([]);
     });
 
-    it('loads each stored field: missing, wrong type, out of range and boundary values', () => {
-        expect(Object.fromEntries(FIELDS.map((field) => [field, probeField(field)]))).toMatchSnapshot();
-    });
+    it(
+        'loads each stored field: missing, wrong type, out of range and boundary values',
+        () => {
+            expect(Object.fromEntries(FIELDS.map((field) => [field, probeField(field)]))).toMatchSnapshot();
+        },
+        HEAVY_TEST_TIMEOUT_MS,
+    );
 
-    it('applies the same values as an edit on top of previous settings', () => {
-        expect(Object.fromEntries(FIELDS.map((field) => [field, probeField(field, PREVIOUS)]))).toMatchSnapshot();
-    });
+    it(
+        'applies the same values as an edit on top of previous settings',
+        () => {
+            expect(Object.fromEntries(FIELDS.map((field) => [field, probeField(field, PREVIOUS)]))).toMatchSnapshot();
+        },
+        HEAVY_TEST_TIMEOUT_MS,
+    );
 
     it('converts settings saved by older versions', () => {
-        expect(
-            legacyBlobs(80, 1).map((raw) => {
-                const out = normalize(raw);
-                seen.push([show(raw), out]);
-                return `${show(raw)} → ${diff(DEFAULTS, out)}`;
-            }),
-        ).toMatchSnapshot();
+        expect(legacyLoads()).toMatchSnapshot();
     });
 
     it('prefers previous settings over old keys during an edit', () => {
-        expect(
-            legacyBlobs(30, 2).map((raw) => {
-                const out = normalize({ ...PREVIOUS, ...raw }, PREVIOUS);
-                seen.push([`${show(raw)} (edit)`, out]);
-                return `${show(raw)} → ${diff(PREVIOUS, out)}`;
-            }),
-        ).toMatchSnapshot();
+        expect(legacyEdits()).toMatchSnapshot();
     });
 
     it('keeps keys it does not know and drops retired ones', () => {
@@ -399,15 +441,20 @@ describe('roast settings normalization (pinned)', () => {
         expect(diff(DEFAULTS, out)).toMatchSnapshot();
     });
 
-    it('returns the same settings when a normalized result is loaded or edited again', () => {
-        expect(seen.length).toBeGreaterThan(20000);
-        const changed = seen.flatMap(([label, out]) => {
-            const reloaded = normalize(out);
-            const edited = normalize(out, out);
-            return isDeepStrictEqual(reloaded, out) && isDeepStrictEqual(edited, out)
-                ? []
-                : [`${label} → reload {${diff(out, reloaded)}} edit {${diff(out, edited)}}`];
-        });
-        expect(changed).toMatchSnapshot();
-    }, 30_000);
+    it(
+        'returns the same settings when a normalized result is loaded or edited again',
+        () => {
+            const results = allSeen();
+            expect(results.length).toBeGreaterThan(20000);
+            const changed = results.flatMap(([label, out]) => {
+                const reloaded = normalize(out);
+                const edited = normalize(out, out);
+                return isDeepStrictEqual(reloaded, out) && isDeepStrictEqual(edited, out)
+                    ? []
+                    : [`${label} → reload {${diff(out, reloaded)}} edit {${diff(out, edited)}}`];
+            });
+            expect(changed).toMatchSnapshot();
+        },
+        HEAVY_TEST_TIMEOUT_MS,
+    );
 });

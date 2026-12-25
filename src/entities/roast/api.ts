@@ -1,3 +1,4 @@
+import { fetchAllRows } from '@shared/lib/postgrest';
 import { SERVER_SORT_COLUMN, type SessionSortKey } from '@shared/lib/sessionFilter';
 import { supabase } from '@shared/lib/supabase';
 import type { Database, Json, RoastSession, RoastSessionWithRelations } from '@shared/types/database.types';
@@ -80,24 +81,6 @@ export type RoastSessionFilterMeta = Pick<RoastSession, 'roasted_at' | 'profile_
 /** Sample-picker row: what a roast is called, without the event logs `list` carries. */
 type RoastSessionOption = Pick<RoastSession, 'id' | 'roasted_at' | 'roast_level' | 'batch_name' | 'bean_label'> &
     Pick<RoastSessionWithRelations, 'beans' | 'blends'> & { roast_profiles: { name: string } | null };
-
-/** PostgREST `max_rows` in supabase/config.toml. A single select silently drops the rest. */
-export const POSTGREST_MAX_ROWS = 1000;
-
-const fetchAllRows = async <T>(
-    queryPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
-): Promise<T[]> => {
-    const out: T[] = [];
-    let from = 0;
-    for (;;) {
-        const { data, error } = await queryPage(from, from + POSTGREST_MAX_ROWS - 1);
-        if (error) throw error;
-        const page = data ?? [];
-        out.push(...page);
-        if (page.length < POSTGREST_MAX_ROWS) return out;
-        from += POSTGREST_MAX_ROWS;
-    }
-};
 
 export const roastSessionApi = {
     list: async (userId: string, status?: RoastSession['status']): Promise<RoastSessionWithRelations[]> => {

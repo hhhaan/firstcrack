@@ -39,7 +39,7 @@ Desktop app for roast logging, machine control, inventory and orders.
 ## Verification and releases
 
 - Run affected checks such as `pnpm test <suite>`, `pnpm typecheck`, `pnpm check` or `pnpm verify:sidecar`. Use `pnpm verify:all` for full verification.
-- Follow the [development guide](docs/agent/development.md) for hook exceptions and release checks. Sidecar or path changes require a manual build on Apple Silicon and Windows before tagging. Keep Intel builds disabled and preserve the last Intel release and its R2 alias.
+- Follow the [development guide](docs/agent/development.md) for hook exceptions and release checks. Keep Intel builds disabled and preserve the last Intel release and its R2 alias.
 - Use `pnpm release` only for an authorized release. It updates all three manifests, commits, tags and pushes.
 
 ## Wiki

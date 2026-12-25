@@ -47,6 +47,7 @@ export {
 } from './phidget';
 export {
     canConnectRoaster,
+    machineLock,
     type RoasterLock,
     roasterLock,
     roasterLockMessageKey,
