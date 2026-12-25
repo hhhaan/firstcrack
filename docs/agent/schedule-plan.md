@@ -57,6 +57,8 @@ Creating or editing any batch requires a green bean for Single Origin, or a blen
 
 Use recurrence-rule merge APIs (`recurrenceRuleApi` / `mergeRecurrenceRuleMaster`) + scope modal (`recurring-edit-scope-modal`). Series edits are not the same code path as one-off UPDATE.
 
+"This and following" calls `split_recurrence_rule`: the old rule ends the day before the cut, and every row of the old rule dated on or after the cut (edited, cancelled, started or done) moves to the successor with its own values (`20261214170000`). "Delete this and following" only sets `until`, and "delete all" only sets `status = 'cancelled'`; their rows stay on the old rule, and `save_roast_op` refuses them.
+
 ### Complete batch (schedule UI)
 
 `useScheduleDayView` → complete modal:
