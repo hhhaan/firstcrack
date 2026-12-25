@@ -73,7 +73,8 @@ export async function listForDateRange(
             rule.rrule,
             ruleStart,
             rangeStart,
-            rule.until ? new Date(`${rule.until}T23:59:59`) : rangeEnd,
+            // `until` can lie beyond the requested range (edit/delete "from this date") — clip to the range.
+            rule.until && rule.until < endDate ? new Date(`${rule.until}T23:59:59`) : rangeEnd,
         );
 
         // Filter exceptions for this rule

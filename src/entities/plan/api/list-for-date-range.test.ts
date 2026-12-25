@@ -97,3 +97,54 @@ describe('listForDateRange one-off batches', () => {
         expect(tables).toEqual(['roast_day_plans', 'roast_plan_batches', 'roast_plan_batches']);
     });
 });
+
+describe('listForDateRange recurrence upper bound', () => {
+    const rule = (until: string | null) =>
+        ({
+            id: 'r1',
+            rrule: 'FREQ=WEEKLY',
+            dtstart: '2027-01-03',
+            until,
+            bean_name: 'Kenya',
+            bean_id: null,
+            blend_id: null,
+            batch_type: 'single',
+            batch_size_kg: 5,
+            target_roasted_kg: 5,
+            yield_pct: 0.85,
+            machine_id: null,
+            roast_profile_id: null,
+            notes: null,
+            green_lot: null,
+            created_at: '2027-01-01T00:00:00Z',
+            updated_at: '2027-01-01T00:00:00Z',
+        }) as never;
+
+    async function datesFor(until: string | null, start: string, end: string) {
+        vi.mocked(recurrenceRuleApi.listActive).mockResolvedValue([rule(until)]);
+        from.mockImplementation(() => thenable({ data: [], error: null }));
+        const result = await listForDateRange('user-1', start, end);
+        return result.map((b) => b.scheduled_date);
+    }
+
+    beforeEach(() => {
+        from.mockReset();
+        vi.mocked(recurrenceRuleApi.listActive).mockReset();
+    });
+
+    it('does not expand past the requested end date when until lies beyond it', async () => {
+        expect(await datesFor('2027-01-31', '2027-01-10', '2027-01-10')).toEqual(['2027-01-10']);
+    });
+
+    it('keeps an until inside the range inclusive', async () => {
+        expect(await datesFor('2027-01-17', '2027-01-03', '2027-01-31')).toEqual([
+            '2027-01-03',
+            '2027-01-10',
+            '2027-01-17',
+        ]);
+    });
+
+    it('is unchanged for a rule without until', async () => {
+        expect(await datesFor(null, '2027-01-10', '2027-01-24')).toEqual(['2027-01-10', '2027-01-17', '2027-01-24']);
+    });
+});
