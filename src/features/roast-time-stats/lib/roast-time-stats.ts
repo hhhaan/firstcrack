@@ -1,7 +1,7 @@
 import type { RoastTimeDay } from '@entities/roast';
 import { addDays, differenceInCalendarDays, format, parseISO, startOfWeek, subWeeks } from 'date-fns';
 
-/** One goal is 25 hours. The bar has ten cells, 2.5 hours each. */
+/** One goal is 25 hours. */
 const GOAL_HOURS = 25;
 const GOAL_SECONDS = GOAL_HOURS * 3600;
 const GRASS_WEEKS = 53;
@@ -38,7 +38,7 @@ export type RoastTimeStats = {
     streakWeeks: number;
     month: { seconds: number; batches: number };
     /** `previousSeconds` is the record it beat since the last visit, null when it is not new. */
-    best: { day: string; seconds: number; previousSeconds: number | null } | null;
+    best: { day: string; seconds: number; batches: number; previousSeconds: number | null } | null;
     /** Expected day of the next goal at the last four weeks' pace. */
     nextGoalDay: string | null;
     /** Monday-first weeks, oldest first. Days after today are left out. */
@@ -133,7 +133,7 @@ export const buildRoastTimeStats = (
             month.batches += day.batches;
         }
         if (day.seconds > (best?.seconds ?? 0)) {
-            best = { day: day.day, seconds: day.seconds, previousSeconds: null };
+            best = { day: day.day, seconds: day.seconds, batches: day.batches, previousSeconds: null };
         }
     }
 

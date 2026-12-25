@@ -81,15 +81,19 @@ describe('RoastStatsSettingsTab', () => {
         expect(first).toContain('500kg');
         expect(first).not.toContain('이후');
 
-        query.data = [...query.data, day('2026-12-24', 7, 30)];
+        query.data = [...query.data, day('2026-12-22', 3, 15)];
         const second = await reopen();
-        expect(second).toContain('27시간0분');
-        expect(second).toContain('+7시간12월 24일 이후');
-        expect(second).toContain('25시간 달성');
-        expect(second).toContain('2주 연속');
+        expect(second).toContain('23시간0분');
+        expect(second).toContain('+3시간12월 24일 이후');
+        expect(second).toContain('최근 1년 2일 · 2주 연속');
+
+        query.data = [...query.data, day('2026-12-24', 4, 15)];
+        const third = await reopen();
+        expect(third).toContain('+4시간25시간 달성');
+        expect(third).toContain('50시간까지 23시간');
 
         // Seen now, so the next visit has nothing new.
-        expect(await reopen()).not.toContain('이후');
+        expect(await reopen()).not.toContain('+4시간');
     });
 
     it('waits for fresh data before it remembers the total', async () => {

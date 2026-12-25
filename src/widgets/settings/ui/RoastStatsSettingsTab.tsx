@@ -44,11 +44,11 @@ export function RoastStatsSettingsTab() {
                     }
                 />
             ) : (
-                <Card aria-busy="true" className="flex flex-col gap-5">
-                    <Skeleton width={260} height={56} />
-                    <Skeleton height={100} />
-                    <Skeleton height={10} />
-                    <Skeleton height={72} />
+                <Card aria-busy="true" padding="none" className="flex flex-col gap-6 p-5.5">
+                    <Skeleton width={220} height={80} />
+                    <Skeleton height={36} />
+                    <Skeleton height={130} />
+                    <Skeleton height={44} />
                 </Card>
             )}
         </SettingsSection>

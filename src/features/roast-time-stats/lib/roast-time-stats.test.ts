@@ -25,7 +25,7 @@ describe('buildRoastTimeStats', () => {
         expect(stats.totalBatches).toBe(38);
         expect(stats.totalGrams).toBe(38_000);
         expect(stats.month).toEqual({ seconds: 3 * HOUR, batches: 9 });
-        expect(stats.best).toEqual({ day: '2024-03-01', seconds: 4 * HOUR, previousSeconds: null });
+        expect(stats.best).toEqual({ day: '2024-03-01', seconds: 4 * HOUR, batches: 20, previousSeconds: null });
     });
 
     it('has nothing new on a first visit, without a change and after a deletion', () => {
@@ -53,7 +53,7 @@ describe('buildRoastTimeStats', () => {
         expect(cell(stats, '2026-12-23')).toMatchObject({ fresh: true, goalHours: 25, inGoal: true });
         // Nothing was added to the day of the visit.
         expect(cell(stats, '2026-12-21')?.fresh).toBe(false);
-        expect(stats.best).toEqual({ day: '2026-12-23', seconds: 14 * HOUR, previousSeconds: 12 * HOUR });
+        expect(stats.best).toMatchObject({ day: '2026-12-23', seconds: 14 * HOUR, previousSeconds: 12 * HOUR });
     });
 
     it('marks the day of the last visit when it grew afterwards', () => {

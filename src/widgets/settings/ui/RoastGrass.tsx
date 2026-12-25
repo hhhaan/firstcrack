@@ -4,20 +4,12 @@ import { parseISO } from 'date-fns';
 import { memo, type PointerEvent, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { roastTimeText, statsDayText } from './roastStatsText';
+import { StatTip } from './StatTip';
 
 export type GrassHighlight = 'month' | 'best' | 'goal' | null;
 
-const levelClass = [
-    'bg-surface shadow-(--shadow-grass-empty)',
-    'bg-grass-1',
-    'bg-grass-2',
-    'bg-success',
-    'bg-success-text',
-] as const;
-const goalClass = 'shadow-(--shadow-grass-goal)';
+const levelClass = ['bg-surface', 'bg-grass-1', 'bg-grass-2', 'bg-grass-3', 'bg-success'] as const;
 const GROW_STEP_MS = 160;
-/** Any Monday. Only the weekday names are read from it. */
-const labelledDays = ['2026-01-05', null, '2026-01-07', null, '2026-01-09', null, null];
 
 const isLit = (day: GrassDay, highlight: GrassHighlight, bestDay: string | null) =>
     highlight === null ||
@@ -51,11 +43,11 @@ const Weeks = memo(({ weeks, bestDay, highlight, hovered, settled }: WeeksProps)
     const freshDays = weeks.flat().filter((day) => day.fresh);
     // The 2px padding keeps the hover outline of the edge cells. Newest first in a reversed row, so weeks that do not fit wrap out of sight from the oldest side.
     return (
-        <div className="-mr-0.5 -mb-0.5 flex h-25.5 min-w-0 flex-1 flex-row-reverse flex-wrap content-start gap-x-0.5 gap-y-1 overflow-hidden pr-0.5 pb-0.5">
+        <div className="-mx-0.5 -mb-0.5 flex h-26.25 flex-row-reverse flex-wrap content-start gap-x-0.75 gap-y-1 overflow-hidden px-0.5 pb-0.5">
             {weeks
                 .map((week, index) => (
-                    <div key={week[0].day} className="flex h-25 w-2.5 flex-col gap-0.5">
-                        <span className="mb-0.5 h-3.5 w-0 whitespace-nowrap text-[11px] leading-3.5 text-muted">
+                    <div key={week[0].day} className="flex h-25.75 w-2.25 flex-col gap-0.75">
+                        <span className="mb-1.25 h-3.5 w-0 whitespace-nowrap text-[11px] leading-3.5 text-muted">
                             {labels[index]}
                         </span>
                         {week.map((day) => (
@@ -63,20 +55,15 @@ const Weeks = memo(({ weeks, bestDay, highlight, hovered, settled }: WeeksProps)
                                 key={day.day}
                                 data-day={day.day}
                                 className={cn(
-                                    'block size-2.5 shrink-0 rounded-xs transition-opacity duration-150',
+                                    'block size-2.25 shrink-0 rounded-xs transition-opacity duration-150',
                                     levelClass[day.fresh ? 0 : day.level],
-                                    !day.fresh && day.goalHours !== null && goalClass,
                                     !isLit(day, highlight, bestDay) && 'opacity-20',
                                     hovered === day.day && 'outline-[1.5px] outline-offset-[0.5px] outline-primary',
                                 )}
                             >
                                 {day.fresh && settled ? (
                                     <span
-                                        className={cn(
-                                            'grass-grow block size-full rounded-xs',
-                                            levelClass[day.level],
-                                            day.goalHours !== null && goalClass,
-                                        )}
+                                        className={cn('grass-grow block size-full rounded-xs', levelClass[day.level])}
                                         style={{ animationDelay: `${freshDays.indexOf(day) * GROW_STEP_MS}ms` }}
                                     />
                                 ) : null}
@@ -109,7 +96,6 @@ export const RoastGrass = ({
     const [tip, setTip] = useState<Tip | null>(null);
     const days = useMemo(() => new Map(stats.weeks.flat().map((day) => [day.day, day])), [stats.weeks]);
     const roastedDays = useMemo(() => stats.weeks.flat().filter((day) => day.seconds > 0).length, [stats.weeks]);
-    const weekdayName = new Intl.DateTimeFormat(language, { weekday: 'narrow' });
 
     const showTip = (event: PointerEvent<HTMLDivElement>) => {
         const cell = (event.target as HTMLElement).closest<HTMLElement>('[data-day]');
@@ -140,20 +126,10 @@ export const RoastGrass = ({
             <div
                 role="img"
                 aria-label={t('settings.tabs.stats.grassLabel', { count: roastedDays })}
-                className="relative flex gap-0.5"
+                className="relative"
                 onPointerOver={showTip}
                 onPointerLeave={() => setTip(null)}
             >
-                <div className="flex w-2.5 shrink-0 flex-col gap-0.5 pt-4.5">
-                    {labelledDays.map((day, index) => (
-                        <span
-                            key={index}
-                            className="flex h-2.5 w-0 items-center whitespace-nowrap text-[11px] leading-none text-muted"
-                        >
-                            {day ? weekdayName.format(parseISO(day)) : null}
-                        </span>
-                    ))}
-                </div>
                 <Weeks
                     weeks={stats.weeks}
                     bestDay={stats.best?.day ?? null}
@@ -162,27 +138,30 @@ export const RoastGrass = ({
                     settled={settled}
                 />
                 {tip ? (
-                    <div
-                        className={cn(
-                            'pointer-events-none absolute z-10 -mt-2 -translate-y-full whitespace-nowrap rounded-lg border border-border bg-main-bg px-2.5 py-1.5 text-xs font-medium leading-4 text-primary shadow-md',
-                            alignClass[tip.align],
-                        )}
+                    <StatTip
+                        className={cn('-mt-2 -translate-y-full', alignClass[tip.align])}
                         style={{ left: tip.x, top: tip.y }}
                     >
                         {tipText(tip.day)}
-                    </div>
+                    </StatTip>
                 ) : null}
             </div>
-            <div className="mt-3.5 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[11px] leading-4 text-muted">
-                <span className="flex items-center gap-1.5">
-                    <span className={cn('size-2.5 rounded-xs bg-success', goalClass)} />
-                    {t('settings.tabs.stats.goalDay')}
-                </span>
-                <span className="flex items-center gap-1">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs leading-4 text-muted">
+                {stats.totalBatches > 0 ? (
+                    <span>
+                        {[
+                            t('settings.tabs.stats.yearDays', { count: roastedDays }),
+                            ...(stats.streakWeeks > 1
+                                ? [t('settings.tabs.stats.streak', { count: stats.streakWeeks })]
+                                : []),
+                        ].join(' · ')}
+                    </span>
+                ) : null}
+                <span className="ml-auto flex items-center gap-1.5">
                     {t('settings.tabs.stats.less')}
-                    <span className="flex gap-0.5">
+                    <span className="flex gap-0.75">
                         {levelClass.map((level) => (
-                            <span key={level} className={cn('size-2.5 rounded-xs', level)} />
+                            <span key={level} className={cn('size-2.25 rounded-xs', level)} />
                         ))}
                     </span>
                     {t('settings.tabs.stats.more')}
