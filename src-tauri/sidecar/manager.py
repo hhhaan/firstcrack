@@ -22,7 +22,7 @@ from giesen_airflow import reconcile_airflow_override_units, upgrade_saved_airfl
 from diagnostic_capture import ATTACHMENT_FILENAME, DiagnosticCapture
 from connection_environment import ConnectionEnvironment
 from hardware_diagnostics import (
-    ConnectionIncident, SensorReadError, exception_chain, failure_tags,
+    ConnectionIncident, SensorDetached, SensorReadError, exception_chain, failure_tags,
     hardware_fingerprint as _hardware_sentry_fingerprint, s7_diagnostics,
 )
 
@@ -616,16 +616,43 @@ class RoasterManager:
             and any(isinstance(cause, DeviceNotFound) for cause in exception_chain(exc))
         ):
             return "warning"
+        if self._sensor_detached(exc, event):
+            return "warning"
         return "error"
+
+    def _sensor_detached(self, exc: BaseException, event: str) -> bool:
+        """Before Charge, the operator unplugged a local sensor: the detach, and reconnects that time out while it stays out.
+
+        After Charge the roast record really breaks, so the same failures stay errors.
+        """
+        if self._roast_active:
+            return False
+        detached = any(isinstance(cause, SensorDetached) for cause in exception_chain(exc))
+        if event in {"read_failed_disconnected", "first_read_failed"}:
+            return detached
+        if event != "reconnect_failed":
+            return False
+        incident = self._connection_incident
+        return detached or (
+            incident is not None
+            and incident.sensor_detached
+            and failure_tags(exc, event)["failure_reason"] == "timeout"
+        )
 
     def _begin_connection_incident(self, exc: Exception, event: str, started_at: float | None = None) -> None:
         try:
+            if self._connection_incident is not None:
+                # A sensor unplugged during an outage that began otherwise is still out on reconnect.
+                if any(isinstance(cause, SensorDetached) for cause in exception_chain(exc)):
+                    self._connection_incident.sensor_detached = True
+                return
             if self._connection_incident is None:
                 tags = failure_tags(exc, event)
                 self._connection_incident = ConnectionIncident(
                     event, tags["failure_stage"], tags["failure_reason"],
                     started_at=started_at if started_at is not None else time.monotonic(),
                     last_good_timestamp=self._last_valid_sample_timestamp,
+                    sensor_detached=any(isinstance(cause, SensorDetached) for cause in exception_chain(exc)),
                 )
         except Exception:
             _log.warning("connection incident recording failed", exc_info=True)
@@ -972,10 +999,11 @@ class RoasterManager:
                         )
                         self._connect_duration_ms = round((time.monotonic() - connect_started) * 1000)
                         self._environment.note_io("connect", self._connect_duration_ms / 1000, exc)
-                        if self._connection_incident is None:
-                            self._begin_connection_incident(exc, "reconnect_failed")
-                            if self._connection_incident is not None:
-                                self._connection_incident.reconnect_attempts = attempt
+                        was_new = self._connection_incident is None
+                        # Also marks an open incident when the sensor detaches during the reconnect.
+                        self._begin_connection_incident(exc, "reconnect_failed")
+                        if was_new and self._connection_incident is not None:
+                            self._connection_incident.reconnect_attempts = attempt
                         if self._connection_incident is not None:
                             self._connection_incident.reconnect_failures += 1
                         # Same observed cause stays suppressed until fresh validated data.

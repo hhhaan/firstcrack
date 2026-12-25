@@ -341,6 +341,107 @@ async def test_usb_drop_during_reads_stays_an_error_before_charge(manager, scope
     scope.set_level.assert_called_with("error")
 
 
+async def test_phidget_sensor_detach_before_charge_is_a_warning(manager, scope):
+    from hardware_diagnostics import SensorDetached
+
+    manager._protocol = "phidget"
+    exc = SensorDetached("Phidget 1046 센서가 분리되었습니다.")
+    manager._begin_connection_incident(exc, "read_failed_disconnected")
+    manager._capture_hardware_error(exc, "read_failed_disconnected")
+    scope.set_level.assert_called_with("warning")
+    scope.set_tag.assert_any_call("roast_active", "false")
+
+
+async def test_phidget_sensor_detach_during_roast_stays_an_error(manager, scope):
+    from hardware_diagnostics import SensorDetached
+
+    manager._protocol = "phidget"
+    await manager.start_roast()
+    exc = SensorDetached("Phidget 1046 센서가 분리되었습니다.")
+    manager._begin_connection_incident(exc, "read_failed_disconnected")
+    manager._capture_hardware_error(exc, "read_failed_disconnected")
+    scope.set_level.assert_called_with("error")
+    # The reconnect timeouts that follow while the roast record is broken stay errors too.
+    manager._capture_hardware_error(TimeoutError("PhidgetException 0x03 (Timed Out)"), "reconnect_failed")
+    scope.set_level.assert_called_with("error")
+    scope.set_tag.assert_any_call("roast_active", "true")
+
+
+async def test_detach_after_drop_and_reset_is_a_warning_again(manager, scope):
+    from hardware_diagnostics import SensorDetached
+
+    manager._protocol = "phidget"
+    await manager.start_roast()
+    await manager.reset_roast()
+    manager._capture_hardware_error(SensorDetached("Phidget 1046 센서가 분리되었습니다."), "read_failed_disconnected")
+    scope.set_level.assert_called_with("warning")
+
+
+async def test_reconnect_timeout_while_detached_sensor_stays_out_is_a_warning(manager, scope):
+    from hardware_diagnostics import SensorDetached
+
+    manager._protocol = "phidget"
+    manager._begin_connection_incident(SensorDetached("Phidget 1046 센서가 분리되었습니다."),
+                                       "read_failed_disconnected")
+    manager._capture_hardware_error(TimeoutError("PhidgetException 0x03 (Timed Out)"), "reconnect_failed")
+    scope.set_level.assert_called_with("warning")
+    # Any other reconnect failure in the same outage is still an error.
+    manager._capture_hardware_error(OSError(13, "Access is denied"), "reconnect_failed")
+    scope.set_level.assert_called_with("error")
+
+
+async def test_detach_before_the_first_good_read_is_a_warning(manager, scope):
+    from hardware_diagnostics import SensorDetached
+
+    manager._protocol = "phidget"
+    manager._capture_hardware_error(SensorDetached("Phidget 1046 센서가 분리되었습니다."), "first_read_failed")
+    scope.set_level.assert_called_with("warning")
+
+
+async def test_detach_later_in_an_outage_marks_the_incident(manager, scope):
+    from hardware_diagnostics import SensorDetached
+
+    manager._protocol = "phidget"
+    manager._begin_connection_incident(ValueError("invalid ratio"), "read_failed_disconnected")
+    assert not manager._connection_incident.sensor_detached
+    manager._begin_connection_incident(SensorDetached("Phidget 1046 센서가 분리되었습니다."),
+                                       "read_failed_disconnected")
+    assert manager._connection_incident.sensor_detached
+    manager._capture_hardware_error(TimeoutError("PhidgetException 0x03 (Timed Out)"), "reconnect_failed")
+    scope.set_level.assert_called_with("warning")
+
+
+async def test_detach_during_reconnect_marks_the_open_incident(manager, monkeypatch, scope):
+    from hardware_diagnostics import SensorDetached
+
+    monkeypatch.setattr(config, "RECONNECT_BACKOFFS", [0])
+    adapter = connected(manager)
+    manager._protocol = "phidget"
+    manager._connected = False
+    manager._begin_connection_incident(ValueError("invalid ratio"), "read_failed_disconnected")
+    incident = manager._connection_incident
+    adapter.connect = AsyncMock(side_effect=[
+        SensorDetached("Phidget 1046 센서가 분리되었습니다."),
+        TimeoutError("PhidgetException 0x03 (Timed Out)"),
+        None,
+    ])
+    await manager._reconnect_loop()
+    assert incident.sensor_detached
+    assert scope.set_level.call_args_list and all(
+        call.args[0] == "warning" for call in scope.set_level.call_args_list)
+
+
+async def test_reconnect_timeout_after_a_plain_disconnect_stays_an_error(manager, scope):
+    manager._protocol = "phidget"
+    manager._begin_connection_incident(ConnectionError("Phidget 1046 센서가 분리되었습니다."),
+                                       "read_failed_disconnected")
+    manager._capture_hardware_error(ConnectionError("Phidget 1046 센서가 분리되었습니다."),
+                                    "read_failed_disconnected")
+    scope.set_level.assert_called_with("error")
+    manager._capture_hardware_error(TimeoutError("PhidgetException 0x03 (Timed Out)"), "reconnect_failed")
+    scope.set_level.assert_called_with("error")
+
+
 async def test_new_connection_clears_charge_state(manager, monkeypatch):
     monkeypatch.setattr("manager.make_adapter", lambda protocol, params: FakeAdapter())
     await manager.start_roast()
