@@ -14,8 +14,8 @@ export interface BbpSample {
     processing?: TemperatureProcessing;
     et: number | null;
     heater: number | null;
-    fan: number;
-    drum: number;
+    fan: number | null;
+    drum: number | null;
     extraReadings?: ExtraSensorReading[];
 }
 

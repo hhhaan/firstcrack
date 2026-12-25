@@ -22,8 +22,8 @@ interface Props {
     model: MachineControlComposition;
     liveData: {
         heater: number | null;
-        fan: number;
-        drum: number;
+        fan: number | null;
+        drum: number | null;
         stale?: boolean;
         extra_readings?: ExtraSensorReading[];
     } | null;
@@ -98,7 +98,13 @@ export const MachineControlPanel = ({
     const fanControlUnit = limits.fan?.unit;
     const fanReadUnit = machine.connectionStatus?.read_units?.fan;
     const channelFeedback = useMemo(
-        () => controlFeedback(hasFeedback ? { heater, fan, drum } : null, fanControlUnit, fanReadUnit),
+        () =>
+            controlFeedback(
+                // A missing fan/drum reading stays 0 here: it preserves the pre-existing command start point (not changed here).
+                hasFeedback ? { heater, fan: fan ?? 0, drum: drum ?? 0 } : null,
+                fanControlUnit,
+                fanReadUnit,
+            ),
         [hasFeedback, heater, fan, drum, fanControlUnit, fanReadUnit],
     );
     const panelVisible = isMachineControlPanelShown({

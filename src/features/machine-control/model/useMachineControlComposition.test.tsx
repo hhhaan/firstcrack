@@ -526,6 +526,24 @@ describe('useMachineControlComposition', () => {
         await hook.unmount();
     });
 
+    // origin/main recorded a missing reading as 0, which settled a near-zero command and reset the step base.
+    it.each([0, null])('settles a near-zero drum command the same way when the reading is %s', async (drum) => {
+        getStatus.mockResolvedValue({
+            ...writableHeaterStatus,
+            control: { writable: true, limits: { drum: { min: 0, max: 100, unit: 'RPM' } } },
+        });
+        const input = { ...base(), liveData: { heater: 40, fan: null, drum } };
+        const hook = await renderComposition(input);
+        await act(async () => {
+            hook.get().changeManual('drum', 1);
+            hook.get().commitManual();
+        });
+        expect(setControl).toHaveBeenCalledExactlyOnceWith({ drum: 1 });
+        await hook.rerender({ ...input, liveData: { ...input.liveData } });
+        expect(hook.get().machine.desired.drum).toBeUndefined();
+        await hook.unmount();
+    });
+
     it('does not resend an acknowledged drum command while feedback takes seconds to rise', async () => {
         getStatus.mockResolvedValue(giesenStatus);
         const input = { ...base(), liveData: { heater: 40, fan: 110, drum: 40 } };

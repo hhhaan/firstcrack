@@ -34,8 +34,8 @@ type LiveData = {
     ror_et: number | null;
     /** null = 이 머신에 화력 피드백 채널이 없다 */
     heater: number | null;
-    fan: number;
-    drum: number;
+    fan: number | null;
+    drum: number | null;
     extra_readings?: ExtraSensorReading[];
 };
 

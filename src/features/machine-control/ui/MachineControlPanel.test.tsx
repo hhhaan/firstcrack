@@ -123,6 +123,7 @@ const renderPanel = (
     hotkeysEnabled = false,
     commandsLocked = false,
     temperatureUnit: 'C' | 'F' = 'C',
+    liveData: { heater: number | null; fan: number | null; drum: number | null } = { heater: 40, fan: 0, drum: 0 },
 ) => {
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -132,7 +133,7 @@ const renderPanel = (
             withQuery(
                 createElement(MachineControlPanel, {
                     model,
-                    liveData: { heater: 40, fan: 0, drum: 0 },
+                    liveData,
                     replayPoints: [],
                     temperatureUnit,
                     hotkeysEnabled,
@@ -333,6 +334,19 @@ describe('MachineControlPanel display', () => {
         act(() => (host.querySelector('[data-tick="60"]') as HTMLButtonElement).click());
         expect(changeManual).toHaveBeenLastCalledWith('heater', 60);
         unmount();
+    });
+
+    // Pins the command a fan step sends when nothing is set: origin/main recorded a missing reading as 0.
+    it.each([0, null])('steps a 25-100 percent fan from the old 0 base when the reading is %s', (fan) => {
+        for (const button of ['Fan plus', 'Fan minus']) {
+            const changeManual = vi.fn();
+            const model = panelModel({ fan: true, changeManual });
+            model.machine.limits.fan = { min: 25, max: 100, unit: '%' };
+            const { host, unmount } = renderPanel(model, false, false, 'C', { heater: 40, fan, drum: null });
+            press(host.querySelector(`[aria-label="${button}"]`) as HTMLButtonElement);
+            expect(changeManual).toHaveBeenCalledExactlyOnceWith('fan', 25);
+            unmount();
+        }
     });
 
     it('keeps the fan scale usable while replay locks the heater', () => {
