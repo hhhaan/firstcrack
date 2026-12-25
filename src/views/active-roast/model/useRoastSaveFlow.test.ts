@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
 
 import type { RoastSummaryForm } from '@features/active-roast/lib/roastSummarySchema';
+import { selectReviewSnapshot } from '@features/active-roast/model/batch';
 import {
     clearPendingRoastSave,
     listPendingRoastSaves,
     type PendingRoastSave,
 } from '@features/active-roast/model/pendingRoastSave';
+import type { SaveRoastResult } from '@features/active-roast/model/save-roast-types';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { logger } from '@shared/lib/logger';
-import type { PlanBatchHandoff, PlanBatchWithProgress } from '@shared/types/database.types';
+import { useToastStore } from '@shared/store/toast';
+import type { PlanBatchHandoff, PlanBatchWithProgress, RoastSession } from '@shared/types/database.types';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -63,7 +66,21 @@ vi.mock('@entities/plan', () => ({
     invalidateScheduledBatchQueries: mocks.invalidateScheduledBatchQueries,
 }));
 vi.mock('@features/active-roast/model/useSaveRoast', () => ({
-    useSaveRoast: () => ({ resumeSave: mocks.resumeSave, isSaving: false }),
+    useSaveRoast: () => ({
+        // Without its own run, a save reaches every point when the whole operation settles.
+        startSave: (pending: PendingRoastSave) => {
+            const result = mocks.resumeSave(pending);
+            if (result.committed) return result;
+            return {
+                settled: result,
+                committed: result.then((r: SaveRoastResult) => r.savedSession),
+                progress: result.then(
+                    (r: SaveRoastResult) => !r.syncPending,
+                    () => false,
+                ),
+            };
+        },
+    }),
 }));
 vi.mock('@features/upload-roast-profile', () => ({ useUploadRoastProfile: () => ({ mutateAsync: mocks.upload }) }));
 vi.mock('@tanstack/react-query', () => ({
@@ -586,6 +603,105 @@ describe('roast save identity and Continue lifecycle', () => {
         expect(completeBatch).not.toHaveBeenCalled();
         expect(useRoastingStore.getState().awaitingNextCharge).toBe(true);
         expect(mocks.fetchQuery).not.toHaveBeenCalled();
+    });
+});
+
+describe('save modal closes at the database commit', () => {
+    const controlledRun = (id: string, planBatchId: string | null = null) => {
+        const session = { id, plan_batch_id: planBatchId } as RoastSession;
+        let commit = () => {};
+        let finishProgress = (_current: boolean) => {};
+        let settle = (_syncPending: boolean) => {};
+        const run = {
+            committed: new Promise<RoastSession>((resolve) => {
+                commit = () => resolve(session);
+            }),
+            progress: new Promise<boolean>((resolve) => {
+                finishProgress = resolve;
+            }),
+            settled: new Promise<SaveRoastResult>((resolve) => {
+                settle = (syncPending) => resolve({ savedSession: session, shouldOpenContinue: false, syncPending });
+            }),
+        };
+        return { run, commit: () => commit(), finishProgress: (v: boolean) => finishProgress(v), settle };
+    };
+    const awaitCharge = () =>
+        useRoastingStore.setState({ phase: 'standby', sessionId: null, awaitingNextCharge: true });
+
+    it('shows the saved roast and accepts the next save while the first upload is running', async () => {
+        const a = controlledRun('s-a');
+        const b = controlledRun('s-b');
+        mocks.resumeSave.mockReturnValueOnce(a.run).mockReturnValueOnce(b.run);
+        const h = renderFlow({ sessionId: 's-a' });
+        act(() => h.api.confirmEndRoast({ ...summary, sessionId: 's-a' }));
+        awaitCharge();
+        let savingA = Promise.resolve();
+        act(() => {
+            savingA = h.api.handleSave(form);
+        });
+        expect(h.api.isSaving).toBe(true);
+        expect(h.api.flow.summaryModal).toBe(true);
+        await act(async () => {
+            a.commit();
+            await savingA;
+        });
+        expect(h.api.flow.summaryModal).toBe(false);
+        expect(h.api.isSaving).toBe(false);
+        expect(selectReviewSnapshot(useRoastingStore.getState())?.sessionId).toBe('s-a');
+
+        act(() => h.api.confirmEndRoast({ ...summary, sessionId: 's-b' }));
+        let savingB = Promise.resolve();
+        act(() => {
+            savingB = h.api.handleSave(form);
+        });
+        expect(mocks.resumeSave).toHaveBeenCalledTimes(2);
+        await act(async () => a.settle(false));
+        expect(h.api.isSaving).toBe(true);
+        expect(h.api.flow.summaryModal).toBe(true);
+        await act(async () => {
+            b.commit();
+            await savingB;
+        });
+        expect(h.api.flow.summaryModal).toBe(false);
+    });
+
+    it.each([true, false])('reports a background sync result after closing (failed: %s)', async (failed) => {
+        const show = vi.spyOn(useToastStore.getState(), 'show');
+        const a = controlledRun('s-a');
+        mocks.resumeSave.mockReturnValueOnce(a.run);
+        const h = renderFlow({ sessionId: 's-a' });
+        act(() => h.api.confirmEndRoast({ ...summary, sessionId: 's-a' }));
+        awaitCharge();
+        await act(async () => {
+            a.commit();
+            await h.api.handleSave(form);
+        });
+        expect(h.api.flow.summaryModal).toBe(false);
+        expect(show).not.toHaveBeenCalled();
+        await act(async () => a.settle(failed));
+        expect(show).toHaveBeenCalledTimes(failed ? 1 : 0);
+        expect(mocks.message).not.toHaveBeenCalled();
+    });
+
+    it.each([true, false])('reads the remaining batches only after progress is stored (%s)', async (current) => {
+        mocks.fetchQuery.mockResolvedValue([batch]);
+        const a = controlledRun('s-a', 'batch-a');
+        mocks.resumeSave.mockReturnValueOnce(a.run);
+        const h = renderFlow({ sessionId: 's-a' });
+        act(() => h.api.confirmEndRoast({ ...summary, sessionId: 's-a' }));
+        let saving = Promise.resolve();
+        await act(async () => {
+            saving = h.api.handleSave(form);
+            a.commit();
+        });
+        expect(h.api.flow.summaryModal).toBe(false);
+        expect(mocks.fetchQuery).not.toHaveBeenCalled();
+        await act(async () => {
+            a.finishProgress(current);
+            await saving;
+        });
+        expect(mocks.fetchQuery).toHaveBeenCalledTimes(current ? 1 : 0);
+        expect(h.api.flow.continueModal).toBe(current);
     });
 });
 
