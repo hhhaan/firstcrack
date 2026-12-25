@@ -10,10 +10,15 @@ const mocks = vi.hoisted(() => ({
     deleteAccount: vi.fn(),
     location: vi.fn(async () => {}),
     overheads: vi.fn(async () => {}),
+    flush: vi.fn(async () => {}),
 }));
 vi.mock('../api/deleteAccount', () => ({ deleteAccount: mocks.deleteAccount }));
 vi.mock('@shared/lib/locationStore', () => ({ locationStore: { forget: mocks.location } }));
 vi.mock('@shared/lib/pricingStore', () => ({ forgetFixedOverheads: mocks.overheads }));
+vi.mock('@shared/lib/settings-store', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@shared/lib/settings-store')>()),
+    settingsFlush: mocks.flush,
+}));
 
 import { useDeleteAccount } from './useDeleteAccount';
 
@@ -53,8 +58,18 @@ describe('useDeleteAccount', () => {
         expect(forgetRoasts).toHaveBeenCalledWith('me');
         expect(mocks.location).toHaveBeenCalledWith('me');
         expect(mocks.overheads).toHaveBeenCalledWith('me');
+        expect(mocks.flush).toHaveBeenCalledTimes(1);
         expect(readLastLoginEmail()).toBe('');
         expect(client.getQueryData(['x'])).toBeUndefined();
+    });
+
+    it('removes the records when the session ends before the answer arrives', async () => {
+        mocks.deleteAccount.mockImplementation(async () => {
+            useAuthStore.setState({ user: null });
+            return null;
+        });
+        await run();
+        expect(forgetRoasts).toHaveBeenCalledWith('me');
     });
 
     it('keeps another account remembered address', async () => {
