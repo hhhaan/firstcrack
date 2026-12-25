@@ -1,4 +1,4 @@
--- Same-owner references of roasts, schedules and blends (20261224050000_same_owner_roast_references.sql).
+-- Same-owner references of roasts, schedules and blends (20261225050000_same_owner_roast_references.sql).
 -- Isolated local database only. Everything rolls back.
 --   docker exec -i <local db container> psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/same_owner_roast_references.sql
 BEGIN;
