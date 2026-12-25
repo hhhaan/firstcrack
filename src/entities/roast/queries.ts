@@ -118,6 +118,22 @@ export const useRoastSessionFilterMeta = (userId: string) =>
         enabled: !!userId,
     });
 
+const localTimeZone = () => {
+    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+    return timeZone && timeZone !== 'Etc/Unknown' ? timeZone : 'UTC';
+};
+
+export const useRoastTimeDays = (userId: string) => {
+    const timeZone = localTimeZone();
+    return useQuery({
+        queryKey: roastSessionKeys.timeDays(userId, timeZone),
+        queryFn: () => roastSessionApi.timeDays(userId, timeZone),
+        enabled: !!userId,
+        staleTime: 0,
+        meta: { feature: 'roast-time-stats', rpc: 'get_roast_time_days' },
+    });
+};
+
 export const useRoastSessionOptions = (userId: string) =>
     useQuery({
         queryKey: roastSessionKeys.options(userId),

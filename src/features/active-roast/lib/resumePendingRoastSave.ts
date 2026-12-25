@@ -23,7 +23,17 @@ export type ResumePendingRoastSaveDeps = {
     syncRoastCurve: SyncRoastCurve;
     hasBbpFile?: (id: string) => Promise<boolean>;
 };
-const active = new Map<string, Promise<SaveRoastResult>>();
+/** Promises for the points a caller can wait for within one running save. */
+export type PendingRoastSaveRun = {
+    /** The roast is in the database. Rejects when the save is refused or fails. */
+    committed: Promise<RoastSession>;
+    /** Schedule progress is current. False when it could not be synchronized. Never rejects. */
+    progress: Promise<boolean>;
+    /** Progress, curve upload and cache refresh have all finished. */
+    settled: Promise<SaveRoastResult>;
+};
+type RunSignals = { onCommitted: (saved: RoastSession) => void; onProgress: (current: boolean) => void };
+const active = new Map<string, PendingRoastSaveRun>();
 const discarding = new Set<string>();
 export const isPendingRoastSaveActive = (ownerId: string, sessionId: string | null) =>
     active.has(`${ownerId}:${sessionId}`) || discarding.has(`${ownerId}:${sessionId}`);
@@ -52,12 +62,31 @@ export async function discardPendingStarterRoast(ownerId: string, sessionId: str
 }
 
 /** One durable procedure for live saves and recovery. No writes to the live roast store. */
-export function resumePendingRoastSave(deps: ResumePendingRoastSaveDeps): Promise<SaveRoastResult> {
+export function startPendingRoastSave(deps: ResumePendingRoastSaveDeps): PendingRoastSaveRun {
     const key = `${deps.pending.params.userId}:${deps.pending.params.sessionId}`;
-    if (discarding.has(key)) return Promise.reject(new Error('This roast is being discarded.'));
     const running = active.get(key);
     if (running) return running;
-    const work = resume(deps)
+    const signals: RunSignals = { onCommitted: () => {}, onProgress: () => {} };
+    let failCommit: (reason: unknown) => void = () => {};
+    const committed = new Promise<RoastSession>((resolve, reject) => {
+        signals.onCommitted = resolve;
+        failCommit = reject;
+    });
+    const progress = new Promise<boolean>((resolve) => {
+        signals.onProgress = resolve;
+    });
+    // Recovery only waits for `settled`.
+    committed.catch(() => {});
+    if (discarding.has(key)) {
+        const refused = new Error('This roast is being discarded.');
+        failCommit(refused);
+        signals.onProgress(false);
+        const settled = Promise.reject(refused);
+        // A caller that stops at `committed` leaves this one unobserved.
+        settled.catch(() => {});
+        return { committed, progress, settled };
+    }
+    const settled = resume(deps, signals)
         .catch((err) => {
             if (!isExpectedSaveRefusal(err)) logger.capture(err, { feature: 'roast-save' });
             throw err;
@@ -66,11 +95,26 @@ export function resumePendingRoastSave(deps: ResumePendingRoastSaveDeps): Promis
             active.delete(key);
             changed();
         });
-    active.set(key, work);
+    // Covers every exit that did not signal on its own. A signal already sent wins.
+    settled.then(
+        (result) => {
+            signals.onCommitted(result.savedSession);
+            signals.onProgress(!result.syncPending);
+        },
+        (err) => {
+            failCommit(err);
+            signals.onProgress(false);
+        },
+    );
+    const run = { committed, progress, settled };
+    active.set(key, run);
     changed();
-    return work;
+    return run;
 }
-async function resume(deps: ResumePendingRoastSaveDeps): Promise<SaveRoastResult> {
+export const resumePendingRoastSave = (deps: ResumePendingRoastSaveDeps): Promise<SaveRoastResult> =>
+    startPendingRoastSave(deps).settled;
+
+async function resume(deps: ResumePendingRoastSaveDeps, signals: RunSignals): Promise<SaveRoastResult> {
     let pending = deps.pending;
     const { sessionId, userId } = pending.params;
     let saved: RoastSession | null = null;
@@ -160,11 +204,20 @@ async function resume(deps: ResumePendingRoastSaveDeps): Promise<SaveRoastResult
             batch: saved.plan_batch_id ? (pending.batch === 'synced' ? 'synced' : 'pending') : 'not_required',
         });
         const committed = saved;
+        signals.onCommitted(committed);
+        if (pending.batch !== 'pending') signals.onProgress(true);
         const stages = await Promise.allSettled([
             (async () => {
                 if (pending.batch !== 'pending') return;
                 const started = Date.now();
-                await deps.syncBatch(committed);
+                try {
+                    await deps.syncBatch(committed);
+                } catch (err) {
+                    // Do not hold the caller until the upload ends.
+                    signals.onProgress(false);
+                    throw err;
+                }
+                signals.onProgress(true);
                 logger.debug('roast-save-stage', { stage: 'sync-batch', ms: Date.now() - started });
                 checkpoint({ batch: 'synced' });
             })(),
