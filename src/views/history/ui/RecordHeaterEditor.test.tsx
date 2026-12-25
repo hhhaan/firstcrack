@@ -3,10 +3,11 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 
-const editor = vi.hoisted(() => ({ onApply: async (_events: unknown) => {} }));
+type EditorProps = { unreadable?: boolean; onApply: (events: unknown) => Promise<void> };
+const editor = vi.hoisted(() => ({ props: null as unknown }));
 vi.mock('@features/machine-control/ui/ProfileHeaterEventsEditor', () => ({
-    ProfileHeaterEventsEditor: (props: { onApply: typeof editor.onApply }) => {
-        editor.onApply = props.onApply;
+    ProfileHeaterEventsEditor: (props: unknown) => {
+        editor.props = props;
         return null;
     },
 }));
@@ -15,9 +16,8 @@ import { RecordHeaterEditor } from './RecordHeaterEditor';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-it('does not erase a stored plan it could not read unless new steps replace it', async () => {
+it('marks a plan it could not read, and still lets revert clear it', async () => {
     const onSave = vi.fn(async () => {});
-    const onClose = vi.fn();
     const root = createRoot(document.createElement('div'));
     const heater_events = Array.from({ length: 1001 }, (_, t) => ({ t, bt: 100, heater: 50 }));
     act(() =>
@@ -28,15 +28,13 @@ it('does not erase a stored plan it could not read unless new steps replace it',
                 unit="C"
                 onSave={onSave}
                 errorText={String}
-                onClose={onClose}
+                onClose={vi.fn()}
             />,
         ),
     );
-    await editor.onApply(null);
-    await editor.onApply([]);
-    expect(onSave).not.toHaveBeenCalled();
-    expect(onClose).toHaveBeenCalledTimes(2);
-    await editor.onApply([{ t: 60, bt: 100, heater: 40 }]);
-    expect(onSave).toHaveBeenCalledTimes(1);
+    const props = editor.props as EditorProps;
+    expect(props.unreadable).toBe(true);
+    await props.onApply(null);
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(null);
     act(() => root.unmount());
 });
