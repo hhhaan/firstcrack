@@ -84,6 +84,19 @@ it('removes a stored wait after a restart, but not another workspace wait', asyn
     }
 });
 
+it('stops a running wait without an owner, but not another workspace wait', async () => {
+    for (const [owner, running] of [
+        [null, false],
+        ['team', true],
+    ] as const) {
+        useBbpStore.getState().setWorkspace(owner);
+        useBbpStore.getState().begin(Date.now());
+        await forgetAccountRoasts('gone');
+        expect(useBbpStore.getState().active).toBe(running);
+        useBbpStore.getState().abort();
+    }
+});
+
 it('removes the curve files of an unsaved completed roast', async () => {
     const snapshot = { sessionId: A, sessionOwnerId: 'gone' };
     useRoastingStore.setState({ completed: { snapshot } as never });

@@ -22,7 +22,8 @@ export async function forgetAccountRoasts(userId: string): Promise<void> {
     }
     forgetRoastCharges(userId);
     const bbp = useBbpStore.getState();
-    const active = bbp.active && bbp.ownerId === userId;
+    // Same rule as the stored wait: one without an owner was recorded on this device and goes too.
+    const active = bbp.active && (bbp.ownerId === userId || !bbp.ownerId);
     if (active) bbp.abort();
     if (forgetLiveBbp(userId) || active) files.push(deleteBbpTsv(BBP_INPROGRESS_ID));
     const completed = useRoastingStore.getState().completed?.snapshot;
