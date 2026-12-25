@@ -22,6 +22,10 @@ BEGIN
               ('e1000000-0000-4000-8000-00000000000' || n)::uuid);
     INSERT INTO public.products(id, user_id, name, net_weight_grams)
       VALUES (('e8000000-0000-4000-8000-00000000000' || n)::uuid, owner_id, 'Bag', 200);
+    INSERT INTO public.beans(id, user_id, name) VALUES (('ea000000-0000-4000-8000-00000000000' || n)::uuid, owner_id, 'Bean');
+    INSERT INTO public.blends(id, user_id, name) VALUES (('eb000000-0000-4000-8000-00000000000' || n)::uuid, owner_id, 'Blend');
+    INSERT INTO public.cupping_form_templates(id, user_id, name, schema)
+      VALUES (('ec000000-0000-4000-8000-00000000000' || n)::uuid, owner_id, 'Form', '{}');
     INSERT INTO public.cupping_events(id, user_id, title, form_snapshot)
       VALUES (('e3000000-0000-4000-8000-00000000000' || n)::uuid, owner_id, 'Event', '{}');
     INSERT INTO public.roast_sessions(id, user_id, weight_grams, status)
@@ -60,6 +64,12 @@ BEGIN
     format('INSERT INTO public.cuppings(user_id, invite_id, scores, total_score) VALUES (%s, ''e6000000-0000-4000-8000-000000000001'', ''{}'', 1)', me),
     format('INSERT INTO public.cuppings(user_id, roast_session_id, scores, total_score) VALUES (%s, ''e4000000-0000-4000-8000-000000000001'', ''{}'', 1)', me),
     format('INSERT INTO public.roast_profiles(user_id, name, target_level, source_session_id) VALUES (%s, ''x'', ''Medium'', ''e4000000-0000-4000-8000-000000000001'')', me),
+    format('INSERT INTO public.product_channel_skus(user_id, product_id, platform, external_key) VALUES (%s, ''e8000000-0000-4000-8000-000000000001'', ''shopify'', ''x'')', me),
+    'UPDATE public.products SET bean_id = ''ea000000-0000-4000-8000-000000000001'' WHERE id = ''e8000000-0000-4000-8000-000000000002''',
+    'UPDATE public.products SET blend_id = ''eb000000-0000-4000-8000-000000000001'' WHERE id = ''e8000000-0000-4000-8000-000000000002''',
+    'UPDATE public.products SET roast_profile_id = ''e9000000-0000-4000-8000-000000000001'' WHERE id = ''e8000000-0000-4000-8000-000000000002''',
+    'UPDATE public.cupping_events SET form_template_id = ''ec000000-0000-4000-8000-000000000001'' WHERE id = ''e3000000-0000-4000-8000-000000000002''',
+    format('INSERT INTO public.inventory_alerts(user_id, bean_id, reason, current_grams, available_grams, reserved_grams, effective_grams) VALUES (%s, ''ea000000-0000-4000-8000-000000000001'', ''low'', 0, 0, 0, 0)', me),
     -- A missing parent fails the same way as a foreign one.
     format('INSERT INTO public.cupping_samples(user_id, event_id, label) VALUES (%s, ''e3000000-0000-4000-8000-000000000009'', ''x'')', me)
   ] LOOP
@@ -74,6 +84,12 @@ BEGIN
   -- Own references still work.
   INSERT INTO public.roast_profiles(user_id, name, target_level, source_session_id)
     VALUES ('e0000000-0000-4000-8000-000000000002', 'Own', 'Medium', 'e4000000-0000-4000-8000-000000000002');
+  UPDATE public.products SET blend_id = 'eb000000-0000-4000-8000-000000000002',
+    roast_profile_id = 'e9000000-0000-4000-8000-000000000002' WHERE id = 'e8000000-0000-4000-8000-000000000002';
+  UPDATE public.cupping_events SET form_template_id = 'ec000000-0000-4000-8000-000000000002'
+    WHERE id = 'e3000000-0000-4000-8000-000000000002';
+  INSERT INTO public.product_channel_skus(user_id, product_id, platform, external_key)
+    VALUES ('e0000000-0000-4000-8000-000000000002', 'e8000000-0000-4000-8000-000000000002', 'shopify', 'own');
   INSERT INTO public.order_lines(order_id, user_id, platform_line_id, title, quantity, product_id)
     VALUES ('e2000000-0000-4000-8000-000000000002', 'e0000000-0000-4000-8000-000000000002', 'own', 'Bag', 1, 'e8000000-0000-4000-8000-000000000002');
   INSERT INTO public.cuppings(user_id, sample_id, invite_id, roast_session_id, roast_profile_id, scores, total_score)
