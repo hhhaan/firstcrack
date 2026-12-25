@@ -216,3 +216,18 @@ describe('liveWindowTitle', () => {
         ).toBe('First Crack');
     });
 });
+
+it('pads the charge-wait band for curves longer than an argument list', () => {
+    const points = Array.from({ length: 300_000 }, () => ({ bt: 215, et: 180 }));
+    expect(
+        chargeWaitTempBand({
+            waiting: true,
+            bbpActive: false,
+            bbpPoints: [],
+            livePoints: [],
+            targetPoints: points,
+            tempMinC: 50,
+            tempMaxC: 200,
+        }).tempMaxC,
+    ).toBeGreaterThanOrEqual(215);
+});

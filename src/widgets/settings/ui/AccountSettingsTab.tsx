@@ -1,4 +1,5 @@
 import { useProfile } from '@entities/profile';
+import { forgetAccountRoasts } from '@features/active-roast/lib/forgetAccountRoasts';
 import { DeleteAccountButton } from '@features/delete-account';
 import { useWeatherCoords } from '@shared/api/weather';
 import { useAuthStore } from '@shared/store/auth';
@@ -77,7 +78,11 @@ export function AccountSettingsTab({ onClose }: AccountSettingsTabProps) {
                         <p className="m-0 min-w-0 text-[13px] leading-relaxed text-secondary">
                             {tk('deleteAccount.detail')}
                         </p>
-                        <DeleteAccountButton email={user?.email} onDeleted={onClose} />
+                        <DeleteAccountButton
+                            email={user?.email}
+                            onDeleted={onClose}
+                            forgetRoasts={forgetAccountRoasts}
+                        />
                     </div>
                 </SettingsSection.Body>
             </SettingsSection>

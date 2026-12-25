@@ -301,3 +301,50 @@ describe('mergeRecurrenceExceptions', () => {
         ]);
     });
 });
+
+describe('expandRRuleInRange with stored data from another member', () => {
+    const start = new Date(2026, 11, 1);
+    const end = new Date(2026, 11, 31, 23, 59);
+    const count = (rule: string, dtstart = start, from = start, to = end) =>
+        expandRRuleInRange(rule, dtstart, from, to).length;
+
+    it.each([
+        'FREQ=SECONDLY',
+        'RRULE:FREQ=HOURLY',
+        'FREQ=YEARLY',
+        'FREQ=DAILY;BYHOUR=1,2,3',
+        'FREQ=DAILY;BYMINUTE=1',
+        'FREQ=DAILY;BYSECOND=1',
+        'FREQ=DAILY;INTERVAL=0',
+        'FREQ=DAILY;INTERVAL=7;BYDAY=TU',
+        'FREQ=WEEKLY;BYMONTHDAY=99',
+        `FREQ=DAILY${';INTERVAL=1'.repeat(100)}`,
+        'not a rule',
+        '',
+    ])('has no occurrences for %s', (rule) => {
+        expect(count(rule)).toBe(0);
+    });
+
+    it('accepts what every app version writes', () => {
+        expect(count('RRULE:FREQ=DAILY;INTERVAL=1')).toBe(31);
+        expect(count('FREQ=DAILY;COUNT=5')).toBe(5);
+        expect(count('RRULE:FREQ=WEEKLY;INTERVAL=2')).toBe(3);
+        expect(count('FREQ=WEEKLY;BYDAY=MO,WE')).toBe(9);
+        expect(count(buildRRule('monthly'))).toBe(1);
+    });
+
+    it('returns nothing for an unusable date or a reversed range', () => {
+        expect(count('FREQ=DAILY', new Date('-infinity'))).toBe(0);
+        expect(count('FREQ=DAILY', start, end, start)).toBe(0);
+    });
+
+    it('keeps the series of a rule that started long ago', () => {
+        const days = (rule: string, dtstart: Date) =>
+            expandRRuleInRange(rule, dtstart, start, end).map((d) => d.getDate());
+        // 2020-01-06 is a Monday; 361 weeks later is 2026-12-07.
+        expect(days('FREQ=WEEKLY;INTERVAL=19', new Date(2020, 0, 6))).toEqual([7]);
+        expect(days('FREQ=MONTHLY;INTERVAL=5', new Date(2020, 0, 31))).toEqual([]);
+        expect(days('FREQ=MONTHLY', new Date(2020, 0, 31))).toEqual([31]);
+        expect(days('FREQ=MONTHLY', new Date(2020, 1, 29))).toEqual([29]);
+    });
+});

@@ -490,8 +490,9 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
 
     const recoverLiveBbp = lifecycle.recoverLiveBbp;
     useEffect(() => {
-        recoverLiveBbp();
-    }, [recoverLiveBbp]);
+        recoverLiveBbp(workspaceOwnerId);
+    }, [recoverLiveBbp, workspaceOwnerId]);
+    // biome-ignore lint/correctness/useExhaustiveDependencies: a workspace change drops the old preheat curve; begin a new one
     useEffect(() => {
         const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
         const decision = chartOnlyPreheatDecision({
@@ -510,7 +511,7 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
             useBbpStore.getState().begin(Date.now(), [], false);
             noteChartOnlyPreheatMount(preheatMountEpoch);
         }
-    }, [isActive, bbpEnabled, awaitingNextCharge, phase, preheatMountEpoch]);
+    }, [isActive, bbpEnabled, awaitingNextCharge, phase, preheatMountEpoch, workspaceOwnerId]);
     useEffect(() => {
         const onPageShow = (event: PageTransitionEvent) => {
             const roast = useRoastingStore.getState();
@@ -671,14 +672,17 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
 
     // ── 이벤트 핸들러 ─────────────────────────────────────────────
     const handleEndRoastClick = useCallback(() => {
-        if (selectReviewSnapshot(useRoastingStore.getState())) return;
-        if (saveFlow.flow.summaryData) {
+        const state = useRoastingStore.getState();
+        if (selectReviewSnapshot(state)) return;
+        const completed = state.completed?.snapshot;
+        const otherRoastRunning = isChargedPhase(state.phase) && state.sessionId !== completed?.sessionId;
+        if (saveFlow.flow.summaryData && completed?.sessionOwnerId === workspaceOwnerId && !otherRoastRunning) {
             saveFlow.flow.reopenSummary();
             return;
         }
         if (!charged) return;
         saveFlow.flow.openEndRoast();
-    }, [charged, saveFlow.flow.summaryData, saveFlow.flow.reopenSummary, saveFlow.flow.openEndRoast]);
+    }, [charged, workspaceOwnerId, saveFlow.flow.summaryData, saveFlow.flow.reopenSummary, saveFlow.flow.openEndRoast]);
 
     const { recordDropWaitEvent, onHeaterCommitted, onControlApplied } = useCommandRecording({
         unit,

@@ -44,6 +44,8 @@ export interface SaveRoastParams {
     handoffBeanName: string | null;
     sessionId: string | null;
     userId: string;
+    /** Account that recorded the roast. `userId` is the workspace owner. Absent in older pending saves. */
+    actorId?: string | null;
     elapsed: number;
     /** Charge origin in ms. Same field persisted on pending saves. 0 → roasted_at null. */
     roastStartTime: number;

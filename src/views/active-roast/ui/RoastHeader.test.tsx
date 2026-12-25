@@ -44,7 +44,9 @@ vi.mock('@entities/roast-profile', () => ({
 }));
 
 vi.mock('@shared/store/auth', () => ({
-    useAuthStore: (sel: (s: { user: null }) => unknown) => sel({ user: null }),
+    useAuthStore: Object.assign((sel: (s: { user: null }) => unknown) => sel({ user: null }), {
+        getState: () => ({ user: null }),
+    }),
 }));
 
 vi.mock('react-i18next', () => ({

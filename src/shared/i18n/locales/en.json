@@ -1532,6 +1532,10 @@
             "scheduleHelp": "Link to a schedule only if this roast belongs to that batch.",
             "discardHelp": "The recovery could not be removed. Cancel and try again.",
             "discardTitle": "Discard this recovery?",
+            "otherAccount": "another account",
+            "recordedBy": "Recorded by {{name}}. Only that account or the workspace owner can discard it.",
+            "confirmOther": "Save this roast as recorded by the account I am signed in to.",
+            "confirmUnknown": "The account that recorded this roast is unknown. Save it as recorded by the account I am signed in to.",
             "discardSavedConfirm": "This removes the local recovery entry and stops its pending sync. The saved roast stays in History. This cannot be undone.",
             "duration": "Roast time {{time}}"
         },
@@ -1934,7 +1938,7 @@
         "exportCsvFailed": "Couldn't save the CSV file.",
         "exportXlsxFailed": "Couldn't save the XLSX file.",
         "exportCurveFailed": "Export stopped: couldn't load the curve for batch {{batch}}.",
-        "exportXlsxTooLarge": "Excel sheet row limit exceeded. Choose a shorter date range.",
+        "exportXlsxTooLarge": "Excel sheet size limit exceeded. Choose a shorter date range.",
         "exportModal": {
             "title": "Export",
             "description": "Choose a date range for this export. This is separate from the list filters above.",

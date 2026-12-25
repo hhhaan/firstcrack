@@ -25,6 +25,7 @@ import { i18n } from '@shared/i18n';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
 import { logger } from '@shared/lib/logger';
 import { roastChargeKeys } from '@shared/lib/query-keys';
+import { useAuthStore } from '@shared/store/auth';
 import { useToastStore } from '@shared/store/toast';
 import type { PlanBatchHandoff, PlanBatchWithProgress } from '@shared/types/database.types';
 import type { LogEntry } from '@shared/types/roast';
@@ -119,6 +120,7 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
             return {
                 formData: { ...formData, batchName },
                 userId: snapshot?.sessionOwnerId ?? useRoastingStore.getState().sessionOwnerId ?? workspaceOwnerId,
+                actorId: snapshot?.sessionUserId ?? state.sessionUserId,
                 elapsed: snapshot?.elapsed ?? state.elapsed,
                 roastStartTime: snapshot?.roastStartMs ?? useRoastingStore.getState().roastStartMs,
                 rawBT: snapshot ? snapshot.rawBT : rawBT,
@@ -216,6 +218,7 @@ export const useRoastSaveFlow = (params: UseRoastSaveFlowParams) => {
                 const mergedParams: PendingRoastParams = {
                     ...baseParams,
                     userId: ownerId,
+                    actorId: useAuthStore.getState().user?.id ?? baseParams.actorId,
                     formData: { ...baseParams.formData, ...formPatch },
                     logEntries: frozen?.logEntries ?? baseParams.logEntries,
                     batchTitleNumbering: baseParams.batchTitleNumbering ?? getRoastSettings().batchTitleNumbering,

@@ -23,9 +23,6 @@ export const profileExtraSensorColumns = (curve: ProfileCurvePoint[]): ExtraSens
     return [...columns.values()];
 };
 
-export const profileExtraSensorValue = (point: ProfileCurvePoint, key: string): number | null | undefined =>
-    point.extraReadings?.find((reading) => extraSensorKey(reading) === key)?.value;
-
 const numOrEmpty = (v: number | null | undefined): string => (v == null ? '' : String(v));
 
 /** Safe download basename (no extension). */
@@ -95,13 +92,14 @@ export const profileToCsv = (
             escapeCsvField(`${column.label} [${column.id}]${column.unit ? ` (${column.unit})` : ''}`),
         ),
     ];
-    const curveRows = curve.map((point) =>
-        [
-            point.t,
-            point.bt,
-            ...extraColumns.map((column) => numOrEmpty(profileExtraSensorValue(point, column.key))),
-        ].join(','),
-    );
+    const curveRows = curve.map((point) => {
+        const extras = new Map<string, number | null>();
+        for (const reading of point.extraReadings ?? []) {
+            const key = extraSensorKey(reading);
+            if (!extras.has(key)) extras.set(key, reading.value);
+        }
+        return [point.t, point.bt, ...extraColumns.map((column) => numOrEmpty(extras.get(column.key)))].join(',');
+    });
 
     return `\uFEFF${[metaHeaders.join(','), metaValues.join(','), '', curveHeaders.join(','), ...curveRows].join('\n')}`;
 };

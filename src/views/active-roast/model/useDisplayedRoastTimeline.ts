@@ -48,12 +48,13 @@ const selectRoast = (state: RoastingState): TimelineRoastState => ({
     entries: state.logEntries,
     rawBT: state.liveData?.bt ?? null,
 });
-const selectBbp = (state: ReturnType<typeof useBbpStore.getState>) => ({
-    active: state.active,
-    points: state.points,
-    events: state.events,
-    startMs: state.startMs,
-});
+const NO_POINTS: ReturnType<typeof useBbpStore.getState>['points'] = [];
+const NO_EVENTS: LogEntry[] = [];
+/** Another workspace's wait stays hidden until this workspace is known and the store drops it. */
+const selectBbp = (state: ReturnType<typeof useBbpStore.getState>) =>
+    state.ownerId === state.workspaceOwnerId
+        ? { active: state.active, points: state.points, events: state.events, startMs: state.startMs }
+        : { active: false, points: NO_POINTS, events: NO_EVENTS, startMs: 0 };
 type Bbp = ReturnType<typeof selectBbp>;
 
 const projectView = (

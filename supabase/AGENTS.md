@@ -15,7 +15,7 @@ Schema lives in `supabase/migrations/`. Privileged network and secret handling l
 
 | Function | Auth | Role | Key files |
 |----------|------|------|-----------|
-| `get-upload-url` | user JWT | R2 PUT presign (`profile`/`bbp`); owner or `has_workspace_access` | `functions/get-upload-url/index.ts`, `_shared/r2.ts` |
+| `get-upload-url` | user JWT | R2 PUT presign (`profile`/`bbp`); owner or `has_workspace_access`. Optional `byteSize` (max 20 MB) is signed as the exact length | `functions/get-upload-url/index.ts`, `_shared/r2.ts` |
 | `get-download-url` | user JWT | R2 GET presign; key must match owned profile shape | `functions/get-download-url/index.ts` |
 | `firstcrack-mcp` | independent opaque MCP bearer; disabled by default, `verify_jwt=false` | Selected-workspace reads; inventory/production writes require new write scope and separate default-off gate. Migration/activation requires verification and approval | `functions/firstcrack-mcp/`, `_shared/mcp-oauth/`, `../docs/agent/firstcrack-mcp.md`, `../docs/agent/mcp-inventory-production.md` |
 | `firstcrack-oauth` | public S256 PKCE endpoints; internal consent/grant routes verify native first-party JWT; disabled by default, `verify_jwt=false` | Independent opaque access/rotating refresh tokens, private grants and user revocation; never exports native tokens | `functions/firstcrack-oauth/`, `_shared/mcp-oauth/` |
@@ -81,7 +81,8 @@ Presign expiry: **300s** (`_shared/r2.ts`). Profile keys: `profiles/{uuid}/{uuid
 | R2 objects | Client PUT/GET only via presigned URLs from get-*-url EFs |
 | `sales_channel_secrets`, `cafe24_oauth_pending` | Edge service role only (RLS on, no authenticated grant) |
 | `subscriptions`, billing columns on `profiles` | `polar-webhook` (client write locked by migrations) |
-| `profiles.simulator_enabled` | service role only (client write frozen with billing columns) |
+| `profiles.simulator_enabled`, `created_at` (trial start), `country_code` | service role only (client values are ignored, frozen with billing columns) |
+| `profiles` delete | none directly: no client policy or grant, the row cascades from `auth.users` |
 | `auth.users` delete (account deletion) | `delete-account` only; every user-owned table cascades from `auth.users` or `profiles` (`20261219120000_*`) |
 | Multi-ledger stock | RPCs: `save_roast_op`, `insert_stock_events_batch`, `upsert_roasted_inbound`, `insert_packaging_op`, `insert_roasted_stock_events_batch`, `fulfill_order`, `cancel_order` |
 | Channel orders upsert | `order-sync` / `order-webhook` adapters |
@@ -151,7 +152,9 @@ Push hook and CI gate (`scripts/check-migration-rls.mjs`): every file name must 
    (`poll_cursor`, `shop_identifier`, `status`, …) must stay service-role only.
 7. A foreign key proves existence, not ownership. A table with `user_id` that references another owned row
    needs `enforce_same_owner_references` (`20261224010000_*`), and a service-role read that follows a
-   client-writable id must also filter by the owner's `user_id`.
+   client-writable id must also filter by the owner's `user_id`. Plan batches and blend components take their
+   owner from the day plan or the blend, and the owner of a bean, blend, profile, rule or day plan never changes
+   (`20261224050000_*`).
 8. Do not "fix" stock by direct table edits in EF unless matching existing inbound-actions patterns and idempotency indexes.
 
 Frontend domain guides: `docs/agent/*.md`, inventory SSoT `docs/inventory-architecture.md`.

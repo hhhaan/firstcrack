@@ -363,3 +363,12 @@ describe('buildCompareChartOption display unit', () => {
         expect(bt.markPoint).toBeUndefined();
     });
 });
+
+it('builds a chart from more samples than a call can take as arguments', () => {
+    vi.stubGlobal('document', { documentElement: {} });
+    vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '' }));
+    const points = Array.from({ length: 30_000 }, (_, t) => ({ t, bt: 200, et: 210, ror: 10 }));
+    const batches = Array.from({ length: 6 }, (_, i) => ({ ...series[0], id: `s${i}`, batchIndex: i, points }));
+    const option = buildCompareChartOption(batches, { xView: { start: 0, end: 60 }, channelKeys: ['bt', 'ror'] });
+    expect(option.series).toHaveLength(12);
+});

@@ -1,5 +1,6 @@
 import { locationStore } from '@shared/lib/locationStore';
 import { weatherKeys } from '@shared/lib/query-keys';
+import { useAuthStore } from '@shared/store/auth';
 import { useQuery } from '@tanstack/react-query';
 
 const WEATHER_TTL = 30 * 60 * 1000;
@@ -24,14 +25,17 @@ const fetchOpenMeteo = async (lat: number, lng: number): Promise<WeatherData> =>
 };
 
 /** Unset location is empty, not a query error — QueryCache.onError reports throws to Sentry. */
-export const fetchWeatherCoords = async () => (await locationStore.get()) ?? null;
+export const fetchWeatherCoords = async (userId: string) => (await locationStore.get(userId)) ?? null;
 
-export const useWeatherCoords = () =>
-    useQuery({
-        queryKey: weatherKeys.coords,
-        queryFn: fetchWeatherCoords,
+export const useWeatherCoords = () => {
+    const userId = useAuthStore((state) => state.user?.id ?? '');
+    return useQuery({
+        queryKey: weatherKeys.coords(userId),
+        queryFn: () => fetchWeatherCoords(userId),
+        enabled: Boolean(userId),
         staleTime: Infinity,
     });
+};
 
 export const useWeather = () => {
     const coords = useWeatherCoords();

@@ -13,6 +13,7 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useBbpStore } from './bbp';
+import { createPendingRoastSave } from './pendingRoastSave';
 import { useRoastingStore } from './status';
 import { refreshCachesAfterRoastSave, type SaveRoastDeps, saveRoastCore, useSaveRoast } from './useSaveRoast';
 
@@ -39,12 +40,18 @@ vi.mock('@entities/roast', async (importOriginal) => {
         ...actual,
         roastSessionApi: {
             ...actual.roastSessionApi,
+            find: async () => null,
             saveOp: (...args: unknown[]) => hookMocks.saveOp(...args),
             invalidateRoastSessionQueries: vi.fn().mockResolvedValue(undefined),
         },
         invalidateRoastSessionQueries: vi.fn().mockResolvedValue(undefined),
     };
 });
+
+vi.mock('@shared/lib/ensureSession', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@shared/lib/ensureSession')>()),
+    ensureSession: async () => true,
+}));
 
 vi.mock('@shared/lib/tsv-writer', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@shared/lib/tsv-writer')>()),
@@ -713,6 +720,26 @@ describe('useSaveRoast workspace owner boundary', () => {
         expect(useRoastingStore.getState().sessionOwnerId).toBe('A');
         await expect(saveApi.saveRoast({ ...baseParams, userId: 'A' })).rejects.toThrow();
         expect(hookMocks.saveOp).toHaveBeenCalledTimes(1);
+
+        // The account changes while recovery is checking the server.
+        await expect(
+            act(async () => {
+                const resumed = saveApi.resumeSave(
+                    createPendingRoastSave({ ...baseParams, userId: 'B', actorId: 'auth-1' }, true),
+                );
+                useAuthStore.setState({ user: { id: 'auth-2' } as never });
+                await resumed;
+            }),
+        ).rejects.toThrow();
+        expect(hookMocks.saveOp).toHaveBeenCalledTimes(1);
+
+        // The same record saves when the account stays.
+        await act(async () => {
+            await saveApi
+                .resumeSave(createPendingRoastSave({ ...baseParams, userId: 'B', actorId: 'auth-1' }, true))
+                .catch(() => undefined);
+        });
+        expect(hookMocks.saveOp).toHaveBeenCalledTimes(2);
         act(() => root.unmount());
     });
 });

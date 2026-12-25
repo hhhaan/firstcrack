@@ -23,7 +23,7 @@ describe('fetchWeatherCoords', () => {
         });
 
         await expect(
-            qc.fetchQuery({ queryKey: ['weather', 'coords'], queryFn: fetchWeatherCoords }),
+            qc.fetchQuery({ queryKey: ['weather', 'coords'], queryFn: () => fetchWeatherCoords('u1') }),
         ).resolves.toBeNull();
         expect(onError).not.toHaveBeenCalled();
         qc.clear();
@@ -31,6 +31,6 @@ describe('fetchWeatherCoords', () => {
 
     it('returns saved coords', async () => {
         getCoords.mockResolvedValue({ lat: 37.5, lng: 127 });
-        await expect(fetchWeatherCoords()).resolves.toEqual({ lat: 37.5, lng: 127 });
+        await expect(fetchWeatherCoords('u1')).resolves.toEqual({ lat: 37.5, lng: 127 });
     });
 });

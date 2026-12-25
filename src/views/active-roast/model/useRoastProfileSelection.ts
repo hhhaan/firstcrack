@@ -89,7 +89,8 @@ export const useRoastProfileSelection = (params: UseRoastProfileSelectionParams)
         saveDefaultProfileRef.current = saveDefaultProfile;
         selectionEpochRef.current = selectionEpoch;
     }, [charged, confirmTargetChange, commitApprovedTarget, saveDefaultProfile, selectionEpoch]);
-    useEffect(() => {
+    // Before paint: the previous workspace's preparation and wait must not flash.
+    useLayoutEffect(() => {
         if (workspaceOwnerId !== undefined) useRoastingStore.getState().prepareWorkspace(workspaceOwnerId);
     }, [workspaceOwnerId]);
     // Approval and default writes belong to this mounted view and selection epoch.

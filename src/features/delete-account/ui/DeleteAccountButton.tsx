@@ -10,10 +10,12 @@ type DeleteAccountButtonProps = {
     email: string | null | undefined;
     /** Runs after the account is deleted and the local session is cleared. */
     onDeleted: () => void;
+    /** Removes the deleted account's roast records from this device. */
+    forgetRoasts: (userId: string) => Promise<void>;
 };
 
 /** Danger button that opens a dialog asking for the account email before deleting the account. */
-export const DeleteAccountButton = ({ email, onDeleted }: DeleteAccountButtonProps) => {
+export const DeleteAccountButton = ({ email, onDeleted, forgetRoasts }: DeleteAccountButtonProps) => {
     const { t } = useTranslation();
     const tk = (key: string) => t(`settings.tabs.account.deleteAccount.${key}`);
     const titleId = useId();
@@ -21,7 +23,7 @@ export const DeleteAccountButton = ({ email, onDeleted }: DeleteAccountButtonPro
     const [open, setOpen] = useState(false);
     const [typed, setTyped] = useState('');
     const [error, setError] = useState<DeleteAccountErrorCode | null>(null);
-    const { remove, isPending } = useDeleteAccount();
+    const { remove, isPending } = useDeleteAccount(forgetRoasts);
 
     const close = () => {
         if (isPending) return;

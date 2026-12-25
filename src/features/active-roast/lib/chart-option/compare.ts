@@ -16,6 +16,7 @@ import {
 import { toDisplayRoR, toDisplayTemp } from '@features/active-roast/lib/temperature';
 import type { TemperatureUnit } from '@features/active-roast/model/settings';
 import { COMPARE_COLORS } from '@shared/lib/compare-style';
+import { maxOf, minOf } from '@shared/lib/extent';
 import { formatSignedElapsed } from '@shared/lib/format';
 import type { EChartsOption } from 'echarts';
 import {
@@ -73,7 +74,12 @@ export const compareBatchColor = (batchIndex: number): string => {
 
 /** 전체 X축 범위 (초) — useChartZoom의 MAX_TIME과 옵션 xMax의 공용 SSoT */
 export const compareChartXMax = (active: CompareChartSeries[]): number =>
-    Math.ceil(Math.max(60, ...active.flatMap((s) => s.points.map((p) => p.t))) / 30) * 30;
+    Math.ceil(
+        maxOf(
+            60,
+            active.flatMap((s) => s.points.map((p) => p.t)),
+        ) / 30,
+    ) * 30;
 
 const compareSingleAxisChannel = (channels: CompareChannel[]): CompareChannel | undefined => {
     const first = channels.length > 0 ? channels[0] : undefined;
@@ -89,8 +95,7 @@ const compareControlOnly = (channels: CompareChannel[]): boolean =>
 const controlAxisTicks = (unit: string, samples: number[]): { min: number; max: number; interval: number } => {
     if (unit === '%') return { min: 0, max: 100, interval: 10 };
     const finite = samples.filter((value) => Number.isFinite(value));
-    const hi = finite.length > 0 ? Math.max(...finite) : 50;
-    return { min: 0, max: Math.max(50, Math.ceil(hi / 10) * 10), interval: 10 };
+    return { min: 0, max: Math.max(50, Math.ceil(maxOf(50, finite) / 10) * 10), interval: 10 };
 };
 
 const controlAxisLabel = (value: number, unit: string) => {
@@ -165,10 +170,10 @@ export const buildCompareChartOption = (
         ),
     );
     const tempYMin = allBt.length
-        ? Math.floor((Math.min(...allBt) - 10) / TEMP_Y_INTERVAL) * TEMP_Y_INTERVAL
+        ? Math.floor((minOf(allBt[0], allBt) - 10) / TEMP_Y_INTERVAL) * TEMP_Y_INTERVAL
         : defaultMin;
     const tempYMax = allBt.length
-        ? Math.ceil((Math.max(...allBt) + 10) / TEMP_Y_INTERVAL) * TEMP_Y_INTERVAL
+        ? Math.ceil((maxOf(allBt[0], allBt) + 10) / TEMP_Y_INTERVAL) * TEMP_Y_INTERVAL
         : toDisplayTemp(250, temperatureUnit);
 
     const { grid, xAxis, yAxis } = buildSingleGridLayout({
@@ -180,9 +185,9 @@ export const buildCompareChartOption = (
         tempYMin,
         tempYMax,
         rorYMin: toDisplayRoR(ROR_Y_MIN, temperatureUnit),
-        rorYMax: Math.max(
+        rorYMax: maxOf(
             toDisplayRoR(ROR_Y_MAX, temperatureUnit),
-            ...allRoR.filter((value) => value >= toDisplayRoR(ROR_Y_MIN, temperatureUnit)),
+            allRoR.filter((value) => value >= toDisplayRoR(ROR_Y_MIN, temperatureUnit)),
         ),
         colors,
         axisLabelStyle,
@@ -323,8 +328,8 @@ export const buildCompareChartOption = (
         const color = compareBatchColor(s.batchIndex);
         for (const channel of channels) {
             const curve = compareCurveStyle(channel, curves);
+            if (!s.points.some((p) => compareChannelValue(p, channel, temperatureUnit) !== null)) continue;
             const data = s.points.map((p) => [p.t, compareChannelValue(p, channel, temperatureUnit)]);
-            if (!data.some((point) => point[1] !== null)) continue;
             const name = `${channel.key}|${s.id}`;
             legend.set(name, { session: s, channel });
             const axisIndex = controlOnly

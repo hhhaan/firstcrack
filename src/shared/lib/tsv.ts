@@ -2,6 +2,16 @@ import { reportTsvRestoreDroppedRows } from '@shared/lib/sentry';
 import type { ExtraSensorReading, TemperatureProcessing } from '@shared/types/sidecar';
 import { z } from 'zod';
 
+/**
+ * Largest curve file. The upload function uses the same limit. A sample row is up to about 1,500 bytes (Aillio R2
+ * with 18 extra readings), so this holds the longest recordable roast, 100 minutes, at the fastest 500 ms rate.
+ */
+export const MAX_CURVE_BYTES = 20 * 1024 * 1024;
+/** Over 4 hours at the fastest 500 ms rate and 8 at the default 1 s, far above any roast or 30-minute BBP. */
+export const MAX_CURVE_ROWS = 30_000;
+/** Machines report up to 18 extra readings. A Cropster import has up to 64 sheets, each one curve. */
+export const MAX_EXTRA_SENSORS = 64;
+
 const processingSchema: z.ZodType<TemperatureProcessing> = z.object({
     read_units: z
         .object({
@@ -10,7 +20,7 @@ const processingSchema: z.ZodType<TemperatureProcessing> = z.object({
             drum: z.enum(['', '%', 'Pa', 'Hz', 'RPM']).optional(),
         })
         .optional(),
-    algorithm_version: z.string().min(1),
+    algorithm_version: z.string().min(1).max(200),
     temperature_unit: z.literal('C'),
     ror_unit: z.literal('C/min'),
     timestamp_clock: z.literal('sidecar-monotonic-seconds'),
@@ -24,9 +34,9 @@ const processingSchema: z.ZodType<TemperatureProcessing> = z.object({
 
 const extraReadingsSchema: z.ZodType<ExtraSensorReading[]> = z.array(
     z.object({
-        id: z.string(),
-        label: z.string(),
-        unit: z.string(),
+        id: z.string().max(200),
+        label: z.string().max(200),
+        unit: z.string().max(200),
         value: z.number().finite().nullable(),
     }),
 );
@@ -63,29 +73,40 @@ const optionalCol = (raw: string | undefined): number | null => {
     return Number.isFinite(n) ? n : null;
 };
 
-const extraReadingsCol = (raw: string | undefined): ExtraSensorReading[] | undefined => {
-    if (!raw) return undefined;
+/** `sensors` collects the distinct sensors of the file: each one becomes a chart channel and an export column. */
+const extraReadingsCol = (raw: string, sensors: Set<string>): ExtraSensorReading[] | undefined => {
     try {
-        const parsed = extraReadingsSchema.safeParse(JSON.parse(raw));
-        return parsed.success ? parsed.data : undefined;
+        const json: unknown = JSON.parse(raw);
+        // Checked before zod, which would collect an issue for every invalid element.
+        if (!Array.isArray(json) || json.length > MAX_EXTRA_SENSORS) return undefined;
+        const parsed = extraReadingsSchema.safeParse(json);
+        if (!parsed.success) return undefined;
+        const added = new Set<string>();
+        for (const { id, label, unit } of parsed.data) {
+            const key = JSON.stringify([id, label, unit]);
+            if (!sensors.has(key)) added.add(key);
+        }
+        if (sensors.size + added.size > MAX_EXTRA_SENSORS) return undefined;
+        for (const key of added) sensors.add(key);
+        return parsed.data;
     } catch {
         return undefined;
     }
 };
-
-const extraReadingsParseFailed = (raw: string | undefined): boolean =>
-    Boolean(raw) && extraReadingsCol(raw) === undefined;
 
 // TSV 형식 (useSidecarPolling.ts:21):
 // time\tbt\tet\tror\theater\tfan\tdrum\theater_set\tet_raw\tbt_raw\tror_et\tsensor_timestamp\tsensor_clock\textra_readings
 // 8열 이후는 선택. '# processing\tJSON' 행은 이후 표본의 계산 설정이다.
 // t는 charge 시점(=0) 기준 post-charge 상대 시간(초).
 export const parseTsv = (text: string): TsvPoint[] => {
+    // Any workspace member can replace a curve file. Fail instead of cutting it, so a partial curve never looks whole.
+    if (text.length > MAX_CURVE_BYTES) throw new Error('Curve file is too large');
     const lines = text.split('\n');
     const points: TsvPoint[] = [];
     let processing: TemperatureProcessing | undefined;
     let bbpChargeOffsetSec: number | undefined;
     let droppedExtraReadings = 0;
+    const sensors = new Set<string>();
     for (let i = 1; i < lines.length; i++) {
         const line = lines[i].replace(/\r$/, '');
         if (!line) continue;
@@ -110,9 +131,9 @@ export const parseTsv = (text: string): TsvPoint[] => {
         const t = parseFloat(cols[0]);
         const bt = parseFloat(cols[1]);
         if (!Number.isFinite(t) || !Number.isFinite(bt)) continue;
-        const rawExtraReadings = cols[13];
-        if (extraReadingsParseFailed(rawExtraReadings)) droppedExtraReadings += 1;
-        const extraReadings = extraReadingsCol(rawExtraReadings);
+        if (points.length >= MAX_CURVE_ROWS) throw new Error('Curve file has too many samples');
+        const extraReadings = cols[13] ? extraReadingsCol(cols[13], sensors) : undefined;
+        if (cols[13] && !extraReadings) droppedExtraReadings += 1;
         points.push({
             t,
             bt,

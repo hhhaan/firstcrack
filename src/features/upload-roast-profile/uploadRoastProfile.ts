@@ -7,7 +7,7 @@ export const uploadRoastProfile = async (sessionId: string, userId: string): Pro
         baseDir: BaseDirectory.AppLocalData,
     });
 
-    const uploadUrl = await requestUploadUrl(sessionId, 'profile', userId);
+    const uploadUrl = await requestUploadUrl(sessionId, 'profile', userId, tsvContent);
     const res = await fetch(uploadUrl, {
         method: 'PUT',
         body: tsvContent,
@@ -29,7 +29,7 @@ export const uploadBbpProfile = async (sessionId: string, userId: string): Promi
     if (!(await exists(path, { baseDir: BaseDirectory.AppLocalData }))) return null;
     const tsvContent = await readTextFile(path, { baseDir: BaseDirectory.AppLocalData });
 
-    const uploadUrl = await requestUploadUrl(sessionId, 'bbp', userId);
+    const uploadUrl = await requestUploadUrl(sessionId, 'bbp', userId, tsvContent);
     const res = await fetch(uploadUrl, {
         method: 'PUT',
         body: tsvContent,

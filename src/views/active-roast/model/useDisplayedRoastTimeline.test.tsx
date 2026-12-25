@@ -56,7 +56,15 @@ describe('displayed roast timeline interface', () => {
     beforeEach(() => {
         useRoastingStore.getState().reset();
         useRoastingStore.setState({ phase: 'standby' });
-        useBbpStore.setState({ active: false, recording: false, startMs: 0, points: [], events: [] });
+        useRoastingStore.getState().prepareWorkspace(null);
+        useBbpStore.setState({
+            active: false,
+            recording: false,
+            ownerId: null,
+            startMs: 0,
+            points: [],
+            events: [],
+        });
         settings = { ...getRoastSettings(), bbpJoinCharge: true, timeRangeCustom: false, timeRangePresetMin: 13 };
         reference = { roast: [], bbp: [], bbpError: false };
         reviewEntries = null;
@@ -352,7 +360,12 @@ describe('displayed roast timeline interface', () => {
         useRoastingStore.setState({ elapsed: 30, livePoints: [point(10), point(20)] });
         state.abortRoast(200, 'C');
         state.saveSucceeded('owner', id);
-        useBbpStore.setState({ active: true, points: [waitPoint(150)], events: [entry('wait', 150)] });
+        useBbpStore.setState({
+            active: true,
+            ownerId: 'owner',
+            points: [waitPoint(150)],
+            events: [entry('wait', 150)],
+        });
         reviewEntries = [entry('saved', 12)];
         await render();
         expect(timeline().entries).toEqual(reviewEntries);
@@ -365,6 +378,19 @@ describe('displayed roast timeline interface', () => {
             useRoastingStore.getState().dismissCompletedReview();
             expect(read().kind).toBe('bbp');
         });
+    });
+
+    it('hides a wait of another workspace while the new one is loading', async () => {
+        useBbpStore.setState({
+            active: true,
+            ownerId: 'owner',
+            points: [waitPoint(150)],
+            events: [entry('wait', 150)],
+        });
+        await render();
+        expect(timeline().entries).toEqual([]);
+        await act(() => useRoastingStore.getState().prepareWorkspace('owner'));
+        expect(timeline().entries).toHaveLength(1);
     });
 
     it('keeps BBP command times unchanged when joining is disabled and the reference BBP failed', async () => {

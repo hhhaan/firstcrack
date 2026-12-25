@@ -15,6 +15,12 @@ const normalize = (raw: unknown): HiddenCatalog => {
     );
 };
 const preference = createDevicePreference<HiddenCatalog>('catalog.hidden', {}, normalize);
+/** Account deletion. Scopes name the user and the workspace owner. */
+export const forgetCatalogVisibility = (userId: string) => {
+    const current = preference.get();
+    const kept = Object.entries(current).filter(([scope]) => !scope.includes(JSON.stringify(userId)));
+    if (kept.length < Object.keys(current).length) preference.update(Object.fromEntries(kept));
+};
 const EMPTY_IDS: string[] = [];
 export const useCatalogVisibility = (userId: string, ownerId: string, catalog: Catalog) => {
     const data = preference.useValue();

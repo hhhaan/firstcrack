@@ -87,13 +87,13 @@ export function AccountProfileForm({ userId, email, defaultValues }: AccountProf
                 }),
                 // The profile mutation toasts its own failure; the local location write does not.
                 coords
-                    ? locationStore.set(coords).catch((err: unknown) => {
+                    ? locationStore.set(userId, coords).catch((err: unknown) => {
                           useToastStore.getState().show(tk('saveFailed'));
                           throw err;
                       })
                     : Promise.resolve(),
             ]);
-            if (coords) void qc.invalidateQueries({ queryKey: weatherKeys.coords });
+            if (coords) void qc.invalidateQueries({ queryKey: weatherKeys.coords(userId) });
             // Show the trimmed values that were saved.
             reset(values);
             setSaveStatus('saved');

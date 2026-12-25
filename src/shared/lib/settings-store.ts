@@ -73,6 +73,16 @@ export const settingsSet = async (
     }
 };
 
+/** Remove a key. Debounced, so a write made just before it lands in the same save. */
+export const settingsDelete = async (key: string): Promise<void> => {
+    try {
+        await store.delete(key);
+        scheduleSave();
+    } catch (err) {
+        logger.capture(err, { scope: 'settings-store.delete', key });
+    }
+};
+
 /** Force pending debounced save now (tests / app shutdown). */
 export const settingsFlush = async (): Promise<void> => {
     if (saveTimer) {

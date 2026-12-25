@@ -1,5 +1,6 @@
-import type { RoastSummaryData } from '@features/active-roast/model/batch';
+import { completedVisibleTo, type RoastSummaryData } from '@features/active-roast/model/batch';
 import { useRoastingStore } from '@features/active-roast/model/status';
+import { useAuthStore } from '@shared/store/auth';
 import type { PlanBatchWithProgress } from '@shared/types/database.types';
 import { useCallback, useReducer } from 'react';
 
@@ -65,7 +66,8 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
 }
 export const useRoastCompletionFlow = () => {
     const [state, dispatch] = useReducer(flowReducer, INITIAL_FLOW_STATE);
-    const summaryData = useRoastingStore((store) => store.completed?.summary ?? null);
+    const userId = useAuthStore((store) => store.user?.id);
+    const summaryData = useRoastingStore((store) => completedVisibleTo(store.completed, userId)?.summary ?? null);
     const summaryModal = state.summaryModal && state.summarySessionId === summaryData?.sessionId;
     const openEndRoast = useCallback(() => dispatch({ type: 'OPEN_END_ROAST' }), []);
     const confirmEndRoast = useCallback((summary: RoastSummaryData) => {

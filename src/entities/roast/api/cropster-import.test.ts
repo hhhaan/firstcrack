@@ -101,7 +101,7 @@ describe('Cropster import persistence', () => {
                 p_bbp_sha256: hashes.p_bbp_sha256,
             }),
         );
-        expect(mocks.upload).toHaveBeenCalledExactlyOnceWith(id, 'bbp', 'owner');
+        expect(mocks.upload).toHaveBeenCalledExactlyOnceWith(id, 'bbp', 'owner', input.bbpTsv);
     });
 
     it('does not overwrite existing tracks when a duplicate is selected', async () => {

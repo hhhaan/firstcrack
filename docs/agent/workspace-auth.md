@@ -56,7 +56,7 @@ const { workspaceOwnerId, isWorkspaceReady, isForeignWorkspace, authUserId } = u
 2. **Never** use `auth.user.id` alone for list filters / inserts when a foreign workspace can be active — use `workspaceOwnerId`.
 3. **Gate** mutations on `isWorkspaceReady` (see `useFulfillOrder`, `useCancelOrder`, roast save flow).
 4. **Host plan** for feature gates on foreign workspaces comes from membership `owner_plan` hydrated into `ownerPlanById` (not the member's personal plan).
-5. **Session termination** clears auth state and the profile plan cache without inferring the cause. Preserve workspace selection; auth regression tests live in `src/shared/store/auth.test.ts`.
+5. **Account change** (sign-out, session loss or another user id) clears the whole React Query cache before the new user is set. A token refresh for the same user keeps it. Session loss also clears auth state without inferring the cause. Preserve workspace selection; auth regression tests live in `src/shared/store/auth.test.ts`.
 
 ---
 
@@ -70,12 +70,19 @@ Owner: one org per owner (`organizations.owner_id` unique). Plan SSoT remains `p
 
 ---
 
+## Device-local settings per account
+
+Roastery location is stored per account and pricing overheads per workspace owner. Older versions kept one value for the whole device: the first account that reads it after the update takes it over and the old key is removed.
+
+---
+
 ## Account deletion
 
 Settings → Account → Delete account (`src/features/delete-account/`) calls the `delete-account` Edge Function after the user types their account email.
 
 - The function refuses with 409 while a subscription still renews or has paid time left (`active_subscription`), and while the caller owns a team with other members (`team_has_members`). Workspace rows belong to the owner, so deleting an owner deletes the team's data.
 - Order: R2 `profiles/{uid}/`, Storage `{uid}/` in every bucket, the blocker check again, blocking rows, then `auth.admin.deleteUser`. Every user-owned table cascades from `auth.users` or `profiles`; a new table with a user foreign key needs `ON DELETE CASCADE` or `SET NULL`, or deletion fails.
+- After the server confirms, the app removes that account's data from the device, even if sign-out then fails: the remembered email, roastery location, pricing overheads, catalog visibility, and pending roasts, charges and curve files of its workspace. A roast it recorded for another owner's workspace stays for that team. Ordinary sign-out keeps all of these.
 - Deletion is immediate. Sentry, Slack, Polar and Resend keep their own copies.
 
 ---

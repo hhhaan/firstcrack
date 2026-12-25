@@ -696,3 +696,9 @@ describe('history-edited Heat set (#623)', () => {
         ]);
     });
 });
+
+it('ignores a stored plan far longer than any the app can write', () => {
+    const rows = (length: number) => Array.from({ length }, (_, t) => ({ t, bt: 100, heater: 50 }));
+    expect(parseHeaterEvents(rows(1000))).toHaveLength(1000);
+    expect(parseHeaterEvents(rows(1001))).toBeNull();
+});

@@ -91,7 +91,7 @@ export const planQueryRoots = {
 };
 
 export const weatherKeys = {
-    coords: ['weather', 'coords'] as const,
+    coords: (userId: string) => ['weather', 'coords', userId] as const,
     current: (lat?: number, lng?: number) => ['weather', 'current', lat, lng] as const,
 };
 

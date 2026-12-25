@@ -1,5 +1,5 @@
 import { parseTsv } from '@shared/lib/tsv';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BBP_MAX_SECONDS, bbpPointsToTsv, hydrateLiveBbp, useBbpStore } from './bbp';
 import { updateRoastSettings } from './settings';
 
@@ -465,3 +465,46 @@ const installStorage = () => {
     vi.stubGlobal('sessionStorage', api(session));
     return { local, session };
 };
+
+describe('workspace of a wait', () => {
+    beforeEach(() => {
+        installStorage();
+    });
+    afterEach(() => {
+        useBbpStore.getState().abort();
+        useBbpStore.getState().setWorkspace(null);
+        vi.unstubAllGlobals();
+    });
+
+    it('keeps the wait while the workspace loads and drops it for another one', () => {
+        const store = useBbpStore.getState();
+        store.setWorkspace('a');
+        store.begin(Date.now());
+        store.setWorkspace('');
+        store.setWorkspace('a');
+        expect(useBbpStore.getState().active).toBe(true);
+        store.setWorkspace('b');
+        expect(useBbpStore.getState().active).toBe(false);
+    });
+
+    it('starts no wait for a roast that ends while another workspace is open', () => {
+        const store = useBbpStore.getState();
+        store.setWorkspace('b');
+        store.begin(Date.now(), [], true, 'a');
+        expect(useBbpStore.getState().active).toBe(false);
+        store.begin(Date.now());
+        expect(useBbpStore.getState().ownerId).toBe('b');
+    });
+
+    it('restores a reloaded wait only in the workspace that recorded it', () => {
+        const store = useBbpStore.getState();
+        store.setWorkspace('a');
+        store.begin(Date.now());
+        store.append(sample(200), Date.now() + 1000);
+        useBbpStore.setState({ active: false, ownerId: null, points: [] });
+        expect(hydrateLiveBbp('b')).toBe(false);
+        expect(hydrateLiveBbp('')).toBe(false);
+        expect(hydrateLiveBbp('a')).toBe(true);
+        expect(useBbpStore.getState().ownerId).toBe('a');
+    });
+});
