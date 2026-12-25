@@ -249,16 +249,22 @@ export const roastProfileApi = {
         return data;
     },
 
-    /** Sessions that name a bean, newest first. The hook groups them into counts. */
+    /** Sessions that name a bean, newest first. The hook groups them into counts. Pages past the PostgREST cap. */
     beanHistorySessions: async (profileId: string) => {
-        const { data, error } = await supabase
-            .from('roast_sessions')
-            .select('bean_id, roasted_at, beans(name)')
-            .eq('profile_id', profileId)
-            .not('bean_id', 'is', null)
-            .order('roasted_at', { ascending: false });
-        if (error) throw error;
-        return data ?? [];
+        const rows = [];
+        for (let from = 0; ; from += 1000) {
+            const { data, error } = await supabase
+                .from('roast_sessions')
+                .select('bean_id, roasted_at, beans(name)')
+                .eq('profile_id', profileId)
+                .not('bean_id', 'is', null)
+                .order('roasted_at', { ascending: false })
+                .order('id')
+                .range(from, from + 999);
+            if (error) throw error;
+            rows.push(...data);
+            if (data.length < 1000) return rows;
+        }
     },
 
     /** Newest completed batches for the consistency card. The limit is part of this read. */
