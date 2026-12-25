@@ -19,10 +19,20 @@ export const formatWeight = (grams: number): string => {
     return `${Math.round(grams)}g`;
 };
 
-export const getGreeting = (): 'morning' | 'afternoon' | 'evening' | 'christmas' | 'newYear' => {
+type HolidayGreeting = 'newYear' | 'coffeeDay' | 'halloween' | 'christmas' | 'newYearsEve';
+
+const HOLIDAY_GREETINGS: Partial<Record<string, HolidayGreeting>> = {
+    '1-1': 'newYear',
+    '10-1': 'coffeeDay',
+    '10-31': 'halloween',
+    '12-25': 'christmas',
+    '12-31': 'newYearsEve',
+};
+
+export const getGreeting = (): 'morning' | 'afternoon' | 'evening' | HolidayGreeting => {
     const now = new Date();
-    if (now.getMonth() === 11 && now.getDate() === 25) return 'christmas';
-    if (now.getMonth() === 0 && now.getDate() === 1) return 'newYear';
+    const holiday = HOLIDAY_GREETINGS[`${now.getMonth() + 1}-${now.getDate()}`];
+    if (holiday) return holiday;
     const h = now.getHours();
     if (h < 12) return 'morning';
     if (h < 18) return 'afternoon';

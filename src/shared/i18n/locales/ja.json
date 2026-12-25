@@ -1106,7 +1106,10 @@
             "afternoon": "こんにちは",
             "evening": "こんばんは",
             "christmas": "メリークリスマス",
-            "newYear": "あけましておめでとうございます"
+            "newYear": "あけましておめでとうございます",
+            "coffeeDay": "ハッピーコーヒーデー",
+            "halloween": "ハッピーハロウィン",
+            "newYearsEve": "よいお年をお迎えください"
         },
         "viewActiveRoast": "進行中の焙煎を見る",
         "kpi": {

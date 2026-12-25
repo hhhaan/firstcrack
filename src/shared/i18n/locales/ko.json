@@ -1106,7 +1106,10 @@
             "afternoon": "Good afternoon",
             "evening": "Good evening",
             "christmas": "Merry Christmas",
-            "newYear": "Happy New Year"
+            "newYear": "Happy New Year",
+            "coffeeDay": "Happy Coffee Day",
+            "halloween": "Happy Halloween",
+            "newYearsEve": "Happy New Year's Eve"
         },
         "viewActiveRoast": "진행 중 로스팅 보기",
         "kpi": {

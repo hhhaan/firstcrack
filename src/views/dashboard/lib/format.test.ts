@@ -47,10 +47,18 @@ describe('getGreeting', () => {
         [new Date(2026, 11, 25, 0, 0), 'christmas'],
         [new Date(2026, 11, 25, 23, 59), 'christmas'],
         [new Date(2026, 11, 26, 0, 0), 'morning'],
-        [new Date(2026, 11, 31, 23, 59), 'evening'],
+        [new Date(2026, 11, 30, 23, 59), 'evening'],
+        [new Date(2026, 11, 31, 0, 0), 'newYearsEve'],
+        [new Date(2026, 11, 31, 23, 59), 'newYearsEve'],
         [new Date(2027, 0, 1, 0, 0), 'newYear'],
         [new Date(2027, 0, 1, 23, 59), 'newYear'],
         [new Date(2027, 0, 2, 0, 0), 'morning'],
+        [new Date(2027, 8, 30, 23, 59), 'evening'],
+        [new Date(2027, 9, 1, 0, 0), 'coffeeDay'],
+        [new Date(2027, 9, 2, 0, 0), 'morning'],
+        [new Date(2027, 9, 30, 23, 59), 'evening'],
+        [new Date(2027, 9, 31, 0, 0), 'halloween'],
+        [new Date(2027, 10, 1, 0, 0), 'morning'],
     ])('at %s returns %s', (now, expected) => {
         vi.useFakeTimers({ now });
         expect(getGreeting()).toBe(expected);
