@@ -8,6 +8,7 @@ import { usePricingCalculator } from './usePricingCalculator';
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const data = vi.hoisted(() => ({
+    owner: 'owner',
     beans: [{ id: 'bean-1', name: 'Coffee', cost_per_kg: 10000 }],
     blends: [
         {
@@ -19,7 +20,7 @@ const data = vi.hoisted(() => ({
 
 vi.mock('@entities/bean/queries', () => ({ useBeans: () => ({ data: data.beans }) }));
 vi.mock('@entities/blend/queries', () => ({ useBlends: () => ({ data: data.blends }) }));
-vi.mock('@entities/organization', () => ({ useActiveWorkspace: () => ({ workspaceOwnerId: 'owner' }) }));
+vi.mock('@entities/organization', () => ({ useActiveWorkspace: () => ({ workspaceOwnerId: data.owner }) }));
 vi.mock('@shared/lib/pricingStore', () => ({
     getFixedOverheads: () => [],
     useFixedOverheads: () => [],
@@ -53,6 +54,14 @@ describe('pricing calculator drafts', () => {
         act(() => root.unmount());
         host.remove();
         calculator = null;
+    });
+
+    it('allows new overhead rows only once the workspace is known', async () => {
+        expect(current().canAddOverhead).toBe(true);
+        data.owner = '';
+        await act(async () => root.render(createElement(Harness)));
+        expect(current().canAddOverhead).toBe(false);
+        data.owner = 'owner';
     });
 
     it('keeps an explicit zero selling price and returns to margin pricing on input changes', () => {

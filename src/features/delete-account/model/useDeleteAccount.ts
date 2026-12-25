@@ -17,10 +17,11 @@ export const useDeleteAccount = (forgetRoasts: (userId: string) => Promise<void>
         // The dialog shows the reason inline; a thrown error is a transport failure only.
         meta: { feature: 'account', rpc: 'delete_account', silentError: true },
         mutationFn: deleteAccount,
-        onSuccess: async (code) => {
+        // The session can end before the answer arrives, so remember whose records to remove.
+        onMutate: () => useAuthStore.getState().user,
+        onSuccess: async (code, _email, user) => {
             if (code) return;
             // Before sign-out, which can fail. The account is already gone either way.
-            const user = useAuthStore.getState().user;
             if (user) await Promise.allSettled([forgetAccountOnDevice(user.id, user.email), forgetRoasts(user.id)]);
             // The server already ended every session; this only clears the stored one.
             await signOut().catch(() => undefined);

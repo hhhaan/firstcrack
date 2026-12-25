@@ -427,6 +427,9 @@ type CurveLabelBuildParams = Pick<
  */
 export const MAX_CHART_MARKERS = 500;
 export const MAX_LABEL_TEXT = 2000;
+/** Counts only markers in view, so a mark late in a long roast still shows after zooming. */
+const markersInView = (markers: RoastEventMarker[], xMin: number, xMax: number) =>
+    markers.filter((m) => !(m.timeSec < xMin || m.timeSec > xMax)).slice(0, MAX_CHART_MARKERS);
 const labelNote = (text: string | undefined) =>
     text && text.length > MAX_LABEL_TEXT ? `${text.slice(0, MAX_LABEL_TEXT)}…` : text;
 
@@ -456,7 +459,7 @@ export const buildCurveLabels = ({
         return m.temp?.trim() || '—';
     };
     return [
-        ...eventMarkers.slice(0, MAX_CHART_MARKERS).flatMap((marker): CurveLabelItem[] => {
+        ...markersInView(eventMarkers, xMin, xMax).flatMap((marker): CurveLabelItem[] => {
             if (hideChargeLabel && marker.event === 'Charge') return [];
             const visible = marker.reference
                 ? Number.isFinite(marker.timeSec) && marker.timeSec >= xMin && marker.timeSec <= xMax
@@ -542,7 +545,7 @@ export const buildMarkers = (params: MarkerBuildParams): MarkerBuildResult => {
         marker.reference
             ? Number.isFinite(marker.timeSec) && marker.timeSec >= xMin && marker.timeSec <= xMax
             : isEventMarkerVisible(marker.event, marker.timeSec, xMin, xMax, xs, btActual);
-    const lineEvents = eventMarkers.slice(0, MAX_CHART_MARKERS).filter((m) => m.event !== 'Charge' && markerVisible(m));
+    const lineEvents = markersInView(eventMarkers, xMin, xMax).filter((m) => m.event !== 'Charge' && markerVisible(m));
     if (charged && Number.isFinite(currentTimeSec) && currentTimeSec >= xMin && currentTimeSec <= xMax) {
         const nowLineStyle = {
             color: colors.currentTimeLine,

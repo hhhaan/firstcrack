@@ -1,6 +1,6 @@
 import { logger } from '@shared/lib/logger';
 import { deleteBbpTsv, deleteSessionTsv } from '@shared/lib/tsv-writer';
-import { BBP_INPROGRESS_ID, useBbpStore } from '../model/bbp';
+import { BBP_INPROGRESS_ID, forgetLiveBbp, useBbpStore } from '../model/bbp';
 import { forgetRoastCharges } from '../model/pendingRoastCharges';
 import { clearPendingRoastSave, listPendingRoastSaves } from '../model/pendingRoastSave';
 import { useRoastingStore } from '../model/status';
@@ -22,12 +22,14 @@ export async function forgetAccountRoasts(userId: string): Promise<void> {
     }
     forgetRoastCharges(userId);
     const bbp = useBbpStore.getState();
-    if (bbp.active && bbp.ownerId === userId) {
-        bbp.abort();
-        files.push(deleteBbpTsv(BBP_INPROGRESS_ID));
-    }
-    if (useRoastingStore.getState().completed?.snapshot.sessionOwnerId === userId)
+    const active = bbp.active && bbp.ownerId === userId;
+    if (active) bbp.abort();
+    if (forgetLiveBbp(userId) || active) files.push(deleteBbpTsv(BBP_INPROGRESS_ID));
+    const completed = useRoastingStore.getState().completed?.snapshot;
+    if (completed?.sessionOwnerId === userId) {
+        files.push(deleteSessionTsv(completed.sessionId), deleteBbpTsv(completed.sessionId));
         useRoastingStore.setState({ completed: null, reviewSessionId: null });
+    }
     // tsv-writer reports its own failures.
     await Promise.allSettled(files);
 }

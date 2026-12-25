@@ -67,6 +67,32 @@ it('removes only the deleted account workspace records and their curves', async 
     expect(useBbpStore.getState().active).toBe(false);
 });
 
+it('removes a stored wait after a restart, but not another workspace wait', async () => {
+    for (const [owner, left] of [
+        ['gone', false],
+        ['team', true],
+    ] as const) {
+        files.bbp.mockClear();
+        useBbpStore.getState().setWorkspace(owner);
+        useBbpStore.getState().begin(Date.now());
+        // A restarted app has neither the store state nor the tab token.
+        useBbpStore.setState({ active: false, ownerId: null, liveGeneration: '' });
+        sessionStorage.clear();
+        await forgetAccountRoasts('gone');
+        expect(localStorage.getItem('fc_bbp_live') !== null).toBe(left);
+        expect(files.bbp).toHaveBeenCalledTimes(left ? 0 : 1);
+    }
+});
+
+it('removes the curve files of an unsaved completed roast', async () => {
+    const snapshot = { sessionId: A, sessionOwnerId: 'gone' };
+    useRoastingStore.setState({ completed: { snapshot } as never });
+    await forgetAccountRoasts('gone');
+    expect(useRoastingStore.getState().completed).toBeNull();
+    expect(files.session.mock.calls).toEqual([[A]]);
+    expect(files.bbp.mock.calls).toEqual([[A]]);
+});
+
 it('leaves a running roast alone', async () => {
     useRoastingStore.getState().startCharge(undefined, 'gone');
     const { sessionId, phase } = useRoastingStore.getState();

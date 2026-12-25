@@ -26,7 +26,13 @@ export const sameHeatPlan = (a: ReplayEvent[], b: ReplayEvent[], tpTime: number)
 export const sessionHeatPlan = (
     session: SessionHeat,
     points: ReplayPoint[],
-): { events: ReplayEvent[]; recorded: ReplayEvent[]; tpTime: number; source: ReplayPlanSource | null } => {
+): {
+    events: ReplayEvent[];
+    recorded: ReplayEvent[];
+    tpTime: number;
+    source: ReplayPlanSource | null;
+    unreadable: boolean;
+} => {
     const dropTime = sessionDropTime(session);
     const referenceTpTime = parseStoredRoastEvents(session.events).find((e) => e.type === 'TP')?.time_sec;
     const tpTime = resolveReferenceTpTime(points, dropTime, referenceTpTime);
@@ -39,5 +45,7 @@ export const sessionHeatPlan = (
         recorded,
         tpTime,
         source: stored || storedInvalid ? 'session' : extracted ? 'tsv' : null,
+        /** A stored plan exists but shows as empty: malformed, or above the row limit. */
+        unreadable: storedInvalid,
     };
 };

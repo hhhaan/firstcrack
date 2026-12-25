@@ -212,6 +212,23 @@ export const readLiveBbp = (): {
     }
 };
 
+/**
+ * Account deletion: removes a stored wait of this workspace, or one without an owner.
+ * After a restart no tab owns the record, so `abort()` cannot reach it.
+ */
+export const forgetLiveBbp = (workspaceOwnerId: string): boolean => {
+    try {
+        const raw = browserStorage('localStorage')?.getItem(BBP_LIVE_KEY);
+        if (!raw) return false;
+        const { ownerId } = JSON.parse(raw) as Partial<LiveBbpRecord>;
+        if (ownerId && ownerId !== workspaceOwnerId) return false;
+    } catch {
+        // An unreadable record cannot be restored. Remove it too.
+    }
+    clearLiveStorage();
+    return true;
+};
+
 export const useBbpStore = create<BbpState>((set, get) => ({
     revision: 0,
     active: false,

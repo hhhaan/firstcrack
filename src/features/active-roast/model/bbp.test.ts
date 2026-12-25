@@ -487,6 +487,15 @@ describe('workspace of a wait', () => {
         expect(useBbpStore.getState().active).toBe(false);
     });
 
+    it('drops a wait that began before the workspace was known', () => {
+        const store = useBbpStore.getState();
+        store.begin(Date.now());
+        expect(useBbpStore.getState()).toMatchObject({ active: true, ownerId: null });
+        store.setWorkspace('a');
+        expect(useBbpStore.getState().active).toBe(false);
+        expect(hydrateLiveBbp('a')).toBe(false);
+    });
+
     it('starts no wait for a roast that ends while another workspace is open', () => {
         const store = useBbpStore.getState();
         store.setWorkspace('b');

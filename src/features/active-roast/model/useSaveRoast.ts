@@ -262,19 +262,20 @@ export const useSaveRoast = (_handoff: PlanBatchHandoff | null, syncRoastCurve: 
     const [isSaving, setIsSaving] = useState(false);
     const saveRoast = useCallback(
         async (params: SaveRoastParams) => {
-            if (
-                !isWorkspaceReady ||
-                !workspaceOwnerId ||
-                params.userId !== workspaceOwnerId ||
-                !useAuthStore.getState().user
-            ) {
+            const actorId = useAuthStore.getState().user?.id;
+            if (!isWorkspaceReady || !workspaceOwnerId || params.userId !== workspaceOwnerId || !actorId) {
                 throw new Error(i18n.t('activeRoast.summary.workspaceLoading'));
             }
             return saveRoastCore(
                 {
                     plan,
                     qc,
-                    saveOp: roastSessionApi.saveOp,
+                    saveOp: async (input) => {
+                        // The curve files are written first. The account can change meanwhile.
+                        if (useAuthStore.getState().user?.id !== actorId)
+                            throw new Error(i18n.t('activeRoast.summary.sessionExpired'));
+                        return roastSessionApi.saveOp(input);
+                    },
                     flushCurve: flushTsv,
                 },
                 params,
