@@ -39,7 +39,7 @@ User → connect channel
 | Platform | Client input | Auth model | Outbound ship API |
 |----------|--------------|------------|-------------------|
 | Naver | Client ID + secret | client_credentials + signed requests | product-orders dispatch |
-| Shopify | shop domain + Admin token + *optional* webhook signing secret | custom app token header | `fulfillmentCreateV2` — **deprecated** since API 2024-10; migrate to `fulfillmentCreate` + `FulfillmentInput` |
+| Shopify | shop domain + Admin token + *optional* webhook signing secret | custom app token header | `fulfillmentCreate` + `FulfillmentInput` |
 | Cafe24 | Mall ID only (OAuth) | Bearer + refresh via app env `CAFE24_CLIENT_*` | shipments |
 
 **Invariant:** Cafe24 must not accept pasted access tokens. Client must not store or re-display platform secrets.
@@ -158,6 +158,14 @@ never left (`sync_channel_orders_batch` gates mapping and restores on `fulfilled
 Inbound persistence is service-role-only RPC `sync_channel_orders_batch`. It verifies the connection owner/platform, reads the latest `auto_fulfill_on_shipped`, serializes concurrent writes for the same external order, and preserves input order when an adapter repeats an external order ID. The RPC owns inbound status merge, earliest `ordered_at`, line diffs, stock idempotency, and dispatch confirmation; `normalize.ts` owns adapter payload validation and product candidate mapping.
 
 `order_dispatches` lifecycle: pending → sent → confirmed (via poll/webhook).
+
+Shopify confirms an already shipped order only from `displayFulfillmentStatus=FULFILLED`.
+A missing order, no fulfillable work, blocked fulfillment orders, or a truncated listing
+(more than 20 fulfillment orders) refuses dispatch before a mutation. Mutation errors remain
+failures; words such as "fulfilled" or "closed" in an error never imply success. After a
+successful mutation, its order must report aggregate `FULFILLED` before the local order
+is marked shipped or stock is deducted. A scope-limited mutation can ship a subset externally
+and still return failure locally; complete the remainder in Shopify, then retry.
 
 Optional: inbound shipped + `auto_fulfill_on_shipped` can auto-run fulfill (default treat as opt-in; do not assume on). An order with an active unmapped line is never fulfilled, by the button (`fulfill_order` raises `order_has_unmapped_lines`) or by auto-fulfil (`insert_product_stock_events_batch` reports it in `skipped` and deducts nothing). It stays shipped and unfulfilled until the line is linked and fulfilled by hand; auto-fulfil does not retry it.
 

@@ -297,6 +297,7 @@ export const shopifyAdapter: ChannelAdapter = {
 
         type FoData = {
             order: {
+                displayFulfillmentStatus: string;
                 fulfillmentOrders: {
                     edges: Array<{
                         node: {
@@ -304,6 +305,7 @@ export const shopifyAdapter: ChannelAdapter = {
                             status: string;
                         };
                     }>;
+                    pageInfo: { hasNextPage: boolean };
                 };
             } | null;
         };
@@ -313,26 +315,39 @@ export const shopifyAdapter: ChannelAdapter = {
             s.access_token,
             `query ($id: ID!) {
               order(id: $id) {
+                displayFulfillmentStatus
                 fulfillmentOrders(first: 20) {
                   edges { node { id status } }
+                  pageInfo { hasNextPage }
                 }
               }
             }`,
             { id: orderGid },
         );
 
-        const openIds = (foData.order?.fulfillmentOrders.edges ?? [])
+        if (!foData.order) return { ok: false, alreadyShipped: false, error: 'shopify: order not found' };
+        if (foData.order.displayFulfillmentStatus === 'FULFILLED') return { ok: true, alreadyShipped: true };
+        const fulfillmentOrders = foData.order.fulfillmentOrders;
+        if (fulfillmentOrders.pageInfo.hasNextPage) {
+            return { ok: false, alreadyShipped: false, error: 'shopify: fulfillment order listing is incomplete' };
+        }
+        if (
+            fulfillmentOrders.edges.some((e) => !['OPEN', 'IN_PROGRESS', 'CLOSED', 'CANCELLED'].includes(e.node.status))
+        ) {
+            return { ok: false, alreadyShipped: false, error: 'shopify: order has blocked fulfillment orders' };
+        }
+        const openIds = fulfillmentOrders.edges
             .filter((e) => e.node.status === 'OPEN' || e.node.status === 'IN_PROGRESS')
             .map((e) => e.node.id);
 
         if (!openIds.length) {
-            return { ok: true, alreadyShipped: true };
+            return { ok: false, alreadyShipped: false, error: 'shopify: no fulfillable orders found' };
         }
 
         const fulfillment = buildShopifyFulfillmentInput(req, openIds);
         type CreateData = {
             fulfillmentCreate: {
-                fulfillment?: { id: string } | null;
+                fulfillment?: { id: string; order: { displayFulfillmentStatus: string } } | null;
                 userErrors: Array<{ message: string }>;
             };
         };
@@ -342,7 +357,7 @@ export const shopifyAdapter: ChannelAdapter = {
             s.access_token,
             `mutation ($fulfillment: FulfillmentInput!) {
               fulfillmentCreate(fulfillment: $fulfillment) {
-                fulfillment { id }
+                fulfillment { id order { displayFulfillmentStatus } }
                 userErrors { message }
               }
             }`,
@@ -352,12 +367,15 @@ export const shopifyAdapter: ChannelAdapter = {
         const errors = created.fulfillmentCreate.userErrors ?? [];
         if (errors.length) {
             const msg = errors.map((e) => e.message).join('; ');
-            const already = /already|fulfilled|closed/i.test(msg);
-            if (already) return { ok: true, alreadyShipped: true, error: msg };
             return { ok: false, alreadyShipped: false, error: msg };
         }
         if (!created.fulfillmentCreate.fulfillment?.id) {
             return { ok: false, alreadyShipped: false, error: 'shopify: no fulfillment created' };
+        }
+        // Fulfillment-order access scopes can hide part of the order; a successful mutation
+        // alone does not prove every line shipped, which is required before local auto-fulfill.
+        if (created.fulfillmentCreate.fulfillment.order.displayFulfillmentStatus !== 'FULFILLED') {
+            return { ok: false, alreadyShipped: false, error: 'shopify: order is not fully fulfilled' };
         }
         return {
             ok: true,
