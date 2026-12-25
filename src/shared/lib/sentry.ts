@@ -44,14 +44,18 @@ const URL_QUERY = /(https?:\/\/[^\s?]+)\?[^\s"'<>)\]},;]*/gi;
 // 키 앞을 고정하지 않아 `access_token=…`처럼 접두사가 붙은 형태도 잡힌다.
 const SENSITIVE_ASSIGNMENT =
     /(password|token|secret|authorization|cookie|host|comport|serial|path)(["']?\s*[=:]\s*["']?)(?:(?:bearer|basic|token)\s+)?[^\s"',;)}\]&]+/gi;
-const HOME_PATH = /(?:\/(?:Users|home)\/[^\s/]+(?:\/[^\s"'<>)\]},;]*)*|C:\\Users\\[^\\\s]+(?:\\[^\\\s"'<>)\]},;]*)*)/gi;
+// Windows 사용자 이름은 공백을 가질 수 있어, 다음 `\`가 뒤따를 때만 공백을 넘어 지운다.
+// `\\` 이스케이프(JSON·Debug 문자열)와 모든 드라이브 문자를 받는다.
+const HOME_PATH =
+    /(?:\/(?:Users|home)\/[^\s/]+(?:\/[^\s"'<>)\]},;]*)*|[a-z]:\\\\?Users\\\\?(?:[^\\\s"']+(?: [^\\\s"']+)*(?=\\)|[^\\\s]+)(?:\\[^\\\s"'<>)\]},;]*)*)/gi;
 const IPV4_PORT = /\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b/g;
 
 export const scrubText = (value: string) =>
     value
         .replace(URL_QUERY, `$1?${REDACTED}`)
-        .replace(SENSITIVE_ASSIGNMENT, (_match, key: string, separator: string) => `${key}${separator}${REDACTED}`)
+        // 경로가 먼저 — `path:` 값은 공백에서 멈춰 홈 접두만 지우고 이름 뒷부분을 남긴다.
         .replace(HOME_PATH, REDACTED)
+        .replace(SENSITIVE_ASSIGNMENT, (_match, key: string, separator: string) => `${key}${separator}${REDACTED}`)
         .replace(IPV4_PORT, REDACTED);
 
 export const scrubSensitive = (value: unknown, depth = 0): unknown => {

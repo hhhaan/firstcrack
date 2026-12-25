@@ -599,6 +599,20 @@ describe('scrubText', () => {
         );
         expect(scrubText('C:\\Users\\bob\\AppData\\settings')).toBe('[redacted]');
     });
+
+    it('redacts Windows home paths with spaces, escaped backslashes and lower case', () => {
+        for (const input of [
+            'open failed: C:\\Users\\John Smith\\AppData\\Roaming\\settings.json',
+            'Io error reading "C:\\\\Users\\\\jsmith\\\\AppData\\\\Roaming\\\\x.json"',
+            'failed at c:\\users\\jsmith\\AppData\\Local\\x',
+            'failed at D:\\Users\\jsmith\\x',
+            'Error { path: "C:\\\\Users\\\\John Smith\\\\AppData\\\\x.json" }',
+            'failed to read path: C:\\Users\\John Smith\\AppData\\x.json',
+        ]) {
+            expect(scrubText(input)).not.toMatch(/John|Smith|jsmith/);
+        }
+        expect(scrubText('3 users online')).toBe('3 users online');
+    });
 });
 
 describe('isClientRefusal sidecar retry parity', () => {
