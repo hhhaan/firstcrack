@@ -9,11 +9,17 @@ import { ChargeWeightEditor, QcMeasurementEditor } from './HistoryQcEditor';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+const { planWritable } = vi.hoisted(() => ({ planWritable: { value: true } }));
+
 const { update, setCharge } = vi.hoisted(() => ({
     update: vi.fn(async () => ({ id: 's1' })),
     setCharge: vi.fn(async () => undefined),
 }));
 
+vi.mock('@shared/lib/features', async (original) => ({
+    ...(await original<typeof import('@shared/lib/features')>()),
+    useWriteAccess: () => planWritable.value,
+}));
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
         t: (key: string, vars?: { min: number; max: number }) => (vars ? `${key}:${vars.min}-${vars.max}` : key),
@@ -29,6 +35,7 @@ vi.mock('@entities/roast', () => ({
 
 const session = {
     id: 's1',
+    user_id: 'owner',
     weight_grams: 1000,
     output_weight_grams: null,
     roast_level: null,
@@ -47,6 +54,7 @@ describe('History QC editors', () => {
         host?.remove();
         update.mockClear();
         setCharge.mockClear();
+        planWritable.value = true;
     });
 
     const render = async (node: ReturnType<typeof createElement>) => {
@@ -162,5 +170,28 @@ describe('History QC editors', () => {
         await blur(field('history-ambient-humidity'), '101');
         expect(update).not.toHaveBeenCalled();
         expect(host.textContent).toContain('history.expanded.qcInvalid:0-100');
+    });
+
+    it('disables the charge field and skips the write when the plan is read-only', async () => {
+        planWritable.value = false;
+        await render(createElement(ChargeWeightEditor, { session }));
+        expect(field('history-charge-weight').disabled).toBe(true);
+        await blur(field('history-charge-weight'), '1200');
+        expect(setCharge).not.toHaveBeenCalled();
+    });
+
+    it('disables measurement fields and skips the write when the plan is read-only', async () => {
+        planWritable.value = false;
+        await render(createElement(QcMeasurementEditor, { session }));
+        expect(field('history-moisture').disabled).toBe(true);
+        await blur(field('history-moisture'), '11');
+        expect(update).not.toHaveBeenCalled();
+    });
+
+    it('writes a measurement when the plan is writable', async () => {
+        await render(createElement(QcMeasurementEditor, { session }));
+        expect(field('history-moisture').disabled).toBe(false);
+        await blur(field('history-moisture'), '11');
+        expect(update).toHaveBeenCalledWith({ id: 's1', moisture_pct: 11 });
     });
 });

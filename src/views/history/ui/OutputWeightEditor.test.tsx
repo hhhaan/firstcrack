@@ -8,10 +8,15 @@ import { OutputWeightEditor } from './OutputWeightEditor';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const { setOutput } = vi.hoisted(() => ({
+const { setOutput, planWritable } = vi.hoisted(() => ({
     setOutput: vi.fn(async () => undefined),
+    planWritable: { value: true },
 }));
 
+vi.mock('@shared/lib/features', async (original) => ({
+    ...(await original<typeof import('@shared/lib/features')>()),
+    useWriteAccess: () => planWritable.value,
+}));
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
         t: (key: string, vars?: { max: number }) => (vars ? `${key}:${vars.max}` : key),
@@ -26,6 +31,7 @@ vi.mock('@entities/roast', () => ({
 
 const session = {
     id: 's1',
+    user_id: 'owner',
     weight_grams: 0,
     output_weight_grams: null,
     roast_level: null,
@@ -39,6 +45,7 @@ describe('OutputWeightEditor', () => {
         act(() => root?.unmount());
         host?.remove();
         setOutput.mockClear();
+        planWritable.value = true;
     });
 
     const render = async (node: ReturnType<typeof createElement>) => {
@@ -98,5 +105,29 @@ describe('OutputWeightEditor', () => {
         await blur('900');
         expect(setOutput).not.toHaveBeenCalled();
         expect(host.textContent).toContain('history.expanded.outputWeightInvalid:850');
+    });
+
+    it('disables the field and skips the write when the plan is read-only', async () => {
+        planWritable.value = false;
+        await render(createElement(OutputWeightEditor, { session: { ...session, weight_grams: 850 } }));
+        expect(input().disabled).toBe(true);
+        await blur('800');
+        expect(setOutput).not.toHaveBeenCalled();
+    });
+
+    it('does not write another workspace member record', async () => {
+        await render(
+            createElement(OutputWeightEditor, { session: { ...session, weight_grams: 850, user_id: 'other' } }),
+        );
+        expect(input().disabled).toBe(true);
+        await blur('800');
+        expect(setOutput).not.toHaveBeenCalled();
+    });
+
+    it('writes when the plan is writable', async () => {
+        await render(createElement(OutputWeightEditor, { session: { ...session, weight_grams: 850 } }));
+        expect(input().disabled).toBe(false);
+        await blur('800');
+        expect(setOutput).toHaveBeenCalledWith({ sessionId: 's1', outputGrams: 800 });
     });
 });

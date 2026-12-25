@@ -29,12 +29,17 @@ vi.mock('react-i18next', () => ({
         t: (key: string, vars?: { min: number; max: number }) => (vars ? `${key}:${vars.min}-${vars.max}` : key),
     }),
 }));
+vi.mock('@shared/lib/features', async (original) => ({
+    ...(await original<typeof import('@shared/lib/features')>()),
+    useWriteAccess: () => true,
+}));
 vi.mock('@entities/organization', () => ({
     useActiveWorkspace: () => ({ workspaceOwnerId: 'owner', isWorkspaceReady: true }),
 }));
 
 const session = {
     id: 's1',
+    user_id: 'owner',
     weight_grams: 1000,
     output_weight_grams: null,
     roast_level: null,

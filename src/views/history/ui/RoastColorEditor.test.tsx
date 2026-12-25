@@ -8,8 +8,14 @@ import { RoastColorEditor } from './RoastColorEditor';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+const { planWritable } = vi.hoisted(() => ({ planWritable: { value: true } }));
+
 const { update } = vi.hoisted(() => ({ update: vi.fn(async () => ({ id: 's1' })) }));
 
+vi.mock('@shared/lib/features', async (original) => ({
+    ...(await original<typeof import('@shared/lib/features')>()),
+    useWriteAccess: () => planWritable.value,
+}));
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
         t: (key: string, values?: { value?: string }) => (values?.value ? `${key}: ${values.value}` : key),
@@ -24,6 +30,7 @@ vi.mock('@entities/roast', () => ({
 
 const session = {
     id: 's1',
+    user_id: 'owner',
     color_whole: '58.4',
     color_ground: null,
 } as RoastSessionWithRelations;
@@ -36,6 +43,7 @@ describe('RoastColorEditor', () => {
         act(() => root?.unmount());
         host?.remove();
         update.mockClear();
+        planWritable.value = true;
     });
 
     const render = async (record = session) => {
@@ -122,5 +130,21 @@ describe('RoastColorEditor', () => {
         expect(input.value).toBe('WB 58.4 (avg)');
         expect(update).not.toHaveBeenCalled();
         expect(host.textContent).not.toContain('history.expanded.colorInvalidNumbers');
+    });
+
+    it('disables both fields and skips the write when the plan is read-only', async () => {
+        planWritable.value = false;
+        await render();
+        const input = field('history-color-whole');
+        expect(input.disabled).toBe(true);
+        expect(field('history-color-ground').disabled).toBe(true);
+        await act(async () => {
+            input.focus();
+        });
+        await type(input, '60.1');
+        await act(async () => {
+            input.blur();
+        });
+        expect(update).not.toHaveBeenCalled();
     });
 });
