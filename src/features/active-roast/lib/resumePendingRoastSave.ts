@@ -32,7 +32,7 @@ export type PendingRoastSaveRun = {
     /** Progress, curve upload and cache refresh have all finished. */
     settled: Promise<SaveRoastResult>;
 };
-type RunSignals = { onCommitted: (saved: RoastSession) => void; onProgress: () => void };
+type RunSignals = { onCommitted: (saved: RoastSession) => void; onProgress: (current: boolean) => void };
 const active = new Map<string, PendingRoastSaveRun>();
 const discarding = new Set<string>();
 export const isPendingRoastSaveActive = (ownerId: string, sessionId: string | null) =>
@@ -68,21 +68,19 @@ export function startPendingRoastSave(deps: ResumePendingRoastSaveDeps): Pending
     if (running) return running;
     const signals: RunSignals = { onCommitted: () => {}, onProgress: () => {} };
     let failCommit: (reason: unknown) => void = () => {};
-    let finishProgress: (current: boolean) => void = () => {};
     const committed = new Promise<RoastSession>((resolve, reject) => {
         signals.onCommitted = resolve;
         failCommit = reject;
     });
     const progress = new Promise<boolean>((resolve) => {
-        finishProgress = resolve;
-        signals.onProgress = () => resolve(true);
+        signals.onProgress = resolve;
     });
     // Recovery only waits for `settled`.
     committed.catch(() => {});
     if (discarding.has(key)) {
         const refused = new Error('This roast is being discarded.');
         failCommit(refused);
-        finishProgress(false);
+        signals.onProgress(false);
         const settled = Promise.reject(refused);
         // A caller that stops at `committed` leaves this one unobserved.
         settled.catch(() => {});
@@ -101,11 +99,11 @@ export function startPendingRoastSave(deps: ResumePendingRoastSaveDeps): Pending
     settled.then(
         (result) => {
             signals.onCommitted(result.savedSession);
-            finishProgress(!result.syncPending);
+            signals.onProgress(!result.syncPending);
         },
         (err) => {
             failCommit(err);
-            finishProgress(false);
+            signals.onProgress(false);
         },
     );
     const run = { committed, progress, settled };
@@ -207,15 +205,21 @@ async function resume(deps: ResumePendingRoastSaveDeps, signals: RunSignals): Pr
         });
         const committed = saved;
         signals.onCommitted(committed);
-        if (pending.batch !== 'pending') signals.onProgress();
+        if (pending.batch !== 'pending') signals.onProgress(true);
         const stages = await Promise.allSettled([
             (async () => {
                 if (pending.batch !== 'pending') return;
                 const started = Date.now();
-                await deps.syncBatch(committed);
+                try {
+                    await deps.syncBatch(committed);
+                } catch (err) {
+                    // Do not hold the caller until the upload ends.
+                    signals.onProgress(false);
+                    throw err;
+                }
+                signals.onProgress(true);
                 logger.debug('roast-save-stage', { stage: 'sync-batch', ms: Date.now() - started });
                 checkpoint({ batch: 'synced' });
-                signals.onProgress();
             })(),
             (async () => {
                 const profileRequired = pending.profile === 'pending';
