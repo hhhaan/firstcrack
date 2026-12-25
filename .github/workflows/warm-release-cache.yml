@@ -91,7 +91,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: src-tauri/binaries
-          key: sidecar-${{ matrix.target }}-${{ hashFiles('src-tauri/sidecar/requirements.txt', 'src-tauri/sidecar/**/*.py', 'src-tauri/sidecar/sidecar.spec') }}
+          key: sidecar-${{ matrix.target }}-${{ hashFiles('src-tauri/sidecar/requirements.txt', 'src-tauri/sidecar/**/*.py', 'src-tauri/sidecar/sidecar.spec', 'scripts/build-sidecar.sh') }}
 
       - name: Set up Python
         if: steps.sidecar-cache.outputs.cache-hit != 'true'
