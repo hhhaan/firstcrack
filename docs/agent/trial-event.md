@@ -20,7 +20,7 @@ pre-enrollment history and are not renewed by switching plans away and back.
 
 The ordinary trial starts at `profiles.created_at`, and the usage ledger cascades
 from the profile. Clients therefore cannot change `created_at` or delete their
-profile (`20261224060000_*`). To correct a start date, use the administrative
+profile (`20261225060000_*`). To correct a start date, use the administrative
 database path.
 
 ## Event enrollment and rollout

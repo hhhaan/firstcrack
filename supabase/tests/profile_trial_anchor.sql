@@ -1,4 +1,4 @@
--- A client cannot restart its trial or quota through its profile row (20261224060000_profile_trial_anchor.sql).
+-- A client cannot restart its trial or quota through its profile row (20261225060000_profile_trial_anchor.sql).
 -- Isolated local database only. Everything rolls back.
 --   docker exec -i <local db container> psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/profile_trial_anchor.sql
 BEGIN;
