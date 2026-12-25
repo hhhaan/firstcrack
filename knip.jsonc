@@ -5,6 +5,8 @@
     "entry": [
         "src/roast-monitor.tsx",
         "scripts/check-version-sync.mjs",
+        // Invoked by generate-db-types.sh; shell script contents are outside Knip's JS graph.
+        "scripts/append-db-aliases.mjs",
         "scripts/vitest-localstorage.cjs",
         "e2e/repro/playwright.config.mjs",
         "supabase/tests/polar-database-types.ts",
