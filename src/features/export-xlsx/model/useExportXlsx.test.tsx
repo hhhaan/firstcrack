@@ -78,6 +78,11 @@ it('downloads one XLSX only after all real curves load and expires new bulk cach
         ],
         [{ session: expect.objectContaining({ id: 'batch-2' }), curve: [], bbp: [] }],
     ]);
+    expect(workbook.finish).toHaveBeenCalledExactlyOnceWith({
+        summary: 'history.xlsxSheets.summary:undefined',
+        curves: 'history.xlsxSheets.curves:undefined',
+        events: 'history.xlsxSheets.events:undefined',
+    });
     expect(workbook.close).toHaveBeenCalledOnce();
     expect(mocks.download).toHaveBeenCalledWith(expect.any(Blob), expect.stringMatching(/^roast-history-.*\.xlsx$/));
     expect(client.getQueryCache().find({ queryKey: ['roast_curve', 'batch.tsv'] })?.gcTime).toBe(300000);
@@ -120,4 +125,13 @@ it.each([
     workbook.finish.mockResolvedValue(new Blob(['xlsx']));
     await run([session()]);
     expect(mocks.download).toHaveBeenCalledOnce();
+});
+
+it('stops loading curves once the worker has failed, without blaming the batch', async () => {
+    workbook.add.mockRejectedValueOnce(new Error('Workbook worker failed to run'));
+    const { run } = await render();
+    await run([session(), session({ id: 'batch-2', tsv_path: 'second.tsv' })]);
+    expect(fetchTsvFromR2).toHaveBeenCalledExactlyOnceWith('batch.tsv');
+    expect(workbook.finish).not.toHaveBeenCalled();
+    expect(mocks.toast).toHaveBeenCalledWith(expect.stringContaining('history.exportXlsxFailed'), 'error');
 });

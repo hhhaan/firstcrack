@@ -68,9 +68,10 @@ export const useExportXlsx = () => {
                     if ((session.tsv_path && !curve.length) || (session.bbp_tsv_path && !bbp.length)) {
                         throw new Error('Referenced curve has no valid samples');
                     }
+                    // From here a failure is the worker's, not this batch's curve.
+                    loadingBatch = null;
                     await workbook.add({ session, curve, bbp });
                 }
-                loadingBatch = null;
                 const blob = await workbook.finish({
                     summary: t('history.xlsxSheets.summary'),
                     curves: t('history.xlsxSheets.curves'),

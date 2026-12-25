@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { WorkbookRowLimitError } from './workbook';
+import { type ExportBatch, WorkbookRowLimitError } from './workbook';
 import type { WorkbookReply } from './workbook.worker';
 import { startWorkbook } from './workbookWorker';
 
@@ -40,4 +40,28 @@ it('keeps the row limit apart from other failures', async () => {
     const failed = startWorkbook();
     latest().onmessage?.({ data: { error: 'out of memory', rowLimit: false } });
     await expect(failed.finish(names)).rejects.not.toBeInstanceOf(WorkbookRowLimitError);
+});
+
+const batch = { session: { id: 'batch-1' }, curve: [], bbp: [] } as unknown as ExportBatch;
+
+it('copies batches without a timer each, but yields once a frame has passed', async () => {
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+    const timer = vi.spyOn(globalThis, 'setTimeout');
+    const workbook = startWorkbook();
+    await workbook.add(batch);
+    await workbook.add(batch);
+    expect(timer).not.toHaveBeenCalled();
+    clock.mockReturnValue(20);
+    await workbook.add(batch);
+    expect(timer).toHaveBeenCalledOnce();
+    expect(latest().postMessage.mock.calls).toEqual([[{ batch }], [{ batch }], [{ batch }]]);
+    vi.restoreAllMocks();
+});
+
+it('refuses more batches after the worker failed', async () => {
+    const workbook = startWorkbook();
+    latest().onerror?.({ message: 'blocked' });
+    await Promise.resolve();
+    await expect(workbook.add(batch)).rejects.toThrow('blocked');
+    expect(latest().postMessage).not.toHaveBeenCalled();
 });
