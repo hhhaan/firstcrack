@@ -771,7 +771,6 @@
                 "yearDays_other": "최근 1년 {{count}}일",
                 "empty": "로스팅을 저장하면 시간이 쌓이고 그날 칸이 채워집니다.",
                 "loadError": "로스팅 통계를 불러오지 못했습니다.",
-                "retry": "다시 시도",
                 "streak_one": "{{count}}주 연속",
                 "batchCount_one": "{{count}}배치",
                 "grassLabel_one": "최근 1년 중 로스팅한 날 {{count}}일"

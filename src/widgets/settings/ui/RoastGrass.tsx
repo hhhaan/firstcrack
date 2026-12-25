@@ -29,12 +29,11 @@ type WeeksProps = {
     weeks: GrassDay[][];
     bestDay: string | null;
     highlight: GrassHighlight;
-    hovered: string | null;
     /** New days stay empty until the count is done. */
     settled: boolean;
 };
 
-const Weeks = memo(({ weeks, bestDay, highlight, hovered, settled }: WeeksProps) => {
+const Weeks = memo(({ weeks, bestDay, highlight, settled }: WeeksProps) => {
     const { i18n } = useTranslation();
     const labels = useMemo(() => monthLabels(weeks, i18n.language), [weeks, i18n.language]);
     const freshDays = weeks.flat().filter((day) => day.fresh);
@@ -52,10 +51,9 @@ const Weeks = memo(({ weeks, bestDay, highlight, hovered, settled }: WeeksProps)
                                 key={day.day}
                                 data-day={day.day}
                                 className={cn(
-                                    'block size-2.25 shrink-0 rounded-xs transition-opacity duration-150',
+                                    'block size-2.25 shrink-0 rounded-xs outline-offset-[0.5px] outline-primary transition-opacity duration-150 hover:outline-[1.5px]',
                                     levelClass[day.fresh ? 0 : day.level],
                                     !isLit(day, highlight, bestDay) && 'opacity-20',
-                                    hovered === day.day && 'outline-[1.5px] outline-offset-[0.5px] outline-primary',
                                 )}
                             >
                                 {day.fresh && settled ? (
@@ -111,8 +109,8 @@ export const RoastGrass = ({
 
     const tipText = (day: GrassDay) =>
         [
-            statsDayText(day.day, language, { weekday: true }),
-            ...(day.seconds > 0 || day.batches > 0
+            statsDayText(day.day, language, 'short'),
+            ...(day.batches > 0
                 ? [roastTimeText(t, day.seconds, language), t('settings.tabs.stats.batchCount', { count: day.batches })]
                 : [t('settings.tabs.stats.noRoast')]),
         ].join(' · ');
@@ -126,13 +124,7 @@ export const RoastGrass = ({
                 onPointerOver={showTip}
                 onPointerLeave={() => setTip(null)}
             >
-                <Weeks
-                    weeks={stats.weeks}
-                    bestDay={stats.best?.day ?? null}
-                    highlight={highlight}
-                    hovered={tip?.day.day ?? null}
-                    settled={settled}
-                />
+                <Weeks weeks={stats.weeks} bestDay={stats.best?.day ?? null} highlight={highlight} settled={settled} />
                 {tip ? (
                     <StatTip
                         className={cn('-mt-2 -translate-y-full', alignClass[tip.align])}

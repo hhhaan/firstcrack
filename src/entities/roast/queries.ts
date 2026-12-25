@@ -131,7 +131,7 @@ export const useRoastTimeDays = (userId: string) => {
         queryKey: roastSessionKeys.timeDays(userId, timeZone),
         queryFn: () => roastSessionApi.timeDays(userId, timeZone),
         enabled: !!userId,
-        refetchOnMount: 'always',
+        staleTime: 0,
         meta: { feature: 'roast-time-stats', rpc: 'get_roast_time_days' },
     });
 };

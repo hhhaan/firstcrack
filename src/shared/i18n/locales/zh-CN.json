@@ -771,7 +771,6 @@
                 "yearDays_other": "最近一年{{count}}天",
                 "empty": "保存烘焙后，时间会累加，当天的格子也会填上。",
                 "loadError": "无法加载烘焙统计。",
-                "retry": "重试",
                 "streak_one": "连续{{count}}周",
                 "batchCount_one": "{{count}}批次",
                 "grassLabel_one": "最近一年烘焙了{{count}}天"

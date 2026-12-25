@@ -125,7 +125,7 @@ Override per query only when server drift is user-visible before the next mutati
 
 Inventory stock reads (bean summaries, inventory alerts, roasted stock, product stock and their histories) use `staleTime: 60_000` + `refetchOnWindowFocus: true`: another PC or teammate changes stock without a local mutation. `createAppQueryClient` makes the focus manager listen to window `focus` as well as `visibilitychange`, because a desktop window stays visible while another app has focus.
 
-Lifetime roasting totals (`useRoastTimeDays`, Settings > Roasting stats) use `refetchOnMount: 'always'`: teammates' roasts have to count when the page opens. `get_roast_time_days` returns one jsonb array of local days, since a row set stops at the PostgREST limit of 1000. Its roast time must stay equal to `deriveRoastMetrics` in `src/shared/lib/roast-delta.ts` (Drop, then End, then `duration_seconds`); change both together and run `supabase/tests/roast_time_days.sql`. The total last shown is kept per device and workspace in `roastStats.lastSeen`, and only written once the fetch is idle.
+Lifetime roasting totals (`useRoastTimeDays`, Settings > Roasting stats) use `staleTime: 0`: teammates' roasts have to count when the page opens. `get_roast_time_days` returns one jsonb array of local days, since a row set stops at the PostgREST limit of 1000. Its roast time must stay equal to `deriveRoastMetrics` in `src/shared/lib/roast-delta.ts` (Drop, then End, then `duration_seconds`); change both together and run `supabase/tests/roast_time_days.sql`. The total last shown is kept per device and workspace in `roastStats.lastSeen`, and only written once a fetch has succeeded.
 
 ---
 

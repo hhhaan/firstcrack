@@ -138,7 +138,7 @@
     --color-success: #16a34a;
     --color-success-text: #166534;
     --color-success-bg: rgba(22, 163, 74, 0.12);
-    /* Roast days grid: levels 1 and 2. Levels 3 and 4 are success and success-text. */
+    /* Roast days grid: levels 1 to 3. Level 4 is success. */
     --color-grass-1: #c5ead2;
     --color-grass-2: #8ed6a8;
     --color-grass-3: #4fbb78;

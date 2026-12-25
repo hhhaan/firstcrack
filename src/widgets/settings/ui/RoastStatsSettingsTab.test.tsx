@@ -100,6 +100,15 @@ describe('RoastStatsSettingsTab', () => {
         query.fetchStatus = 'fetching';
         await open();
         expect(saved.set).not.toHaveBeenCalled();
+
+        // A failed refetch leaves the old total on screen.
+        Object.assign(query, { fetchStatus: 'idle', isError: true });
+        await reopen();
+        expect(saved.set).not.toHaveBeenCalled();
+
+        query.isError = false;
+        await reopen();
+        expect(saved.set).toHaveBeenCalled();
     });
 
     it('explains the screen before the first roast', async () => {

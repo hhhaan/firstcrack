@@ -1,8 +1,7 @@
 export {
-    buildRoastTimeStats,
     type GrassDay,
     type RoastTimeStats,
     wholeMinutes,
 } from './lib/roast-time-stats';
 export { useCountUp } from './model/useCountUp';
-export { useLastSeenRoastTime } from './model/useLastSeenRoastTime';
+export { useRoastTimeStats } from './model/useRoastTimeStats';

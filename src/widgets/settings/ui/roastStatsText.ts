@@ -1,5 +1,5 @@
 import { wholeMinutes } from '@features/roast-time-stats';
-import { parseISO } from 'date-fns';
+import { eventDayText } from '@shared/lib/day-text';
 import type { TFunction } from 'i18next';
 
 const K = 'settings.tabs.stats';
@@ -18,17 +18,6 @@ export const roastTimeText = (t: TFunction, seconds: number, language: string): 
     return minutes === 0 ? h : `${h} ${m}`;
 };
 
-/** "11월 18일". The year appears once it is not this year. */
-export const statsDayText = (
-    day: string,
-    language: string,
-    { weekday = false }: { weekday?: boolean } = {},
-): string => {
-    const date = parseISO(day);
-    return new Intl.DateTimeFormat(language, {
-        year: date.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined,
-        month: 'short',
-        day: 'numeric',
-        weekday: weekday ? 'short' : undefined,
-    }).format(date);
-};
+/** "11월 18일" for a yyyy-MM-dd day. The time keeps it a local day. */
+export const statsDayText = (day: string, language: string, weekday?: 'short'): string =>
+    eventDayText(`${day}T00:00:00`, language, weekday);

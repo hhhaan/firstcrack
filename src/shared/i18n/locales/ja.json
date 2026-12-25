@@ -771,7 +771,6 @@
                 "yearDays_other": "直近1年 {{count}}日",
                 "empty": "焙煎を保存すると時間が加算され、その日のマスが埋まります。",
                 "loadError": "焙煎統計を読み込めませんでした。",
-                "retry": "再試行",
                 "streak_one": "{{count}}週連続",
                 "batchCount_one": "{{count}}バッチ",
                 "grassLabel_one": "直近1年で焙煎した日 {{count}}日"
