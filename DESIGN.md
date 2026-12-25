@@ -125,14 +125,14 @@ Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 
 | Token | Light | 의미 |
 |---|---|---|
-| `--color-sensor-bt` | `#1a73e8` | Bean Temperature |
-| `--color-sensor-bt-target` | `rgba(26, 115, 232, 0.55)` | BT 참조 곡선 (같은 색, 낮은 알파, 점선) |
-| `--color-sensor-et` | `#d93025` | Environmental Temp |
-| `--color-sensor-et-target` | `rgba(217, 48, 37, 0.55)` | ET 참조 곡선 |
-| `--color-sensor-et-ror` | `#0b8f2a` | ET Rate of Rise |
-| `--color-sensor-et-ror-target` | `rgba(11, 143, 42, 0.55)` | ET RoR 참조 곡선 |
-| `--color-sensor-ror` | `#f4b400` | Rate of Rise |
-| `--color-sensor-ror-target` | `rgba(244, 180, 0, 0.55)` | RoR 참조 곡선 |
+| `--color-sensor-bt` | `#1677ff` | Bean Temperature |
+| `--color-sensor-bt-target` | `rgba(22, 119, 255, 0.55)` | BT 참조 곡선 (같은 색, 낮은 알파, 점선) |
+| `--color-sensor-et` | `#ff3b30` | Environmental Temp |
+| `--color-sensor-et-target` | `rgba(255, 59, 48, 0.55)` | ET 참조 곡선 |
+| `--color-sensor-et-ror` | `#12b84a` | ET Rate of Rise |
+| `--color-sensor-et-ror-target` | `rgba(18, 184, 74, 0.55)` | ET RoR 참조 곡선 |
+| `--color-sensor-ror` | `#ffae00` | Rate of Rise |
+| `--color-sensor-ror-target` | `rgba(255, 174, 0, 0.55)` | RoR 참조 곡선 |
 
 ### Phase colors
 
@@ -164,14 +164,14 @@ Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 
 | Token | Light |
 |---|---|
-| `--color-control-drum` | `oklch(0.6 0.15 155)` |
-| `--color-control-drum-target` | `oklch(0.6 0.15 155 / 0.55)` |
-| `--color-control-heat` | `oklch(0.74 0.16 80)` |
-| `--color-control-heat-target` | `oklch(0.74 0.16 80 / 0.55)` |
-| `--color-control-heat-area` | `oklch(0.74 0.16 80 / 0.22)` |
-| `--color-control-fan` | `oklch(0.56 0.16 245)` |
-| `--color-control-fan-target` | `oklch(0.56 0.16 245 / 0.55)` |
-| `--color-control-fan-area` | `oklch(0.56 0.16 245 / 0.22)` |
+| `--color-control-drum` | `#00b37a` |
+| `--color-control-drum-target` | `rgba(0, 179, 122, 0.55)` |
+| `--color-control-heat` | `#ff9f0a` |
+| `--color-control-heat-target` | `rgba(255, 159, 10, 0.55)` |
+| `--color-control-heat-area` | `rgba(255, 159, 10, 0.22)` |
+| `--color-control-fan` | `#1e9bff` |
+| `--color-control-fan-target` | `rgba(30, 155, 255, 0.55)` |
+| `--color-control-fan-area` | `rgba(30, 155, 255, 0.22)` |
 
 ### Chart chrome
 
@@ -184,9 +184,9 @@ Tailwind: `bg-palette-blue`, `text-palette-green`, `bg-palette-lavender/15` 등.
 | `--color-chart-phaseline` | `rgba(0, 0, 0, 0.07)` |
 | `--color-chart-phasebar-name` | `#444` |
 | `--color-chart-phasebar-duration` | `#555` |
-| `--color-chart-phasebar-drying` | `#f7eac4` |
-| `--color-chart-phasebar-maillard` | `#bce2f0` |
-| `--color-chart-phasebar-development` | `oklch(0.7 0.09 155)` |
+| `--color-chart-phasebar-drying` | `#ffe9a8` |
+| `--color-chart-phasebar-maillard` | `#b5e3ff` |
+| `--color-chart-phasebar-development` | `#86dcae` |
 | `--color-chart-tooltip-bg` | `#fff` |
 | `--color-chart-tooltip-border` | `rgba(0, 0, 0, 0.08)` |
 | `--color-chart-axis-pointer` | `#64748b` |
