@@ -429,7 +429,7 @@ export const MAX_CHART_MARKERS = 500;
 export const MAX_LABEL_TEXT = 2000;
 /** Counts only markers in view, so a mark late in a long roast still shows after zooming. */
 const markersInView = (markers: RoastEventMarker[], xMin: number, xMax: number) =>
-    markers.filter((m) => m.timeSec >= xMin && m.timeSec <= xMax).slice(0, MAX_CHART_MARKERS);
+    markers.filter((m) => !(m.timeSec < xMin || m.timeSec > xMax)).slice(0, MAX_CHART_MARKERS);
 const labelNote = (text: string | undefined) =>
     text && text.length > MAX_LABEL_TEXT ? `${text.slice(0, MAX_LABEL_TEXT)}…` : text;
 
