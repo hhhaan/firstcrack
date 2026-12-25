@@ -622,7 +622,7 @@ class RoasterManager:
 
     def _sensor_detached(self, exc: BaseException, event: str) -> bool:
         """The operator unplugged a local sensor: the detach, and reconnects that time out while it stays out."""
-        if event == "read_failed_disconnected":
+        if event in {"read_failed_disconnected", "first_read_failed"}:
             return any(isinstance(cause, SensorDetached) for cause in exception_chain(exc))
         incident = self._connection_incident
         return (
@@ -634,6 +634,11 @@ class RoasterManager:
 
     def _begin_connection_incident(self, exc: Exception, event: str, started_at: float | None = None) -> None:
         try:
+            if self._connection_incident is not None:
+                # A sensor unplugged during an outage that began otherwise is still out on reconnect.
+                if any(isinstance(cause, SensorDetached) for cause in exception_chain(exc)):
+                    self._connection_incident.sensor_detached = True
+                return
             if self._connection_incident is None:
                 tags = failure_tags(exc, event)
                 self._connection_incident = ConnectionIncident(

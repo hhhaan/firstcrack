@@ -45,8 +45,9 @@ the webview sends right after Drop, or at the next connect or disconnect. A drop
 Errno 19, stays an error. Level does not change the fingerprint.
 
 A local USB Phidget 1046 that reports its own detach raises `SensorDetached`. Its
-`read_failed_disconnected` is a warning, before or after Charge, because the operator unplugged the
-sensor. So is a `reconnect_failed` with reason `timeout` in the same incident, while the sensor stays out.
+`read_failed_disconnected` or `first_read_failed` is a warning, before or after Charge, because the
+operator unplugged the sensor. So is a `reconnect_failed` with reason `timeout` in an incident where the
+sensor detached, while it stays out.
 Any other reconnect failure in that incident, and a detach over a network Phidget, stay errors.
 
 Modbus connect tries three times, one second apart. pymodbus drops the socket error, so after
