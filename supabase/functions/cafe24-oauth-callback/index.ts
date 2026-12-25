@@ -1,7 +1,6 @@
 /**
  * GET /cafe24-oauth-callback?code=&state=
  * Public (Cafe24 browser redirect). Exchanges code, then parks the grant until cafe24-oauth-confirm.
- * An app version without the confirm step still connects here directly.
  */
 import { serviceClient } from '../_shared/auth.ts';
 import { cafe24Adapter } from '../_shared/channels/cafe24.ts';
@@ -13,7 +12,6 @@ import {
     tokenExpiresAtMs,
     verifyCafe24OAuthState,
 } from '../_shared/channels/cafe24-oauth.ts';
-import { type ConnectionUpsertClient, upsertChannelConnection } from '../_shared/channels/connection-upsert.ts';
 import { escapeHtml } from '../_shared/html.ts';
 import { captureEdgeException, serveWithSentry } from '../_shared/sentry.ts';
 
@@ -47,8 +45,7 @@ function codePage(mall: string, email: string, code: string): Response {
 /** A tampered/expired state is a rejected caller, not a bug — same class as a 401. */
 const STATE_REJECT_RE = /invalid state|state expired|state secret/i;
 
-function htmlPage(title: string, body: string, ok: boolean): Response {
-    const color = ok ? '#1a7f37' : '#c0392b';
+function errorPage(title: string, body: string): Response {
     const safeTitle = escapeHtml(title);
     const safeBody = escapeHtml(body);
     const doc = `<!DOCTYPE html>
@@ -57,12 +54,12 @@ function htmlPage(title: string, body: string, ok: boolean): Response {
 <style>
   body{font-family:system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;background:#faf8f5;color:#2c1810}
   .card{max-width:28rem;padding:2rem;border-radius:1rem;background:#fff;box-shadow:0 8px 32px rgba(78,50,23,.06);text-align:center}
-  h1{font-size:1.15rem;font-weight:600;color:${color};margin:0 0 .75rem}
+  h1{font-size:1.15rem;font-weight:600;color:#c0392b;margin:0 0 .75rem}
   p{font-size:.9rem;line-height:1.5;color:#5c4a3a;margin:0}
 </style></head>
 <body><div class="card"><h1>${safeTitle}</h1><p>${safeBody}</p></div></body></html>`;
     return new Response(doc, {
-        status: ok ? 200 : 400,
+        status: 400,
         headers: { 'Content-Type': 'text/html; charset=utf-8' },
     });
 }
@@ -77,7 +74,7 @@ serveWithSentry('cafe24-oauth-callback', async (req) => {
         });
     }
     if (req.method !== 'GET') {
-        return htmlPage('오류', 'Method not allowed', false);
+        return errorPage('오류', 'Method not allowed');
     }
 
     const url = new URL(req.url);
@@ -85,14 +82,15 @@ serveWithSentry('cafe24-oauth-callback', async (req) => {
     const stateRaw = url.searchParams.get('state') ?? '';
     const errParam = url.searchParams.get('error');
     if (errParam) {
-        return htmlPage('연결 취소', `카페24 권한 동의가 취소되었습니다. (${errParam})`, false);
+        return errorPage('연결 취소', `카페24 권한 동의가 취소되었습니다. (${errParam})`);
     }
     if (!code || !stateRaw) {
-        return htmlPage('오류', 'code 또는 state가 없습니다.', false);
+        return errorPage('오류', 'code 또는 state가 없습니다.');
     }
 
     try {
         const state = await verifyCafe24OAuthState(stateRaw);
+        if (!state.confirm) throw new Error('invalid state: update First Crack');
         const redirectUri = cafe24RedirectUri();
         const token = await exchangeCafe24Code(state.mallId, code, redirectUri);
         if (!token.access_token) throw new Error('missing access_token');
@@ -119,47 +117,29 @@ serveWithSentry('cafe24-oauth-callback', async (req) => {
         // cafe24-oauth-start before the state was HMAC-signed.
         const ownerId = state.ownerId ?? state.userId;
 
-        if (state.confirm) {
-            const admin = serviceClient();
-            const { data: starter, error: starterError } = await admin.auth.admin.getUserById(state.userId);
-            if (starterError || !starter.user?.email) throw new Error('requesting account not found');
-            const confirmCode = newCode();
-            const { error } = await admin.from('cafe24_oauth_pending').upsert({
-                id: state.nonce,
-                user_id: state.userId,
-                owner_id: ownerId,
-                shop_identifier: shopIdentifier,
-                display_name: displayName,
-                credentials: secrets,
-                code: confirmCode,
-                attempts: 0,
-                expires_at: new Date(Date.now() + PENDING_TTL_MS).toISOString(),
-            });
-            if (error) throw new Error(`pending connection: ${error.message}`);
-            return codePage(shopIdentifier, starter.user.email, confirmCode);
-        }
-
-        // Same write path as channel-connect: a reconnect keeps stored secrets such as webhook_secret.
-        const upserted = await upsertChannelConnection(serviceClient() as unknown as ConnectionUpsertClient, {
-            ownerId,
-            platform: 'cafe24',
-            shopIdentifier,
-            displayName,
-            secrets,
+        const admin = serviceClient();
+        const { data: starter, error: starterError } = await admin.auth.admin.getUserById(state.userId);
+        if (starterError || !starter.user?.email) throw new Error('requesting account not found');
+        const confirmCode = newCode();
+        const { error } = await admin.from('cafe24_oauth_pending').upsert({
+            id: state.nonce,
+            user_id: state.userId,
+            owner_id: ownerId,
+            shop_identifier: shopIdentifier,
+            display_name: displayName,
+            credentials: secrets,
+            code: confirmCode,
+            attempts: 0,
+            expires_at: new Date(Date.now() + PENDING_TTL_MS).toISOString(),
         });
-        if (!upserted.ok) throw new Error(upserted.error?.message ?? `connection ${upserted.step} failed`);
-
-        return htmlPage(
-            '카페24 연결 완료',
-            'First Crack 앱으로 돌아가면 채널이 활성화됩니다. 이 창을 닫아도 됩니다.',
-            true,
-        );
+        if (error) throw new Error(`pending connection: ${error.message}`);
+        return codePage(shopIdentifier, starter.user.email, confirmCode);
     } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         console.error('[cafe24-oauth-callback]', msg);
         if (!STATE_REJECT_RE.test(msg)) {
             await captureEdgeException(e, { function: 'cafe24-oauth-callback' });
         }
-        return htmlPage('연결 실패', msg.slice(0, 400), false);
+        return errorPage('연결 실패', msg.slice(0, 400));
     }
 });

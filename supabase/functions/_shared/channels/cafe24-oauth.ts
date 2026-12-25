@@ -65,9 +65,9 @@ export type Cafe24OAuthState = {
     ownerId?: string;
     mallId: string;
     displayName?: string;
-    /** Also the `cafe24_oauth_pending` id when `confirm` is set. */
+    /** Also the `cafe24_oauth_pending` id. */
     nonce: string;
-    /** The app that started can ask for the code, so the callback parks the grant instead of connecting. */
+    /** Missing on a state signed before the confirm step was required; the callback rejects it. */
     confirm?: boolean;
     exp: number;
 };
