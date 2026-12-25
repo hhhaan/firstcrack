@@ -621,7 +621,12 @@ class RoasterManager:
         return "error"
 
     def _sensor_detached(self, exc: BaseException, event: str) -> bool:
-        """The operator unplugged a local sensor: the detach, and reconnects that time out while it stays out."""
+        """Before Charge, the operator unplugged a local sensor: the detach, and reconnects that time out while it stays out.
+
+        After Charge the roast record really breaks, so the same failures stay errors.
+        """
+        if self._roast_active:
+            return False
         detached = any(isinstance(cause, SensorDetached) for cause in exception_chain(exc))
         if event in {"read_failed_disconnected", "first_read_failed"}:
             return detached
