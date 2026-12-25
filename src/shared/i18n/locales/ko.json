@@ -2712,8 +2712,11 @@
             "webhookSecret": "웹훅 서명 시크릿 (선택)",
             "webhookSecretHelp": "Shopify 관리자 → 설정 → 알림 → 웹훅 → signing secret. Shopify 스토어를 2개 이상 연결하면 필수입니다.",
             "oauthCta": "카페24에서 연결",
-            "oauthWaiting": "브라우저에서 동의 후 대기 중…",
-            "oauthWaitTimeout": "연결 확인 시간이 초과되었습니다. 동의 후 채널 목록을 새로고침하세요.",
+            "oauthCode": "확인 코드",
+            "oauthCodeHelp": "브라우저에서 카페24 권한에 동의하면 6자리 코드가 표시됩니다. 10분 안에 입력하세요.",
+            "oauthCodeWrong": "코드가 맞지 않습니다. 브라우저에 표시된 코드를 확인하세요.",
+            "oauthCodeExpired": "코드를 확인할 수 없습니다. 브라우저에서 동의를 마쳤는지 확인하거나, 취소하고 처음부터 다시 연결하세요.",
+            "oauthCodeCta": "연결 완료",
             "errRequired": "필수 항목을 입력하세요.",
             "lastSync": "마지막 동기화 {{at}}",
             "connect": {
@@ -2723,7 +2726,7 @@
             },
             "help": {
                 "naver": "커머스API 센터 → 애플리케이션 → Client ID / Client Secret 복사 (SELF).",
-                "cafe24": "Mall ID를 입력한 뒤 카페24에서 권한에 동의하면 연결됩니다. 토큰은 서버에만 저장됩니다.",
+                "cafe24": "Mall ID를 입력하고 카페24에서 권한에 동의한 뒤, 브라우저에 표시된 코드를 입력하면 연결됩니다. 토큰은 서버에만 저장됩니다.",
                 "shopify": "Shopify 관리자 → 앱 개발 → custom app(read_orders, read_products) 설치 후 도메인과 Admin API access token 입력."
             },
             "platform": {

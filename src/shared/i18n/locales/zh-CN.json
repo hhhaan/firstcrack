@@ -2712,8 +2712,11 @@
             "webhookSecret": "Webhook 签名密钥（可选）",
             "webhookSecretHelp": "Shopify 后台 → 设置 → 通知 → Webhook → signing secret。连接两个及以上 Shopify 店铺时必填。",
             "oauthCta": "通过 Cafe24 连接",
-            "oauthWaiting": "等待浏览器授权…",
-            "oauthWaitTimeout": "连接确认超时。授权后请刷新渠道列表。",
+            "oauthCode": "确认码",
+            "oauthCodeHelp": "在 Cafe24 中同意权限后，浏览器会显示 6 位确认码。请在 10 分钟内输入。",
+            "oauthCodeWrong": "确认码不正确。请核对浏览器中显示的确认码。",
+            "oauthCodeExpired": "无法验证确认码。请确认已在浏览器中完成授权，或取消后重新连接。",
+            "oauthCodeCta": "完成连接",
             "errRequired": "请填写所有必填项。",
             "lastSync": "上次同步 {{at}}",
             "connect": {
@@ -2723,7 +2726,7 @@
             },
             "help": {
                 "naver": "Commerce API Center → 应用 → 复制 Client ID 和 Client Secret（SELF 类型）。",
-                "cafe24": "输入 Mall ID，在 Cafe24 中同意权限即可连接。令牌仅保存在服务器。",
+                "cafe24": "输入 Mall ID，在 Cafe24 中同意权限，然后输入浏览器中显示的确认码即可连接。令牌仅保存在服务器。",
                 "shopify": "Shopify 后台 → 开发应用 → 安装具有 read_orders、read_products 权限的自定义应用 → 粘贴店铺域名和 Admin API 访问令牌。"
             },
             "platform": {

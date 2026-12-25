@@ -27,6 +27,9 @@ export type ConnectCredentials =
     | { client_id: string; client_secret: string } // naver
     | { shop: string; access_token: string; webhook_secret?: string }; // shopify
 
+/** `expired` also covers too many wrong codes and a consent that is not finished yet. */
+export type Cafe24ConfirmResult = 'connected' | 'wrong_code' | 'expired';
+
 /** One sellable variant/product as the platform reports it (from `channel-products`, secrets stay server-side). */
 export interface ChannelListing {
     platformProductId: string;
@@ -68,19 +71,25 @@ export const salesChannelApi = {
         return data.connection as SalesChannelConnection;
     },
 
-    /** Cafe24 OAuth: returns authorize URL for browser open. Callback stores connection. */
+    /** Cafe24 OAuth: opens `authorizeUrl` in the browser, which then shows the code for `confirmCafe24OAuth`. */
     startCafe24OAuth: async (
         mallId: string,
         displayName?: string,
         workspaceOwnerId?: string,
-    ): Promise<{ authorizeUrl: string }> => {
+    ): Promise<{ authorizeUrl: string; confirmId: string }> => {
         const { data, error } = await supabase.functions.invoke('cafe24-oauth-start', {
-            body: { mallId, displayName, workspaceOwnerId },
+            body: { mallId, displayName, workspaceOwnerId, confirm: true },
         });
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
-        if (!data?.authorizeUrl) throw new Error('missing authorizeUrl');
-        return { authorizeUrl: String(data.authorizeUrl) };
+        if (!data?.authorizeUrl || !data.confirmId) throw new Error('missing authorizeUrl');
+        return { authorizeUrl: String(data.authorizeUrl), confirmId: String(data.confirmId) };
+    },
+
+    confirmCafe24OAuth: async (confirmId: string, code: string): Promise<Cafe24ConfirmResult> => {
+        const { data, error } = await supabase.functions.invoke('cafe24-oauth-confirm', { body: { confirmId, code } });
+        if (error) throw error;
+        return data.result as Cafe24ConfirmResult;
     },
 
     disconnect: async (connectionId: string): Promise<void> => {

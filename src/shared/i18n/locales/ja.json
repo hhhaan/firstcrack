@@ -2712,8 +2712,11 @@
             "webhookSecret": "Webhook署名シークレット（任意）",
             "webhookSecretHelp": "Shopify管理画面 → 設定 → 通知 → Webhook → signing secret。Shopifyストアを2つ以上接続する場合は必須です。",
             "oauthCta": "Cafe24で接続",
-            "oauthWaiting": "ブラウザでの同意を待っています…",
-            "oauthWaitTimeout": "接続確認がタイムアウトしました。同意後、チャネル一覧を更新してください。",
+            "oauthCode": "確認コード",
+            "oauthCodeHelp": "Cafe24で権限に同意すると、ブラウザに6桁のコードが表示されます。10分以内に入力してください。",
+            "oauthCodeWrong": "コードが正しくありません。ブラウザに表示されたコードを確認してください。",
+            "oauthCodeExpired": "コードを確認できません。ブラウザで同意が完了しているか確認するか、キャンセルして最初から接続してください。",
+            "oauthCodeCta": "接続を完了",
             "errRequired": "必須項目をすべて入力してください。",
             "lastSync": "最終同期 {{at}}",
             "connect": {
@@ -2723,7 +2726,7 @@
             },
             "help": {
                 "naver": "Commerce API Center → アプリケーション → Client IDとClient Secretをコピー（SELFタイプ）。",
-                "cafe24": "Mall IDを入力し、Cafe24で権限に同意すると接続されます。トークンはサーバーのみに保存されます。",
+                "cafe24": "Mall IDを入力し、Cafe24で権限に同意した後、ブラウザに表示されたコードを入力すると接続されます。トークンはサーバーのみに保存されます。",
                 "shopify": "Shopify管理画面 → アプリ開発 → read_orders・read_products権限のカスタムアプリをインストール → ショップドメインとAdmin APIアクセストークンを貼り付け。"
             },
             "platform": {

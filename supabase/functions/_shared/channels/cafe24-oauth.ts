@@ -65,7 +65,10 @@ export type Cafe24OAuthState = {
     ownerId?: string;
     mallId: string;
     displayName?: string;
+    /** Also the `cafe24_oauth_pending` id when `confirm` is set. */
     nonce: string;
+    /** The app that started can ask for the code, so the callback parks the grant instead of connecting. */
+    confirm?: boolean;
     exp: number;
 };
 
@@ -95,6 +98,7 @@ export async function verifyCafe24OAuthState(raw: string): Promise<Cafe24OAuthSt
         mallId: String(json.mallId).trim().toLowerCase(),
         displayName: json.displayName ? String(json.displayName) : undefined,
         nonce: String(json.nonce ?? ''),
+        confirm: json.confirm === true,
         exp: Number(json.exp),
     };
 }

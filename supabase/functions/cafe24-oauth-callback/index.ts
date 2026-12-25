@@ -1,6 +1,7 @@
 /**
  * GET /cafe24-oauth-callback?code=&state=
- * Public (Cafe24 browser redirect). Exchanges code, stores connection + secrets.
+ * Public (Cafe24 browser redirect). Exchanges code, then parks the grant until cafe24-oauth-confirm.
+ * An app version without the confirm step still connects here directly.
  */
 import { serviceClient } from '../_shared/auth.ts';
 import { cafe24Adapter } from '../_shared/channels/cafe24.ts';
@@ -15,6 +16,33 @@ import {
 import { type ConnectionUpsertClient, upsertChannelConnection } from '../_shared/channels/connection-upsert.ts';
 import { escapeHtml } from '../_shared/html.ts';
 import { captureEdgeException, serveWithSentry } from '../_shared/sentry.ts';
+
+const PENDING_TTL_MS = 10 * 60 * 1000;
+
+const newCode = (): string =>
+    String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+
+/** Plain text, because the default functions domain does not render HTML and the code must stay readable. */
+function codePage(mall: string, email: string, code: string): Response {
+    return new Response(
+        `First Crack 확인 코드: ${code}
+
+쇼핑몰: ${mall}
+연결을 요청한 First Crack 계정: ${email}
+
+이 계정이 본인 것이면 First Crack 앱에 코드를 입력하세요. 코드는 10분 뒤 만료됩니다.
+
+직접 시작한 연결이 아니면 이 창을 닫으세요. 코드를 알려주면 상대방이 이 쇼핑몰의 주문을 볼 수 있습니다.
+`,
+        {
+            headers: {
+                'Content-Type': 'text/plain; charset=utf-8',
+                'Cache-Control': 'no-store',
+                'X-Content-Type-Options': 'nosniff',
+            },
+        },
+    );
+}
 
 /** A tampered/expired state is a rejected caller, not a bug — same class as a 401. */
 const STATE_REJECT_RE = /invalid state|state expired|state secret/i;
@@ -90,6 +118,26 @@ serveWithSentry('cafe24-oauth-callback', async (req) => {
         // has_workspace_access(user_id)). Membership was verified in
         // cafe24-oauth-start before the state was HMAC-signed.
         const ownerId = state.ownerId ?? state.userId;
+
+        if (state.confirm) {
+            const admin = serviceClient();
+            const { data: starter, error: starterError } = await admin.auth.admin.getUserById(state.userId);
+            if (starterError || !starter.user?.email) throw new Error('requesting account not found');
+            const confirmCode = newCode();
+            const { error } = await admin.from('cafe24_oauth_pending').upsert({
+                id: state.nonce,
+                user_id: state.userId,
+                owner_id: ownerId,
+                shop_identifier: shopIdentifier,
+                display_name: displayName,
+                credentials: secrets,
+                code: confirmCode,
+                attempts: 0,
+                expires_at: new Date(Date.now() + PENDING_TTL_MS).toISOString(),
+            });
+            if (error) throw new Error(`pending connection: ${error.message}`);
+            return codePage(shopIdentifier, starter.user.email, confirmCode);
+        }
 
         // Same write path as channel-connect: a reconnect keeps stored secrets such as webhook_secret.
         const upserted = await upsertChannelConnection(serviceClient() as unknown as ConnectionUpsertClient, {

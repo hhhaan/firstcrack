@@ -25,7 +25,8 @@ Schema lives in `supabase/migrations/`. Privileged network and secret handling l
 | `delete-account` | user JWT + typed email | Delete the caller's own account: R2 `profiles/{uid}/`, Storage `{uid}/` in every bucket, then the auth user (rows cascade). Refuses with 409 while a subscription runs or the caller owns a team with members. R2 token needs list and delete | `functions/delete-account/` |
 | `channel-products` | user JWT | List a connection's platform catalog for SKU mapping (#131); secrets stay server-side, Naver returns `[]` | `functions/channel-products/` |
 | `cafe24-oauth-start` | user JWT | Signed OAuth state → authorize URL | `functions/cafe24-oauth-start/` |
-| `cafe24-oauth-callback` | public redirect | Code exchange → connection + secrets | `functions/cafe24-oauth-callback/` |
+| `cafe24-oauth-callback` | public redirect | Code exchange → parks the grant in `cafe24_oauth_pending` and shows a code (old apps: connection + secrets) | `functions/cafe24-oauth-callback/` |
+| `cafe24-oauth-confirm` | user JWT of the starter + that code | Parked grant → connection + secrets | `functions/cafe24-oauth-confirm/` |
 | `order-sync` | user JWT **or** `x-cron-secret` (`verify_jwt = false`) | Pull/upsert orders; token refresh | `functions/order-sync/`, `_shared/channels/*` |
 | `order-webhook` | platform signature (**`verify_jwt = false` — deploy `--no-verify-jwt`**) | Push ingest; topic-routed, idempotent per `X-Shopify-Webhook-Id` | `functions/order-webhook/`, `_shared/webhook-auth.ts`, `_shared/channels/shopify-webhook.ts` |
 | `order-dispatch` | user JWT (+ workspace/org rules) | Mark shipped on platform (connection must have the order's owner and platform); `order_dispatches`; takes the `order_sync_runs` run lock (`trigger='dispatch'`) | `functions/order-dispatch/`, `_shared/channels/run-lock.ts` |
@@ -78,7 +79,7 @@ Presign expiry: **300s** (`_shared/r2.ts`). Profile keys: `profiles/{uuid}/{uuid
 | Data | Allowed writers |
 |------|-----------------|
 | R2 objects | Client PUT/GET only via presigned URLs from get-*-url EFs |
-| `sales_channel_secrets` | Edge service role only (RLS on, no authenticated grant) |
+| `sales_channel_secrets`, `cafe24_oauth_pending` | Edge service role only (RLS on, no authenticated grant) |
 | `subscriptions`, billing columns on `profiles` | `polar-webhook` (client write locked by migrations) |
 | `profiles.simulator_enabled` | service role only (client write frozen with billing columns) |
 | `auth.users` delete (account deletion) | `delete-account` only; every user-owned table cascades from `auth.users` or `profiles` (`20261219120000_*`) |

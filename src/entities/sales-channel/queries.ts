@@ -66,6 +66,18 @@ export const useStartCafe24OAuth = () =>
         meta: { silentError: true, feature: 'sales-channel' },
     });
 
+export const useConfirmCafe24OAuth = (userId: string) => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: ({ confirmId, code }: { confirmId: string; code: string }) =>
+            salesChannelApi.confirmCafe24OAuth(confirmId, code),
+        meta: { feature: 'sales-channel' },
+        onSuccess: (result) => {
+            if (result === 'connected') void qc.invalidateQueries({ queryKey: salesChannelKeys.all(userId) });
+        },
+    });
+};
+
 export const useDisconnectChannel = (userId: string) => {
     const qc = useQueryClient();
     return useMutation({
