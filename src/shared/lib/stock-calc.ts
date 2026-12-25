@@ -6,6 +6,8 @@ export type StockSummaryValues = {
     availableGrams: number;
     reservedGrams: number;
     effectiveGrams: number;
+    /** Reservation horizon the server used for this summary; absent when unknown. */
+    horizonDays?: number;
 };
 
 export const calcPlanBatchCount = (

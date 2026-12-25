@@ -2,6 +2,7 @@ import type { PlanBatchWithProgress } from '@shared/types/database.types';
 import { describe, expect, it } from 'vitest';
 import {
     batchGreenNeededGramsFromBatch,
+    editedBatchReservedGrams,
     isBatchStockShort,
     isRecurringHorizonStockShort,
     recurringHorizonGreenNeededGrams,
@@ -74,5 +75,52 @@ describe('isRecurringHorizonStockShort', () => {
         const needed = recurringHorizonGreenNeededGrams('weekly', dtstart, 5, 1);
         expect(isRecurringHorizonStockShort(needed - 1, 'weekly', dtstart, 5, 1)).toBe(true);
         expect(isRecurringHorizonStockShort(needed, 'weekly', dtstart, 5, 1)).toBe(false);
+    });
+});
+
+describe('editedBatchReservedGrams', () => {
+    const now = new Date('2026-12-14T12:00:00Z');
+    const pending = (over: Partial<PlanBatchWithProgress> = {}) =>
+        batch({
+            id: '0b6f2f5e-8a51-4c1b-9d43-2a7c5e1f3d90',
+            status: 'pending',
+            exception_type: null,
+            scheduled_date: '2026-12-20',
+            ...over,
+        });
+
+    it('returns what the server reserved for a pending batch inside the horizon', () => {
+        expect(editedBatchReservedGrams(pending(), 'bean-1', 28, now)).toBe(10000);
+        expect(editedBatchReservedGrams(pending({ status: 'in-progress' }), 'bean-1', 28, now)).toBe(10000);
+        expect(editedBatchReservedGrams(pending({ scheduled_date: null }), 'bean-1', 28, now)).toBe(10000);
+        expect(editedBatchReservedGrams(pending({ scheduled_date: '2026-12-01' }), 'bean-1', 28, now)).toBe(10000);
+    });
+
+    it('returns only the remaining sessions of a partly completed batch', () => {
+        expect(editedBatchReservedGrams(pending({ completed_sessions: 1 }), 'bean-1', 28, now)).toBe(5000);
+    });
+
+    it('returns 0 for a batch scheduled beyond the horizon', () => {
+        expect(editedBatchReservedGrams(pending({ scheduled_date: '2027-01-11' }), 'bean-1', 28, now)).toBe(10000);
+        expect(editedBatchReservedGrams(pending({ scheduled_date: '2027-01-12' }), 'bean-1', 28, now)).toBe(0);
+        expect(editedBatchReservedGrams(pending({ scheduled_date: '2026-12-21' }), 'bean-1', 7, now)).toBe(10000);
+        expect(editedBatchReservedGrams(pending({ scheduled_date: '2026-12-22' }), 'bean-1', 7, now)).toBe(0);
+    });
+
+    it('returns 0 when the horizon the stock was read with is unknown', () => {
+        expect(editedBatchReservedGrams(pending(), 'bean-1', undefined, now)).toBe(0);
+    });
+
+    it('returns 0 for another bean, so a switched bean gets no add-back', () => {
+        expect(editedBatchReservedGrams(pending(), 'bean-2', 28, now)).toBe(0);
+    });
+
+    it('returns 0 for batches the server does not reserve as rows', () => {
+        expect(editedBatchReservedGrams(pending({ status: 'completed' }), 'bean-1', 28, now)).toBe(0);
+        expect(editedBatchReservedGrams(pending({ exception_type: 'cancelled' }), 'bean-1', 28, now)).toBe(0);
+        expect(editedBatchReservedGrams(pending({ id: 'rule-1:2026-12-20' }), 'bean-1', 28, now)).toBe(0);
+        expect(editedBatchReservedGrams(pending({ id: '__optimistic__1765700000000' }), 'bean-1', 28, now)).toBe(0);
+        expect(editedBatchReservedGrams(pending({ plan_id: '' }), 'bean-1', 28, now)).toBe(0);
+        expect(editedBatchReservedGrams(pending({ bean_id: null, blend_id: 'blend-1' }), 'bean-1', 28, now)).toBe(0);
     });
 });

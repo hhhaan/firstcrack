@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { beanStockEventApi, type StockSummary, stockEventKeys } from '@entities/bean-stock-event';
 import type { BlendWithComponents } from '@entities/blend';
+import type { PlanBatchWithProgress } from '@shared/types/database.types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { addDays, format } from 'date-fns';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -248,5 +250,101 @@ describe('AddBatchModal shared stock query', () => {
         expect(qc.getQueryData(stockEventKeys.summariesByUser('other'))).toEqual({});
         expect(beanStockEventApi.getStockSummariesByUser).toHaveBeenLastCalledWith('other');
         expect(beanStockEventApi.getStockSummary).not.toHaveBeenCalled();
+    });
+
+    describe('editing a pending batch', () => {
+        // 10 kg on hand, this batch reserves 8 kg (2 × 4 kg) → the server reports 2 kg effective.
+        const pendingBatch = (over: Partial<PlanBatchWithProgress> = {}): PlanBatchWithProgress =>
+            ({
+                id: '0b6f2f5e-8a51-4c1b-9d43-2a7c5e1f3d90',
+                plan_id: 'plan-1',
+                bean_id: 'bean-0',
+                blend_id: null,
+                batch_type: 'Single Origin',
+                status: 'pending',
+                exception_type: null,
+                scheduled_date: format(addDays(new Date(), 1), 'yyyy-MM-dd'),
+                target_roasted_kg: 6.56,
+                batch_size_kg: 4,
+                yield_pct: 0.82,
+                batch_count: 2,
+                completed_sessions: 0,
+                machine_id: null,
+                roast_profile_id: null,
+                rrule: null,
+                notes: null,
+                ...over,
+            }) as PlanBatchWithProgress;
+        const reserved = (effectiveGrams: number): StockSummary => ({
+            currentGrams: 10000,
+            availableGrams: 10000,
+            reservedGrams: 10000 - effectiveGrams,
+            effectiveGrams,
+            horizonDays: 28,
+        });
+        const renderEdit = async (editingBatch: PlanBatchWithProgress | null) => {
+            await act(async () =>
+                root.render(
+                    <QueryClientProvider client={qc}>
+                        <AddBatchModal open onClose={() => {}} editingBatch={editingBatch} />
+                    </QueryClientProvider>,
+                ),
+            );
+            await flush();
+        };
+
+        it("does not count the batch's own reservation twice when nothing changed", async () => {
+            vi.mocked(beanStockEventApi.getStockSummariesByUser).mockResolvedValue({ 'bean-0': reserved(2000) });
+            await renderEdit(pendingBatch());
+            expect(state.panel?.greenNeeded).toBe(8);
+            expect(state.panel?.effectiveStockKg).toBe(10);
+            expect(state.panel?.stockSufficient).toBe(true);
+            expect(state.source?.stockChecks.isShortage).toBe(false);
+        });
+
+        it('still flags a shortage when the edit needs more than is on hand', async () => {
+            vi.mocked(beanStockEventApi.getStockSummariesByUser).mockResolvedValue({ 'bean-0': reserved(2000) });
+            await renderEdit(pendingBatch());
+            act(() => state.quantity?.onTargetRoastedChange('9.84'));
+            expect(state.panel?.greenNeeded).toBe(12);
+            expect(state.panel?.effectiveStockKg).toBe(10);
+            expect(state.panel?.stockSufficient).toBe(false);
+            expect(state.source?.stockChecks.isShortage).toBe(true);
+            expect(state.source?.stockSummaryEffectiveGrams).toBe(10000);
+            expect(state.source?.plannedGrams).toBe(12000);
+        });
+
+        it("does not add the old bean's reservation to a newly chosen bean", async () => {
+            state.beans = [
+                { id: 'bean-0', name: 'Bean' },
+                { id: 'bean-1', name: 'Other' },
+            ];
+            vi.mocked(beanStockEventApi.getStockSummariesByUser).mockResolvedValue({
+                'bean-0': reserved(2000),
+                'bean-1': { ...summary(3000), horizonDays: 28 },
+            });
+            await renderEdit(pendingBatch());
+            act(() => state.source?.onBeanSelect('bean-1'));
+            expect(state.panel?.effectiveStockKg).toBe(3);
+            expect(state.panel?.stockSufficient).toBe(false);
+        });
+
+        it('adds nothing back for a batch beyond the reservation horizon', async () => {
+            vi.mocked(beanStockEventApi.getStockSummariesByUser).mockResolvedValue({ 'bean-0': reserved(2000) });
+            await renderEdit(pendingBatch({ scheduled_date: format(addDays(new Date(), 40), 'yyyy-MM-dd') }));
+            expect(state.panel?.effectiveStockKg).toBe(2);
+            expect(state.panel?.stockSufficient).toBe(false);
+        });
+
+        it('leaves create mode unchanged', async () => {
+            vi.mocked(beanStockEventApi.getStockSummariesByUser).mockResolvedValue({ 'bean-0': reserved(2000) });
+            await renderEdit(null);
+            act(() => {
+                state.source?.onBeanSelect('bean-0');
+                state.quantity?.onTargetRoastedChange('6.56');
+            });
+            expect(state.panel?.effectiveStockKg).toBe(2);
+            expect(state.panel?.stockSufficient).toBe(false);
+        });
     });
 });

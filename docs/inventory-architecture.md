@@ -117,7 +117,7 @@ Blend grams: `save_roast_op` and `deduct_plan_batch_remaining` both order compon
 
 | Ledger | Aggregation | Consumers |
 |---|---|---|
-| bean | `getStockSummariesByUser` → `{ currentGrams, reservedGrams, effectiveGrams }`. Reserved = remaining planned sessions × batch size | Bean list/detail, dashboard, add-batch modal |
+| bean | `getStockSummariesByUser` → `{ currentGrams, reservedGrams, effectiveGrams, horizonDays }`. Reserved = remaining planned sessions × batch size. Editing a saved single-origin batch adds its own reservation back once (`editedBatchReservedGrams`, same conditions and horizon as the server) | Bean list/detail, dashboard, add-batch modal |
 | roasted | `get_user_roasted_stock` → keys `bean:<id>` \| `blend:<id>` | Bulk UI, package/blend modals |
 | product | `get_user_product_stock` → units by product | Products / orders |
 

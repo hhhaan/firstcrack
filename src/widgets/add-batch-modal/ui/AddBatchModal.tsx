@@ -138,6 +138,7 @@ const AddBatchForm = ({
         date,
         batchSizeNum,
         batchCount,
+        editingBatch,
     });
 
     const handleProfileSelect = (id: string) => {
@@ -279,7 +280,7 @@ const AddBatchForm = ({
                             blends={activeBlends(blends, [blendId])}
                             stockSummaries={stockSummaries}
                             plannedGrams={plannedGrams}
-                            stockSummaryEffectiveGrams={stockSummary?.effectiveGrams}
+                            stockSummaryEffectiveGrams={stockChecks.availableGrams}
                             stockChecks={stockChecks}
                             onProfileSelect={handleProfileSelect}
                             onBeanSelect={handleBeanSelect}
