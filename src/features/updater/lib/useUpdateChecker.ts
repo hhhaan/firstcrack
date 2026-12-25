@@ -212,9 +212,12 @@ export const useUpdateChecker = (): UseUpdateCheckerReturn => {
         setState((prev) => ({ ...prev, status: 'applying', error: null }));
         try {
             writeLastDownloadedVersion(versionRef.current ?? '');
+            const isWindows = platform() === 'windows';
+            // 켜져 있는 사이드카는 설치 프로그램이 교체할 파일을 잠근다.
+            if (isWindows) await invoke('stop_sidecar_for_update');
             await updateRef.current?.install();
             // Windows는 install()에서 앱을 종료한다.
-            if (platform() !== 'windows') await invoke('relaunch_for_update');
+            if (!isWindows) await invoke('relaunch_for_update');
         } catch (error) {
             clearLastDownloadedVersion();
             const msg = error instanceof Error ? error.message : 'updater.relaunchError';

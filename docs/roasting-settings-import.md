@@ -58,4 +58,4 @@ Firescope 그래프 가져오기는 온도 범위·단위, 시간 범위·눈금
 
 검증: `cargo test --locked --lib`, `cargo clippy --locked --all-targets -- -D warnings`, `pnpm verify:all`, 세 가져오기 Playwright 시나리오. 2026-10-11 macOS에서 실제 Firescope·Artisan(`found`)과 Cropster(`not-found`)의 Rust 결과를 이관 전 Python과 대조해 snapshot 전체 일치 및 원본 9개 파일의 SHA-256 불변을 확인했다. Cropster `found` 결과는 fixture로 검증했다. CI는 Ubuntu 및 macOS arm64/x86_64·Windows에서 native 단위 테스트를 실행하도록 구성했다. 태그 전 전체 데스크톱 빌드·실행 검증은 별도로 수행한다.
 
-사이드카 바이너리가 없는 환경의 native 단위 테스트는 `TAURI_CONFIG='{"bundle":{"externalBin":[]}}'`를 지정한다. CI의 native 테스트에도 이 설정을 적용하고, PR에서는 기존 Rust 변경 경로 gate를 재사용한다. 앱 패키징은 원래 사이드카 번들 설정을 사용한다.
+Windows에서 사이드카 폴더 없이 native 단위 테스트를 돌릴 때는 `TAURI_CONFIG='{"bundle":{"resources":[]}}'`를 지정한다. CI의 native 테스트에도 이 설정을 적용하고, PR에서는 기존 Rust 변경 경로 gate를 재사용한다. 앱 패키징은 원래 사이드카 번들 설정을 사용한다.

@@ -224,8 +224,6 @@ jobs:
         if: runner.os == 'macOS'
         run: cargo test --locked --lib
         working-directory: src-tauri
-        env:
-          TAURI_CONFIG: '{"bundle":{"externalBin":[]}}'
 
       - name: Install frontend deps
         run: pnpm install
@@ -273,9 +271,19 @@ jobs:
         if: steps.sidecar-cache.outputs.cache-hit != 'true'
         run: pnpm run build:sidecar
 
+      # Before the smoke test, so that it starts the signed files with the hardened runtime.
+      # Runs on cache hit too: cached files are not signed.
+      - name: Sign sidecar files
+        if: runner.os == 'macOS'
+        run: bash scripts/sign-sidecar.sh
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+
       # Runs on cache hit too: a cached binary that no longer boots is exactly the bug (#342).
       - name: Smoke-test sidecar binary
-        run: bash scripts/smoke-sidecar.sh ${{ matrix.target }}
+        run: bash scripts/smoke-sidecar.sh
 
       - name: Build Tauri app
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1

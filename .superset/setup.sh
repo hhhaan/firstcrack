@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Superset workspace bootstrap for fc-desktop.
-# Runs in every new worktree: deps + sidecar venv + env symlinks + Tauri external binary.
+# Runs in every new worktree: deps + sidecar venv + env symlinks + packaged sidecar.
 # Idempotent — safe to re-run. See AGENTS.md (setup) and .superset/config.json.
 set -euo pipefail
 
@@ -39,36 +39,21 @@ for f in .env .env.development .env.production; do
     fi
 done
 
-echo "▶ Tauri external sidecar binary"
-# src-tauri/binaries/sidecar-* is gitignored, but tauri.macos.conf.json declares
-# externalBin: ["binaries/sidecar"], so `pnpm tauri dev` fails without it.
-# Dev runs the venv sidecar (see package.json "dev"), so the binary only needs to
-# exist for the Tauri build — copy the one already built in the main checkout.
-TARGET="$(rustc --print host-target 2>/dev/null || python3 -c '
-import platform
-m = platform.machine()
-s = platform.system()
-if s == "Darwin":
-    print("aarch64-apple-darwin" if m == "arm64" else "x86_64-apple-darwin")
-elif s == "Windows":
-    print("x86_64-pc-windows-msvc")
-else:
-    print("x86_64-unknown-linux-gnu")
-')"
-DEST="$REPO_ROOT/src-tauri/binaries/sidecar-$TARGET"
+echo "▶ Packaged sidecar"
+# src-tauri/binaries/ is gitignored. Dev runs the venv sidecar (see package.json "dev") and
+# the app falls back to this copy, so take the one already built in the main checkout.
+DEST="$REPO_ROOT/src-tauri/binaries/sidecar"
+SRC="$MAIN_WORKTREE/src-tauri/binaries/sidecar"
 
-if [[ -f "$DEST" ]]; then
-    echo "  exists: $(basename "$DEST")"
+if [[ -d "$DEST" ]]; then
+    echo "  exists: src-tauri/binaries/sidecar"
+elif [[ -d "$SRC" ]]; then
+    mkdir -p "$REPO_ROOT/src-tauri/binaries"
+    cp -R "$SRC" "$DEST"
+    echo "  copied from main checkout"
 else
-    SRC="$MAIN_WORKTREE/src-tauri/binaries/sidecar-$TARGET"
-    if [[ -f "$SRC" ]]; then
-        mkdir -p "$REPO_ROOT/src-tauri/binaries"
-        cp "$SRC" "$DEST"
-        echo "  copied from main checkout"
-    else
-        echo "  warn: sidecar binary missing and not found in main checkout." >&2
-        echo "        build it with: pnpm build:sidecar  (needs pyinstaller)" >&2
-    fi
+    echo "  warn: packaged sidecar missing and not found in main checkout." >&2
+    echo "        build it with: pnpm build:sidecar  (needs pyinstaller)" >&2
 fi
 
 echo ""

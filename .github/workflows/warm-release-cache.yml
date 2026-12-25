@@ -79,8 +79,6 @@ jobs:
         if: runner.os == 'macOS'
         run: cargo test --locked --lib
         working-directory: src-tauri
-        env:
-          TAURI_CONFIG: '{"bundle":{"externalBin":[]}}'
 
       - name: Install frontend deps
         run: pnpm install
@@ -111,7 +109,7 @@ jobs:
 
       # Runs on cache hit too: a cached binary that no longer boots is exactly the bug (#342).
       - name: Smoke-test sidecar binary
-        run: bash scripts/smoke-sidecar.sh ${{ matrix.target }}
+        run: bash scripts/smoke-sidecar.sh
 
       # --no-bundle: full release-profile cargo compile (what the cache is for),
       # skips bundling/signing/updater artifacts so no signing secrets needed.

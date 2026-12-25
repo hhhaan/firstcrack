@@ -50,9 +50,10 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.datas,
     [],
+    # onedir: 라이브러리는 실행 파일 옆 _internal/에 풀린 채 배포한다. onefile은 실행할 때마다
+    # 임시 폴더에 풀고, 부트로더와 Python 두 프로세스로 돌아 부트로더만 죽는 좀비를 남겼다.
+    exclude_binaries=True,
     name='sidecar',
     debug=False,
     strip=False,
@@ -65,4 +66,13 @@ exe = EXE(
     target_arch=None,  # 빌드 머신 네이티브 아키텍처 사용 (CI 매트릭스에서 aarch64/x86_64 각자 빌드)
     codesign_identity=None,
     entitlements_file=None,
+)
+
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=False,
+    name='sidecar',
 )
