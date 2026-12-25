@@ -30,6 +30,7 @@ import { tokenExpiresAtMs } from './cafe24-oauth.ts';
 import { buildCafe24ShipmentPayload } from './dispatch.ts';
 import { lineQuantity, lineStatusOf } from './normalize.ts';
 import { nextPollCursor } from './poll-cursor.ts';
+import { cafe24RecipientFromReceivers } from './recipients.ts';
 import { cafe24Throttle, type HttpAttempt, readHttpAttempt, withRetry } from './rate-limit.ts';
 import { cafe24ToCanonical } from './status-map.ts';
 import type {
@@ -43,7 +44,9 @@ import type {
     MarkShippedResult,
     PlatformListing,
     PollCursor,
+    RecipientRequest,
     SecretsRotationSink,
+    ShippingRecipient,
     TestConnectionResult,
 } from './types.ts';
 
@@ -532,5 +535,21 @@ export const cafe24Adapter: ChannelAdapter = {
             alreadyShipped: false,
             lineResults: req.lines.map((l) => ({ platformLineId: l.platformLineId, ok: true })),
         };
+    },
+    async fetchRecipients(secrets, orders: RecipientRequest[], onRotate): Promise<ShippingRecipient[]> {
+        if (!orders.length) return [];
+        const session = await openSession(secrets, onRotate);
+        const out: ShippingRecipient[] = [];
+        // One call per order: Cafe24 serves receivers under the order (read_order scope).
+        for (const o of orders) {
+            const query: Record<string, string> = {};
+            if (session.current().shop_no != null) query.shop_no = String(session.current().shop_no);
+            const json = await session.run((s) =>
+                cafe24Get(s.mall_id, s.access_token, `/orders/${encodeURIComponent(o.platformOrderId)}/receivers`, query),
+            );
+            const r = cafe24RecipientFromReceivers(o.platformOrderId, json);
+            if (r) out.push(r);
+        }
+        return out;
     },
 };

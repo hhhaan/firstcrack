@@ -1603,7 +1603,15 @@
             "batchCount": "{{count}}個のバッチ"
         },
         "monthDay": {
-            "headers": ["月", "火", "水", "木", "金", "土", "日"]
+            "headers": [
+                "月",
+                "火",
+                "水",
+                "木",
+                "金",
+                "土",
+                "日"
+            ]
         },
         "overflowMore": "+{{count}}件",
         "status": {
@@ -1743,7 +1751,20 @@
         "noResults": "結果なし",
         "clearSelection": "選択を解除"
     },
-    "months": ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"],
+    "months": [
+        "1月",
+        "2月",
+        "3月",
+        "4月",
+        "5月",
+        "6月",
+        "7月",
+        "8月",
+        "9月",
+        "10月",
+        "11月",
+        "12月"
+    ],
     "history": {
         "batchNumbers": {
             "label": "バッチ番号"
@@ -2760,6 +2781,56 @@
                 "confirmed": "出荷確認済み",
                 "failed": "出荷失敗"
             }
+        },
+        "shippingSheet": {
+            "open": "送り状シート ({{n}})",
+            "title": "送り状シートをダウンロード",
+            "subtitle": "選択した{{n}}件の受取人情報をチャネルから読み込み、表にします。",
+            "howTo": "ファイルを配送会社の送り状プログラムにアップロードしてください。マッチキー列（例: NV-…）を配送会社の注文番号欄に割り当てると、結果ファイルでまとめて出荷処理できます。1注文1箱が前提です。受取人情報はアプリに保存しません。",
+            "export": "ダウンロード",
+            "exporting": "読み込み中…",
+            "noRecipients": "受取人情報を取得できた注文がありません。",
+            "skipped": "{{n}}件はファイルから除外しました。",
+            "reason": {
+                "not_found": "注文が見つかりません",
+                "unsupported_platform": "スマートストア・Cafe24・Shopifyの注文のみ",
+                "cancelled": "キャンセル済み",
+                "channel_busy": "同期中です。しばらくして再試行",
+                "lock_failed": "しばらくして再試行",
+                "no_recipient": "受取人情報なし（Shopifyは顧客データへのアクセスが必要）",
+                "platform_error": "チャネルのエラー"
+            },
+            "sheetName": "送り状",
+            "filePrefix": "label-upload"
+        },
+        "trackingImport": {
+            "open": "追跡番号を反映",
+            "title": "追跡番号の一括反映",
+            "subtitle": "配送会社の結果ファイルの注文番号と追跡番号でチャネルに出荷処理します。",
+            "chooseFile": "結果ファイルを選択 (.xlsx, .xls, .csv)",
+            "parse": {
+                "no_header": "注文番号や追跡番号の列見出しが見つかりません。",
+                "no_order_column": "注文番号の列が見つかりません。",
+                "no_tracking_column": "追跡番号の列が見つかりません。"
+            },
+            "file": {
+                "too_large": "ファイルが大きすぎます（最大20MB）。",
+                "unsupported": ".xlsx、.xls、.csvのみ読み込めます。",
+                "unreadable": "ファイルを読み込めませんでした。.xlsxで保存し直してください。",
+                "desktop_required": ".xlsはデスクトップアプリでのみ読み込めます。"
+            },
+            "matched": "出荷処理する注文 {{n}}件",
+            "unknown": "アプリにない注文番号 {{n}}件: {{list}}",
+            "cancelled": "キャンセル済み{{n}}件はスキップします。",
+            "conflicting": "追跡番号が複数ある注文{{n}}件はスキップします。分割発送はチャネルの管理画面で処理してください: {{list}}",
+            "skippedRows": "番号が空の行: {{list}}",
+            "confirmTitle": "{{n}}件をチャネルで出荷処理しますか？",
+            "confirmBody": "{{carrier}}の追跡番号がチャネルに登録され、購入者に通知されます。取り消せません。",
+            "send": "出荷処理 ({{n}}件)",
+            "progress": "{{total}}件中{{done}}件処理",
+            "done": "{{sent}}件出荷処理、{{failed}}件失敗",
+            "fulfillPending": "一部の注文で在庫を減算できませんでした。注文一覧で出荷処理を押してください。",
+            "ambiguous": "複数のチャネルに同じ番号がある注文{{n}}件はスキップします。マッチキー列を残してください: {{list}}"
         }
     },
     "inventory": {
