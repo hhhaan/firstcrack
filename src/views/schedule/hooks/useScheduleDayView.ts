@@ -73,9 +73,14 @@ export const useScheduleDayView = ({ userId, selectedDate }: { userId: string; s
                     : scope === 'from_this'
                       ? await confirmDelete(
                             i18n.t('schedule.deleteConfirm.fromThis', {
-                                date: format(selectedDate, i18n.t('schedule.dateFormat'), {
-                                    locale: getDateFnsLocale(),
-                                }),
+                                // Same day deleteRecurring cuts from — an overdue instance's own date.
+                                date: format(
+                                    batch.scheduled_date ? new Date(`${batch.scheduled_date}T00:00:00`) : selectedDate,
+                                    i18n.t('schedule.dateFormat'),
+                                    {
+                                        locale: getDateFnsLocale(),
+                                    },
+                                ),
                             }),
                         )
                       : await confirmDelete(i18n.t('schedule.deleteConfirm.all'));

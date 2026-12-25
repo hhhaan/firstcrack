@@ -48,6 +48,8 @@ Creating or editing any batch requires a green bean for Single Origin, or a blen
 1. Ensure day plan for date (`dayPlanApi.getOrCreate`)
 2. `planBatchApi.create` or `updateSingle` without recurrence meta → direct UPDATE
 
+Writes use the batch's own date, not the day being viewed. A create uses the date picked in the modal; a create for another day skips the viewed day's optimistic insert. An edit moves the row only when the date differs from the batch's `scheduled_date` (overdue rows are listed under today). Recurring "delete this and later" cuts from the instance's `scheduled_date`.
+
 ### Edit single occurrence of recurring batch
 
 1. Prefer `materializePlanBatch` / `updateSingle` with `recurrenceRuleId` + `originalDate`

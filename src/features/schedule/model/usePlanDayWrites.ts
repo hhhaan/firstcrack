@@ -127,6 +127,21 @@ export const usePlanDayWrites = ({
                     interval: data.recurringInterval,
                     dtstart: data.date,
                 });
+                return;
+            }
+
+            const targetKey = format(data.date, 'yyyy-MM-dd');
+            if (targetKey !== dateKey) {
+                // Another day: createBatch's optimistic row is keyed to the viewed day, so write directly.
+                try {
+                    const plan = await dayPlanApi.getOrCreate(userId, targetKey);
+                    await planBatchApi.create({ ...baseBatch, plan_id: plan.id });
+                } catch (err) {
+                    logger.capture(err, { feature: 'schedule', context: 'createBatch.otherDay' });
+                    throw err;
+                } finally {
+                    invalidatePlanScope(qc, userId);
+                }
             } else if (planId) {
                 await createBatch.mutateAsync({ ...baseBatch, plan_id: planId });
             } else {
@@ -134,14 +149,16 @@ export const usePlanDayWrites = ({
                 await createBatch.mutateAsync({ ...baseBatch, plan_id: plan.id });
             }
         },
-        [planId, batches, createBatch, createRecurringBatches, userId, dateKey],
+        [planId, batches, createBatch, createRecurringBatches, userId, dateKey, qc],
     );
 
     /** One-off edit; a date change moves the row to that day's plan and refreshes both days. */
     const editBatch = useCallback(
         async (editing: PlanBatchWithProgress, data: NewBatchData) => {
             const newDateKey = format(data.date, 'yyyy-MM-dd');
-            const dateChanged = newDateKey !== dateKey;
+            // Overdue rows are listed in the viewed day — compare with the batch's own day, as the modal does.
+            const fromKey = editing.scheduled_date ?? dateKey;
+            const dateChanged = newDateKey !== fromKey;
             const isBlendType = data.batchType === 'Pre-roast Blend' || data.batchType === 'Post-roast Blend';
             let targetPlanId = editing.plan_id;
 
@@ -172,6 +189,7 @@ export const usePlanDayWrites = ({
 
             if (dateChanged) {
                 void qc.invalidateQueries({ queryKey: planKeys.dayBatches(userId, dateKey) });
+                if (fromKey !== dateKey) void qc.invalidateQueries({ queryKey: planKeys.dayBatches(userId, fromKey) });
                 void qc.invalidateQueries({ queryKey: planKeys.dayBatches(userId, newDateKey) });
             }
         },
@@ -279,7 +297,10 @@ export const usePlanDayWrites = ({
                     },
                 });
             } else if (scope === 'from_this') {
-                await deleteFromThis.mutateAsync({ ruleId: batch.recurrence_rule_id, fromDate: dateKey });
+                await deleteFromThis.mutateAsync({
+                    ruleId: batch.recurrence_rule_id,
+                    fromDate: batch.scheduled_date ?? dateKey,
+                });
             } else {
                 await deleteAllBatches.mutateAsync(batch.recurrence_rule_id);
             }
