@@ -1,5 +1,5 @@
 -- Roasts, schedules and blends could still point at another workspace's bean, blend, profile, rule or plan
--- batch (see 20261224010000). Such a row exposed the bean through public cupping links, took the victim's
+-- batch (see 20261225010000). Such a row exposed the bean through public cupping links, took the victim's
 -- recurring dates and blocked the victim's deletes.
 --
 -- Only references that change are checked, so older rows stay editable and FK cascades keep working. The

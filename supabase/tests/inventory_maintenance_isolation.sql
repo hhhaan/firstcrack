@@ -1,4 +1,4 @@
--- Daily inventory maintenance (20261224020000_isolate_inventory_maintenance.sql).
+-- Daily inventory maintenance (20261225020000_isolate_inventory_maintenance.sql).
 -- Isolated local database only. Everything rolls back.
 --   docker exec -i <local db container> psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/inventory_maintenance_isolation.sql
 BEGIN;

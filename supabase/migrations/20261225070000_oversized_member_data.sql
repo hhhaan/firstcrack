@@ -187,7 +187,7 @@ BEGIN
       CURRENT_DATE + p_horizon_days,
       r."until"
     ) occurrence(day)
-    -- Rows planted before 20261224050000 can belong to another workspace's plan.
+    -- Rows planted before 20261225050000 can belong to another workspace's plan.
     WHERE NOT EXISTS (
       SELECT 1
       FROM public.roast_plan_batches ex

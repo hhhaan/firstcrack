@@ -35,9 +35,9 @@ import type { Bean, PlanBatchHandoff, RoastSession } from '@shared/types/databas
 import type { LogEntry } from '@shared/types/roast';
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { splitBatchBbp } from '../lib/batch-timeline';
-import { resumePendingRoastSave } from '../lib/resumePendingRoastSave';
+import { startPendingRoastSave } from '../lib/resumePendingRoastSave';
 import { normalizeRoastColorText } from '../lib/roastColorText';
 import type { PendingRoastSave } from './pendingRoastSave';
 import type { SaveRoastFormData, SaveRoastParams, SaveRoastResult, SyncRoastCurve } from './save-roast-types';
@@ -259,7 +259,6 @@ export const useSaveRoast = (_handoff: PlanBatchHandoff | null, syncRoastCurve: 
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
     const plan = useEffectivePlan(undefined, workspaceOwnerId);
     const qc = useQueryClient();
-    const [isSaving, setIsSaving] = useState(false);
     const saveRoast = useCallback(
         async (params: SaveRoastParams) => {
             const actorId = useAuthStore.getState().user?.id;
@@ -283,53 +282,49 @@ export const useSaveRoast = (_handoff: PlanBatchHandoff | null, syncRoastCurve: 
         },
         [isWorkspaceReady, workspaceOwnerId, plan, qc],
     );
-    const resumeSave = useCallback(
-        async (pending: PendingRoastSave) => {
-            setIsSaving(true);
+    const startSave = useCallback(
+        (pending: PendingRoastSave) => {
             const actorId = useAuthStore.getState().user?.id;
             // The server records whoever is signed in when the save arrives.
             const assertSameAccount = () => {
                 if (useAuthStore.getState().user?.id !== actorId)
                     throw new Error(i18n.t('activeRoast.summary.sessionExpired'));
             };
-            try {
-                return await resumePendingRoastSave({
-                    pending,
-                    ownerId: workspaceOwnerId,
-                    saveRoast: async (params) => {
-                        assertSameAccount();
-                        return saveRoast(params);
-                    },
-                    findSession: roastSessionApi.find,
-                    ensureAccess: async () => {
-                        if (
-                            !isWorkspaceReady ||
-                            !workspaceOwnerId ||
-                            pending.params.userId !== workspaceOwnerId ||
-                            !(await ensureSession())
-                        ) {
-                            throw new Error(i18n.t('activeRoast.summary.sessionExpired'));
-                        }
-                        assertSameAccount();
-                    },
-                    resolveForRoast: planBatchApi.resolveForRoast,
-                    syncBatch: async (saved) => {
-                        try {
-                            if (saved.plan_batch_id)
-                                await planBatchApi.syncRoastProgress(saved.user_id, saved.plan_batch_id);
-                        } catch (err) {
-                            logger.capture(err, { context: 'syncRoastProgress', planBatchId: saved.plan_batch_id });
-                            throw err;
-                        }
-                    },
-                    refreshCaches: (saved) => refreshCachesAfterRoastSave(qc, saved),
-                    syncRoastCurve,
-                });
-            } finally {
-                setIsSaving(false);
-            }
+            return startPendingRoastSave({
+                pending,
+                ownerId: workspaceOwnerId,
+                saveRoast: async (params) => {
+                    assertSameAccount();
+                    return saveRoast(params);
+                },
+                findSession: roastSessionApi.find,
+                ensureAccess: async () => {
+                    if (
+                        !isWorkspaceReady ||
+                        !workspaceOwnerId ||
+                        pending.params.userId !== workspaceOwnerId ||
+                        !(await ensureSession())
+                    ) {
+                        throw new Error(i18n.t('activeRoast.summary.sessionExpired'));
+                    }
+                    assertSameAccount();
+                },
+                resolveForRoast: planBatchApi.resolveForRoast,
+                syncBatch: async (saved) => {
+                    try {
+                        if (saved.plan_batch_id)
+                            await planBatchApi.syncRoastProgress(saved.user_id, saved.plan_batch_id);
+                    } catch (err) {
+                        logger.capture(err, { context: 'syncRoastProgress', planBatchId: saved.plan_batch_id });
+                        throw err;
+                    }
+                },
+                refreshCaches: (saved) => refreshCachesAfterRoastSave(qc, saved),
+                syncRoastCurve,
+            });
         },
         [workspaceOwnerId, isWorkspaceReady, saveRoast, syncRoastCurve, qc],
     );
-    return useMemo(() => ({ saveRoast, resumeSave, isSaving }), [saveRoast, resumeSave, isSaving]);
+    const resumeSave = useCallback((pending: PendingRoastSave) => startSave(pending).settled, [startSave]);
+    return useMemo(() => ({ saveRoast, startSave, resumeSave }), [saveRoast, startSave, resumeSave]);
 };
