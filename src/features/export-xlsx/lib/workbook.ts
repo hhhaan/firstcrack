@@ -1,4 +1,4 @@
-import { i18n } from '@shared/i18n';
+// Runs in a worker: keep i18n, stores and Sentry out of this module's imports.
 import { sessionRoastMetrics } from '@shared/lib/roast-delta';
 import { computeRoastWeights } from '@shared/lib/roastWeight';
 import { sessionBeanName } from '@shared/lib/sessionBeanName';
@@ -6,9 +6,16 @@ import { sessionDistinctTitle } from '@shared/lib/sessionRoastTitle';
 import type { TsvPoint } from '@shared/lib/tsv';
 import type { Json, RoastSessionWithRelations } from '@shared/types/database.types';
 import type { Row, Sheet } from 'write-excel-file/browser';
+// The public entry zips anything above 320 KB in a `blob:` worker. The app's CSP blocks that one without an
+// error, so its promise never settles. The package keeps the synchronous variant out of its `exports`.
+// @ts-expect-error -- no type declarations for this internal module
+import convertToBytes from '../../../../node_modules/write-excel-file/modules/export/convertFileContentToUint8ArrayBrowser.js';
+// @ts-expect-error -- as above
+import { generateXlsxFileSync } from '../../../../node_modules/write-excel-file/modules/export/writeXlsxFileUniversal.js';
 
 export class WorkbookRowLimitError extends Error {}
 
+export type SheetNames = { summary: string; curves: string; events: string };
 export type ExportBatch = { session: RoastSessionWithRelations; curve: TsvPoint[]; bbp: TsvPoint[] };
 
 const row = (values: (string | number | null | undefined)[]): Row =>
@@ -29,7 +36,7 @@ const jsonRows = (value: Json | undefined) =>
 
 const scalar = (value: Json | undefined) => (typeof value === 'string' || typeof value === 'number' ? value : null);
 
-export const buildRoastWorkbook = (batches: ExportBatch[]): Sheet<Blob>[] => {
+export const buildRoastWorkbook = (batches: ExportBatch[], names: SheetNames): Sheet<Blob>[] => {
     const curveCount = batches.reduce((sum, batch) => sum + batch.curve.length + batch.bbp.length, 0);
     const eventCount = batches.reduce(
         (sum, { session }) => sum + jsonRows(session.events).length + jsonRows(session.heater_events).length,
@@ -214,13 +221,11 @@ export const buildRoastWorkbook = (batches: ExportBatch[]): Sheet<Blob>[] => {
     }
 
     return [
-        { sheet: i18n.t('history.xlsxSheets.summary'), data: summary },
-        { sheet: i18n.t('history.xlsxSheets.curves'), data: curves },
-        { sheet: i18n.t('history.xlsxSheets.events'), data: events },
+        { sheet: names.summary, data: summary },
+        { sheet: names.curves, data: curves },
+        { sheet: names.events, data: events },
     ];
 };
 
-export const composeRoastWorkbook = async (batches: ExportBatch[]): Promise<Blob> => {
-    const { default: writeXlsxFile } = await import('write-excel-file/browser');
-    return writeXlsxFile(buildRoastWorkbook(batches)).toBlob();
-};
+export const composeRoastWorkbook = async (batches: ExportBatch[], names: SheetNames): Promise<Blob> =>
+    generateXlsxFileSync(buildRoastWorkbook(batches, names), undefined, undefined, convertToBytes);

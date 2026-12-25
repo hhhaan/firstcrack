@@ -1,9 +1,17 @@
-import { i18n } from '@shared/i18n';
-import ko from '@shared/i18n/locales/ko.json';
 import type { TsvPoint } from '@shared/lib/tsv';
 import type { RoastSessionWithRelations } from '@shared/types/database.types';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildRoastWorkbook, composeRoastWorkbook, type ExportBatch, WorkbookRowLimitError } from './workbook';
+
+// The zip library reads this constructor once, when it loads.
+const threads = vi.hoisted(() => {
+    const module = process.getBuiltinModule('node:worker_threads');
+    const Worker = vi.fn(function (this: object) {
+        throw new Error('blocked');
+    });
+    Object.assign(module, { Worker });
+    return { Worker };
+});
 
 const session = (patch: Partial<RoastSessionWithRelations> = {}) =>
     ({
@@ -44,6 +52,7 @@ const point: TsvPoint = {
     sensorClock: 'connection-1',
     extraReadings: [{ id: 'it', label: 'Inlet', unit: '°C', value: 210.5 }],
 };
+const names = { summary: '배치 요약', curves: '곡선', events: '이벤트' };
 const batch = (patch: Partial<ExportBatch> = {}): ExportBatch => ({
     session: session(),
     curve: [point],
@@ -54,15 +63,16 @@ const values = (data: ReturnType<typeof buildRoastWorkbook>[number]['data']) =>
     data.map((r) => r.map((c) => (c && typeof c === 'object' && 'value' in c ? c.value : c)));
 
 describe('roast XLSX workbook', () => {
-    beforeAll(async () => {
-        await i18n.init({ lng: 'ko', resources: { ko: { translation: ko } } });
-    });
-
     it('joins numeric batch summaries, every recorded curve sample and all event payloads by batch ID', () => {
-        const sheets = buildRoastWorkbook([
-            batch(),
-            batch({ session: session({ id: 'batch-2', output_weight_grams: 8400, events: [], heater_events: null }) }),
-        ]);
+        const sheets = buildRoastWorkbook(
+            [
+                batch(),
+                batch({
+                    session: session({ id: 'batch-2', output_weight_grams: 8400, events: [], heater_events: null }),
+                }),
+            ],
+            names,
+        );
         expect(sheets.map((s) => s.sheet)).toEqual(['배치 요약', '곡선', '이벤트']);
         const [summary, curves, events] = sheets.map((s) => values(s.data));
         expect(summary[1].slice(0, 5)).toEqual(['batch-1', '2026-07-01T10:00:00Z', 'Ethiopia', 'Yirgacheffe', 'City+']);
@@ -80,20 +90,23 @@ describe('roast XLSX workbook', () => {
     });
 
     it('preserves missing channels, marks absent recordings and keeps BBP archive and Charge clocks distinct', () => {
-        const sheets = buildRoastWorkbook([
-            batch({
-                session: session({ tsv_path: null, bbp_tsv_path: 'bbp.tsv', events: [], heater_events: null }),
-                curve: [],
-                bbp: [
-                    {
-                        ...point,
-                        t: 5,
-                        bbpChargeOffsetSec: 30,
-                        extraReadings: [{ id: 'it', label: 'Inlet', unit: '°C', value: null }],
-                    },
-                ],
-            }),
-        ]);
+        const sheets = buildRoastWorkbook(
+            [
+                batch({
+                    session: session({ tsv_path: null, bbp_tsv_path: 'bbp.tsv', events: [], heater_events: null }),
+                    curve: [],
+                    bbp: [
+                        {
+                            ...point,
+                            t: 5,
+                            bbpChargeOffsetSec: 30,
+                            extraReadings: [{ id: 'it', label: 'Inlet', unit: '°C', value: null }],
+                        },
+                    ],
+                }),
+            ],
+            names,
+        );
         const [summary, curves, events] = sheets.map((s) => values(s.data));
         expect(summary[1].slice(-4)).toEqual([0, 1, 'not recorded', 'recorded']);
         expect(curves[1].slice(0, 6)).toEqual(['batch-1', 'bbp', -25, 5, 190.12, null]);
@@ -103,21 +116,28 @@ describe('roast XLSX workbook', () => {
 
     it('rejects Excel row overflow before serializing or truncating samples', () => {
         const curve = new Array<TsvPoint>(1_048_576);
-        expect(() => buildRoastWorkbook([batch({ curve })])).toThrow(WorkbookRowLimitError);
+        expect(() => buildRoastWorkbook([batch({ curve })], names)).toThrow(WorkbookRowLimitError);
     });
 
     it('exports Cropster provenance separately from First Crack batch numbers', () => {
-        const [summary] = buildRoastWorkbook([
-            batch({ session: session({ import_source: 'cropster', import_external_id: 'PR-123' }) }),
-        ]).map((sheet) => values(sheet.data));
+        const [summary] = buildRoastWorkbook(
+            [batch({ session: session({ import_source: 'cropster', import_external_id: 'PR-123' }) })],
+            names,
+        ).map((sheet) => values(sheet.data));
         expect(summary[0].slice(21, 23)).toEqual(['Import Source', 'Source Batch ID']);
         expect(summary[1].slice(21, 23)).toEqual(['cropster', 'PR-123']);
         expect(summary[1].slice(15, 17)).toEqual([9, 13]);
     });
 
     it('generates an actual ZIP-based XLSX file', async () => {
-        const blob = await composeRoastWorkbook([batch()]);
+        const blob = await composeRoastWorkbook([batch()], names);
         expect(blob.type).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         expect([...new Uint8Array(await blob.arrayBuffer()).slice(0, 4)]).toEqual([80, 75, 3, 4]);
+    });
+
+    it('zips a large export without starting a worker, which the app CSP would block silently', async () => {
+        const blob = await composeRoastWorkbook([batch({ curve: new Array<TsvPoint>(5000).fill(point) })], names);
+        expect(blob.size).toBeGreaterThan(10_000);
+        expect(threads.Worker).not.toHaveBeenCalled();
     });
 });
