@@ -1931,6 +1931,22 @@
         "exportPdfConfirm": "Save to: {{path}}\nExport this roast graph as a one-page A4 portrait PDF?",
         "exportPdfUnavailable": "Chart is not ready to export.",
         "exportPdfFailed": "Couldn't export the roast graph PDF.",
+        "share": {
+            "button": "Share",
+            "title": "Share roast graph",
+            "preview": "Share image preview",
+            "format": "Size",
+            "formats": {
+                "card": "Card",
+                "story": "Story"
+            },
+            "copy": "Copy image",
+            "copied": "Copied",
+            "save": "Save PNG",
+            "saved": "Saved to Downloads: {{filename}}",
+            "copyFailed": "Couldn't copy the image. Save it as PNG instead.",
+            "saveFailed": "Couldn't save the image."
+        },
         "exportCsvFailed": "Couldn't save the CSV file.",
         "exportXlsxFailed": "Couldn't save the XLSX file.",
         "exportCurveFailed": "Export stopped: couldn't load the curve for batch {{batch}}.",

@@ -1903,6 +1903,22 @@
         "exportPdfConfirm": "保存先: {{path}}\nこの焙煎グラフをA4縦向き1ページのPDFに書き出しますか？",
         "exportPdfUnavailable": "書き出せるチャートがありません。",
         "exportPdfFailed": "焙煎グラフPDFを書き出せませんでした。",
+        "share": {
+            "button": "共有",
+            "title": "焙煎グラフを共有",
+            "preview": "共有画像のプレビュー",
+            "format": "サイズ",
+            "formats": {
+                "card": "カード",
+                "story": "ストーリー"
+            },
+            "copy": "画像をコピー",
+            "copied": "コピーしました",
+            "save": "PNGを保存",
+            "saved": "ダウンロードに保存しました: {{filename}}",
+            "copyFailed": "画像をコピーできませんでした。PNGで保存してください。",
+            "saveFailed": "画像を保存できませんでした。"
+        },
         "exportCsvFailed": "CSVファイルを保存できませんでした。",
         "exportXlsxFailed": "XLSXファイルを保存できませんでした。",
         "exportCurveFailed": "バッチ {{batch}} の曲線を読み込めないため、書き出しを中止しました。",

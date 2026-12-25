@@ -53,7 +53,7 @@ test('exports a completed roast as PDF', async ({ authedPage: page, db }) => {
         if (message.type() === 'error') errors.push(message.text());
     });
     await goNav(page, 'history');
-    await page.getByText('에티오피아 예가체프').first().click();
+    await page.getByTestId('history-open-row').press('Enter');
     const button = page.getByTestId('history-export-pdf');
     await expect(button).toBeEnabled({ timeout: 15_000 });
     await page.evaluate(() => {

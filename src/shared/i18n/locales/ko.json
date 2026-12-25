@@ -1497,6 +1497,22 @@
         "exportPdfConfirm": "저장 위치: {{path}}\n이 로스팅 그래프를 세로 A4 한 장 PDF로 저장할까요?",
         "exportPdfUnavailable": "내보낼 차트가 없습니다.",
         "exportPdfFailed": "로스팅 그래프 PDF를 저장하지 못했습니다.",
+        "share": {
+            "button": "공유",
+            "title": "로스팅 그래프 공유",
+            "preview": "공유 이미지 미리보기",
+            "format": "크기",
+            "formats": {
+                "card": "카드",
+                "story": "스토리"
+            },
+            "copy": "이미지 복사",
+            "copied": "복사됨",
+            "save": "PNG 저장",
+            "saved": "다운로드 폴더에 저장했습니다: {{filename}}",
+            "copyFailed": "이미지를 복사하지 못했습니다. PNG로 저장해 주세요.",
+            "saveFailed": "이미지를 저장하지 못했습니다."
+        },
         "exportCsvFailed": "CSV 파일을 저장하지 못했습니다.",
         "exportXlsxFailed": "XLSX 파일을 저장하지 못했습니다.",
         "exportCurveFailed": "배치 {{batch}}의 곡선을 불러오지 못해 내보내기를 중단했습니다.",
