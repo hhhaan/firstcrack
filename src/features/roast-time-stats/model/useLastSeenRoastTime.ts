@@ -23,10 +23,8 @@ const normalize = (raw: unknown): Stored =>
           )
         : {};
 
-/** Per device and workspace. */
 const preference = createDevicePreference<Stored>('roastStats.lastSeen', {}, normalize);
 
-/** The total from the previous visit. It stays put while the screen is open, even after `remember`. */
 export const useLastSeenRoastTime = (workspaceOwnerId: string) => {
     const [lastSeen] = useState<LastSeenRoastTime | null>(() => preference.get()[workspaceOwnerId] ?? null);
     const remember = useCallback(

@@ -1,4 +1,3 @@
--- Run against a database with 20261224090000 applied. Rolls back.
 BEGIN;
 INSERT INTO auth.users (id, email) VALUES
   ('d1000000-0000-4000-8000-000000000001', 'time-days@test.local'),
@@ -7,11 +6,9 @@ INSERT INTO auth.users (id, email) VALUES
 UPDATE public.profiles SET plan = 'tester' WHERE id::text LIKE 'd1000000-%';
 
 INSERT INTO public.roast_sessions (user_id, weight_grams, status, roasted_at, duration_seconds, events) VALUES
-  -- Drop wins over End and the record end. 15:30Z is already the 25th in Seoul.
   ('d1000000-0000-4000-8000-000000000001', 1000, 'completed', '2026-12-24T14:30:00Z', 900,
    '[{"type":"Charge","time_sec":0},{"type":"Drop","time_sec":600.4},{"type":"End","time_sec":880}]'),
   ('d1000000-0000-4000-8000-000000000001', 2000, 'completed', '2026-12-24T15:30:00Z', 700, '[{"type":"End","time_sec":650}]'),
-  -- Unusable marks fall back to the record end. No time at all still counts as a batch.
   ('d1000000-0000-4000-8000-000000000001', 500, 'completed', '2026-12-24T16:00:00Z', 610,
    '[{"type":"Drop","time_sec":-5},{"type":"Drop","time_sec":"600"},{"type":"End","time_sec":null},7]'),
   ('d1000000-0000-4000-8000-000000000001', 300, 'completed', '2026-12-24T17:00:00Z', NULL, '[]'),

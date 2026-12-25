@@ -1,7 +1,6 @@
 import { cn } from '@shared/lib/cn';
 import type { ComponentProps } from 'react';
 
-/** Hover note of the roasting stats card. The caller places it. */
 export const StatTip = ({ className, ...props }: ComponentProps<'span'>) => (
     <span
         className={cn(

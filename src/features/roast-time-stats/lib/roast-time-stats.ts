@@ -4,7 +4,6 @@ import { addDays, parseISO, startOfWeek, subWeeks } from 'date-fns';
 
 const GRASS_WEEKS = 53;
 
-/** The total this device last showed for a workspace. */
 export type LastSeenRoastTime = { seconds: number; day: string };
 
 type GrassLevel = 0 | 1 | 2 | 3 | 4;
@@ -13,7 +12,6 @@ export type GrassDay = {
     seconds: number;
     batches: number;
     level: GrassLevel;
-    /** Roasted since the last visit. */
     fresh: boolean;
     inMonth: boolean;
 };
@@ -22,20 +20,16 @@ export type RoastTimeStats = {
     totalSeconds: number;
     totalBatches: number;
     totalGrams: number;
-    /** Where the count starts. Equals `totalSeconds` when nothing is new. */
     previousSeconds: number;
     lastSeenDay: string | null;
     streakWeeks: number;
     month: { seconds: number; batches: number };
-    /** `previousSeconds` is the record it beat since the last visit, null when it is not new. */
     best: { day: string; seconds: number; batches: number; previousSeconds: number | null } | null;
-    /** Monday-first weeks, oldest first. Days after today are left out. */
     weeks: GrassDay[][];
 };
 
 export const wholeMinutes = (seconds: number) => Math.floor(seconds / 60);
 
-/** Share of roasting days at or below this one, in quarters. The busiest day is always darkest. */
 const levelOf = (seconds: number, yearSeconds: number[]): GrassLevel => {
     if (seconds <= 0) return 0;
     const atOrBelow = yearSeconds.filter((value) => value <= seconds).length;
@@ -46,7 +40,6 @@ const streakOf = (days: RoastTimeDay[], today: Date) => {
     const weekStart = (date: Date) => startOfWeek(date, { weekStartsOn: 1 });
     const roasted = new Set(days.map((day) => formatDateLocal(weekStart(parseISO(day.day)))));
     let week = weekStart(today);
-    // This week is not over yet, so it only adds to the streak.
     if (!roasted.has(formatDateLocal(week))) week = subWeeks(week, 1);
     let count = 0;
     while (roasted.has(formatDateLocal(week))) {
@@ -56,7 +49,6 @@ const streakOf = (days: RoastTimeDay[], today: Date) => {
     return count;
 };
 
-/** Days that explain the new time: everything after the last visit, plus that day when it grew too. */
 const freshDaysOf = (days: RoastTimeDay[], lastSeen: LastSeenRoastTime, gained: number) => {
     const after = days.filter((day) => day.day > lastSeen.day);
     const fresh = new Set(after.map((day) => day.day));
@@ -90,7 +82,6 @@ export const buildRoastTimeStats = (
         }
     }
 
-    // A first visit has nothing to compare with. A deleted roast lowers the total, which is not news.
     const seen = lastSeen && wholeMinutes(totalSeconds) > wholeMinutes(lastSeen.seconds) ? lastSeen : null;
     const previousSeconds = seen ? seen.seconds : totalSeconds;
     const fresh = seen ? freshDaysOf(days, seen, totalSeconds - previousSeconds) : new Set<string>();

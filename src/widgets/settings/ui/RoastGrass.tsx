@@ -14,7 +14,6 @@ const GROW_STEP_MS = 160;
 const isLit = (day: GrassDay, highlight: GrassHighlight, bestDay: string | null) =>
     highlight === null || (highlight === 'month' && day.inMonth) || (highlight === 'best' && day.day === bestDay);
 
-/** Label for the week holding the 1st. The last two columns have no room for one. */
 const monthLabels = (weeks: GrassDay[][], language: string) => {
     const monthName = new Intl.DateTimeFormat(language, { month: 'short' });
     const labels = weeks.map((week, index) => {
@@ -29,7 +28,6 @@ type WeeksProps = {
     weeks: GrassDay[][];
     bestDay: string | null;
     highlight: GrassHighlight;
-    /** New days stay empty until the count is done. */
     settled: boolean;
 };
 
@@ -37,7 +35,6 @@ const Weeks = memo(({ weeks, bestDay, highlight, settled }: WeeksProps) => {
     const { i18n } = useTranslation();
     const labels = useMemo(() => monthLabels(weeks, i18n.language), [weeks, i18n.language]);
     const freshDays = weeks.flat().filter((day) => day.fresh);
-    // The 2px padding keeps the hover outline of the edge cells. Newest first in a reversed row, so weeks that do not fit wrap out of sight from the oldest side.
     return (
         <div className="-mx-0.5 -mb-0.5 flex h-26.25 flex-row-reverse flex-wrap content-start gap-x-0.75 gap-y-1 overflow-hidden px-0.5 pb-0.5">
             {weeks
@@ -76,7 +73,6 @@ type Tip = { day: GrassDay; x: number; y: number; align: 'left' | 'center' | 'ri
 
 const alignClass = { left: '-translate-x-2', center: '-translate-x-1/2', right: '-translate-x-full' } as const;
 
-/** One year of roasting days, Monday first. */
 export const RoastGrass = ({
     stats,
     highlight,

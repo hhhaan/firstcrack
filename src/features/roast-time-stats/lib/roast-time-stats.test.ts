@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { buildRoastTimeStats } from './roast-time-stats';
 
 const HOUR = 3600;
-// Thursday. Its week starts on Monday 2026-12-21.
 const today = new Date(2026, 11, 24, 15);
 const day = (key: string, hours: number, batches = 1): RoastTimeDay => ({
     day: key,
@@ -49,7 +48,6 @@ describe('buildRoastTimeStats', () => {
         );
         expect(stats.previousSeconds).toBe(22 * HOUR);
         expect(cell(stats, '2026-12-23')).toMatchObject({ fresh: true, level: 4 });
-        // Nothing was added to the day of the visit.
         expect(cell(stats, '2026-12-21')?.fresh).toBe(false);
         expect(stats.best).toMatchObject({ day: '2026-12-23', seconds: 14 * HOUR, previousSeconds: 12 * HOUR });
     });

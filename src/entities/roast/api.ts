@@ -11,16 +11,12 @@ const SELECT_WITH_RELATIONS =
 
 const roastTimeDaysSchema = z.array(
     z.object({
-        /** Local calendar day, yyyy-MM-dd. */
         day: z.string().date(),
-        /** Charge to Drop, the same end rule as `deriveRoastMetrics`. */
         seconds: z.number().nonnegative(),
         batches: z.number().int().nonnegative(),
-        /** Green weight charged. */
         grams: z.number().nonnegative(),
     }),
 );
-/** Completed roasting of one local day. Days without a roast are absent. */
 export type RoastTimeDay = z.infer<typeof roastTimeDaysSchema>[number];
 
 /** Insert payload — created_by defaults to auth.uid() in DB. */

@@ -20,10 +20,8 @@ const Record = ({
     onHover,
 }: {
     label: string;
-    /** Shown beside the label when the record is new. */
     fresh?: string | null;
     value: string;
-    /** Shown on hover, always read by screen readers. */
     note: string;
     onHover?: (hovering: boolean) => void;
 }) => (
@@ -59,11 +57,9 @@ export const RoastStatsCard = ({ stats }: { stats: RoastTimeStats }) => {
     const highlightOn = (name: GrassHighlight) => (hovering: boolean) => setHighlight(hovering ? name : null);
 
     return (
-        // 22px padding leaves the 53 weeks exactly the width of the records.
         <Card as="section" padding="none" className="p-5.5">
             <h2 className="m-0 text-sm font-[450] leading-5 text-secondary">{t(`${K}.total`)}</h2>
             <div className="mt-1 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-                {/* The app-wide "tnum" spreads large digits too far apart. */}
                 <p className="m-0 -ml-0.5 font-heading text-5xl font-normal leading-14 tracking-[-0.02em] text-primary [font-feature-settings:'tnum'_0]">
                     {shown.hours.toLocaleString(language)}
                     <Unit>{t(`${K}.hourUnit`)}</Unit>

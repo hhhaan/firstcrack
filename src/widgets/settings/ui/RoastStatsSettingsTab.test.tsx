@@ -91,7 +91,6 @@ describe('RoastStatsSettingsTab', () => {
         expect(third).toContain('+4시간12월 24일 이후');
         expect(third).toContain('27시간0분');
 
-        // Seen now, so the next visit has nothing new.
         expect(await reopen()).not.toContain('+4시간');
     });
 
@@ -101,7 +100,6 @@ describe('RoastStatsSettingsTab', () => {
         await open();
         expect(saved.set).not.toHaveBeenCalled();
 
-        // A failed refetch leaves the old total on screen.
         Object.assign(query, { fetchStatus: 'idle', isError: true });
         await reopen();
         expect(saved.set).not.toHaveBeenCalled();
