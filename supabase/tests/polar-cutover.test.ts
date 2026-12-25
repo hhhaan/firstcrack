@@ -13,6 +13,12 @@ status text CHECK(status IN ('active','trialing','incomplete','incomplete_expire
 ends_at timestamptz,polar_product_id text,amount integer,currency text,recurring_interval text,updated_at timestamptz);
 INSERT INTO profiles VALUES('11111111-1111-4111-8111-111111111111','trial',null);`);
 await db.exec(await readFile(new URL('../migrations/20261020133500_polar_org_cutover.sql', import.meta.url), 'utf8'));
+await db.exec(
+    await readFile(
+        new URL('../migrations/20261214190000_polar_ended_subscription_not_active.sql', import.meta.url),
+        'utf8',
+    ),
+);
 const old = 'f0ef6666-e89c-4a50-8808-78ff4b4d3a1d',
     next = '3b6494cb-8248-47d1-a5f2-65ff7ca9b8a8';
 const user = '11111111-1111-4111-8111-111111111111';
@@ -24,6 +30,7 @@ async function event(
     status: string,
     plan: string | null = 'pro',
     end = '2099-01-01T00:00:00Z',
+    extra: Record<string, unknown> = {},
 ) {
     const result = await db.query('SELECT apply_polar_subscription_event($1,$2,$3,$4,$5,$6,$7) AS result', [
         org,
@@ -31,7 +38,7 @@ async function event(
         time,
         user,
         org,
-        { id: sub, status, current_period_end: end },
+        { id: sub, status, current_period_end: end, ...extra },
         plan,
     ]);
     return result.rows[0].result;
@@ -57,6 +64,27 @@ assert.equal(
 assert.equal(await event(next, '6', '2026-10-20T13:00:00Z', 'new', 'active', 'pro_plus'), 'stale');
 assert.equal(await plan(), 'read_only');
 assert.equal(await event(next, '7', '2026-10-20T14:00:00Z', 'unknown', 'active', null), 'applied');
+assert.equal(await plan(), 'read_only');
+// Polar reports an immediately revoked subscription as `canceled` with `ended_at` set while
+// `current_period_end` is still ahead. A later update must not re-entitle it.
+assert.equal(await event(next, 'late-1', '2026-10-20T14:10:00Z', 'late', 'active'), 'applied');
+assert.equal(await plan(), 'pro');
+assert.equal(await event(next, 'late-2', '2026-10-20T14:20:00Z', 'late', 'revoked'), 'applied');
+assert.equal(await plan(), 'read_only');
+const ended = { cancel_at_period_end: false, ended_at: '2026-10-20T14:20:00Z' };
+assert.equal(
+    await event(next, 'late-3', '2026-10-20T14:30:00Z', 'late', 'canceled', 'pro', undefined, ended),
+    'applied',
+);
+assert.equal(await plan(), 'read_only', 'ended subscription re-entitled by a later update');
+// A scheduled cancellation has not ended yet and keeps the plan until period end.
+const scheduled = { cancel_at_period_end: true, ended_at: null };
+assert.equal(
+    await event(next, 'sched-1', '2026-10-20T14:40:00Z', 'sched', 'canceled', 'pro', undefined, scheduled),
+    'applied',
+);
+assert.equal(await plan(), 'pro');
+assert.equal(await event(next, 'sched-2', '2026-10-20T14:50:00Z', 'sched', 'revoked'), 'applied');
 assert.equal(await plan(), 'read_only');
 const before = (await db.query('SELECT count(*) FROM polar_webhook_events')).rows[0].count;
 await assert.rejects(() =>
