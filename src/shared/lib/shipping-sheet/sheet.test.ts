@@ -3,6 +3,7 @@ import {
     buildShippingSheetRows,
     cellText,
     decodeCsvBytes,
+    MAX_TRACKING_PER_ORDER,
     matchKeyOf,
     matchResultEntries,
     parseCsv,
@@ -114,7 +115,7 @@ describe('matchResultEntries', () => {
             ['n1', '111'],
             ['c1', '222'],
         ]);
-        expect(result.conflicting).toEqual([]);
+        expect(result.multiBox).toEqual([]);
     });
 
     it('skips a bare order number that two channels share', () => {
@@ -123,7 +124,7 @@ describe('matchResultEntries', () => {
         expect(result.matched.map((m) => m.orderId)).toEqual(['s2']);
     });
 
-    it('dedupes repeats, skips several tracking numbers and reports unknowns', () => {
+    it('groups the boxes of one order and dedupes a re-printed label', () => {
         const result = matchResultEntries(
             [
                 entry('naver', 'A1', '111', 2),
@@ -134,9 +135,33 @@ describe('matchResultEntries', () => {
             ],
             orders,
         );
-        expect(result.matched).toEqual([{ orderId: 'n1', platformOrderId: 'A1', trackingNumber: '111', rowNumber: 2 }]);
-        expect(result.conflicting).toEqual(['SH-B2']);
+        expect(result.matched).toEqual([
+            {
+                orderId: 'n1',
+                platform: 'naver',
+                platformOrderId: 'A1',
+                trackingNumber: '111',
+                trackingNumbers: ['111'],
+                rowNumber: 2,
+            },
+            {
+                orderId: 's2',
+                platform: 'shopify',
+                platformOrderId: 'B2',
+                trackingNumber: '444',
+                trackingNumbers: ['444', '555'],
+                rowNumber: 4,
+            },
+        ]);
+        expect(result.multiBox).toEqual([{ matchKey: 'SH-B2', platform: 'shopify', count: 2 }]);
         expect(result.unknown.map((e) => e.orderNumber)).toEqual(['ZZ']);
+    });
+
+    it('holds back an order with more boxes than the limit', () => {
+        const rows = Array.from({ length: MAX_TRACKING_PER_ORDER + 1 }, (_, i) => entry('naver', 'A1', `9${i}`, i + 2));
+        const result = matchResultEntries(rows, orders);
+        expect(result.matched).toEqual([]);
+        expect(result.tooMany).toEqual(['NV-A1']);
     });
 });
 

@@ -585,6 +585,7 @@ describe('dispatch', () => {
             expect(response.status).toBe(200);
             expect(await response.json()).toEqual({
                 status: 'sent',
+                trackingOnPlatform: 1,
                 alreadyShipped: false,
                 lineResults: [],
                 fulfilled: enabled,

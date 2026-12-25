@@ -1603,15 +1603,7 @@
             "batchCount": "{{count}} batches"
         },
         "monthDay": {
-            "headers": [
-                "Mon",
-                "Tue",
-                "Wed",
-                "Thu",
-                "Fri",
-                "Sat",
-                "Sun"
-            ]
+            "headers": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
         },
         "overflowMore": "+{{count}} more",
         "status": {
@@ -1751,20 +1743,7 @@
         "noResults": "No results",
         "clearSelection": "Clear selection"
     },
-    "months": [
-        "Jan",
-        "Feb",
-        "Mar",
-        "Apr",
-        "May",
-        "Jun",
-        "Jul",
-        "Aug",
-        "Sep",
-        "Oct",
-        "Nov",
-        "Dec"
-    ],
+    "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
     "history": {
         "batchNumbers": {
             "label": "Batch numbers"
@@ -2822,7 +2801,9 @@
             "matched": "{{n}} orders to mark shipped",
             "unknown": "{{n}} order numbers not in the app: {{list}}",
             "cancelled": "{{n}} cancelled orders will be skipped.",
-            "conflicting": "{{n}} orders with more than one tracking number will be skipped. Ship split orders from the sales channel admin: {{list}}",
+            "multiBox": "{{n}} orders shipped in several boxes (box count in brackets): {{list}}",
+            "firstBoxOnly": "For {{n}} of them on Smart Store or Cafe24, only the first box's tracking number goes to the sales channel. The rest are kept in the app.",
+            "tooMany": "{{n}} orders with more than 20 boxes will be skipped: {{list}}",
             "skippedRows": "Rows with a missing number: {{list}}",
             "confirmTitle": "Mark {{n}} orders shipped on the sales channel?",
             "confirmBody": "{{carrier}} tracking numbers are sent to the sales channel and buyers are notified. This cannot be undone.",

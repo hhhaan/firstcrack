@@ -1,7 +1,12 @@
 import { type BulkDispatchOutcome, useBulkDispatchOrders, useFindOrdersByPlatformIds } from '@entities/order-dispatch';
 import { useActiveWorkspace } from '@entities/organization';
 import { CARRIER_OPTIONS, type ClientCarrierId } from '@shared/lib/carriers';
-import { matchResultEntries, parseResultRows, type ResultMatch } from '@shared/lib/shipping-sheet/sheet';
+import {
+    MULTI_TRACKING_PLATFORMS,
+    matchResultEntries,
+    parseResultRows,
+    type ResultMatch,
+} from '@shared/lib/shipping-sheet/sheet';
 import { confirmDialog } from '@shared/ui/confirm-dialog/confirmDialog';
 import { FormSelect } from '@shared/ui/FormSelect';
 import { formErrorBoxCls, labelCls, modalHeaderChrome } from '@shared/ui/form-styles';
@@ -56,7 +61,9 @@ export const TrackingImportModal = ({ onClose }: Props) => {
                 unknown: match.unknown.filter(
                     (u) =>
                         !cancelled.some(
-                            (c) => c.platform_order_id === u.orderNumber && (u.platform == null || c.platform === u.platform),
+                            (c) =>
+                                c.platform_order_id === u.orderNumber &&
+                                (u.platform == null || c.platform === u.platform),
                         ),
                 ),
                 cancelled: cancelled.map((c) => c.platform_order_id),
@@ -87,14 +94,21 @@ export const TrackingImportModal = ({ onClose }: Props) => {
         setProgress(0);
         const result = await bulkDispatch.mutateAsync({
             carrier,
-            items: preview.matched.map((m) => ({ orderId: m.orderId, trackingNumber: m.trackingNumber })),
+            items: preview.matched.map((m) => ({
+                orderId: m.orderId,
+                trackingNumber: m.trackingNumber,
+                trackingNumbers: m.trackingNumbers,
+            })),
             onProgress: setProgress,
         });
         setOutcomes(result);
     };
 
-    const numberOf = (orderId: string) => preview?.matched.find((m) => m.orderId === orderId)?.platformOrderId ?? orderId;
+    const numberOf = (orderId: string) =>
+        preview?.matched.find((m) => m.orderId === orderId)?.platformOrderId ?? orderId;
     const failed = outcomes?.filter((o) => !o.ok) ?? [];
+    // Smart Store and Cafe24 show one tracking number per product line; extra boxes stay in the app.
+    const firstBoxOnly = preview?.multiBox.filter((m) => !MULTI_TRACKING_PLATFORMS.has(m.platform)) ?? [];
     const sent = outcomes ? outcomes.length - failed.length : 0;
 
     return (
@@ -109,7 +123,9 @@ export const TrackingImportModal = ({ onClose }: Props) => {
                     titleId="tracking-import-title"
                     title={t('orders.trackingImport.title')}
                     subtitle={
-                        <p className="mt-1 text-[13px] tracking-[0.14px] text-muted">{t('orders.trackingImport.subtitle')}</p>
+                        <p className="mt-1 text-[13px] tracking-[0.14px] text-muted">
+                            {t('orders.trackingImport.subtitle')}
+                        </p>
                     }
                     onClose={onClose}
                     className="px-8 pt-6 pb-5"
@@ -161,18 +177,35 @@ export const TrackingImportModal = ({ onClose }: Props) => {
                             <li>
                                 {t('orders.trackingImport.unknown', {
                                     n: preview.unknown.length,
-                                    list: preview.unknown.slice(0, 5).map((u) => u.orderNumber).join(', '),
+                                    list: preview.unknown
+                                        .slice(0, 5)
+                                        .map((u) => u.orderNumber)
+                                        .join(', '),
                                 })}
                             </li>
                         ) : null}
                         {preview.cancelled.length ? (
                             <li>{t('orders.trackingImport.cancelled', { n: preview.cancelled.length })}</li>
                         ) : null}
-                        {preview.conflicting.length ? (
+                        {preview.multiBox.length ? (
                             <li>
-                                {t('orders.trackingImport.conflicting', {
-                                    n: preview.conflicting.length,
-                                    list: preview.conflicting.slice(0, 5).join(', '),
+                                {t('orders.trackingImport.multiBox', {
+                                    n: preview.multiBox.length,
+                                    list: preview.multiBox
+                                        .slice(0, 5)
+                                        .map((m) => `${m.matchKey} (${m.count})`)
+                                        .join(', '),
+                                })}
+                            </li>
+                        ) : null}
+                        {firstBoxOnly.length ? (
+                            <li>{t('orders.trackingImport.firstBoxOnly', { n: firstBoxOnly.length })}</li>
+                        ) : null}
+                        {preview.tooMany.length ? (
+                            <li>
+                                {t('orders.trackingImport.tooMany', {
+                                    n: preview.tooMany.length,
+                                    list: preview.tooMany.slice(0, 5).join(', '),
                                 })}
                             </li>
                         ) : null}
@@ -202,7 +235,9 @@ export const TrackingImportModal = ({ onClose }: Props) => {
 
                 {outcomes ? (
                     <div className="space-y-2 text-[13px] leading-5">
-                        <p className="font-medium text-primary">{t('orders.trackingImport.done', { sent, failed: failed.length })}</p>
+                        <p className="font-medium text-primary">
+                            {t('orders.trackingImport.done', { sent, failed: failed.length })}
+                        </p>
                         {failed.length ? (
                             <ul className={formErrorBoxCls}>
                                 {failed.slice(0, 20).map((f) => (

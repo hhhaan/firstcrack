@@ -1,6 +1,7 @@
 /**
  * POST /order-dispatch
- * Body: { orderId, carrier, trackingNumber }
+ * Body: { orderId, carrier, trackingNumber } or { orderId, carrier, trackingNumbers: [...] }
+ * A split shipment (several boxes) sends every tracking number, main box first.
  * Outbound mark-shipped against the platform sales channel.
  */
 import {
@@ -13,7 +14,11 @@ import {
 import { getAdapter } from '../_shared/channels/adapters.ts';
 import { shouldAutoFulfillOnDispatch } from '../_shared/channels/auto-fulfill.ts';
 import { isCarrierId, platformCarrierCode } from '../_shared/channels/carriers.ts';
-import { nextDispatchStatus, validateTrackingNumber } from '../_shared/channels/dispatch.ts';
+import {
+    nextDispatchStatus,
+    normalizeTrackingNumbers,
+    platformTakesTrackingList,
+} from '../_shared/channels/dispatch.ts';
 import { acquireDispatchRunLock, type ReleaseRunLockOutcome, releaseRunLock } from '../_shared/channels/run-lock.ts';
 import { loadSecretsSession, type SecretsSession } from '../_shared/channels/secrets-session.ts';
 import { mergeStatus } from '../_shared/channels/status-map.ts';
@@ -27,26 +32,28 @@ serveWithSentry('order-dispatch', async (req) => {
     const user = await getAuthenticatedUser(req);
     if (!user) return jsonResponse({ error: 'Unauthorized' }, 401);
 
-    let body: { orderId?: string; carrier?: string; trackingNumber?: string };
+    let body: { orderId?: string; carrier?: string; trackingNumber?: string; trackingNumbers?: unknown };
     try {
         body = await req.json();
     } catch {
         return jsonResponse({ error: 'Invalid JSON' }, 400);
     }
 
-    if (!body.orderId || !body.carrier || body.trackingNumber == null) {
+    if (!body.orderId || !body.carrier || (body.trackingNumber == null && body.trackingNumbers == null)) {
         return jsonResponse({ error: 'orderId, carrier, trackingNumber required' }, 400);
     }
     if (!isCarrierId(body.carrier)) {
         return jsonResponse({ error: 'unknown carrier' }, 400);
     }
 
-    let tracking: string;
+    let trackingNumbers: string[];
     try {
-        tracking = validateTrackingNumber(body.trackingNumber);
+        trackingNumbers = normalizeTrackingNumbers(body.trackingNumber, body.trackingNumbers);
     } catch (e) {
         return jsonResponse({ error: e instanceof Error ? e.message : 'invalid tracking' }, 400);
     }
+
+    const tracking = trackingNumbers[0];
 
     const admin = serviceClient();
     const { data: order, error: orderErr } = await admin
@@ -105,6 +112,7 @@ serveWithSentry('order-dispatch', async (req) => {
                 .update({
                     carrier: body.carrier,
                     tracking_number: tracking,
+                    tracking_numbers: trackingNumbers,
                     status: nextDispatchStatus(existingDispatch.status as 'pending' | 'failed', 'retry'),
                     attempt_count: (existingDispatch.attempt_count ?? 0) + 1,
                     last_error: null,
@@ -128,6 +136,7 @@ serveWithSentry('order-dispatch', async (req) => {
                     connection_id: order.connection_id,
                     carrier: body.carrier,
                     tracking_number: tracking,
+                    tracking_numbers: trackingNumbers,
                     status: 'pending',
                     attempt_count: 1,
                 })
@@ -203,6 +212,7 @@ serveWithSentry('order-dispatch', async (req) => {
                 lines: linesToSend,
                 carrierCode,
                 trackingNumber: tracking,
+                trackingNumbers,
             },
             session.rotate,
         );
@@ -284,6 +294,8 @@ serveWithSentry('order-dispatch', async (req) => {
             outcome = { status: 'success' };
             return jsonResponse({
                 status,
+                // How many of the boxes the platform itself now shows; the rest are kept in the app.
+                trackingOnPlatform: platformTakesTrackingList(platform) ? trackingNumbers.length : 1,
                 alreadyShipped: result.alreadyShipped,
                 lineResults,
                 fulfilled,
