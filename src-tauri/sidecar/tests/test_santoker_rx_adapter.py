@@ -141,6 +141,32 @@ async def test_ble_subscribe_failure_and_cancellation_disconnect(monkeypatch):
         assert not adapter.connected and not adapter._samples
 
 
+@pytest.mark.parametrize("silence", ["no_stream", "connect_timeout"])
+async def test_ble_silence_tells_the_user_about_bluetooth_not_the_wifi_host(monkeypatch, silence):
+    from manager import _format_connection_error
+    from roaster_registry import ROASTER_REGISTRY
+
+    class SilentBLE(FakeBLE):
+        def __init__(self, device, **kwargs):
+            super().__init__(device, **kwargs)
+            if silence == "connect_timeout":
+                self.connect = AsyncMock(side_effect=TimeoutError())
+
+        async def start_notify(self, characteristic, callback):
+            pass  # Subscribed, but the roaster never sends BT/ET.
+
+    monkeypatch.setattr("bleak.BleakClient", SilentBLE)
+    monkeypatch.setattr(santoker_rx, "_SAMPLE_TIMEOUT", 0.01)
+    adapter = SantokerRXAdapter(address="exact-device")
+    with pytest.raises(ConnectionError) as caught:
+        await adapter.connect()
+    assert not adapter.connected
+    params = ROASTER_REGISTRY["santoker_rx"]["default_params"]
+    message = _format_connection_error(caught.value, "santoker_rx", params)
+    assert "블루투스" in message
+    assert params["host"] not in message and "네트워크" not in message
+
+
 async def test_tcp_passive_stream_and_eof():
     close = asyncio.Event()
     received = []

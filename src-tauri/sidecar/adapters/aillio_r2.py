@@ -232,6 +232,14 @@ class AillioR2Adapter:
                     self._latest = reading
                 self._worker = threading.Thread(target=self._receive, name="aillio-r2-usb", daemon=True)
                 self._worker.start()
+            except (usb.core.USBTimeoutError, TimeoutError) as exc:
+                self._close_locked()
+                raise ConnectionError("Aillio R2: USB 응답 없음. 케이블과 전원을 확인하세요.") from exc
+            except usb.core.USBError as exc:
+                self._close_locked()
+                raise ConnectionError(
+                    "Aillio R2: USB를 열 수 없습니다. RoasTime 등 다른 로스팅 프로그램을 닫고 다시 연결하세요."
+                ) from exc
             except BaseException:
                 self._close_locked()
                 raise

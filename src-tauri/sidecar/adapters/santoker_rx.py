@@ -103,8 +103,14 @@ class SantokerRXAdapter:
                 await asyncio.wait_for(self._wait_initial_samples(), _SAMPLE_TIMEOUT)
             except TimeoutError as error:
                 raise TimeoutError("Santoker RX: no BT/ET temperature stream") from error
-        except BaseException:
+        except BaseException as error:
             await self.disconnect()
+            # The manager words a bare timeout as a WiFi-host problem; BLE has no host.
+            if self._mode == "ble" and isinstance(error, TimeoutError):
+                raise ConnectionError(
+                    "Santoker RX: 블루투스 응답 없음. 로스터 전원이 켜져 있고 가까이 있는지, "
+                    "다른 앱에 연결돼 있지 않은지 확인하세요."
+                ) from error
             raise
 
     async def _wait_initial_samples(self) -> None:
