@@ -84,7 +84,7 @@ Presign expiry: **300s** (`_shared/r2.ts`). Profile keys: `profiles/{uuid}/{uuid
 | `auth.users` delete (account deletion) | `delete-account` only; every user-owned table cascades from `auth.users` or `profiles` (`20261219120000_*`) |
 | Multi-ledger stock | RPCs: `save_roast_op`, `insert_stock_events_batch`, `upsert_roasted_inbound`, `insert_packaging_op`, `insert_roasted_stock_events_batch`, `fulfill_order`, `cancel_order` |
 | Channel orders upsert | `order-sync` / `order-webhook` adapters |
-| Cupping public | Invite/results tokens via cupping EFs — do not open anon table RLS |
+| Cupping public | Invite/results tokens via cupping EFs — do not open anon table RLS. Samples, scores and invites must share their parent's `user_id` (trigger `guard_cupping_parent_owner`); the EFs also filter every read by the event owner |
 
 ---
 
