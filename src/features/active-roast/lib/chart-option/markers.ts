@@ -32,21 +32,51 @@ import type { ResolvedChartColors, RoastEventMarker } from './types';
  */
 export const NEAREST_BT_MAX_SEC = 5;
 
-/** 시간축에서 가장 가까운 BT 표시값 조회. 허용 거리 밖이면 null. */
-export const nearestBtAt = (xs: number[], btActual: (number | null)[], timeSec: number): number | null => {
-    if (!xs.length) return null;
-    let bestIdx = -1;
-    let bestDist = Infinity;
-    for (let i = 0; i < xs.length; i++) {
-        if (!Number.isFinite(xs[i]) || !Number.isFinite(btActual[i])) continue;
-        const d = Math.abs(xs[i] - timeSec);
-        if (d < bestDist) {
-            bestDist = d;
-            bestIdx = i;
-        }
-    }
-    return bestIdx >= 0 && bestDist <= NEAREST_BT_MAX_SEC ? btActual[bestIdx] : null;
+type BtLookup = {
+    /** 시간축에서 가장 가까운 BT 표시값. 허용 거리 밖이면 null. */
+    near: (timeSec: number) => number | null;
+    empty: boolean;
 };
+
+/** Reads the curve once. Each lookup after that is a binary search, so thousands of marks stay cheap. */
+export const btLookup = (xs: number[], btActual: (number | null)[]): BtLookup => {
+    const samples: { x: number; bt: number }[] = [];
+    let sorted = true;
+    for (let i = 0; i < xs.length; i++) {
+        const x = xs[i];
+        const bt = btActual[i];
+        if (!Number.isFinite(x) || bt == null || !Number.isFinite(bt)) continue;
+        if (samples.length > 0 && x < samples[samples.length - 1].x) sorted = false;
+        samples.push({ x, bt });
+    }
+    if (!sorted) samples.sort((a, b) => a.x - b.x);
+    /** First sample at or after a time. */
+    const firstFrom = (timeSec: number) => {
+        let lo = 0;
+        let hi = samples.length;
+        while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if (samples[mid].x < timeSec) lo = mid + 1;
+            else hi = mid;
+        }
+        return lo;
+    };
+    return {
+        empty: samples.length === 0,
+        near: (timeSec) => {
+            if (!Number.isFinite(timeSec)) return null;
+            const from = firstFrom(timeSec);
+            const after = samples[from];
+            // The first of several samples at one time wins, and the earlier side wins a tie.
+            const before = from > 0 ? samples[firstFrom(samples[from - 1].x)] : undefined;
+            const best = before && (!after || timeSec - before.x <= after.x - timeSec) ? before : after;
+            return best && Math.abs(best.x - timeSec) <= NEAREST_BT_MAX_SEC ? best.bt : null;
+        },
+    };
+};
+
+export const nearestBtAt = (xs: number[], btActual: (number | null)[], timeSec: number): number | null =>
+    btLookup(xs, btActual).near(timeSec);
 
 /** In-window marker with a nearby BT sample, or an in-window marker on an empty curve. */
 export const isCurveMarkerVisible = (
@@ -55,10 +85,10 @@ export const isCurveMarkerVisible = (
     xMax: number,
     xs: number[],
     btActual: (number | null)[],
+    bt = btLookup(xs, btActual),
 ): boolean => {
     if (!Number.isFinite(timeSec) || timeSec < xMin || timeSec > xMax) return false;
-    if (nearestBtAt(xs, btActual, timeSec) != null) return true;
-    return !xs.some((x, i) => Number.isFinite(x) && Number.isFinite(btActual[i]));
+    return bt.empty || bt.near(timeSec) != null;
 };
 
 /**
@@ -89,10 +119,11 @@ export const isEventMarkerVisible = (
     xMax: number,
     xs: number[],
     btActual: (number | null)[],
+    bt = btLookup(xs, btActual),
 ): boolean => {
     if (!Number.isFinite(timeSec) || timeSec < xMin || timeSec > xMax) return false;
     if (event === 'Note' || event === 'Fan' || event === 'Drum') return true;
-    return isCurveMarkerVisible(timeSec, xMin, xMax, xs, btActual);
+    return isCurveMarkerVisible(timeSec, xMin, xMax, xs, btActual, bt);
 };
 
 const formatMarkerTime = (timeSec: number) => {
@@ -432,6 +463,7 @@ const drawnMarkers = (
     markers: RoastEventMarker[],
     { xMin, xMax, xs, btActual }: Pick<MarkerBuildParams, 'xMin' | 'xMax' | 'xs' | 'btActual'>,
     hideCharge: boolean,
+    bt = btLookup(xs, btActual),
 ) => {
     const drawn: RoastEventMarker[] = [];
     for (const marker of markers) {
@@ -439,7 +471,7 @@ const drawnMarkers = (
         if (hideCharge && marker.event === 'Charge') continue;
         const visible = marker.reference
             ? Number.isFinite(marker.timeSec) && marker.timeSec >= xMin && marker.timeSec <= xMax
-            : isEventMarkerVisible(marker.event, marker.timeSec, xMin, xMax, xs, btActual);
+            : isEventMarkerVisible(marker.event, marker.timeSec, xMin, xMax, xs, btActual, bt);
         if (visible) drawn.push(marker);
     }
     return drawn;
@@ -472,32 +504,35 @@ export const buildCurveLabels = ({
         if (nearest != null) return `${nearest.toFixed(1)}${unitLabel}`;
         return m.temp?.trim() || '—';
     };
+    const bt = btLookup(xs, btActual);
     return [
-        ...drawnMarkers(eventMarkers, { xMin, xMax, xs, btActual }, hideChargeLabel).map((marker): CurveLabelItem => {
-            const nearest = marker.reference ? null : nearestBtAt(xs, btActual, marker.timeSec);
-            const onCurve = markerCurveY(nearest, marker.tempC, temperatureUnit);
-            const labelAtTop = !callout || onCurve == null;
-            return {
-                marker,
-                timeSec: marker.timeSec,
-                y: onCurve ?? tempYMax,
-                text: eventLabelText(
-                    marker.event,
-                    marker.timeSec,
-                    markerTemp(marker, nearest),
-                    labelNote(marker.event === 'Note' ? formatRoastNote(marker, '\n', machineId) : marker.note),
-                ),
-                color: (isControlEvent(marker.event) ? colors?.eventControl : colors?.markerLabelColor) ?? '',
-                opacity: marker.reference ? REFERENCE_EVENT_OPACITY : 1,
-                below: labelAtTop || ['TP', 'Drop', 'End'].includes(marker.event),
-                showDot: false,
-                labelAtTop,
-                showLeader: callout && !labelAtTop,
-                topInsetPx: noteLabelTopInsetPx(labelAtTop, fontScale),
-            };
-        }),
+        ...drawnMarkers(eventMarkers, { xMin, xMax, xs, btActual }, hideChargeLabel, bt).map(
+            (marker): CurveLabelItem => {
+                const nearest = marker.reference ? null : bt.near(marker.timeSec);
+                const onCurve = markerCurveY(nearest, marker.tempC, temperatureUnit);
+                const labelAtTop = !callout || onCurve == null;
+                return {
+                    marker,
+                    timeSec: marker.timeSec,
+                    y: onCurve ?? tempYMax,
+                    text: eventLabelText(
+                        marker.event,
+                        marker.timeSec,
+                        markerTemp(marker, nearest),
+                        labelNote(marker.event === 'Note' ? formatRoastNote(marker, '\n', machineId) : marker.note),
+                    ),
+                    color: (isControlEvent(marker.event) ? colors?.eventControl : colors?.markerLabelColor) ?? '',
+                    opacity: marker.reference ? REFERENCE_EVENT_OPACITY : 1,
+                    below: labelAtTop || ['TP', 'Drop', 'End'].includes(marker.event),
+                    showDot: false,
+                    labelAtTop,
+                    showLeader: callout && !labelAtTop,
+                    topInsetPx: noteLabelTopInsetPx(labelAtTop, fontScale),
+                };
+            },
+        ),
         ...turningPoints
-            .filter((tp) => isCurveMarkerVisible(tp.timeSec, xMin, xMax, xs, btActual))
+            .filter((tp) => isCurveMarkerVisible(tp.timeSec, xMin, xMax, xs, btActual, bt))
             .map((tp) => ({
                 marker: {
                     logId: TP_MARKER_ID,
@@ -509,7 +544,7 @@ export const buildCurveLabels = ({
                     color: '',
                 },
                 timeSec: tp.timeSec,
-                y: nearestBtAt(xs, btActual, tp.timeSec) ?? toDisplayTemp(tp.temp, temperatureUnit),
+                y: bt.near(tp.timeSec) ?? toDisplayTemp(tp.temp, temperatureUnit),
                 text: eventLabelText('TP', tp.timeSec, formatTemp(tp.temp, temperatureUnit)),
                 color: colors?.markerLabelColor ?? '',
                 below: true,
