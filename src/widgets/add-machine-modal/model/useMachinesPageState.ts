@@ -13,9 +13,18 @@ type Args = {
     setTemps: Dispatch<SetStateAction<TemperatureReading | null>>;
     modalOpen: boolean;
     setModalOpen: Dispatch<SetStateAction<boolean>>;
+    /** Asked before an edit-save drops the connected machine; false keeps the connection. */
+    confirmDisconnect?: (machine: Machine) => Promise<boolean>;
 };
 
-export const useMachinesPageState = ({ sidecarStatus, setSidecarStatus, setTemps, modalOpen, setModalOpen }: Args) => {
+export const useMachinesPageState = ({
+    sidecarStatus,
+    setSidecarStatus,
+    setTemps,
+    modalOpen,
+    setModalOpen,
+    confirmDisconnect,
+}: Args) => {
     const { addMachine, updateMachine, machines } = useMachines(
         useShallow((s) => ({ addMachine: s.addMachine, updateMachine: s.updateMachine, machines: s.machines })),
     );
@@ -72,6 +81,7 @@ export const useMachinesPageState = ({ sidecarStatus, setSidecarStatus, setTemps
             const wasConnected = machine ? isThisMachineConnected(machine) : false;
             updateMachine(id, { connectionParams: params, ...(loringModel ? { loringModel } : {}) });
             if (wasConnected && !keepConnection) {
+                if (machine && confirmDisconnect && !(await confirmDisconnect(machine))) return;
                 const { status } = await disconnectMachine();
                 if (status) setSidecarStatus(status);
                 setTemps(null);
@@ -80,7 +90,7 @@ export const useMachinesPageState = ({ sidecarStatus, setSidecarStatus, setTemps
                 if (status) setSidecarStatus(status);
             }
         },
-        [machines, isThisMachineConnected, updateMachine, setSidecarStatus, setTemps],
+        [machines, isThisMachineConnected, updateMachine, setSidecarStatus, setTemps, confirmDisconnect],
     );
 
     const openAddModal = useCallback(() => {

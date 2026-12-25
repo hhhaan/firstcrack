@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import type { SidecarStatus } from '@entities/machine';
+import { useRoastingStore } from '@features/active-roast/model/status';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Machines } from './Machines';
 
 const state = vi.hoisted(() => ({ status: null as SidecarStatus | null, connecting: false }));
+const { ask, connect } = vi.hoisted(() => ({ ask: vi.fn(), connect: vi.fn() }));
 const machines = vi.hoisted(() => [
     {
         id: 'one',
@@ -39,8 +41,14 @@ vi.mock('@features/active-roast', () => ({
     formatTemp: () => '—',
 }));
 vi.mock('@features/machine-connection', () => ({
-    useMachineSidecarConnection: () => ({ sidecarStatus: state.status, connecting: state.connecting }),
+    useMachineSidecarConnection: () => ({
+        sidecarStatus: state.status,
+        connecting: state.connecting,
+        sidecarReady: true,
+        handleConnect: connect,
+    }),
 }));
+vi.mock('@shared/ui/confirm-dialog/confirmDialog', () => ({ confirmDialog: ask }));
 vi.mock('@widgets/add-machine-modal/model/useMachinesPageState', () => ({
     useMachinesPageState: () => ({
         allowAddMachine: true,
@@ -60,6 +68,9 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => k
 afterEach(() => {
     state.status = null;
     state.connecting = false;
+    ask.mockReset();
+    connect.mockReset();
+    useRoastingStore.setState({ phase: 'idle', machineSnapshot: null });
 });
 
 it('selects named machine cards with Enter, Space and pointer clicks', () => {
@@ -148,3 +159,32 @@ it.each([
         }
     },
 );
+
+it.each([
+    ['connected to the roast machine, Connect another', { connected: true }, 1, true],
+    ['reconnecting the roast machine, Connect another', { connected: false, reconnecting: true }, 1, true],
+    ['reconnecting the roast machine, Connect it again', { connected: false, reconnecting: true }, 0, false],
+    ['released, Connect the roast machine again', { connected: false, reconnecting: false }, 0, false],
+] as const)('mid-roast %s', async (_name, status, row, asks) => {
+    state.status = { machine_id: 'one', roaster: 'same-model', ...status } as SidecarStatus;
+    useRoastingStore.setState({
+        phase: 'roasting',
+        machineSnapshot: { machine_id: 'one', machine_roaster_key: 'same-model' } as never,
+    });
+    ask.mockResolvedValue(false);
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    try {
+        act(() => root.render(createElement(Machines)));
+        const rows = host.querySelectorAll<HTMLElement>('[data-selected]');
+        act(() => rows[row]?.click());
+        const button = [...host.querySelectorAll('button')].find((b) => b.textContent?.includes('machines.connect'));
+        expect(button).toBeDefined();
+        await act(async () => button?.click());
+        // Cancel sends nothing; no prompt connects straight away.
+        expect(ask).toHaveBeenCalledTimes(asks ? 1 : 0);
+        expect(connect).toHaveBeenCalledTimes(asks ? 0 : 1);
+    } finally {
+        act(() => root.unmount());
+    }
+});

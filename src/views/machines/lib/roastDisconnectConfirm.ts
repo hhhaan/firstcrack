@@ -58,6 +58,33 @@ export const disconnectMachineWithRoastGuard = async (args: {
 };
 
 /**
+ * Connecting another machine makes the sidecar drop `held` first (connected, or still auto-reconnecting).
+ * Asks the same as Disconnect when that drop would end the live roast's machine. Reconnecting the
+ * held machine itself (recovery) and a sidecar holding nothing connect without asking.
+ * @returns `connect`'s result, or null when cancelled (`connect` is not called).
+ */
+export const connectMachineWithRoastGuard = async <T>(args: {
+    session: RoastDisconnectSession;
+    held: DisconnectMachineRef | null;
+    machine: DisconnectMachineRef;
+    connect: () => Promise<T>;
+}): Promise<T | null> => {
+    const { held, machine } = args;
+    const switching = held !== null && (held.id !== machine.id || held.roasterKey !== machine.roasterKey);
+    if (switching && isDisconnectingRoastingMachine(args.session, held)) {
+        const ok = await confirmRoastDisconnect();
+        if (!ok) return null;
+    }
+    return args.connect();
+};
+
+/** False only when a live roast's machine would be dropped and the user cancels. */
+export const confirmRoastMachineDrop = async (
+    session: RoastDisconnectSession,
+    machine: DisconnectMachineRef,
+): Promise<boolean> => !isDisconnectingRoastingMachine(session, machine) || confirmRoastDisconnect();
+
+/**
  * Removing asks once. A connected machine is disconnected first: once the row is gone the
  * page has no Disconnect button for it. A cancelled or failed disconnect keeps the machine.
  */

@@ -21,11 +21,22 @@ import { AddMachineModal } from '@widgets/add-machine-modal/ui/AddMachineModal';
 import { Activity, AlertCircle, Cpu, Flame, Pencil, Plus, Trash2, Wifi, WifiOff } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { disconnectMachineWithRoastGuard, removeMachineWithDisconnect } from './lib/roastDisconnectConfirm';
+import {
+    confirmRoastMachineDrop,
+    connectMachineWithRoastGuard,
+    disconnectMachineWithRoastGuard,
+    removeMachineWithDisconnect,
+} from './lib/roastDisconnectConfirm';
 import { MachineConnectionDetails } from './ui/MachineConnectionDetails';
 import { MachineExtraReadings } from './ui/MachineExtraReadings';
 
 const getRoastPhase = () => useRoastingStore.getState().phase;
+const roastSession = () => {
+    const { phase, machineSnapshot } = useRoastingStore.getState();
+    return { phase, machineSnapshot };
+};
+const confirmEditDisconnect = (machine: Machine) =>
+    confirmRoastMachineDrop(roastSession(), { id: machine.id, roasterKey: machine.roasterKey });
 
 export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
     const { t } = useTranslation();
@@ -65,12 +76,29 @@ export const Machines = ({ isActive = false }: { isActive?: boolean }) => {
         realMachineCount,
         limitBlocked,
         dismissLimitBlocked,
-    } = useMachinesPageState({ sidecarStatus, setSidecarStatus, setTemps, modalOpen, setModalOpen });
+    } = useMachinesPageState({
+        sidecarStatus,
+        setSidecarStatus,
+        setTemps,
+        modalOpen,
+        setModalOpen,
+        confirmDisconnect: confirmEditDisconnect,
+    });
 
     const selected = machines.find((m) => m.id === selectedId) ?? null;
 
     const handleConnect = async (machine: Machine) => {
-        const status = await connectMachine(machine);
+        // The sidecar drops whatever it holds (connected or auto-reconnecting) before connecting.
+        const held =
+            (sidecarStatus?.connected || sidecarStatus?.reconnecting) && sidecarStatus.roaster
+                ? { id: sidecarStatus.machine_id ?? '', roasterKey: sidecarStatus.roaster }
+                : null;
+        const status = await connectMachineWithRoastGuard({
+            session: roastSession(),
+            held,
+            machine: { id: machine.id, roasterKey: machine.roasterKey },
+            connect: () => connectMachine(machine),
+        });
         if (status?.connected) {
             const { phase, enterPreheating, setConnected } = useRoastingStore.getState();
             if (phase === 'idle' || phase === 'ended') {

@@ -106,3 +106,47 @@ it.each(['failed', 'connected'])(
         }
     },
 );
+
+it('asks before the edit-save disconnect and keeps the connection on cancel', async () => {
+    const previous = useMachines.getState().machines;
+    useMachines.setState({ machines: [] });
+    const root = createRoot(document.createElement('div'));
+    const setSidecarStatus = vi.fn();
+    const setTemps = vi.fn();
+    const connected = { connected: true, machine_id: 'loring-test', roaster: 'loring_smart_roast' } as SidecarStatus;
+    const disconnect = vi.spyOn(sidecar, 'disconnect');
+    const confirmDisconnect = vi.fn().mockResolvedValue(false);
+    let page!: ReturnType<typeof useMachinesPageState>;
+    const Harness = () => {
+        page = useMachinesPageState({
+            sidecarStatus: connected,
+            setSidecarStatus,
+            setTemps,
+            modalOpen: true,
+            setModalOpen: vi.fn(),
+            confirmDisconnect,
+        });
+        return null;
+    };
+    try {
+        await act(async () => root.render(createElement(Harness)));
+        act(() =>
+            page.handleAdd(
+                'loring_smart_roast',
+                ROASTER_REGISTRY.loring_smart_roast,
+                { host: 'old' },
+                { id: 'loring-test' },
+            ),
+        );
+        await act(async () => page.handleEdit('loring-test', { host: 'new' }));
+        expect(confirmDisconnect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'loring-test' }));
+        expect(useMachines.getState().machines[0].connectionParams).toEqual({ host: 'new' });
+        expect(disconnect).not.toHaveBeenCalled();
+        expect(setTemps).not.toHaveBeenCalled();
+        expect(setSidecarStatus).not.toHaveBeenCalled();
+    } finally {
+        await act(async () => root.unmount());
+        useMachines.setState({ machines: previous });
+        disconnect.mockRestore();
+    }
+});
