@@ -7,6 +7,7 @@ import time
 from typing import Any
 
 from adapters.base import Reading
+from hardware_diagnostics import SensorDetached
 from control_guard import ControlUnavailable
 
 _log = logging.getLogger(__name__)
@@ -439,7 +440,9 @@ class PhidgetAdapter:
                     with channel._fc_sample_lock:
                         channel._fc_attached = False
                         channel._fc_last_sample_at = None
-                        channel._fc_sensor_error = ConnectionError("Phidget 1046 센서가 분리되었습니다.")
+                        # Only a local USB detach is the sensor itself; a network detach may be the link.
+                        channel._fc_sensor_error = (SensorDetached if not remote else ConnectionError)(
+                            "Phidget 1046 센서가 분리되었습니다.")
 
                 sensor.setOnErrorHandler(error)
                 sensor.setOnVoltageRatioChangeHandler(changed)

@@ -22,7 +22,7 @@ from giesen_airflow import reconcile_airflow_override_units, upgrade_saved_airfl
 from diagnostic_capture import ATTACHMENT_FILENAME, DiagnosticCapture
 from connection_environment import ConnectionEnvironment
 from hardware_diagnostics import (
-    ConnectionIncident, SensorReadError, exception_chain, failure_tags,
+    ConnectionIncident, SensorDetached, SensorReadError, exception_chain, failure_tags,
     hardware_fingerprint as _hardware_sentry_fingerprint, s7_diagnostics,
 )
 
@@ -616,7 +616,21 @@ class RoasterManager:
             and any(isinstance(cause, DeviceNotFound) for cause in exception_chain(exc))
         ):
             return "warning"
+        if self._sensor_detached(exc, event):
+            return "warning"
         return "error"
+
+    def _sensor_detached(self, exc: BaseException, event: str) -> bool:
+        """The operator unplugged a local sensor: the detach, and reconnects that time out while it stays out."""
+        if event == "read_failed_disconnected":
+            return any(isinstance(cause, SensorDetached) for cause in exception_chain(exc))
+        incident = self._connection_incident
+        return (
+            event == "reconnect_failed"
+            and incident is not None
+            and incident.sensor_detached
+            and failure_tags(exc, event)["failure_reason"] == "timeout"
+        )
 
     def _begin_connection_incident(self, exc: Exception, event: str, started_at: float | None = None) -> None:
         try:
@@ -626,6 +640,7 @@ class RoasterManager:
                     event, tags["failure_stage"], tags["failure_reason"],
                     started_at=started_at if started_at is not None else time.monotonic(),
                     last_good_timestamp=self._last_valid_sample_timestamp,
+                    sensor_detached=any(isinstance(cause, SensorDetached) for cause in exception_chain(exc)),
                 )
         except Exception:
             _log.warning("connection incident recording failed", exc_info=True)

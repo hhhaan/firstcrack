@@ -134,6 +134,20 @@ def _bridge_sensor(adapter, role="bt", ratio=0.05177844):
 
 
 @pytest.mark.parametrize("remote", [False, True])
+def test_1046_detach_is_sensor_detached_only_on_a_local_link(remote):
+    from hardware_diagnostics import SensorDetached
+
+    adapter = PhidgetAdapter(device_type="1046", channel_et=None,
+                             **({"server_host": "private-host"} if remote else {}))
+    sensor = _bridge_sensor(adapter)
+    sensor.setOnDetachHandler.call_args.args[0](sensor)
+    with pytest.raises(ConnectionError, match="분리") as raised:
+        PhidgetAdapter._bridge_ratio(sensor)
+    # A network detach may be the link, not the operator unplugging the sensor.
+    assert isinstance(raised.value, SensorDetached) is (not remote)
+
+
+@pytest.mark.parametrize("remote", [False, True])
 def test_diagnostic_detach_history_distinguishes_network_and_ignores_close(remote):
     adapter = PhidgetAdapter(channel_et=None, **({"server_host": "private-host"} if remote else {}))
     sensor = _identified_sensor((19, 123, 0, 0))

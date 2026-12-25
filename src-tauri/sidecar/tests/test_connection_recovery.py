@@ -341,6 +341,41 @@ async def test_usb_drop_during_reads_stays_an_error_before_charge(manager, scope
     scope.set_level.assert_called_with("error")
 
 
+async def test_phidget_sensor_detach_is_a_warning_even_during_roast(manager, scope):
+    from hardware_diagnostics import SensorDetached
+
+    manager._protocol = "phidget"
+    await manager.start_roast()
+    exc = SensorDetached("Phidget 1046 센서가 분리되었습니다.")
+    manager._begin_connection_incident(exc, "read_failed_disconnected")
+    manager._capture_hardware_error(exc, "read_failed_disconnected")
+    scope.set_level.assert_called_with("warning")
+
+
+async def test_reconnect_timeout_while_detached_sensor_stays_out_is_a_warning(manager, scope):
+    from hardware_diagnostics import SensorDetached
+
+    manager._protocol = "phidget"
+    manager._begin_connection_incident(SensorDetached("Phidget 1046 센서가 분리되었습니다."),
+                                       "read_failed_disconnected")
+    manager._capture_hardware_error(TimeoutError("PhidgetException 0x03 (Timed Out)"), "reconnect_failed")
+    scope.set_level.assert_called_with("warning")
+    # Any other reconnect failure in the same outage is still an error.
+    manager._capture_hardware_error(OSError(13, "Access is denied"), "reconnect_failed")
+    scope.set_level.assert_called_with("error")
+
+
+async def test_reconnect_timeout_after_a_plain_disconnect_stays_an_error(manager, scope):
+    manager._protocol = "phidget"
+    manager._begin_connection_incident(ConnectionError("Phidget 1046 센서가 분리되었습니다."),
+                                       "read_failed_disconnected")
+    manager._capture_hardware_error(ConnectionError("Phidget 1046 센서가 분리되었습니다."),
+                                    "read_failed_disconnected")
+    scope.set_level.assert_called_with("error")
+    manager._capture_hardware_error(TimeoutError("PhidgetException 0x03 (Timed Out)"), "reconnect_failed")
+    scope.set_level.assert_called_with("error")
+
+
 async def test_new_connection_clears_charge_state(manager, monkeypatch):
     monkeypatch.setattr("manager.make_adapter", lambda protocol, params: FakeAdapter())
     await manager.start_roast()

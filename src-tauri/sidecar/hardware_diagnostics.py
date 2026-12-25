@@ -13,6 +13,14 @@ class SensorReadError(RuntimeError):
     """The required BT channel returned an invalid measurement or sentinel."""
 
 
+class SensorDetached(ConnectionError):
+    """A locally attached USB sensor reported its own detach, e.g. the operator unplugged it.
+
+    The manager reports this, and the reconnect timeouts that follow while the sensor stays out,
+    as warnings. A network detach keeps a plain ConnectionError because the link may have failed.
+    """
+
+
 def exception_chain(exc: BaseException) -> Iterator[BaseException]:
     seen: set[int] = set()
     for _ in range(8):
@@ -109,6 +117,8 @@ class ConnectionIncident:
     last_good_timestamp: float | None = None
     prolonged_reported: bool = False
     failure_reported: bool = False
+    # The incident began with SensorDetached, so a reconnect timeout means the sensor is still out.
+    sensor_detached: bool = False
     # failure_reported와 달리, 중복 창에 막히지 않고 실제로 Sentry에 보낸 경우만.
     failure_sent: bool = False
 
