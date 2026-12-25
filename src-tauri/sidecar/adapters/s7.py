@@ -394,7 +394,9 @@ class S7Adapter:
             time.sleep(self._min_interval - elapsed)
         self._last_request_ts = time.monotonic()
 
-    def _write_session_bit(self, plc: Any, spec: dict[str, Any], value: bool) -> bytearray:
+    def _write_session_bit(
+        self, plc: Any, spec: dict[str, Any], value: bool, before_write: Callable[[], None] | None = None,
+    ) -> bytearray:
         """같은 바이트의 다른 비트를 보존한다. 쓰기 전 바이트를 돌려준다. 락 안에서 호출."""
         from snap7.util.setters import set_bool
 
@@ -406,6 +408,8 @@ class S7Adapter:
         payload = bytearray(before)
         set_bool(payload, 0, spec["bit"], bool(value))
         self._throttle()
+        if before_write is not None:
+            before_write()
         TRACE.record("tx", "s7", f"session bit db={db} offset={offset} bit={spec['bit']} value={value}", bytes(payload))
         plc.db_write(db, offset, payload)
         return before
@@ -418,8 +422,14 @@ class S7Adapter:
         if spec is None:
             return
         check_current()
-        self._control_session_held = True
-        before = self._write_session_bit(plc, spec, spec["value"])
+
+        def claim() -> None:
+            # Held from the write on, even if its reply is lost: the bit may be set. A disconnect during
+            # the read before it saw no claim, so the write must not follow it.
+            check_current()
+            self._control_session_held = True
+
+        before = self._write_session_bit(plc, spec, spec["value"], before_write=claim)
         active = spec.get("active_bit")
         if active is None or get_bool(before, 0, active):
             return
@@ -792,39 +802,43 @@ class S7Adapter:
                     if write_gate is not None:
                         write_gate(False)
                     try:
-                        if index > 0 and value == 0 and bit is None and _is_lost(plc):
-                            # Still end the command word, unconfirmed. A bit write is refused here: it
-                            # would put back a byte read from the wrong reply.
-                            TRACE.record("tx", "s7", f"actuator write_area db={db} offset={offset}", bytes(2))
-                            plc.write_area_after_loss(Area.DB, db, offset, bytearray(2))
-                            continue
-                        size = 2 if bit is None else 1
                         self._throttle()
                         check_session()
-                        TRACE.record("tx", "s7", f"actuator read_area db={db} offset={offset} size={size}")
-                        payload = diagnostics.call("read", plc.read_area, Area.DB, db, offset, size, details=details)
-                        TRACE.record("rx", "s7", f"actuator read_area db={db} offset={offset}", bytes(payload))
-                        if len(payload) != size:
-                            if "first_failure" not in diagnostics.snapshot():
-                                diagnostics.update(first_failure={
-                                    "stage": "read_validation", **details,
-                                    "error_type": "OSError", "error_code": "short_read",
-                                })
-                            raise IOError(f"read_area(DB,{db},{offset},{size}) returned {len(payload)} bytes")
-                        if bit is None:
-                            if index == 0:
-                                result["command_before"] = int(get_int(payload, 0))
-                            set_int(payload, 0, int(value))
+                        if index > 0 and value == 0 and bit is None:
+                            # The closing 0 does not depend on the old value. Artisan reads it first, but
+                            # a late reply to that read would leave the command word set.
+                            payload = bytearray(2)
                         else:
-                            result[f"{bit_name}_before"] = bool(get_bool(payload, 0, bit))
-                            set_bool(payload, 0, bit, bool(value))
-                        self._throttle()
-                        check_session()
+                            size = 2 if bit is None else 1
+                            TRACE.record("tx", "s7", f"actuator read_area db={db} offset={offset} size={size}")
+                            payload = diagnostics.call("read", plc.read_area, Area.DB, db, offset, size, details=details)
+                            TRACE.record("rx", "s7", f"actuator read_area db={db} offset={offset}", bytes(payload))
+                            if len(payload) != size:
+                                if "first_failure" not in diagnostics.snapshot():
+                                    diagnostics.update(first_failure={
+                                        "stage": "read_validation", **details,
+                                        "error_type": "OSError", "error_code": "short_read",
+                                    })
+                                raise IOError(f"read_area(DB,{db},{offset},{size}) returned {len(payload)} bytes")
+                            if bit is None:
+                                if index == 0:
+                                    result["command_before"] = int(get_int(payload, 0))
+                                set_int(payload, 0, int(value))
+                            else:
+                                result[f"{bit_name}_before"] = bool(get_bool(payload, 0, bit))
+                                set_bool(payload, 0, bit, bool(value))
+                            self._throttle()
+                            check_session()
                         if write_gate is not None:
                             write_gate(True)
                         TRACE.record("tx", "s7", f"actuator write_area db={db} offset={offset}", bytes(payload))
-                        diagnostics.call("write", plc.write_area, Area.DB, db, offset, payload, details=details)
-                        diagnostics.wrote(final_zero=index == len(commands) - 1 and value == 0 and bit is None)
+                        if _is_lost(plc):
+                            # Only the closing 0 gets here: a read on a lost connection raises.
+                            # Send it unconfirmed.
+                            plc.write_area_after_loss(Area.DB, db, offset, payload)
+                        else:
+                            diagnostics.call("write", plc.write_area, Area.DB, db, offset, payload, details=details)
+                            diagnostics.wrote(final_zero=index == len(commands) - 1 and value == 0 and bit is None)
                     except Exception as exc:
                         # Artisan continues subsequent tokens; FC still reports delivery failure after the sequence.
                         if first_error is None:

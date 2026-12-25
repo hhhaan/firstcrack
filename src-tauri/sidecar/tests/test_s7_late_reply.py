@@ -146,16 +146,25 @@ async def test_late_write_reply_fails_the_command(machine):
     assert [r[0] for r in plc.requests] == ["write"]  # no readback of the wrong reply
 
 
-async def test_late_reply_blocks_the_bit_write_but_still_ends_the_command_word(machine):
+@pytest.mark.parametrize("late_request, sent, stirrer", [
+    (1, [], 0),  # reading the command word
+    (2, [(2, 30, b"\x00\x07")], 0),  # writing the command
+    (3, [(2, 30, b"\x00\x07")], 0),  # reading the stirrer byte
+    (4, [(2, 30, b"\x00\x07"), (2, 83, b"\x82")], 2),  # writing the stirrer bit
+    (5, [(2, 30, b"\x00\x07"), (2, 83, b"\x82")], 2),  # ending the command word
+])
+async def test_a_late_reply_anywhere_still_ends_the_command_word(machine, late_request, sent, stirrer):
     adapter, plc = machine
+    plc.memory[2][30:32] = b"\x00\x07"  # left from an earlier command
     plc.memory[2][83] = 0b1000_0000
-    plc.late_request = 1  # reading the command word before stirrer on
+    plc.late_request = late_request
 
     with pytest.raises(ReplyTimedOut):
         await adapter.stirrer_probe(True)
 
-    assert [r for r in plc.requests if r[0] == "write"] == [("write", 2, 30, b"\x00\x00")]
-    assert plc.memory[2][83] == 0b1000_0000
+    assert [r[1:] for r in plc.requests if r[0] == "write"] == [*sent, (2, 30, b"\x00\x00")]
+    assert plc.memory[2][30:32] == b"\x00\x00"
+    assert plc.memory[2][83] == 0b1000_0000 | stirrer
 
 
 async def test_disconnect_after_a_late_reply_hands_remote_control_back(machine):
@@ -185,6 +194,52 @@ async def test_disconnect_after_a_late_reply_does_not_reopen_without_a_claim(mac
     await adapter.disconnect()
     assert connects == []
     assert plc.requests == []
+
+
+async def test_a_claim_that_was_never_sent_is_not_released(machine):
+    adapter, plc = machine
+    adapter._control_session = {"db": 2, "offset": 100, "bit": 0, "value": True, "release": False}
+    plc.memory[2][100] = 0b1000_0001  # remote control was on before the app
+    plc.late_request = 1  # the read before the claim
+    with pytest.raises(ReplyTimedOut):
+        await adapter.control(drum=50)
+    assert [r[0] for r in plc.requests] == ["read"]
+    connects = []
+    plc.connect = lambda *address: connects.append(address)
+
+    await adapter.disconnect()
+
+    assert connects == []
+    assert plc.memory[2][100] == 0b1000_0001
+
+
+async def test_a_claim_whose_reply_was_lost_is_released(machine):
+    adapter, plc = machine
+    adapter._control_session = {"db": 2, "offset": 100, "bit": 0, "value": True, "release": False}
+    plc.late_request = 2  # the claim itself
+    with pytest.raises(ReplyTimedOut):
+        await adapter.control(drum=50)
+    assert plc.memory[2][100] == 1
+
+    await adapter.disconnect()
+
+    assert plc.memory[2][100] == 0
+
+
+async def test_disconnect_during_the_read_before_a_claim_stops_the_claim(machine):
+    adapter, plc = machine
+    adapter._control_session = {"db": 2, "offset": 100, "bit": 0, "value": True, "release": False}
+    read = plc.db_read
+
+    def disconnected_meanwhile(*args):
+        adapter._session += 1
+        return read(*args)
+
+    plc.db_read = disconnected_meanwhile
+    with pytest.raises(ConnectionError):
+        await adapter.control(drum=50)
+    assert [r[0] for r in plc.requests] == ["read"]
+    assert adapter._control_session_held is False
 
 
 @pytest.mark.parametrize("error, reconnects", [

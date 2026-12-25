@@ -107,11 +107,10 @@ class TestDoorProbe:
         result = await getattr(adapter, method)(value)
         calls = [(c[0], c.args) for c in adapter._plc.mock_calls]
         traffic = []
-        for db, offset, payload in expected:
-            traffic.extend([
-                ("read_area", (Area.DB, db, offset, len(payload))),
-                ("write_area", (Area.DB, db, offset, bytearray(payload))),
-            ])
+        for index, (db, offset, payload) in enumerate(expected):
+            if index < 2:  # Artisan also reads before the closing 0
+                traffic.append(("read_area", (Area.DB, db, offset, len(payload))))
+            traffic.append(("write_area", (Area.DB, db, offset, bytearray(payload))))
         assert calls == traffic
         assert result["wrote"] == int.from_bytes(expected[0][2], "big")
         assert result["command_before"] == 0
@@ -210,7 +209,7 @@ class TestDoorProbe:
         adapter._plc.write_area.side_effect = checked_write
         await adapter.stirrer_probe(True)
         assert acquisitions == [0, 2, 4]
-        assert releases == [2, 4, 6]
+        assert releases == [2, 4, 5]
         assert not lock.locked()
 
     @pytest.mark.parametrize("latency,spacing", [(0.0, 0.04), (0.06, 0.06)])
@@ -234,9 +233,9 @@ class TestDoorProbe:
         adapter._plc.read_area.side_effect = read
         adapter._plc.write_area.side_effect = write
         await adapter.stirrer_probe(True)
-        assert starts == pytest.approx([100 + i * spacing for i in range(6)])
+        assert starts == pytest.approx([100 + i * spacing for i in range(5)])
 
-    @pytest.mark.parametrize("failure_at", range(6))
+    @pytest.mark.parametrize("failure_at", range(5))
     async def test_io_error_continues_artisan_tokens_but_reports_failure(self, failure_at):
         adapter = _adapter({})
         calls = []
@@ -252,13 +251,13 @@ class TestDoorProbe:
         with pytest.raises(OSError, match="test delivery failure"):
             await adapter.stirrer_probe(True)
         # Failure in an RMW read skips only that write, not the next Artisan token.
-        expected = [("R", 2, 30), ("W", 2, 30), ("R", 2, 83), ("W", 2, 83), ("R", 2, 30), ("W", 2, 30)]
-        if failure_at % 2 == 0:
+        expected = [("R", 2, 30), ("W", 2, 30), ("R", 2, 83), ("W", 2, 83), ("W", 2, 30)]
+        if failure_at in (0, 2):
             expected.pop(failure_at + 1)
         assert calls == expected
         assert not adapter._io_lock.locked()
 
-    @pytest.mark.parametrize("change_at", [1, 2, 3, 4, 5, 6])
+    @pytest.mark.parametrize("change_at", [1, 2, 3, 4, 5])
     async def test_session_change_stops_remaining_commands_before_io(self, change_at):
         adapter = _adapter({})
         original = adapter._plc
@@ -279,7 +278,7 @@ class TestDoorProbe:
         assert replacement.mock_calls == []
         assert not adapter._io_lock.locked()
 
-    @pytest.mark.parametrize("change_at", range(6))
+    @pytest.mark.parametrize("change_at", range(5))
     async def test_session_change_during_native_io_aborts_old_and_new_client(self, change_at):
         adapter = _adapter({})
         original = adapter._plc

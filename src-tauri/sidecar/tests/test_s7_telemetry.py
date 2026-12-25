@@ -211,7 +211,7 @@ async def test_outer_read_timeout_carries_active_snapshot(envelopes, monkeypatch
         await asyncio.gather(blocker, return_exceptions=True)
 
 
-@pytest.mark.parametrize("failure_at", [None, 0, 1, 2, 3, 4, 5])
+@pytest.mark.parametrize("failure_at", [None, 0, 1, 2, 3, 4])
 async def test_actuator_sequence_and_delivery_facts(envelopes, failure_at):
     adapter, plc = s7_adapter()
     calls = []
@@ -241,8 +241,8 @@ async def test_actuator_sequence_and_delivery_facts(envelopes, failure_at):
         assert caught.value is error
         manager._capture_hardware_error(error, "door_probe", action="stirrer_on")
     facts = envelopes[-1]["contexts"]["s7_operation"]
-    expected = [("R", 2, 30), ("W", 2, 30), ("R", 2, 83), ("W", 2, 83), ("R", 2, 30), ("W", 2, 30)]
-    if failure_at is not None and failure_at % 2 == 0:
+    expected = [("R", 2, 30), ("W", 2, 30), ("R", 2, 83), ("W", 2, 83), ("W", 2, 30)]
+    if failure_at in (0, 2):
         expected.pop(failure_at + 1)
     assert calls == expected
     assert facts["completed_writes"] == len(delivered)
@@ -284,7 +284,7 @@ async def test_lock_failure_reports_unstarted_command_and_no_zero(envelopes):
 
 async def test_actuator_short_read_retains_first_failure_through_final_zero(envelopes):
     adapter, plc = s7_adapter()
-    plc.read_area.side_effect = [bytearray(), bytearray(1), bytearray(2)]
+    plc.read_area.side_effect = [bytearray(), bytearray(1)]
     with pytest.raises(IOError) as caught:
         await adapter.stirrer_probe(True)
     RoasterManager()._capture_hardware_error(caught.value, "door_probe")
@@ -296,7 +296,7 @@ async def test_actuator_short_read_retains_first_failure_through_final_zero(enve
     assert facts["completed_writes"] == 2 and facts["final_zero_reached"] is True
     assert [(c[0], c.args[1:3]) for c in plc.mock_calls] == [
         ("read_area", (2, 30)), ("read_area", (2, 83)), ("write_area", (2, 83)),
-        ("read_area", (2, 30)), ("write_area", (2, 30)),
+        ("write_area", (2, 30)),
     ]
 
 
