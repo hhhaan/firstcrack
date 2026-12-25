@@ -101,6 +101,21 @@ describe('roast XLSX workbook', () => {
         expect(events).toHaveLength(1);
     });
 
+    it('leaves weight-derived cells blank when the charge weight is unset instead of inventing 0', () => {
+        const [summary] = buildRoastWorkbook([
+            batch({ session: session({ id: 'unset', weight_grams: 0, output_weight_grams: null }) }),
+            batch({ session: session({ id: 'output-only', weight_grams: 0, output_weight_grams: 8400 }) }),
+            batch({ session: session({ id: 'known', weight_grams: 10000, output_weight_grams: null }) }),
+        ]).map((sheet) => values(sheet.data));
+        const pick = (r: number) =>
+            ['Green (g)', 'Input (kg)', 'Output (kg)', 'Loss Rate (%)', 'Loss Basis'].map(
+                (name) => summary[r][summary[0].indexOf(name)],
+            );
+        expect(pick(1)).toEqual([null, null, null, null, null]);
+        expect(pick(2)).toEqual([null, null, 8.4, null, null]);
+        expect(pick(3)).toEqual([10000, 10, 8.5, 15, 'estimated']);
+    });
+
     it('rejects Excel row overflow before serializing or truncating samples', () => {
         const curve = new Array<TsvPoint>(1_048_576);
         expect(() => buildRoastWorkbook([batch({ curve })])).toThrow(WorkbookRowLimitError);
