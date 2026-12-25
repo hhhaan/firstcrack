@@ -4,6 +4,7 @@
 one to whoever asks, and python-snap7 returns a zero-filled buffer of the requested size.
 """
 
+import asyncio
 import struct
 import time
 from collections import deque
@@ -239,6 +240,41 @@ async def test_disconnect_during_the_read_before_a_claim_stops_the_claim(machine
     with pytest.raises(ConnectionError):
         await adapter.control(drum=50)
     assert [r[0] for r in plc.requests] == ["read"]
+    assert adapter._control_session_held is False
+
+
+async def test_a_claim_marked_just_after_disconnect_took_the_flag_is_released(machine):
+    adapter, plc = machine
+    adapter._control_session = {"db": 2, "offset": 100, "bit": 0, "value": True, "release": False}
+    loop = asyncio.get_running_loop()
+    disconnects = []
+    claims = []
+
+    class DisconnectBetweenCheckAndMark(S7Adapter):
+        @property
+        def _control_session_held(self):
+            return self.__dict__["_held"]
+
+        @_control_session_held.setter
+        def _control_session_held(self, value):
+            if value and not disconnects:
+                asyncio.run_coroutine_threadsafe(start_disconnect(), loop).result(2)
+                claims.append(self._plc)
+            self.__dict__["_held"] = value
+
+    async def start_disconnect():
+        disconnects.append(asyncio.ensure_future(adapter.disconnect()))
+        await asyncio.sleep(0)
+
+    adapter.__class__ = DisconnectBetweenCheckAndMark
+    adapter.__dict__["_held"] = False
+    with pytest.raises(ConnectionError):
+        await adapter.control(drum=50)
+    await disconnects[0]
+
+    assert claims == [None]  # the disconnect had already taken the flag
+    assert [r[3] for r in plc.requests if r[:3] == ("write", 2, 100)] == [b"\x01", b"\x00"]
+    assert plc.memory[2][100] == 0
     assert adapter._control_session_held is False
 
 

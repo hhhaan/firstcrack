@@ -358,8 +358,13 @@ class S7Adapter:
                 )
                 return
             try:
+                claimed = held
+                if self._plc is None:
+                    # A command that passed its session check just before this disconnect can mark its
+                    # claim after `held` was taken. It has finished now that the lock is ours.
+                    claimed, self._control_session_held = held or self._control_session_held, False
                 spec = self._control_session
-                if held and spec is not None and "release" in spec:
+                if claimed and spec is not None and "release" in spec:
                     try:
                         if _is_lost(plc):
                             # The release rewrites a byte it has just read, so it needs a connection
