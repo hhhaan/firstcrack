@@ -254,6 +254,7 @@ export const usePricingCalculator = () => {
         blendComponents,
         yieldPct,
         fixedOverheads,
+        canAddOverhead: Boolean(userId),
         overheadPerKg,
         greenCostPerKg,
         roastedCost,

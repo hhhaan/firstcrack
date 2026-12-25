@@ -463,7 +463,9 @@ const RecoveryItem = ({
     const canDiscard = !byOther || pending.params.userId === authUserId;
     // An older version did not record the account.
     const needsConfirm = pending.db !== 'saved' && (byOther || actorId === null);
-    const [confirmed, setConfirmed] = useState(false);
+    // Bound to the account, so the next one signed in is asked again.
+    const [confirmedBy, setConfirmedBy] = useState<string | null>(null);
+    const confirmed = confirmedBy === authUserId;
     const { memberships } = useActiveWorkspace();
     const { data: organization } = useMyOrganization(byOther ? authUserId : '');
     const member = organization?.members.find((row) => row.user_id === actorId);
@@ -558,7 +560,7 @@ const RecoveryItem = ({
                         className={cn(checkboxCls, 'mt-0.5')}
                         disabled={busy}
                         checked={confirmed}
-                        onChange={(e) => setConfirmed(e.target.checked)}
+                        onChange={(e) => setConfirmedBy(e.target.checked ? authUserId : null)}
                     />
                     {t(byOther ? 'activeRoast.recovery.confirmOther' : 'activeRoast.recovery.confirmUnknown')}
                 </label>

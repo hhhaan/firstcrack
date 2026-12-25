@@ -169,6 +169,15 @@ describe('another account on the same device', () => {
         expect(confirmBox()).toBeNull();
     });
 
+    it('asks again when another account signs in after the confirmation', async () => {
+        await mount(recordedBy('member'));
+        await act(async () => confirmBox()?.click());
+        expect(button('retry').disabled).toBe(false);
+        await act(async () => useAuthStore.setState({ user: { id: 'colleague' } as never }));
+        expect(confirmBox()?.checked).toBe(false);
+        expect(button('retry').disabled).toBe(true);
+    });
+
     it('recovers on its own when the recording account is back', async () => {
         await mount(recordedBy('member'));
         expect(mocks.resume).not.toHaveBeenCalled();

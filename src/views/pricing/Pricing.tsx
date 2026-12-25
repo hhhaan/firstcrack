@@ -60,6 +60,7 @@ export const Pricing = () => {
                         onYieldChange={calc.handleYieldChange}
                         roastedCostPerKg={calc.roastedCost}
                         fixedOverheads={calc.fixedOverheads}
+                        canAddOverhead={calc.canAddOverhead}
                         overheadPerKg={calc.overheadPerKg}
                         onOverheadItemChange={calc.handleOverheadItemChange}
                         onAddOverheadItem={calc.handleAddOverheadItem}

@@ -721,6 +721,17 @@ describe('useSaveRoast workspace owner boundary', () => {
         await expect(saveApi.saveRoast({ ...baseParams, userId: 'A' })).rejects.toThrow();
         expect(hookMocks.saveOp).toHaveBeenCalledTimes(1);
 
+        // The account changes while the curve file is written.
+        await expect(
+            act(async () => {
+                const saving = saveApi.saveRoast({ ...baseParams, userId: 'B' });
+                useAuthStore.setState({ user: { id: 'auth-2' } as never });
+                await saving;
+            }),
+        ).rejects.toThrow();
+        expect(hookMocks.saveOp).toHaveBeenCalledTimes(1);
+        useAuthStore.setState({ user: { id: 'auth-1' } as never });
+
         // The account changes while recovery is checking the server.
         await expect(
             act(async () => {

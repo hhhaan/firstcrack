@@ -17,6 +17,8 @@ type CostBreakdownProps = {
     onYieldChange: (value: number) => void;
     roastedCostPerKg: number;
     fixedOverheads: FixedOverheadItem[];
+    /** False until the workspace that stores the list is known. */
+    canAddOverhead: boolean;
     overheadPerKg: number;
     onOverheadItemChange: (id: string, patch: Partial<FixedOverheadItem>) => void;
     onAddOverheadItem: () => void;
@@ -62,6 +64,7 @@ export const CostBreakdown = ({
     onYieldChange,
     roastedCostPerKg,
     fixedOverheads,
+    canAddOverhead,
     overheadPerKg,
     onOverheadItemChange,
     onAddOverheadItem,
@@ -163,7 +166,7 @@ export const CostBreakdown = ({
                     ))}
                 </div>
 
-                <LinkButton onClick={onAddOverheadItem} className="mt-2 self-start">
+                <LinkButton onClick={onAddOverheadItem} disabled={!canAddOverhead} className="mt-2 self-start">
                     <Plus size={14} />
                     {t('pricing.cost.addItem')}
                 </LinkButton>
