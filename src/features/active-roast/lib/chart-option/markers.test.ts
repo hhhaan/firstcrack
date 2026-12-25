@@ -998,6 +998,53 @@ it('shows a late marker once the chart is zoomed to it', () => {
     expect(curveLabels.map((label) => label.timeSec)).toEqual([300]);
 });
 
+it('looks up the same sample as a plain scan of an uneven curve', () => {
+    const xs = [3, Number.NaN, 0, 3, 7, 7, 20, 11, 30];
+    const bt = [30, 1, 10, 31, 70, null, 200, 110, null];
+    const scan = (t: number) => {
+        let best = -1;
+        for (let i = 0; i < xs.length; i++) {
+            if (!Number.isFinite(xs[i]) || bt[i] == null) continue;
+            if (best < 0 || Math.abs(xs[i] - t) < Math.abs(xs[best] - t)) best = i;
+        }
+        return Math.abs(xs[best] - t) <= 5 ? bt[best] : null;
+    };
+    // Quarter steps off the exact midpoints, where an unsorted curve has no defined winner.
+    for (let t = -10.1; t < 40; t += 0.25) expect(nearestBtAt(xs, bt, t)).toBe(scan(t));
+    expect(nearestBtAt([0, 4], [10, 20], 2)).toBe(10);
+    expect(nearestBtAt([], [], 0)).toBeNull();
+});
+
+it('reads a long curve once per build, however many marks it hides', () => {
+    let reads = 0;
+    const xs = new Proxy(
+        Array.from({ length: 1000 }, (_, i) => i),
+        {
+            get: (target, key, self) => {
+                if (typeof key === 'string' && /^\d+$/.test(key)) reads++;
+                return Reflect.get(target, key, self);
+            },
+        },
+    );
+    const eventMarkers = Array.from({ length: 5000 }, () => ({
+        timeSec: 5000,
+        event: 'Heater',
+        color: '',
+        timeStr: '',
+        temp: '',
+    }));
+    const { curveLabels } = buildMarkers({
+        ...baseParams,
+        eventMarkerStyle: 'line',
+        xMax: 6000,
+        xs,
+        btActual: Array.from({ length: 1000 }, () => 200),
+        eventMarkers,
+    });
+    expect(curveLabels).toEqual([]);
+    expect(reads).toBeLessThan(20_000);
+});
+
 it('does not let hidden marks in view use up the limit', () => {
     const mark = (timeSec: number, event: string) => ({ timeSec, event, color: '', timeStr: '', temp: '', tempC: 200 });
     const eventMarkers = [
