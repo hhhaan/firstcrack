@@ -31,6 +31,7 @@ export const Cafe24ConfirmForm = ({ confirmId, workspaceOwnerId, onConnected, on
                 </label>
                 <input
                     id="channel-cafe24-code"
+                    autoFocus
                     className={inputCls}
                     value={code}
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}

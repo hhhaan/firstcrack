@@ -114,7 +114,14 @@ const ConnectChannelModalBody = ({ platform, onClose }: { platform: ChannelPlatf
               : t('orders.channel.connectCta');
 
     return (
-        <ModalShell onClose={onClose} labelledBy="connect-channel-title" contentClassName={modalPanel.formSm}>
+        <ModalShell
+            onClose={onClose}
+            labelledBy="connect-channel-title"
+            contentClassName={modalPanel.formSm}
+            // Closing drops the confirm id, so a stray click on the way back from the browser would waste the consent.
+            dismissable={!cafe24ConfirmId}
+            closeOnEscape={!cafe24ConfirmId}
+        >
             <div className="shrink-0 border-b border-black/4 bg-white/60">
                 <ModalHeader
                     titleId="connect-channel-title"
