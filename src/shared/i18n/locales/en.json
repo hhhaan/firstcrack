@@ -1280,7 +1280,7 @@
             "batchDraftHint": "Carried over to the save screen.",
             "sourceChangeTitle": "Change roast source",
             "sourceChangeUnlinks": "Changing the source unlinks this batch from its schedule.",
-            "todaySchedule": "Today's schedule",
+            "todaySchedule": "Scheduled",
             "profileSources": "Profile sources",
             "noBeanSelected": "No bean selected",
             "target": "Target:",

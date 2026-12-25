@@ -97,9 +97,9 @@ test('a scheduled batch is chosen from the roast header and unlinked by picking 
     await goNav(page, 'roast');
 
     const menu = page.getByRole('dialog');
-    const link = page.getByText(/^Today's schedule · /);
+    const link = page.getByText(/^Scheduled · /);
     await roastSourceTrigger(page).click();
-    await expect(menu.getByText("Today's schedule")).toBeVisible();
+    await expect(menu.getByText('Scheduled', { exact: true })).toBeVisible();
     await expect(menu.getByRole('button', { name: /kg$/ })).toHaveCount(2);
     await menu.getByRole('button', { name: ethiopia.name, exact: true }).click();
     await expect(link).toHaveCount(0);
