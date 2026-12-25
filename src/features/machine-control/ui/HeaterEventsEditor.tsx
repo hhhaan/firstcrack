@@ -33,6 +33,8 @@ type Props = {
     tpTime: number;
     btPoints: ReplayPoint[];
     source: ReplayPlanSource | null;
+    /** A stored plan exists but cannot be shown. Saving the empty editor keeps it; only revert clears it. */
+    unreadable?: boolean;
     unit: 'C' | 'F';
     heaterMin?: number;
     heaterMax?: number;
@@ -73,6 +75,7 @@ export const HeaterEventsEditor = ({
     tpTime,
     btPoints,
     source,
+    unreadable = false,
     unit,
     heaterMin,
     heaterMax,
@@ -213,6 +216,10 @@ export const HeaterEventsEditor = ({
         const draft = validateHeaterDraft(draftInputs(rows), unit, heaterBounds);
         if (!draft.ok) {
             showIssue(draft.issue);
+            return;
+        }
+        if (unreadable && draft.events.length === 0) {
+            onClose();
             return;
         }
         void handleApply(draft.events);

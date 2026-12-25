@@ -998,6 +998,18 @@ it('shows a late marker once the chart is zoomed to it', () => {
     expect(curveLabels.map((label) => label.timeSec)).toEqual([300]);
 });
 
+it('does not let hidden marks in view use up the limit', () => {
+    const mark = (timeSec: number, event: string) => ({ timeSec, event, color: '', timeStr: '', temp: '', tempC: 200 });
+    const eventMarkers = [
+        // No BT sample within reach, so these are in view but never drawn.
+        ...Array.from({ length: MAX_CHART_MARKERS + 100 }, () => mark(100, 'Heater')),
+        mark(500, 'Drop'),
+    ];
+    const { curveLabels, allMarkLines } = buildMarkers({ ...baseParams, eventMarkerStyle: 'line', eventMarkers });
+    expect(curveLabels.map((label) => label.timeSec)).toEqual([500]);
+    expect(JSON.stringify(allMarkLines)).toContain('"xAxis":500');
+});
+
 it('bounds markers and label text, leaving the stored note alone', () => {
     const eventMarkers = Array.from({ length: MAX_CHART_MARKERS + 100 }, (_, i) => ({
         timeSec: i,

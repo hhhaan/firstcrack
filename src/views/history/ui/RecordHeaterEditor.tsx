@@ -28,15 +28,14 @@ export const RecordHeaterEditor = ({ session, points, unit, onSave, errorText, o
             tpTime={plan.tpTime}
             btPoints={points}
             source={plan.source}
+            unreadable={plan.unreadable}
             unit={unit}
             saveErrorMessage={errorText}
             onClose={onClose}
             onApply={async (events) => {
                 const unchangedRecorded =
                     plan.source === 'tsv' && events != null && sameHeatPlan(events, plan.recorded, plan.tpTime);
-                // An unreadable plan opens empty. Applying that unchanged must not erase it.
-                const keptUnreadable = plan.unreadable && !events?.length;
-                if (!unchangedRecorded && !keptUnreadable) await onSave(events ? heaterEventsToJson(events) : null);
+                if (!unchangedRecorded) await onSave(events ? heaterEventsToJson(events) : null);
                 onClose();
             }}
         />

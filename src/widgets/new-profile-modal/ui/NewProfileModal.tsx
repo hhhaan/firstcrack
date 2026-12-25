@@ -113,6 +113,7 @@ const NewProfileModalOpen = ({
                     tpTime={heatEditor.tpTime}
                     btPoints={points}
                     source={heatEditor.source}
+                    unreadable={heatEditor.unreadable}
                     unit={unit}
                     onClose={() => setHeatOpen(false)}
                     onApply={async (events) => {
@@ -137,10 +138,11 @@ const resolveProfileHeatEditor = (
     events: ReplayEvent[];
     tpTime: number;
     source: ReplayPlanSource | null;
+    unreadable: boolean;
     curveReady: boolean;
 } => {
     if (!editingProfile) {
-        return { events: [], tpTime: Number.POSITIVE_INFINITY, source: null, curveReady: false };
+        return { events: [], tpTime: Number.POSITIVE_INFINITY, source: null, unreadable: false, curveReady: false };
     }
     const source = resolveSourceSession(editingProfile.source_session);
     const sourceEvents = parseStoredRoastEvents(source?.events);
@@ -148,11 +150,14 @@ const resolveProfileHeatEditor = (
     const tpTime = resolveReferenceTpTime(points, dropTime, sourceEvents.find((e) => e.type === 'TP')?.time_sec);
     const stored = profileHeaterEvents(editingProfile);
     const saved = stored == null ? null : parseHeaterEvents(stored);
+    // Shown empty, not as the recorded steps, so an unchanged save cannot replace it.
+    const unreadable = stored != null && saved == null && !(Array.isArray(stored) && stored.length === 0);
     const recorded = points.length > 0 ? extractReplayEvents(points, dropTime, tpTime)?.events : null;
     return {
-        events: saved ?? recorded ?? [],
+        events: unreadable ? [] : (saved ?? recorded ?? []),
         tpTime,
-        source: saved ? 'session' : recorded ? 'tsv' : null,
+        source: saved || unreadable ? 'session' : recorded ? 'tsv' : null,
+        unreadable,
         curveReady: points.length > 0 || saved != null,
     };
 };
