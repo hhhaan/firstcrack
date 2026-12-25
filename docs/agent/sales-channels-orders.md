@@ -121,6 +121,13 @@ wall-clock budget — a hard kill must never strand a connection.
 **Watermark:** every adapter returns its cursor through `_shared/channels/poll-cursor.ts`. Hitting a
 page cap means `complete: false` and the watermark stays put; advancing it drops unread orders for good.
 
+Shopify reads all `lineItems` pages for each order before returning canonical orders. Orders with
+50 or fewer lines use the nested page without another request. Larger orders need one extra
+GraphQL request per remaining 50 lines. Missing pages, duplicate line IDs, invalid/repeated cursors,
+an order's `updatedAt` changing between pages, and request failures abort the connection before inbound writes or cursor advance; retries read
+the same window. A heavily populated order can take longer and consume more API capacity, but a
+truncated shipped order must never auto-fulfill only the first 50 lines.
+
 **Token rotation:** adapters that mint credentials mid-call must hand them to the
 `SecretsRotationSink` they are given. `_shared/channels/secrets-session.ts` is the only writer of
 rotated `sales_channel_secrets` — Cafe24 revokes the previous refresh_token immediately, so a

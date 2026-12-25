@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { shopifyAdapter } from './_shared/channels/shopify.ts';
 
 type Query = {
     table: string;
@@ -400,6 +401,52 @@ describe('order-sync persistence and authorization', () => {
             connectionId: 'connection',
             platform: 'cafe24',
         });
+    });
+
+    it('does not persist orders or a cursor when Shopify cannot finish its line pages', async () => {
+        const fetch = vi
+            .spyOn(globalThis, 'fetch')
+            .mockResolvedValueOnce(
+                Response.json({
+                    data: {
+                        orders: {
+                            edges: [
+                                {
+                                    node: {
+                                        id: 'gid://shopify/Order/1',
+                                        createdAt: '2026-12-13T00:00:00.000Z',
+                                        updatedAt: '2026-12-13T00:00:00.000Z',
+                                        displayFinancialStatus: 'PAID',
+                                        displayFulfillmentStatus: 'FULFILLED',
+                                        lineItems: {
+                                            edges: [{ node: { id: 'gid://shopify/LineItem/1', quantity: 1 } }],
+                                            pageInfo: { hasNextPage: true, endCursor: 'line-1' },
+                                        },
+                                    },
+                                },
+                            ],
+                            pageInfo: { hasNextPage: false },
+                        },
+                    },
+                }),
+            )
+            .mockRejectedValue(new Error('connection lost'));
+        mocks.adapter.fetchOrdersSince.mockImplementation(() =>
+            shopifyAdapter.fetchOrdersSince(
+                { shop: 'demo', access_token: 'token' },
+                { since: '2026-12-13T00:00:00.000Z' },
+                async () => {},
+            ),
+        );
+        try {
+            const response = await request('order-sync');
+            expect(response.status).toBe(500);
+            expect(mocks.upsert).not.toHaveBeenCalled();
+            expect(mocks.query.mock.calls.some(([q]) => q.values.poll_cursor)).toBe(false);
+            expect(mocks.capture).toHaveBeenCalledOnce();
+        } finally {
+            fetch.mockRestore();
+        }
     });
 
     it.each(['sales_channel_connections', 'order_sync_runs'])(
