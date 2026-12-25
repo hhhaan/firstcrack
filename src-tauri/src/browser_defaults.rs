@@ -230,10 +230,10 @@ unsafe fn watch_process<R: tauri::Runtime>(
         let mut exit_code = None;
         // Older runtimes have only the kind.
         if let Ok(details) = args.cast::<ICoreWebView2ProcessFailedEventArgs2>() {
-            details.Reason(&mut reason)?;
+            // A failed detail must not hide the exit itself.
+            let _ = details.Reason(&mut reason);
             let mut code = 0;
-            details.ExitCode(&mut code)?;
-            exit_code = Some(code);
+            exit_code = details.ExitCode(&mut code).is_ok().then_some(code);
         }
         let reason = match reason {
             COREWEBVIEW2_PROCESS_FAILED_REASON_UNRESPONSIVE => "unresponsive",

@@ -62,7 +62,8 @@ pub fn exited<R: Runtime>(
     let phase = crate::stall_watch::phase();
     let window = if label == "main" { "main" } else { "roast-monitor" };
     if window != "main" && kind == "browser" {
-        return; // Both windows share one browser process; the main window reports it.
+        // Both windows share one browser process; the main window reports it.
+        return note(window, kind, reason);
     }
     eprintln!("[webview-exit] {window} {kind} {reason} code={exit_code:?} phase={phase}");
     if window == "main" && crate::stall_watch::set_webview_gone() {

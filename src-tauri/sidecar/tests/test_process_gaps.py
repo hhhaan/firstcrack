@@ -20,8 +20,10 @@ def test_keeps_the_latest_gaps_only():
 
 async def test_the_host_can_ask_for_gaps():
     async with TestClient(TestServer(create_app())) as client:
-        client.server.app["process_gaps"].observe(0.0)
-        client.server.app["process_gaps"].observe(3.0)
+        gaps = client.server.app["process_gaps"]
+        gaps.stop()  # Its thread observes the real clock.
+        gaps.observe(0.0)
+        gaps.observe(3.0)
         response = await client.get("/process-gaps")
         assert response.status == 200
         assert (await response.json())["gaps"][0]["duration_ms"] == 3000

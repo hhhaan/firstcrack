@@ -17,6 +17,7 @@ class ProcessGaps:
         self._gaps: deque[tuple[float, float]] = deque(maxlen=8)
         self._last: float | None = None
         self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, name="process-gaps", daemon=True)
 
     def observe(self, now: float) -> None:
         if self._last is not None and now - self._last >= GAP_S:
@@ -30,10 +31,12 @@ class ProcessGaps:
         ]
 
     def start(self) -> None:
-        threading.Thread(target=self._run, name="process-gaps", daemon=True).start()
+        self._thread.start()
 
     def stop(self) -> None:
         self._stop.set()
+        if self._thread.is_alive():
+            self._thread.join(timeout=1)
 
     def _run(self) -> None:
         while not self._stop.wait(CHECK_S):
