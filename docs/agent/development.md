@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | Documentation | `pnpm check:docs` after staging new files | [Task index](../README.md) coverage and links to tracked files |
 | Frontend | `pnpm test <suite>` and `pnpm typecheck` | Affected behavior and types |
+| Code style | `pnpm check`, `pnpm lint` and `pnpm verify:sidecar` | Biome, the [project ESLint rules](../../scripts/eslint-plugin.mjs) and Ruff |
 | Machine protocol | `pnpm verify:sidecar` and `pnpm check:registry` | Python tests and registry consistency |
 | GitHub Actions | `pnpm check:actions` and `pnpm check:zizmor` | Workflow syntax, shell checks and workflow security |
 | Cross-cutting work | `pnpm verify:all` | [Full local verification](../../scripts/verify.mjs) |

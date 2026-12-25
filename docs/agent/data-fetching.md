@@ -51,7 +51,7 @@ write order; the journal does not serialize transport writes.
 unobserved ones (other History pages, the dashboard while another view is open) only keep the
 invalidated mark and refetch on their next mount. A manual cache write normally clears that mark,
 so every journal write goes through `writeCache`, which restores it and never re-creates a removed
-key. Do not write session caches with a bare `setQueryData`.
+key.
 
 Bean-origin edits compose bean persistence with this journal through
 `features/update-roast-bean-origin`, keeping cross-entity orchestration out of views
@@ -131,9 +131,8 @@ Inventory stock reads (bean summaries, inventory alerts, roasted stock, product 
 
 1. Never introduce `useEffect` + axios/supabase fetch in views.
 2. Never call `refetch()` as the primary refresh after mutation — invalidate keys.
-3. Never hardcode string query keys that bypass factories/roots.
-4. Gate writes on `useActiveWorkspace().isWorkspaceReady` so empty `workspaceOwnerId` does not hit the wrong tenant.
-5. Stock reads: prefer entity helpers / ensure* cache-first helpers over inventing parallel aggregations.
+3. Gate writes on `useActiveWorkspace().isWorkspaceReady` so empty `workspaceOwnerId` does not hit the wrong tenant.
+4. Stock reads: prefer entity helpers / ensure* cache-first helpers over inventing parallel aggregations.
 
 ## Navigation memory
 

@@ -26,15 +26,16 @@ Desktop app for roast logging, machine control, inventory and orders.
 
 ## Code boundaries
 
+- Lint owns code style. Put a new style rule in [the ESLint plugin](scripts/eslint-plugin.mjs), `biome.json` or `ruff.toml` with the reason in its message, not in a guide. Never add to `eslint-suppressions.json`. After fixing a suppressed line run `pnpm lint --prune-suppressions` and commit the reduction.
 - Prefer clear separation of concerns over a smaller diff. Across slices, import only from lower layers in `shared → entities → features → widgets → views → app`.
-- Never import one entity from another or one feature from another. Move common logic to `shared` and compose features in widgets or views.
-- Put React Query hooks and network calls in entities or features. Never fetch in effects or directly in views. Invalidate affected keys after mutations. Do not call `refetch()` for this.
+- Move common logic to `shared` and compose features in widgets or views.
+- Put React Query hooks and network calls in entities or features. Never fetch in effects. Invalidate affected keys after mutations. Do not call `refetch()` for this.
 - Use the singleton `settings.json` LazyStore for settings and Zustand for client state. Never persist auth, live roast sessions or sensor state.
 - Use a single landscape desktop layout. Wrap Radix in `src/shared/ui` and import wrappers in screens. Keep chart overlays and machine sliders custom. For comboboxes use Radix Popover with a custom list.
-- After Radix changes verify a single `@radix-ui/react-focus-scope` with `pnpm why`. Never raise or hand-edit the design baseline. Run `pnpm check:design --update` and commit reductions.
+- After Radix changes verify a single `@radix-ui/react-focus-scope` with `pnpm why`.
 - For multi-field submit forms use react-hook-form with zodResolver, a slice-local schema and a fresh key on open. Keep simple or instant controls local.
-- Follow [design tokens](DESIGN.md). Prefer Tailwind utilities and use Lucide icons without emoji. Keep native window chrome and tray UI. Use `mod+` shortcuts.
-- Use Python `pathlib.Path` or Tauri `app.path()`. Avoid hardcoded paths, string concatenation and assumptions about `HOME` or Unix drivers.
+- Follow [design tokens](DESIGN.md). Prefer Tailwind utilities and use Lucide icons. Keep native window chrome and tray UI.
+- Use Tauri `app.path()` for app paths. Avoid hardcoded paths, string concatenation and assumptions about `HOME` or Unix drivers.
 
 ## Verification and releases
 

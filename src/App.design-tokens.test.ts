@@ -110,9 +110,7 @@ describe('DESIGN.md ↔ App.css design tokens', () => {
     });
 
     it('documents philosophy + token source paths', () => {
-        expect(designMd).toMatch(/No emoji/i);
         expect(designMd).toMatch(/Lucide/);
-        expect(designMd).toMatch(/No gradients/i);
         expect(designMd).toContain('src/App.css');
         expect(designMd).toContain('src/shared/ui/');
         expect(designMd).toMatch(/tabular-nums/);

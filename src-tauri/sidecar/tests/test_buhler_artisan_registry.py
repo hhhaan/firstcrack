@@ -97,7 +97,7 @@ def parse_artisan_buhler_aset(path: Path) -> dict:
         }
 
     # Role map used by FC (read-only subset of Artisan channels)
-    # fan = Air = {0}; drum = Drum = {1} (etypesdefault)
+    # etypesdefault puts Air at {0} (our fan) and Drum at {1}
     role_from_artisan = {
         "BT": by_name["BT"],
         "ET": by_name["IT"],  # inlet/burner as ET substitute
