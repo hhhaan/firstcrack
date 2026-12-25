@@ -19,7 +19,7 @@ The [push hook](../../.husky/pre-push) runs `pnpm verify:push` using outgoing Gi
 Local skips leave remote workflow filters unchanged. Skipped checks remain unverified.
 
 - Use `SKIP_TYPES_GEN=1 git commit` only for RLS or GRANT changes that leave generated types unchanged.
-- Reserve `SKIP_VERIFY=1 git push` for emergency hotfixes or work already tested locally with CI as the gate. Never use it to hide failures or push untested changes to main.
+- Reserve `SKIP_VERIFY=1 git push` for emergency hotfixes or work already tested locally with CI as the gate. Never use it to hide failures or push untested changes to main. `pnpm release` sets it only for a version-only commit whose parent passed CI.
 - Prefer a targeted skip. Use `--no-verify` only as a last resort when the hook environment is broken.
 
 ## Remote checks

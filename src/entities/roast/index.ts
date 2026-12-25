@@ -1,5 +1,5 @@
 export { sessionBeanName } from '@shared/lib/sessionBeanName';
-export type { RoastSessionFilterMeta, RoastSessionInsert } from './api';
+export type { RoastSessionFilterMeta, RoastSessionInsert, RoastTimeDay } from './api';
 export { roastSessionApi } from './api';
 export type { CropsterImportResult } from './api/cropster-import';
 export { CropsterImportError, fetchCropsterImportMatches, importCropsterRoast } from './api/cropster-import';
@@ -26,6 +26,7 @@ export {
     useRoastSessionsInfinite,
     useRoastSessionsPaginated,
     useRoastStockRecorded,
+    useRoastTimeDays,
     useSetChargeWeight,
     useSetOutputWeight,
     useSetRoastLevel,

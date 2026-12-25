@@ -1,0 +1,124 @@
+import type { RoastTimeDay } from '@entities/roast';
+import { formatDateLocal } from '@shared/lib/rrule';
+import { addDays, parseISO, startOfWeek, subWeeks } from 'date-fns';
+
+const GRASS_WEEKS = 53;
+
+export type LastSeenRoastTime = { seconds: number; day: string };
+
+type GrassLevel = 0 | 1 | 2 | 3 | 4;
+export type GrassDay = {
+    day: string;
+    seconds: number;
+    batches: number;
+    level: GrassLevel;
+    fresh: boolean;
+    inMonth: boolean;
+};
+
+export type RoastTimeStats = {
+    totalSeconds: number;
+    totalBatches: number;
+    totalGrams: number;
+    previousSeconds: number;
+    lastSeenDay: string | null;
+    streakWeeks: number;
+    month: { seconds: number; batches: number };
+    best: { day: string; seconds: number; batches: number; previousSeconds: number | null } | null;
+    weeks: GrassDay[][];
+};
+
+export const wholeMinutes = (seconds: number) => Math.floor(seconds / 60);
+
+const levelOf = (seconds: number, yearSeconds: number[]): GrassLevel => {
+    if (seconds <= 0) return 0;
+    const atOrBelow = yearSeconds.filter((value) => value <= seconds).length;
+    return Math.ceil((atOrBelow / yearSeconds.length) * 4) as GrassLevel;
+};
+
+const streakOf = (days: RoastTimeDay[], today: Date) => {
+    const weekStart = (date: Date) => startOfWeek(date, { weekStartsOn: 1 });
+    const roasted = new Set(days.map((day) => formatDateLocal(weekStart(parseISO(day.day)))));
+    let week = weekStart(today);
+    if (!roasted.has(formatDateLocal(week))) week = subWeeks(week, 1);
+    let count = 0;
+    while (roasted.has(formatDateLocal(week))) {
+        count += 1;
+        week = subWeeks(week, 1);
+    }
+    return count;
+};
+
+const freshDaysOf = (days: RoastTimeDay[], lastSeen: LastSeenRoastTime, gained: number) => {
+    const after = days.filter((day) => day.day > lastSeen.day);
+    const fresh = new Set(after.map((day) => day.day));
+    if (after.reduce((sum, day) => sum + day.seconds, 0) < gained) fresh.add(lastSeen.day);
+    return fresh;
+};
+
+export const buildRoastTimeStats = (
+    days: RoastTimeDay[],
+    today: Date,
+    lastSeen: LastSeenRoastTime | null,
+): RoastTimeStats => {
+    const todayKey = formatDateLocal(today);
+    const monthKey = todayKey.slice(0, 7);
+
+    let totalSeconds = 0;
+    let totalBatches = 0;
+    let totalGrams = 0;
+    const month = { seconds: 0, batches: 0 };
+    let best: RoastTimeStats['best'] = null;
+    for (const day of days) {
+        totalSeconds += day.seconds;
+        totalBatches += day.batches;
+        totalGrams += day.grams;
+        if (day.day.startsWith(monthKey)) {
+            month.seconds += day.seconds;
+            month.batches += day.batches;
+        }
+        if (day.seconds > (best?.seconds ?? 0)) {
+            best = { day: day.day, seconds: day.seconds, batches: day.batches, previousSeconds: null };
+        }
+    }
+
+    const seen = lastSeen && wholeMinutes(totalSeconds) > wholeMinutes(lastSeen.seconds) ? lastSeen : null;
+    const previousSeconds = seen ? seen.seconds : totalSeconds;
+    const fresh = seen ? freshDaysOf(days, seen, totalSeconds - previousSeconds) : new Set<string>();
+    if (best && fresh.has(best.day)) {
+        const older = days.filter((day) => !fresh.has(day.day)).map((day) => day.seconds);
+        best = { ...best, previousSeconds: Math.max(0, ...older) || null };
+    }
+
+    const byDay = new Map(days.map((day) => [day.day, day]));
+    const firstDay = subWeeks(startOfWeek(today, { weekStartsOn: 1 }), GRASS_WEEKS - 1);
+    const firstKey = formatDateLocal(firstDay);
+    const yearSeconds = days.filter((day) => day.day >= firstKey && day.seconds > 0).map((day) => day.seconds);
+    const weeks = Array.from({ length: GRASS_WEEKS }, (_, week) =>
+        Array.from({ length: 7 }, (_, weekday) => formatDateLocal(addDays(firstDay, week * 7 + weekday)))
+            .filter((key) => key <= todayKey)
+            .map((key): GrassDay => {
+                const seconds = byDay.get(key)?.seconds ?? 0;
+                return {
+                    day: key,
+                    seconds,
+                    batches: byDay.get(key)?.batches ?? 0,
+                    level: levelOf(seconds, yearSeconds),
+                    fresh: fresh.has(key) && seconds > 0,
+                    inMonth: key.startsWith(monthKey) && seconds > 0,
+                };
+            }),
+    );
+
+    return {
+        totalSeconds,
+        totalBatches,
+        totalGrams,
+        previousSeconds,
+        lastSeenDay: seen?.day ?? null,
+        streakWeeks: streakOf(days, today),
+        month,
+        best,
+        weeks,
+    };
+};
