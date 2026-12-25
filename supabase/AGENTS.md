@@ -149,7 +149,7 @@ Push hook and CI gate (`scripts/check-migration-rls.mjs`): every file name must 
    (`20260801000000_*`). Never widen it back to a table-level UPDATE — EF-owned columns
    (`poll_cursor`, `shop_identifier`, `status`, …) must stay service-role only.
 7. A foreign key proves existence, not ownership. A table with `user_id` that references another owned row
-   needs `enforce_same_owner_references` (`20261224010000_*`), and a service-role read that follows a
+   needs `enforce_same_owner_references` (`20261225010000_*`), and a service-role read that follows a
    client-writable id must also filter by the owner's `user_id`.
 8. Do not "fix" stock by direct table edits in EF unless matching existing inbound-actions patterns and idempotency indexes.
 

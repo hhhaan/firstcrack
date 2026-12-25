@@ -2512,6 +2512,7 @@ export type Database = {
             };
             get_roast_batch_counters: { Args: { p_user_id: string }; Returns: Json };
             get_roast_day_counters: { Args: { p_day: string; p_user_id: string }; Returns: Json };
+            get_roast_time_days: { Args: { p_timezone: string; p_user_id: string }; Returns: Json };
             get_roasting_requirements: { Args: { p_user_id: string }; Returns: Json };
             get_stock_summary_rows: {
                 Args: { p_bean_id?: string; p_horizon_days?: number; p_user_id: string };

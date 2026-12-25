@@ -81,7 +81,7 @@ const clearBlockingRows = async (client: SupabaseClient, userId: string): Promis
     }
 
     // roast_profiles.source_session_id is ON DELETE RESTRICT. A profile of another owner can still point at
-    // this account's roast from before 20261224030000, and it cannot exist without that roast.
+    // this account's roast from before 20261225030000, and it cannot exist without that roast.
     // In batches: PostgREST caps a read at 1000 rows, and the ids travel in the URL.
     for (;;) {
         const { data: foreignProfiles, error: lookupError } = await client
