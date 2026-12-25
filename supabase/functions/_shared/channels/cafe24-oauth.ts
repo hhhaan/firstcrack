@@ -85,7 +85,9 @@ export async function verifyCafe24OAuthState(raw: string): Promise<Cafe24OAuthSt
     const expected = await hmacSha256(secret, payload);
     if (!verifySharedSecret(expected, sig)) throw new Error('invalid state signature');
 
-    const json = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as Cafe24OAuthState;
+    // The payload is UTF-8 JSON (b64urlJson); atob alone yields Latin-1 and garbles non-ASCII text.
+    const bin = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
+    const json = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)))) as Cafe24OAuthState;
     if (!json.userId || !json.mallId || !json.exp) throw new Error('invalid state payload');
     if (Date.now() > json.exp) throw new Error('state expired');
     return {
