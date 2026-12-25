@@ -48,7 +48,8 @@ export const TrackingImportModal = ({ onClose }: Props) => {
             const numbers = [...new Set(parsed.entries.map((e) => e.orderNumber))];
             const found = numbers.length ? await findOrders.mutateAsync(numbers) : [];
             const cancelled = found.filter((o) => o.status === 'cancelled' || o.status === 'refunded');
-            const live = found.filter((o) => !cancelled.includes(o));
+            const cancelledIds = new Set(cancelled.map((o) => o.id));
+            const live = found.filter((o) => !cancelledIds.has(o.id));
             const match = matchResultEntries(parsed.entries, live);
             setPreview({
                 ...match,
@@ -56,7 +57,9 @@ export const TrackingImportModal = ({ onClose }: Props) => {
                 unknown: match.unknown.filter(
                     (u) =>
                         !cancelled.some(
-                            (c) => c.platform_order_id === u.orderNumber && (u.platform == null || c.platform === u.platform),
+                            (c) =>
+                                c.platform_order_id === u.orderNumber &&
+                                (u.platform == null || c.platform === u.platform),
                         ),
                 ),
                 cancelled: cancelled.map((c) => c.platform_order_id),
@@ -93,7 +96,8 @@ export const TrackingImportModal = ({ onClose }: Props) => {
         setOutcomes(result);
     };
 
-    const numberOf = (orderId: string) => preview?.matched.find((m) => m.orderId === orderId)?.platformOrderId ?? orderId;
+    const numberOf = (orderId: string) =>
+        preview?.matched.find((m) => m.orderId === orderId)?.platformOrderId ?? orderId;
     const failed = outcomes?.filter((o) => !o.ok) ?? [];
     const sent = outcomes ? outcomes.length - failed.length : 0;
 
@@ -109,7 +113,9 @@ export const TrackingImportModal = ({ onClose }: Props) => {
                     titleId="tracking-import-title"
                     title={t('orders.trackingImport.title')}
                     subtitle={
-                        <p className="mt-1 text-[13px] tracking-[0.14px] text-muted">{t('orders.trackingImport.subtitle')}</p>
+                        <p className="mt-1 text-[13px] tracking-[0.14px] text-muted">
+                            {t('orders.trackingImport.subtitle')}
+                        </p>
                     }
                     onClose={onClose}
                     className="px-8 pt-6 pb-5"
@@ -161,7 +167,10 @@ export const TrackingImportModal = ({ onClose }: Props) => {
                             <li>
                                 {t('orders.trackingImport.unknown', {
                                     n: preview.unknown.length,
-                                    list: preview.unknown.slice(0, 5).map((u) => u.orderNumber).join(', '),
+                                    list: preview.unknown
+                                        .slice(0, 5)
+                                        .map((u) => u.orderNumber)
+                                        .join(', '),
                                 })}
                             </li>
                         ) : null}
@@ -202,7 +211,9 @@ export const TrackingImportModal = ({ onClose }: Props) => {
 
                 {outcomes ? (
                     <div className="space-y-2 text-[13px] leading-5">
-                        <p className="font-medium text-primary">{t('orders.trackingImport.done', { sent, failed: failed.length })}</p>
+                        <p className="font-medium text-primary">
+                            {t('orders.trackingImport.done', { sent, failed: failed.length })}
+                        </p>
                         {failed.length ? (
                             <ul className={formErrorBoxCls}>
                                 {failed.slice(0, 20).map((f) => (
