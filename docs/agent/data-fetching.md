@@ -103,6 +103,8 @@ Keys private to one slice (`salesChannelKeys`, `orderDispatchKeys`) stay in that
 
 Still inline (single-slice or product/roasted-stock writes): `useSetOutputWeight`, `useSetRoastLevel`, `usePackageProduct`, `useAdjustStock`, `useBlendRoasted`, the first-pass block in `saveRoastCore`.
 
+Also inline until `cache-events.ts` gains a matching event: product create, update and delete invalidate roasting requirements; blend update, delete and restore invalidate roasting requirements and green summaries (list and per bean) and recompute alerts, because blend ratios split requirements and batch reservations across beans.
+
 ---
 
 ## Error boundary architecture
