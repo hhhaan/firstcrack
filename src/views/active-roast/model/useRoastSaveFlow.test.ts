@@ -628,6 +628,20 @@ describe('save modal closes at the database commit', () => {
     const awaitCharge = () =>
         useRoastingStore.setState({ phase: 'standby', sessionId: null, awaitingNextCharge: true });
 
+    const commitPlannedRoast = async () => {
+        mocks.fetchQuery.mockResolvedValue([batch]);
+        const a = controlledRun('s-a', 'batch-a');
+        mocks.resumeSave.mockReturnValueOnce(a.run);
+        const h = renderFlow({ sessionId: 's-a' });
+        act(() => h.api.confirmEndRoast({ ...summary, sessionId: 's-a' }));
+        let saving = Promise.resolve();
+        await act(async () => {
+            saving = h.api.handleSave(form);
+            a.commit();
+        });
+        return { a, h, saving };
+    };
+
     it('shows the saved roast and accepts the next save while the first upload is running', async () => {
         const a = controlledRun('s-a');
         const b = controlledRun('s-b');
@@ -684,16 +698,7 @@ describe('save modal closes at the database commit', () => {
     });
 
     it.each([true, false])('reads the remaining batches only after progress is stored (%s)', async (current) => {
-        mocks.fetchQuery.mockResolvedValue([batch]);
-        const a = controlledRun('s-a', 'batch-a');
-        mocks.resumeSave.mockReturnValueOnce(a.run);
-        const h = renderFlow({ sessionId: 's-a' });
-        act(() => h.api.confirmEndRoast({ ...summary, sessionId: 's-a' }));
-        let saving = Promise.resolve();
-        await act(async () => {
-            saving = h.api.handleSave(form);
-            a.commit();
-        });
+        const { a, h, saving } = await commitPlannedRoast();
         expect(h.api.flow.summaryModal).toBe(false);
         expect(mocks.fetchQuery).not.toHaveBeenCalled();
         await act(async () => {
@@ -707,16 +712,7 @@ describe('save modal closes at the database commit', () => {
     it.each(['charged', 'summary open'] as const)(
         'leaves the next roast alone while progress is stored (%s)',
         async (next) => {
-            mocks.fetchQuery.mockResolvedValue([batch]);
-            const a = controlledRun('s-a', 'batch-a');
-            mocks.resumeSave.mockReturnValueOnce(a.run);
-            const h = renderFlow({ sessionId: 's-a' });
-            act(() => h.api.confirmEndRoast({ ...summary, sessionId: 's-a' }));
-            let saving = Promise.resolve();
-            await act(async () => {
-                saving = h.api.handleSave(form);
-                a.commit();
-            });
+            const { a, h, saving } = await commitPlannedRoast();
             const nextId = useRoastingStore.getState().startCharge(undefined, 'workspace-a');
             if (!nextId) throw new Error('B did not Charge');
             if (next === 'summary open')
