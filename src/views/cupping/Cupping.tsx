@@ -21,12 +21,6 @@ export const Cupping = ({ onUpgrade }: CuppingProps) => {
     const { t } = useTranslation();
     const canCupping = useFeature(FEATURE.cupping);
     const { workspaceOwnerId: userId } = useActiveWorkspace();
-    const { data: events = EMPTY_ARRAY, isLoading, isError, error, refetch } = useCuppingEvents(userId, canCupping);
-
-    const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
-    const [showForms, setShowForms] = useState(false);
-
-    const selected = events.find((e) => e.id === selectedEventId) ?? null;
 
     if (!canCupping) {
         return (
@@ -47,6 +41,19 @@ export const Cupping = ({ onUpgrade }: CuppingProps) => {
             </PageLayout>
         );
     }
+
+    // Keyed by owner: an event opened in one workspace must not stay open (and take
+    // writes with the new owner id) after switching workspaces.
+    return <CuppingWorkspace key={userId} userId={userId} />;
+};
+
+const CuppingWorkspace = ({ userId }: { userId: string }) => {
+    const { data: events = EMPTY_ARRAY, isLoading, isError, error, refetch } = useCuppingEvents(userId, true);
+
+    const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+    const [showForms, setShowForms] = useState(false);
+
+    const selected = events.find((e) => e.id === selectedEventId) ?? null;
 
     if (showForms) {
         return <CuppingForms userId={userId} onBack={() => setShowForms(false)} />;
