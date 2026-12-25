@@ -187,10 +187,14 @@ BEGIN
       CURRENT_DATE + p_horizon_days,
       r."until"
     ) occurrence(day)
-    LEFT JOIN public.roast_plan_batches ex
-      ON ex.recurrence_rule_id = r.id
-     AND ex.original_date = occurrence.day
-    WHERE ex.id IS NULL
+    -- Rows planted before 20261224050000 can belong to another workspace's plan.
+    WHERE NOT EXISTS (
+      SELECT 1
+      FROM public.roast_plan_batches ex
+      JOIN public.roast_day_plans ep ON ep.id = ex.plan_id AND ep.user_id = v_owner_id
+      WHERE ex.recurrence_rule_id = r.id
+        AND ex.original_date = occurrence.day
+    )
   ),
   virtual_reservations AS (
     SELECT x.bean_id, SUM(x.grams)::integer AS grams
@@ -525,10 +529,12 @@ begin
   if p_heater_events is not null and jsonb_typeof(p_heater_events) <> 'array' then
     raise exception 'roast_record_invalid_heater' using errcode = 'PT422';
   end if;
-  -- A plan holds at most 60 steps; the rest is room for retired door rows. An unchanged plan always passes.
+  -- A plan holds at most 60 steps; the rest is room for retired door rows. A larger stored plan may only shrink.
   if p_heater_events is not null
      and p_heater_events is distinct from v_old.heater_events
-     and (jsonb_array_length(p_heater_events) > 1000 or length(p_heater_events::text) > 200000) then
+     and (jsonb_array_length(p_heater_events) > greatest(1000,
+            case when jsonb_typeof(v_old.heater_events) = 'array' then jsonb_array_length(v_old.heater_events) end)
+          or length(p_heater_events::text) > greatest(200000, length(v_old.heater_events::text))) then
     raise exception 'roast_record_invalid_heater' using errcode = 'PT422';
   end if;
 

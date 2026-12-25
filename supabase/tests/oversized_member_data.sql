@@ -93,6 +93,20 @@ BEGIN
           WHERE a.bean_id = 'f1000000-0000-4000-8000-000000000001' AND a.reason = 'schedule'), 'alerts';
 END $$;
 
+-- An exception planted in another workspace's plan must not hide an occurrence.
+RESET ROLE;
+SET LOCAL session_replication_role = replica;
+INSERT INTO public.roast_day_plans(id, user_id, date)
+  VALUES ('f2000000-0000-4000-8000-000000000002', 'f0000000-0000-4000-8000-000000000002', CURRENT_DATE);
+INSERT INTO public.roast_plan_batches(plan_id, recurrence_rule_id, original_date, scheduled_date, bean_name, batch_size_kg, target_roasted_kg, exception_type)
+  SELECT 'f2000000-0000-4000-8000-000000000002', id, CURRENT_DATE, CURRENT_DATE, 'x', 1, 1, 'modified'
+  FROM public.recurrence_rules WHERE bean_id = 'f1000000-0000-4000-8000-000000000001';
+SET LOCAL session_replication_role = origin;
+DO $$ BEGIN
+  ASSERT (SELECT reserved_grams = 1000 FROM public.get_stock_summary_rows(
+    'f0000000-0000-4000-8000-000000000001', 0, 'f1000000-0000-4000-8000-000000000001')), 'foreign exception counted';
+END $$;
+
 -- The daily job reads every workspace, so another tenant's session with this batch id must not count.
 RESET ROLE;
 SET LOCAL session_replication_role = replica;
@@ -171,6 +185,27 @@ BEGIN
     PERFORM public.update_roast_session_record(large, saved.events, NULL,
       saved.events || '[{"id":"more","type":"Note","time_sec":5,"note":"x"}]', NULL, 210, 600, NULL);
     RAISE EXCEPTION 'large record grew';
+  EXCEPTION WHEN SQLSTATE 'PT422' THEN NULL;
+  END;
+END $$;
+
+-- A heat plan stored above the limit may shrink but not grow.
+RESET ROLE;
+CREATE FUNCTION public.limits_test_steps(n integer) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT jsonb_agg(jsonb_build_object('t', i, 'bt', 100, 'heater', 50)) FROM generate_series(1, n) i
+$$;
+UPDATE public.roast_sessions SET heater_events = public.limits_test_steps(1500) WHERE id = 'f5000000-0000-4000-8000-000000000002';
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE stored jsonb;
+BEGIN
+  SELECT events INTO stored FROM public.roast_sessions WHERE id = 'f5000000-0000-4000-8000-000000000002';
+  PERFORM public.update_roast_session_record('f5000000-0000-4000-8000-000000000002', stored, public.limits_test_steps(1500),
+    stored, public.limits_test_steps(1400), 210, 600, NULL);
+  BEGIN
+    PERFORM public.update_roast_session_record('f5000000-0000-4000-8000-000000000002', stored, public.limits_test_steps(1400),
+      stored, public.limits_test_steps(1401), 210, 600, NULL);
+    RAISE EXCEPTION 'large heat plan grew';
   EXCEPTION WHEN SQLSTATE 'PT422' THEN NULL;
   END;
 END $$;

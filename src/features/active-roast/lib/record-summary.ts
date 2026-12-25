@@ -21,8 +21,8 @@ export type RecordSummary = {
  * It only moves when that mark itself was moved.
  */
 export const recordSummary = (session: SessionForSummary, nextEvents: unknown): RecordSummary => {
-    const prev = parseStoredRoastEvents(session.events);
-    const next = parseStoredRoastEvents(nextEvents);
+    const prev = parseStoredRoastEvents(session.events, Number.POSITIVE_INFINITY);
+    const next = parseStoredRoastEvents(nextEvents, Number.POSITIVE_INFINITY);
     const endMark = next.some((e) => e.type === 'End') ? 'End' : 'Drop';
     const prevEnd = prev.find((e) => e.type === endMark)?.time_sec;
     const nextEnd = next.find((e) => e.type === endMark)?.time_sec;

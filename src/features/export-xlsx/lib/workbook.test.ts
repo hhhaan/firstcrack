@@ -53,11 +53,11 @@ const batch = (patch: Partial<ExportBatch> = {}): ExportBatch => ({
 const values = (data: ReturnType<typeof buildRoastWorkbook>[number]['data']) =>
     data.map((r) => r.map((c) => (c && typeof c === 'object' && 'value' in c ? c.value : c)));
 
-describe('roast XLSX workbook', () => {
-    beforeAll(async () => {
-        await i18n.init({ lng: 'ko', resources: { ko: { translation: ko } } });
-    });
+beforeAll(async () => {
+    await i18n.init({ lng: 'ko', resources: { ko: { translation: ko } } });
+});
 
+describe('roast XLSX workbook', () => {
     it('joins numeric batch summaries, every recorded curve sample and all event payloads by batch ID', () => {
         const sheets = buildRoastWorkbook([
             batch(),

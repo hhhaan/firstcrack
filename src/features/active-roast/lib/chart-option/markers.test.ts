@@ -974,6 +974,30 @@ describe('fan and drum change labels', () => {
     });
 });
 
+it('shows a late marker once the chart is zoomed to it', () => {
+    const mark = (timeSec: number, event: 'Heater' | 'Note') => ({
+        timeSec,
+        event,
+        color: '',
+        timeStr: '',
+        temp: '',
+        tempC: 200,
+        note: 'x',
+    });
+    const eventMarkers = [
+        ...Array.from({ length: MAX_CHART_MARKERS + 100 }, (_, i) => mark(i / 100, 'Heater')),
+        mark(300, 'Note'),
+    ];
+    const { curveLabels } = buildMarkers({
+        ...baseParams,
+        eventMarkerStyle: 'line',
+        xMin: 250,
+        xMax: 350,
+        eventMarkers,
+    });
+    expect(curveLabels.map((label) => label.timeSec)).toEqual([300]);
+});
+
 it('bounds markers and label text, leaving the stored note alone', () => {
     const eventMarkers = Array.from({ length: MAX_CHART_MARKERS + 100 }, (_, i) => ({
         timeSec: i,

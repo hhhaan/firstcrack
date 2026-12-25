@@ -83,7 +83,11 @@ BEGIN
     format(batch, 'roast_profile_id', 'e5000000-0000-4000-8000-000000000001'),
     'UPDATE public.roast_plan_batches SET recurrence_rule_id = ''e6000000-0000-4000-8000-000000000001'', original_date = ''2099-01-03'' WHERE id = ''e8000000-0000-4000-8000-000000000002''',
     'UPDATE public.roast_plan_batches SET plan_id = ''e7000000-0000-4000-8000-000000000002'' WHERE id = ''e8000000-0000-4000-8000-000000000001''',
+    'INSERT INTO public.roast_profiles(user_id, name, target_level, default_bean_id) VALUES (' || me || ', ''x'', ''Medium'', ''e1000000-0000-4000-8000-000000000001'')',
+    'UPDATE public.roast_profiles SET default_bean_id = ''e1000000-0000-4000-8000-000000000001'' WHERE id = ''e5000000-0000-4000-8000-000000000002''',
+    'UPDATE public.roast_profiles SET default_blend_id = ''e3000000-0000-4000-8000-000000000001'' WHERE id = ''e5000000-0000-4000-8000-000000000002''',
     -- Moving a parent out and back would get around the checks above.
+    'UPDATE public.roast_sessions SET user_id = ' || me || ' WHERE id = ''e4000000-0000-4000-8000-000000000001''',
     'UPDATE public.beans SET user_id = ' || me || ' WHERE id = ''e1000000-0000-4000-8000-000000000001''',
     'UPDATE public.blends SET user_id = ' || me || ' WHERE id = ''e3000000-0000-4000-8000-000000000001''',
     'UPDATE public.roast_profiles SET user_id = ' || me || ' WHERE id = ''e5000000-0000-4000-8000-000000000001''',
