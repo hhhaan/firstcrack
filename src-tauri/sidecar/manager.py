@@ -322,6 +322,9 @@ def _merge_connect_params(
             if not isinstance(channel, dict):
                 template = registers.get("BT")
                 channel = _modbus_channel_from_template(template, value)
+                if role in ("heater", "fan", "drum"):
+                    # Control feedback is a percent: BT's °F mode would convert it as a temperature.
+                    channel["mode"] = ""
             else:
                 channel = {**channel, "register": value}
             merged["modbus_registers"] = {**registers, role: channel}
