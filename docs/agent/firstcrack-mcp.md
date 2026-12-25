@@ -90,7 +90,7 @@ its verified subject must match the live native Auth identity.
 | Tool | Returned data |
 | --- | --- |
 | `get_my_profile` | Caller's own name, business and country; no billing/email identifiers |
-| `list_my_workspaces` | Connected roastery only |
+| `list_my_workspaces` | Connected roastery only. A personal workspace without a team (no `organizations` row yet) returns `id: null` and the business name, display name or `Personal workspace` |
 | `list_green_stock` | Green bean on-hand grams, excluding `expected_inbound` |
 | `list_roasted_stock` | Bulk roasted on-hand grams |
 | `list_product_stock` | Finished-goods on-hand units |
@@ -119,7 +119,8 @@ pnpm --config.verify-deps-before-run=false typecheck
 ```
 
 The runner creates and destroys only its own loopback PostgreSQL 17 container, matching
-the hosted project's reported major version. It uses the issuer migration SQL/RLS/functions,
+the hosted project's reported major version. It uses the issuer migration SQL/RLS/functions
+(plus `20261214220000_mcp_workspaces_personal_fallback.sql`),
 separate fixture DB credentials, the actual landing consent/proxy controllers, actual
 Supabase SDK native identity verification and the official MCP SDK 1.32.2 over local HTTP.
 HTTPS logical fixture origins are mapped to loopback; real credentials/remote requests

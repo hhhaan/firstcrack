@@ -372,6 +372,43 @@ try {
             'Protected data escaped the fixed projection',
         );
     }
+    type Workspace = { id: string | null; owner_id: string; name: string | null };
+    const sameWorkspaces = (rows: unknown, expected: Workspace[]) =>
+        Array.isArray(rows) &&
+        rows.length === expected.length &&
+        rows.every(
+            (row: Workspace, i) =>
+                row.id === expected[i].id && row.owner_id === expected[i].owner_id && row.name === expected[i].name,
+        );
+    const teamWorkspaces = await gateway.read(
+        await digest(tokens.access_token),
+        issuer,
+        resource,
+        'list_my_workspaces',
+        {},
+    );
+    check(
+        sameWorkspaces(teamWorkspaces.rows, [
+            { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', owner_id: owner, name: 'selected' },
+        ]),
+        'Team workspace changed or gained a personal duplicate',
+    );
+    // A solo owner has no organizations row until the first invite; the personal workspace is still connected.
+    const personal = await digest((await exchange(await start(), authA, a)).tokens.access_token);
+    const solo = await gateway.read(personal, issuer, resource, 'list_my_workspaces', {});
+    check(
+        sameWorkspaces(solo.rows, [{ id: null, owner_id: a, name: 'member' }]),
+        'Personal workspace missing from list_my_workspaces',
+    );
+    const soloNext = await gateway.read(personal, issuer, resource, 'list_my_workspaces', { offset: 1 });
+    check(sameWorkspaces(soloNext.rows, []), 'Personal workspace repeated past the first page');
+    await admin`update public.profiles set display_name='  ' where id=${a}::uuid`;
+    const unnamed = await gateway.read(personal, issuer, resource, 'list_my_workspaces', {});
+    check(
+        sameWorkspaces(unnamed.rows, [{ id: null, owner_id: a, name: 'Personal workspace' }]),
+        'Unnamed personal workspace lost its consent-screen name',
+    );
+    await admin`update public.profiles set display_name='member' where id=${a}::uuid`;
     await admin`update public.profiles set plan='read_only' where id=${owner}::uuid`;
     const unpaid = await gateway.read(await digest(tokens.access_token), issuer, resource, 'list_orders', {});
     check(unpaid.error === 'insufficient_plan', 'A read-only plan read operational stock');
