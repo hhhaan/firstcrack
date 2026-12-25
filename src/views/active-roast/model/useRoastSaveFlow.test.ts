@@ -703,6 +703,40 @@ describe('save modal closes at the database commit', () => {
         expect(mocks.fetchQuery).toHaveBeenCalledTimes(current ? 1 : 0);
         expect(h.api.flow.continueModal).toBe(current);
     });
+
+    it.each(['charged', 'summary open'] as const)(
+        'leaves the next roast alone while progress is stored (%s)',
+        async (next) => {
+            mocks.fetchQuery.mockResolvedValue([batch]);
+            const a = controlledRun('s-a', 'batch-a');
+            mocks.resumeSave.mockReturnValueOnce(a.run);
+            const h = renderFlow({ sessionId: 's-a' });
+            act(() => h.api.confirmEndRoast({ ...summary, sessionId: 's-a' }));
+            let saving = Promise.resolve();
+            await act(async () => {
+                saving = h.api.handleSave(form);
+                a.commit();
+            });
+            const nextId = useRoastingStore.getState().startCharge(undefined, 'workspace-a');
+            if (!nextId) throw new Error('B did not Charge');
+            if (next === 'summary open')
+                act(() => {
+                    const completed = useRoastingStore.getState().drop({ rawBT: 205, unit: 'C', replayActive: false });
+                    if (!completed) throw new Error('B did not Drop');
+                    h.api.confirmEndRoast(completed.summary);
+                });
+            const completeBatch = vi.spyOn(useRoastingStore.getState(), 'completeBatch');
+            await act(async () => {
+                a.finishProgress(true);
+                await saving;
+            });
+            expect(h.api.flow.continueModal).toBe(false);
+            expect(h.api.flow.summaryModal).toBe(next === 'summary open');
+            expect(completeBatch).not.toHaveBeenCalled();
+            expect(h.onResetActiveRoast).not.toHaveBeenCalled();
+            if (next === 'charged') expect(useRoastingStore.getState().sessionId).toBe(nextId);
+        },
+    );
 });
 
 describe('completed batch identity at asynchronous and recovery boundaries', () => {
