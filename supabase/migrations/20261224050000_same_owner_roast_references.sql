@@ -19,6 +19,13 @@ CREATE TRIGGER validate_recurrence_rule_references
     'blend_id', 'blends',
     'roast_profile_id', 'roast_profiles');
 
+-- source_session_id already has roast_profiles_same_owner_references.
+CREATE TRIGGER validate_roast_profile_defaults
+  BEFORE INSERT OR UPDATE OF user_id, default_bean_id, default_blend_id ON public.roast_profiles
+  FOR EACH ROW EXECUTE FUNCTION public.enforce_same_owner_references(
+    'default_bean_id', 'beans',
+    'default_blend_id', 'blends');
+
 -- Plan batches and blend components have no user_id. Their owner is the owner of the day plan or the blend.
 CREATE FUNCTION private.enforce_roast_session_plan_batch_owner() RETURNS trigger
 LANGUAGE plpgsql
@@ -123,6 +130,9 @@ CREATE TRIGGER validate_owner_unchanged BEFORE UPDATE OF user_id ON public.beans
 CREATE TRIGGER validate_owner_unchanged BEFORE UPDATE OF user_id ON public.blends
   FOR EACH ROW WHEN (NEW.user_id IS DISTINCT FROM OLD.user_id) EXECUTE FUNCTION private.reject_owner_change();
 CREATE TRIGGER validate_owner_unchanged BEFORE UPDATE OF user_id ON public.roast_profiles
+  FOR EACH ROW WHEN (NEW.user_id IS DISTINCT FROM OLD.user_id) EXECUTE FUNCTION private.reject_owner_change();
+-- guard_saved_roast_identity covers completed roasts only.
+CREATE TRIGGER validate_owner_unchanged BEFORE UPDATE OF user_id ON public.roast_sessions
   FOR EACH ROW WHEN (NEW.user_id IS DISTINCT FROM OLD.user_id) EXECUTE FUNCTION private.reject_owner_change();
 CREATE TRIGGER validate_owner_unchanged BEFORE UPDATE OF user_id ON public.recurrence_rules
   FOR EACH ROW WHEN (NEW.user_id IS DISTINCT FROM OLD.user_id) EXECUTE FUNCTION private.reject_owner_change();
