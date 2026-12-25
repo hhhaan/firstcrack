@@ -1,5 +1,5 @@
 import type { RoastProfileWithSource } from '@entities/roast-profile';
-import { escapeCsvField } from '@shared/lib/csv';
+import { escapeCsvText } from '@shared/lib/csv';
 import type { TsvPoint } from '@shared/lib/tsv';
 import type { ExtraSensorReading } from '@shared/types/sidecar';
 import { format } from 'date-fns';
@@ -74,17 +74,17 @@ export const profileToCsv = (
         'default_blend',
     ];
     const metaValues = [
-        escapeCsvField(profile.name),
-        escapeCsvField(profile.description ?? ''),
-        escapeCsvField(profile.target_level ?? ''),
+        escapeCsvText(profile.name),
+        escapeCsvText(profile.description ?? ''),
+        escapeCsvText(profile.target_level ?? ''),
         numOrEmpty(profile.charge_temp_celsius),
         numOrEmpty(profile.drop_temp_celsius),
         numOrEmpty(profile.duration_sec),
         numOrEmpty(profile.dev_time_sec),
         numOrEmpty(profile.dev_pct),
         curveSource,
-        escapeCsvField(profile.default_bean?.name ?? ''),
-        escapeCsvField(profile.default_blend?.name ?? ''),
+        escapeCsvText(profile.default_bean?.name ?? ''),
+        escapeCsvText(profile.default_blend?.name ?? ''),
     ];
 
     const extraColumns = profileExtraSensorColumns(curve);
@@ -92,7 +92,7 @@ export const profileToCsv = (
         'time_s',
         'bt_c',
         ...extraColumns.map((column) =>
-            escapeCsvField(`${column.label} [${column.id}]${column.unit ? ` (${column.unit})` : ''}`),
+            escapeCsvText(`${column.label} [${column.id}]${column.unit ? ` (${column.unit})` : ''}`),
         ),
     ];
     const curveRows = curve.map((point) =>
