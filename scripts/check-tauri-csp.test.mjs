@@ -20,6 +20,27 @@ test("rejects script-src without 'self'", () => {
 
 test("rejects script-src with 'unsafe-eval'", () => {
     assert.match(validateTauriCsp("script-src 'self' 'unsafe-eval'"), /unsafe-eval/u);
+    assert.match(validateTauriCsp("script-src 'self' 'wasm-unsafe-eval' 'UNSAFE-EVAL'"), /unsafe-eval/u);
+});
+
+test('reads script-src itself when script-src-elem comes first', () => {
+    assert.match(
+        validateTauriCsp(
+            "default-src 'self'; script-src-elem 'self' 'wasm-unsafe-eval'; script-src 'self' 'unsafe-eval'",
+        ),
+        /unsafe-eval/u,
+    );
+});
+
+test("rejects 'unsafe-eval' in script-src-elem, script-src-attr or default-src", () => {
+    const ok = "script-src 'self' 'wasm-unsafe-eval'";
+    for (const extra of [
+        "script-src-elem 'self' 'unsafe-eval'",
+        "script-src-attr 'unsafe-eval'",
+        "default-src 'self' 'unsafe-eval'",
+    ]) {
+        assert.match(validateTauriCsp(`${ok}; ${extra}`), /unsafe-eval/u, extra);
+    }
 });
 
 test("accepts script-src with 'self' and 'wasm-unsafe-eval'", () => {
