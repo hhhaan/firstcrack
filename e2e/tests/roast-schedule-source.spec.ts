@@ -45,7 +45,7 @@ test('a scheduled batch is chosen from the roast header and unlinked by picking 
     const done: Record<string, number> = { '00000000-0000-4000-8000-000000000002': 1 };
     const batches = [
         makeBatch(1, ethiopia, { status: 'done' }),
-        makeBatch(2, colombia, { batch_count: 3, roast_profile_id: profile }),
+        makeBatch(2, colombia, { order_index: 9, batch_count: 3, roast_profile_id: profile }),
         makeBatch(3, ethiopia, { batch_size_kg: 8, batch_count: 2 }),
     ];
     await page.route('**/rest/v1/roast_plan_batches*', (route) => {
@@ -100,7 +100,13 @@ test('a scheduled batch is chosen from the roast header and unlinked by picking 
     const link = page.getByText(/^Scheduled · /);
     await roastSourceTrigger(page).click();
     await expect(menu.getByText('Scheduled', { exact: true })).toBeVisible();
-    await expect(menu.getByRole('button', { name: /kg$/ })).toHaveCount(2);
+    await expect(menu.getByRole('button')).toHaveText([
+        'No bean selected',
+        /^Colombia Huila.*1\/3 · 5kg$/,
+        /^Ethiopia .*0\/2 · 8kg$/,
+        colombia.name,
+        ethiopia.name,
+    ]);
     await menu.getByRole('button', { name: ethiopia.name, exact: true }).click();
     await expect(link).toHaveCount(0);
 

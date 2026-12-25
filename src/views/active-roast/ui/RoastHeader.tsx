@@ -27,6 +27,9 @@ import { type PreviousBatchMenu, TargetMenu } from './TargetMenu';
 
 const joinDisplay = (parts: (string | null | undefined)[], sep = ' · ') => parts.filter(Boolean).join(sep);
 
+const byName = <T extends { name: string }>(items: T[]): T[] =>
+    [...items].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+
 export const RoastHeader = memo(function RoastHeader({
     targetProfileId,
     selectedBeanId: currentBeanId,
@@ -230,12 +233,12 @@ export const RoastHeader = memo(function RoastHeader({
     if (visibleBeans.length)
         sourceGroups.push({
             label: t('newProfileModal.singleOrigin'),
-            items: visibleBeans.map((bean) => ({ value: bean.id, label: bean.name })),
+            items: byName(visibleBeans).map((bean) => ({ value: bean.id, label: bean.name })),
         });
     if (pickerBlends.length)
         sourceGroups.push({
             label: t('newProfileModal.blend'),
-            items: pickerBlends.map((blend) => ({ value: `blend:${blend.id}`, label: blend.name })),
+            items: byName(pickerBlends).map((blend) => ({ value: `blend:${blend.id}`, label: blend.name })),
         });
     // Batches of the same bean read alike, so those rows also name their profile.
     const batchProfile = (batch: ScheduleSelection['batches'][number]) => {

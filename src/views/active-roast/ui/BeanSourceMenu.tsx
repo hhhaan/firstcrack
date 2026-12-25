@@ -70,6 +70,11 @@ export const BeanSourceMenu = ({
                 className="w-max min-w-72 max-w-[32rem] overflow-hidden rounded-lg border border-black/15 bg-main-bg p-1 shadow-[0_2px_10px_rgba(0,0,0,0.06)]"
             >
                 <div className="max-h-[min(24rem,calc(var(--radix-popover-content-available-height)-1rem))] overflow-x-hidden overflow-y-auto">
+                    <SourceRow
+                        label={t('activeRoast.header.noBeanSelected')}
+                        checked={!scheduleChecked && value === ''}
+                        onChoose={() => choose('')}
+                    />
                     {scheduleGroup && scheduleItems.length > 0 && (
                         <div className="mb-1 border-b border-border-subtle pb-1">
                             <GroupLabel>{scheduleGroup.label}</GroupLabel>
@@ -101,11 +106,6 @@ export const BeanSourceMenu = ({
                             )}
                         </div>
                     )}
-                    <SourceRow
-                        label={t('activeRoast.header.noBeanSelected')}
-                        checked={!scheduleChecked && value === ''}
-                        onChoose={() => choose('')}
-                    />
                     {groups.map((group) => (
                         <div key={group.label}>
                             <GroupLabel>{group.label}</GroupLabel>

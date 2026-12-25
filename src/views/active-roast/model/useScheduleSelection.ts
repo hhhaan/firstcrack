@@ -21,7 +21,11 @@ export const useScheduleSelection = (ownerId: string, enabled: boolean): Schedul
     const qc = useQueryClient();
     const { data = EMPTY_ARRAY } = useDayBatches(enabled ? ownerId : '', format(new Date(), 'yyyy-MM-dd'));
     const batches = useMemo(
-        () => getRemainingDayBatches(data).filter((batch) => batch.bean_id || batch.blend_id),
+        () =>
+            // Started batches come first so they get finished. The rest keep the schedule order.
+            getRemainingDayBatches(data)
+                .filter((batch) => batch.bean_id || batch.blend_id)
+                .sort((a, b) => Number(b.completed_sessions > 0) - Number(a.completed_sessions > 0)),
         [data],
     );
     const requestRef = useRef(0);
