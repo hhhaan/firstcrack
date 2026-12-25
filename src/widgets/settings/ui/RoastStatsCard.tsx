@@ -1,7 +1,5 @@
-import { goalProgress, type RoastTimeStats, useCountUp, wholeMinutes } from '@features/roast-time-stats';
-import { cn } from '@shared/lib/cn';
+import { type RoastTimeStats, useCountUp, wholeMinutes } from '@features/roast-time-stats';
 import { Card } from '@shared/ui/Card';
-import { CircleCheck } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type GrassHighlight, RoastGrass } from './RoastGrass';
@@ -12,19 +10,6 @@ const K = 'settings.tabs.stats';
 
 const Unit = ({ children }: { children: ReactNode }) => (
     <span className="ml-0.75 mr-2.5 text-lg font-[450] tracking-[0.24px] text-secondary last:mr-0">{children}</span>
-);
-
-const GoalBar = ({ ratio, label }: { ratio: number; label: string }) => (
-    <div
-        role="progressbar"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.floor(ratio * 100)}
-        className="h-2 overflow-hidden rounded-full bg-surface"
-    >
-        <div className="h-full rounded-full bg-success" style={{ width: `${ratio * 100}%` }} />
-    </div>
 );
 
 const Record = ({
@@ -64,15 +49,9 @@ export const RoastStatsCard = ({ stats }: { stats: RoastTimeStats }) => {
     const { t, i18n } = useTranslation();
     const language = i18n.language;
     const [highlight, setHighlight] = useState<GrassHighlight>(null);
-    const { totalSeconds, totalBatches, previousSeconds, reachedGoalHours, best } = stats;
-    const goalStart = goalProgress(totalSeconds).startSeconds;
-    const { value, settled } = useCountUp(
-        previousSeconds,
-        totalSeconds,
-        reachedGoalHours !== null && goalStart < totalSeconds ? goalStart : null,
-    );
+    const { totalSeconds, totalBatches, previousSeconds, best } = stats;
+    const { value, settled } = useCountUp(previousSeconds, totalSeconds);
     const shown = splitTime(value);
-    const goal = goalProgress(value, !settled);
     const gained = (wholeMinutes(totalSeconds) - wholeMinutes(previousSeconds)) * 60;
     const time = (seconds: number) => roastTimeText(t, seconds, language);
     const weight = (grams: number) =>
@@ -80,7 +59,7 @@ export const RoastStatsCard = ({ stats }: { stats: RoastTimeStats }) => {
     const highlightOn = (name: GrassHighlight) => (hovering: boolean) => setHighlight(hovering ? name : null);
 
     return (
-        // 22px padding leaves the 53 weeks exactly the width of the bar and the records.
+        // 22px padding leaves the 53 weeks exactly the width of the records.
         <Card as="section" padding="none" className="p-5.5">
             <h2 className="m-0 text-sm font-[450] leading-5 text-secondary">{t(`${K}.total`)}</h2>
             <div className="mt-1 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
@@ -98,45 +77,13 @@ export const RoastStatsCard = ({ stats }: { stats: RoastTimeStats }) => {
                 {stats.lastSeenDay && settled ? (
                     <p className="stat-pop m-0 flex flex-col items-end pb-1.75">
                         <span className="text-base font-medium leading-6 text-success-text">+{time(gained)}</span>
-                        <span
-                            className={cn(
-                                'flex items-center gap-1 text-xs leading-4',
-                                reachedGoalHours === null ? 'text-muted' : 'text-success-text',
-                            )}
-                        >
-                            {reachedGoalHours === null ? (
-                                t(`${K}.since`, { date: statsDayText(stats.lastSeenDay, language) })
-                            ) : (
-                                <>
-                                    <CircleCheck size={13} strokeWidth={1.75} aria-hidden />
-                                    {t(`${K}.goalReached`, { hours: reachedGoalHours })}
-                                </>
-                            )}
+                        <span className="text-xs leading-4 text-muted">
+                            {t(`${K}.since`, { date: statsDayText(stats.lastSeenDay, language) })}
                         </span>
                     </p>
                 ) : null}
             </div>
-            <div className="mt-4" onPointerEnter={() => setHighlight('goal')} onPointerLeave={() => setHighlight(null)}>
-                <GoalBar ratio={goal.ratioOf(value)} label={t(`${K}.goalLabel`, { hours: goal.goalHours })} />
-                <div className="mt-2 flex justify-between gap-4 text-[13px] leading-5 text-muted">
-                    <span className="text-primary">
-                        {totalSeconds === 0
-                            ? t(`${K}.firstGoal`, { hours: goal.goalHours })
-                            : goal.remainingSeconds > 0
-                              ? t(`${K}.toGoal`, {
-                                    hours: goal.goalHours,
-                                    time: time(Math.ceil(goal.remainingSeconds / 60) * 60),
-                                })
-                              : t(`${K}.goalReached`, { hours: goal.goalHours })}
-                    </span>
-                    {settled && stats.nextGoalDay ? (
-                        <span>
-                            {t(`${K}.eta`, { date: statsDayText(stats.nextGoalDay, language, { year: false }) })}
-                        </span>
-                    ) : null}
-                </div>
-            </div>
-            <div className="mt-8">
+            <div className="mt-6">
                 <RoastGrass stats={stats} highlight={highlight} settled={settled} />
             </div>
             {totalBatches === 0 ? (

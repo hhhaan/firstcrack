@@ -1,7 +1,6 @@
 export {
     buildRoastTimeStats,
     type GrassDay,
-    goalProgress,
     type RoastTimeStats,
     wholeMinutes,
 } from './lib/roast-time-stats';

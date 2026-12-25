@@ -76,7 +76,6 @@ describe('RoastStatsSettingsTab', () => {
         query.data = [day('2026-12-14', 20, 100)];
         const first = await open();
         expect(first).toContain('20시간0분');
-        expect(first).toContain('25시간까지 5시간');
         expect(first).toContain('100배치');
         expect(first).toContain('500kg');
         expect(first).not.toContain('이후');
@@ -89,8 +88,8 @@ describe('RoastStatsSettingsTab', () => {
 
         query.data = [...query.data, day('2026-12-24', 4, 15)];
         const third = await reopen();
-        expect(third).toContain('+4시간25시간 달성');
-        expect(third).toContain('50시간까지 23시간');
+        expect(third).toContain('+4시간12월 24일 이후');
+        expect(third).toContain('27시간0분');
 
         // Seen now, so the next visit has nothing new.
         expect(await reopen()).not.toContain('+4시간');
@@ -106,7 +105,7 @@ describe('RoastStatsSettingsTab', () => {
     it('explains the screen before the first roast', async () => {
         query.data = [];
         const text = await open();
-        expect(text).toContain('첫 목표 25시간');
+        expect(text).toContain('0시간');
         expect(text).toContain('로스팅을 저장하면 시간이 쌓이고 그날 칸이 채워집니다.');
         expect(text).not.toContain('하루 최고');
     });

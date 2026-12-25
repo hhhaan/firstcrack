@@ -6,16 +6,13 @@ import { useTranslation } from 'react-i18next';
 import { roastTimeText, statsDayText } from './roastStatsText';
 import { StatTip } from './StatTip';
 
-export type GrassHighlight = 'month' | 'best' | 'goal' | null;
+export type GrassHighlight = 'month' | 'best' | null;
 
 const levelClass = ['bg-surface', 'bg-grass-1', 'bg-grass-2', 'bg-grass-3', 'bg-success'] as const;
 const GROW_STEP_MS = 160;
 
 const isLit = (day: GrassDay, highlight: GrassHighlight, bestDay: string | null) =>
-    highlight === null ||
-    (highlight === 'month' && day.inMonth) ||
-    (highlight === 'goal' && day.inGoal) ||
-    (highlight === 'best' && day.day === bestDay);
+    highlight === null || (highlight === 'month' && day.inMonth) || (highlight === 'best' && day.day === bestDay);
 
 /** Label for the week holding the 1st. The last two columns have no room for one. */
 const monthLabels = (weeks: GrassDay[][], language: string) => {
@@ -118,7 +115,6 @@ export const RoastGrass = ({
             ...(day.seconds > 0 || day.batches > 0
                 ? [roastTimeText(t, day.seconds, language), t('settings.tabs.stats.batchCount', { count: day.batches })]
                 : [t('settings.tabs.stats.noRoast')]),
-            ...(day.goalHours === null ? [] : [t('settings.tabs.stats.goalReached', { hours: day.goalHours })]),
         ].join(' · ');
 
     return (

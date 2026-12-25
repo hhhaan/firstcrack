@@ -18,15 +18,15 @@ export const roastTimeText = (t: TFunction, seconds: number, language: string): 
     return minutes === 0 ? h : `${h} ${m}`;
 };
 
-/** "11월 18일". The year appears once it is not this year, unless `year` is off. */
+/** "11월 18일". The year appears once it is not this year. */
 export const statsDayText = (
     day: string,
     language: string,
-    { weekday = false, year = true }: { weekday?: boolean; year?: boolean } = {},
+    { weekday = false }: { weekday?: boolean } = {},
 ): string => {
     const date = parseISO(day);
     return new Intl.DateTimeFormat(language, {
-        year: year && date.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined,
+        year: date.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined,
         month: 'short',
         day: 'numeric',
         weekday: weekday ? 'short' : undefined,
