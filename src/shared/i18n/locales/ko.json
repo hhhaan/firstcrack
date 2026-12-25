@@ -1105,7 +1105,8 @@
             "morning": "Good morning",
             "afternoon": "Good afternoon",
             "evening": "Good evening",
-            "christmas": "Merry Christmas"
+            "christmas": "Merry Christmas",
+            "newYear": "Happy New Year"
         },
         "viewActiveRoast": "진행 중 로스팅 보기",
         "kpi": {

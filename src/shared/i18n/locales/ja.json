@@ -1105,7 +1105,8 @@
             "morning": "おはようございます",
             "afternoon": "こんにちは",
             "evening": "こんばんは",
-            "christmas": "メリークリスマス"
+            "christmas": "メリークリスマス",
+            "newYear": "あけましておめでとうございます"
         },
         "viewActiveRoast": "進行中の焙煎を見る",
         "kpi": {

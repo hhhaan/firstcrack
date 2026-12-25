@@ -1105,7 +1105,8 @@
             "morning": "早上好",
             "afternoon": "下午好",
             "evening": "晚上好",
-            "christmas": "圣诞快乐"
+            "christmas": "圣诞快乐",
+            "newYear": "新年快乐"
         },
         "viewActiveRoast": "查看进行中的烘焙",
         "kpi": {

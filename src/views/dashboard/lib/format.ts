@@ -19,9 +19,10 @@ export const formatWeight = (grams: number): string => {
     return `${Math.round(grams)}g`;
 };
 
-export const getGreeting = (): 'morning' | 'afternoon' | 'evening' | 'christmas' => {
+export const getGreeting = (): 'morning' | 'afternoon' | 'evening' | 'christmas' | 'newYear' => {
     const now = new Date();
     if (now.getMonth() === 11 && now.getDate() === 25) return 'christmas';
+    if (now.getMonth() === 0 && now.getDate() === 1) return 'newYear';
     const h = now.getHours();
     if (h < 12) return 'morning';
     if (h < 18) return 'afternoon';
