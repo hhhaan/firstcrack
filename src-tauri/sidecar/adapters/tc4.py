@@ -196,8 +196,8 @@ class TC4Adapter:
                 time.sleep(_BOOT_RETRY_WAIT)
 
     async def connect(self) -> None:
-        await asyncio.to_thread(self._open)
         try:
+            await asyncio.to_thread(self._open)
             # 포트만 열리고 기기가 말을 안 하면 연결로 치지 않는다.
             await asyncio.to_thread(self._first_exchange)
         except BaseException:

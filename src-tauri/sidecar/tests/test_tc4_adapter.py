@@ -1,5 +1,7 @@
 """TC4Adapter: Artisan HB_BTET / ARC_BTET와 같은 CHAN·READ 교환과 채널 순서, 읽기 전용."""
 
+import asyncio
+import threading
 from types import SimpleNamespace
 
 import pytest
@@ -187,6 +189,66 @@ def test_channel_outside_the_chan_string_is_rejected():
         TC4Adapter(chan="1300", bt_channel=4, et_channel=1)
     with pytest.raises(ValueError):
         TC4Adapter(chan="13")
+
+
+class _BlockingPort:
+    """readline blocks on an Event, like a device that never answers."""
+
+    def __init__(self, entered: threading.Event, release: threading.Event) -> None:
+        self.entered, self.release, self.closed = entered, release, False
+
+    def reset_input_buffer(self) -> None: ...
+    def flush(self) -> None: ...
+    def write(self, data: bytes) -> None: ...
+
+    def close(self) -> None:
+        self.closed = True
+
+    def readline(self) -> bytes:
+        self.entered.set()
+        self.release.wait(5)
+        return b""
+
+async def test_cancelled_connect_during_the_exchange_closes_the_port(monkeypatch):
+    monkeypatch.setattr("adapters.tc4._RESPONSE_WAIT", 0)
+    entered, release = threading.Event(), threading.Event()
+    port = _BlockingPort(entered, release)
+    monkeypatch.setattr("serial.Serial", lambda **_: port)
+    adapter = _adapter("hb_standard")
+    task = asyncio.create_task(adapter.connect())
+    assert await asyncio.to_thread(entered.wait, 5)
+    task.cancel()
+    release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert adapter._port is None
+    assert port.closed
+
+
+async def test_cancelled_connect_while_the_port_is_opening_closes_the_late_port(monkeypatch):
+    monkeypatch.setattr("adapters.tc4._RESPONSE_WAIT", 0)
+    entered, release = threading.Event(), threading.Event()
+    opened: list[_BlockingPort] = []
+
+    def slow_serial(**_):
+        entered.set()
+        release.wait(5)  # asyncio.to_thread cannot interrupt this; the constructor returns after the cancel.
+        opened.append(_BlockingPort(threading.Event(), threading.Event()))
+        return opened[0]
+
+    monkeypatch.setattr("serial.Serial", slow_serial)
+    adapter = _adapter("hb_standard")
+    task = asyncio.create_task(adapter.connect())
+    assert await asyncio.to_thread(entered.wait, 5)
+    task.cancel()
+    release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    # _open holds _io_lock until the constructor returned and stored the port.
+    await asyncio.to_thread(adapter._io_lock.acquire)
+    adapter._io_lock.release()
+    assert adapter._port is None
+    assert opened[0].closed
 
 
 async def test_control_is_refused():
