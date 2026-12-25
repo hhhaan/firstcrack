@@ -187,6 +187,24 @@ describe('NewProfileModal closed prefetch', () => {
         expect(editor?.textContent).toContain('heaterEventsEditor.revert');
     });
 
+    it('opens a plan it cannot read as empty, not as the recorded steps', async () => {
+        qc.setQueryData(roastCurveKeys.byPath('curves/s1.tsv'), [
+            { t: 0, bt: 180, heaterSet: 80 },
+            { t: 60, bt: 100, heaterSet: 80 },
+        ]);
+        await renderModal({ open: true, editing: true, sourceHeat: [{ t: 0, bt: 'x', heater: 60 }] });
+        await act(async () =>
+            [...document.querySelectorAll('button')]
+                .find((button) => button.textContent === 'heaterEventsEditor.editHeat')
+                ?.click(),
+        );
+        await flush();
+        const editor = document.querySelector('[data-testid="heater-events-editor"]');
+        expect(editor?.querySelector('tbody input[aria-label="heaterEventsEditor.heat"]')).toBeNull();
+        expect(editor?.textContent).toContain('heaterEventsEditor.sourceSession');
+        expect(editor?.textContent).toContain('heaterEventsEditor.revert');
+    });
+
     it('does not list sessions, beans, blends, or curves while closed', async () => {
         await renderModal({ open: false, editing: true });
 

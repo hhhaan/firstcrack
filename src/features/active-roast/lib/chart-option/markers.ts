@@ -427,9 +427,23 @@ type CurveLabelBuildParams = Pick<
  */
 export const MAX_CHART_MARKERS = 500;
 export const MAX_LABEL_TEXT = 2000;
-/** Counts only markers in view, so a mark late in a long roast still shows after zooming. */
-const markersInView = (markers: RoastEventMarker[], xMin: number, xMax: number) =>
-    markers.filter((m) => !(m.timeSec < xMin || m.timeSec > xMax)).slice(0, MAX_CHART_MARKERS);
+/** Counts only markers that will be drawn, so hidden ones never use up the limit. */
+const drawnMarkers = (
+    markers: RoastEventMarker[],
+    { xMin, xMax, xs, btActual }: Pick<MarkerBuildParams, 'xMin' | 'xMax' | 'xs' | 'btActual'>,
+    hideCharge: boolean,
+) => {
+    const drawn: RoastEventMarker[] = [];
+    for (const marker of markers) {
+        if (drawn.length >= MAX_CHART_MARKERS) break;
+        if (hideCharge && marker.event === 'Charge') continue;
+        const visible = marker.reference
+            ? Number.isFinite(marker.timeSec) && marker.timeSec >= xMin && marker.timeSec <= xMax
+            : isEventMarkerVisible(marker.event, marker.timeSec, xMin, xMax, xs, btActual);
+        if (visible) drawn.push(marker);
+    }
+    return drawn;
+};
 const labelNote = (text: string | undefined) =>
     text && text.length > MAX_LABEL_TEXT ? `${text.slice(0, MAX_LABEL_TEXT)}…` : text;
 
@@ -459,35 +473,28 @@ export const buildCurveLabels = ({
         return m.temp?.trim() || '—';
     };
     return [
-        ...markersInView(eventMarkers, xMin, xMax).flatMap((marker): CurveLabelItem[] => {
-            if (hideChargeLabel && marker.event === 'Charge') return [];
-            const visible = marker.reference
-                ? Number.isFinite(marker.timeSec) && marker.timeSec >= xMin && marker.timeSec <= xMax
-                : isEventMarkerVisible(marker.event, marker.timeSec, xMin, xMax, xs, btActual);
-            if (!visible) return [];
+        ...drawnMarkers(eventMarkers, { xMin, xMax, xs, btActual }, hideChargeLabel).map((marker): CurveLabelItem => {
             const nearest = marker.reference ? null : nearestBtAt(xs, btActual, marker.timeSec);
             const onCurve = markerCurveY(nearest, marker.tempC, temperatureUnit);
             const labelAtTop = !callout || onCurve == null;
-            return [
-                {
-                    marker,
-                    timeSec: marker.timeSec,
-                    y: onCurve ?? tempYMax,
-                    text: eventLabelText(
-                        marker.event,
-                        marker.timeSec,
-                        markerTemp(marker, nearest),
-                        labelNote(marker.event === 'Note' ? formatRoastNote(marker, '\n', machineId) : marker.note),
-                    ),
-                    color: (isControlEvent(marker.event) ? colors?.eventControl : colors?.markerLabelColor) ?? '',
-                    opacity: marker.reference ? REFERENCE_EVENT_OPACITY : 1,
-                    below: labelAtTop || ['TP', 'Drop', 'End'].includes(marker.event),
-                    showDot: false,
-                    labelAtTop,
-                    showLeader: callout && !labelAtTop,
-                    topInsetPx: noteLabelTopInsetPx(labelAtTop, fontScale),
-                },
-            ];
+            return {
+                marker,
+                timeSec: marker.timeSec,
+                y: onCurve ?? tempYMax,
+                text: eventLabelText(
+                    marker.event,
+                    marker.timeSec,
+                    markerTemp(marker, nearest),
+                    labelNote(marker.event === 'Note' ? formatRoastNote(marker, '\n', machineId) : marker.note),
+                ),
+                color: (isControlEvent(marker.event) ? colors?.eventControl : colors?.markerLabelColor) ?? '',
+                opacity: marker.reference ? REFERENCE_EVENT_OPACITY : 1,
+                below: labelAtTop || ['TP', 'Drop', 'End'].includes(marker.event),
+                showDot: false,
+                labelAtTop,
+                showLeader: callout && !labelAtTop,
+                topInsetPx: noteLabelTopInsetPx(labelAtTop, fontScale),
+            };
         }),
         ...turningPoints
             .filter((tp) => isCurveMarkerVisible(tp.timeSec, xMin, xMax, xs, btActual))
@@ -541,11 +548,7 @@ export const buildMarkers = (params: MarkerBuildParams): MarkerBuildResult => {
     // tempLine: 온도 차트만. line: 온도 차트와 컨트롤 차트.
     const guideMarkLines: object[] = [];
     const controlGuideMarkLines: object[] = [];
-    const markerVisible = (marker: RoastEventMarker) =>
-        marker.reference
-            ? Number.isFinite(marker.timeSec) && marker.timeSec >= xMin && marker.timeSec <= xMax
-            : isEventMarkerVisible(marker.event, marker.timeSec, xMin, xMax, xs, btActual);
-    const lineEvents = markersInView(eventMarkers, xMin, xMax).filter((m) => m.event !== 'Charge' && markerVisible(m));
+    const lineEvents = drawnMarkers(eventMarkers, { xMin, xMax, xs, btActual }, true);
     if (charged && Number.isFinite(currentTimeSec) && currentTimeSec >= xMin && currentTimeSec <= xMax) {
         const nowLineStyle = {
             color: colors.currentTimeLine,

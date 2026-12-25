@@ -204,6 +204,41 @@ describe('HeaterEventsEditor', () => {
         await act(async () => root.unmount());
     });
 
+    it('keeps an unreadable plan on an unchanged save and clears it only on revert', async () => {
+        host = document.createElement('div');
+        document.body.appendChild(host);
+        const root = createRoot(host);
+        const onApply = vi.fn();
+        const onClose = vi.fn();
+        await act(async () =>
+            root.render(
+                createElement(HeaterEventsEditor, {
+                    mode: 'history',
+                    events: [],
+                    tpTime: 60,
+                    btPoints: [],
+                    source: 'session',
+                    unreadable: true,
+                    unit: 'C',
+                    onClose,
+                    onApply,
+                }),
+            ),
+        );
+        const click = (label: string) =>
+            act(async () => {
+                const button = [...document.querySelectorAll('button')].find((b) => b.textContent === label);
+                if (!button) throw new Error(`no button ${label}`);
+                button.click();
+            });
+        await click('heaterEventsEditor.save');
+        expect(onApply).not.toHaveBeenCalled();
+        expect(onClose).toHaveBeenCalledOnce();
+        await click('heaterEventsEditor.revert');
+        expect(onApply).toHaveBeenCalledExactlyOnceWith(null);
+        await act(async () => root.unmount());
+    });
+
     it('saves a lone 0 when the device accepts it', async () => {
         host = document.createElement('div');
         document.body.appendChild(host);
