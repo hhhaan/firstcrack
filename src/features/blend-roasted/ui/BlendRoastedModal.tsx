@@ -29,9 +29,9 @@ export const BlendRoastedModal = ({ open, onClose }: Props) => {
     const [blendId, setBlendId] = useState('');
     const [targetGrams, setTargetGrams] = useState(5000);
     const [inputs, setInputs] = useState<Record<string, number>>({});
-    const [outputGrams, setOutputGrams] = useState(5000);
+    const [measuredOutputGrams, setMeasuredOutputGrams] = useState<number | null>(null);
     const [note, setNote] = useState('');
-    const [outputTouched, setOutputTouched] = useState(false);
+    const outputGrams = measuredOutputGrams ?? targetGrams;
 
     const selected: BlendWithComponents | undefined = blends.find((b) => b.id === blendId);
 
@@ -45,17 +45,15 @@ export const BlendRoastedModal = ({ open, onClose }: Props) => {
             next[c.bean_id] = Math.round((targetGrams * Number(c.ratio_pct)) / 100);
         }
         setInputs(next);
-        if (!outputTouched) setOutputGrams(targetGrams);
-    }, [selected, targetGrams, outputTouched]);
+    }, [selected, targetGrams]);
 
     useEffect(() => {
         if (!open) {
             setBlendId('');
             setTargetGrams(5000);
             setInputs({});
-            setOutputGrams(5000);
+            setMeasuredOutputGrams(null);
             setNote('');
-            setOutputTouched(false);
         }
     }, [open]);
 
@@ -96,7 +94,7 @@ export const BlendRoastedModal = ({ open, onClose }: Props) => {
                         value={blendId}
                         onChange={(e) => {
                             setBlendId(e.target.value);
-                            setOutputTouched(false);
+                            setMeasuredOutputGrams(null);
                         }}
                     >
                         <option value="">{t('inventory.blending.selectBlend')}</option>
@@ -197,8 +195,7 @@ export const BlendRoastedModal = ({ open, onClose }: Props) => {
                                     className={`${inputCls} pr-10`}
                                     value={outputGrams}
                                     onChange={(e) => {
-                                        setOutputTouched(true);
-                                        setOutputGrams(Math.max(0, Number(e.target.value) || 0));
+                                        setMeasuredOutputGrams(Math.max(0, Number(e.target.value) || 0));
                                     }}
                                 />
                                 <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-muted">
