@@ -2,6 +2,8 @@ import { GetObjectCommand, PutObjectCommand, S3Client } from 'npm:@aws-sdk/clien
 import { getSignedUrl } from 'npm:@aws-sdk/s3-request-presigner@3';
 
 const PRESIGN_EXPIRY_SEC = 300;
+/** Same limit as the app (`MAX_CURVE_BYTES` in `src/shared/lib/tsv.ts`). The open API serves at most 5 MB. */
+export const MAX_CURVE_BYTES = 20 * 1024 * 1024;
 const PROFILE_KEY_RE = /^profiles\/[0-9a-f-]{36}\/[0-9a-f-]{36}(\.bbp)?\.tsv$/;
 
 export const isValidSessionId = (sessionId: string): boolean =>
@@ -39,10 +41,12 @@ const getBucket = (): string => {
     return bucket;
 };
 
+/** With `byteSize` the signature covers `content-length`, so R2 rejects a body of any other size. */
 export const presignUploadUrl = async (
     userId: string,
     sessionId: string,
     kind: 'profile' | 'bbp' = 'profile',
+    byteSize?: number,
 ): Promise<string> => {
     const key = kind === 'bbp' ? bbpKeyForUser(userId, sessionId) : profileKeyForUser(userId, sessionId);
     return getSignedUrl(
@@ -51,6 +55,7 @@ export const presignUploadUrl = async (
             Bucket: getBucket(),
             Key: key,
             ContentType: 'text/tab-separated-values',
+            ContentLength: byteSize,
         }),
         { expiresIn: PRESIGN_EXPIRY_SEC },
     );

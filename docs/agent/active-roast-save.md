@@ -177,6 +177,8 @@ run with `psql -v ON_ERROR_STOP=1`). It rolls back all fixtures and injected fai
 - `kind` must be `profile` \| `bbp` only — wrong kind can overwrite the main profile key
 - Cross-user upload requires `has_workspace_access` for `ownerUserId`
 - Presign TTL 300s
+- A curve file is at most 20 MB (`MAX_CURVE_BYTES`) and 30,000 samples. The app declares `byteSize`; the presigned PUT then accepts only that length. Requests without `byteSize` (older app versions) still get an unlimited URL
+- An oversized curve fails to upload without a retry and the local TSV stays. A reader stops at the limit and shows the curve as failed; it never cuts a curve
 
 ---
 
@@ -198,6 +200,7 @@ Saved events are **not** immutable: History edits key marks (time/temp) and the 
 - After DB save (including pending TSV uploads), Active Roast review and History read events and Heat set from the same React Query saved record. The completed snapshot retains capture/recovery data and measured curves; saved event edits never mutate its log. Only explicit queued edit intent is local, and rejection exposes the accepted cache again.
 - Review projects nonnegative canonical events into the roast-only display, retaining acknowledged Control values. Negative BBP rows stay outside this display and its editors. Callbacks read the current cache; change-only edits preserve complete BBP rows, unseen rows, and unknown fields. Heat set overrides come from canonical `heater_events`; recorded Heater rows remain recorded events.
 - Single write path: RPC `update_roast_session_record` (`entities/roast` `useUpdateRoastRecord`, view hook `views/history/hooks/useRoastRecordSave.ts`).
+- The RPC rejects more than 5,000 events, 1 MB of events, a changed note above 10,000 characters or more than 1,000 heater steps, unless the stored record is already that large. `save_roast_op` and direct inserts have no such limit, so a recorded roast is never refused.
 - Rules both editors share live in `features/active-roast/lib/saved-record-edit.ts`: key-mark order and ranks, which marks may be added, which rows may never be removed, and the order check. Failures map to one message through `roastRecordSaveFailure` (`entities/roast`). TP may be moved but never removed, in review and History alike. The RPC still accepts a removed TP; this is a client rule. The order check looks only at pairs with a new or moved time, as the RPC does, so an inversion already stored does not block an unrelated edit.
 - Compare-and-swap on `events` + `heater_events`; concurrent edit → `PT409`. Key marks change in place (`time_sec`/`temp_c`). A Note may also change `note`, `gas`, `airflow`, and `drum` (string, or omit the key to clear). Unknown rows/fields are rejected if altered.
 - History event and Heat set dialogs retain the row they opened against for both draft construction and compare-and-swap. A refreshed row cannot become the expected version of an older draft; cancel and reopen to edit the latest record. Changing sessions unmounts the old dialog, and workspace/write-access gates still apply at submission.

@@ -1500,7 +1500,7 @@
         "exportCsvFailed": "CSV 파일을 저장하지 못했습니다.",
         "exportXlsxFailed": "XLSX 파일을 저장하지 못했습니다.",
         "exportCurveFailed": "배치 {{batch}}의 곡선을 불러오지 못해 내보내기를 중단했습니다.",
-        "exportXlsxTooLarge": "Excel 시트의 행 수 한도를 초과했습니다. 내보낼 기간을 줄이세요.",
+        "exportXlsxTooLarge": "Excel 시트의 크기 한도를 초과했습니다. 내보낼 기간을 줄이세요.",
         "exportModal": {
             "title": "내보내기",
             "description": "내보낼 기간을 선택하세요. 위 목록 필터와는 별개로 적용됩니다.",

@@ -1,5 +1,5 @@
 import { corsHeaders, getAuthenticatedUser, jsonResponse, resolveWorkspaceOwner } from '../_shared/auth.ts';
-import { isValidSessionId, isValidUserId, presignUploadUrl } from '../_shared/r2.ts';
+import { isValidSessionId, isValidUserId, MAX_CURVE_BYTES, presignUploadUrl } from '../_shared/r2.ts';
 import { captureEdgeException, serveWithSentry } from '../_shared/sentry.ts';
 
 serveWithSentry('get-upload-url', async (req) => {
@@ -16,7 +16,7 @@ serveWithSentry('get-upload-url', async (req) => {
         return jsonResponse({ error: 'Unauthorized' }, 401);
     }
 
-    let body: { sessionId?: string; kind?: string; ownerUserId?: string };
+    let body: { sessionId?: string; kind?: string; ownerUserId?: string; byteSize?: unknown };
     try {
         body = await req.json();
     } catch {
@@ -39,13 +39,24 @@ serveWithSentry('get-upload-url', async (req) => {
         return jsonResponse({ error: 'Invalid ownerUserId' }, 400);
     }
 
+    // Older app versions send no size and still get a URL without a size limit.
+    const byteSize = body.byteSize ?? undefined;
+    if (byteSize !== undefined) {
+        if (typeof byteSize !== 'number' || !Number.isSafeInteger(byteSize) || byteSize <= 0) {
+            return jsonResponse({ error: 'Invalid byteSize' }, 400);
+        }
+        if (byteSize > MAX_CURVE_BYTES) {
+            return jsonResponse({ error: 'Curve is too large' }, 413);
+        }
+    }
+
     // Members reach the owner's curves; a failed access check is reported, then answered 403.
     if ((await resolveWorkspaceOwner(req, ownerUserId, user.id)) !== ownerUserId) {
         return jsonResponse({ error: 'Forbidden' }, 403);
     }
 
     try {
-        const url = await presignUploadUrl(ownerUserId, sessionId, kind);
+        const url = await presignUploadUrl(ownerUserId, sessionId, kind, byteSize);
         return jsonResponse({ url });
     } catch (err) {
         console.error('[get-upload-url]', err);

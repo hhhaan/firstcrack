@@ -135,9 +135,12 @@ export const validateHeaterDraft = (
 
 const asFinite = parseFiniteNumber;
 
+/** Same limit as update_roast_session_record. A plan has at most MAX_EVENTS steps plus retired door rows. */
+const MAX_STORED_HEATER_ROWS = 1000;
+
 /** jsonb → 이벤트 배열. 형식이 아니면 null. TSV로 퇴화하지 않는다. */
 export const parseHeaterEvents = (raw: unknown): ReplayEvent[] | null => {
-    if (!Array.isArray(raw) || raw.length === 0) return null;
+    if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_STORED_HEATER_ROWS) return null;
     const events: ReplayEvent[] = [];
     for (const row of raw) {
         if (!row || typeof row !== 'object') return null;

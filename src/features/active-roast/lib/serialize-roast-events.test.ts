@@ -366,3 +366,8 @@ describe('acknowledged control provenance', () => {
         expect(storedEventsToControlChanges(corrupt)).toEqual([]);
     });
 });
+
+it('reads a bounded number of stored events', () => {
+    const rows = Array.from({ length: 6000 }, (_, i) => ({ id: `e${i}`, type: 'Note', time_sec: i }));
+    expect(parseStoredRoastEvents(rows)).toHaveLength(5000);
+});

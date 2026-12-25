@@ -88,7 +88,7 @@ export const importCropsterRoast = async (
             ['bbp', batch.bbpTsv, initial.bbp_tsv_path],
         ] as const) {
             if (content === null || existing !== null) continue;
-            const url = await requestUploadUrl(initial.session_id, kind, ownerId);
+            const url = await requestUploadUrl(initial.session_id, kind, ownerId, content);
             const response = await fetch(url, {
                 method: 'PUT',
                 body: content,

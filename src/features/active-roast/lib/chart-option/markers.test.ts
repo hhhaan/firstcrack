@@ -15,6 +15,8 @@ import {
     estimateLabelWidth,
     eventLabelText,
     layoutCurveLabelBoxes,
+    MAX_CHART_MARKERS,
+    MAX_LABEL_TEXT,
     NOTE_LABEL_TOP_INSET_PX,
     nearestBtAt,
 } from './markers';
@@ -970,4 +972,21 @@ describe('fan and drum change labels', () => {
         });
         expect(lineAt(controlGuideMarkLines, 469)).toHaveLength(2);
     });
+});
+
+it('bounds markers and label text, leaving the stored note alone', () => {
+    const eventMarkers = Array.from({ length: MAX_CHART_MARKERS + 100 }, (_, i) => ({
+        timeSec: i,
+        event: 'Heater' as const,
+        color: '',
+        timeStr: '',
+        temp: '',
+        tempC: 200,
+        note: i === 0 ? 'x'.repeat(100_000) : '50%',
+    }));
+    const { curveLabels } = buildMarkers({ ...baseParams, eventMarkerStyle: 'line', eventMarkers });
+    expect(curveLabels.length).toBeLessThanOrEqual(MAX_CHART_MARKERS);
+    expect(Math.max(...curveLabels.map((label) => label.text.length))).toBeLessThan(MAX_LABEL_TEXT + 100);
+    expect(eventMarkers[0].note).toHaveLength(100_000);
+    expect(estimateLabelWidth('\n'.repeat(200_000))).toBeGreaterThan(0);
 });

@@ -1,3 +1,4 @@
+import { maxOf, minOf } from '@shared/lib/extent';
 import { toDisplayTemp } from '@shared/lib/temperature';
 import { ChartNoAxesCombined } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -47,14 +48,20 @@ export const HeatStepChart = ({
     const width = CHART_WIDTH;
     const height = CHART_HEIGHT;
     const pad = CHART_PAD;
-    const maxT = Math.max(60, ...btPoints.map((p) => p.t), ...placed.map((e) => e.t), 1);
+    const maxT = maxOf(
+        60,
+        [...btPoints, ...placed].map((p) => p.t),
+    );
     const bts: number[] = [];
     for (const p of btPoints) {
         if (Number.isFinite(p.bt)) bts.push(p.bt);
     }
-    const minBt = (bts.length ? Math.min(...bts) : 80) - 10;
-    const maxBt = (bts.length ? Math.max(...bts) : 220) + 10;
-    const heatMax = Math.max(heaterMax, ...placed.map((e) => e.heater), 1);
+    const minBt = (bts.length ? minOf(bts[0], bts) : 80) - 10;
+    const maxBt = (bts.length ? maxOf(bts[0], bts) : 220) + 10;
+    const heatMax = maxOf(
+        Math.max(heaterMax, 1),
+        placed.map((e) => e.heater),
+    );
     const innerW = width - pad.l - pad.r;
     const innerH = height - pad.t - pad.b;
     const x = (t: number) => pad.l + (t / maxT) * innerW;

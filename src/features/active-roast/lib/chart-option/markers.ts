@@ -18,6 +18,7 @@ import {
 import { controlChangeLabel, formatRoastNote } from '@features/active-roast/lib/roast-note';
 import { formatTemp, toDisplayTemp } from '@features/active-roast/lib/temperature';
 import { roastEventLabel } from '@shared/i18n/roast-event-label';
+import { maxOf } from '@shared/lib/extent';
 import type { EventMarkerStyle, TemperatureUnit } from '../../model/settings';
 import { TP_MARKER_ID } from '../constants';
 import type { TurningPoint } from '../turningPoints';
@@ -148,9 +149,9 @@ const markerLabelAdvance = (text: string) => {
 export const estimateLabelWidth = (text: string, scale = 1) =>
     Math.min(
         scaleChartPx(MARKER_LABEL_MAX_WIDTH_PX, scale),
-        Math.max(
+        maxOf(
             scaleChartPx(MARKER_LABEL_MIN_WIDTH_PX, scale),
-            ...text.split('\n').map((line) => scaleChartPx(markerLabelAdvance(line), scale)),
+            text.split('\n').map((line) => scaleChartPx(markerLabelAdvance(line), scale)),
         ),
     );
 
@@ -420,6 +421,15 @@ type CurveLabelBuildParams = Pick<
     | 'machineId'
 > & { colors?: ResolvedChartColors };
 
+/**
+ * Label layout compares every pair and measures every character, on each render. Both limits are far above what a
+ * chart can show; the event list keeps every row and the whole note.
+ */
+export const MAX_CHART_MARKERS = 500;
+export const MAX_LABEL_TEXT = 2000;
+const labelNote = (text: string | undefined) =>
+    text && text.length > MAX_LABEL_TEXT ? `${text.slice(0, MAX_LABEL_TEXT)}…` : text;
+
 /** One source for rendered annotations and their click/drag targets. */
 export const buildCurveLabels = ({
     eventMarkerStyle,
@@ -446,7 +456,7 @@ export const buildCurveLabels = ({
         return m.temp?.trim() || '—';
     };
     return [
-        ...eventMarkers.flatMap((marker): CurveLabelItem[] => {
+        ...eventMarkers.slice(0, MAX_CHART_MARKERS).flatMap((marker): CurveLabelItem[] => {
             if (hideChargeLabel && marker.event === 'Charge') return [];
             const visible = marker.reference
                 ? Number.isFinite(marker.timeSec) && marker.timeSec >= xMin && marker.timeSec <= xMax
@@ -464,7 +474,7 @@ export const buildCurveLabels = ({
                         marker.event,
                         marker.timeSec,
                         markerTemp(marker, nearest),
-                        marker.event === 'Note' ? formatRoastNote(marker, '\n', machineId) : marker.note,
+                        labelNote(marker.event === 'Note' ? formatRoastNote(marker, '\n', machineId) : marker.note),
                     ),
                     color: (isControlEvent(marker.event) ? colors?.eventControl : colors?.markerLabelColor) ?? '',
                     opacity: marker.reference ? REFERENCE_EVENT_OPACITY : 1,
@@ -532,7 +542,7 @@ export const buildMarkers = (params: MarkerBuildParams): MarkerBuildResult => {
         marker.reference
             ? Number.isFinite(marker.timeSec) && marker.timeSec >= xMin && marker.timeSec <= xMax
             : isEventMarkerVisible(marker.event, marker.timeSec, xMin, xMax, xs, btActual);
-    const lineEvents = eventMarkers.filter((m) => m.event !== 'Charge' && markerVisible(m));
+    const lineEvents = eventMarkers.slice(0, MAX_CHART_MARKERS).filter((m) => m.event !== 'Charge' && markerVisible(m));
     if (charged && Number.isFinite(currentTimeSec) && currentTimeSec >= xMin && currentTimeSec <= xMax) {
         const nowLineStyle = {
             color: colors.currentTimeLine,

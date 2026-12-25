@@ -1906,7 +1906,7 @@
         "exportCsvFailed": "CSVファイルを保存できませんでした。",
         "exportXlsxFailed": "XLSXファイルを保存できませんでした。",
         "exportCurveFailed": "バッチ {{batch}} の曲線を読み込めないため、書き出しを中止しました。",
-        "exportXlsxTooLarge": "Excelシートの行数上限を超えています。期間を短くしてください。",
+        "exportXlsxTooLarge": "Excelシートのサイズ上限を超えています。期間を短くしてください。",
         "exportModal": {
             "title": "書き出し",
             "description": "書き出す期間を選択してください。一覧のフィルターとは別に適用されます。",

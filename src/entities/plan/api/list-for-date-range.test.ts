@@ -97,3 +97,63 @@ describe('listForDateRange one-off batches', () => {
         expect(tables).toEqual(['roast_day_plans', 'roast_plan_batches', 'roast_plan_batches']);
     });
 });
+
+describe('listForDateRange recurring batches', () => {
+    const rule = (patch: object) => ({
+        id: 'rule-a',
+        rrule: 'FREQ=DAILY',
+        dtstart: '2026-08-01',
+        until: null,
+        bean_name: 'Kenya',
+        target_weight_grams: 1000,
+        target_sessions: 1,
+        ...patch,
+    });
+    const exception = (patch: object) => ({
+        id: 'x',
+        plan_id: 'plan-1',
+        scheduled_date: '2026-08-02',
+        original_date: '2026-08-02',
+        recurrence_rule_id: 'rule-a',
+        exception_type: 'cancelled',
+        bean_name: 'Kenya',
+        order_index: 0,
+        roast_sessions: [{ count: 0 }],
+        roast_day_plans: { user_id: 'user-1' },
+        ...patch,
+    });
+    const load = async (rules: object[], exceptions: object[]) => {
+        const exceptionQuery = thenable({ data: exceptions, error: null });
+        from.mockReset();
+        from.mockReturnValueOnce(thenable({ data: [], error: null }))
+            .mockReturnValueOnce(exceptionQuery)
+            .mockReturnValueOnce(thenable({ data: [], error: null }));
+        vi.mocked(recurrenceRuleApi.listActive).mockResolvedValue(rules as never);
+        const rows = await listForDateRange('user-1', '2026-08-01', '2026-08-03');
+        return { rows, exceptionQuery };
+    };
+
+    it('never expands past the visible range, whatever `until` says', async () => {
+        const { rows } = await load([rule({ until: '9999-12-31' }), rule({ id: 'rule-b', until: '2026-08-02' })], []);
+        expect(rows.filter((r) => r.recurrence_rule_id === 'rule-a')).toHaveLength(3);
+        expect(rows.filter((r) => r.recurrence_rule_id === 'rule-b')).toHaveLength(2);
+    });
+
+    it('skips an unusable rule and keeps the others', async () => {
+        const { rows } = await load([rule({ rrule: 'FREQ=SECONDLY' }), rule({ id: 'rule-b' })], []);
+        expect(new Set(rows.map((r) => r.recurrence_rule_id))).toEqual(new Set(['rule-b']));
+    });
+
+    it('applies an exception only to its own rule', async () => {
+        const { rows } = await load([rule({}), rule({ id: 'rule-b' })], [exception({})]);
+        const dates = (id: string) => rows.filter((r) => r.recurrence_rule_id === id).map((r) => r.scheduled_date);
+        expect(dates('rule-a')).toEqual(['2026-08-01', '2026-08-03']);
+        expect(dates('rule-b')).toEqual(['2026-08-01', '2026-08-02', '2026-08-03']);
+    });
+
+    it('reads exceptions of this workspace only and does not leak the embed', async () => {
+        const { rows, exceptionQuery } = await load([rule({})], [exception({ exception_type: 'modified' })]);
+        expect(exceptionQuery.eq).toHaveBeenCalledWith('roast_day_plans.user_id', 'user-1');
+        for (const row of rows) expect(row).not.toHaveProperty('roast_day_plans');
+    });
+});

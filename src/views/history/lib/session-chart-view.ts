@@ -1,5 +1,7 @@
 /** Pure view decisions for a stored roast chart. Hooks stay on the component. */
 
+import { maxOf, minOf } from '@shared/lib/extent';
+
 export const orNull = <T>(value: T | null | undefined): T | null => value ?? null;
 
 export const historyTargetVisible = (enabled: boolean, pointCount: number): boolean => enabled && pointCount > 0;
@@ -68,8 +70,8 @@ export const historyPrintTempBounds = (
             : []),
     ];
     const temperatures = finiteNumbers(sampled);
-    const tempLow = temperatures.length ? Math.min(...temperatures) : fallbackMin;
-    const tempHigh = temperatures.length ? Math.max(...temperatures) : fallbackMax;
+    const tempLow = temperatures.length ? minOf(temperatures[0], temperatures) : fallbackMin;
+    const tempHigh = temperatures.length ? maxOf(temperatures[0], temperatures) : fallbackMax;
     const tempMid = (tempLow + tempHigh) / 2;
     const tempSpan = Math.max(40, tempHigh - tempLow + 20);
     return {
