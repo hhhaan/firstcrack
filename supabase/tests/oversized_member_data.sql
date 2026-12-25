@@ -1,4 +1,4 @@
--- Limits on member-written data (20261224070000_oversized_member_data.sql).
+-- Limits on member-written data (20261225070000_oversized_member_data.sql).
 -- Isolated local database only. Everything rolls back.
 --   docker exec -i <local db container> psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/oversized_member_data.sql
 BEGIN;
