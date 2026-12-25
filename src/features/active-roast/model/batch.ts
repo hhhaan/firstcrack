@@ -35,6 +35,8 @@ export interface ProfileSourceRequest {
     workspaceOwnerId: string | null;
 }
 export interface PreparedRoast extends RoastSelection {
+    /** Title typed before Charge. The next Charge consumes it. */
+    title?: string;
     profileSourceRequest?: ProfileSourceRequest | null;
     workspaceOwnerId: string | null;
     sourceOrigin?: 'default' | 'profile' | 'user' | 'handoff';
@@ -396,6 +398,7 @@ export const createBatchActions = (
                 beanId: handoff.beanId ?? null,
                 beanName: handoff.beanName || null,
                 planBatchHandoff: structuredClone(handoff),
+                title: undefined,
                 beanInitialized: true,
             },
             pendingBeanId: null,
@@ -461,6 +464,12 @@ export const createBatchActions = (
         }
         if (Object.keys(patch).length) set(patch);
     },
+    /** Names the next batch before Charge. A blank title restores the automatic one. */
+    setPreparedTitle: (title: string, ownerId: string) => {
+        const state = get();
+        if (isChargedPhase(state.phase) || state.prepared.workspaceOwnerId !== ownerId) return;
+        set({ prepared: { ...state.prepared, title: title.trim().slice(0, 120) || undefined } });
+    },
     setRunningBatchTitle: (sessionId: string, title: string) => {
         const state = get();
         const selection = state.activeSelection;
@@ -495,7 +504,7 @@ export const createBatchActions = (
         const transferred = bbpCapture ? splitBatchBbp(bbpCapture) : null;
         set({
             phase: 'roasting',
-            prepared: { ...state.prepared, profileSourceRequest: null },
+            prepared: { ...state.prepared, title: undefined, profileSourceRequest: null },
             bbpCapture,
             reviewSessionId: null,
             sessionId,
@@ -508,7 +517,8 @@ export const createBatchActions = (
                 ...copySelection(state.prepared),
                 identity: {
                     name: automaticTitleName(state.prepared),
-                    title: automaticBatchTitle({ name: automaticTitleName(state.prepared) }),
+                    title: state.prepared.title ?? automaticBatchTitle({ name: automaticTitleName(state.prepared) }),
+                    ...(state.prepared.title && { edited: true }),
                 },
             },
             livePoints: transferred?.roastPoints ?? [],

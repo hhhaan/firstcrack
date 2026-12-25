@@ -67,6 +67,7 @@ export const RoastHeader = memo(function RoastHeader({
     const selectedBlendId = review ? review.selection.blendId : currentBlendId;
     const fallbackBeanName = review ? review.selection.beanName : currentBeanName;
     const runningIdentity = useRoastingStore((state) => state.activeSelection?.identity);
+    const preparedTitle = useRoastingStore((state) => state.prepared.title);
     const runningSessionId = useRoastingStore((state) => (state.phase === 'roasting' ? state.sessionId : null));
     const charged = useRoastingStore((s) => isChargedPhase(s.phase));
     const sessionOwnerId = useRoastingStore((state) => state.sessionOwnerId);
@@ -251,11 +252,10 @@ export const RoastHeader = memo(function RoastHeader({
                 )}
 
                 <div className="inline-flex items-center gap-2 mb-1 min-w-0">
-                    {runningSessionId ? (
+                    {!review && (runningSessionId || !charged) ? (
                         <RoastTitleEditor
-                            key={runningSessionId}
                             sessionId={runningSessionId}
-                            title={batchTitle || beanTitle}
+                            title={(runningSessionId ? batchTitle : preparedTitle) || beanTitle}
                         />
                     ) : (
                         <span className="font-(--font-display) text-[28px] leading-[1.13] text-primary tracking-[-0.4px]">

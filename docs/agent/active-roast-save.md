@@ -35,7 +35,7 @@ An explicit source correction updates the active batch without replacing its ses
 
 The header bean picker, header title and live batch title use the bean's saved `name`; origin, region, farm, variety and process appear only as the secondary line.
 
-While reviewing a saved snapshot, the header title is plain text and its bean/blend selector is hidden. Snapshot title/source edits are unavailable; these controls never change the saved title/source, next preparation or device-local default bean. Running-batch title editing and the separate History metadata editor retain their existing behavior.
+While reviewing a saved snapshot, the header title is plain text and its bean/blend selector is hidden. Snapshot title/source edits are unavailable; these controls never change the saved title/source, next preparation or device-local default bean. The title is also editable before Charge (preheating, standby and the between-batch wait). It is kept in memory, passed to the next Charge as an edited title and then cleared; choosing a planned batch also clears it. A draft still open at Charge stays open and applies to that batch. Running-batch title editing and the separate History metadata editor retain their existing behavior.
 
 Snapshot event buttons open the existing log time/temperature editor for missing Yellow/FC marks and custom events. Submission uses the same `useReviewCurveEdit` record RPC as chart edits, with duplicate/order checks. Drop and End stay locked, and adding an event never writes the live log, next preparation or machine controls.
 
