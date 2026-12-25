@@ -97,6 +97,19 @@ it('stops a running wait without an owner, but not another workspace wait', asyn
     }
 });
 
+it('keeps another workspace stored wait and file when a chart-only wait stops', async () => {
+    useBbpStore.getState().setWorkspace('team');
+    useBbpStore.getState().begin(Date.now());
+    // Restarted app: the stored wait of `team` is still there when a chart-only wait begins without an owner.
+    useBbpStore.setState({ active: false, ownerId: null, liveGeneration: '', workspaceOwnerId: null });
+    sessionStorage.clear();
+    useBbpStore.getState().begin(Date.now(), [], false);
+    await forgetAccountRoasts('gone');
+    expect(useBbpStore.getState().active).toBe(false);
+    expect(localStorage.getItem('fc_bbp_live')).not.toBeNull();
+    expect(files.bbp).not.toHaveBeenCalled();
+});
+
 it('removes the curve files of an unsaved completed roast', async () => {
     const snapshot = { sessionId: A, sessionOwnerId: 'gone' };
     useRoastingStore.setState({ completed: { snapshot } as never });

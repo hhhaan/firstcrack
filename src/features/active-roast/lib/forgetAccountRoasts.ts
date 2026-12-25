@@ -25,7 +25,9 @@ export async function forgetAccountRoasts(userId: string): Promise<void> {
     // Same rule as the stored wait: one without an owner was recorded on this device and goes too.
     const active = bbp.active && (bbp.ownerId === userId || !bbp.ownerId);
     if (active) bbp.abort();
-    if (forgetLiveBbp(userId) || active) files.push(deleteBbpTsv(BBP_INPROGRESS_ID));
+    // A chart-only wait writes no file, so the one on disk may be another workspace's.
+    const wroteFile = active && bbp.recording;
+    if (forgetLiveBbp(userId) || wroteFile) files.push(deleteBbpTsv(BBP_INPROGRESS_ID));
     const completed = useRoastingStore.getState().completed?.snapshot;
     if (completed?.sessionOwnerId === userId) {
         files.push(deleteSessionTsv(completed.sessionId), deleteBbpTsv(completed.sessionId));
