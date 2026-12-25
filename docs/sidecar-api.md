@@ -953,13 +953,15 @@ All four keys are required. `fill` is the Charge wait and `discharge` the live r
 
 The shadow applies the door rules on the sidecar read clock alone: the hopper after the wait's first 60 seconds, a bottom below the target that two consecutive readings reached, and BT back at the target and 5°C above that bottom; the discharge after actual TP, 180 seconds since Charge and BT at or above the target. Either must hold for one second across readings no further apart than 1.5 polling intervals. A stale, failed or repeated read restarts the hold, and readings from another connection epoch than the posted one are ignored. The epoch is the sidecar's own. It does not apply the frontend's raw-BT spike filter or its receipt-clock checks.
 
-One comparison is recorded per wait or roast, as a log line and a Sentry message (`event:door_shadow`, tags `action` and `outcome`):
+One comparison is recorded per wait or roast, as a log line and a Sentry message (`event:door_shadow`, tags `action`, `outcome` and `delivery`):
 
 | outcome | meaning |
 | --- | --- |
 | `match` | The frontend's automatic open arrived within two polling intervals of the shadow decision. `delta_ms` = arrival minus the shadow's reading. |
 | `apart` | Both decided, further apart than that. |
-| `shadow_only` | The shadow decided and the wait or roast ended with no automatic open. |
-| `actual_only` | An automatic open arrived and the shadow had not decided. `reason` is what held it back (`floor`, `fall`, `rise`, `tp`, `off`, `below`, `bt`, `spent`, `no_reading`, or `no_context` when no facts were posted). |
+| `shadow_only` | The shadow decided and the wait or roast ended with no automatic open. `ended_after_ms` = that end minus the shadow's reading. |
+| `actual_only` | An automatic open arrived and the shadow had not decided. `reason` is what held it back (`floor`, `fall`, `rise`, `tp`, `off`, `below`, `bt`, `spent`, `no_reading`, `due`, or `no_context` when no facts were posted). `due` means the one-second hold was not complete: `hold_ms` is its length, `null` when a bad reading had just restarted it. |
 
-The arrival is counted before the door command's own checks, so a refused automatic open is still compared. Manual buttons are never compared. A sidecar restart loses the facts until the frontend next posts a change.
+When the shadow decided, `target_bt` and `shadow_bt` are the ones it decided on, and `changed_after` lists what the frontend changed later (`target_bt`, `enabled`, `after_tp`, `connection_epoch`). A late `apart` with a change listed is not a disagreement about the same facts. `reason` describes the last reading the shadow judged. Stale, failed, repeated and other-epoch readings do not update it.
+
+The arrival is counted before the door command's own checks, so a refused automatic open is still compared. `delivery` says what became of it: `sent`, `refused` (nothing was written) or `uncertain` (the write started and the command then failed). A Drop undo can give one roast two records: `shadow_only` at the Drop, then `actual_only` with `spent` for the same `id`. Manual buttons are never compared. A sidecar restart loses the facts until the frontend next posts a change.

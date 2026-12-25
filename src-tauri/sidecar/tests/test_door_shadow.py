@@ -1,8 +1,12 @@
 """Door shadow: the sidecar judges automatic door opens beside the frontend and never writes."""
 
+import asyncio
+
 import pytest
+import sentry_sdk
 from aiohttp.test_utils import TestClient, TestServer
 
+import sentry_config
 from control_guard import ControlRangeError
 from door_shadow import Context, DoorFacts, DoorShadow, parse_context
 from main import create_app
@@ -148,6 +152,7 @@ class TestComparison:
             "poll_interval_ms": 500,
             "reason": "due",
             "shadow_bt": 216.0,
+            "changed_after": [],
             "delta_ms": 300,
             "outcome": "match",
         }
@@ -175,7 +180,30 @@ class TestComparison:
         shadow = self._decided()
         assert shadow.set_context(_context(discharge=_discharge(215.0, age=402.0)), now=1002.0) == []
         reports = shadow.set_context(_context(), now=1010.0)
-        assert [(report["outcome"], report["id"]) for report in reports] == [("shadow_only", "s1")]
+        assert [(report["outcome"], report["id"], report["ended_after_ms"]) for report in reports] == [
+            ("shadow_only", "s1", 8500)
+        ]
+
+    def test_a_target_edited_after_the_decision_does_not_replace_the_one_it_was_made_on(self):
+        shadow = self._decided()
+        shadow.set_context(_context(discharge=_discharge(230.0, age=402.0)), now=1002.0)
+        _feed(shadow, _ramp(1002.5, [216.0]))
+        report = shadow.note_actual("discharge_open", now=1030.0)
+        assert (report["outcome"], report["target_bt"], report["changed_after"]) == ("apart", 215.0, ["target_bt"])
+        # The last reading's state is still told apart from the decision.
+        assert report["reason"] == "below"
+
+    def test_a_connection_replaced_after_the_decision_is_marked(self):
+        shadow = self._decided()
+        shadow.set_context(_context(discharge=_discharge(215.0, age=402.0), epoch=2), now=1002.0)
+        assert shadow.note_actual("discharge_open", now=1030.0)["changed_after"] == ["connection_epoch"]
+
+    def test_changes_before_the_decision_are_not_marked(self):
+        shadow = DoorShadow()
+        shadow.set_context(_context(discharge=_discharge(230.0, age=400.0)), now=1000.0)
+        shadow.set_context(_context(discharge=_discharge(215.0, age=400.2)), now=1000.2)
+        assert len(_feed(shadow, _ramp(1000.5, [216.0, 216.0, 216.0]))) == 1
+        assert shadow.note_actual("discharge_open", now=1001.6)["changed_after"] == []
 
     def test_a_roast_that_comes_back_after_its_decision_is_not_judged_again(self):
         shadow = self._decided()
@@ -294,6 +322,108 @@ class TestSidecarWiring:
         assert response.status == 409
         assert "'outcome': 'match'" in caplog.text
         assert "'delta_ms': 200" in caplog.text
+        assert "'delivery': 'refused'" in caplog.text
+
+    @pytest.mark.parametrize(("fails", "delivery"), [(False, "sent"), (True, "uncertain")])
+    async def test_the_comparison_says_whether_the_open_was_sent(self, client, caplog, fails, delivery):
+        manager = client.server.app["manager"]
+        clock = [1000.0]
+        adapter = _connect(manager, [make_reading(bt=216.0, ts=1000.5 + index * 0.5) for index in range(3)], clock)
+        recorded_during_write = []
+
+        async def door_probe(write, *, is_current=None, write_gate=None):
+            write_gate(True)
+            await asyncio.sleep(0)
+            recorded_during_write.append("'outcome'" in caplog.text)
+            if fails:
+                raise OSError("late reply")
+            return {"wrote": write}
+
+        adapter.door_probe = door_probe
+        await client.post("/door-shadow", json=self.DISCHARGE)
+        for _ in range(3):
+            await client.get("/temperatures")
+        clock[0] = 1001.7
+        with caplog.at_level("INFO"):
+            response = await client.post(
+                "/door-probe", json={"action": "discharge_open", "connection_epoch": 2, "automatic": True}
+            )
+        assert response.status == (502 if fails else 200)
+        assert recorded_during_write == [False]
+        assert "'outcome': 'match'" in caplog.text
+        assert f"'delivery': '{delivery}'" in caplog.text
+
+    async def test_a_cancelled_open_is_not_recorded_as_refused(self, client, caplog):
+        manager = client.server.app["manager"]
+        adapter = _connect(manager, [], [1000.0])
+        started = asyncio.Event()
+
+        async def door_probe(write, *, is_current=None, write_gate=None):
+            started.set()
+            await asyncio.Event().wait()
+
+        adapter.door_probe = door_probe
+        with caplog.at_level("INFO"):
+            pending = asyncio.create_task(manager.door_probe("discharge_open", expected_epoch=2, automatic=True))
+            await started.wait()
+            pending.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await pending
+        assert "'delivery': 'uncertain'" in caplog.text
+
+    async def test_a_link_dropped_during_the_open_keeps_the_machine_it_was_sent_to(self, client, monkeypatch):
+        manager = client.server.app["manager"]
+        adapter = _connect(manager, [], [1000.0])
+        recorded = []
+        monkeypatch.setattr(manager, "_record_door_shadow", lambda report, machine: recorded.append(machine))
+
+        async def door_probe(write, *, is_current=None, write_gate=None):
+            manager._roaster_key = manager._protocol = ""
+            return {"wrote": write}
+
+        adapter.door_probe = door_probe
+        await manager.door_probe("discharge_open", expected_epoch=2, automatic=True)
+        assert recorded == [("giesen_w45a_w60a", "s7")]
+
+    @pytest.mark.parametrize("fault", ["note_actual", "log"])
+    async def test_a_shadow_fault_never_changes_the_door_reply(self, client, monkeypatch, fault):
+        manager = client.server.app["manager"]
+        adapter = _connect(manager, [], [1000.0])
+
+        async def door_probe(write, *, is_current=None, write_gate=None):
+            return {"wrote": write}
+
+        adapter.door_probe = door_probe
+        if fault == "log":
+            monkeypatch.setattr("manager._log.log", lambda *args, **kwargs: 1 / 0)
+        else:
+            monkeypatch.setattr(manager._door_shadow, "note_actual", lambda *args, **kwargs: 1 / 0)
+        response = await client.post(
+            "/door-probe", json={"action": "discharge_open", "connection_epoch": 2, "automatic": True}
+        )
+        assert response.status == 200
+        assert (await response.json())["wrote"] == 5
+
+    async def test_two_like_comparisons_inside_the_duplicate_window_both_reach_sentry(self, client, monkeypatch):
+        sent = []
+        sentry = sentry_sdk.Client(
+            dsn="https://key@example.invalid/1",
+            transport=lambda event: None,
+            before_send=lambda event, hint: sent.append(sentry_config.before_send(event, hint)),
+            default_integrations=False,
+        )
+        monkeypatch.setattr(
+            "manager.sentry_sdk.new_scope",
+            lambda: sentry_sdk.scope.use_scope(sentry_sdk.Scope(client=sentry)),
+        )
+        manager = client.server.app["manager"]
+        for session in ("s1", "s2"):
+            manager._record_door_shadow(
+                {"action": "discharge_open", "id": session, "outcome": "match", "delivery": "sent"}
+            )
+        assert [event["contexts"]["door_shadow"]["id"] for event in sent] == ["s1", "s2"]
+        assert sent[0]["tags"]["delivery"] == "sent"
+        assert sentry_config.ADMITTED_MARKER not in sent[0].get("extra", {})
 
     async def test_a_manual_open_is_not_compared(self, client, caplog):
         manager = client.server.app["manager"]

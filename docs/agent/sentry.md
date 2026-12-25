@@ -189,6 +189,7 @@ per request, and Rust reports only terminal failures.
 The sidecar checks the window before its hardware capture, so a suppressed failure also skips the
 Slack hardware notification and becomes a `(rate limited)` breadcrumb. `connection_recovered` is sent
 only when that incident's failure event was sent or it was reported as prolonged.
+Door shadow comparisons skip the window, because each one is separate evidence.
 
 Give a new report a fingerprint that is stable across occurrences. A random suffix in the message is
 fine, because the window uses the fingerprint.
@@ -238,7 +239,10 @@ Door shadow: search `event:door_shadow`. The sidecar judges the automatic hopper
 opens beside the frontend and writes nothing; once per wait or roast it records how its decision
 compares with the frontend's automatic open. `outcome:match` is info and is evidence, not noise;
 `apart`, `shadow_only` and `actual_only` are warnings. Context `door_shadow` carries `delta_ms`,
-the target, the shadow's BT and the reason it had not decided. These are message events, not failures.
+the target and BT the shadow decided on, what changed after that and the reason it had not decided.
+Tag `delivery` is `sent`, `refused` or `uncertain` for the frontend's open. Exclude `refused` before
+counting matches as opens. These are message events, not failures, and skip the duplicate window.
+Releases 1.3.42 to 1.3.46 did not, so their counts miss comparisons less than 10 minutes apart.
 
 Slow sensor reads: search `event:slow_sensor_read`. When half of the last 20 successful reads
 outlast 1 s (`config.SLOW_READ_S`), the sidecar reports once per connection with the median read

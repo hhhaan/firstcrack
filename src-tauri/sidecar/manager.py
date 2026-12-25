@@ -1453,6 +1453,34 @@ class RoasterManager:
         request_current: Callable[[], bool] | None = None,
     ) -> dict[str, Any]:
         """W45A/W60A·W30A PRO Artisan 명령/명시적 읽기. 전송 완료는 물리 동작 확인이 아니다."""
+        if not automatic:
+            return await self._send_door_probe(action, expected_epoch=expected_epoch, request_current=request_current)
+        # Judged on arrival, recorded once the delivery is known: recording must not delay the write.
+        report = self._shadow_actual(action, self._door_clock())
+        machine = (self._roaster_key, self._protocol)
+        # refused: nothing was written. uncertain: the write started and the command then failed.
+        delivery = "refused"
+        def on_write() -> None:
+            nonlocal delivery
+            delivery = "uncertain"
+        try:
+            result = await self._send_door_probe(
+                action, expected_epoch=expected_epoch, automatic=True, request_current=request_current, on_write=on_write,
+            )
+            delivery = "sent"
+            return result
+        except asyncio.CancelledError:
+            # The S7 worker thread outlives the cancelled call and may still write.
+            on_write()
+            raise
+        finally:
+            if report is not None:
+                self._record_door_shadow({**report, "delivery": delivery}, machine)
+
+    async def _send_door_probe(
+        self, action: str, *, expected_epoch: int | None = None, automatic: bool = False,
+        request_current: Callable[[], bool] | None = None, on_write: Callable[[], None] | None = None,
+    ) -> dict[str, Any]:
         commands = {
             "read": None,
             "fill_open": 1,
@@ -1467,9 +1495,6 @@ class RoasterManager:
                 "door probe action must be read, fill_open, fill_close, "
                 "discharge_open, discharge_close, cooling_on, cooling_off, stirrer_on, or stirrer_off"
             )
-        if automatic:
-            # Compared after this call yields: recording the comparison must not delay the write.
-            asyncio.get_running_loop().call_soon(self._shadow_actual, action, self._door_clock())
         adapter = self._adapter
         epoch = self._connection_epoch
         stale = "문 명령의 연결 상태가 변경되었습니다."
@@ -1491,6 +1516,8 @@ class RoasterManager:
                 raise ControlUnavailable(reason)
             if stamp and action in ("fill_open", "discharge_open"):
                 self._door_opens[action] = self._door_clock()
+                if on_write is not None:
+                    on_write()
         if expected_epoch is not None and (expected_epoch != epoch or action not in ("discharge_open", "fill_open", "fill_close") or not link_current()):
             raise ControlUnavailable(stale)
         supported, bit_only = machine_capability.door_action_support(self._protocol, self._roaster_key, action)
@@ -1547,13 +1574,13 @@ class RoasterManager:
         except Exception as exc:
             self._drop_door_shadow(exc)
 
-    def _shadow_actual(self, action: str, arrived: float) -> None:
+    def _shadow_actual(self, action: str, arrived: float) -> dict[str, Any] | None:
         try:
-            report = self._door_shadow.note_actual(action, arrived)
-            if report is not None:
-                self._record_door_shadow(report)
+            return self._door_shadow.note_actual(action, arrived)
         except Exception as exc:
-            self._drop_door_shadow(exc)
+            # Reported after the door command yields, so a shadow fault does not delay the write either.
+            asyncio.get_running_loop().call_soon(self._drop_door_shadow, exc)
+            return None
 
     def _drop_door_shadow(self, exc: Exception) -> None:
         """A shadow fault must never reach the read or door path. Its facts go; the next post restores them."""
@@ -1565,19 +1592,27 @@ class RoasterManager:
             # Reporting is the last thing that could still raise into the read path.
             pass
 
-    def _record_door_shadow(self, report: dict[str, Any]) -> None:
-        """One comparison per wait or roast. A match is evidence too, so every outcome is recorded."""
-        outcome = report["outcome"]
-        level = "info" if outcome == "match" else "warning"
-        _log.log(logging.INFO if level == "info" else logging.WARNING, "door shadow %s", report)
+    def _record_door_shadow(self, report: dict[str, Any], machine: tuple[str, str] | None = None) -> None:
+        """One comparison per wait or roast. A match is evidence too, so every outcome is recorded.
+
+        machine: (roaster, protocol) when the open arrived. The link may be gone by the time it is recorded.
+        """
+        roaster, protocol = machine or (self._roaster_key, self._protocol)
         try:
+            outcome = report["outcome"]
+            level = "info" if outcome == "match" else "warning"
+            _log.log(logging.INFO if level == "info" else logging.WARNING, "door shadow %s", report)
             with sentry_sdk.new_scope() as scope:
-                scope.set_tag("roaster", self._roaster_key)
-                scope.set_tag("protocol", self._protocol)
+                scope.set_tag("roaster", roaster)
+                scope.set_tag("protocol", protocol)
                 scope.set_tag("event", "door_shadow")
                 scope.set_tag("action", report["action"])
                 scope.set_tag("outcome", outcome)
+                if "delivery" in report:
+                    scope.set_tag("delivery", report["delivery"])
                 scope.set_context("door_shadow", report)
+                # Each comparison is separate evidence, at most a few per roast: skip the duplicate window.
+                scope.set_extra(sentry_config.ADMITTED_MARKER, True)
                 scope.fingerprint = ["door-shadow", report["action"], outcome]
                 scope.capture_message("door shadow", level=level)
         except Exception:
