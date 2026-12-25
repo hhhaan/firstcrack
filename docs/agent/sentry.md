@@ -240,7 +240,7 @@ opens beside the frontend and writes nothing; once per wait or roast it records 
 compares with the frontend's automatic open. `outcome:match` is info and is evidence, not noise;
 `apart`, `shadow_only` and `actual_only` are warnings. Context `door_shadow` carries `delta_ms`,
 the target and BT the shadow decided on, what changed after that and the reason it had not decided.
-Tag `delivery` is `sent`, `refused` or `uncertain` for the frontend's open. Exclude `refused` before
+Tag `delivery` is `sent`, `refused` or `uncertain` for the frontend's open. `shadow_only` has no such tag. Exclude `refused` before
 counting matches as opens. These are message events, not failures, and skip the duplicate window.
 Releases 1.3.42 to 1.3.46 did not, so their counts miss comparisons less than 10 minutes apart.
 
