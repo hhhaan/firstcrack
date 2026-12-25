@@ -131,9 +131,9 @@ describe('RoastSidePanel live readings (#358)', () => {
             return container.querySelector('[data-testid="target-delta"] > span:last-child') as HTMLElement;
         };
         expect(delta(3, 'over').textContent).toBe('+3.0');
-        const over = delta(3, 'over').className;
+        const over = delta(3, 'over').style.color;
         expect(delta(-3, 'under').textContent).toBe('−3.0');
-        expect(delta(-3, 'under').className).not.toBe(over);
+        expect(delta(-3, 'under').style.color).not.toBe(over);
         expect(delta(-0.04, 'within').textContent).toBe('+0.0');
     });
 

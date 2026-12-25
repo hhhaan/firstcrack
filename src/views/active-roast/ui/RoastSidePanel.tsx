@@ -71,7 +71,6 @@ const SummaryCell = ({
     label,
     value,
     color,
-    pill,
     prominent = false,
     compact = false,
     held = false,
@@ -80,7 +79,6 @@ const SummaryCell = ({
     label: string;
     value: string;
     color?: string;
-    pill?: string;
     prominent?: boolean;
     compact?: boolean;
     held?: boolean;
@@ -98,7 +96,7 @@ const SummaryCell = ({
                         ? 'text-[22px] @min-[232px]/readings:text-[28px]'
                         : 'text-[28px] @min-[232px]/readings:text-[32px]'
                     : 'text-[22px]'
-            } ${pill ? `rounded-full px-2 py-1 ${pill}` : ''} ${held ? HELD : ''}`}
+            } ${held ? HELD : ''}`}
             style={{ color }}
         >
             {value}
@@ -106,10 +104,10 @@ const SummaryCell = ({
     </div>
 );
 
-const TARGET_DELTA_PILL: Record<TargetDeltaResult['status'], string> = {
-    within: 'bg-success-bg text-success-text',
-    over: 'bg-danger-bg text-danger-text',
-    under: 'bg-surface text-secondary',
+const TARGET_DELTA_COLORS: Record<TargetDeltaResult['status'], string> = {
+    within: 'var(--color-success-text)',
+    over: 'var(--color-danger-text)',
+    under: 'var(--color-secondary)',
 };
 
 interface RoastSidePanelProps {
@@ -202,7 +200,6 @@ export const RoastSidePanel = ({
         label: string;
         value: string;
         color?: string;
-        pill?: string;
         prominent?: boolean;
         compact?: boolean;
     }[] = [];
@@ -234,7 +231,7 @@ export const RoastSidePanel = ({
             compact: true,
             label: 'Δ Target',
             value: formatSigned(targetDelta.deltaDisplay),
-            pill: TARGET_DELTA_PILL[targetDelta.status],
+            color: TARGET_DELTA_COLORS[targetDelta.status],
         });
     }
     if (bbpTimer != null) {
