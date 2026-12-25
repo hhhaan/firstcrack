@@ -106,7 +106,7 @@ export const planBatchApi = {
      */
     deleteFromThis: async (ruleId: string, fromDate: string): Promise<void> => {
         // Set until to the day before fromDate, effectively truncating
-        const untilStr = format(subDays(new Date(fromDate), 1), 'yyyy-MM-dd');
+        const untilStr = format(subDays(new Date(`${fromDate}T00:00:00`), 1), 'yyyy-MM-dd');
 
         const { error } = await supabase.from('recurrence_rules').update({ until: untilStr }).eq('id', ruleId);
         if (error) throw error;

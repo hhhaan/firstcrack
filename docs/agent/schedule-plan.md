@@ -57,6 +57,8 @@ Creating or editing any batch requires a green bean for Single Origin, or a blen
 
 Use recurrence-rule merge APIs (`recurrenceRuleApi` / `mergeRecurrenceRuleMaster`) + scope modal (`recurring-edit-scope-modal`). Series edits are not the same code path as one-off UPDATE.
 
+Deleting from an occurrence keeps the rule through the previous local calendar date, including across daylight saving and month/year boundaries. Treat the submitted `YYYY-MM-DD` as a local date, as the range reader does, rather than parsing it as a UTC instant.
+
 ### Complete batch (schedule UI)
 
 `useScheduleDayView` → complete modal:
