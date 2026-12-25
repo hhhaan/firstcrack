@@ -53,7 +53,11 @@ export async function deliverPolarNotification(
 const sanitize = (value: unknown): string =>
     String(value ?? 'unknown')
         .replace(/[\r\n`]/g, ' ')
-        .trim();
+        .trim()
+        // Slack's documented escaping for its control characters, even inside inline code.
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
 function money(amount: unknown, currency: unknown): string {
     return typeof amount === 'number'
         ? `${String(currency ?? 'usd').toUpperCase()} ${(amount / 100).toFixed(2)}`
