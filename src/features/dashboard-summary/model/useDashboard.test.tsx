@@ -11,10 +11,14 @@ import { useDashboard } from './useDashboard';
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 vi.mock('@entities/inventory-alert/api', () => ({ inventoryAlertApi: { listActive: vi.fn() } }));
 vi.mock('@entities/bean', () => ({ beansQuery: () => ({ queryKey: ['beans'], queryFn: async () => [] }) }));
+const planMocks = vi.hoisted(() => ({ batches: [] as unknown[], stock: {} as Record<string, unknown> }));
 vi.mock('@entities/bean-stock-event', () => ({
-    beanStockSummariesQuery: () => ({ queryKey: ['stock'], queryFn: async () => ({}) }),
+    beanStockSummariesQuery: () => ({ queryKey: ['stock'], queryFn: async () => planMocks.stock }),
 }));
-vi.mock('@entities/plan', () => ({ batchStatus: vi.fn(), planBatchApi: { listForDateRange: async () => [] } }));
+vi.mock('@entities/plan', () => ({
+    batchStatus: vi.fn(),
+    planBatchApi: { listForDateRange: async () => planMocks.batches },
+}));
 vi.mock('@entities/roast', () => ({
     roastSessionApi: { listCompletedDashboard: async () => [], listCompletedWeightsSince: async () => [] },
 }));
@@ -31,6 +35,8 @@ describe('dashboard inventory query state', () => {
     beforeEach(() => {
         vi.resetAllMocks();
         userId = 'owner';
+        planMocks.batches = [];
+        planMocks.stock = {};
         qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         root = createRoot(document.createElement('div'));
     });
@@ -96,5 +102,32 @@ describe('dashboard inventory query state', () => {
         expect(result.inventoryAlertsState.error).toBe(true);
         expect(result.inventoryAlerts).toMatchObject([{ name: 'Guji', effectiveGrams: 2300 }]);
         expect(result.inventoryAlertsState.loading).toBe(false);
+    });
+
+    describe('recurring stock shortage flag', () => {
+        const today = new Date().toLocaleDateString('sv');
+        const recurring = {
+            recurrence_rule_id: 'r',
+            batch_count: 2,
+            completed_sessions: 0,
+            batch_size_kg: 5,
+            scheduled_date: today,
+            order_index: 0,
+        };
+
+        it('does not flag a recurring blend batch (no bean_id) as short', async () => {
+            planMocks.batches = [{ ...recurring, id: 'blend', bean_id: null, blend_id: 'b' }];
+            await mount();
+            await settle();
+            expect(result.upcomingBatches[0].stockShort).toBe(false);
+        });
+
+        it('still flags a recurring single-bean batch with insufficient stock', async () => {
+            planMocks.batches = [{ ...recurring, id: 'single', bean_id: 'bean', blend_id: null }];
+            planMocks.stock = { bean: { effectiveGrams: 1000 } };
+            await mount();
+            await settle();
+            expect(result.upcomingBatches[0].stockShort).toBe(true);
+        });
     });
 });
