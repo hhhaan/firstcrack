@@ -1123,7 +1123,9 @@ class RoasterManager:
             ror = None if warming_up else round(self._compute_ror(), 2)
             if warming_up:
                 self._ror_warmup -= 1
-        if math.isfinite(reading.et) and reading.et > 0:
+        # 센티넬 상한 이상은 단선·미연결 프로브 코드다 — ET ≤ 0과 같이 부재로 처리한다.
+        et_sentinel = math.isfinite(reading.et) and reading.et >= config.ET_SENTINEL_MIN_C
+        if math.isfinite(reading.et) and 0 < reading.et < config.ET_SENTINEL_MIN_C:
             et_timestamp = reading.et_timestamp if reading.et_timestamp is not None else reading.timestamp
             if not self._et_ror_window or et_timestamp > self._et_ror_window[-1][0]:
                 self._add_to_et_ror_window(et_timestamp, reading.et)
@@ -1134,8 +1136,8 @@ class RoasterManager:
             self._et_display_ema = None
             ror_et = 0.0
 
-        # -1.0은 프로브 없음이라 남긴다. NaN/Inf만 JSON을 깨뜨리므로 그 샘플의 원본은 뺀다.
-        et_raw = reading.et if math.isfinite(reading.et) else None
+        # -1.0은 프로브 없음이라 남긴다. NaN/Inf는 JSON을 깨뜨리고 센티넬 코드는 온도가 아니므로 원본을 뺀다.
+        et_raw = reading.et if math.isfinite(reading.et) and not et_sentinel else None
         et_display = self._et_display_ema
         read_units = self.read_units()
         payload = {

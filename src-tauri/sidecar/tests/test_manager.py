@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 import config
+from adapters import make_adapter
 from adapters.base import Reading
 from manager import RoasterManager, _merge_connect_params
 from roaster_registry import ROASTER_REGISTRY
@@ -453,6 +454,83 @@ class TestReadTemperatures:
         assert absent["et_raw"] == -1.0
         assert absent["et"] is None
         json.dumps(absent, allow_nan=False)
+
+    async def test_delta_et_sensor_not_connected_is_not_published_as_temperature(self, manager):
+        # Delta DT PV 8003H = "temperature sensor not connected" -> 3277.1 after div 1.
+        class _Res:
+            def __init__(self, regs):
+                self.registers = regs
+
+            def isError(self):
+                return False
+
+        reg = ROASTER_REGISTRY["nordic_delta_dta"]
+        adapter = make_adapter("modbus", _merge_connect_params(reg["default_params"], {"comport": "/dev/x"}))
+        client = MagicMock()
+        client.connected = True
+
+        async def rd(register, count=1, device_id=0):
+            return _Res([(2000 if device_id == 2 else 0x8003)] * count)
+
+        client.read_holding_registers = rd
+        client.read_input_registers = rd
+        adapter._client = client
+        adapter._plan_blocks()
+        manager._adapter, manager._connected = adapter, True
+        manager._protocol, manager._roaster_key = "modbus", "nordic_delta_dta"
+
+        payload = await manager.read_temperatures()
+        assert payload["bt_raw"] == 200.0
+        assert payload["et_raw"] is None
+        assert payload["et"] is None
+        assert manager._connected is True
+
+    @pytest.mark.parametrize("sentinel", [config.ET_SENTINEL_MIN_C, 3277.1, 6553.5, 32767.0, 65535.0])
+    async def test_et_sentinel_is_absent_and_does_not_disturb_bt(self, manager, sentinel):
+        manager._adapter = FakeAdapter(readings=[
+            make_reading(bt=180.0 + i, et=200.0 + i, ts=10.0 + i) for i in range(5)
+        ] + [make_reading(bt=185.0, et=sentinel, ts=15.0), make_reading(bt=186.0, et=999.9, ts=16.0)])
+        manager._connected = True
+        manager._ror_warmup = 0
+        baseline = RoasterManager()
+        baseline._adapter = FakeAdapter(readings=[
+            make_reading(bt=180.0 + i, et=200.0 + i, ts=10.0 + i) for i in range(5)
+        ] + [make_reading(bt=185.0, et=205.0, ts=15.0)])
+        baseline._connected = True
+        baseline._ror_warmup = 0
+        for _ in range(5):
+            await manager.read_temperatures()
+            await baseline.read_temperatures()
+
+        rejected = await manager.read_temperatures()
+        expected = await baseline.read_temperatures()
+        assert rejected["et_raw"] is None
+        assert rejected["et"] is None
+        assert rejected["ror_et"] == 0
+        assert rejected["stale"] is False
+        assert manager._connected is True
+        assert not manager._et_ror_window
+        assert (rejected["bt_raw"], rejected["bt"], rejected["ror"]) == (
+            expected["bt_raw"], expected["bt"], expected["ror"],
+        )
+        json.dumps(rejected, allow_nan=False)
+
+        below = await manager.read_temperatures()
+        assert below["et_raw"] == 999.9
+        assert below["et"] == 999.9
+
+    async def test_one_et_sentinel_sample_does_not_spike_et_ror(self, manager):
+        seq = [Reading(200 + i * 0.1, 220.0, None, None, None, 1000.0 + i) for i in range(15)]
+        seq.append(Reading(201.5, 3277.1, None, None, None, 1015.0))
+        seq += [Reading(201.6 + i * 0.1, 220.0, None, None, None, 1016.0 + i) for i in range(30)]
+        manager._adapter, manager._connected = FakeAdapter(seq), True
+        payloads = [await manager.read_temperatures() for _ in seq]
+        rors = [p["ror_et"] for p in payloads if p["ror_et"] is not None]
+        assert max(abs(r) for r in rors) < 100
+        recovered = payloads[-1]
+        assert recovered["et_raw"] == 220.0
+        assert recovered["et"] == 220.0
+        assert recovered["ror_et"] == pytest.approx(0, abs=0.5)
 
     async def test_sensor_clock_changes_across_connections_and_sidecar_instances(self, manager):
         other = RoasterManager()
