@@ -86,6 +86,7 @@ export const parseTsv = (text: string): TsvPoint[] => {
     let processing: TemperatureProcessing | undefined;
     let bbpChargeOffsetSec: number | undefined;
     let droppedExtraReadings = 0;
+    let prevCols = 0;
     for (let i = 1; i < lines.length; i++) {
         const line = lines[i].replace(/\r$/, '');
         if (!line) continue;
@@ -107,6 +108,10 @@ export const parseTsv = (text: string): TsvPoint[] => {
         }
         const cols = line.split('\t');
         if (cols.length < 2) continue;
+        // Every writer ends a row with '\n'. An unterminated last line with fewer columns than the row
+        // before it is an append cut short by a crash: '601.00\t21' is not a 21° reading.
+        if (i === lines.length - 1 && cols.length < prevCols) continue;
+        prevCols = cols.length;
         const t = parseFloat(cols[0]);
         const bt = parseFloat(cols[1]);
         if (!Number.isFinite(t) || !Number.isFinite(bt)) continue;
