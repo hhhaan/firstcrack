@@ -622,12 +622,14 @@ class RoasterManager:
 
     def _sensor_detached(self, exc: BaseException, event: str) -> bool:
         """The operator unplugged a local sensor: the detach, and reconnects that time out while it stays out."""
+        detached = any(isinstance(cause, SensorDetached) for cause in exception_chain(exc))
         if event in {"read_failed_disconnected", "first_read_failed"}:
-            return any(isinstance(cause, SensorDetached) for cause in exception_chain(exc))
+            return detached
+        if event != "reconnect_failed":
+            return False
         incident = self._connection_incident
-        return (
-            event == "reconnect_failed"
-            and incident is not None
+        return detached or (
+            incident is not None
             and incident.sensor_detached
             and failure_tags(exc, event)["failure_reason"] == "timeout"
         )
@@ -992,10 +994,11 @@ class RoasterManager:
                         )
                         self._connect_duration_ms = round((time.monotonic() - connect_started) * 1000)
                         self._environment.note_io("connect", self._connect_duration_ms / 1000, exc)
-                        if self._connection_incident is None:
-                            self._begin_connection_incident(exc, "reconnect_failed")
-                            if self._connection_incident is not None:
-                                self._connection_incident.reconnect_attempts = attempt
+                        was_new = self._connection_incident is None
+                        # Also marks an open incident when the sensor detaches during the reconnect.
+                        self._begin_connection_incident(exc, "reconnect_failed")
+                        if was_new and self._connection_incident is not None:
+                            self._connection_incident.reconnect_attempts = attempt
                         if self._connection_incident is not None:
                             self._connection_incident.reconnect_failures += 1
                         # Same observed cause stays suppressed until fresh validated data.
