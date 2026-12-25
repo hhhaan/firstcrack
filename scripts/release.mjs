@@ -21,7 +21,7 @@ if (!arg || (!SEMVER_RE.test(arg) && !BUMP_KINDS.has(arg)) || !['auto', 'local',
 }
 
 const run = (bin, args) => execFileSync(bin, args, { encoding: 'utf8' }).trim(); // NOSONAR javascript:S4036
-const runInherit = (bin, args) => execFileSync(bin, args, { stdio: 'inherit' }); // NOSONAR javascript:S4036
+const runInherit = (bin, args, env = process.env) => execFileSync(bin, args, { stdio: 'inherit', env }); // NOSONAR javascript:S4036
 const fail = (msg) => {
     console.error(`\n❌ ${msg}`);
     if (!force) console.error('   (사전확인 스킵: --force — 다운그레이드/기존 태그는 강행 불가)');
@@ -172,6 +172,13 @@ runInherit('git', [
     ...(ciParent ? ['-m', `CI-Parent: ${ciParent}`] : []),
 ]);
 runInherit('git', ['tag', tagName]);
-// --atomic: 한 번의 push = pre-push verify:push 1회. 비원자적 2회 push는 main 거부 시
+// CI를 통과한 부모에서 버전 줄만 바뀐 커밋이면 pre-push 테스트를 건너뛴다.
+// --force이거나 다른 변경이 섞이면 ciCommit이 HEAD를 그대로 돌려줘 전체 검사가 돈다.
+const testedByCi = ciCommit('HEAD') !== 'HEAD';
+// --atomic: main과 태그를 한 번에 push. 비원자적 2회 push는 main 거부 시
 // 태그만 올라가 "push 안 된 커밋에 태그"(v1.1.18) 재발.
-runInherit('git', ['push', '--atomic', 'origin', 'main', tagName]);
+runInherit(
+    'git',
+    ['push', '--atomic', 'origin', 'main', tagName],
+    testedByCi ? { ...process.env, SKIP_VERIFY: '1' } : process.env,
+);
