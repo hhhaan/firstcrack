@@ -377,6 +377,41 @@ describe.each(['order-sync', 'order-dispatch'])('%s real run lock', (name) => {
 });
 
 describe('order-sync persistence and authorization', () => {
+    it('leaves orders and the cursor untouched when the adapter cannot read details', async () => {
+        const error = new Error('naver product-orders/query 500');
+        mocks.adapter.fetchOrdersSince.mockRejectedValue(error);
+
+        const response = await request('order-sync');
+
+        expect(response.status).toBe(500);
+        expect(await response.json()).toEqual({
+            results: [{ connectionId: 'connection', platform: 'cafe24', ok: false, upserted: 0, error: error.message }],
+            truncated: false,
+        });
+        expect(mocks.upsert).not.toHaveBeenCalled();
+        const queries = mocks.query.mock.calls.map(([q]) => q);
+        expect(queries.some((q) => Object.hasOwn(q.values, 'poll_cursor'))).toBe(false);
+        expect(queries.filter((q) => ['orders', 'order_lines'].includes(q.table) && q.operation !== 'select')).toEqual(
+            [],
+        );
+        const runFailure = runQueries().filter(
+            (q) =>
+                q.operation === 'update' &&
+                q.filters.some(([op, column, id]) => op === 'eq' && column === 'id' && id === 'run'),
+        );
+        expect(runFailure).toHaveLength(1);
+        expect(runFailure[0]).toMatchObject({
+            values: { status: 'error', error_message: error.message, finished_at: expect.any(String) },
+            filters: [['eq', 'id', 'run']],
+        });
+        expect(mocks.capture).toHaveBeenCalledExactlyOnceWith(error, {
+            function: 'order-sync',
+            status: 500,
+            tags: { platform: 'cafe24' },
+            extra: { connectionId: 'connection' },
+        });
+    });
+
     it.each([0, 1, 2])('reclaims once for a %i-connection sweep', async (count) => {
         mocks.query.mockImplementation((q) =>
             q.table === 'sales_channel_connections' && q.operation === 'select'

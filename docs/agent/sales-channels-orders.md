@@ -110,6 +110,10 @@ there silently deleted nothing for members.
 the response retains each connection's result. Dispatch keeps HTTP 200 plus `fulfillError`
 when platform shipping succeeds but internal fulfillment fails.
 
+Naver detail-query failures fail the connection before any inbound order writes or cursor
+advance. The next run retries the same window; last-changed status hints never become
+synthetic lines with guessed quantities, prices, or product mappings.
+
 **Cron activation** (`20260801000002_order_sync_cron.sql`): the job is scheduled but no-ops until
 `vault.create_secret('<ORDER_SYNC_CRON_SECRET>', 'order_sync_cron_secret')` exists. It also needs
 `ORDER_SYNC_CRON_SECRET` in the function env and `verify_jwt = false` (config.toml) at deploy.
