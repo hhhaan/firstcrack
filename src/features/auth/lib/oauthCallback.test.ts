@@ -54,4 +54,14 @@ describe('exchangeOAuthCallbackUrl', () => {
         expect(result).toEqual({ ok: false, code: 'oauth_failed' });
         expect(logger.capture).toHaveBeenCalled();
     });
+
+    it('ignores implicit-flow tokens in the fragment (login CSRF)', async () => {
+        setSession.mockResolvedValue({ error: null });
+        const result = await exchangeOAuthCallbackUrl(
+            'firstcrack://auth/callback#access_token=attacker-at&refresh_token=attacker-rt',
+        );
+        expect(result.ok).toBe(false);
+        expect(setSession).not.toHaveBeenCalled();
+        expect(exchangeCodeForSession).not.toHaveBeenCalled();
+    });
 });
