@@ -1228,18 +1228,6 @@
             "notConnected": "未连接机器。",
             "notConnectedTitle": "需要连接机器"
         },
-        "monitor": {
-            "title": "烘焙监视器",
-            "waiting": "连接中",
-            "disconnected": "传感器未连接",
-            "elapsed": "经过时间",
-            "development": "发展",
-            "markDrop": "记录下豆",
-            "recording": "正在记录…",
-            "dropRecorded": "已记录下豆",
-            "showMain": "主窗口",
-            "failed": "请求失败，请重试。"
-        },
         "batchTitleSettings": {
             "title": "批次标题",
             "description": "自动标题由名称和所选编号组成。保存时分配编号，同一工作区的所有设备共享编号。取消或丢弃的烘焙不占用编号。",
