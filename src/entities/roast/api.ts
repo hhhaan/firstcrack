@@ -312,7 +312,7 @@ export const roastSessionApi = {
     },
 
     /**
-     * Dashboard recent/KPI sessions (completed since lastMonthStart).
+     * Dashboard recent sessions (at most five, completed since lastMonthStart).
      * `events` is included so 시간 is Charge→Drop (`sessionRoastMetrics`), not record End.
      */
     listCompletedDashboard: async (
@@ -340,7 +340,9 @@ export const roastSessionApi = {
             .eq('user_id', userId)
             .eq('status', 'completed')
             .gte('roasted_at', sinceIso)
-            .order('roasted_at', { ascending: false });
+            .order('roasted_at', { ascending: false })
+            .order('id', { ascending: false })
+            .limit(5);
         if (error) throw error;
         return data ?? [];
     },
@@ -354,16 +356,16 @@ export const roastSessionApi = {
         sinceIso: string,
         untilIso?: string,
     ): Promise<Array<{ roasted_at: string | null; weight_grams: number }>> => {
-        let query = supabase
-            .from('roast_sessions')
-            .select('roasted_at, weight_grams')
-            .eq('user_id', userId)
-            .eq('status', 'completed')
-            .gte('roasted_at', sinceIso);
-        if (untilIso) query = query.lt('roasted_at', untilIso);
-        const { data, error } = await query.order('roasted_at', { ascending: true });
-        if (error) throw error;
-        return data ?? [];
+        return fetchAllRows(async (from, to) => {
+            let query = supabase
+                .from('roast_sessions')
+                .select('roasted_at, weight_grams')
+                .eq('user_id', userId)
+                .eq('status', 'completed')
+                .gte('roasted_at', sinceIso);
+            if (untilIso) query = query.lt('roasted_at', untilIso);
+            return query.order('roasted_at', { ascending: true }).order('id', { ascending: true }).range(from, to);
+        });
     },
 
     /** Green roast deduct or roasted inbound for session/plan reference — History relink guard. */
