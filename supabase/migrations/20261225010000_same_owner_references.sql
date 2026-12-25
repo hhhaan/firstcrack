@@ -67,6 +67,28 @@ CREATE TRIGGER cuppings_same_owner_references
     'roast_session_id', 'roast_sessions',
     'roast_profile_id', 'roast_profiles');
 
+CREATE TRIGGER cupping_events_same_owner_references
+  BEFORE INSERT OR UPDATE OF user_id, form_template_id ON public.cupping_events
+  FOR EACH ROW EXECUTE FUNCTION public.enforce_same_owner_references(
+    'form_template_id', 'cupping_form_templates');
+
+CREATE TRIGGER products_same_owner_references
+  BEFORE INSERT OR UPDATE OF user_id, bean_id, blend_id, roast_profile_id ON public.products
+  FOR EACH ROW EXECUTE FUNCTION public.enforce_same_owner_references(
+    'bean_id', 'beans',
+    'blend_id', 'blends',
+    'roast_profile_id', 'roast_profiles');
+
+CREATE TRIGGER product_channel_skus_same_owner_references
+  BEFORE INSERT OR UPDATE OF user_id, product_id ON public.product_channel_skus
+  FOR EACH ROW EXECUTE FUNCTION public.enforce_same_owner_references(
+    'product_id', 'products');
+
+CREATE TRIGGER inventory_alerts_same_owner_references
+  BEFORE INSERT OR UPDATE OF user_id, bean_id ON public.inventory_alerts
+  FOR EACH ROW EXECUTE FUNCTION public.enforce_same_owner_references(
+    'bean_id', 'beans');
+
 -- A row planted by another owner before this migration must not capture or block an invited scorecard.
 DROP INDEX public.cuppings_invite_sample_cupper_uidx;
 CREATE UNIQUE INDEX cuppings_invite_sample_cupper_uidx
