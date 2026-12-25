@@ -163,6 +163,22 @@ describe('PendingRoastRecovery safety', () => {
         expect(mocks.find).toHaveBeenCalledTimes(1);
         expect(logger.capture).toHaveBeenCalledExactlyOnceWith(failure, { feature: 'roast-save' });
     });
+    it('shows a running upload as syncing, then asks for recovery only if it fails', async () => {
+        mocks.find.mockResolvedValue({ id: ID, user_id: 'owner', status: 'completed', plan_batch_id: null });
+        let fail!: (error: Error) => void;
+        mocks.upload.mockImplementation(
+            () =>
+                new Promise((_resolve, reject) => {
+                    fail = reject;
+                }),
+        );
+        writePendingRoastSave(pending());
+        await act(async () => root.render(<PendingRoastRecovery onReview={mocks.review} />));
+        const trigger = () => document.querySelector('[data-testid="pending-roast-trigger"]')?.textContent;
+        expect(trigger()).toBe('activeRoast.recovery.working');
+        await act(async () => fail(new Error('upload failed')));
+        expect(trigger()).toBe('activeRoast.recovery.pending');
+    });
     it('reports a recovery UI failure after the shared save succeeds', async () => {
         mocks.find.mockResolvedValue({ id: ID, user_id: 'owner', status: 'completed', plan_batch_id: null });
         const failure = new Error('review failed');

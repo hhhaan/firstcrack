@@ -35,7 +35,9 @@ when `bbpJoinCharge` is on. It defaults to off. When it is off, the charged live
 and its event log start at Charge. History independently includes saved BBP by
 default; its chart button hides or restores actual and target BBP together, and
 PDF export follows that selection. This view-only choice is not persisted and
-does not change the live setting. The pre-Charge wait chart is unchanged.
+does not change the live setting. BBP files have no Heat set column, so when the roast
+has a Heat set, History and its PDF draw the BBP part from the saved `Control` heater
+writes, held until the next write and empty before the first. The pre-Charge wait chart is unchanged.
 Recording and save do not follow this switch.
 The two grids share the same range. The recorded BBP belongs to the incoming roast,
 not to the previous completed batch (#1048).
