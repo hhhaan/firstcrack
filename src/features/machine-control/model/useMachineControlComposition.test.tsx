@@ -690,42 +690,83 @@ describe('useMachineControlComposition', () => {
         await hook.unmount();
     });
 
-    it('reports acknowledged gas-off with nonzero feedback while Replay stays on and sends no extra commands', async () => {
-        getStatus.mockResolvedValue({ ...writableHeaterStatus, capabilities: ['heater'] });
-        const input: MachineControlCompositionInput = {
-            ...base(),
-            elapsed: 0,
-            replayHeaterEvents: [{ t: 0, bt: 180, heater: 0, trigger: 'time' }],
-            diagnostics: {
-                sessionId: 'batch-1',
-                receivedAtMs: Date.now(),
-                sample: { heater: 19, timestamp: 100, sensor_clock: 'clock-1' },
-            },
-        };
-        const hook = await renderComposition(input);
-        await act(async () => hook.get().replay.toggle());
-        expect(setControl).toHaveBeenCalledExactlyOnceWith({ heater: 0 });
-        for (let second = 1; second <= 5; second++) {
-            await act(async () => vi.advanceTimersByTimeAsync(1000));
-            await hook.rerender({
-                ...input,
-                elapsed: second,
+    it.each([
+        ['reads heater', { read_units: { heater: '%' as const } }],
+        ['reads heater without a unit', { read_units: { heater: '' as const } }],
+        ['predates read_units', {}],
+    ])(
+        'reports acknowledged gas-off with nonzero feedback while Replay stays on and sends no extra commands (sidecar %s)',
+        async (_, readUnits) => {
+            getStatus.mockResolvedValue({ ...writableHeaterStatus, capabilities: ['heater'], ...readUnits });
+            const input: MachineControlCompositionInput = {
+                ...base(),
+                elapsed: 0,
+                replayHeaterEvents: [{ t: 0, bt: 180, heater: 0, trigger: 'time' }],
                 diagnostics: {
                     sessionId: 'batch-1',
                     receivedAtMs: Date.now(),
-                    sample: { heater: 19, timestamp: 100 + second, sensor_clock: 'clock-1' },
+                    sample: { heater: 19, timestamp: 100, sensor_clock: 'clock-1' },
+                },
+            };
+            const hook = await renderComposition(input);
+            await act(async () => hook.get().replay.toggle());
+            expect(setControl).toHaveBeenCalledExactlyOnceWith({ heater: 0 });
+            for (let second = 1; second <= 5; second++) {
+                await act(async () => vi.advanceTimersByTimeAsync(1000));
+                await hook.rerender({
+                    ...input,
+                    elapsed: second,
+                    diagnostics: {
+                        sessionId: 'batch-1',
+                        receivedAtMs: Date.now(),
+                        sample: { heater: 19, timestamp: 100 + second, sensor_clock: 'clock-1' },
+                    },
+                });
+            }
+            expect(logger.capture).toHaveBeenCalledExactlyOnceWith(
+                expect.any(Error),
+                expect.objectContaining({
+                    extra: expect.objectContaining({
+                        sessionId: 'batch-1',
+                        origins: ['replay'],
+                        requested: 0,
+                        applied: 0,
+                    }),
+                }),
+            );
+            expect(hook.get().replay.active).toBe(true);
+            expect(hook.get().replay.stopReason).toBeNull();
+            expect(setControl).toHaveBeenCalledTimes(1);
+            await hook.unmount();
+        },
+    );
+
+    it('does not warn after gas-off on a writable machine that never reads heater back', async () => {
+        // Registry capabilities list writable heater; only read_units names the feedback channels.
+        getStatus.mockResolvedValue({ ...writableHeaterStatus, capabilities: ['heater'], read_units: {} });
+        const input: MachineControlCompositionInput = {
+            ...base(),
+            diagnostics: { sessionId: 'batch-1', receivedAtMs: Date.now(), sample: { heater: null, timestamp: 100 } },
+        };
+        const hook = await renderComposition(input);
+        await act(async () => vi.advanceTimersByTimeAsync(900));
+        await act(async () => {
+            hook.get().changeManual('heater', 0);
+            hook.get().commitManual();
+        });
+        expect(setControl).toHaveBeenCalledExactlyOnceWith({ heater: 0 });
+        for (let second = 1; second <= 6; second++) {
+            await act(async () => vi.advanceTimersByTimeAsync(1000));
+            await hook.rerender({
+                ...input,
+                diagnostics: {
+                    sessionId: 'batch-1',
+                    receivedAtMs: Date.now(),
+                    sample: { heater: null, timestamp: 100 + second },
                 },
             });
         }
-        expect(logger.capture).toHaveBeenCalledExactlyOnceWith(
-            expect.any(Error),
-            expect.objectContaining({
-                extra: expect.objectContaining({ sessionId: 'batch-1', origins: ['replay'], requested: 0, applied: 0 }),
-            }),
-        );
-        expect(hook.get().replay.active).toBe(true);
-        expect(hook.get().replay.stopReason).toBeNull();
-        expect(setControl).toHaveBeenCalledTimes(1);
+        expect(logger.capture).not.toHaveBeenCalled();
         await hook.unmount();
     });
 

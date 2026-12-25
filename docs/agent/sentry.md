@@ -216,6 +216,8 @@ No second call when the same error already reports: React Query `onError`, React
 Active Roast gas-off diagnostics: search `feature:machine-control "Gas-off feedback was not observed"`.
 After an acknowledged heater-zero write, a five-second window without fresh zero Heat feedback
 produces one warning and an operator toast. This is an observation window, not a machine failure deadline.
+It arms only when the sidecar status `read_units` lists `heater` (older sidecars without `read_units`: `capabilities`);
+writable machines without Heat read-back never arm it.
 `reason` distinguishes `nonzero_feedback` from `feedback_unavailable`; extra includes the batch,
 command ID/sequence, origins, attempt count, acknowledgement latency, and at most 20 feedback samples.
 Retries share the window. Session/connection changes and superseding heater writes clear it.
