@@ -1,0 +1,58 @@
+import { invalidateScheduledBatchQueries, useDayBatches } from '@entities/plan';
+import { getRemainingDayBatches } from '@features/active-roast/lib/remaining-day-batches';
+import { startSelectedContinueBatch } from '@features/active-roast/lib/startNextFromContinue';
+import { isChargedPhase, useRoastingStore } from '@features/active-roast/model/status';
+import { i18n } from '@shared/i18n';
+import { EMPTY_ARRAY } from '@shared/lib/empty';
+import { logger } from '@shared/lib/logger';
+import { useToastStore } from '@shared/store/toast';
+import type { PlanBatchWithProgress } from '@shared/types/database.types';
+import { useQueryClient } from '@tanstack/react-query';
+import { format } from 'date-fns';
+import { useCallback, useMemo, useRef } from 'react';
+
+export type ScheduleSelection = {
+    batches: PlanBatchWithProgress[];
+    onChoose: (batch: PlanBatchWithProgress) => Promise<void>;
+};
+
+/** Today's open batches for the header bean menu. Choosing one links it to the next Charge. */
+export const useScheduleSelection = (ownerId: string, enabled: boolean): ScheduleSelection => {
+    const qc = useQueryClient();
+    const { data = EMPTY_ARRAY } = useDayBatches(enabled ? ownerId : '', format(new Date(), 'yyyy-MM-dd'));
+    const batches = useMemo(
+        () => getRemainingDayBatches(data).filter((batch) => batch.bean_id || batch.blend_id),
+        [data],
+    );
+    const requestRef = useRef(0);
+    const onChoose = useCallback(
+        async (batch: PlanBatchWithProgress) => {
+            const request = ++requestRef.current;
+            const before = useRoastingStore.getState();
+            if (isChargedPhase(before.phase)) return;
+            try {
+                const handoff = await startSelectedContinueBatch(ownerId, batch);
+                const now = useRoastingStore.getState();
+                // A Charge, another pick or a workspace change while the request ran wins.
+                if (
+                    request !== requestRef.current ||
+                    isChargedPhase(now.phase) ||
+                    now.sessionId !== before.sessionId ||
+                    now.prepared.workspaceOwnerId !== ownerId ||
+                    now.prepared.beanId !== before.prepared.beanId ||
+                    now.prepared.blendId !== before.prepared.blendId ||
+                    now.prepared.planBatchHandoff !== before.prepared.planBatchHandoff
+                )
+                    return;
+                now.startBatch(handoff);
+            } catch (error) {
+                logger.error('Failed to start batch from the roast header:', error);
+                useToastStore.getState().show(i18n.t('activeRoast.summary.batchUnavailable'));
+            } finally {
+                invalidateScheduledBatchQueries(qc);
+            }
+        },
+        [ownerId, qc],
+    );
+    return { batches, onChoose };
+};

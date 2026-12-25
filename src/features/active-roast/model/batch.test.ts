@@ -202,6 +202,27 @@ describe('central batch ownership and transitions', () => {
         expect(useRoastingStore.getState().activeSelection).toBe(state.activeSelection);
     });
 
+    it('unlinks the prepared schedule batch when a bean or blend is picked before Charge', () => {
+        const state = useRoastingStore.getState();
+        const handoff = {
+            planBatchId: 'batch-a',
+            planId: 'plan-a',
+            beanId: 'bean-a',
+            blendId: null,
+            beanName: 'Planned lot',
+            profileId: null,
+            batchSizeKg: 1,
+            batchCount: 1,
+            completedSessions: 0,
+        };
+        state.startBatch(handoff);
+        state.prepareBean('bean-b', 'Other lot');
+        expect(useRoastingStore.getState().prepared.planBatchHandoff).toBeNull();
+        state.startBatch(handoff);
+        state.prepareBlend('blend-a', 'Blend');
+        expect(useRoastingStore.getState().prepared.planBatchHandoff).toBeNull();
+    });
+
     it('detaches a changed source from its schedule without overwriting the next preparation', () => {
         const state = useRoastingStore.getState();
         state.prepareWorkspace('owner');
