@@ -5,10 +5,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { composeRoastWorkbook } from '../lib/workbook';
+import { WorkbookRowLimitError } from '../lib/workbook';
 import { useExportXlsx } from './useExportXlsx';
 
 const mocks = vi.hoisted(() => ({ download: vi.fn(), confirm: vi.fn(), toast: vi.fn(), capture: vi.fn() }));
+const workbook = vi.hoisted(() => ({ start: vi.fn(), add: vi.fn(), finish: vi.fn(), close: vi.fn() }));
 vi.mock('@shared/lib/download', () => ({ downloadBlob: mocks.download }));
 vi.mock('@shared/lib/r2', () => ({ fetchTsvFromR2: vi.fn() }));
 vi.mock('@shared/lib/logger', () => ({ logger: { capture: mocks.capture } }));
@@ -21,16 +22,14 @@ vi.mock('@tauri-apps/plugin-dialog', () => ({ confirm: mocks.confirm, message: v
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string, values?: unknown) => `${key}:${JSON.stringify(values)}` }),
 }));
-vi.mock('../lib/workbook', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('../lib/workbook')>()),
-    composeRoastWorkbook: vi.fn(),
-}));
+vi.mock('../lib/workbookWorker', () => ({ startWorkbook: workbook.start }));
 
 let cleanup = () => {};
 beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(fetchTsvFromR2).mockResolvedValue('time\tbt\tet\tror\theater\tfan\tdrum\n0\t200\t\t\t\t0\t\n');
-    vi.mocked(composeRoastWorkbook).mockResolvedValue(new Blob(['xlsx']));
+    workbook.start.mockReturnValue(workbook);
+    workbook.finish.mockResolvedValue(new Blob(['xlsx']));
 });
 afterEach(() => {
     cleanup();
@@ -69,14 +68,22 @@ it('downloads one XLSX only after all real curves load and expires new bulk cach
     const { client, run } = await render();
     await run([session(), session({ id: 'batch-2', tsv_path: null })]);
     expect(fetchTsvFromR2).toHaveBeenCalledExactlyOnceWith('batch.tsv');
-    expect(composeRoastWorkbook).toHaveBeenCalledWith([
-        expect.objectContaining({
-            session: expect.objectContaining({ id: 'batch-1' }),
-            curve: [expect.objectContaining({ bt: 200, et: null, fan: 0 })],
-            bbp: [],
-        }),
-        expect.objectContaining({ session: expect.objectContaining({ id: 'batch-2' }), curve: [], bbp: [] }),
+    expect(workbook.add.mock.calls).toEqual([
+        [
+            {
+                session: expect.objectContaining({ id: 'batch-1' }),
+                curve: [expect.objectContaining({ bt: 200, et: null, fan: 0 })],
+                bbp: [],
+            },
+        ],
+        [{ session: expect.objectContaining({ id: 'batch-2' }), curve: [], bbp: [] }],
     ]);
+    expect(workbook.finish).toHaveBeenCalledExactlyOnceWith({
+        summary: 'history.xlsxSheets.summary:undefined',
+        curves: 'history.xlsxSheets.curves:undefined',
+        events: 'history.xlsxSheets.events:undefined',
+    });
+    expect(workbook.close).toHaveBeenCalledOnce();
     expect(mocks.download).toHaveBeenCalledWith(expect.any(Blob), expect.stringMatching(/^roast-history-.*\.xlsx$/));
     expect(client.getQueryCache().find({ queryKey: ['roast_curve', 'batch.tsv'] })?.gcTime).toBe(300000);
 });
@@ -87,7 +94,7 @@ it('cancels before fetching or downloading on the desktop', async () => {
     const { run } = await render();
     await run([session()]);
     expect(fetchTsvFromR2).not.toHaveBeenCalled();
-    expect(composeRoastWorkbook).not.toHaveBeenCalled();
+    expect(workbook.start).not.toHaveBeenCalled();
     expect(mocks.download).not.toHaveBeenCalled();
 });
 
@@ -97,7 +104,34 @@ it.each(['network failure', 'empty curve'])('aborts with the batch identity on %
     const { run } = await render();
     await run([session()]);
     expect(mocks.toast).toHaveBeenCalledWith(expect.stringContaining('Morning (batch-1)'), 'error');
-    expect(composeRoastWorkbook).not.toHaveBeenCalled();
+    expect(workbook.finish).not.toHaveBeenCalled();
+    expect(workbook.close).toHaveBeenCalledOnce();
     expect(mocks.download).not.toHaveBeenCalled();
     expect(mocks.capture).toHaveBeenCalledTimes(mode === 'network failure' ? 0 : 1);
+});
+
+it.each([
+    ['a worker failure', new Error('Workbook worker failed to run'), 'history.exportXlsxFailed', 1],
+    ['the Excel row limit', new WorkbookRowLimitError(), 'history.exportXlsxTooLarge', 0],
+])('ends the export and tells the operator about %s', async (_name, error, text, captures) => {
+    workbook.finish.mockRejectedValue(error);
+    const { run } = await render();
+    await run([session()]);
+    expect(mocks.toast).toHaveBeenCalledWith(expect.stringContaining(text), 'error');
+    expect(mocks.capture).toHaveBeenCalledTimes(captures);
+    expect(workbook.close).toHaveBeenCalledOnce();
+    expect(mocks.download).not.toHaveBeenCalled();
+    // The button is usable again.
+    workbook.finish.mockResolvedValue(new Blob(['xlsx']));
+    await run([session()]);
+    expect(mocks.download).toHaveBeenCalledOnce();
+});
+
+it('stops loading curves once the worker has failed, without blaming the batch', async () => {
+    workbook.add.mockRejectedValueOnce(new Error('Workbook worker failed to run'));
+    const { run } = await render();
+    await run([session(), session({ id: 'batch-2', tsv_path: 'second.tsv' })]);
+    expect(fetchTsvFromR2).toHaveBeenCalledExactlyOnceWith('batch.tsv');
+    expect(workbook.finish).not.toHaveBeenCalled();
+    expect(mocks.toast).toHaveBeenCalledWith(expect.stringContaining('history.exportXlsxFailed'), 'error');
 });

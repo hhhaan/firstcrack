@@ -10,7 +10,8 @@ import { confirm, message } from '@tauri-apps/plugin-dialog';
 import { format } from 'date-fns';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { composeRoastWorkbook, type ExportBatch, WorkbookRowLimitError } from '../lib/workbook';
+import { WorkbookRowLimitError } from '../lib/workbook';
+import { startWorkbook } from '../lib/workbookWorker';
 
 export const useExportXlsx = () => {
     const { t } = useTranslation();
@@ -25,6 +26,7 @@ export const useExportXlsx = () => {
             setExporting(true);
             let loadingBatch: RoastSessionWithRelations | null = null;
             let queryFailed = false;
+            let workbook: ReturnType<typeof startWorkbook> | null = null;
             try {
                 if (!sessions.length) {
                     await message(t('history.exportNoSessions'), { title: t('history.exportTitle'), kind: 'info' });
@@ -43,7 +45,7 @@ export const useExportXlsx = () => {
                     )
                         return;
                 }
-                const batches: ExportBatch[] = [];
+                workbook = startWorkbook();
                 for (const session of sessions) {
                     loadingBatch = session;
                     const results = await Promise.allSettled(
@@ -66,10 +68,16 @@ export const useExportXlsx = () => {
                     if ((session.tsv_path && !curve.length) || (session.bbp_tsv_path && !bbp.length)) {
                         throw new Error('Referenced curve has no valid samples');
                     }
-                    batches.push({ session, curve, bbp });
+                    // From here a failure is the worker's, not this batch's curve.
+                    loadingBatch = null;
+                    await workbook.add({ session, curve, bbp });
                 }
-                loadingBatch = null;
-                downloadBlob(await composeRoastWorkbook(batches), filename);
+                const blob = await workbook.finish({
+                    summary: t('history.xlsxSheets.summary'),
+                    curves: t('history.xlsxSheets.curves'),
+                    events: t('history.xlsxSheets.events'),
+                });
+                downloadBlob(blob, filename);
             } catch (error) {
                 // Curve fetches already report through QueryCache.
                 if (!queryFailed && !(error instanceof WorkbookRowLimitError))
@@ -85,6 +93,7 @@ export const useExportXlsx = () => {
                     'error',
                 );
             } finally {
+                workbook?.close();
                 running.current = false;
                 setExporting(false);
             }
