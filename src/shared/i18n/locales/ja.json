@@ -1257,18 +1257,6 @@
             "notConnected": "マシンが接続されていません。",
             "notConnectedTitle": "マシンの接続が必要です"
         },
-        "monitor": {
-            "title": "焙煎モニター",
-            "waiting": "接続中",
-            "disconnected": "センサー未接続",
-            "elapsed": "経過時間",
-            "development": "発達",
-            "markDrop": "排出を記録",
-            "recording": "記録中…",
-            "dropRecorded": "排出記録済み",
-            "showMain": "メインへ",
-            "failed": "リクエストに失敗しました。再試行してください。"
-        },
         "batchTitleSettings": {
             "title": "バッチタイトル",
             "description": "自動タイトルは名前と選んだ番号をつなげます。番号は保存時に確定し、同じワークスペースの全端末で引き継がれます。取消・破棄したローストには番号を使いません。",

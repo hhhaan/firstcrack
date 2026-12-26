@@ -62,7 +62,7 @@ import {
 import { prepareDoorCharge } from './lib/door-charge';
 import { applyExplicitDisconnectReset } from './lib/explicit-disconnect-reset';
 import { useLeadingLock } from './lib/leading-gate';
-import { getRoastPhaseColor, getRoastPhaseName } from './lib/roast-phase';
+import { getRoastPhaseName } from './lib/roast-phase';
 import { useBatchEnd } from './model/useBatchEnd';
 import { useChartKeyboard } from './model/useChartKeyboard';
 import { useCommandRecording } from './model/useCommandRecording';
@@ -583,28 +583,17 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
 
     // ── 단계 표시 및 파생값 ──────────────────────────────────────
     const roastPhaseName = getRoastPhaseName(charged, phase, elapsed, logEntries, bbpChargeWait);
-    const roastPhaseColor = getRoastPhaseColor(charged, roastPhaseName);
     const displayRoR = formatDisplayRoR(liveData?.ror, unit);
-    // ── 화면 밖 표시: 타이틀바, 모니터 창, 메뉴 막대 ─────────────
+    // ── 화면 밖 표시: 타이틀바, 메뉴 막대 ─────────────
     useRoastStatusOutputs({
         isActive,
         phase,
-        charged,
-        sessionId,
         rawBT,
         rawET,
         unit,
         timeStr,
         bbpTimer,
         displayRoR,
-        roastPhaseName,
-        roastPhaseColor,
-        devTimeOnly,
-        dtrPct,
-        connected: sidecarConnected && !reconnecting,
-        stale: liveData == null || liveData.stale === true,
-        modalOpen: saveFlow.flow.modalOpen,
-        onDrop: markDrop,
     });
 
     // ── 키보드 단축키 ─────────────────────────────────────────────
