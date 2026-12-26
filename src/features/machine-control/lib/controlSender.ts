@@ -256,8 +256,9 @@ export const createControlSender = ({ send, observer, onCommitted, onApplied, on
          * 빈 commit은 즉시 `{}` — 대기 중인 다른 요청의 성공을 만들지 않는다.
          */
         commitNow(origin: ControlOrigin = 'manual', retry?: ControlRetry): Promise<ControlCommand | null> {
-            const snapshot = retry ? (draft.heater == null ? {} : { heater: draft.heater }) : draft;
-            draft = retry ? omitRoles(draft, new Set(['heater'])) : {};
+            const retryRole = retry?.role ?? 'heater';
+            const snapshot = retry ? (draft[retryRole] == null ? {} : { [retryRole]: draft[retryRole] }) : draft;
+            draft = retry ? omitRoles(draft, new Set([retryRole])) : {};
             if (Object.keys(snapshot).length === 0) {
                 void flush();
                 return Promise.resolve({});

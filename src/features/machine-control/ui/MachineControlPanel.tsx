@@ -167,6 +167,7 @@ export const MachineControlPanel = ({
                         writable={entitled && writable && !commandsLocked}
                         sending={sending}
                         replayActive={replay.active}
+                        replayLockedRoles={model.replayLockedRoles}
                         setpoint={setpoint}
                         onChange={changeManual}
                         onCommit={commitManual}
@@ -175,6 +176,8 @@ export const MachineControlPanel = ({
                 {replayEntitled && limits.heater != null && (
                     <ReplayControlPanel
                         replay={replay}
+                        controlSteps={model.controlReplay.nextSteps}
+                        controlLimits={limits}
                         unit={temperatureUnit}
                         heaterUnit={limits.heater?.unit ?? '%'}
                         commandsLocked={commandsLocked}

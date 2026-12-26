@@ -423,6 +423,62 @@ describe('useMachineControlComposition', () => {
         await hook.unmount();
     });
 
+    it('replays the reference fan and drum writes beside the heat steps and locks those sliders', async () => {
+        getStatus.mockResolvedValue(giesenStatus);
+        const input = {
+            ...base(),
+            replayReferenceEvents: [
+                { id: 'c1', type: 'Control', time_sec: 10, applied_control: { fan: 120 } },
+                { id: 'c2', type: 'Control', time_sec: 20, applied_control: { drum: 45, heater: 60 } },
+            ],
+        };
+        const hook = await renderComposition(input);
+        expect(hook.get().controlReplay.roles).toEqual(['fan', 'drum']);
+        await act(async () => {
+            hook.get().replay.toggle();
+        });
+        await hook.rerender({ ...input, elapsed: 31 });
+        const sent = setControl.mock.calls.map(([cmd]) => cmd);
+        expect(sent).toContainEqual({ heater: 60 });
+        expect(sent.some((cmd) => cmd.fan === 120)).toBe(true);
+        expect(sent.some((cmd) => cmd.drum === 45)).toBe(true);
+        expect(hook.get().replayLockedRoles).toEqual(['heater', 'fan', 'drum']);
+
+        act(() => {
+            hook.get().changeManual('fan', 150);
+        });
+        expect(hook.get().replay.active).toBe(false);
+        expect(hook.get().replay.stopReason).toBe('manual');
+        await hook.unmount();
+    });
+
+    it('stops Replay when a drum step is not acknowledged and leaves another machine’s units out', async () => {
+        getStatus.mockResolvedValue(giesenStatus);
+        setControl.mockImplementation(async (cmd) => {
+            if (cmd.drum != null) throw new Error('drum write failed');
+            return applyControl(cmd);
+        });
+        const input = {
+            ...base(),
+            replayReferenceEvents: [
+                // 900 Pa is outside this machine's airflow range: the fan is not replayed.
+                { id: 'c1', type: 'Control', time_sec: 10, applied_control: { fan: 900 } },
+                { id: 'c2', type: 'Control', time_sec: 20, applied_control: { drum: 45 } },
+            ],
+        };
+        const hook = await renderComposition(input);
+        expect(hook.get().controlReplay.roles).toEqual(['drum']);
+        await act(async () => {
+            hook.get().replay.toggle();
+        });
+        await hook.rerender({ ...input, elapsed: 31 });
+        await act(async () => {});
+        expect(hook.get().replay.active).toBe(false);
+        expect(hook.get().replay.stopReason).toBe('controlWriteFailed');
+        expect(setControl.mock.calls.filter(([cmd]) => cmd.drum != null)).toHaveLength(1);
+        await hook.unmount();
+    });
+
     it('manual heater edit after Replay OFF does not write a safe-off zero', async () => {
         const hook = await renderComposition(base());
         await act(async () => {
