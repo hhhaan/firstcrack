@@ -1,3 +1,18 @@
-export type { DispatchResult, DispatchStatus, OrderDispatch } from './api';
+export type {
+    DispatchResult,
+    DispatchStatus,
+    OrderDispatch,
+    ShippingOrderRef,
+    ShippingRecipientMiss,
+    ShippingRecipientRow,
+} from './api';
 export { orderDispatchApi } from './api';
-export { orderDispatchKeys, useDispatchOrder, useOrderDispatches } from './queries';
+export type { BulkDispatchItem, BulkDispatchOutcome } from './queries';
+export {
+    orderDispatchKeys,
+    useBulkDispatchOrders,
+    useDispatchOrder,
+    useFetchShippingRecipients,
+    useFindOrdersByPlatformIds,
+    useOrderDispatches,
+} from './queries';

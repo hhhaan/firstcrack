@@ -10,6 +10,7 @@ import {
     useCancelOrder,
     useFulfillOrder,
 } from '@features/order-status';
+import { isSheetEligible, ShippingSheetExportModal, TrackingImportModal } from '@features/shipping-sheet';
 import { orderChanged } from '@shared/lib/cache-events';
 import { cn } from '@shared/lib/cn';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
@@ -37,6 +38,8 @@ import {
     CircleAlert,
     CircleCheck,
     Clock,
+    FileDown,
+    FileUp,
     Plus,
     RefreshCw,
     Search,
@@ -79,6 +82,8 @@ export function OrdersTab() {
     const [showAdd, setShowAdd] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [dispatchOrderId, setDispatchOrderId] = useState<string | null>(null);
+    const [sheetOpen, setSheetOpen] = useState(false);
+    const [trackingImportOpen, setTrackingImportOpen] = useState(false);
     const [linkLine, setLinkLine] = useState<{ line: OrderLine; platform: string } | null>(null);
     const [expandedId, setExpandedId] = useState<string | null>(null);
     const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
@@ -128,6 +133,7 @@ export function OrdersTab() {
     const flagsOf = (o: OrderWithLines) => orderActionFlags(o, dispatchByOrder.get(o.id));
     const fulfillIds = selectedOrders.filter((o) => flagsOf(o).canFulfill).map((o) => o.id);
     const cancelIds = selectedOrders.filter((o) => flagsOf(o).canCancel).map((o) => o.id);
+    const sheetOrders = selectedOrders.filter((o) => isSheetEligible(o, dispatchByOrder.get(o.id)));
     const bulkPending = bulkFulfill.isPending || bulkCancel.isPending;
     const clearSelection = () => setSelectedIds(new Set());
     const runBulkCancel = async () => {
@@ -191,6 +197,14 @@ export function OrdersTab() {
                         {t('orders.order.refresh')}
                     </SurfaceButton>
                     <SurfaceButton
+                        onClick={() => setTrackingImportOpen(true)}
+                        disabled={!userId}
+                        icon={<FileUp size={14} strokeWidth={2} />}
+                        className="px-4 py-2"
+                    >
+                        {t('orders.trackingImport.open')}
+                    </SurfaceButton>
+                    <SurfaceButton
                         onClick={() => setShowAdd(true)}
                         icon={<Plus size={14} strokeWidth={2} />}
                         className="px-4 py-2"
@@ -209,6 +223,15 @@ export function OrdersTab() {
                         variant="secondary"
                         size="sm"
                         className="ml-auto"
+                        disabled={bulkPending || sheetOrders.length === 0}
+                        onClick={() => setSheetOpen(true)}
+                    >
+                        <FileDown size={14} strokeWidth={2} aria-hidden="true" />
+                        {t('orders.shippingSheet.open', { n: sheetOrders.length })}
+                    </Button>
+                    <Button
+                        variant="secondary"
+                        size="sm"
                         disabled={bulkPending || fulfillIds.length === 0}
                         onClick={() => bulkFulfill.mutate(fulfillIds, { onSettled: clearSelection })}
                     >
@@ -316,6 +339,8 @@ export function OrdersTab() {
             )}
 
             <AddOrderModal open={showAdd} onClose={() => setShowAdd(false)} />
+            {sheetOpen ? <ShippingSheetExportModal orders={sheetOrders} onClose={() => setSheetOpen(false)} /> : null}
+            {trackingImportOpen ? <TrackingImportModal onClose={() => setTrackingImportOpen(false)} /> : null}
             <DispatchModal
                 open={!!dispatchOrderId}
                 orderId={dispatchOrderId}

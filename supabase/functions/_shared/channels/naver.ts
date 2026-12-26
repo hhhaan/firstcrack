@@ -37,6 +37,7 @@ import { mergeNaverOrdersByOrderId, naverCommercialQuantity, naverPaymentAmount 
 import { planNaverScan } from './naver-windows.ts';
 import { lineStatusOf } from './normalize.ts';
 import { nextPollCursor } from './poll-cursor.ts';
+import { mergeNaverRecipients } from './recipients.ts';
 import { type HttpAttempt, naverThrottle, readHttpAttempt, withRetry } from './rate-limit.ts';
 import { naverToCanonical } from './status-map.ts';
 import type {
@@ -49,7 +50,9 @@ import type {
     MarkShippedResult,
     PlatformListing,
     PollCursor,
+    RecipientRequest,
     SecretsRotationSink,
+    ShippingRecipient,
     TestConnectionResult,
 } from './types.ts';
 
@@ -462,5 +465,21 @@ export const naverAdapter: ChannelAdapter = {
         }
 
         return readNaverDispatchResult(json, req.lines);
+    },
+
+    async fetchRecipients(secrets, orders: RecipientRequest[], onRotate): Promise<ShippingRecipient[]> {
+        const ids = [...new Set(orders.flatMap((o) => o.platformLineIds).filter(Boolean))];
+        if (!ids.length) return [];
+        const token = await authorizedToken(secrets, onRotate);
+        const details: unknown[] = [];
+        // Official limit: 300 productOrderIds per query.
+        for (let i = 0; i < ids.length; i += 300) {
+            details.push(...(await queryProductOrders(token, ids.slice(i, i + 300))));
+        }
+        const byOrder = mergeNaverRecipients(details);
+        return orders.flatMap((o) => {
+            const r = byOrder.get(o.platformOrderId);
+            return r ? [r] : [];
+        });
     },
 };
