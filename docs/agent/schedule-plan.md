@@ -68,6 +68,8 @@ Use recurrence-rule merge APIs (`recurrenceRuleApi` / `mergeRecurrenceRuleMaster
 
 ### Handoff to Active Roast
 
+The roast header's bean menu lists today's open batches before Charge (`src/views/active-roast/model/useScheduleSelection.ts`). Started batches come first and the rest keep the schedule order. More than five batches open folded to the first four plus the linked one. Choosing one runs the same `startForRoast` → `startBatch` path as the Schedule view. Picking a bean or blend by hand before Charge clears `planBatchHandoff`; after Charge the save form links a batch instead.
+
 Set `planBatchHandoff` on `useRoastSessionStore`. Save path in Active Roast may deduct with **session** ref — `save_roast_op` checks the linked batch's existing deduction atomically (F3; see inventory + active-roast-save docs).
 
 ---

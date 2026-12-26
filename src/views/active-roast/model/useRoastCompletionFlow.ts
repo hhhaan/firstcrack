@@ -92,7 +92,6 @@ export const useRoastCompletionFlow = () => {
         ...state,
         summaryData,
         summaryModal,
-        modalOpen: state.endRoastModal || summaryModal || state.continueModal,
         openEndRoast,
         confirmEndRoast,
         closeEndRoast,

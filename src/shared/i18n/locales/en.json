@@ -1266,18 +1266,6 @@
             "notConnected": "No machine is connected.",
             "notConnectedTitle": "Machine connection required"
         },
-        "monitor": {
-            "title": "Roast monitor",
-            "waiting": "Connecting",
-            "disconnected": "Disconnected",
-            "elapsed": "Elapsed",
-            "development": "Development",
-            "markDrop": "Mark Drop",
-            "recording": "Recording…",
-            "dropRecorded": "Drop recorded",
-            "showMain": "Main view",
-            "failed": "Request failed. Try again."
-        },
         "batchTitleSettings": {
             "title": "Batch title",
             "description": "Automatic titles join a name and the numbers you pick. Numbers are assigned on save and shared across devices in the workspace. Canceled or discarded roasts do not use a number.",
@@ -1318,6 +1306,8 @@
             "batchDraftHint": "Carried over to the save screen.",
             "sourceChangeTitle": "Change roast source",
             "sourceChangeUnlinks": "Changing the source unlinks this batch from its schedule.",
+            "scheduleLess": "Show less",
+            "todaySchedule": "Scheduled",
             "profileSources": "Profile sources",
             "noBeanSelected": "No bean selected",
             "target": "Target:",

@@ -1266,18 +1266,6 @@
             "notConnected": "マシンが接続されていません。",
             "notConnectedTitle": "マシンの接続が必要です"
         },
-        "monitor": {
-            "title": "焙煎モニター",
-            "waiting": "接続中",
-            "disconnected": "センサー未接続",
-            "elapsed": "経過時間",
-            "development": "発達",
-            "markDrop": "排出を記録",
-            "recording": "記録中…",
-            "dropRecorded": "排出記録済み",
-            "showMain": "メインへ",
-            "failed": "リクエストに失敗しました。再試行してください。"
-        },
         "batchTitleSettings": {
             "title": "バッチタイトル",
             "description": "自動タイトルは名前と選んだ番号をつなげます。番号は保存時に確定し、同じワークスペースの全端末で引き継がれます。取消・破棄したローストには番号を使いません。",
@@ -1318,6 +1306,8 @@
             "batchDraftHint": "保存画面にそのまま反映されます。",
             "sourceChangeTitle": "ロースト原料の変更",
             "sourceChangeUnlinks": "原料を変更すると、このバッチのスケジュール連携が解除されます。",
+            "scheduleLess": "折りたたむ",
+            "todaySchedule": "今日の予定",
             "profileSources": "プロファイルの候補",
             "noBeanSelected": "生豆未選択",
             "target": "ターゲット:",

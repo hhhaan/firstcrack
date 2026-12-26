@@ -1,6 +1,6 @@
 # E2E suite (Playwright)
 
-**Manual only — not run in CI or `pnpm verify`.** Forty-one specs under `e2e/tests/`; run locally when you change browser flows, fixtures, or the sidecar mock.
+**Manual only — not run in CI or `pnpm verify`.** Forty-two specs under `e2e/tests/`; run locally when you change browser flows, fixtures, or the sidecar mock.
 
 Browser e2e against the **real Vite app entry** (`src/main.tsx` → `App`).  
 Supabase Auth/PostgREST are route-mocked with an in-memory DB; sidecar is a local HTTP mock on `:9999`. Tauri APIs are stubbed for Chromium.
