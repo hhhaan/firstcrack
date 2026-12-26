@@ -77,6 +77,7 @@ import { useRoastProfileSelection } from './model/useRoastProfileSelection';
 import { useRoastSaveFlow } from './model/useRoastSaveFlow';
 import { useRoastSourceCandidates } from './model/useRoastSourceCandidates';
 import { useRoastStatusOutputs } from './model/useRoastStatusOutputs';
+import { useScheduleSelection } from './model/useScheduleSelection';
 import { useSidecarSmoothingSync } from './model/useSidecarSmoothingSync';
 import { ActiveRoastSensorNotices } from './ui/ActiveRoastSensorNotices';
 import { EndRoastModal } from './ui/EndRoastModal';
@@ -226,6 +227,8 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
         selectionEpoch,
         workspaceOwnerId,
     });
+
+    const schedule = useScheduleSelection(workspaceOwnerId, isWorkspaceReady && !isStarter);
 
     // ── UI 상태 ───────────────────────────────────────────────────
     const [isFullscreen, setIsFullscreen] = useState(false);
@@ -888,6 +891,7 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
                 onChooseHistoryReference={openReferencePicker}
                 onClearHistoryReference={clearHistoryReference}
                 previousBatch={previousBatchMenu || null}
+                schedule={isStarter ? null : schedule}
                 alerts={activeAlerts}
                 readingsHeld={readingsStale && !reviewing && (rawBT != null || rawET != null)}
             />

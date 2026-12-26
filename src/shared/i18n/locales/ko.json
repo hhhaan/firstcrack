@@ -1788,6 +1788,8 @@
             "batchDraftHint": "완료 화면에 그대로 채워집니다.",
             "sourceChangeTitle": "로스팅 원료 변경",
             "sourceChangeUnlinks": "원료를 변경하면 현재 배치의 일정 연결이 해제됩니다.",
+            "scheduleLess": "접기",
+            "todaySchedule": "오늘 일정",
             "profileSources": "프로파일 연결 항목",
             "noBeanSelected": "생두를 선택하세요",
             "target": "Target:",

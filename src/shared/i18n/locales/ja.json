@@ -1297,6 +1297,8 @@
             "batchDraftHint": "保存画面にそのまま反映されます。",
             "sourceChangeTitle": "ロースト原料の変更",
             "sourceChangeUnlinks": "原料を変更すると、このバッチのスケジュール連携が解除されます。",
+            "scheduleLess": "折りたたむ",
+            "todaySchedule": "今日の予定",
             "profileSources": "プロファイルの候補",
             "noBeanSelected": "生豆未選択",
             "target": "ターゲット:",

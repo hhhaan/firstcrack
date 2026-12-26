@@ -3,6 +3,7 @@
 import { DEFAULT_BEAN_KEY } from '@features/active-roast/lib/constants';
 import { getRoastSettings, updateRoastSettings } from '@features/active-roast/model/settings';
 import { useRoastingStore } from '@features/active-roast/model/status';
+import type { PlanBatchWithProgress } from '@shared/types/database.types';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -636,6 +637,60 @@ it('shows notices beside the title without taking space, and only one line about
         act(() => useRoastingStore.setState({ reconnecting: true }));
         expect(texts()[0]).toBe('activeRoast.header.reconnecting');
         expect(texts()).toHaveLength(3);
+    } finally {
+        act(() => root.unmount());
+    }
+});
+
+it('folds a long schedule, keeps the linked batch visible and names the profile of repeated beans', () => {
+    const batches = Array.from({ length: 12 }, (_, index) => ({
+        id: `batch-${index}`,
+        bean_id: 'bean-1',
+        blend_id: null,
+        bean_name: index < 2 ? 'Repeated lot' : `Lot ${index}`,
+        roast_profile_id: index === 0 ? 'prof-1' : 'prof-2',
+        batch_size_kg: 5,
+        batch_count: 2,
+        completed_sessions: 0,
+    })) as unknown as PlanBatchWithProgress[];
+    useRoastingStore.getState().prepareWorkspace('user-1');
+    useRoastingStore.getState().startBatch({
+        planBatchId: 'batch-9',
+        planId: 'plan-1',
+        beanId: 'bean-1',
+        blendId: null,
+        beanName: 'Lot 9',
+        batchSizeKg: 5,
+        profileId: null,
+        batchCount: 2,
+        completedSessions: 0,
+    });
+    const onChoose = vi.fn(() => Promise.resolve());
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    const rows = () =>
+        [...document.querySelectorAll('button')].filter((button) => button.textContent?.endsWith('0/2 · 5kg'));
+    try {
+        act(() =>
+            root.render(
+                createElement(RoastHeader, { ...props, selectedBeanId: 'bean-1', schedule: { batches, onChoose } }),
+            ),
+        );
+        click(beanTrigger(host));
+        expect(rows().map((row) => row.textContent)).toEqual([
+            'Repeated lotOne · 0/2 · 5kg',
+            'Repeated lotTwo · 0/2 · 5kg',
+            'Lot 20/2 · 5kg',
+            'Lot 30/2 · 5kg',
+            'Lot 90/2 · 5kg',
+        ]);
+        expect(rows()[4].getAttribute('aria-current')).toBe('true');
+        click(buttonNamed('schedule.overflowMore'));
+        expect(rows()).toHaveLength(12);
+        click(rows()[11]);
+        expect(onChoose).toHaveBeenCalledWith(batches[11]);
+        click(beanTrigger(host));
+        expect(rows()).toHaveLength(5);
     } finally {
         act(() => root.unmount());
     }
