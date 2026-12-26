@@ -322,6 +322,9 @@ verify_jwt = true
 [functions.cafe24-oauth-callback]
 verify_jwt = false
 
+[functions.cafe24-oauth-confirm]
+verify_jwt = true
+
 # ── Sales channels / orders ─────────────────────────────────────────────────
 # Deploy: `supabase functions deploy <name>` picks these up.
 # order-sync and order-webhook additionally need `--no-verify-jwt` when

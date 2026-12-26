@@ -2741,8 +2741,11 @@
             "webhookSecret": "Webhook signing secret (optional)",
             "webhookSecretHelp": "Shopify admin → Settings → Notifications → Webhooks → signing secret. Required once more than one Shopify store is connected.",
             "oauthCta": "Connect with Cafe24",
-            "oauthWaiting": "Waiting for browser consent…",
-            "oauthWaitTimeout": "Timed out waiting for connection. After consent, refresh the channel list.",
+            "oauthCode": "Confirmation code",
+            "oauthCodeHelp": "After you approve permissions in Cafe24, the browser shows a 6-digit code. Enter it within 10 minutes.",
+            "oauthCodeWrong": "That code is not correct. Check the code shown in the browser.",
+            "oauthCodeExpired": "The code could not be checked. Make sure you finished approving in the browser, or cancel and connect again.",
+            "oauthCodeCta": "Finish connecting",
             "errRequired": "Fill in all required fields.",
             "lastSync": "Last sync {{at}}",
             "connect": {
@@ -2752,7 +2755,7 @@
             },
             "help": {
                 "naver": "Commerce API Center → application → copy Client ID and Client Secret (SELF type).",
-                "cafe24": "Enter your Mall ID, then approve permissions in Cafe24. Tokens stay on the server only.",
+                "cafe24": "Enter your Mall ID, approve permissions in Cafe24, then enter the code shown in the browser. Tokens stay on the server only.",
                 "shopify": "Shopify admin → Develop apps → install custom app with read_orders, read_products → paste shop domain and Admin API access token."
             },
             "platform": {

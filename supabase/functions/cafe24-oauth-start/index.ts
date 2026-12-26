@@ -1,8 +1,8 @@
 /**
  * POST /cafe24-oauth-start
- * Body: { mallId: string, displayName?: string }
+ * Body: { mallId: string, displayName?: string, confirm?: boolean }
  * Auth: user JWT
- * Returns: { authorizeUrl: string }
+ * Returns: { authorizeUrl: string, confirmId: string }. With `confirm`, finish through cafe24-oauth-confirm.
  */
 import {
     corsHeaders,
@@ -26,7 +26,7 @@ serveWithSentry('cafe24-oauth-start', async (req) => {
     const user = await getAuthenticatedUser(req);
     if (!user) return jsonResponse({ error: 'Unauthorized' }, 401);
 
-    let body: { mallId?: string; displayName?: string; workspaceOwnerId?: string };
+    let body: { mallId?: string; displayName?: string; workspaceOwnerId?: string; confirm?: boolean };
     try {
         body = await req.json();
     } catch {
@@ -46,16 +46,18 @@ serveWithSentry('cafe24-oauth-start', async (req) => {
     try {
         const { clientId } = cafe24AppCredentials();
         const redirectUri = cafe24RedirectUri();
+        const confirmId = crypto.randomUUID();
         const state = await signCafe24OAuthState({
             userId: user.id,
             ownerId,
             mallId,
             displayName: body.displayName?.trim() || undefined,
-            nonce: crypto.randomUUID(),
+            nonce: confirmId,
+            confirm: body.confirm === true,
             exp: Date.now() + 10 * 60 * 1000,
         });
         const authorizeUrl = buildCafe24AuthorizeUrl(mallId, clientId, redirectUri, state);
-        return jsonResponse({ authorizeUrl });
+        return jsonResponse({ authorizeUrl, confirmId });
     } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         console.error('[cafe24-oauth-start]', msg);

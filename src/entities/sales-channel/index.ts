@@ -4,6 +4,7 @@ export {
     invalidateAfterSyncOrders,
     salesChannelKeys,
     useChannelListings,
+    useConfirmCafe24OAuth,
     useConnectChannel,
     useDisconnectChannel,
     useSalesChannels,

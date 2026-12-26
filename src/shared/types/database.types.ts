@@ -278,6 +278,42 @@ export type Database = {
                 };
                 Relationships: [];
             };
+            cafe24_oauth_pending: {
+                Row: {
+                    attempts: number;
+                    code: string;
+                    credentials: Json;
+                    display_name: string;
+                    expires_at: string;
+                    id: string;
+                    owner_id: string;
+                    shop_identifier: string;
+                    user_id: string;
+                };
+                Insert: {
+                    attempts?: number;
+                    code: string;
+                    credentials: Json;
+                    display_name: string;
+                    expires_at: string;
+                    id: string;
+                    owner_id: string;
+                    shop_identifier: string;
+                    user_id: string;
+                };
+                Update: {
+                    attempts?: number;
+                    code?: string;
+                    credentials?: Json;
+                    display_name?: string;
+                    expires_at?: string;
+                    id?: string;
+                    owner_id?: string;
+                    shop_identifier?: string;
+                    user_id?: string;
+                };
+                Relationships: [];
+            };
             cupping_events: {
                 Row: {
                     created_at: string;
@@ -2428,6 +2464,10 @@ export type Database = {
             cancel_order: { Args: { p_order_id: string }; Returns: undefined };
             channel_try_integer: { Args: { p_value: string }; Returns: number };
             channel_try_timestamptz: { Args: { p_value: string }; Returns: string };
+            claim_cafe24_oauth_pending: {
+                Args: { p_code: string; p_id: string; p_user_id: string };
+                Returns: Json;
+            };
             claim_machine_incident_notification: {
                 Args: {
                     p_actor_id: string;

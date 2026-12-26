@@ -21,7 +21,7 @@ Canonical order data lives in Supabase (`orders`, `order_lines`). The desktop ap
 | Entities | `src/entities/order/`, `src/entities/order-dispatch/`, `src/entities/sales-channel/`, `src/entities/product/` |
 | Features | `src/features/fulfill-order/`, `src/features/cancel-order/`, `src/features/dispatch-order/` |
 | UI | `src/views/orders/Orders.tsx`, `src/widgets/add-order-modal/`, `src/widgets/connect-channel-modal/` |
-| Edge | `supabase/functions/channel-connect/`, `channel-disconnect/`, `cafe24-oauth-start/`, `cafe24-oauth-callback/`, `order-sync/`, `order-webhook/`, `order-dispatch/` |
+| Edge | `supabase/functions/channel-connect/`, `channel-disconnect/`, `cafe24-oauth-start/`, `cafe24-oauth-callback/`, `cafe24-oauth-confirm/`, `order-sync/`, `order-webhook/`, `order-dispatch/` |
 | Shared EF | `supabase/functions/_shared/channels/*` (adapters, normalize, status-map, dispatch) |
 
 ---
@@ -31,7 +31,8 @@ Canonical order data lives in Supabase (`orders`, `order_lines`). The desktop ap
 ```
 User → connect channel
   Naver/Shopify → channel-connect EF (validate + store)
-  Cafe24 → cafe24-oauth-start → browser consent → cafe24-oauth-callback
+  Cafe24 → cafe24-oauth-start → browser consent → cafe24-oauth-callback (parks the grant, shows a code)
+         → code typed in the app → cafe24-oauth-confirm
   → sales_channel_connections (client-readable metadata)
   → sales_channel_secrets (service-role only; no authenticated policies)
 ```
@@ -50,7 +51,14 @@ User → connect channel
 connection id is always derived from `(user_id, platform, shop_identifier)`;
 **never** accept a connection id from the request body (issue #122).
 
-`channel-connect` and `cafe24-oauth-callback` write through one helper,
+**Cafe24 confirm code.** The signed state proves who started a connection, not who approved it, so a link sent to
+another mall's administrator must not connect that mall. With `confirm: true` the callback stores the grant in
+`cafe24_oauth_pending` (service role only, 10 minutes, 5 attempts, single use) and shows a 6-digit code and the
+requesting account's email in the approving browser. Only the user who started can finish, through
+`cafe24-oauth-confirm`, which checks workspace access again. App versions that do not send `confirm` still
+connect directly in the callback until that path is removed.
+
+`channel-connect`, `cafe24-oauth-confirm` and `cafe24-oauth-callback` write through one helper,
 `upsertChannelConnection` (`_shared/channels/connection-upsert.ts`). A reconnect merges
 the new secrets over the stored ones, so an omitted `webhook_secret` survives a token
 rotation or OAuth re-grant. Clearing a stored secret needs disconnect + reconnect.
