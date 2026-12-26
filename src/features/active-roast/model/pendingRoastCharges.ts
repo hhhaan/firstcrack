@@ -51,6 +51,11 @@ export function enqueueRoastCharge(item: PendingRoastCharge) {
     window.dispatchEvent(new Event(pendingChargeEvent));
 }
 
+/** Account deletion: the workspace these charges belong to no longer exists. */
+export function forgetRoastCharges(owner: string) {
+    for (const item of listPendingRoastCharges()) if (item.owner === owner) acknowledgeRoastCharge(item);
+}
+
 export function acknowledgeRoastCharge(item: PendingRoastCharge) {
     const records = listPendingRoastCharges().filter((record) => identity(record) !== identity(item));
     memory.delete(identity(item));

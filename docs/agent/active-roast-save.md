@@ -64,7 +64,13 @@ Drop cancel restores the same capture as well as the roast; it does not finalize
 The graph projects the captured BBP at negative Charge-relative times. Replay,
 phase calculations and the roast TSV remain roast-only. On save/checkpoint the BBP
 summary comes from the completed capture; the global finalized summary is only a
-compatibility fallback for snapshots without a capture. Optional `bbpCapture` in v2
+compatibility fallback for snapshots without a capture.
+
+A live wait carries its workspace owner, also in `fc_bbp_live`. It stays hidden while
+another workspace loads, is dropped when that workspace opens, is restored after a reload
+only for its owner, and never enters another owner's roast.
+
+Optional `bbpCapture` in v2
 pending records preserves raw BBP data for retry without changing the pending version.
 First-batch preheat stays in memory while waiting (reload starts it afresh). Once
 Charge captures it, its curve and events are included in pending saves and BBP uploads
@@ -101,6 +107,14 @@ written. Submitted current checkpoints and historical checkpoints use collapsed
 recovery fields for corrections such as unlinking an invalid schedule; saved records expose only
 synchronization actions. Recovery success updates only the matching completed identity,
 without resetting a newer roast or its machine controls.
+
+Several accounts can share one device. The completed batch and its pending record
+(`params.actorId`) name the account that recorded the roast. Another account does not see the
+in-memory summary, and an auth change never clears a running roast. A teammate who ends a running
+roast in the same workspace becomes its recorder. Automatic recovery runs only for the recording
+account, because the server credits whoever is signed in. For another account's record, or one from
+an older version without `actorId`, the list asks for an explicit confirmation before saving. Only
+the recorder or the workspace owner can discard a known account's record. Nothing is deleted silently.
 
 `ActiveRoastRuntime` owns polling and the roast clock outside the screen's `ViewErrorBoundary`.
 The session store owns the collected curve and event log (including FC unwind state). A screen

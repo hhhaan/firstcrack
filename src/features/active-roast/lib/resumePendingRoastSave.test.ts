@@ -8,7 +8,12 @@ import { dashboardKeys, inventoryQueryRoots, roastedStockKeys } from '@shared/li
 import type { PlanBatchHandoff, PlanBatchWithProgress, RoastSession } from '@shared/types/database.types';
 import { QueryCache, QueryClient, type QueryKey, QueryObserver } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createPendingRoastSave, type PendingRoastParams, readPendingRoastSave } from '../model/pendingRoastSave';
+import {
+    clearPendingRoastSave,
+    createPendingRoastSave,
+    type PendingRoastParams,
+    readPendingRoastSave,
+} from '../model/pendingRoastSave';
 import { refreshCachesAfterRoastSave } from '../model/useSaveRoast';
 import { splitBatchBbp } from './batch-timeline';
 import {
@@ -84,6 +89,16 @@ beforeEach(() => {
     vi.spyOn(inventoryAlertsApi, 'compute').mockResolvedValue(undefined);
 });
 describe('shared durable save coordinator', () => {
+    it('does not bring back a record that account deletion removed during the save', async () => {
+        const item = deps();
+        const { userId, sessionId } = item.pending.params;
+        item.findSession = async () => {
+            clearPendingRoastSave(userId, sessionId);
+            throw new Error('offline');
+        };
+        await expect(resumePendingRoastSave(item)).rejects.toThrow('offline');
+        expect(readPendingRoastSave(userId, sessionId)).toBeNull();
+    });
     it.each(['42703', '23503'])(
         'reports %s once for a shared failed operation and again for a later retry',
         async (code) => {

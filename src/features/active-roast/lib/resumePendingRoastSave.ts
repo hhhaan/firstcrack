@@ -5,7 +5,12 @@ import { logger } from '@shared/lib/logger';
 import { bbpTsvPath } from '@shared/lib/tsv-writer';
 import type { PlanBatchHandoff, RoastSession } from '@shared/types/database.types';
 import { BaseDirectory, exists } from '@tauri-apps/plugin-fs';
-import { clearPendingRoastSave, type PendingRoastSave, writePendingRoastSave } from '../model/pendingRoastSave';
+import {
+    clearPendingRoastSave,
+    type PendingRoastSave,
+    readPendingRoastSave,
+    writePendingRoastSave,
+} from '../model/pendingRoastSave';
 import type { SaveRoastParams, SaveRoastResult, SyncRoastCurve } from '../model/save-roast-types';
 import { isExpectedSaveRefusal, isFixablePlanBatchIdError, isPermanentSaveError } from './saveErrorClassification';
 import type { ResolveForRoastFn } from './startNextFromContinue';
@@ -118,9 +123,13 @@ async function resume(deps: ResumePendingRoastSaveDeps, signals: RunSignals): Pr
     let pending = deps.pending;
     const { sessionId, userId } = pending.params;
     let saved: RoastSession | null = null;
+    let started = false;
     const checkpoint = (patch: Partial<PendingRoastSave>) => {
+        // Account deletion removed the record while this save was running: do not bring it back.
+        const removed = started && !readPendingRoastSave(userId, sessionId);
+        started = true;
         pending = { ...pending, ...patch };
-        writePendingRoastSave(pending);
+        if (!removed) writePendingRoastSave(pending);
     };
     const verify = (row: RoastSession | null) => {
         if (row && (row.id !== sessionId || row.user_id !== userId || row.status !== 'completed')) {

@@ -261,19 +261,20 @@ export const useSaveRoast = (_handoff: PlanBatchHandoff | null, syncRoastCurve: 
     const qc = useQueryClient();
     const saveRoast = useCallback(
         async (params: SaveRoastParams) => {
-            if (
-                !isWorkspaceReady ||
-                !workspaceOwnerId ||
-                params.userId !== workspaceOwnerId ||
-                !useAuthStore.getState().user
-            ) {
+            const actorId = useAuthStore.getState().user?.id;
+            if (!isWorkspaceReady || !workspaceOwnerId || params.userId !== workspaceOwnerId || !actorId) {
                 throw new Error(i18n.t('activeRoast.summary.workspaceLoading'));
             }
             return saveRoastCore(
                 {
                     plan,
                     qc,
-                    saveOp: roastSessionApi.saveOp,
+                    saveOp: async (input) => {
+                        // The curve files are written first. The account can change meanwhile.
+                        if (useAuthStore.getState().user?.id !== actorId)
+                            throw new Error(i18n.t('activeRoast.summary.sessionExpired'));
+                        return roastSessionApi.saveOp(input);
+                    },
                     flushCurve: flushTsv,
                 },
                 params,
@@ -282,11 +283,20 @@ export const useSaveRoast = (_handoff: PlanBatchHandoff | null, syncRoastCurve: 
         [isWorkspaceReady, workspaceOwnerId, plan, qc],
     );
     const startSave = useCallback(
-        (pending: PendingRoastSave) =>
-            startPendingRoastSave({
+        (pending: PendingRoastSave) => {
+            const actorId = useAuthStore.getState().user?.id;
+            // The server records whoever is signed in when the save arrives.
+            const assertSameAccount = () => {
+                if (useAuthStore.getState().user?.id !== actorId)
+                    throw new Error(i18n.t('activeRoast.summary.sessionExpired'));
+            };
+            return startPendingRoastSave({
                 pending,
                 ownerId: workspaceOwnerId,
-                saveRoast,
+                saveRoast: async (params) => {
+                    assertSameAccount();
+                    return saveRoast(params);
+                },
                 findSession: roastSessionApi.find,
                 ensureAccess: async () => {
                     if (
@@ -297,6 +307,7 @@ export const useSaveRoast = (_handoff: PlanBatchHandoff | null, syncRoastCurve: 
                     ) {
                         throw new Error(i18n.t('activeRoast.summary.sessionExpired'));
                     }
+                    assertSameAccount();
                 },
                 resolveForRoast: planBatchApi.resolveForRoast,
                 syncBatch: async (saved) => {
@@ -310,7 +321,8 @@ export const useSaveRoast = (_handoff: PlanBatchHandoff | null, syncRoastCurve: 
                 },
                 refreshCaches: (saved) => refreshCachesAfterRoastSave(qc, saved),
                 syncRoastCurve,
-            }),
+            });
+        },
         [workspaceOwnerId, isWorkspaceReady, saveRoast, syncRoastCurve, qc],
     );
     const resumeSave = useCallback((pending: PendingRoastSave) => startSave(pending).settled, [startSave]);

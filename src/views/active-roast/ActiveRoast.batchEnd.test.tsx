@@ -7,6 +7,7 @@ import { useRoastingStore } from '@features/active-roast/model/status';
 import * as autoDetection from '@features/active-roast/model/useAutoDetection';
 import * as machineControlFeature from '@features/machine-control';
 import { _resetTsvWriterForTests, sessionTsvPath } from '@shared/lib/tsv-writer';
+import { useAuthStore } from '@shared/store/auth';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, createElement, Fragment } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -392,5 +393,39 @@ describe('ActiveRoast batch end transitions', () => {
         expect(order).toEqual([]);
         expect(useRoastingStore.getState().phase).not.toBe('roasting');
         expect(readPendingRoastSave('owner', 'sess-end')).not.toBeNull();
+    });
+
+    it('End on a new roast ends that roast, not an unsaved summary of another one', async () => {
+        seedRoasting();
+        mount();
+        await flushMicrotasks();
+        deliver({ phase: 'started', timeSec: 600, bt: 205 });
+        deliver({ phase: 'settled', accepted: true, timeSec: 600, bt: 205 });
+        await flushMicrotasks();
+        const stale = useRoastingStore.getState().completed;
+        expect(stale?.summary).toBeTruthy();
+        act(() => {
+            useRoastingStore.getState().startCharge(undefined, 'owner');
+            useRoastingStore.setState({ completed: stale });
+        });
+        await flushMicrotasks();
+        act(() => host.querySelector<HTMLButtonElement>('[data-testid="roast-end"]')?.click());
+        expect(document.body.querySelector('[data-testid="end-roast-confirm"]')).not.toBeNull();
+    });
+
+    it('hides an unsaved summary from another account and keeps its checkpoint', async () => {
+        useAuthStore.setState({ user: { id: 'owner' } as never });
+        seedRoasting();
+        mount();
+        await flushMicrotasks();
+        deliver({ phase: 'started', timeSec: 600, bt: 205 });
+        deliver({ phase: 'settled', accepted: true, timeSec: 600, bt: 205 });
+        await flushMicrotasks();
+        expect(document.body.querySelector('[data-testid="roast-summary-close"]')).not.toBeNull();
+        act(() => useAuthStore.setState({ user: { id: 'other' } as never }));
+        await flushMicrotasks();
+        expect(document.body.querySelector('[data-testid="roast-summary-close"]')).toBeNull();
+        expect(readPendingRoastSave('owner', 'sess-end')?.params.actorId).toBe('owner');
+        act(() => useAuthStore.setState({ user: null }));
     });
 });

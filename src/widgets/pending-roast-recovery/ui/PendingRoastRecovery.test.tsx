@@ -8,6 +8,7 @@ import {
 } from '@features/active-roast/model/pendingRoastSave';
 import { useRoastingStore } from '@features/active-roast/model/status';
 import { logger } from '@shared/lib/logger';
+import { useAuthStore } from '@shared/store/auth';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -22,13 +23,19 @@ const mocks = vi.hoisted(() => ({
     review: vi.fn(),
     workspaceOwnerId: 'owner',
     workspaceReady: true,
+    members: [] as { user_id: string; display_name: string | null; email: string | null }[],
     ask: vi.fn(async () => {
         throw new TypeError("Cannot read properties of undefined (reading 'invoke')");
     }),
 }));
 vi.mock('@entities/bean', () => ({ useBeans: () => ({ data: [] }) }));
 vi.mock('@entities/organization', () => ({
-    useActiveWorkspace: () => ({ workspaceOwnerId: mocks.workspaceOwnerId, isWorkspaceReady: mocks.workspaceReady }),
+    useActiveWorkspace: () => ({
+        workspaceOwnerId: mocks.workspaceOwnerId,
+        isWorkspaceReady: mocks.workspaceReady,
+        memberships: [],
+    }),
+    useMyOrganization: (userId: string) => ({ data: userId ? { members: mocks.members } : undefined }),
 }));
 vi.mock('@entities/plan', () => ({ useDayBatches: () => ({ data: [] }) }));
 vi.mock('@features/upload-roast-profile', () => ({ useUploadRoastProfile: () => ({ mutateAsync: mocks.upload }) }));
@@ -46,6 +53,7 @@ const pending = (overrides: Partial<PendingRoastSave> = {}): PendingRoastSave =>
     ...createPendingRoastSave(
         {
             userId: 'owner',
+            actorId: 'owner',
             sessionId: ID,
             roastStartTime: 1234,
             elapsed: 600,
@@ -99,6 +107,8 @@ beforeEach(() => {
     useRoastingStore.setState(useRoastingStore.getInitialState(), true);
     mocks.workspaceOwnerId = 'owner';
     mocks.workspaceReady = true;
+    mocks.members = [];
+    useAuthStore.setState({ user: { id: 'owner' } as never });
     mocks.find.mockRejectedValue(new Error('network offline'));
     mocks.resume.mockImplementation((item: PendingRoastSave) =>
         resumePendingRoastSave({
@@ -122,6 +132,58 @@ afterEach(() => {
     host.remove();
     vi.restoreAllMocks();
     localStorage.clear();
+});
+
+describe('another account on the same device', () => {
+    const confirmBox = () => document.querySelector<HTMLInputElement>('[data-testid="pending-roast-confirm-account"]');
+    const recordedBy = (actorId: string | undefined) =>
+        pending({ params: { ...pending().params, actorId }, needsAttention: false });
+
+    it('never saves a teammate roast unasked, names who recorded it and lets only the owner discard it', async () => {
+        mocks.members = [{ user_id: 'member', display_name: 'Mina', email: null }];
+        await mount(recordedBy('member'));
+        expect(mocks.resume).not.toHaveBeenCalled();
+        expect(document.body.textContent).toContain('activeRoast.recovery.recordedBy');
+        expect(button('discard')).toBeTruthy();
+        await act(async () => useAuthStore.setState({ user: { id: 'colleague' } as never }));
+        expect(() => button('discard')).toThrow();
+        await act(async () => useAuthStore.setState({ user: { id: 'owner' } as never }));
+        expect(button('retry').disabled).toBe(true);
+        expect(readPendingRoastSave('owner', ID)).not.toBeNull();
+
+        await act(async () => confirmBox()?.click());
+        await act(async () => button('retry').click());
+        expect(mocks.resume).toHaveBeenCalledTimes(1);
+        // The save failed offline: it stays, still marked as the teammate's.
+        expect(readPendingRoastSave('owner', ID)?.params.actorId).toBe('member');
+    });
+
+    it('asks once for a record without an account, then treats it as this account', async () => {
+        await mount(recordedBy(undefined));
+        expect(mocks.resume).not.toHaveBeenCalled();
+        expect(button('discard')).toBeTruthy();
+        await act(async () => confirmBox()?.click());
+        await act(async () => button('retry').click());
+        expect(mocks.resume).toHaveBeenCalledTimes(1);
+        expect(readPendingRoastSave('owner', ID)?.params.actorId).toBe('owner');
+        expect(confirmBox()).toBeNull();
+    });
+
+    it('asks again when another account signs in after the confirmation', async () => {
+        await mount(recordedBy('member'));
+        await act(async () => confirmBox()?.click());
+        expect(button('retry').disabled).toBe(false);
+        await act(async () => useAuthStore.setState({ user: { id: 'colleague' } as never }));
+        expect(confirmBox()?.checked).toBe(false);
+        expect(button('retry').disabled).toBe(true);
+    });
+
+    it('recovers on its own when the recording account is back', async () => {
+        await mount(recordedBy('member'));
+        expect(mocks.resume).not.toHaveBeenCalled();
+        await act(async () => useAuthStore.setState({ user: { id: 'member' } as never }));
+        expect(mocks.resume).toHaveBeenCalledTimes(1);
+    });
 });
 
 describe('PendingRoastRecovery safety', () => {

@@ -78,7 +78,7 @@ export const usePricingCalculator = () => {
     const [greenCostOverride, setGreenCostOverride] = useState<number | null>(null);
     const [blendDraft, setBlendDraft] = useState<BlendDraft>({ source: 'saved', id: null, costs: {} });
     const [yieldPct, setYieldPct] = useState(DEFAULT_YIELD_PCT);
-    const fixedOverheads = useFixedOverheads();
+    const fixedOverheads = useFixedOverheads(userId);
     const [marginPct, setMarginPct] = useState(40);
     const [sellingPriceOverride, setSellingPriceOverride] = useState<number | null>(null);
 
@@ -99,10 +99,10 @@ export const usePricingCalculator = () => {
 
     const updateOverheads = useCallback(
         (next: FixedOverheadItem[] | ((prev: FixedOverheadItem[]) => FixedOverheadItem[])) => {
-            setFixedOverheads(typeof next === 'function' ? next(getFixedOverheads()) : next);
+            setFixedOverheads(userId, typeof next === 'function' ? next(getFixedOverheads(userId)) : next);
             setSellingPriceOverride(null);
         },
-        [],
+        [userId],
     );
 
     const selectedBean = beans.find((b) => b.id === selectedBeanId) ?? null;
@@ -254,6 +254,7 @@ export const usePricingCalculator = () => {
         blendComponents,
         yieldPct,
         fixedOverheads,
+        canAddOverhead: Boolean(userId),
         overheadPerKg,
         greenCostPerKg,
         roastedCost,

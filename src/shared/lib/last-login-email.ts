@@ -64,6 +64,11 @@ export function rememberLastLoginEmail(email: string | null | undefined): void {
     }
 }
 
+/** Account deletion only. Another account's remembered address stays. */
+export function forgetLoginEmailOf(email: string | null | undefined): void {
+    if (email && readLastLoginEmail().toLowerCase() === email.trim().toLowerCase()) forgetLastLoginEmail();
+}
+
 function forgetLastLoginEmail(): void {
     try {
         localStorage.removeItem(STORAGE_KEY);

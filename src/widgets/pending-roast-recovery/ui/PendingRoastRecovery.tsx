@@ -1,6 +1,6 @@
 import { useBeans } from '@entities/bean';
 import { activeBeans } from '@entities/bean/lib';
-import { useActiveWorkspace } from '@entities/organization';
+import { useActiveWorkspace, useMyOrganization } from '@entities/organization';
 import { useDayBatches } from '@entities/plan';
 import {
     discardPendingStarterRoast,
@@ -8,6 +8,7 @@ import {
 } from '@features/active-roast/lib/resumePendingRoastSave';
 import { formatRoastSaveError } from '@features/active-roast/lib/saveErrorClassification';
 import { toPlanBatchHandoff } from '@features/active-roast/lib/toPlanBatchHandoff';
+import { completedVisibleTo } from '@features/active-roast/model/batch';
 import {
     clearPendingRoastSave,
     listPendingRoastSaves,
@@ -69,7 +70,7 @@ export const PendingRoastRecovery = ({
     const { workspaceOwnerId, isWorkspaceReady } = useActiveWorkspace();
     const auditActorId = useAuthStore((store) => store.user?.id ?? '');
     usePendingDischargeAudits(auditActorId, !!auditActorId);
-    const completed = useRoastingStore((store) => store.completed);
+    const completed = useRoastingStore((store) => completedVisibleTo(store.completed, auditActorId));
     usePendingRoastCharges(workspaceOwnerId, isWorkspaceReady);
     const [state, setState] = useState(load);
     const [open, setOpen] = useState(false);
@@ -86,8 +87,10 @@ export const PendingRoastRecovery = ({
     }, [workspaceOwnerId, isWorkspaceReady]);
     const { mutateAsync: syncRoastCurve } = useUploadRoastProfile();
     const { resumeSave } = useSaveRoast(null, syncRoastCurve);
+    const attempted = useRef(new Set<string>());
     const recover = useCallback(
         async (pending: PendingRoastSave) => {
+            attempted.current.add(`${pending.params.userId}:${pending.params.sessionId}`);
             const result = await resumeSave(pending);
             try {
                 const store = useRoastingStore.getState();
@@ -107,7 +110,6 @@ export const PendingRoastRecovery = ({
         },
         [resumeSave],
     );
-    const attempted = useRef(new Set<string>());
     const refresh = useCallback(() => setState(load()), []);
     const closeDiscard = () => {
         if (discarding) return;
@@ -155,15 +157,17 @@ export const PendingRoastRecovery = ({
                 !pending.submitted ||
                 pending.needsAttention ||
                 pending.params.userId !== workspaceOwnerId ||
+                // The server records the signed-in account, so only the one that roasted may save unasked.
+                !auditActorId ||
+                pending.params.actorId !== auditActorId ||
                 attempted.current.has(key)
             )
                 continue;
-            attempted.current.add(key);
             void recover(pending)
                 .catch(() => {})
                 .finally(refresh);
         }
-    }, [state.items, isWorkspaceReady, workspaceOwnerId, recover, refresh]);
+    }, [state.items, isWorkspaceReady, workspaceOwnerId, auditActorId, recover, refresh]);
     const items = state.items.filter((p) => p.params.userId === workspaceOwnerId);
     const current =
         completed?.summary && !completed.submitted && completed.snapshot.sessionOwnerId === workspaceOwnerId
@@ -462,6 +466,23 @@ const RecoveryItem = ({
     const [error, setError] = useState('');
     const [date, setDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
     const authUserId = useAuthStore((state) => state.user?.id ?? '');
+    const actorId = pending.params.actorId ?? null;
+    const byOther = actorId !== null && actorId !== authUserId;
+    // The workspace owner can always discard: the recording account may have left the team.
+    const canDiscard = !byOther || pending.params.userId === authUserId;
+    // An older version did not record the account.
+    const needsConfirm = pending.db !== 'saved' && (byOther || actorId === null);
+    // Bound to the account, so the next one signed in is asked again.
+    const [confirmedBy, setConfirmedBy] = useState<string | null>(null);
+    const confirmed = confirmedBy === authUserId;
+    const { memberships } = useActiveWorkspace();
+    const { data: organization } = useMyOrganization(byOther ? authUserId : '');
+    const member = organization?.members.find((row) => row.user_id === actorId);
+    const actorName =
+        member?.display_name ||
+        member?.email ||
+        memberships.find((row) => row.owner_id === actorId)?.owner_display_name ||
+        t('activeRoast.recovery.otherAccount');
     const { hidden } = useCatalogVisibility(authUserId, pending.params.userId, 'beans');
     const { data: beans = EMPTY_ARRAY } = useBeans(pending.params.userId);
     const { data: batches = EMPTY_ARRAY } = useDayBatches(pending.params.userId, date);
@@ -471,6 +492,7 @@ const RecoveryItem = ({
     const updateForm = (patch: Partial<typeof form>) =>
         setDraft({ ...draft, params: { ...draft.params, formData: { ...form, ...patch } } });
     const run = async () => {
+        if (needsConfirm && !confirmed) return;
         if (running.current || isPendingRoastSaveActive(pending.params.userId, pending.params.sessionId)) return;
         running.current = true;
         setBusy(true);
@@ -484,7 +506,14 @@ const RecoveryItem = ({
                           legacyBbpUnknown: draft.legacyBbpUnknown,
                           bbp: draft.legacyBbpUnknown === false ? draft.bbp : pending.bbp,
                       }
-                    : { ...draft, submitted: true, needsAttention: false, error: undefined };
+                    : {
+                          ...draft,
+                          submitted: true,
+                          needsAttention: false,
+                          error: undefined,
+                          // A confirmed older record is this account's from now on.
+                          params: { ...draft.params, actorId: actorId ?? authUserId },
+                      };
             writePendingRoastSave(next);
             recoveryStarted = true;
             await retry(next);
@@ -526,6 +555,24 @@ const RecoveryItem = ({
                     detail={error || pending.error || ''}
                     help={pending.db === 'saved' ? 'syncHelp' : pending.needsAttention ? 'correctionHelp' : 'retryHelp'}
                 />
+            )}
+            {byOther && (
+                <p className="text-sm leading-[1.5] text-primary">
+                    {t('activeRoast.recovery.recordedBy', { name: actorName })}
+                </p>
+            )}
+            {needsConfirm && (
+                <label className="flex items-start gap-2 text-sm leading-[1.5] text-secondary">
+                    <input
+                        type="checkbox"
+                        data-testid="pending-roast-confirm-account"
+                        className={cn(checkboxCls, 'mt-0.5')}
+                        disabled={busy}
+                        checked={confirmed}
+                        onChange={(e) => setConfirmedBy(e.target.checked ? authUserId : null)}
+                    />
+                    {t(byOther ? 'activeRoast.recovery.confirmOther' : 'activeRoast.recovery.confirmUnknown')}
+                </label>
             )}
             {pending.legacyBbpUnknown && (
                 <label className="flex items-start gap-2 text-sm leading-[1.5] text-secondary">
@@ -678,7 +725,7 @@ const RecoveryItem = ({
                 )}
                 <PillButton
                     type="button"
-                    disabled={busy || !pending.params.sessionId}
+                    disabled={busy || !pending.params.sessionId || (needsConfirm && !confirmed)}
                     onClick={() => void run()}
                     className="h-auto min-h-10 max-w-full whitespace-normal text-center focus-visible:outline-secondary"
                 >
@@ -690,7 +737,7 @@ const RecoveryItem = ({
                               : 'activeRoast.recovery.saveAction',
                     )}
                 </PillButton>
-                {!onReview && (
+                {!onReview && canDiscard && (
                     <SurfaceButton
                         type="button"
                         disabled={busy}
