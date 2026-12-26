@@ -88,6 +88,16 @@ describe('Drop shortcut on another view', () => {
         expect(onMarkDrop).toHaveBeenCalledTimes(1);
     });
 
+    it('holds a shift-only binding system-wide only on the roast view', () => {
+        useShortcutStore.setState((state) => ({ bindings: { ...state.bindings, drop: ['shift+enter'] } }));
+        render();
+        expect(os.enabled).toBe(false);
+        press({ key: 'Enter', code: 'Enter', shiftKey: true });
+        expect(onMarkDrop).not.toHaveBeenCalled();
+        render({ isActive: true });
+        expect(os.enabled).toBe(true);
+    });
+
     it.each([
         { phase: 'standby' },
         { phase: 'ended' },

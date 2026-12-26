@@ -206,11 +206,11 @@ export const useRoastKeyboardShortcuts = ({
         });
     const canMark = shortcutBase && isRoastEventMarkEnabled(phase);
     const canMarkEvents = canMark || (markWhileReviewing && shortcutBase);
+    // On another view a key without mod, ctrl or alt is typing there, so neither path takes it.
     const canDrop =
         shortcutsEnabled &&
+        (isActive || dropEnabledOnFormTags) &&
         isRoastDropShortcutEnabled({ showEndRoastModal, showSummaryModal, showContinueModal, phase });
-    // On another view a key without mod, ctrl or alt belongs to that view, so the webview ignores it.
-    const canDropInWebview = canDrop && (isActive || dropEnabledOnFormTags);
     // OS-level Drop still covers an unfocused window. The webview hotkey stays on so a focused
     // window records Drop when the OS callback does not.
     useGlobalDropShortcut({ enabled: canDrop, keys: dropKeys, onFire: markDropFromShortcut });
@@ -325,8 +325,8 @@ export const useRoastKeyboardShortcuts = ({
             if (e.repeat) return;
             markDropFromShortcut();
         },
-        { enabled: canDropInWebview, enableOnFormTags: dropEnabledOnFormTags, preventDefault: true },
-        [canDropInWebview, markDropFromShortcut],
+        { enabled: canDrop, enableOnFormTags: dropEnabledOnFormTags, preventDefault: true },
+        [canDrop, markDropFromShortcut],
     );
 
     const canUseSummaryShortcut =
