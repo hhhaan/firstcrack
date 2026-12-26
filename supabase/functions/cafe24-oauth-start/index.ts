@@ -1,8 +1,8 @@
 /**
  * POST /cafe24-oauth-start
- * Body: { mallId: string, displayName?: string, confirm?: boolean }
+ * Body: { mallId: string, displayName?: string, confirm: true }
  * Auth: user JWT
- * Returns: { authorizeUrl: string, confirmId: string }. With `confirm`, finish through cafe24-oauth-confirm.
+ * Returns: { authorizeUrl: string, confirmId: string }. Finish through cafe24-oauth-confirm.
  */
 import {
     corsHeaders,
@@ -33,6 +33,11 @@ serveWithSentry('cafe24-oauth-start', async (req) => {
         return jsonResponse({ error: 'Invalid JSON' }, 400);
     }
 
+    // Status 200, because app versions without the confirm step show `error` only from a successful response.
+    if (body.confirm !== true) {
+        return jsonResponse({ error: '카페24를 연결하려면 First Crack을 업데이트하세요. Update First Crack to connect Cafe24.' });
+    }
+
     const mallId = normalizeMallId(body.mallId ?? '');
     if (!mallId || !/^[a-z0-9_-]+$/i.test(mallId)) {
         return jsonResponse({ error: 'valid mallId required' }, 400);
@@ -53,7 +58,7 @@ serveWithSentry('cafe24-oauth-start', async (req) => {
             mallId,
             displayName: body.displayName?.trim() || undefined,
             nonce: confirmId,
-            confirm: body.confirm === true,
+            confirm: true,
             exp: Date.now() + 10 * 60 * 1000,
         });
         const authorizeUrl = buildCafe24AuthorizeUrl(mallId, clientId, redirectUri, state);

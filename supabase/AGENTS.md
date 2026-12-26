@@ -15,7 +15,7 @@ Schema lives in `supabase/migrations/`. Privileged network and secret handling l
 
 | Function | Auth | Role | Key files |
 |----------|------|------|-----------|
-| `get-upload-url` | user JWT | R2 PUT presign (`profile`/`bbp`); owner or `has_workspace_access`. Optional `byteSize` (max 20 MB) is signed as the exact length | `functions/get-upload-url/index.ts`, `_shared/r2.ts` |
+| `get-upload-url` | user JWT | R2 PUT presign (`profile`/`bbp`); owner or `has_workspace_access`. Required `byteSize` (max 20 MB) is signed as the exact length | `functions/get-upload-url/index.ts`, `_shared/r2.ts` |
 | `get-download-url` | user JWT | R2 GET presign; key must match owned profile shape | `functions/get-download-url/index.ts` |
 | `firstcrack-mcp` | independent opaque MCP bearer; disabled by default, `verify_jwt=false` | Selected-workspace reads; inventory/production writes require new write scope and separate default-off gate. Migration/activation requires verification and approval | `functions/firstcrack-mcp/`, `_shared/mcp-oauth/`, `../docs/agent/firstcrack-mcp.md`, `../docs/agent/mcp-inventory-production.md` |
 | `firstcrack-oauth` | public S256 PKCE endpoints; internal consent/grant routes verify native first-party JWT; disabled by default, `verify_jwt=false` | Independent opaque access/rotating refresh tokens, private grants and user revocation; never exports native tokens | `functions/firstcrack-oauth/`, `_shared/mcp-oauth/` |
@@ -25,7 +25,7 @@ Schema lives in `supabase/migrations/`. Privileged network and secret handling l
 | `delete-account` | user JWT + typed email | Delete the caller's own account: R2 `profiles/{uid}/`, Storage `{uid}/` in every bucket, then the auth user (rows cascade). Refuses with 409 while a subscription runs or the caller owns a team with members. R2 token needs list and delete | `functions/delete-account/` |
 | `channel-products` | user JWT | List a connection's platform catalog for SKU mapping (#131); secrets stay server-side, Naver returns `[]` | `functions/channel-products/` |
 | `cafe24-oauth-start` | user JWT | Signed OAuth state → authorize URL | `functions/cafe24-oauth-start/` |
-| `cafe24-oauth-callback` | public redirect | Code exchange → parks the grant in `cafe24_oauth_pending` and shows a code (old apps: connection + secrets) | `functions/cafe24-oauth-callback/` |
+| `cafe24-oauth-callback` | public redirect | Code exchange → parks the grant in `cafe24_oauth_pending` and shows a code | `functions/cafe24-oauth-callback/` |
 | `cafe24-oauth-confirm` | user JWT of the starter + that code | Parked grant → connection + secrets | `functions/cafe24-oauth-confirm/` |
 | `order-sync` | user JWT **or** `x-cron-secret` (`verify_jwt = false`) | Pull/upsert orders; token refresh | `functions/order-sync/`, `_shared/channels/*` |
 | `order-webhook` | platform signature (**`verify_jwt = false` — deploy `--no-verify-jwt`**) | Push ingest; topic-routed, idempotent per `X-Shopify-Webhook-Id` | `functions/order-webhook/`, `_shared/webhook-auth.ts`, `_shared/channels/shopify-webhook.ts` |

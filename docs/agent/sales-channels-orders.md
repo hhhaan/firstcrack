@@ -52,13 +52,13 @@ connection id is always derived from `(user_id, platform, shop_identifier)`;
 **never** accept a connection id from the request body (issue #122).
 
 **Cafe24 confirm code.** The signed state proves who started a connection, not who approved it, so a link sent to
-another mall's administrator must not connect that mall. With `confirm: true` the callback stores the grant in
+another mall's administrator must not connect that mall. The callback stores the grant in
 `cafe24_oauth_pending` (service role only, 10 minutes, 5 attempts, single use) and shows a 6-digit code and the
 requesting account's email in the approving browser. Only the user who started can finish, through
-`cafe24-oauth-confirm`, which checks workspace access again. App versions that do not send `confirm` still
-connect directly in the callback until that path is removed.
+`cafe24-oauth-confirm`, which checks workspace access again. `cafe24-oauth-start` answers an app version that does
+not send `confirm: true` with an update message.
 
-`channel-connect`, `cafe24-oauth-confirm` and `cafe24-oauth-callback` write through one helper,
+`channel-connect` and `cafe24-oauth-confirm` write through one helper,
 `upsertChannelConnection` (`_shared/channels/connection-upsert.ts`). A reconnect merges
 the new secrets over the stored ones, so an omitted `webhook_secret` survives a token
 rotation or OAuth re-grant. Clearing a stored secret needs disconnect + reconnect.

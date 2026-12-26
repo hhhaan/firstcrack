@@ -192,7 +192,7 @@ run with `psql -v ON_ERROR_STOP=1`). It rolls back all fixtures and injected fai
 - `kind` must be `profile` \| `bbp` only — wrong kind can overwrite the main profile key
 - Cross-user upload requires `has_workspace_access` for `ownerUserId`
 - Presign TTL 300s
-- A curve file is at most 20 MB (`MAX_CURVE_BYTES`) and 30,000 samples. The app declares `byteSize`; the presigned PUT then accepts only that length. Requests without `byteSize` (older app versions) still get an unlimited URL
+- A curve file is at most 20 MB (`MAX_CURVE_BYTES`) and 30,000 samples. The app declares `byteSize`; the presigned PUT then accepts only that length. Requests without `byteSize` (older app versions) are rejected, and those curves stay in the local TSV until the app is updated
 - An oversized curve fails to upload without a retry and the local TSV stays. A reader stops at the limit and shows the curve as failed; it never cuts a curve
 
 ---

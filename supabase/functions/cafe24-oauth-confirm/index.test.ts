@@ -35,13 +35,13 @@ const post = async (name: string, body: unknown) => {
 };
 
 /** Starts as `starter` and lets another browser approve. Returns what each side sees. */
-const approve = async (confirm: boolean) => {
-    const { body } = await post('cafe24-oauth-start', { mallId: 'victim-mall', workspaceOwnerId: 'owner', confirm });
+const approve = async () => {
+    const { body } = await post('cafe24-oauth-start', { mallId: 'victim-mall', workspaceOwnerId: 'owner', confirm: true });
     const oauthState = new URL(body.authorizeUrl).searchParams.get('state') ?? '';
     const page = await state.handlers['cafe24-oauth-callback'](
         new Request(`http://x/?code=grant&state=${encodeURIComponent(oauthState)}`),
     );
-    return { confirmId: body.confirmId as string, page: await page.text(), status: page.status };
+    return { confirmId: body.confirmId as string, page: await page.text() };
 };
 
 beforeEach(async () => {
@@ -79,7 +79,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('Cafe24 connection confirm', () => {
     it('connects only after the starter types the code from the approving browser', async () => {
-        const { confirmId, page } = await approve(true);
+        const { confirmId, page } = await approve();
         const code = /\b\d{6}\b/.exec(page)?.[0];
         expect(page).toContain('starter@example.test');
         expect(page).toContain('victim-mall');
@@ -98,7 +98,7 @@ describe('Cafe24 connection confirm', () => {
     });
 
     it('refuses another user and a starter who left the workspace', async () => {
-        const { confirmId, page } = await approve(true);
+        const { confirmId, page } = await approve();
         const code = /\b\d{6}\b/.exec(page)?.[0];
         state.user = 'other';
         expect((await post('cafe24-oauth-confirm', { confirmId, code })).body).toEqual({ result: 'expired' });
@@ -112,9 +112,24 @@ describe('Cafe24 connection confirm', () => {
         expect((await post('cafe24-oauth-confirm', { confirmId: 'x', code: '123456' })).status).toBe(400);
     });
 
-    it('still connects directly for an app version without the confirm step', async () => {
-        expect((await approve(false)).status).toBe(200);
-        expect(tables.sales_channel_connections).toHaveLength(1);
+    it('refuses an app version without the confirm step, and a state it signed earlier', async () => {
+        const start = await post('cafe24-oauth-start', { mallId: 'victim-mall', workspaceOwnerId: 'owner' });
+        expect(start.body.error).toContain('Update First Crack');
+        expect(start.body.authorizeUrl).toBeUndefined();
+
+        const { signCafe24OAuthState } = await import('../_shared/channels/cafe24-oauth.ts');
+        const old = await signCafe24OAuthState({
+            userId: 'starter',
+            ownerId: 'owner',
+            mallId: 'victim-mall',
+            nonce: 'n',
+            exp: Date.now() + 60_000,
+        });
+        const page = await state.handlers['cafe24-oauth-callback'](
+            new Request(`http://x/?code=grant&state=${encodeURIComponent(old)}`),
+        );
+        expect(page.status).toBe(400);
+        expect(tables.sales_channel_connections).toHaveLength(0);
         expect(pending).toBeNull();
     });
 });

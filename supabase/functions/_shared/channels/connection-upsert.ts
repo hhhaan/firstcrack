@@ -1,7 +1,7 @@
 /**
  * One write path for a (re)connected sales channel: find the workspace owner's connection by
  * (platform, shop_identifier), mark it healthy or create it, then store its secrets.
- * Used by channel-connect, cafe24-oauth-confirm and cafe24-oauth-callback.
+ * Used by channel-connect and cafe24-oauth-confirm.
  */
 import type { ChannelSecrets, Platform } from './types.ts';
 
