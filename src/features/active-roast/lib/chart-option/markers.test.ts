@@ -15,6 +15,8 @@ import {
     estimateLabelWidth,
     eventLabelText,
     layoutCurveLabelBoxes,
+    MAX_CHART_MARKERS,
+    MAX_LABEL_TEXT,
     NOTE_LABEL_TOP_INSET_PX,
     nearestBtAt,
 } from './markers';
@@ -970,4 +972,104 @@ describe('fan and drum change labels', () => {
         });
         expect(lineAt(controlGuideMarkLines, 469)).toHaveLength(2);
     });
+});
+
+it('shows a late marker once the chart is zoomed to it', () => {
+    const mark = (timeSec: number, event: 'Heater' | 'Note') => ({
+        timeSec,
+        event,
+        color: '',
+        timeStr: '',
+        temp: '',
+        tempC: 200,
+        note: 'x',
+    });
+    const eventMarkers = [
+        ...Array.from({ length: MAX_CHART_MARKERS + 100 }, (_, i) => mark(i / 100, 'Heater')),
+        mark(300, 'Note'),
+    ];
+    const { curveLabels } = buildMarkers({
+        ...baseParams,
+        eventMarkerStyle: 'line',
+        xMin: 250,
+        xMax: 350,
+        eventMarkers,
+    });
+    expect(curveLabels.map((label) => label.timeSec)).toEqual([300]);
+});
+
+it('looks up the same sample as a plain scan of an uneven curve', () => {
+    const xs = [3, Number.NaN, 0, 3, 7, 7, 20, 11, 30];
+    const bt = [30, 1, 10, 31, 70, null, 200, 110, null];
+    const scan = (t: number) => {
+        let best = -1;
+        for (let i = 0; i < xs.length; i++) {
+            if (!Number.isFinite(xs[i]) || bt[i] == null) continue;
+            if (best < 0 || Math.abs(xs[i] - t) < Math.abs(xs[best] - t)) best = i;
+        }
+        return Math.abs(xs[best] - t) <= 5 ? bt[best] : null;
+    };
+    // Quarter steps off the exact midpoints, where an unsorted curve has no defined winner.
+    for (let t = -10.1; t < 40; t += 0.25) expect(nearestBtAt(xs, bt, t)).toBe(scan(t));
+    expect(nearestBtAt([0, 4], [10, 20], 2)).toBe(10);
+    expect(nearestBtAt([], [], 0)).toBeNull();
+});
+
+it('reads a long curve once per build, however many marks it hides', () => {
+    let reads = 0;
+    const xs = new Proxy(
+        Array.from({ length: 1000 }, (_, i) => i),
+        {
+            get: (target, key, self) => {
+                if (typeof key === 'string' && /^\d+$/.test(key)) reads++;
+                return Reflect.get(target, key, self);
+            },
+        },
+    );
+    const eventMarkers = Array.from({ length: 5000 }, () => ({
+        timeSec: 5000,
+        event: 'Heater',
+        color: '',
+        timeStr: '',
+        temp: '',
+    }));
+    const { curveLabels } = buildMarkers({
+        ...baseParams,
+        eventMarkerStyle: 'line',
+        xMax: 6000,
+        xs,
+        btActual: Array.from({ length: 1000 }, () => 200),
+        eventMarkers,
+    });
+    expect(curveLabels).toEqual([]);
+    expect(reads).toBeLessThan(20_000);
+});
+
+it('does not let hidden marks in view use up the limit', () => {
+    const mark = (timeSec: number, event: string) => ({ timeSec, event, color: '', timeStr: '', temp: '', tempC: 200 });
+    const eventMarkers = [
+        // No BT sample within reach, so these are in view but never drawn.
+        ...Array.from({ length: MAX_CHART_MARKERS + 100 }, () => mark(100, 'Heater')),
+        mark(500, 'Drop'),
+    ];
+    const { curveLabels, allMarkLines } = buildMarkers({ ...baseParams, eventMarkerStyle: 'line', eventMarkers });
+    expect(curveLabels.map((label) => label.timeSec)).toEqual([500]);
+    expect(JSON.stringify(allMarkLines)).toContain('"xAxis":500');
+});
+
+it('bounds markers and label text, leaving the stored note alone', () => {
+    const eventMarkers = Array.from({ length: MAX_CHART_MARKERS + 100 }, (_, i) => ({
+        timeSec: i,
+        event: 'Heater' as const,
+        color: '',
+        timeStr: '',
+        temp: '',
+        tempC: 200,
+        note: i === 0 ? 'x'.repeat(100_000) : '50%',
+    }));
+    const { curveLabels } = buildMarkers({ ...baseParams, eventMarkerStyle: 'line', eventMarkers });
+    expect(curveLabels.length).toBeLessThanOrEqual(MAX_CHART_MARKERS);
+    expect(Math.max(...curveLabels.map((label) => label.text.length))).toBeLessThan(MAX_LABEL_TEXT + 100);
+    expect(eventMarkers[0].note).toHaveLength(100_000);
+    expect(estimateLabelWidth('\n'.repeat(200_000))).toBeGreaterThan(0);
 });

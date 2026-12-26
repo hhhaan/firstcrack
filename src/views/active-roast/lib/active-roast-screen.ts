@@ -3,6 +3,7 @@ import type { PhaseSegment } from '@features/active-roast/lib/phases';
 import { toDisplayRoR } from '@features/active-roast/lib/temperature';
 import type { TemperatureUnit } from '@features/active-roast/model/settings';
 import type { RoastPhase } from '@features/active-roast/model/status';
+import { maxOf, minOf } from '@shared/lib/extent';
 
 type TempSample = { bt: number | null; et: number | null };
 
@@ -83,8 +84,8 @@ export const chargeWaitTempBand = (input: {
           ].filter((temp): temp is number => temp != null)
         : [];
     return {
-        tempMinC: Math.floor(Math.min(input.tempMinC, ...samples) / 10) * 10,
-        tempMaxC: Math.ceil(Math.max(input.tempMaxC, ...samples) / 10) * 10,
+        tempMinC: Math.floor(minOf(input.tempMinC, samples) / 10) * 10,
+        tempMaxC: Math.ceil(maxOf(input.tempMaxC, samples) / 10) * 10,
     };
 };
 

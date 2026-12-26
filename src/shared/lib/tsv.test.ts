@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 const { reportTsvRestoreDroppedRows } = vi.hoisted(() => ({ reportTsvRestoreDroppedRows: vi.fn() }));
 vi.mock('@shared/lib/sentry', () => ({ reportTsvRestoreDroppedRows }));
 
-import { parseTsv } from './tsv';
+import { MAX_CURVE_BYTES, MAX_CURVE_ROWS, MAX_EXTRA_SENSORS, parseTsv } from './tsv';
 import { formatRoastTsvRow, formatTsvRows, TSV_HEADER } from './tsv-writer';
 
 const HEADER = 'time\tbt\tet\tror\theater\tfan\tdrum';
@@ -261,5 +261,42 @@ it('retains changing physical feedback units through TSV serialization and reloa
         heater: null,
         fan: null,
         drum: null,
+    });
+});
+
+describe('parseTsv limits', () => {
+    const extraRow = (t: number, readings: object[]) =>
+        [t, 100, ...Array(11).fill(''), JSON.stringify(readings)].join('\t');
+    const sensors = (count: number, prefix = 's') =>
+        Array.from({ length: count }, (_, i) => ({ id: `${prefix}${i}`, label: 'L', unit: 'C', value: i }));
+
+    it('keeps every sample of the longest curve and rejects a longer one instead of cutting it', () => {
+        const rows = Array.from({ length: MAX_CURVE_ROWS }, (_, t) => `${t}\t100`);
+        expect(parseTsv([HEADER, ...rows].join('\n'))).toHaveLength(MAX_CURVE_ROWS);
+        expect(() => parseTsv([HEADER, ...rows, '30000\t100'].join('\n'))).toThrow('too many samples');
+    });
+
+    it('rejects a file above the byte limit', () => {
+        expect(() => parseTsv(`${HEADER}\n${'x'.repeat(MAX_CURVE_BYTES)}`)).toThrow('too large');
+    });
+
+    it('bounds readings per row and distinct sensors per file, keeping the temperatures', () => {
+        reportTsvRestoreDroppedRows.mockClear();
+        const points = parseTsv(
+            [
+                HEADER,
+                extraRow(0, sensors(MAX_EXTRA_SENSORS)),
+                extraRow(1, sensors(MAX_EXTRA_SENSORS + 1)),
+                extraRow(2, sensors(1, 'new')),
+                extraRow(3, sensors(1)),
+            ].join('\n'),
+        );
+        expect(points.map((p) => [p.bt, p.extraReadings?.length])).toEqual([
+            [100, MAX_EXTRA_SENSORS],
+            [100, undefined],
+            [100, undefined],
+            [100, 1],
+        ]);
+        expect(reportTsvRestoreDroppedRows).toHaveBeenCalledWith(2);
     });
 });

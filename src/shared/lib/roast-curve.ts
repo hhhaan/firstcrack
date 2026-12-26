@@ -1,3 +1,4 @@
+import { maxOf } from '@shared/lib/extent';
 import { fetchTsvFromR2 } from '@shared/lib/r2';
 import { toNumericRoastEvents } from '@shared/lib/roast-delta';
 import { parseTsv, type TsvPoint } from '@shared/lib/tsv';
@@ -23,7 +24,12 @@ export const curveQueryConfig = (tsvPath: string | null | undefined, fallbackKey
 
 /** Display only: BBP precedes Charge (0); stored End-relative samples stay untouched. */
 export function combineBbpCurve(roast: TsvPoint[], bbp: TsvPoint[], seconds?: number | null) {
-    const duration = bbp[0]?.bbpChargeOffsetSec ?? Math.max(seconds ?? 0, ...bbp.map((p) => p.t), 0);
+    const duration =
+        bbp[0]?.bbpChargeOffsetSec ??
+        maxOf(
+            Math.max(seconds ?? 0, 0),
+            bbp.map((p) => p.t),
+        );
     if (!bbp.length || duration <= 0) return { points: roast, bbpRange: undefined };
     const hasChargeSample = roast.some((p) => p.t === 0);
     const beforeCharge = bbp

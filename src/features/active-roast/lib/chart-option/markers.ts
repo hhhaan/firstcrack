@@ -18,6 +18,7 @@ import {
 import { controlChangeLabel, formatRoastNote } from '@features/active-roast/lib/roast-note';
 import { formatTemp, toDisplayTemp } from '@features/active-roast/lib/temperature';
 import { roastEventLabel } from '@shared/i18n/roast-event-label';
+import { maxOf } from '@shared/lib/extent';
 import type { EventMarkerStyle, TemperatureUnit } from '../../model/settings';
 import { TP_MARKER_ID } from '../constants';
 import type { TurningPoint } from '../turningPoints';
@@ -31,21 +32,51 @@ import type { ResolvedChartColors, RoastEventMarker } from './types';
  */
 export const NEAREST_BT_MAX_SEC = 5;
 
-/** 시간축에서 가장 가까운 BT 표시값 조회. 허용 거리 밖이면 null. */
-export const nearestBtAt = (xs: number[], btActual: (number | null)[], timeSec: number): number | null => {
-    if (!xs.length) return null;
-    let bestIdx = -1;
-    let bestDist = Infinity;
-    for (let i = 0; i < xs.length; i++) {
-        if (!Number.isFinite(xs[i]) || !Number.isFinite(btActual[i])) continue;
-        const d = Math.abs(xs[i] - timeSec);
-        if (d < bestDist) {
-            bestDist = d;
-            bestIdx = i;
-        }
-    }
-    return bestIdx >= 0 && bestDist <= NEAREST_BT_MAX_SEC ? btActual[bestIdx] : null;
+type BtLookup = {
+    /** 시간축에서 가장 가까운 BT 표시값. 허용 거리 밖이면 null. */
+    near: (timeSec: number) => number | null;
+    empty: boolean;
 };
+
+/** Reads the curve once. Each lookup after that is a binary search, so thousands of marks stay cheap. */
+export const btLookup = (xs: number[], btActual: (number | null)[]): BtLookup => {
+    const samples: { x: number; bt: number }[] = [];
+    let sorted = true;
+    for (let i = 0; i < xs.length; i++) {
+        const x = xs[i];
+        const bt = btActual[i];
+        if (!Number.isFinite(x) || bt == null || !Number.isFinite(bt)) continue;
+        if (samples.length > 0 && x < samples[samples.length - 1].x) sorted = false;
+        samples.push({ x, bt });
+    }
+    if (!sorted) samples.sort((a, b) => a.x - b.x);
+    /** First sample at or after a time. */
+    const firstFrom = (timeSec: number) => {
+        let lo = 0;
+        let hi = samples.length;
+        while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if (samples[mid].x < timeSec) lo = mid + 1;
+            else hi = mid;
+        }
+        return lo;
+    };
+    return {
+        empty: samples.length === 0,
+        near: (timeSec) => {
+            if (!Number.isFinite(timeSec)) return null;
+            const from = firstFrom(timeSec);
+            const after = samples[from];
+            // The first of several samples at one time wins, and the earlier side wins a tie.
+            const before = from > 0 ? samples[firstFrom(samples[from - 1].x)] : undefined;
+            const best = before && (!after || timeSec - before.x <= after.x - timeSec) ? before : after;
+            return best && Math.abs(best.x - timeSec) <= NEAREST_BT_MAX_SEC ? best.bt : null;
+        },
+    };
+};
+
+export const nearestBtAt = (xs: number[], btActual: (number | null)[], timeSec: number): number | null =>
+    btLookup(xs, btActual).near(timeSec);
 
 /** In-window marker with a nearby BT sample, or an in-window marker on an empty curve. */
 export const isCurveMarkerVisible = (
@@ -54,10 +85,10 @@ export const isCurveMarkerVisible = (
     xMax: number,
     xs: number[],
     btActual: (number | null)[],
+    bt = btLookup(xs, btActual),
 ): boolean => {
     if (!Number.isFinite(timeSec) || timeSec < xMin || timeSec > xMax) return false;
-    if (nearestBtAt(xs, btActual, timeSec) != null) return true;
-    return !xs.some((x, i) => Number.isFinite(x) && Number.isFinite(btActual[i]));
+    return bt.empty || bt.near(timeSec) != null;
 };
 
 /**
@@ -88,10 +119,11 @@ export const isEventMarkerVisible = (
     xMax: number,
     xs: number[],
     btActual: (number | null)[],
+    bt = btLookup(xs, btActual),
 ): boolean => {
     if (!Number.isFinite(timeSec) || timeSec < xMin || timeSec > xMax) return false;
     if (event === 'Note' || event === 'Fan' || event === 'Drum') return true;
-    return isCurveMarkerVisible(timeSec, xMin, xMax, xs, btActual);
+    return isCurveMarkerVisible(timeSec, xMin, xMax, xs, btActual, bt);
 };
 
 const formatMarkerTime = (timeSec: number) => {
@@ -148,9 +180,9 @@ const markerLabelAdvance = (text: string) => {
 export const estimateLabelWidth = (text: string, scale = 1) =>
     Math.min(
         scaleChartPx(MARKER_LABEL_MAX_WIDTH_PX, scale),
-        Math.max(
+        maxOf(
             scaleChartPx(MARKER_LABEL_MIN_WIDTH_PX, scale),
-            ...text.split('\n').map((line) => scaleChartPx(markerLabelAdvance(line), scale)),
+            text.split('\n').map((line) => scaleChartPx(markerLabelAdvance(line), scale)),
         ),
     );
 
@@ -420,6 +452,33 @@ type CurveLabelBuildParams = Pick<
     | 'machineId'
 > & { colors?: ResolvedChartColors };
 
+/**
+ * Label layout compares every pair and measures every character, on each render. Both limits are far above what a
+ * chart can show; the event list keeps every row and the whole note.
+ */
+export const MAX_CHART_MARKERS = 500;
+export const MAX_LABEL_TEXT = 2000;
+/** Counts only markers that will be drawn, so hidden ones never use up the limit. */
+const drawnMarkers = (
+    markers: RoastEventMarker[],
+    { xMin, xMax, xs, btActual }: Pick<MarkerBuildParams, 'xMin' | 'xMax' | 'xs' | 'btActual'>,
+    hideCharge: boolean,
+    bt = btLookup(xs, btActual),
+) => {
+    const drawn: RoastEventMarker[] = [];
+    for (const marker of markers) {
+        if (drawn.length >= MAX_CHART_MARKERS) break;
+        if (hideCharge && marker.event === 'Charge') continue;
+        const visible = marker.reference
+            ? Number.isFinite(marker.timeSec) && marker.timeSec >= xMin && marker.timeSec <= xMax
+            : isEventMarkerVisible(marker.event, marker.timeSec, xMin, xMax, xs, btActual, bt);
+        if (visible) drawn.push(marker);
+    }
+    return drawn;
+};
+const labelNote = (text: string | undefined) =>
+    text && text.length > MAX_LABEL_TEXT ? `${text.slice(0, MAX_LABEL_TEXT)}…` : text;
+
 /** One source for rendered annotations and their click/drag targets. */
 export const buildCurveLabels = ({
     eventMarkerStyle,
@@ -445,18 +504,14 @@ export const buildCurveLabels = ({
         if (nearest != null) return `${nearest.toFixed(1)}${unitLabel}`;
         return m.temp?.trim() || '—';
     };
+    const bt = btLookup(xs, btActual);
     return [
-        ...eventMarkers.flatMap((marker): CurveLabelItem[] => {
-            if (hideChargeLabel && marker.event === 'Charge') return [];
-            const visible = marker.reference
-                ? Number.isFinite(marker.timeSec) && marker.timeSec >= xMin && marker.timeSec <= xMax
-                : isEventMarkerVisible(marker.event, marker.timeSec, xMin, xMax, xs, btActual);
-            if (!visible) return [];
-            const nearest = marker.reference ? null : nearestBtAt(xs, btActual, marker.timeSec);
-            const onCurve = markerCurveY(nearest, marker.tempC, temperatureUnit);
-            const labelAtTop = !callout || onCurve == null;
-            return [
-                {
+        ...drawnMarkers(eventMarkers, { xMin, xMax, xs, btActual }, hideChargeLabel, bt).map(
+            (marker): CurveLabelItem => {
+                const nearest = marker.reference ? null : bt.near(marker.timeSec);
+                const onCurve = markerCurveY(nearest, marker.tempC, temperatureUnit);
+                const labelAtTop = !callout || onCurve == null;
+                return {
                     marker,
                     timeSec: marker.timeSec,
                     y: onCurve ?? tempYMax,
@@ -464,7 +519,7 @@ export const buildCurveLabels = ({
                         marker.event,
                         marker.timeSec,
                         markerTemp(marker, nearest),
-                        marker.event === 'Note' ? formatRoastNote(marker, '\n', machineId) : marker.note,
+                        labelNote(marker.event === 'Note' ? formatRoastNote(marker, '\n', machineId) : marker.note),
                     ),
                     color: (isControlEvent(marker.event) ? colors?.eventControl : colors?.markerLabelColor) ?? '',
                     opacity: marker.reference ? REFERENCE_EVENT_OPACITY : 1,
@@ -473,11 +528,11 @@ export const buildCurveLabels = ({
                     labelAtTop,
                     showLeader: callout && !labelAtTop,
                     topInsetPx: noteLabelTopInsetPx(labelAtTop, fontScale),
-                },
-            ];
-        }),
+                };
+            },
+        ),
         ...turningPoints
-            .filter((tp) => isCurveMarkerVisible(tp.timeSec, xMin, xMax, xs, btActual))
+            .filter((tp) => isCurveMarkerVisible(tp.timeSec, xMin, xMax, xs, btActual, bt))
             .map((tp) => ({
                 marker: {
                     logId: TP_MARKER_ID,
@@ -489,7 +544,7 @@ export const buildCurveLabels = ({
                     color: '',
                 },
                 timeSec: tp.timeSec,
-                y: nearestBtAt(xs, btActual, tp.timeSec) ?? toDisplayTemp(tp.temp, temperatureUnit),
+                y: bt.near(tp.timeSec) ?? toDisplayTemp(tp.temp, temperatureUnit),
                 text: eventLabelText('TP', tp.timeSec, formatTemp(tp.temp, temperatureUnit)),
                 color: colors?.markerLabelColor ?? '',
                 below: true,
@@ -528,11 +583,7 @@ export const buildMarkers = (params: MarkerBuildParams): MarkerBuildResult => {
     // tempLine: 온도 차트만. line: 온도 차트와 컨트롤 차트.
     const guideMarkLines: object[] = [];
     const controlGuideMarkLines: object[] = [];
-    const markerVisible = (marker: RoastEventMarker) =>
-        marker.reference
-            ? Number.isFinite(marker.timeSec) && marker.timeSec >= xMin && marker.timeSec <= xMax
-            : isEventMarkerVisible(marker.event, marker.timeSec, xMin, xMax, xs, btActual);
-    const lineEvents = eventMarkers.filter((m) => m.event !== 'Charge' && markerVisible(m));
+    const lineEvents = drawnMarkers(eventMarkers, { xMin, xMax, xs, btActual }, true);
     if (charged && Number.isFinite(currentTimeSec) && currentTimeSec >= xMin && currentTimeSec <= xMax) {
         const nowLineStyle = {
             color: colors.currentTimeLine,

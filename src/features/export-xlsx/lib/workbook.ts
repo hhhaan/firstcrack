@@ -9,6 +9,13 @@ import type { Row, Sheet } from 'write-excel-file/browser';
 
 export class WorkbookRowLimitError extends Error {}
 
+/** Every sample writes a cell per sensor column. One machine adds at most 18, a Cropster import a few dozen. */
+const MAX_EXTRA_COLUMNS = 300;
+const MAX_EXTRA_CELLS = 20_000_000;
+
+const sensorKey = (sensor: { id: string; label: string; unit: string }) =>
+    JSON.stringify([sensor.id, sensor.label, sensor.unit]);
+
 export type ExportBatch = { session: RoastSessionWithRelations; curve: TsvPoint[]; bbp: TsvPoint[] };
 
 const row = (values: (string | number | null | undefined)[]): Row =>
@@ -40,8 +47,11 @@ export const buildRoastWorkbook = (batches: ExportBatch[]): Sheet<Blob>[] => {
     for (const { curve, bbp } of batches) {
         for (const point of [...curve, ...bbp]) {
             for (const sensor of point.extraReadings ?? []) {
-                const key = JSON.stringify([sensor.id, sensor.label, sensor.unit]);
+                const key = sensorKey(sensor);
+                if (extraColumns.has(key)) continue;
                 extraColumns.set(key, `${sensor.label} [${sensor.id}]${sensor.unit ? ` (${sensor.unit})` : ''}`);
+                if (extraColumns.size > MAX_EXTRA_COLUMNS || extraColumns.size * curveCount > MAX_EXTRA_CELLS)
+                    throw new WorkbookRowLimitError();
             }
         }
     }
@@ -157,7 +167,12 @@ export const buildRoastWorkbook = (batches: ExportBatch[]): Sheet<Blob>[] => {
             ['roast', curve],
             ['bbp', bbp],
         ] as const) {
-            for (const p of points)
+            for (const p of points) {
+                const extras = new Map<string, number | null>();
+                for (const sensor of p.extraReadings ?? []) {
+                    const key = sensorKey(sensor);
+                    if (!extras.has(key)) extras.set(key, sensor.value);
+                }
                 curves.push(
                     row([
                         s.id,
@@ -178,14 +193,10 @@ export const buildRoastWorkbook = (batches: ExportBatch[]): Sheet<Blob>[] => {
                         p.sensorClock,
                         p.processing ? JSON.stringify(p.processing) : null,
                         p.bbpChargeOffsetSec,
-                        ...[...extraColumns.keys()].map(
-                            (key) =>
-                                p.extraReadings?.find(
-                                    (sensor) => JSON.stringify([sensor.id, sensor.label, sensor.unit]) === key,
-                                )?.value,
-                        ),
+                        ...[...extraColumns.keys()].map((key) => extras.get(key)),
                     ]),
                 );
+            }
         }
         // Keep saved heat edits separate from the originally recorded log and Heat Set samples.
         for (const [source, values] of [

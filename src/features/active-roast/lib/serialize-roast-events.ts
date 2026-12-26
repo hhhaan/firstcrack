@@ -45,11 +45,14 @@ const optionalJsonString = (v: unknown): string | null | undefined => {
     return undefined;
 };
 
+/** Same limit as update_roast_session_record, far above any real roast. A member can write the column directly. */
+const MAX_STORED_EVENTS = 5000;
+
 /** Coerce DB/json into StoredRoastEvent[] — corrupt → []. */
 export const parseStoredRoastEvents = (raw: unknown): StoredRoastEvent[] => {
     if (!Array.isArray(raw)) return [];
     const out: StoredRoastEvent[] = [];
-    for (const item of raw) {
+    for (const item of raw.slice(0, MAX_STORED_EVENTS)) {
         if (item == null || typeof item !== 'object') continue;
         const o = item as Record<string, unknown>;
         const type = typeof o.type === 'string' ? o.type : null;

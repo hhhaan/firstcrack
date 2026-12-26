@@ -53,11 +53,11 @@ const batch = (patch: Partial<ExportBatch> = {}): ExportBatch => ({
 const values = (data: ReturnType<typeof buildRoastWorkbook>[number]['data']) =>
     data.map((r) => r.map((c) => (c && typeof c === 'object' && 'value' in c ? c.value : c)));
 
-describe('roast XLSX workbook', () => {
-    beforeAll(async () => {
-        await i18n.init({ lng: 'ko', resources: { ko: { translation: ko } } });
-    });
+beforeAll(async () => {
+    await i18n.init({ lng: 'ko', resources: { ko: { translation: ko } } });
+});
 
+describe('roast XLSX workbook', () => {
     it('joins numeric batch summaries, every recorded curve sample and all event payloads by batch ID', () => {
         const sheets = buildRoastWorkbook([
             batch(),
@@ -120,4 +120,42 @@ describe('roast XLSX workbook', () => {
         expect(blob.type).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         expect([...new Uint8Array(await blob.arrayBuffer()).slice(0, 4)]).toEqual([80, 75, 3, 4]);
     });
+});
+
+it('refuses more sensor columns than a sheet can hold and keeps the first of two equal readings', () => {
+    const withSensors = (prefix: string, count: number) =>
+        batch({
+            curve: [
+                {
+                    ...point,
+                    extraReadings: Array.from({ length: count }, (_, i) => ({
+                        id: `${prefix}${i}`,
+                        label: 'L',
+                        unit: '',
+                        value: i,
+                    })),
+                },
+            ],
+        });
+    expect(() => buildRoastWorkbook(['a', 'b', 'c', 'd', 'e'].map((p) => withSensors(p, 60)))).not.toThrow();
+    expect(() => buildRoastWorkbook(['a', 'b', 'c', 'd', 'e', 'f'].map((p) => withSensors(p, 60)))).toThrow(
+        WorkbookRowLimitError,
+    );
+    const reading = { id: 'it', label: 'Inlet', unit: '°C' };
+    const curves = values(
+        buildRoastWorkbook([
+            batch({
+                curve: [
+                    {
+                        ...point,
+                        extraReadings: [
+                            { ...reading, value: 1 },
+                            { ...reading, value: 2 },
+                        ],
+                    },
+                ],
+            }),
+        ])[1].data,
+    );
+    expect(curves[1][curves[1].length - 1]).toBe(1);
 });

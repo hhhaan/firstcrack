@@ -1963,7 +1963,7 @@
         "exportCsvFailed": "Couldn't save the CSV file.",
         "exportXlsxFailed": "Couldn't save the XLSX file.",
         "exportCurveFailed": "Export stopped: couldn't load the curve for batch {{batch}}.",
-        "exportXlsxTooLarge": "Excel sheet row limit exceeded. Choose a shorter date range.",
+        "exportXlsxTooLarge": "Excel sheet size limit exceeded. Choose a shorter date range.",
         "exportModal": {
             "title": "Export",
             "description": "Choose a date range for this export. This is separate from the list filters above.",

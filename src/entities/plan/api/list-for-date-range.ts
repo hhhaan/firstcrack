@@ -34,8 +34,10 @@ export async function listForDateRange(
             .lte('date', endDate),
         supabase
             .from('roast_plan_batches')
-            .select('*, roast_sessions(count)')
+            .select('*, roast_sessions(count), roast_day_plans!inner(user_id)')
             .not('recurrence_rule_id', 'is', null)
+            // RLS also returns other workspaces this user can open.
+            .eq('roast_day_plans.user_id', userId)
             .gte('scheduled_date', startDate)
             .lte('scheduled_date', endDate),
         supabase
@@ -52,7 +54,9 @@ export async function listForDateRange(
     if (oneOffResult.error) throw oneOffResult.error;
 
     const dateToPlanId = new Map((plans ?? []).map((p) => [p.date, p.id]));
-    const exceptions: PlanBatchWithProgress[] = (exceptionsResult.data ?? []).map(withProgress);
+    const exceptions: PlanBatchWithProgress[] = (exceptionsResult.data ?? []).map(
+        ({ roast_day_plans: _plan, ...row }) => withProgress(row),
+    );
 
     // One-off rows never store scheduled_date (recurrence-exception column) —
     // derive it from the owning plan's date so date-keyed consumers see them.
@@ -66,14 +70,15 @@ export async function listForDateRange(
 
     for (const rule of rules) {
         const ruleStart = new Date(`${rule.dtstart}T00:00:00`);
-        if (rule.until && new Date(`${rule.until}T23:59:59`) < rangeStart) continue;
+        const until = rule.until ? new Date(`${rule.until}T23:59:59`) : null;
+        if (until && until < rangeStart) continue;
 
         // Expand dates in range
         const expandedDates = expandRRuleInRange(
             rule.rrule,
             ruleStart,
             rangeStart,
-            rule.until ? new Date(`${rule.until}T23:59:59`) : rangeEnd,
+            until && until < rangeEnd ? until : rangeEnd,
         );
 
         // Filter exceptions for this rule
@@ -102,7 +107,9 @@ export async function listForDateRange(
 
             if (instance.exceptionType === 'modified' && instance.exception) {
                 // Use exception data
-                const exBatch = exceptions.find((e) => e.original_date === instance.originalDate);
+                const exBatch = exceptions.find(
+                    (e) => e.recurrence_rule_id === rule.id && e.original_date === instance.originalDate,
+                );
                 // Exception rows may not store rrule; use master rule
                 if (exBatch) result.push({ ...exBatch, rrule: exBatch.rrule ?? rule.rrule });
             } else if (instance.exceptionType === 'normal') {

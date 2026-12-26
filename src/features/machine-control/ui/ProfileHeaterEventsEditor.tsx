@@ -14,6 +14,8 @@ type Props = {
     tpTime: number;
     btPoints: ReplayPoint[];
     source: ReplayPlanSource | null;
+    /** See HeaterEventsEditor. */
+    unreadable?: boolean;
     unit: 'C' | 'F';
     /** `history` edits the saved record, including new and removed steps. Never sends machine commands. */
     mode?: 'profile' | 'history';
@@ -28,6 +30,7 @@ export const ProfileHeaterEventsEditor = ({
     tpTime,
     btPoints,
     source,
+    unreadable,
     unit,
     mode = 'profile',
     saveErrorMessage,
@@ -47,6 +50,7 @@ export const ProfileHeaterEventsEditor = ({
             tpTime={tpTime}
             btPoints={btPoints}
             source={source}
+            unreadable={unreadable}
             unit={unit}
             heaterMin={heater.min}
             heaterMax={heater.max}

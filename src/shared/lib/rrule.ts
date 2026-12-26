@@ -57,6 +57,11 @@ export function buildRRule(interval: RecurrenceInterval, options?: { until?: Dat
  * @returns Array of Date objects within the range
  */
 export function expandRRuleInRange(rruleStr: string, dtstart: Date, rangeStart: Date, rangeEnd: Date): Date[] {
+    // A member can store any text or date. An unusable rule has no occurrences; it must not break the schedule.
+    if (!SUPPORTED_RRULE.test(rruleStr) || rruleStr.length > MAX_RRULE_LENGTH) return [];
+    if ([dtstart, rangeStart, rangeEnd].some((date) => !Number.isFinite(date.getTime()))) return [];
+    if (rangeEnd < rangeStart) return [];
+
     // rrule reads UTC fields, so expand in "floating" UTC: each local calendar date becomes
     // UTC midnight of the same y/m/d. Passing local midnight directly anchors UTC+ zones on
     // the previous day (monthly rules skip/duplicate days) and shifts weeks across DST.
@@ -67,7 +72,7 @@ export function expandRRuleInRange(rruleStr: string, dtstart: Date, rangeStart: 
     const from = dtstartUtc > rangeStartUtc ? dtstartUtc : rangeStartUtc;
     const to = toFloatingUtc(rangeEnd, 23, 59, 59, 999);
 
-    const rule = rruleWithDtstart(rruleStr, dtstartUtc);
+    const rule = rruleWithDtstart(rruleStr, dtstartUtc, from);
     return rule.between(from, to, true).map((d) => new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
 
@@ -181,12 +186,46 @@ export function parseRruleToInterval(rrule: string | null): RecurrenceInterval |
 
 // ── Internal types ────────────────────────────────────────────────────────────
 
+/**
+ * Same shape as private.enforce_recurrence_rule_shape(): what buildRRule writes, plus DTSTART and weekdays in case
+ * an older client stored them. Time parts and FREQ=HOURLY or faster would expand without limit on the UI thread.
+ * Weekdays with DAILY are out because "every 7 days, on Tuesday" can match nothing and still be searched for.
+ */
+const MAX_RRULE_LENGTH = 300;
+const WEEKDAY = '(?:MO|TU|WE|TH|FR|SA|SU)';
+const COMMON_PARTS = `INTERVAL=[1-9]\\d{0,2}|COUNT=[1-9]\\d{0,2}|UNTIL=\\d{8}(?:T\\d{6}Z?)?|WKST=${WEEKDAY}`;
+const SUPPORTED_RRULE = new RegExp(
+    '^(?:DTSTART:\\d{8}(?:T\\d{6}Z?)?\\n)?(?:RRULE:)?' +
+        `FREQ=(?:DAILY(?:;(?:${COMMON_PARTS})){0,6}` +
+        `|(?:WEEKLY|MONTHLY)(?:;(?:${COMMON_PARTS}|BYDAY=${WEEKDAY}(?:,${WEEKDAY}){0,6})){0,6})$`,
+);
+const DAY_MS = 86_400_000;
+
 /** Local calendar date of `d` as a UTC instant on the same y/m/d (rrule's floating time). */
 const toFloatingUtc = (d: Date, h = 0, m = 0, s = 0, ms = 0): Date =>
     new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), h, m, s, ms));
 
-const rruleWithDtstart = (rruleStr: string, dtstart: Date): RRule => {
+/** rrule steps through every period since dtstart, so start an old rule at a later occurrence of the same series. */
+const skipElapsedPeriods = (start: Date, from: Date, freq: Frequency | undefined, interval: number): Date => {
+    if (freq !== Frequency.MONTHLY) {
+        const period = (freq === Frequency.WEEKLY ? 7 : 1) * interval * DAY_MS;
+        return new Date(start.getTime() + Math.floor((from.getTime() - start.getTime()) / period) * period);
+    }
+    // `interval` years is a whole number of periods. 29 February exists only in some of those years.
+    const skipped = new Date(start);
+    let years = Math.floor((from.getUTCFullYear() - start.getUTCFullYear() - 1) / interval) * interval;
+    for (; years > 0; years -= interval) {
+        skipped.setTime(start.getTime());
+        skipped.setUTCFullYear(start.getUTCFullYear() + years);
+        if (skipped.getUTCDate() === start.getUTCDate()) return skipped;
+    }
+    return start;
+};
+
+const rruleWithDtstart = (rruleStr: string, start: Date, from: Date): RRule => {
     const parsed = RRule.parseString(rruleStr);
+    // COUNT is counted from the first occurrence, and the accepted shape bounds it.
+    const dtstart = parsed.count ? start : skipElapsedPeriods(start, from, parsed.freq, parsed.interval ?? 1);
     // UNTIL is an absolute instant; keep "occurrences up to its local date" in floating time.
     if (parsed.until) parsed.until = toFloatingUtc(parsed.until, 23, 59, 59, 999);
     return new RRule({ ...parsed, dtstart });

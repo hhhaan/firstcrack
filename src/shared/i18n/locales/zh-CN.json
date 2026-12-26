@@ -1935,7 +1935,7 @@
         "exportCsvFailed": "无法保存 CSV 文件。",
         "exportXlsxFailed": "无法保存 XLSX 文件。",
         "exportCurveFailed": "无法加载批次 {{batch}} 的曲线，已停止导出。",
-        "exportXlsxTooLarge": "超出Excel工作表行数限制。请选择更短的日期范围。",
+        "exportXlsxTooLarge": "超出Excel工作表大小限制。请选择更短的日期范围。",
         "exportModal": {
             "title": "导出",
             "description": "选择导出时间范围。与上方列表筛选互不影响。",

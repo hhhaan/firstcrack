@@ -28,6 +28,7 @@ export const RecordHeaterEditor = ({ session, points, unit, onSave, errorText, o
             tpTime={plan.tpTime}
             btPoints={points}
             source={plan.source}
+            unreadable={plan.unreadable}
             unit={unit}
             saveErrorMessage={errorText}
             onClose={onClose}
