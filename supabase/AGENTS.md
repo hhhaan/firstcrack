@@ -81,7 +81,8 @@ Presign expiry: **300s** (`_shared/r2.ts`). Profile keys: `profiles/{uuid}/{uuid
 | R2 objects | Client PUT/GET only via presigned URLs from get-*-url EFs |
 | `sales_channel_secrets`, `cafe24_oauth_pending` | Edge service role only (RLS on, no authenticated grant) |
 | `subscriptions`, billing columns on `profiles` | `polar-webhook` (client write locked by migrations) |
-| `profiles.simulator_enabled` | service role only (client write frozen with billing columns) |
+| `profiles.simulator_enabled`, `created_at` (trial start), `country_code` | service role only (client values are ignored, frozen with billing columns) |
+| `profiles` delete | none directly: no client policy or grant, the row cascades from `auth.users` |
 | `auth.users` delete (account deletion) | `delete-account` only; every user-owned table cascades from `auth.users` or `profiles` (`20261219120000_*`) |
 | Multi-ledger stock | RPCs: `save_roast_op`, `insert_stock_events_batch`, `upsert_roasted_inbound`, `insert_packaging_op`, `insert_roasted_stock_events_batch`, `fulfill_order`, `cancel_order` |
 | Channel orders upsert | `order-sync` / `order-webhook` adapters |

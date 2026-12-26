@@ -18,6 +18,11 @@ for lifetime usage only, matching its previous exclusion from monthly counts.
 Historical discarded Charges cannot be reconstructed. Event grants exclude all
 pre-enrollment history and are not renewed by switching plans away and back.
 
+The ordinary trial starts at `profiles.created_at`, and the usage ledger cascades
+from the profile. Clients therefore cannot change `created_at` or delete their
+profile (`20261225060000_*`). To correct a start date, use the administrative
+database path.
+
 ## Event enrollment and rollout
 
 `trial-event` has the same desktop features and machine access as `tester`.
@@ -102,6 +107,8 @@ applies that isolated schema to a disposable PostgreSQL 15 container. Eight
 concurrent admissions compete for the last slot of trial, event and Pro accounts;
 eight duplicate Charge/save requests still count once. An unlimited account also
 counts eight concurrent acknowledgements of the same UUID only once.
+`supabase/tests/profile_trial_anchor.sql` checks on a full local schema that a client
+cannot restart its trial through its profile row.
 Frontend tests cover synchronous Charge, preparation ownership/expiry/rollover,
 Cancel Drop, discard, outbox persistence/reconnect and workspace switches.
 
