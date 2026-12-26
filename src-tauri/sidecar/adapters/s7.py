@@ -8,7 +8,7 @@ from collections.abc import Callable
 from typing import Any
 
 import config
-from adapters.base import Reading
+from adapters.base import Reading, ReplyTimedOut
 from adapters.block_plan import BLOCK_MAX_FAILURES as _BLOCK_MAX_FAILURES  # noqa: F401  (tests import it here)
 from adapters.block_plan import Block, BlockReads
 from adapters.block_plan import plan_blocks as _merge_spans
@@ -22,6 +22,78 @@ _log = logging.getLogger(__name__)
 
 class CommandReadbackMismatch(IOError):
     """Fresh command bytes differ; a retry may write again while it still owns control."""
+
+
+class _ReplyGuard:
+    """A snap7 client that is not used again once a reply is late.
+
+    snap7 does not match a reply to its request, and python-snap7 pads or cuts the bytes to the
+    requested size. After one receive timeout every later request therefore reads the answer to the
+    one before it, and the length check cannot see it: BT and ET swap once, then BT reads 0.0 until
+    the reconnect (FC-H). Only a new connection drops the late reply.
+    """
+
+    def __init__(self, client: Any) -> None:
+        self._client = client
+        self.lost = False
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._client, name)
+
+    def get_connected(self) -> bool:
+        return not self.lost and self._client.get_connected()
+
+    def get_cpu_state(self) -> Any:
+        return self._exchange(self._client.get_cpu_state)
+
+    def db_read(self, *args: Any) -> Any:
+        return self._exchange(self._client.db_read, *args)
+
+    def read_area(self, *args: Any) -> Any:
+        return self._exchange(self._client.read_area, *args)
+
+    def db_write(self, *args: Any) -> Any:
+        return self._exchange(self._client.db_write, *args)
+
+    def write_area(self, *args: Any) -> Any:
+        return self._exchange(self._client.write_area, *args)
+
+    def write_area_after_loss(self, *args: Any) -> None:
+        """Send a whole value on a lost connection. Its bytes do not depend on any reply."""
+        self._client.write_area(*args)
+
+    def renew(self, *address: Any) -> None:
+        """Open a new connection with the same client. The late reply goes with the old one."""
+        self._client.disconnect()
+        self._client.connect(*address)
+        time.sleep(0.2)  # as in connect()
+        self.lost = False
+
+    def _exchange(self, request: Callable[..., Any], *args: Any) -> Any:
+        if self.lost:
+            raise ReplyTimedOut("S7 connection dropped after a reply timed out")
+        started = time.monotonic()
+        try:
+            result = request(*args)
+        except Exception as exc:
+            if self._late(started) or any(term in str(exc).lower() for term in ("timed out", "timeout", "recv")):
+                self.lost = True
+                raise ReplyTimedOut(f"S7 reply timed out: {exc}") from exc
+            raise
+        # Reads raise on an error code. Writes return it.
+        if type(result) is int and result != 0 and self._late(started):
+            self.lost = True
+            raise ReplyTimedOut(f"S7 write reply timed out: code {result:#x}")
+        return result
+
+    @staticmethod
+    def _late(started: float) -> bool:
+        # The driver's own clock ticks in about 16 ms steps, so its timeout can end slightly early.
+        return time.monotonic() - started >= 0.9 * config.S7_RECV_TIMEOUT_MS / 1000.0
+
+
+def _is_lost(plc: Any) -> bool:
+    return isinstance(plc, _ReplyGuard) and plc.lost
 
 
 def _client_alive(plc: Any, diagnostics: S7Diagnostics | None = None) -> bool:
@@ -243,13 +315,13 @@ class S7Adapter:
                     client.disconnect()
                     client.destroy()
                     raise ConnectionError("연결 시도가 취소되었습니다.")
-                self._plc = client
+                self._plc = plc = _ReplyGuard(client)
                 # 취소돼도 executor는 계속 돈다 — CPU 조회 중 destroy되지 않게 같은 락을 유지한다.
-                if not _client_alive(client, diagnostics):
+                if not _client_alive(plc, diagnostics):
                     raise ConnectionError(
                         f"S7 연결 실패: {self._host}:{self._port} (rack={self._rack}, slot={self._slot})"
                     )
-                if session != self._session or self._plc is not client:
+                if session != self._session or self._plc is not plc:
                     raise ConnectionError("연결 시도가 취소되었습니다.")
             finally:
                 self._io_lock.release()
@@ -286,9 +358,19 @@ class S7Adapter:
                 )
                 return
             try:
+                claimed = held
+                if self._plc is None:
+                    # A command that passed its session check just before this disconnect can mark its
+                    # claim after `held` was taken. It has finished now that the lock is ours.
+                    claimed, self._control_session_held = held or self._control_session_held, False
                 spec = self._control_session
-                if held and spec is not None and "release" in spec:
+                if claimed and spec is not None and "release" in spec:
                     try:
+                        if _is_lost(plc):
+                            # The release rewrites a byte it has just read, so it needs a connection
+                            # without the late reply. This may be the last chance to hand control back.
+                            _probe_tcp(self._host, self._port, config.S7_PROBE_TIMEOUT_S)
+                            plc.renew(self._host, self._rack, self._slot, self._port)
                         if plc.get_connected():
                             self._write_session_bit(plc, spec, spec["release"])
                     except Exception:
@@ -317,7 +399,9 @@ class S7Adapter:
             time.sleep(self._min_interval - elapsed)
         self._last_request_ts = time.monotonic()
 
-    def _write_session_bit(self, plc: Any, spec: dict[str, Any], value: bool) -> bytearray:
+    def _write_session_bit(
+        self, plc: Any, spec: dict[str, Any], value: bool, before_write: Callable[[], None] | None = None,
+    ) -> bytearray:
         """같은 바이트의 다른 비트를 보존한다. 쓰기 전 바이트를 돌려준다. 락 안에서 호출."""
         from snap7.util.setters import set_bool
 
@@ -329,6 +413,8 @@ class S7Adapter:
         payload = bytearray(before)
         set_bool(payload, 0, spec["bit"], bool(value))
         self._throttle()
+        if before_write is not None:
+            before_write()
         TRACE.record("tx", "s7", f"session bit db={db} offset={offset} bit={spec['bit']} value={value}", bytes(payload))
         plc.db_write(db, offset, payload)
         return before
@@ -341,8 +427,14 @@ class S7Adapter:
         if spec is None:
             return
         check_current()
-        self._control_session_held = True
-        before = self._write_session_bit(plc, spec, spec["value"])
+
+        def claim() -> None:
+            # Held from the write on, even if its reply is lost: the bit may be set. A disconnect during
+            # the read before it saw no claim, so the write must not follow it.
+            check_current()
+            self._control_session_held = True
+
+        before = self._write_session_bit(plc, spec, spec["value"], before_write=claim)
         active = spec.get("active_bit")
         if active is None or get_bool(before, 0, active):
             return
@@ -508,6 +600,8 @@ class S7Adapter:
                     value,
                 )
                 return value
+            except ReplyTimedOut:
+                raise  # a retry here would read the late reply
             except Exception as exc:
                 last_exc = exc
                 TRACE.record("err", "s7", f"db={db} offset={offset} attempt={attempt + 1}: {exc}")
@@ -546,6 +640,8 @@ class S7Adapter:
                 # get_connected()는 로컬 필드 확인(무비용)이라 읽기 경로에 둬도 된다.
                 # 거짓 양성이 가능하므로 진짜 판정이 아니라 성능 가드일 뿐이다 —
                 # 실제 판정은 아래 db_read 실패가 한다. (get_cpu_state는 왕복이라 제외)
+                if _is_lost(plc):  # timed out on an optional channel or a command since the last read
+                    raise ReplyTimedOut("S7 connection dropped after a reply timed out")
                 if not plc.get_connected():
                     raise ConnectionError("S7 PLC가 연결되지 않음")
                 bt = self._read_channel_sync(self._bt_ch, plc, deadline, diagnostics=diagnostics, blocks=blocks) if self._bt_ch else -1.0
@@ -711,33 +807,43 @@ class S7Adapter:
                     if write_gate is not None:
                         write_gate(False)
                     try:
-                        size = 2 if bit is None else 1
                         self._throttle()
                         check_session()
-                        TRACE.record("tx", "s7", f"actuator read_area db={db} offset={offset} size={size}")
-                        payload = diagnostics.call("read", plc.read_area, Area.DB, db, offset, size, details=details)
-                        TRACE.record("rx", "s7", f"actuator read_area db={db} offset={offset}", bytes(payload))
-                        if len(payload) != size:
-                            if "first_failure" not in diagnostics.snapshot():
-                                diagnostics.update(first_failure={
-                                    "stage": "read_validation", **details,
-                                    "error_type": "OSError", "error_code": "short_read",
-                                })
-                            raise IOError(f"read_area(DB,{db},{offset},{size}) returned {len(payload)} bytes")
-                        if bit is None:
-                            if index == 0:
-                                result["command_before"] = int(get_int(payload, 0))
-                            set_int(payload, 0, int(value))
+                        if index > 0 and value == 0 and bit is None:
+                            # The closing 0 does not depend on the old value. Artisan reads it first, but
+                            # a late reply to that read would leave the command word set.
+                            payload = bytearray(2)
                         else:
-                            result[f"{bit_name}_before"] = bool(get_bool(payload, 0, bit))
-                            set_bool(payload, 0, bit, bool(value))
-                        self._throttle()
-                        check_session()
+                            size = 2 if bit is None else 1
+                            TRACE.record("tx", "s7", f"actuator read_area db={db} offset={offset} size={size}")
+                            payload = diagnostics.call("read", plc.read_area, Area.DB, db, offset, size, details=details)
+                            TRACE.record("rx", "s7", f"actuator read_area db={db} offset={offset}", bytes(payload))
+                            if len(payload) != size:
+                                if "first_failure" not in diagnostics.snapshot():
+                                    diagnostics.update(first_failure={
+                                        "stage": "read_validation", **details,
+                                        "error_type": "OSError", "error_code": "short_read",
+                                    })
+                                raise IOError(f"read_area(DB,{db},{offset},{size}) returned {len(payload)} bytes")
+                            if bit is None:
+                                if index == 0:
+                                    result["command_before"] = int(get_int(payload, 0))
+                                set_int(payload, 0, int(value))
+                            else:
+                                result[f"{bit_name}_before"] = bool(get_bool(payload, 0, bit))
+                                set_bool(payload, 0, bit, bool(value))
+                            self._throttle()
+                            check_session()
                         if write_gate is not None:
                             write_gate(True)
                         TRACE.record("tx", "s7", f"actuator write_area db={db} offset={offset}", bytes(payload))
-                        diagnostics.call("write", plc.write_area, Area.DB, db, offset, payload, details=details)
-                        diagnostics.wrote(final_zero=index == len(commands) - 1 and value == 0 and bit is None)
+                        if _is_lost(plc):
+                            # Only the closing 0 gets here: a read on a lost connection raises.
+                            # Send it unconfirmed.
+                            plc.write_area_after_loss(Area.DB, db, offset, payload)
+                        else:
+                            diagnostics.call("write", plc.write_area, Area.DB, db, offset, payload, details=details)
+                            diagnostics.wrote(final_zero=index == len(commands) - 1 and value == 0 and bit is None)
                     except Exception as exc:
                         # Artisan continues subsequent tokens; FC still reports delivery failure after the sequence.
                         if first_error is None:

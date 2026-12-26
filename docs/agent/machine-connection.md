@@ -1,7 +1,7 @@
 # Machine connection (agent)
 
 **Audience:** coding agents and whoever answers a customer whose roaster will not connect
-**Related:** `src-tauri/sidecar/adapters/modbus.py`, `src-tauri/sidecar/config.py`, `src-tauri/sidecar/hardware_diagnostics.py`, `src/widgets/add-machine-modal/`, [Sentry by runtime](sentry.md), [Sidecar HTTP reference](../sidecar-api.md)
+**Related:** `src-tauri/sidecar/adapters/modbus.py`, `src-tauri/sidecar/adapters/s7.py`, `src-tauri/sidecar/config.py`, `src-tauri/sidecar/hardware_diagnostics.py`, `src/widgets/add-machine-modal/`, [Sentry by runtime](sentry.md), [Sidecar HTTP reference](../sidecar-api.md)
 
 Use this guide to tell an app defect from a network or wiring problem, and to give the customer the right setup steps. Add a case to the log at the end whenever a connection investigation finishes.
 
@@ -117,6 +117,13 @@ Add the newest case first. Keep customer names, emails and addresses out.
 - **Fix:** all three are handled after 1.3.44. The values in the customer's exported `.aset` file map to a complete machine; the registry read on their PC and the serial connection were not tested.
 - **Workaround on 1.3.44:** the custom entry tab is hidden, but the `besca_bsc_manual_v1` preset reads the same addresses with the same divider. It is unsigned, which only matters below 0 °C, and it is locked on Starter.
 - **Open:** the customer has not connected yet.
+
+### 2026-12-22 Giesen W45A/W60A, Windows, 1.3.41 (also 2026-12-14, 1.3.40)
+
+- **Symptom:** Sentry FC-H, `validate_bt` / `invalid_bt`. One slow read (982 ms, 809 ms), then BT 0.0 on four reads in a row, then a reconnect and good values. In the first case the slow read also had BT and ET swapped.
+- **Cause:** most likely a reply later than the 0.5 second receive timeout. The adapter asked again on the same connection, and snap7 handed each later request the reply to the one before it. A simulation with the W60A read plan gives the same swap, zeros and timings. It was not reproduced on a roaster or with the Windows driver.
+- **Fix:** a timed-out reply now ends that S7 connection. Expect `read_failed_disconnected` with `failure_reason:timeout` instead of `invalid_bt`, and a gap of about 2 to 3 seconds.
+- **Open:** why the PLC or the network paused for 0.8 seconds.
 
 ### 2026-12-14 Loring S35, Kaunas, Windows 10, 1.3.40
 

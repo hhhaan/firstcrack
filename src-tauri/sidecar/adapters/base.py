@@ -20,3 +20,11 @@ class DeviceNotFound(ConnectionError):
 
     Raised only before a session opens. A device that drops during reads raises its own I/O error.
     """
+
+
+class ReplyTimedOut(ConnectionError):
+    """A request got no reply in time, and that reply may still arrive on the same connection.
+
+    The next request would read it as its own answer, so the connection must not be used again.
+    The manager reconnects at once instead of holding the last reading for STALE_TOLERANCE_READS.
+    """
