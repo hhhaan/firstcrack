@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import * as Sentry from '@sentry/react';
+import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MachineEnvironmentDiagnostics, startMachineEnvironmentDiagnostics } from './machineEnvironmentDiagnostics';
 
+vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn().mockResolvedValue(() => {}) }));
 const clock = (ms: number) => ({ monotonic: ms, wall: ms + 1_000_000 });
 const power = (extra = {}) => ({
@@ -174,6 +176,8 @@ describe('machine environment diagnostics', () => {
         const timeout = vi.spyOn(window, 'setTimeout');
         const stop = startMachineEnvironmentDiagnostics();
         expect(listen).toHaveBeenCalledWith('sidecar-poll-tick', expect.any(Function));
+        vi.mocked(listen).mock.lastCall?.[1]({ event: 'sidecar-poll-tick', id: 1, payload: null });
+        expect(invoke).toHaveBeenCalledExactlyOnceWith('ack_poll_tick');
         expect(interval).not.toHaveBeenCalled();
         expect(timeout).not.toHaveBeenCalled();
         stop();

@@ -17,6 +17,7 @@ pub fn start(app: AppHandle) {
         loop {
             interval.tick().await;
             let _ = app.emit(EVENT, crate::power_diagnostics::power_clock_observation());
+            crate::stall_watch::tick_emitted();
         }
     });
 }

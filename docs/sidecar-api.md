@@ -221,6 +221,13 @@ Notes:
 - 데이터 원천은 `ROASTER_REGISTRY`와 `PROTOCOL_FORM_FIELDS`다.
 - 새 로스터를 `roaster_registry.py`에 추가하면 이 API에 자동 반영된다.
 
+### GET /process-gaps
+
+사이드카 프로세스가 1.5초 이상 실행되지 못한 최근 구간을 최대 8개 반환한다. 앱 본체가 자신의 멈춤과 비교해
+앱만 멈췄는지 PC 전체가 멈췄는지 구분하는 데만 쓴다. 머신은 읽지 않는다.
+
+Response: `{"gaps": [{"age_ms": 1000, "duration_ms": 6000}]}`. `age_ms`는 구간이 끝난 뒤 지난 시간이다.
+
 ### GET /status
 
 현재 sidecar 연결 상태를 반환한다.

@@ -1,4 +1,4 @@
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, WindowEvent};
 
 /// Restores the main window from minimized or hidden and gives it focus.
 pub fn focus_main(app: &AppHandle) {
@@ -24,5 +24,17 @@ pub fn request_main_close(app: &AppHandle) {
     focus_main(app);
     if let Err(error) = main.close() {
         eprintln!("[close] Could not request main window close: {error}");
+    }
+}
+
+/// The page's close guard answers a close request. A dead page never will, so close without it.
+pub fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
+    if window.label() == "main"
+        && matches!(event, WindowEvent::CloseRequested { .. })
+        && crate::stall_watch::webview_gone()
+    {
+        if let Err(error) = window.destroy() {
+            eprintln!("[main-window] Could not close the window of a dead page: {error}");
+        }
     }
 }

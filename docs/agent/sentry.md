@@ -35,6 +35,8 @@ failure, and a later event carries `duplicates_suppressed` for the repeats in be
 | `event:machine_link_incident outcome:opened phase:roasting` | Check immediately. The operator saw a link warning during a roast. Inspect the source, reason, last healthy sample age and detection history. |
 | `event:connection_prolonged` | Check for a later `connection_recovered` with the same incident ID. After 60 seconds, another failure or a cached reading during a reported outage triggers one warning. This requires continued polling or retries. |
 | `event:connect_failed`, `event:first_read_failed`, `event:read_failed_disconnected`, `event:reconnect_failed` | Compare protocol, failure stage and reason across releases. Separate initial connection failures from failure to read after connecting. Check the attachment when present. |
+| `event:webview_process_exited` | The page process died. The app shows a native dialog, and automatic actions and recording stop until a restart. `reason` and `exit_code` come from WebView2; macOS reports neither. Check `phase` for a live roast. |
+| `event:app_stall` | Part of the app went quiet for at least 2.5 seconds. Read `layer` with the table under "Which part stopped". |
 | `event:auto_detection_blocked` | Inspect charge/drop, phase, reason and recent decisions. A blocked machine signal alone does not establish a missed physical event. |
 | `event:auto_detection_missed` | A manual mark followed a recent candidate or repeated poor samples. Check the attachment and recent decisions before treating this as a detector failure. |
 
@@ -162,6 +164,32 @@ Every event carries tag `webview.version` (WebKit build on macOS, WebView2 on Wi
 
 Once per device per local day, after sign-in, `src/shared/lib/environmentReport.ts` sends an info event: search `event:environment_snapshot`. Tags `os.release`, `display.dpr`, `font.smoothing`; contexts `native` (engine, `AppleFontSmoothing`, monitors from the `environment_snapshot` command), `os_env`, `display`, `preferences`, `fonts` (FontFace load status), `title_widths` (36px "Machines" layout width with Inter opsz auto, opsz off, and `FC Title`; equal `inter_auto` and `fc_title` mean the engine resolves Inter's opsz axis like current WebKit). No hostname or user text. A failed collection retries on the next launch.
 
+### Which part stopped
+
+A frozen webview and a frozen PC cause the same request timeout in the webview, so the desktop host
+(`src-tauri/src/stall_watch.rs`) times each layer. Every 250 ms a plain thread checks its own lateness,
+native sleep, the UI thread, the poll clock and the webview's answer (`ack_poll_tick`) to each tick.
+It reports the most upstream layer that was silent for 2.5 seconds or longer and for at least half of the
+longest silence, so a short hiccup does not take the blame for a long webview freeze.
+
+| `layer` | Meaning |
+| --- | --- |
+| `webview` | The host was healthy and page JavaScript did not answer. A modal browser dialog looks the same. |
+| `host_ui` | The host's UI thread was stuck. The webview cannot receive ticks meanwhile. |
+| `host_tick` | The host ran, but its async runtime did not emit ticks. |
+| `app` | The whole host process was not scheduled while the sidecar was. |
+| `pc` | The host and the sidecar were both not scheduled over the same time. |
+| `app_or_pc` | As above, but the sidecar did not answer `GET /process-gaps`. |
+| `sleep` | The computer slept. |
+
+The `app_stall` context has the longest silence of each layer in milliseconds. One event covers one stall
+and is sent after it ends. A stall still open after 60 seconds is sent once with `ongoing: true`, so its
+length is a lower bound. A stall is a warning during a roast and info in other live phases. In `idle` it
+stays a breadcrumb. A stall that ends with the app or the PC going down is not reported.
+
+Windows idle sleep is held off outside `idle` for up to two hours after the last phase change
+(`keep_awake.rs`). Closing the lid, choosing Sleep and forced restarts still suspend the PC.
+
 ## Dropped
 
 AbortError, user cancel, opaque network, HTTP 4xx except 429 (edge: anything under 500). Do not blanket-capture polling (`useSidecarPolling` temperature fetch, per-tick BBP writes, `persistLive`).
@@ -184,7 +212,8 @@ Webview `beforeSend` and sidecar `before_send` send each fingerprint at most onc
 by exception type and value, or by message, with digits ignored. The next event sent for that key
 carries `duplicates_suppressed` and `duplicate_window_s` in extra. The window is in memory per process,
 holds at most 512 keys and restarts with the app or sidecar. Edge and Rust have no window: Edge reports
-per request, and Rust reports only terminal failures.
+per request, and Rust reports only terminal failures. The exception is
+`app_stall`, which keeps its own 10-minute window per layer and phase and sends `reports_held_back`.
 
 The sidecar checks the window before its hardware capture, so a suppressed failure also skips the
 Slack hardware notification and becomes a `(rate limited)` breadcrumb. `connection_recovered` is sent
@@ -308,6 +337,9 @@ The report includes attempt count, elapsed time, final response category, and pr
 Successful readiness allows a later outage to be reported again; concurrent consumers share the wait.
 
 ## Rust
+
+`app_stall` and `webview_process_exited` are described under "Machine incident triage". An unresponsive
+renderer and exits of GPU or helper processes are breadcrumbs, because WebView2 recovers from them.
 
 A terminal failure the app will not retry: `sentry::capture_message` at `Error`, same shape as sidecar spawn-dead in `src-tauri/src/lib.rs`. A retry that may still recover: `sentry::add_breadcrumb` only.
 

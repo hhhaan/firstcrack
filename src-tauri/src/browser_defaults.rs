@@ -2,6 +2,8 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc,
 };
+#[cfg(target_os = "windows")]
+use tauri::Manager;
 use tauri::Url;
 use tauri_plugin_opener::OpenerExt;
 
@@ -168,8 +170,14 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
 
     #[cfg(target_os = "windows")]
     let builder = builder.on_webview_ready(|webview| {
-        if let Err(error) = webview.with_webview(|platform| {
+        let app = webview.app_handle().clone();
+        let label = webview.label().to_owned();
+        if let Err(error) = webview.with_webview(move |platform| {
             // SAFETY: with_webview runs on the UI thread that owns these COM interfaces.
+            if let Err(error) = unsafe { watch_process(platform.controller(), app, label) } {
+                eprintln!("[browser-defaults] Could not watch the webview process: {error}");
+            }
+            // SAFETY: as above.
             if let Err(error) = unsafe { configure_windows(platform.controller()) } {
                 eprintln!("[browser-defaults] Could not block native browser actions: {error}");
             }
@@ -179,6 +187,60 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     });
 
     builder.build()
+}
+
+#[cfg(target_os = "windows")]
+unsafe fn watch_process<R: tauri::Runtime>(
+    controller: webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
+    app: tauri::AppHandle<R>,
+    label: String,
+) -> windows::core::Result<()> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::*;
+    use webview2_com::ProcessFailedEventHandler;
+    use windows::core::Interface;
+
+    let handler = ProcessFailedEventHandler::create(Box::new(move |_, args| {
+        let Some(args) = args else { return Ok(()) };
+        let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
+        args.ProcessFailedKind(&mut kind)?;
+        let mut reason = COREWEBVIEW2_PROCESS_FAILED_REASON::default();
+        let mut exit_code = None;
+        // Older runtimes have only the kind.
+        if let Ok(details) = args.cast::<ICoreWebView2ProcessFailedEventArgs2>() {
+            // A failed detail must not hide the exit itself.
+            let _ = details.Reason(&mut reason);
+            let mut code = 0;
+            exit_code = details.ExitCode(&mut code).is_ok().then_some(code);
+        }
+        let reason = match reason {
+            COREWEBVIEW2_PROCESS_FAILED_REASON_UNRESPONSIVE => "unresponsive",
+            COREWEBVIEW2_PROCESS_FAILED_REASON_TERMINATED => "terminated",
+            COREWEBVIEW2_PROCESS_FAILED_REASON_CRASHED => "crashed",
+            COREWEBVIEW2_PROCESS_FAILED_REASON_LAUNCH_FAILED => "launch_failed",
+            COREWEBVIEW2_PROCESS_FAILED_REASON_OUT_OF_MEMORY => "out_of_memory",
+            _ => "unexpected",
+        };
+        match kind {
+            COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED => {
+                crate::webview_exit::exited(&app, &label, "browser", reason, exit_code)
+            }
+            COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED => {
+                crate::webview_exit::exited(&app, &label, "render", reason, exit_code)
+            }
+            COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE => {
+                crate::webview_exit::note(&label, "render_unresponsive", reason)
+            }
+            COREWEBVIEW2_PROCESS_FAILED_KIND_GPU_PROCESS_EXITED => {
+                crate::webview_exit::note(&label, "gpu", reason)
+            }
+            _ => crate::webview_exit::note(&label, "helper", reason),
+        }
+        Ok(())
+    }));
+    let mut token = 0;
+    controller
+        .CoreWebView2()?
+        .add_ProcessFailed(&handler, &mut token)
 }
 
 #[cfg(target_os = "windows")]

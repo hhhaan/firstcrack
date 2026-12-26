@@ -1,4 +1,4 @@
-//! Passive OS-clock evidence, sampled on existing webview ticks; no power callbacks or timers.
+//! Passive OS-clock evidence, sampled on host ticks and by `stall_watch`; no power callbacks.
 use serde::Serialize;
 use std::sync::{Mutex, OnceLock};
 
@@ -16,8 +16,8 @@ struct History {
 pub(crate) struct PowerObservation {
     supported: bool,
     source: &'static str,
-    sequence: u32,
-    sleep_ms: Option<u64>,
+    pub(crate) sequence: u32,
+    pub(crate) sleep_ms: Option<u64>,
     observed_age_ms: Option<u64>,
     observation_window_ms: Option<u64>,
 }
@@ -99,11 +99,12 @@ fn clocks() -> Option<(u64, u64, &'static str)> {
 
 pub(crate) fn power_clock_observation() -> PowerObservation {
     static HISTORY: OnceLock<Mutex<History>> = OnceLock::new();
-    if let Some((inclusive, awake, source)) = clocks() {
-        if let Ok(mut history) = HISTORY
-            .get_or_init(|| Mutex::new(History::default()))
-            .lock()
-        {
+    if let Ok(mut history) = HISTORY
+        .get_or_init(|| Mutex::new(History::default()))
+        .lock()
+    {
+        // Two threads sample. Read inside the lock, or a late one would look like a clock reset.
+        if let Some((inclusive, awake, source)) = clocks() {
             return history.record(inclusive, awake, source);
         }
     }
