@@ -4,7 +4,7 @@
 param([Parameter(Mandatory)][string]$Msi, [Parameter(Mandatory)][string]$PreviousVersion)
 $ErrorActionPreference = 'Stop'
 
-function Install-Package([string]$Path, [string]$Name) {
+function Install-Msi([string]$Path, [string]$Name) {
     $log = Join-Path $env:RUNNER_TEMP "msi-$Name.log"
     $run = Start-Process msiexec -ArgumentList '/i', "`"$Path`"", '/qn', '/norestart', '/l*v', "`"$log`"" -Wait -PassThru
     # 3010 means files were locked and wait for a reboot: the sidecar would be half replaced.
@@ -40,13 +40,13 @@ function Start-App([string]$Dir) {
 
 $oldMsi = Join-Path $env:RUNNER_TEMP 'previous.msi'
 Invoke-WebRequest "https://dl.firstcrackiscoming.com/releases/$PreviousVersion/First-Crack-$PreviousVersion-x86_64.msi" -OutFile $oldMsi
-Install-Package $oldMsi 'previous'
+Install-Msi $oldMsi 'previous'
 $dir = Get-InstallDir
 $running = Start-App $dir
 
 # The updater starts the MSI and ends the app without RunEvent::Exit, so install right away.
 Stop-Process $running.App -Force
-Install-Package $Msi 'upgrade'
+Install-Msi $Msi 'upgrade'
 if (Test-Path "$dir\sidecar.exe") { throw 'the old onefile sidecar.exe is still installed' }
 
 $built = (Get-ChildItem src-tauri/binaries/sidecar -Recurse -File).Count
@@ -61,7 +61,7 @@ if (@(Get-Process sidecar).Count -ne 1) { throw 'expected one sidecar process' }
 
 # Same again from the folder layout, whose DLLs are the ones that could stay locked.
 Stop-Process $running.App -Force
-Install-Package $Msi 'reinstall'
+Install-Msi $Msi 'reinstall'
 $installed = (Get-ChildItem "$dir\sidecar" -Recurse -File).Count
 if ($built -ne $installed) { throw "reinstalled $installed of $built sidecar files" }
 $running = Start-App $dir
