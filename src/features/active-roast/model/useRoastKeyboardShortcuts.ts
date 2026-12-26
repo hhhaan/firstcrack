@@ -82,6 +82,16 @@ export function isRoastEventMarkEnabled(phase: string): boolean {
     return phase === 'roasting';
 }
 
+/** Drop stays available from every view: the roast goes on while another screen is open or minimized. */
+export function isRoastDropShortcutEnabled(p: {
+    showEndRoastModal: boolean;
+    showSummaryModal: boolean;
+    showContinueModal?: boolean;
+    phase: string;
+}): boolean {
+    return isRoastEventMarkEnabled(p.phase) && !p.showEndRoastModal && !p.showSummaryModal && !p.showContinueModal;
+}
+
 /** In-memory roast that a webview reload would drop. Preheat and standby stay refreshable. */
 export function isRoastRefreshBlocked(phase: string, awaitingNextCharge: boolean): boolean {
     return phase === 'roasting' || phase === 'ended' || awaitingNextCharge;
@@ -196,9 +206,14 @@ export const useRoastKeyboardShortcuts = ({
         });
     const canMark = shortcutBase && isRoastEventMarkEnabled(phase);
     const canMarkEvents = canMark || (markWhileReviewing && shortcutBase);
+    // On another view a key without mod, ctrl or alt is typing there, so neither path takes it.
+    const canDrop =
+        shortcutsEnabled &&
+        (isActive || dropEnabledOnFormTags) &&
+        isRoastDropShortcutEnabled({ showEndRoastModal, showSummaryModal, showContinueModal, phase });
     // OS-level Drop still covers an unfocused window. The webview hotkey stays on so a focused
     // window records Drop when the OS callback does not.
-    useGlobalDropShortcut({ enabled: canMark, keys: dropKeys, onFire: markDropFromShortcut });
+    useGlobalDropShortcut({ enabled: canDrop, keys: dropKeys, onFire: markDropFromShortcut });
 
     useEffect(() => {
         // `pnpm dev` in a browser keeps F5. Only the desktop webview drops the roast on reload.
@@ -310,8 +325,8 @@ export const useRoastKeyboardShortcuts = ({
             if (e.repeat) return;
             markDropFromShortcut();
         },
-        { enabled: canMark, enableOnFormTags: dropEnabledOnFormTags, preventDefault: true },
-        [canMark, markDropFromShortcut],
+        { enabled: canDrop, enableOnFormTags: dropEnabledOnFormTags, preventDefault: true },
+        [canDrop, markDropFromShortcut],
     );
 
     const canUseSummaryShortcut =
