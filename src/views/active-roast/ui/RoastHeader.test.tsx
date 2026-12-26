@@ -493,6 +493,52 @@ describe('inline running title edits', () => {
         expect(titleButton()?.textContent).toBe('마라닉');
     });
 
+    it('names the next batch before Charge and returns to the automatic title afterwards', () => {
+        act(() => useRoastingStore.getState().resetCurrentBatch({ chargeWait: true }));
+        click(titleButton());
+        expect(input()?.value).toBe('마라닉');
+        type('BBP title');
+        press('Enter');
+        expect(titleButton()?.textContent).toBe('BBP title');
+        act(() => {
+            useRoastingStore.getState().startCharge(undefined, 'user-1');
+        });
+        expect(titleButton()?.textContent).toBe('BBP title');
+        expect(useRoastingStore.getState().activeSelection).toMatchObject({
+            beanName: '마라닉',
+            identity: { title: 'BBP title', edited: true },
+        });
+        act(() => useRoastingStore.getState().resetCurrentBatch());
+        expect(titleButton()?.textContent).toBe('마라닉');
+    });
+
+    it('keeps an open draft when Charge happens while typing', () => {
+        act(() => useRoastingStore.getState().resetCurrentBatch());
+        click(titleButton());
+        type('Half typed');
+        const element = input();
+        act(() => {
+            useRoastingStore.getState().startCharge(undefined, 'user-1');
+        });
+        expect(input()).toBe(element);
+        expect(input()?.value).toBe('Half typed');
+        press('Enter');
+        expect(useRoastingStore.getState().activeSelection?.identity?.title).toBe('Half typed');
+    });
+
+    it('discards the next batch draft when Drop is canceled', () => {
+        act(() => {
+            useRoastingStore.getState().drop({ rawBT: 200, unit: 'C', replayActive: false });
+        });
+        click(titleButton());
+        type('Next batch');
+        act(() => {
+            useRoastingStore.getState().cancelDrop();
+        });
+        expect(input()).toBeNull();
+        expect(titleButton()?.textContent).toBe('마라닉');
+    });
+
     it('temporarily hides the mid-roast save fields menu', () => {
         const trigger = () => host.querySelector('button[aria-label="activeRoast.header.batchDraft"]');
         expect(trigger()).toBeNull();

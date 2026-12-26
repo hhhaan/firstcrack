@@ -1,3 +1,4 @@
+import type { PlanBatchHandoff } from '@shared/types/database.types';
 import type { LiveRoastPoint } from '@shared/types/roast';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { selectDropCancelable, selectReviewSnapshot, selectRoastSelection } from './batch';
@@ -57,6 +58,45 @@ describe('central batch ownership and transitions', () => {
         drop();
         useRoastingStore.getState().startCharge(undefined, 'owner');
         expect(useRoastingStore.getState().activeSelection?.draft).toBeUndefined();
+    });
+
+    it('hands the title typed before Charge to one batch only', () => {
+        const state = useRoastingStore.getState();
+        state.prepareWorkspace('owner');
+        state.prepareBean('bean-a', 'Lot A');
+        state.setPreparedTitle('ignored', 'other');
+        expect(useRoastingStore.getState().prepared.title).toBeUndefined();
+        state.setPreparedTitle('  Morning  ', 'owner');
+        state.setPreparedTitle(' ', 'owner');
+        expect(useRoastingStore.getState().prepared.title).toBeUndefined();
+        state.setPreparedTitle('  Morning  ', 'owner');
+        state.completeBatch();
+        state.prepareBean('bean-b', 'Lot B');
+        state.startCharge(undefined, 'owner');
+        expect(useRoastingStore.getState().activeSelection?.identity).toEqual({
+            name: 'Lot B',
+            title: 'Morning',
+            edited: true,
+        });
+        drop();
+        expect(useRoastingStore.getState().completed?.summary?.batchName).toBe('Morning');
+        state.startCharge(undefined, 'owner');
+        expect(useRoastingStore.getState().activeSelection?.identity?.title).toBe('Lot B');
+    });
+
+    it('drops the prepared title when a planned batch replaces the preparation', () => {
+        const state = useRoastingStore.getState();
+        state.prepareWorkspace('owner');
+        state.setPreparedTitle('Morning', 'owner');
+        state.startBatch({
+            planBatchId: 'batch-b',
+            planId: 'plan-b',
+            blendId: null,
+            beanId: 'bean-b',
+            beanName: 'Lot B',
+            batchSizeKg: 5,
+        } as PlanBatchHandoff);
+        expect(useRoastingStore.getState().prepared.title).toBeUndefined();
     });
 
     it('uses the profile name through source corrections, Drop and cancel without renaming the bean', () => {
