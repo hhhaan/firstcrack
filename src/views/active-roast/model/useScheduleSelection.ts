@@ -34,27 +34,28 @@ export const useScheduleSelection = (ownerId: string, enabled: boolean): Schedul
             const request = ++requestRef.current;
             const before = useRoastingStore.getState();
             if (isChargedPhase(before.phase)) return;
+            // A Charge, another pick or a workspace change while the request ran wins.
+            const isCurrent = () => {
+                const now = useRoastingStore.getState();
+                return (
+                    request === requestRef.current &&
+                    !isChargedPhase(now.phase) &&
+                    now.sessionId === before.sessionId &&
+                    now.prepared.workspaceOwnerId === ownerId &&
+                    now.prepared.beanId === before.prepared.beanId &&
+                    now.prepared.blendId === before.prepared.blendId &&
+                    now.prepared.profileId === before.prepared.profileId &&
+                    now.prepared.planBatchHandoff === before.prepared.planBatchHandoff
+                );
+            };
             try {
                 const handoff = await startSelectedContinueBatch(ownerId, batch);
-                const now = useRoastingStore.getState();
-                // A Charge, another pick or a workspace change while the request ran wins.
-                if (
-                    request !== requestRef.current ||
-                    isChargedPhase(now.phase) ||
-                    now.sessionId !== before.sessionId ||
-                    now.prepared.workspaceOwnerId !== ownerId ||
-                    now.prepared.beanId !== before.prepared.beanId ||
-                    now.prepared.blendId !== before.prepared.blendId ||
-                    now.prepared.planBatchHandoff !== before.prepared.planBatchHandoff
-                )
-                    return;
-                now.startBatch(handoff);
+                if (isCurrent()) useRoastingStore.getState().startBatch(handoff);
             } catch (error) {
                 logger.error('Failed to start batch from the roast header:', error);
-                useToastStore.getState().show(i18n.t('activeRoast.summary.batchUnavailable'));
-            } finally {
-                invalidateScheduledBatchQueries(qc);
+                if (isCurrent()) useToastStore.getState().show(i18n.t('activeRoast.summary.batchUnavailable'));
             }
+            invalidateScheduledBatchQueries(qc);
         },
         [ownerId, qc],
     );
