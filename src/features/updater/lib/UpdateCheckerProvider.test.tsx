@@ -149,7 +149,10 @@ describe('UpdateCheckerProvider', () => {
 
         expect(available.install).toHaveBeenCalledOnce();
         if (os === 'windows') {
-            expect(native.invoke).not.toHaveBeenCalled();
+            expect(native.invoke).toHaveBeenCalledExactlyOnceWith('stop_sidecar_for_update');
+            expect(native.invoke.mock.invocationCallOrder[0]).toBeLessThan(
+                available.install.mock.invocationCallOrder[0],
+            );
         } else {
             expect(native.invoke).toHaveBeenCalledWith('relaunch_for_update');
         }

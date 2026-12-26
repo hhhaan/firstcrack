@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 # Smoke-test the packaged sidecar: launch, require GET /status 200, kill.
-# Usage: scripts/smoke-sidecar.sh <rust-target-triple>
+# Usage: scripts/smoke-sidecar.sh [path to the executable]
 # Runs without SIDECAR_TOKEN → token auth is off (dev mode), so plain curl works.
 set -euo pipefail
 
-TARGET="${1:?target triple required}"
-BIN="src-tauri/binaries/sidecar-$TARGET"
-[[ "$TARGET" == *windows* ]] && BIN="$BIN.exe"
+BIN="${1:-src-tauri/binaries/sidecar/sidecar}"
+[[ "${OS:-}" == Windows_NT ]] && BIN="$BIN.exe"
 [ -x "$BIN" ] || { echo "::error::sidecar binary missing or not executable: $BIN"; exit 1; }
 
 # On a self-hosted Mac a running First Crack would answer the probe for the new binary.

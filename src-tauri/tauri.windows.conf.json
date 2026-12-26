@@ -1,6 +1,9 @@
 {
     "$schema": "https://schema.tauri.app/config/2",
     "bundle": {
-        "externalBin": ["binaries/sidecar"]
+        "resources": {
+            "NOTICE.txt": "NOTICE.txt",
+            "binaries/sidecar": "sidecar"
+        }
     }
 }

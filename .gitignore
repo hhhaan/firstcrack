@@ -40,7 +40,7 @@ dist-ssr
 config/machines/ 
 
 # Sidecar build output
-src-tauri/binaries/sidecar-*
+src-tauri/binaries/
 
 # Python sidecar
 __pycache__/

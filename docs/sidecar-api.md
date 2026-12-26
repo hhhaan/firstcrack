@@ -774,7 +774,7 @@ Behavior:
 
 ### POST /shutdown
 
-Graceful shutdown. Tauri Exit 핸들러에서 호출한다.
+Graceful shutdown. Tauri Exit 핸들러와 Windows 업데이트 직전에 호출한다.
 
 Response: `ok` (text) 반환 후 ~50ms 뒤 `os._exit(0)`.
 
@@ -838,11 +838,11 @@ const BASE = 'http://127.0.0.1:9999';
 
 ## Packaging & Deployment
 
-프로덕션 배포 시 Python 런타임 없이 동작하도록 PyInstaller로 단일 바이너리를 빌드한다.
+프로덕션 배포 시 Python 런타임 없이 동작하도록 PyInstaller **onedir** 폴더(실행 파일과 `_internal/`)로 빌드한다. 앱을 켤 때 임시 폴더에 압축을 풀지 않고, 사이드카는 프로세스 하나로 돈다.
 
 ```bash
-npm run build:sidecar   # → src-tauri/binaries/sidecar-aarch64-apple-darwin
-npm run tauri build     # Tauri가 위 바이너리를 앱 번들에 포함
+pnpm build:sidecar   # → src-tauri/binaries/sidecar/
+pnpm tauri build     # Tauri가 위 폴더를 앱 번들에 포함
 ```
 
 빌드 관련 파일:
@@ -850,12 +850,19 @@ npm run tauri build     # Tauri가 위 바이너리를 앱 번들에 포함
 | 파일 | 역할 |
 | ---- | ---- |
 | `src-tauri/sidecar/sidecar.spec` | PyInstaller spec — `main.py` 기준, arm64 타겟, 의존성 전체 포함 |
-| `scripts/build-sidecar.sh` | `pyinstaller sidecar.spec` 실행 후 rustc target triple 이름으로 `src-tauri/binaries/`에 복사 |
+| `scripts/build-sidecar.sh` | `pyinstaller sidecar.spec` 실행 후 폴더째 `src-tauri/binaries/sidecar/`에 복사 |
+| `src-tauri/tauri.macos.conf.json` | `bundle.macOS.files`로 `Contents/Resources/sidecar`에 넣는다. `Python.framework`의 심볼릭 링크를 유지하려고 `resources`를 쓰지 않는다 |
+| `src-tauri/tauri.windows.conf.json` | `bundle.resources`로 설치 폴더의 `sidecar`에 넣는다. 이 파일의 `resources`가 `tauri.conf.json` 값을 대체하므로 공통 리소스도 함께 적는다 |
+| `scripts/sign-sidecar.sh` | 맥 릴리스에서 폴더 안의 Mach-O 파일을 모두 서명한다. Tauri는 이 파일들을 서명하지 않으며, 하나라도 빠지면 공증이 거부된다 |
 | `src-tauri/src/lib.rs` | Tauri 앱 시작 시 `tauri_plugin_shell`로 sidecar 프로세스 spawn, stdout/stderr drain. spawn 실패는 비치명 — 앱은 정상 기동하고 워치독이 백오프 재시도하며, 모두 실패하면 `sidecar-dead` 이벤트를 emit한다 |
 
 Rust Sentry는 `apply_defaults`로 전송 기능을 활성화한다. 사이드카 최초 실행 실패와 재시도 소진은 `runtime=tauri` 오류로 보고한다. 재시도 중 종료 코드(10진수·16진수), 시그널, 생존 시간, 이전 실패 횟수는 같은 Hub의 breadcrumb에 모아 최종 오류에 첨부한다. 프로세스 감시 오류와 종료 상태 없이 이벤트 스트림이 닫힌 경우도 구분해서 기록한다.
 
-바이너리(`src-tauri/binaries/sidecar-*`)는 `.gitignore`에 등록되어 있으므로 배포 전 반드시 `npm run build:sidecar`를 먼저 실행해야 한다.
+`src-tauri/binaries/`는 `.gitignore`에 등록되어 있으므로 배포 전 반드시 `pnpm build:sidecar`를 먼저 실행해야 한다.
+
+맥에서 폴더를 `Contents/MacOS`로 옮기지 않는다. PyInstaller 부트로더가 그 위치를 `.app` 번들로 보고 `Contents/Frameworks`에서 라이브러리를 찾는다.
+
+앱을 끌 때는 `/shutdown`을 보내고 포트가 닫힐 때까지 최대 5초 기다린 뒤 프로세스를 kill한다. kill 대상이 Python 프로세스 자체이므로 기다리지 않으면 장비 해제가 중간에 끊긴다. Windows 업데이트는 `RunEvent::Exit` 없이 앱을 끝내므로 `install()` 직전에 `stop_sidecar_for_update`로 같은 절차를 거쳐 DLL 잠금을 푼다.
 
 ## Known Behavior To Preserve
 

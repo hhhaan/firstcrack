@@ -13,6 +13,12 @@ on:
   schedule:
     - cron: '0 18 * * 0' # Sunday 18:00 UTC = Monday 03:00 KST, before Dependabot Mondays
   workflow_dispatch:
+    inputs:
+      bundle:
+        description: 'Also build the signed Mac app and the MSI as run artifacts and test a Windows upgrade. Publishes nothing.'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -79,8 +85,6 @@ jobs:
         if: runner.os == 'macOS'
         run: cargo test --locked --lib
         working-directory: src-tauri
-        env:
-          TAURI_CONFIG: '{"bundle":{"externalBin":[]}}'
 
       - name: Install frontend deps
         run: pnpm install
@@ -109,9 +113,18 @@ jobs:
         if: steps.sidecar-cache.outputs.cache-hit != 'true'
         run: pnpm run build:sidecar
 
+      # Same step as release.yml.
+      - name: Sign sidecar files
+        if: inputs.bundle && runner.os == 'macOS'
+        run: bash scripts/sign-sidecar.sh
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+
       # Runs on cache hit too: a cached binary that no longer boots is exactly the bug (#342).
       - name: Smoke-test sidecar binary
-        run: bash scripts/smoke-sidecar.sh ${{ matrix.target }}
+        run: bash scripts/smoke-sidecar.sh
 
       # --no-bundle: full release-profile cargo compile (what the cache is for),
       # skips bundling/signing/updater artifacts so no signing secrets needed.
@@ -126,3 +139,60 @@ jobs:
           CARGO_INCREMENTAL: "0"
           CARGO_NET_RETRY: "3"
           CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+
+      # Bundles what the step above compiled. No updater artifacts, so no updater signing key.
+      - name: Bundle test build
+        if: inputs.bundle
+        run: |
+          BUNDLES=msi
+          if [ "$RUNNER_OS" = "macOS" ]; then BUNDLES=app; fi
+          pnpm tauri build --bundles "$BUNDLES" --target "$TARGET" --config '{"bundle":{"createUpdaterArtifacts":false}}'
+        env:
+          TARGET: ${{ matrix.target }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          PUBLIC_TAURI_REDIRECT: https://firstcrackiscoming.com/auth/desktop
+          CARGO_INCREMENTAL: "0"
+          APPLE_CERTIFICATE: ${{ runner.os == 'macOS' && secrets.APPLE_CERTIFICATE || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+          APPLE_SIGNING_IDENTITY: ${{ runner.os == 'macOS' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
+          APPLE_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
+
+      # Tauri only warns when it skips notarization, so ask Gatekeeper.
+      - name: Check the Mac app
+        if: inputs.bundle && runner.os == 'macOS'
+        run: |
+          APP="src-tauri/target/$TARGET/release/bundle/macos/First Crack.app"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          xcrun stapler validate "$APP"
+          spctl --assess --type execute --verbose=2 "$APP"
+          du -sh "$APP" "$APP/Contents/Resources/sidecar"
+          bash scripts/smoke-sidecar.sh "$APP/Contents/Resources/sidecar/sidecar"
+          # ditto keeps the signature and symlinks, which upload-artifact alone would not.
+          ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/First-Crack-test.zip"
+        env:
+          TARGET: ${{ matrix.target }}
+
+      - name: Test a Windows upgrade
+        if: inputs.bundle && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem "src-tauri/target/$env:TARGET/release/bundle/msi/*.msi")[0].FullName
+          Copy-Item $msi "$env:RUNNER_TEMP/First-Crack-test.msi"
+          $version = (Get-Content package.json | ConvertFrom-Json).version
+          ./scripts/test-windows-upgrade.ps1 -Msi $msi -PreviousVersion $version
+        env:
+          TARGET: ${{ matrix.target }}
+
+      - name: Upload test build
+        if: always() && inputs.bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-build-${{ matrix.target }}
+          path: |
+            ${{ runner.temp }}/First-Crack-test.*
+            ${{ runner.temp }}/msi-*.log
+          if-no-files-found: ignore
+          retention-days: 3

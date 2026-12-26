@@ -19,15 +19,13 @@ scripts:
     fi
     "$SIDECAR/.venv/bin/python" -m pip install -r "$SIDECAR/requirements-dev.txt"
     
-    TARGET="$(rustc -vV | sed -n 's/^host: //p')"
-    [[ -n "$TARGET" ]] || { echo "Could not determine Rust host target" >&2; exit 1; }
-    BINARY="src-tauri/binaries/sidecar-$TARGET"
-    if [[ ! -f "$BINARY" ]]; then
-      if [[ -f "$ROOT/$BINARY" ]]; then
+    PACKAGED="src-tauri/binaries/sidecar"
+    if [[ ! -d "$PACKAGED" ]]; then
+      if [[ -d "$ROOT/$PACKAGED" ]]; then
         mkdir -p src-tauri/binaries
-        cp "$ROOT/$BINARY" "$BINARY"
+        cp -R "$ROOT/$PACKAGED" "$PACKAGED"
       else
-        echo "Sidecar binary missing; run pnpm build:sidecar before pnpm tauri dev" >&2
+        echo "Packaged sidecar missing; run pnpm build:sidecar before packaging the app" >&2
       fi
     fi
     echo "Orca workspace ready"

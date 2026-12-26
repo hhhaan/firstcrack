@@ -18,7 +18,8 @@ mod power_diagnostics;
 
 use tauri::RunEvent;
 use std::io::{Read, Write};
-use std::net::TcpStream;
+use std::net::{SocketAddr, TcpStream};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -154,6 +155,45 @@ fn watch_sidecar_ready(app: tauri::AppHandle, hub: Arc<sentry::Hub>) {
     });
 }
 
+/// 종료 요청 뒤 장비 해제를 기다리는 상한. 가장 느린 어댑터 해제(Santoker BLE, 약 4초)보다 길어야 한다.
+const SHUTDOWN_WAIT: Duration = Duration::from_secs(5);
+
+/// `/shutdown`을 보내고 포트가 닫힐 때까지 최대 `wait`만큼 기다린다.
+/// 사이드카는 장비를 해제한 뒤 프로세스를 끝내므로 포트가 닫히면 해제도 끝난 것이다.
+fn request_shutdown(address: SocketAddr, token: &str, wait: Duration) {
+    let connect = || TcpStream::connect_timeout(&address, Duration::from_millis(200));
+    let Ok(mut stream) = connect() else {
+        return;
+    };
+    // 사이드카가 토큰 검증 중이면 헤더 없이는 401 → graceful shutdown 실패
+    let request = format!(
+        "POST /shutdown HTTP/1.0\r\nHost: 127.0.0.1\r\nX-Sidecar-Token: {token}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+    );
+    let _ = stream.write_all(request.as_bytes());
+    let deadline = Instant::now() + wait;
+    while Instant::now() < deadline && connect().is_ok() {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// 사이드카를 정상 종료시키고, 끝나지 않으면 kill한다.
+/// kill 대상이 장비와 통신하는 Python 프로세스 자체이므로 먼저 해제가 끝나기를 기다린다.
+fn stop_sidecar(app: &tauri::AppHandle) {
+    let token = app.state::<SidecarToken>().0.clone();
+    request_shutdown("127.0.0.1:9999".parse().unwrap(), &token, SHUTDOWN_WAIT);
+    if let Some(child) = app.state::<SidecarChild>().0.lock().unwrap().take() {
+        let _ = child.kill();
+    }
+}
+
+/// Windows 업데이트 직전에 호출한다. `install()`은 `RunEvent::Exit` 없이 프로세스를 끝내므로
+/// 그대로 두면 MSI가 교체할 `sidecar` 폴더의 DLL이 잠겨 있을 수 있다.
+/// 설치가 시작되지 못하면 재시작 워치독이 사이드카를 다시 띄운다.
+#[tauri::command(async)]
+fn stop_sidecar_for_update(app: tauri::AppHandle) {
+    stop_sidecar(&app);
+}
+
 /// 업데이트 적용 재시작. single-instance 소켓을 먼저 제거해 재시작 프로세스가 즉시 종료되지 않도록 한다.
 #[tauri::command]
 fn relaunch_for_update(app: tauri::AppHandle) -> Result<(), String> {
@@ -177,8 +217,7 @@ fn kill_zombie_sidecar() {
             let pids = String::from_utf8_lossy(&out.stdout);
             for pid_str in pids.split_whitespace() {
                 // ps -o comm=: 실행 파일 basename만 출력 (경로 없음).
-                // Tauri externalBin 규약상 바이너리는 "sidecar-<target-triple>" 형태이므로
-                // contains("sidecar")가 확실히 매칭된다.
+                // 실행 파일 이름이 "sidecar"이므로 contains("sidecar")가 확실히 매칭된다.
                 let name_check = std::process::Command::new("sh")
                     .args(["-c", &format!("ps -p {pid_str} -o comm= 2>/dev/null")])
                     .output();
@@ -237,7 +276,7 @@ fn kill_zombie_sidecar() {
                     .output();
                 if let Ok(t) = tasklist {
                     let name = String::from_utf8_lossy(&t.stdout).to_lowercase();
-                    // /T: 부트로더→자식 전체 트리 킬 (W2). release는 "sidecar"만 (W3).
+                    // /T: 자식까지 트리 킬 (W2). 이전 버전의 onefile 부트로더도 정리한다. release는 "sidecar"만 (W3).
                     let should_kill = name.contains("sidecar")
                         || (cfg!(debug_assertions) && name.contains("python"));
                     if should_kill {
@@ -299,6 +338,27 @@ fn configure_main_window(app: &tauri::App) {
     window_chrome::apply_mac_layout(&window);
 }
 
+/// 사이드카 실행 파일. onedir 폴더째 번들되므로 externalBin(`shell().sidecar()`)을 쓰지 않는다.
+/// 폴더는 맥에서 `Contents/Resources/sidecar`, Windows에서 설치 폴더의 `sidecar`에 놓인다.
+/// 맥에서 `Contents/MacOS`로 옮기면 PyInstaller 부트로더가 `Contents/Frameworks`에서
+/// 라이브러리를 찾다가 실패한다.
+fn sidecar_program(app: &tauri::AppHandle) -> tauri::Result<PathBuf> {
+    let program = Path::new("sidecar").join(if cfg!(windows) {
+        "sidecar.exe"
+    } else {
+        "sidecar"
+    });
+    let bundled = app.path().resource_dir()?.join(&program);
+    // 맥의 `tauri dev`는 이 폴더를 target/으로 복사하지 않는다.
+    #[cfg(debug_assertions)]
+    if !bundled.exists() {
+        return Ok(Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("binaries")
+            .join(program));
+    }
+    Ok(bundled)
+}
+
 /// 사이드카 1회 스폰. 최초 spawn과 워치독 재시작이 같은 env를 쓰도록 한 곳에 모은다.
 /// (예전에는 재시작 경로가 `SIDECAR_VERSION`을 빠뜨려 Sentry release가 어긋났다.)
 fn spawn_sidecar(
@@ -315,7 +375,7 @@ fn spawn_sidecar(
     let token = app.state::<SidecarToken>().0.clone();
     let (rx, child) = app
         .shell()
-        .sidecar("sidecar")?
+        .command(sidecar_program(app)?)
         .env("SIDECAR_PARENT_PID", &parent_pid)
         .env("SIDECAR_VERSION", &version)
         .env("SIDECAR_TOKEN", &token)
@@ -551,6 +611,7 @@ pub fn run() {
         .manage(SidecarToken(generate_sidecar_token()))
         .invoke_handler(tauri::generate_handler![
             relaunch_for_update,
+            stop_sidecar_for_update,
             sidecar_token,
             menu_bar_metrics::update_menu_bar_metrics,
             environment_snapshot::environment_snapshot,
@@ -612,34 +673,40 @@ pub fn run() {
         }
 
         if let RunEvent::Exit = event {
-            // 사이드카 정리
-            // 1. graceful shutdown: /shutdown 엔드포인트로 sidecar 자체 종료 유도 (C1)
-            {
-                if let Ok(mut stream) = TcpStream::connect_timeout(
-                    &"127.0.0.1:9999".parse().unwrap(),
-                    Duration::from_millis(200),
-                ) {
-                    // 사이드카가 토큰 검증 중이면 헤더 없이는 401 → graceful shutdown 실패
-                    let token = _app.state::<SidecarToken>().0.clone();
-                    let request = format!(
-                        "POST /shutdown HTTP/1.0\r\nHost: 127.0.0.1\r\nX-Sidecar-Token: {token}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-                    );
-                    let _ = stream.write_all(request.as_bytes());
-                    // sidecar가 /shutdown 후 os._exit(0) — 0.3초면 충분
-                    std::thread::sleep(Duration::from_millis(300));
-                }
-            }
-            // 2. fallback: 부트로더 kill (워치독으로 자식은 이미 죽어 있어야 함)
-            if let Some(child) = _app.state::<SidecarChild>().0.lock().unwrap().take() {
-                let _ = child.kill();
-            }
+            stop_sidecar(_app);
         }
     });
 }
 
 #[cfg(test)]
 mod sidecar_ready_tests {
-    use super::{claim_watcher_generation, is_latest_watcher, is_ready_response};
+    use super::{claim_watcher_generation, is_latest_watcher, is_ready_response, request_shutdown};
+    use std::net::TcpListener;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn shutdown_waits_until_the_sidecar_releases_the_port() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let cleanup = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(600));
+            drop(listener);
+        });
+        let started_at = Instant::now();
+        request_shutdown(address, "token", Duration::from_secs(5));
+        assert!(started_at.elapsed() >= Duration::from_millis(550));
+        assert!(started_at.elapsed() < Duration::from_secs(4));
+        cleanup.join().unwrap();
+    }
+
+    #[test]
+    fn shutdown_gives_up_after_the_limit() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let started_at = Instant::now();
+        request_shutdown(listener.local_addr().unwrap(), "token", Duration::from_millis(300));
+        assert!(started_at.elapsed() >= Duration::from_millis(300));
+        assert!(started_at.elapsed() < Duration::from_secs(3));
+    }
 
     #[test]
     fn accepts_only_http_200() {
