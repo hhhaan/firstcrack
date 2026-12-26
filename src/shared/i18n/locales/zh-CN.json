@@ -746,6 +746,35 @@
                     "member": "成员"
                 }
             },
+            "stats": {
+                "label": "烘焙统计",
+                "title": "烘焙统计",
+                "description": "此工作区的烘焙时间，只计算从入豆到出豆的时间。",
+                "total": "总烘焙时间",
+                "hourUnit": "小时",
+                "minuteUnit": "分钟",
+                "since": "{{date}}以来",
+                "streak_other": "连续{{count}}周",
+                "month": "本月",
+                "bestDay": "单日最高",
+                "newRecord": "新纪录",
+                "previousBest": "此前纪录 {{time}}",
+                "allBatches": "批次",
+                "average": "每批平均 {{value}}",
+                "allWeight": "生豆投入量",
+                "batchCount_other": "{{count, number}}批次",
+                "noRoast": "无烘焙",
+                "less": "少",
+                "more": "多",
+                "grassLabel_other": "最近一年烘焙了{{count}}天",
+                "yearDays_one": "最近一年{{count}}天",
+                "yearDays_other": "最近一年{{count}}天",
+                "empty": "保存烘焙后，时间会累加，当天的格子也会填上。",
+                "loadError": "无法加载烘焙统计。",
+                "streak_one": "连续{{count}}周",
+                "batchCount_one": "{{count}}批次",
+                "grassLabel_one": "最近一年烘焙了{{count}}天"
+            },
             "software": {
                 "label": "软件",
                 "title": "软件信息",
@@ -1228,18 +1257,6 @@
             "notConnected": "未连接机器。",
             "notConnectedTitle": "需要连接机器"
         },
-        "monitor": {
-            "title": "烘焙监视器",
-            "waiting": "连接中",
-            "disconnected": "传感器未连接",
-            "elapsed": "经过时间",
-            "development": "发展",
-            "markDrop": "记录下豆",
-            "recording": "正在记录…",
-            "dropRecorded": "已记录下豆",
-            "showMain": "主窗口",
-            "failed": "请求失败，请重试。"
-        },
         "batchTitleSettings": {
             "title": "批次标题",
             "description": "自动标题由名称和所选编号组成。保存时分配编号，同一工作区的所有设备共享编号。取消或丢弃的烘焙不占用编号。",
@@ -1280,6 +1297,8 @@
             "batchDraftHint": "将自动填入保存界面。",
             "sourceChangeTitle": "更改烘焙原料",
             "sourceChangeUnlinks": "更改原料会解除当前批次与生产计划的关联。",
+            "scheduleLess": "收起",
+            "todaySchedule": "今日计划",
             "profileSources": "曲线候选原料",
             "noBeanSelected": "未选生豆",
             "target": "目标:",

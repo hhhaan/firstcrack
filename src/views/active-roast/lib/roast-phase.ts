@@ -1,4 +1,3 @@
-import { PHASE_COLORS } from '@features/active-roast/lib/colors';
 import { logEntryTimeSec } from '@shared/lib/time-edit';
 import type { LogEntry } from '@shared/types/roast';
 
@@ -31,17 +30,4 @@ export const getRoastPhaseName = (
     if (fcStartSec != null && elapsed >= fcStartSec) return 'Development';
     if (yellowSec != null && elapsed >= yellowSec) return 'Maillard';
     return 'Drying';
-};
-
-export const getRoastPhaseColor = (charged: boolean, phaseName: string): string => {
-    if (!charged || phaseName === 'READY') return PHASE_COLORS.ready;
-    switch (phaseName) {
-        case 'ENDED':
-        case 'Development':
-            return PHASE_COLORS.development;
-        case 'Maillard':
-            return PHASE_COLORS.maillard;
-        default:
-            return PHASE_COLORS.drying;
-    }
 };

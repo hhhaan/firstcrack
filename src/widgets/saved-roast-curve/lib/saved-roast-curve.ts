@@ -1,4 +1,9 @@
-import { parseStoredRoastEvents, sessionDropTime } from '@features/active-roast/lib/serialize-roast-events';
+import {
+    parseStoredRoastEvents,
+    sessionDropTime,
+    storedEventsToControlChanges,
+} from '@features/active-roast/lib/serialize-roast-events';
+import { holdControlSamples } from '@features/active-roast/lib/virtual-controls';
 import { editedHeatSet, withEditedHeaterLog } from '@features/machine-control/lib/heater-events';
 import { combineBbpCurve, curveThroughDrop } from '@shared/lib/roast-curve';
 import type { TsvPoint } from '@shared/lib/tsv';
@@ -27,10 +32,27 @@ export type SavedCurve = {
 };
 
 /**
+ * The BBP file has no Heat set column, so BBP samples take the last acknowledged app write.
+ * Samples before the first write stay empty. A roast without any Heat set is left alone: PDF
+ * would otherwise swap its measured heat line for a BBP-only one.
+ */
+const withBbpHeatSet = (points: TsvPoint[], heatSet: (number | null)[], events: unknown): (number | null)[] => {
+    if (!points.some((point) => point.t < 0) || !points.some((point, i) => point.t >= 0 && heatSet[i] != null))
+        return heatSet;
+    const held = holdControlSamples(
+        points.map((point) => point.t),
+        storedEventsToControlChanges(parseStoredRoastEvents(events)),
+        'heater',
+    );
+    return heatSet.map((value, i) => (points[i].t < 0 ? (value ?? held[i]) : value));
+};
+
+/**
  * Displayed roast curve of a saved roast. Order matters:
  * 1. cut at the End mark, else Drop, so samples after a mark moved earlier are not drawn;
  * 2. join BBP before Charge;
- * 3. overlay the edited heat plan on [0, Drop mark, else duration). BBP samples keep the recorded value.
+ * 3. overlay the edited heat plan on [0, Drop mark, else duration);
+ * 4. fill the Heat set of BBP samples from the recorded app writes.
  * The cut and the Heat set end use different marks on purpose.
  */
 export const savedRoastCurve = ({ points, record, bbp, editedHeat = false }: SavedCurveInput): SavedCurve => {
@@ -47,7 +69,11 @@ export const savedRoastCurve = ({ points, record, bbp, editedHeat = false }: Sav
     return {
         points: joined.points,
         bbpRange: joined.bbpRange,
-        heatSet: edited ?? joined.points.map((point) => point.heaterSet ?? null),
+        heatSet: withBbpHeatSet(
+            joined.points,
+            edited ?? joined.points.map((point) => point.heaterSet ?? null),
+            record?.events,
+        ),
     };
 };
 

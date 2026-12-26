@@ -136,6 +136,9 @@
     --color-success: #16a34a;
     --color-success-text: #166534;
     --color-success-bg: rgba(22, 163, 74, 0.12);
+    --color-grass-1: #c5ead2;
+    --color-grass-2: #8ed6a8;
+    --color-grass-3: #4fbb78;
 
     --color-palette-black: #0b0b0b;
     --color-palette-yellow: #ffff54;
@@ -315,6 +318,26 @@ html[lang="en"] {
     from {
         opacity: 0;
         transform: translateY(-54px);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .grass-grow {
+        animation: grass-grow 450ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    .stat-pop {
+        animation: stat-pop 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+}
+@keyframes grass-grow {
+    from {
+        transform: scale(0);
+    }
+}
+@keyframes stat-pop {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
     }
 }
 

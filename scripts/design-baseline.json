@@ -7,7 +7,6 @@
         "src/widgets/sidebar/ui/SidebarNav.tsx": 1
     },
     "arbitrary-font-size": {
-        "src/features/active-roast/ui/RoastMonitor.tsx": 5,
         "src/features/active-roast/ui/RoastNoteFields.tsx": 1,
         "src/features/active-roast/ui/RoastTempChart.tsx": 4,
         "src/features/active-roast/ui/SavedCurveLegend.tsx": 1,
@@ -56,7 +55,6 @@
         "src/entities/roast-profile/ui/ProfileDefaultBadge.tsx": 1,
         "src/features/active-roast/ui/RoastLog.tsx": 2,
         "src/features/active-roast/ui/RoastLogEntryEditor.tsx": 3,
-        "src/features/active-roast/ui/RoastMonitor.tsx": 2,
         "src/features/active-roast/ui/RoastTempChart.tsx": 4,
         "src/features/active-roast/ui/SpotlightTour.tsx": 2,
         "src/features/machine-control/ui/ChannelChip.tsx": 3,

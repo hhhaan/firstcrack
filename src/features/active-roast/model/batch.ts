@@ -240,6 +240,7 @@ export const createBatchActions = (
             },
         });
     },
+    /** Picking a source by hand unlinks the prepared schedule batch. */
     prepareBean: (beanId: string | null, beanName: string | null = null) => {
         const state = get();
         set({
@@ -249,6 +250,7 @@ export const createBatchActions = (
                 blendId: null,
                 beanName,
                 sourceOrigin: 'user',
+                planBatchHandoff: null,
                 profileSourceRequest: null,
                 beanInitialized: true,
             },
@@ -269,6 +271,7 @@ export const createBatchActions = (
                 blendId,
                 beanName,
                 sourceOrigin: 'user',
+                planBatchHandoff: null,
                 profileSourceRequest: null,
                 beanInitialized: true,
             },

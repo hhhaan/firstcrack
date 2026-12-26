@@ -5,8 +5,6 @@ commands.allow = [
     "relaunch_for_update",
     "stop_sidecar_for_update",
     "sidecar_token",
-    "sync_roast_monitor",
-    "show_roast_main",
     "update_menu_bar_metrics",
     "environment_snapshot",
     "hold_shortcut_hook",

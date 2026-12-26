@@ -41,6 +41,29 @@ describe('savedRoastCurve', () => {
         expect(curve.heatSet).toEqual([9, 9, 50, 50, 80, 7]);
     });
 
+    describe('BBP samples without a recorded Heat set', () => {
+        const write = (time_sec: number, heater: number) => ({
+            id: `w${time_sec}`,
+            type: 'Control',
+            time_sec,
+            applied_control: { heater },
+        });
+        const events = [write(-20, 35), write(-10, 55), write(5, 7), ...record.events];
+        const wait = { points: [0, 10, 15, 20, 25].map((t) => sample(t, null)), seconds: 30 };
+
+        it('hold the last app write, and stay empty before the first one', () => {
+            const curve = savedRoastCurve({ points: roast, record: { events }, bbp: wait });
+            expect(curve.points.map((p) => p.t)).toEqual([-30, -20, -15, -10, -5, 5, 60, 110]);
+            expect(curve.heatSet).toEqual([null, 35, 35, 55, 55, 7, 7, 7]);
+        });
+
+        it('stay empty when the roast has no Heat set, so PDF keeps the measured heat', () => {
+            const measured = roast.map((point) => ({ ...point, heaterSet: null }));
+            const curve = savedRoastCurve({ points: measured, record: { events }, bbp: wait });
+            expect(curve.heatSet.every((value) => value == null)).toBe(true);
+        });
+    });
+
     it('draws the recorded Heat set without editedHeat, and the roast alone without BBP', () => {
         const curve = savedRoastCurve({ points: roast, record });
         expect(curve.points.map((p) => p.t)).toEqual([5, 60, 110]);

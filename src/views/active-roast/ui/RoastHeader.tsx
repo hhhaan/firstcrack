@@ -9,7 +9,7 @@ import { useRoastDayCounters, useRoastProfiles } from '@entities/roast-profile';
 import { automaticBatchTitle } from '@features/active-roast/lib/batch-title';
 import { DEFAULT_BEAN_KEY } from '@features/active-roast/lib/constants';
 import type { RoastAlertKind } from '@features/active-roast/lib/roastAlerts';
-import { selectReviewSnapshot } from '@features/active-roast/model/batch';
+import { selectReviewSnapshot, selectRoastSelection } from '@features/active-roast/model/batch';
 import { useRoastSettings } from '@features/active-roast/model/settings';
 import { isChargedPhase, useRoastingStore } from '@features/active-roast/model/status';
 import { EMPTY_ARRAY } from '@shared/lib/empty';
@@ -19,12 +19,16 @@ import { useCatalogVisibility } from '@shared/store/catalog-visibility';
 import { format } from 'date-fns';
 import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type BeanSourceGroup, BeanSourceMenu } from './BeanSourceMenu';
+import type { ScheduleSelection } from '../model/useScheduleSelection';
+import { type BeanSourceGroup, BeanSourceMenu, type ScheduleSourceGroup } from './BeanSourceMenu';
 import { RoastNotices } from './RoastNotices';
 import { RoastTitleEditor } from './RoastTitleEditor';
 import { type PreviousBatchMenu, TargetMenu } from './TargetMenu';
 
 const joinDisplay = (parts: (string | null | undefined)[], sep = ' · ') => parts.filter(Boolean).join(sep);
+
+const byName = <T extends { name: string }>(items: T[]): T[] =>
+    [...items].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 
 export const RoastHeader = memo(function RoastHeader({
     targetProfileId,
@@ -41,6 +45,7 @@ export const RoastHeader = memo(function RoastHeader({
     onChooseHistoryReference,
     onClearHistoryReference,
     previousBatch = null,
+    schedule = null,
     alerts = EMPTY_ARRAY,
     readingsHeld = false,
 }: {
@@ -58,6 +63,7 @@ export const RoastHeader = memo(function RoastHeader({
     onChooseHistoryReference?: () => void;
     onClearHistoryReference?: () => void;
     previousBatch?: PreviousBatchMenu | null;
+    schedule?: ScheduleSelection | null;
     alerts?: readonly RoastAlertKind[];
     readingsHeld?: boolean;
 }) {
@@ -117,6 +123,7 @@ export const RoastHeader = memo(function RoastHeader({
             : undefined;
     const phase = useRoastingStore((state) => state.phase);
     const scheduled = useRoastingStore((state) => Boolean(state.activeSelection?.planBatchHandoff));
+    const linkedBatch = useRoastingStore((state) => selectRoastSelection(state).planBatchHandoff);
     const sessionId = useRoastingStore((state) => state.sessionId);
     const [pendingSource, setPendingSource] = useState<{ value: string; sessionId: string | null } | null>(null);
     const canSelectSource =
@@ -226,13 +233,36 @@ export const RoastHeader = memo(function RoastHeader({
     if (visibleBeans.length)
         sourceGroups.push({
             label: t('newProfileModal.singleOrigin'),
-            items: visibleBeans.map((bean) => ({ value: bean.id, label: bean.name })),
+            items: byName(visibleBeans).map((bean) => ({ value: bean.id, label: bean.name })),
         });
     if (pickerBlends.length)
         sourceGroups.push({
             label: t('newProfileModal.blend'),
-            items: pickerBlends.map((blend) => ({ value: `blend:${blend.id}`, label: blend.name })),
+            items: byName(pickerBlends).map((blend) => ({ value: `blend:${blend.id}`, label: blend.name })),
         });
+    // Batches of the same bean read alike, so those rows also name their profile.
+    const batchProfile = (batch: ScheduleSelection['batches'][number]) => {
+        const repeated = schedule?.batches.some((other) => other !== batch && other.bean_name === batch.bean_name);
+        const name = repeated && dbProfiles.find((profile) => profile.id === batch.roast_profile_id)?.name;
+        return name ? `${name} · ` : '';
+    };
+    // After Charge the save form links a batch, so the menu offers the schedule only before it.
+    const scheduleGroup: ScheduleSourceGroup | null =
+        schedule && !charged
+            ? {
+                  label: t('activeRoast.header.todaySchedule'),
+                  value: linkedBatch?.planBatchId ?? null,
+                  items: schedule.batches.map((batch) => ({
+                      value: batch.id,
+                      label: batch.bean_name,
+                      detail: `${batchProfile(batch)}${batch.completed_sessions}/${batch.batch_count} · ${batch.batch_size_kg}kg`,
+                  })),
+                  onSelect: (id) => {
+                      const batch = schedule.batches.find((item) => item.id === id);
+                      if (batch && canSelectSource && id !== linkedBatch?.planBatchId) void schedule.onChoose(batch);
+                  },
+              }
+            : null;
     const defaultProfileId = userProfile?.default_roast_profile_id;
     const sortedProfiles = dbProfiles
         .filter((profile) => profile.id === targetProfileId || !profileVisibility.hidden.has(profile.id))
@@ -268,6 +298,7 @@ export const RoastHeader = memo(function RoastHeader({
                             disabled={!canSelectSource}
                             value={selectedSource}
                             groups={sourceGroups}
+                            scheduleGroup={scheduleGroup}
                             onSelect={selectSource}
                         />
                     )}
@@ -298,6 +329,17 @@ export const RoastHeader = memo(function RoastHeader({
                 )}
 
                 <div className="flex flex-wrap items-center gap-1">
+                    {!review && linkedBatch && (
+                        <p className="mb-0.5 text-[13px] text-primary tracking-[-0.1px] tabular-nums">
+                            {t('activeRoast.header.todaySchedule')}
+                            {' · '}
+                            {t('activeRoast.summary.sessionProgress', {
+                                current: linkedBatch.completedSessions + 1,
+                                total: linkedBatch.batchCount,
+                            })}
+                            {` · ${linkedBatch.batchSizeKg}kg / `}
+                        </p>
+                    )}
                     {beanSecondary && (
                         <p className="text-[13px] text-muted tracking-[-0.1px] mb-0.5">{beanSecondary} / </p>
                     )}

@@ -57,7 +57,7 @@ import { buildRoastLogDisplayEntries, calcDevTime, calcTargetDelta } from './lib
 import { prepareDoorCharge } from './lib/door-charge';
 import { applyExplicitDisconnectReset } from './lib/explicit-disconnect-reset';
 import { useLeadingLock } from './lib/leading-gate';
-import { getRoastPhaseColor, getRoastPhaseName } from './lib/roast-phase';
+import { getRoastPhaseName } from './lib/roast-phase';
 import { useBatchEnd } from './model/useBatchEnd';
 import { useChartKeyboard } from './model/useChartKeyboard';
 import { useCommandRecording } from './model/useCommandRecording';
@@ -72,6 +72,7 @@ import { useRoastProfileSelection } from './model/useRoastProfileSelection';
 import { useRoastSaveFlow } from './model/useRoastSaveFlow';
 import { useRoastSourceCandidates } from './model/useRoastSourceCandidates';
 import { useRoastStatusOutputs } from './model/useRoastStatusOutputs';
+import { useScheduleSelection } from './model/useScheduleSelection';
 import { useSidecarSmoothingSync } from './model/useSidecarSmoothingSync';
 import { ActiveRoastSensorNotices } from './ui/ActiveRoastSensorNotices';
 import { EndRoastModal } from './ui/EndRoastModal';
@@ -217,6 +218,9 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
         workspaceOwnerId,
     });
 
+    const schedule = useScheduleSelection(workspaceOwnerId, isWorkspaceReady && !isStarter);
+
+    // ── UI 상태 ───────────────────────────────────────────────────
     const [isFullscreen, setIsFullscreen] = useState(false);
     const toggleFullscreen = useCallback(() => setIsFullscreen((prev) => !prev), []);
     const exitFullscreen = useCallback(() => setIsFullscreen(false), []);
@@ -567,27 +571,17 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
     );
 
     const roastPhaseName = getRoastPhaseName(charged, phase, elapsed, logEntries, bbpChargeWait);
-    const roastPhaseColor = getRoastPhaseColor(charged, roastPhaseName);
     const displayRoR = formatDisplayRoR(liveData?.ror, unit);
+    // ── 화면 밖 표시: 타이틀바, 메뉴 막대 ─────────────
     useRoastStatusOutputs({
         isActive,
         phase,
-        charged,
-        sessionId,
         rawBT,
         rawET,
         unit,
         timeStr,
         bbpTimer,
         displayRoR,
-        roastPhaseName,
-        roastPhaseColor,
-        devTimeOnly,
-        dtrPct,
-        connected: sidecarConnected && !reconnecting,
-        stale: liveData == null || liveData.stale === true,
-        modalOpen: saveFlow.flow.modalOpen,
-        onDrop: markDrop,
     });
 
     const shortcutsEnabled = isRoastShortcutBaseEnabled({
@@ -878,6 +872,7 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
                 onChooseHistoryReference={openReferencePicker}
                 onClearHistoryReference={clearHistoryReference}
                 previousBatch={previousBatchMenu || null}
+                schedule={isStarter ? null : schedule}
                 alerts={activeAlerts}
                 readingsHeld={readingsStale && !reviewing && (rawBT != null || rawET != null)}
             />
