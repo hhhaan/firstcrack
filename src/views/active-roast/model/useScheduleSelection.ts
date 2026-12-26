@@ -37,9 +37,9 @@ export const useScheduleSelection = (ownerId: string, enabled: boolean): Schedul
             // A Charge, another pick or a workspace change while the request ran wins.
             const isCurrent = () => {
                 const now = useRoastingStore.getState();
-                // Defaults that load or clear by themselves are not picks.
+                // Defaults and the target's own bean fill in by themselves, so they are not picks.
                 const sourcePicked =
-                    now.prepared.sourceOrigin !== 'default' &&
+                    now.prepared.sourceOrigin === 'user' &&
                     (now.prepared.beanId !== before.prepared.beanId ||
                         now.prepared.blendId !== before.prepared.blendId);
                 const targetPicked =

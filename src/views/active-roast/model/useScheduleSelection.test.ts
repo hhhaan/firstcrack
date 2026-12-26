@@ -124,4 +124,23 @@ describe('useScheduleSelection', () => {
         await pending;
         expect(linkedId()).toBe('a');
     });
+
+    it('still links the batch when the target fills in its bean during the request', async () => {
+        useRoastingStore.getState().commitProfile('profile', null, 'owner');
+        const request = useRoastingStore.getState().prepared.profileSourceRequest;
+        let finish: (value: PlanBatchHandoff) => void = () => {};
+        plan.start.mockReturnValueOnce(
+            new Promise((resolve) => {
+                finish = resolve;
+            }),
+        );
+        const pending = selection.onChoose(row('a'));
+        useRoastingStore
+            .getState()
+            .applyProfileSource({ beanId: 'target-bean', blendId: null, name: 'Target bean' }, false, request);
+        expect(useRoastingStore.getState().prepared.beanId).toBe('target-bean');
+        finish(handoff('a'));
+        await pending;
+        expect(linkedId()).toBe('a');
+    });
 });
