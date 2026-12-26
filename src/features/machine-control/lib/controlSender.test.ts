@@ -828,6 +828,22 @@ describe('guarded Replay retries share the control queue', () => {
         expect(deferred.calls).toEqual([{ fan: 40 }, { heater: 0 }, { drum: 55 }]);
     });
 
+    it('retries only the named role and leaves a heater draft queued', async () => {
+        const deferred = deferredSend();
+        const send = vi.fn(deferred.send);
+        const sender = createControlSender({ send });
+        sender.queue('heater', 30);
+        sender.queue('fan', 120);
+        const retry = sender.commitNow('replay', { connectionEpoch: 7, role: 'fan' });
+        expect(send).toHaveBeenLastCalledWith({ fan: 120 }, { connectionEpoch: 7, role: 'fan' });
+        deferred.resolve();
+        await retry;
+        const manual = sender.commitNow();
+        expect(deferred.calls).toEqual([{ fan: 120 }, { heater: 30 }]);
+        deferred.resolve();
+        await manual;
+    });
+
     it('does not commit a fan drag draft when retrying heater', async () => {
         const deferred = deferredSend();
         const sender = createControlSender({ send: deferred.send });

@@ -10,7 +10,9 @@ export type ReplayStopReason =
     | 'manual'
     | 'profileChanged'
     | 'timingGap'
-    | 'writeFailed';
+    | 'writeFailed'
+    /** A fan or drum step could not be delivered. */
+    | 'controlWriteFailed';
 
 export const replayStopCause = ({
     sidecarConnected,

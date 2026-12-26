@@ -1566,7 +1566,14 @@
         "replay": {
             "label": "Replay profile gas",
             "syncOnStart": "Starting or resuming applies the reference gas for the current point.",
-            "next": "Next: {{condition}} → {{heater}}",
+            "steps": {
+                "next": "Next",
+                "later": "Later",
+                "tempLeft": "{{degrees}}° left",
+                "secondsLeft": "{{seconds}}s left",
+                "timeLeft": "{{time}} left",
+                "more": "+{{steps}} more"
+            },
             "done": "All events replayed",
             "missingHeatSet": "No gas plan is available for Replay.",
             "invalidPlan": "The gas command record is incomplete or incompatible with replay on this machine.",
@@ -1594,7 +1601,8 @@
                 "manual": "Replay stopped: manual control",
                 "profileChanged": "Replay stopped: profile changed",
                 "timingGap": "Replay stopped while the screen was frozen — check the current gas",
-                "writeFailed": "Replay stopped: gas command could not be sent or confirmed — check the current gas"
+                "writeFailed": "Replay stopped: gas command could not be sent or confirmed — check the current gas",
+                "controlWriteFailed": "Replay stopped: a fan or drum command could not be sent — check the current settings"
             }
         },
         "reference": {

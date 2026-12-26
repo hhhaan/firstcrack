@@ -66,6 +66,13 @@ export const isReplayMachineMismatch = (
         referenceMachineId === currentMachineId
     );
 
+/**
+ * Recorded fan and drum values carry no unit, so a value in range proves nothing: 40 is 40% on one
+ * machine and 40 Pa on another. Only the same known machine model proves the unit.
+ */
+export const isReplayMachineConfirmed = (referenceKey: string | null, currentKey: string | null) =>
+    referenceKey != null && referenceKey === currentKey;
+
 export const chargeWaitTempBand = (input: {
     waiting: boolean;
     bbpActive: boolean;

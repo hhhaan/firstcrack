@@ -1,16 +1,10 @@
 import { Switch } from '@shared/ui/Switch';
 import { useTranslation } from 'react-i18next';
-import { HEATER_DELIVERY_LIMIT } from '../lib/heaterDelivery';
-import { formatReplayCondition, formatReplayHeater } from '../lib/replayDisplay';
-import { collapsedReplayTpChrome, isReplayTpHold, resolveReplayTpWait } from '../lib/replayStatus';
+import { collapsedReplayTpChrome, resolveReplayTpWait } from '../lib/replayStatus';
 import type { ReplayStopReason, useReplayControl } from '../model/useReplayControl';
 
 interface Props {
     replay: ReturnType<typeof useReplayControl>;
-    /** 표시 단위 — 내부 판정은 °C, 표시만 변환한다 */
-    unit: 'C' | 'F';
-    /** 기기 native 화력 단위. 없으면 % */
-    heaterUnit?: string;
     onEditHeat?: () => void;
     /** Saved-curve review edits the record. Replay must not command the machine. */
     commandsLocked?: boolean;
@@ -25,6 +19,7 @@ const STOP_REASONS: ReadonlySet<ReplayStopReason> = new Set([
     'profileChanged',
     'timingGap',
     'writeFailed',
+    'controlWriteFailed',
 ]);
 
 /**
@@ -49,7 +44,7 @@ const replayDisabledHint = (
     return undefined;
 };
 
-export const ReplayControlPanel = ({ replay, unit, heaterUnit, onEditHeat, commandsLocked = false }: Props) => {
+export const ReplayControlPanel = ({ replay, onEditHeat, commandsLocked = false }: Props) => {
     'use memo';
     const { t } = useTranslation();
     const stopText =
@@ -93,33 +88,17 @@ export const ReplayControlPanel = ({ replay, unit, heaterUnit, onEditHeat, comma
                 )}
             </label>
 
-            <ReplayPanelMessages
-                replay={replay}
-                unit={unit}
-                heaterUnit={heaterUnit}
-                chrome={chrome}
-                observationHold={observationHold}
-                stopText={stopText}
-                onEditHeat={onEditHeat}
-            />
+            <ReplayPanelMessages replay={replay} stopText={stopText} onEditHeat={onEditHeat} />
         </div>
     );
 };
 
 const ReplayPanelMessages = ({
     replay,
-    unit,
-    heaterUnit,
-    chrome,
-    observationHold,
     stopText,
     onEditHeat,
 }: {
     replay: ReturnType<typeof useReplayControl>;
-    unit: 'C' | 'F';
-    heaterUnit?: string;
-    chrome: ReturnType<typeof collapsedReplayTpChrome>;
-    observationHold: boolean;
     stopText?: string;
     onEditHeat?: () => void;
 }) => {
@@ -140,33 +119,6 @@ const ReplayPanelMessages = ({
                     {t('heaterEventsEditor.editHeat')}
                 </button>
             )}
-
-            {replay.active && observationHold && (
-                <p className="text-[11px] leading-snug text-amber-600">{t('activeRoast.replay.observationHold')}</p>
-            )}
-            {replay.active && replay.deliveryAttempt > 1 && (
-                <p className="text-[11px] leading-snug text-amber-600" role="status">
-                    {t('activeRoast.replay.deliveryRetry', {
-                        attempt: replay.deliveryAttempt,
-                        limit: HEATER_DELIVERY_LIMIT,
-                    })}
-                </p>
-            )}
-            {replay.active && !observationHold && isReplayTpHold(chrome) && (
-                <p className="text-[11px] leading-snug text-amber-600">{t(`activeRoast.replay.tp.${chrome}`)}</p>
-            )}
-            {chrome === 'running' &&
-                !observationHold &&
-                (replay.nextEvent && replay.nextEventTrigger ? (
-                    <p className="font-inconsolata text-[13px] text-muted">
-                        {t('activeRoast.replay.next', {
-                            condition: formatReplayCondition(replay.nextEvent, replay.nextEventTrigger, unit),
-                            heater: formatReplayHeater(replay.nextEvent.heater, heaterUnit),
-                        })}
-                    </p>
-                ) : (
-                    <p className="text-[11px] text-muted">{t('activeRoast.replay.done')}</p>
-                ))}
         </>
     );
 };

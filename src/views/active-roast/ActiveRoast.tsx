@@ -251,12 +251,14 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
         replayDropTime,
         referenceTpTime,
         heatEvents,
+        replayReferenceEvents,
         referenceLog,
         heatTarget,
         referenceFcStartSec,
         referenceChargeBtC,
         referenceDropBtC,
         replayMachineMismatch,
+        replayMachineConfirmed,
     } = useReferenceRoast({ workspaceOwnerId, targetProfileId, historyReference, unit, bbpEnabled, machineSnapshot });
     // biome-ignore lint/correctness/useExhaustiveDependencies: identity for in-flight Replay profile confirm
     useEffect(() => {
@@ -717,9 +719,11 @@ export const ActiveRoast = ({ isActive }: ActiveRoastProps) => {
         pidDropBehavior: roastSettings.pidDropBehavior,
         replayPoints,
         replayMachineMismatch,
+        replayMachineConfirmed,
         replayDropTime,
         referenceTpTime,
         replayHeaterEvents: heatEvents,
+        replayReferenceEvents,
         referenceChargeBtC,
         referenceDropBtC,
         referenceKey: referenceId ?? null,

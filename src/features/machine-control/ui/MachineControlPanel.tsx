@@ -16,6 +16,7 @@ import { HeaterEventsEditor } from './HeaterEventsEditor';
 import { MachineControlChannels } from './MachineControlChannels';
 import { ReheatControlPanel } from './ReheatControlPanel';
 import { ReplayControlPanel } from './ReplayControlPanel';
+import { ReplayStandIn } from './ReplayStandIn';
 
 interface Props {
     /** Control lifetime lives in the parent. Hiding this panel must not unmount it. */
@@ -115,6 +116,7 @@ export const MachineControlPanel = ({
         [hotkeysEnabled, panelVisible],
     );
     if (!panelVisible) return null;
+    const channelsWritable = entitled && writable && !commandsLocked;
 
     return (
         <div
@@ -159,23 +161,30 @@ export const MachineControlPanel = ({
                     unit={temperatureUnit}
                 />
                 {(hasChannel || setpoint) && (
-                    <MachineControlChannels
-                        limits={limits}
-                        desired={desired}
+                    <ReplayStandIn
+                        model={model}
                         liveData={channelFeedback}
-                        writable={entitled && writable && !commandsLocked}
-                        sending={sending}
-                        replayActive={replay.active}
+                        writable={channelsWritable}
                         setpoint={setpoint}
-                        onChange={changeManual}
-                        onCommit={commitManual}
-                    />
+                        unit={temperatureUnit}
+                    >
+                        <MachineControlChannels
+                            limits={limits}
+                            desired={desired}
+                            liveData={channelFeedback}
+                            writable={channelsWritable}
+                            sending={sending}
+                            replayActive={replay.active}
+                            replayLockedRoles={model.replayLockedRoles}
+                            setpoint={setpoint}
+                            onChange={changeManual}
+                            onCommit={commitManual}
+                        />
+                    </ReplayStandIn>
                 )}
                 {replayEntitled && limits.heater != null && (
                     <ReplayControlPanel
                         replay={replay}
-                        unit={temperatureUnit}
-                        heaterUnit={limits.heater?.unit ?? '%'}
                         commandsLocked={commandsLocked}
                         onEditHeat={commandsLocked ? undefined : () => setHeatEditorOpen(true)}
                     />

@@ -1566,7 +1566,14 @@
         "replay": {
             "label": "プロファイル火力を再生",
             "syncOnStart": "開始・再開すると、現在の位置に対応するレファレンスの火力が適用されます。",
-            "next": "次: {{condition}} → {{heater}}",
+            "steps": {
+                "next": "次",
+                "later": "以降",
+                "tempLeft": "あと{{degrees}}°",
+                "secondsLeft": "あと{{seconds}}秒",
+                "timeLeft": "あと{{time}}",
+                "more": "ほか{{steps}}件"
+            },
             "done": "すべてのイベントを再生済み",
             "missingHeatSet": "再生する火力プランがありません。",
             "invalidPlan": "火力操作記録が不完全か、この機器の再生条件に適合していません。",
@@ -1594,7 +1601,8 @@
                 "manual": "手動操作のため再生を停止",
                 "profileChanged": "プロファイル変更のため再生を停止",
                 "timingGap": "画面が停止していたため再生を停止 — 現在の火力を確認してください",
-                "writeFailed": "火力コマンドの送信・設定確認に失敗したため再生を停止 — 現在の火力を確認してください"
+                "writeFailed": "火力コマンドの送信・設定確認に失敗したため再生を停止 — 現在の火力を確認してください",
+                "controlWriteFailed": "ファン・ドラムのコマンド送信に失敗したため再生を停止 — 現在の設定を確認してください"
             }
         },
         "reference": {

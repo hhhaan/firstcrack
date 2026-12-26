@@ -5,6 +5,7 @@ import {
     buildChartFrame,
     canCancelDrop,
     chargeWaitTempBand,
+    isReplayMachineConfirmed,
     isReplayMachineMismatch,
     liveWindowTitle,
     replayPointsForProfile,
@@ -149,6 +150,15 @@ describe('active roast screen decisions', () => {
         expect(isReplayMachineMismatch(null, 'a')).toBe(false);
         expect(isReplayMachineMismatch('a', 'a')).toBe(false);
         expect(isReplayMachineMismatch('a', 'b')).toBe(true);
+    });
+
+    it('confirms the reference machine only when both models are known and equal', () => {
+        expect(isReplayMachineConfirmed('a', 'a')).toBe(true);
+        expect(isReplayMachineConfirmed('a', 'b')).toBe(false);
+        expect(isReplayMachineConfirmed(null, 'a')).toBe(false);
+        expect(isReplayMachineConfirmed('a', null)).toBe(false);
+        expect(isReplayMachineConfirmed(null, null)).toBe(false);
+        expect(isReplayMachineConfirmed('giesen_standard', 'giesen_w45a_w60a')).toBe(false);
     });
 
     it('allows an old Standard profile only for the same machine migrated to W60', () => {

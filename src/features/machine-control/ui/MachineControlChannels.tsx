@@ -8,9 +8,15 @@ import { ChannelChip, type ChannelKey } from './ChannelChip';
 import { HeaterScale } from './HeaterScale';
 import { SetpointControl } from './SetpointControl';
 
-/** Heater만 Replay가 값을 잠근다. Fan·Drum은 그대로 둔다. */
-function heaterHold(role: ControlRole, replayActive: boolean): 'Replay' | undefined {
-    return role === 'heater' && replayActive ? 'Replay' : undefined;
+const HEATER_ONLY: readonly ControlRole[] = ['heater'];
+
+/** Replay locks the heater, and a fan or drum only when the reference replays it. */
+function replayHold(
+    role: ControlRole,
+    replayActive: boolean,
+    lockedRoles: readonly ControlRole[],
+): 'Replay' | undefined {
+    return replayActive && lockedRoles.includes(role) ? 'Replay' : undefined;
 }
 
 /** The machine's own SV readback and send, shown as one more chip. Replay and the heater sender leave it alone. */
@@ -36,6 +42,7 @@ export const MachineControlChannels = memo(function MachineControlChannels({
     writable,
     sending,
     replayActive,
+    replayLockedRoles = HEATER_ONLY,
     setpoint,
     onChange,
     onCommit,
@@ -46,6 +53,8 @@ export const MachineControlChannels = memo(function MachineControlChannels({
     writable: boolean;
     sending: boolean;
     replayActive: boolean;
+    /** Roles Replay writes while it runs. Defaults to the heater. */
+    replayLockedRoles?: readonly ControlRole[];
     setpoint?: SetpointChannel;
     onChange: (role: ControlRole, value: number) => void;
     onCommit: () => void;
@@ -66,7 +75,7 @@ export const MachineControlChannels = memo(function MachineControlChannels({
                 onCommit: () => setpoint?.onCommit(),
             };
         }
-        const hold = heaterHold(key, replayActive);
+        const hold = replayHold(key, replayActive, replayLockedRoles);
         return {
             role: key,
             label: undefined,
@@ -114,7 +123,7 @@ export const MachineControlChannels = memo(function MachineControlChannels({
             <div className={cn('flex min-h-24 flex-1 justify-around gap-1', sending && 'opacity-40')}>
                 {MACHINE_CONTROL_CHANNEL_ROLES.map((role) => {
                     const supported = limits[role] != null;
-                    const hold = heaterHold(role, replayActive);
+                    const hold = replayHold(role, replayActive, replayLockedRoles);
                     return (
                         <SetpointControl
                             key={role}

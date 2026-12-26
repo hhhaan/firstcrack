@@ -1,12 +1,15 @@
 import { FEATURE, useFeature } from '@shared/lib/features';
 import { sidecar } from '@shared/lib/sidecar';
+import type { StoredRoastEvent } from '@shared/types/roast';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { type ControlReplayRole, extractControlReplayPlan } from '../lib/controlReplay';
 import type { ControlCommand, ControlOrigin, ControlRole } from '../lib/controlSender';
 import { createGasOffDiagnostics, type GasOffDiagnosticContext } from '../lib/gasOffDiagnostics';
 import { heaterFitsBounds, numericHeaterStep, resolveHeaterBounds } from '../lib/heater-events';
 import { type ObservationQuality, PROPOSED_OBSERVATION_STALE_LIMIT_MS } from '../lib/observation';
 import { actualTurningPoint, type DischargeAssist, type ReplayPoint, supportsDischargeOpen } from '../lib/replay';
 import { type DoorKind, resolveDoorTarget, useDoorTargetStore } from './doorTargets';
+import { useControlReplay } from './useControlReplay';
 import { type DischargeDelivery, useDoorAutomation } from './useDoorAutomation';
 import { useDoorShadow } from './useDoorShadow';
 import { useHopperControl } from './useHopperControl';
@@ -37,11 +40,15 @@ export interface MachineControlCompositionInput {
     replayPoints: ReplayPoint[] | null;
     /** 레퍼런스가 다른 기종 기록 — Replay 차단 (같은 기기만 재생) */
     replayMachineMismatch: boolean;
+    /** The reference is known to come from this machine model. Without it fan and drum are not replayed. */
+    replayMachineConfirmed: boolean;
     /** 레퍼런스의 charge→drop 초 — 배출 후 기록 제외용 */
     replayDropTime: number | null;
     referenceTpTime?: number | null;
     /** 프로파일 heater_events jsonb (#435) */
     replayHeaterEvents?: unknown;
+    /** Reference roast events. Their Control rows give the fan and drum steps. */
+    replayReferenceEvents?: readonly StoredRoastEvent[] | null;
     referenceChargeBtC?: number | null;
     referenceDropBtC?: number | null;
     /** Selected reference identity. A typed door target applies only to this reference. */
@@ -76,7 +83,7 @@ export interface MachineControlCompositionInput {
     /** Assembled at this boundary from flat roast settings. Off runs neither lead nor close. */
     dischargeAssist: DischargeAssist;
     /** 실기 TP 사실 — 게이트·대기 UI는 Replay 모듈이 파생 (#314, R08) */
-    confirmedTurningPoint: { fallback?: boolean } | null;
+    confirmedTurningPoint: { temp?: number; fallback?: boolean } | null;
     /** R04 제어용 관측 품질. null = 현재 generation 관측 없음 */
     observationQuality: ObservationQuality | null;
     /** Last-valid observation wall-clock for long-gap stop. null = this generation unknown */
@@ -114,9 +121,11 @@ export const useMachineControlComposition = ({
     pidDropBehavior,
     replayPoints,
     replayMachineMismatch,
+    replayMachineConfirmed,
     replayDropTime,
     referenceTpTime,
     replayHeaterEvents,
+    replayReferenceEvents,
     referenceChargeBtC,
     referenceDropBtC,
     referenceKey = null,
@@ -323,6 +332,63 @@ export const useMachineControlComposition = ({
         if (replay.active) machine.cancelManualHeaterRetry();
     }, [replay.active, machine.cancelManualHeaterRetry]);
 
+    // Fan and drum steps share the heat plan's TP and this machine's write ranges.
+    const heatTpTime = replay.plan?.tpTime;
+    const extractedControlPlan =
+        heatTpTime == null || replayMachineMismatch || !replayMachineConfirmed
+            ? null
+            : extractControlReplayPlan({
+                  events: replayReferenceEvents,
+                  points: replayPoints,
+                  dropTime: replayDropTime,
+                  tpTime: heatTpTime,
+                  limits: { fan: machine.limits.fan, drum: machine.limits.drum },
+              });
+    // A new array with the same steps must not restart the steps on every render.
+    const controlPlanKey = `${heatTpTime ?? ''}|${JSON.stringify(extractedControlPlan?.steps ?? null)}`;
+    // biome-ignore lint/correctness/useExhaustiveDependencies: controlPlanKey is the plan identity
+    const controlPlan = useMemo(() => extractedControlPlan, [controlPlanKey]);
+    const writeControl = useCallback(
+        async (role: ControlReplayRole, value: number) => {
+            machine.setValue(role, value);
+            return (await machine.commitNow('replay'))?.[role] ?? null;
+        },
+        [machine.setValue, machine.commitNow],
+    );
+    // The sidecar resends only a fan map it reads back after writing. Drum and other fan maps get one attempt.
+    const fanRetryable = machine.limits.fan?.verify_readback === true;
+    const retryControl = useCallback(
+        async (role: ControlReplayRole, value: number) => {
+            if (retryEpoch == null || role !== 'fan' || !fanRetryable) return null;
+            machine.setValue(role, value);
+            return (await machine.commitNow('replay', { connectionEpoch: retryEpoch, role }))?.[role] ?? null;
+        },
+        [retryEpoch, fanRetryable, machine.setValue, machine.commitNow],
+    );
+    const stopOnControlFailure = useCallback(() => replay.stop('controlWriteFailed'), [replay.stop]);
+    const controlReplay = useControlReplay({
+        active: replay.active,
+        blocked: replay.blocked,
+        plan: controlPlan,
+        sessionId: diagnostics?.sessionId ?? null,
+        connectionEpoch: retryEpoch,
+        roasting,
+        reconnecting,
+        liveBt,
+        elapsed,
+        afterTurningPoint: actualTurningPoint(confirmedTurningPoint),
+        observationQuality,
+        lastValidReceivedAtMs,
+        nowMs,
+        dischargeWriting: doorAutomation.dischargeWriting,
+        dischargeSending: doorAutomation.dischargeSending,
+        write: writeControl,
+        retry: retryEpoch != null && fanRetryable ? retryControl : undefined,
+        retryRoles: fanRetryable ? FAN_RETRY : NO_RETRY,
+        cancelUnsent: machine.cancelUnsentReplay,
+        onFailed: stopOnControlFailure,
+    });
+
     const heaterLimit = machine.limits.heater as
         | { min?: number | null; max?: number | null; unit?: string | null; step?: unknown }
         | undefined;
@@ -380,15 +446,24 @@ export const useMachineControlComposition = ({
     });
 
     // Manual heater edits stop Replay and this wait's reheat. Their own writes must not stop themselves.
+    // A fan or drum the reference replays is locked on screen; a manual edit that still arrives stops Replay too.
+    const controlReplayRoles = controlReplay.roles;
     const changeManual = useCallback(
         (role: ControlRole, value: number) => {
             if (role === 'heater') {
                 replay.stop();
                 reheat.stop();
+            } else if (replay.active && controlReplayRoles.includes(role)) {
+                replay.stop();
             }
             machine.setValue(role, value);
         },
-        [replay.stop, reheat.stop, machine.setValue],
+        [replay.active, replay.stop, reheat.stop, machine.setValue, controlReplayRoles],
+    );
+
+    const replayLockedRoles = useMemo<ControlRole[]>(
+        () => (replay.active ? ['heater', ...controlReplayRoles] : NO_ROLES),
+        [replay.active, controlReplayRoles],
     );
 
     const cancelHopperClose = useCallback(() => {
@@ -424,6 +499,11 @@ export const useMachineControlComposition = ({
     return {
         machine,
         replay,
+        controlReplay,
+        /** Roles Replay holds while it runs. Their sliders lock. */
+        replayLockedRoles,
+        /** What Replay judges this batch by. Display only. */
+        replaySample: { roasting, elapsed, bt: liveBt, turningPoint: confirmedTurningPoint },
         changeManual,
         commitManual,
         openHopper: hopper.openHopper,
@@ -450,6 +530,10 @@ export const useMachineControlComposition = ({
         },
     };
 };
+
+const NO_ROLES: ControlRole[] = [];
+const FAN_RETRY: readonly ControlReplayRole[] = ['fan'];
+const NO_RETRY: readonly ControlReplayRole[] = [];
 
 export type MachineControlComposition = ReturnType<typeof useMachineControlComposition>;
 export type ReheatTargetMode = 'absolute' | 'charge';

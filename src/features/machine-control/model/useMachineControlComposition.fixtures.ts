@@ -33,6 +33,7 @@ export const baseMachineControlInput = (): MachineControlCompositionInput => ({
     pidDropBehavior: 'hold',
     replayPoints,
     replayMachineMismatch: false,
+    replayMachineConfirmed: true,
     replayDropTime: null,
     liveBt: 180,
     elapsed: 30,

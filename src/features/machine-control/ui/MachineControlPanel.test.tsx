@@ -96,6 +96,9 @@ const panelModel = (
             confirmedTurningPoint: null,
             stopReason: null,
         },
+        controlReplay: { plan: null, roles: [], index: { fan: 0, drum: 0 } },
+        replaySample: { roasting: true, elapsed: 0, bt: 100, turningPoint: null },
+        replayLockedRoles: over.replayActive ? ['heater'] : [],
         changeManual: over.changeManual ?? vi.fn(),
         commitManual: over.commitManual ?? vi.fn(),
         reheat: {
@@ -334,11 +337,35 @@ describe('MachineControlPanel display', () => {
         unmount();
     });
 
-    it('keeps the fan scale usable while replay locks the heater', () => {
-        const { host, unmount } = renderPanel(panelModel({ fan: true, replayActive: true }));
-        expect((host.querySelector('[aria-label="Gas plus 5"]') as HTMLButtonElement).disabled).toBe(true);
-        act(() => (host.querySelector('[aria-label="Fan scale"]') as HTMLButtonElement).click());
-        expect((host.querySelector('[aria-label="Fan plus 5"]') as HTMLButtonElement).disabled).toBe(false);
+    it('covers the locked sliders with the Replay steps and gives them back when Replay stops', () => {
+        const on = renderPanel(panelModel({ replayActive: true }));
+        expect(on.host.querySelector('[data-testid="replay-steps"]')).not.toBeNull();
+        // Hidden, not removed: the Replay switch below keeps its place.
+        expect(on.host.querySelector('[aria-label="Gas plus 5"]')?.closest('.invisible')).not.toBeNull();
+        on.unmount();
+
+        const off = renderPanel(panelModel());
+        expect(off.host.querySelector('[data-testid="replay-steps"]')).toBeNull();
+        expect(off.host.querySelector('[aria-label="Gas plus 5"]')?.closest('.invisible')).toBeNull();
+        off.unmount();
+    });
+
+    it('keeps a fan the reference does not replay usable while Replay runs', () => {
+        const changeManual = vi.fn();
+        const commitManual = vi.fn();
+        const { host, unmount } = renderPanel(
+            panelModel({ fan: true, replayActive: true, changeManual, commitManual }),
+        );
+        const steps = host.querySelector('[data-testid="replay-steps"]');
+        expect(steps?.textContent).not.toContain('Fan');
+        const shown = [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Fan plus"]')].filter(
+            (button) => !button.closest('.invisible'),
+        );
+        expect(shown).toHaveLength(1);
+        expect(shown[0].disabled).toBe(false);
+        act(() => shown[0].click());
+        expect(changeManual).toHaveBeenCalledExactlyOnceWith('fan', 5);
+        expect(commitManual).toHaveBeenCalledTimes(1);
         unmount();
     });
 

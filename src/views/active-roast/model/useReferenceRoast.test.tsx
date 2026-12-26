@@ -341,6 +341,8 @@ describe('reference roast read composition', () => {
                 },
             });
             expect(current().replayMachineMismatch).toBe(machineId !== 'source-machine');
+            // Heat may run across the migration. Fan and drum units may differ, so they may not.
+            expect(current().replayMachineConfirmed).toBe(false);
         },
     );
 });
