@@ -15,6 +15,7 @@ import {
     isPendingRoastSaveActive,
     type ResumePendingRoastSaveDeps,
     resumePendingRoastSave,
+    startPendingRoastSave,
 } from './resumePendingRoastSave';
 
 const ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -280,6 +281,54 @@ describe('shared durable save coordinator', () => {
             expect(retry.refreshCaches).toHaveBeenCalledExactlyOnceWith(saved);
         },
     );
+    it('signals the commit and stored progress while the upload is still running', async () => {
+        const batch = deferred();
+        const curve = deferred();
+        const d = deps({ syncBatch: () => batch.promise, syncRoastCurve: () => curve.promise });
+        const run = startPendingRoastSave(d);
+        const progress = vi.fn();
+        void run.progress.then(progress);
+        await expect(run.committed).resolves.toBe(saved);
+        expect(readPendingRoastSave('owner', ID)?.db).toBe('saved');
+        expect(progress).not.toHaveBeenCalled();
+        batch.resolve();
+        await expect(run.progress).resolves.toBe(true);
+        expect(isPendingRoastSaveActive('owner', ID)).toBe(true);
+        curve.reject(new Error('upload failed'));
+        expect((await run.settled).syncPending).toBe(true);
+    });
+    it('reports failed schedule progress while the upload is still running', async () => {
+        const curve = deferred();
+        const run = startPendingRoastSave(
+            deps({
+                syncBatch: async () => {
+                    throw new Error('progress failed');
+                },
+                syncRoastCurve: () => curve.promise,
+            }),
+        );
+        await expect(run.committed).resolves.toBe(saved);
+        const progress = vi.fn();
+        void run.progress.then(progress);
+        await vi.waitFor(() => expect(progress).toHaveBeenCalledExactlyOnceWith(false));
+        expect(isPendingRoastSaveActive('owner', ID)).toBe(true);
+        curve.resolve();
+        expect((await run.settled).syncPending).toBe(true);
+        expect(readPendingRoastSave('owner', ID)).toMatchObject({ batch: 'pending', profile: 'synced' });
+    });
+    it('rejects the commit when the server refuses the save', async () => {
+        const refusal = new BatchLimitError(0, 0, 'read_only_plan');
+        const run = startPendingRoastSave(
+            deps({
+                saveRoast: async () => {
+                    throw refusal;
+                },
+            }),
+        );
+        await expect(run.committed).rejects.toBe(refusal);
+        await expect(run.progress).resolves.toBe(false);
+        await expect(run.settled).rejects.toBe(refusal);
+    });
     it('retains completed stages when final cache refresh fails and retries only that refresh', async () => {
         const d = deps({
             refreshCaches: vi.fn(async () => {

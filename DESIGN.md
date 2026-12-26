@@ -87,6 +87,9 @@
 | `--color-success` | `#16a34a` | 성공·정상 글자 |
 | `--color-success-text` | `#166534` | 정상 배지 문구 (success-bg 위 AA 대비) |
 | `--color-success-bg` | `rgba(22, 163, 74, 0.12)` | 성공 배경 |
+| `--color-grass-1` | `#c5ead2` | 로스팅 통계 잔디 1단계 |
+| `--color-grass-2` | `#8ed6a8` | 로스팅 통계 잔디 2단계 |
+| `--color-grass-3` | `#4fbb78` | 로스팅 통계 잔디 3단계 |
 
 ### Palette (`--color-palette-*`)
 
@@ -251,6 +254,7 @@ Tailwind 참조: `shadow-(--shadow-inset)`, `shadow-(--shadow-ring)`.
 |---|---|---|---|---|
 | Page Title (h1) | `36px` | Normal (`400`) | `0.24px` | `line-height: 40px`. Settings page title stays `24px` / `32px` |
 | 패널 타이틀 | `16px` | `450` | `0.24px` | `line-height: 24px` |
+| 로스팅 통계 총 시간 | `48px` | Normal (`400`) | `-0.02em` | `font-heading`, `line-height: 56px`, `tnum` off |
 | Dashboard KPI Value | `30px`, xl `48px` | `450`, xl `350` | `0.24px` | `36px`, xl `48px` line-height |
 | 본문 | `14–16px` | Regular/Medium | `+0.14px` | |
 | 작은 텍스트 | `13px` | Medium | `+0.14px` | 버튼, 테이블 셀 |
@@ -271,6 +275,8 @@ Tailwind 참조: `shadow-(--shadow-inset)`, `shadow-(--shadow-ring)`.
 The ten primary views share an inset content panel in `src/App.tsx`: 0px top and 8px right/bottom margin, 16px corners, `bg-main-bg`, and a 1px border and `shadow-xs`. The sidebar shares the shell background (`shell-bg`); its current item uses `main-bg` with a border and `shadow-xs`. Its logo header uses 12px top and 8px bottom padding. Settings applies the same panel geometry in `SettingsLayout`, using `shell-bg` for its navigation/frame and `main-bg` for content. Its navigation starts with 12px top padding. Active roast uses 18px top padding (`pt-4.5`), 24px side padding, 12px bottom padding and no extra header gap; its windowed chart frame has no extra horizontal padding and uses 20px vertical padding to clear the legends. The chart retains fixed height with independently scrolling control/sensor panels. Dashboard overview and supporting panels use `main-bg` with 16px corners and thin `border` dividers. Windows 11 keeps native window decorations and uses `shell-bg` (`#F3F4F6`) for the titlebar with `primary` (`#101828`) text, applied in `src-tauri/src/window_chrome.rs`; Windows 10 falls back to a native light titlebar. The main window hides the titlebar icon and title on Windows; the taskbar and Alt+Tab still show both. These native colors follow the current light-only app theme. On macOS 11–15 the main window adds an empty compact unified toolbar so the native title sits beside the window controls instead of centered (titlebar 28→38pt); macOS 26 already left-aligns it, so no toolbar is added there (`src-tauri/src/browser_defaults.rs`).
 
 Settings content is centered at a maximum of 680px, or 760px for roasting controls. In Sensor and RoR, each segmented control sits beside its label. Sections use 16px/24px medium headings, 32px spacing, and 16px rounded cards with thin row dividers. Row labels are 14px with 12px muted descriptions. Independent preferences use right-aligned switches; multi-selection uses left-aligned checkboxes and exclusive choices use radios. Profile forms place labels above inputs and pair business fields on wider screens.
+
+Roasting stats is one card with 22px padding and a single divider above the records. The total uses `font-heading` at 48px with 18px units. Time added since the last visit and a new record are plain `success-text`, never badges. The day grid has 9px cells, 3px gaps and `rounded-xs`, Monday first and without weekday labels, in five levels: `surface`, `grass-1`, `grass-2`, `grass-3`, `success`. The notes of the records appear on hover. Levels are quarters of the workspace's own roasting days, never fixed minutes. Weeks that do not fit drop off from the oldest side. The count and the new cells animate once per new total and not at all with reduced motion.
 
 Authentication screens use the neutral `shell-bg` frame and a white `main-bg` inset panel with 16px corners. The panel is flush to the top of the window, with 8px on the left, right, and bottom, matching the content panel inset. Its header uses the sidebar logo spacing: 20px horizontal, 12px top, 8px bottom, and a 36px row. A slim header pairs the 24px FC logo and brand with a text-style language selector. The form is centered at a maximum of 340px; the outer screen scrolls on short windows. Login and signup share pill buttons and bordered rounded-xl fields, with no marketing panel or trial subtitle. The language selector uses the existing persisted locale preference before authentication.
 
