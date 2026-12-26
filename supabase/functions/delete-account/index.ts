@@ -79,6 +79,31 @@ const clearBlockingRows = async (client: SupabaseClient, userId: string): Promis
         const { error } = await client.from(table).delete().eq('user_id', userId);
         if (error) throw error;
     }
+
+    // roast_profiles.source_session_id is ON DELETE RESTRICT. A profile of another owner can still point at
+    // this account's roast from before 20261225030000, and it cannot exist without that roast.
+    // In batches: PostgREST caps a read at 1000 rows, and the ids travel in the URL.
+    for (;;) {
+        const { data: foreignProfiles, error: lookupError } = await client
+            .from('roast_profiles')
+            .select('id, roast_sessions!roast_profiles_source_session_id_fkey!inner(user_id)')
+            .eq('roast_sessions.user_id', userId)
+            .neq('user_id', userId)
+            .limit(100);
+        if (lookupError) throw lookupError;
+        if (!foreignProfiles?.length) return;
+        const { data: deleted, error } = await client
+            .from('roast_profiles')
+            .delete()
+            .in(
+                'id',
+                foreignProfiles.map((profile) => profile.id),
+            )
+            .select('id');
+        if (error) throw error;
+        // Every round must make progress, or the same rows would be listed forever.
+        if (!deleted?.length) throw new Error('Foreign roast profiles were listed but none was deleted');
+    }
 };
 
 serveWithSentry(FUNCTION_NAME, (req) => {

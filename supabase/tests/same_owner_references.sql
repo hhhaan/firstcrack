@@ -1,4 +1,4 @@
--- Same-owner references (20261225010000_same_owner_references.sql).
+-- Same-owner references (20261225010000_same_owner_references.sql, 20261225030000_profile_source_same_owner.sql).
 -- Isolated local database only. Everything rolls back.
 --   docker exec -i <local db container> psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/same_owner_references.sql
 BEGIN;
@@ -63,6 +63,7 @@ BEGIN
     format('INSERT INTO public.cuppings(user_id, sample_id, scores, total_score) VALUES (%s, ''e5000000-0000-4000-8000-000000000001'', ''{}'', 1)', me),
     format('INSERT INTO public.cuppings(user_id, invite_id, scores, total_score) VALUES (%s, ''e6000000-0000-4000-8000-000000000001'', ''{}'', 1)', me),
     format('INSERT INTO public.cuppings(user_id, roast_session_id, scores, total_score) VALUES (%s, ''e4000000-0000-4000-8000-000000000001'', ''{}'', 1)', me),
+    format('INSERT INTO public.roast_profiles(user_id, name, target_level, source_session_id) VALUES (%s, ''x'', ''Medium'', ''e4000000-0000-4000-8000-000000000001'')', me),
     format('INSERT INTO public.product_channel_skus(user_id, product_id, platform, external_key) VALUES (%s, ''e8000000-0000-4000-8000-000000000001'', ''shopify'', ''x'')', me),
     'UPDATE public.products SET bean_id = ''ea000000-0000-4000-8000-000000000001'' WHERE id = ''e8000000-0000-4000-8000-000000000002''',
     'UPDATE public.products SET blend_id = ''eb000000-0000-4000-8000-000000000001'' WHERE id = ''e8000000-0000-4000-8000-000000000002''',
@@ -81,6 +82,8 @@ BEGIN
   END LOOP;
 
   -- Own references still work.
+  INSERT INTO public.roast_profiles(user_id, name, target_level, source_session_id)
+    VALUES ('e0000000-0000-4000-8000-000000000002', 'Own', 'Medium', 'e4000000-0000-4000-8000-000000000002');
   UPDATE public.products SET blend_id = 'eb000000-0000-4000-8000-000000000002',
     roast_profile_id = 'e9000000-0000-4000-8000-000000000002' WHERE id = 'e8000000-0000-4000-8000-000000000002';
   UPDATE public.cupping_events SET form_template_id = 'ec000000-0000-4000-8000-000000000002'
