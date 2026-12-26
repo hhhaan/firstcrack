@@ -112,9 +112,19 @@ describe('cross-workspace references', () => {
     });
 
     it('hides a bean of another owner', async () => {
-        tables.roast_sessions[0].beans = { user_id: 'victim', name: 'Secret lot' };
+        tables.roast_sessions[0].beans = { user_id: 'victim', name: 'Secret lot', origin: 'Secret origin' };
         const session = await call('get-cupping-session', { token: 'tok' });
-        expect(session.body.samples[0].beanName).toBeNull();
+        expect(session.body.samples[0]).toMatchObject({ id: 's1', beanName: null, beanMeta: null });
+
+        tables.cupping_events[0].ended_at = ENDED;
+        const results = await call('get-cupping-results', { token: 'res' });
+        expect(results.body.samples[0]).toMatchObject({ id: 's1', beanName: null, beanMeta: null });
+
+        // Legacy invite for one sample without an event takes a separate query.
+        tables.cupping_samples = [{ id: 's1', event_id: null, user_id: 'owner', label: 'A', roast_session_id: 'r1' }];
+        tables.cupping_invites = [invite({ event_id: null, sample_id: 's1' })];
+        const orphan = await call('get-cupping-session', { token: 'tok' });
+        expect(orphan.body.samples[0]).toMatchObject({ id: 's1', beanName: null, beanMeta: null });
     });
 });
 
