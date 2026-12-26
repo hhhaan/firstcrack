@@ -95,7 +95,8 @@ describe('useControlReplay', () => {
         await h.render({ elapsed: 130, liveBt: 151, afterTurningPoint: true });
         expect(h.writes[h.writes.length - 1]).toEqual(['fan', 140]);
         // The drum waits for its own BT; it does not hold the fan back.
-        expect(h.get().nextSteps.map(({ step }) => [step.role, step.value])).toEqual([['drum', 50]]);
+        expect(PLAN.steps.fan?.[h.get().index.fan]).toBeUndefined();
+        expect(PLAN.steps.drum?.[h.get().index.drum]?.value).toBe(50);
         await h.unmount();
     });
 
@@ -161,7 +162,7 @@ describe('useControlReplay', () => {
         });
         expect(retry).toHaveBeenCalledWith('fan', 100);
         expect(h.onFailed).not.toHaveBeenCalled();
-        expect(h.get().nextSteps.map(({ step }) => step.value)).toEqual([140]);
+        expect(PLAN.steps.fan?.[h.get().index.fan]?.value).toBe(140);
         await h.unmount();
     });
 

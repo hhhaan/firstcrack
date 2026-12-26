@@ -86,7 +86,7 @@ export interface MachineControlCompositionInput {
     /** Assembled at this boundary from flat roast settings. Off runs neither lead nor close. */
     dischargeAssist: DischargeAssist;
     /** 실기 TP 사실 — 게이트·대기 UI는 Replay 모듈이 파생 (#314, R08) */
-    confirmedTurningPoint: { fallback?: boolean } | null;
+    confirmedTurningPoint: { temp?: number; fallback?: boolean } | null;
     /** R04 제어용 관측 품질. null = 현재 generation 관측 없음 */
     observationQuality: ObservationQuality | null;
     /** Last-valid observation wall-clock for long-gap stop. null = this generation unknown */
@@ -504,6 +504,8 @@ export const useMachineControlComposition = ({
         controlReplay,
         /** Roles Replay holds while it runs. Their sliders lock. */
         replayLockedRoles,
+        /** What Replay judges this batch by. Display only. */
+        replaySample: { roasting, elapsed, bt: liveBt, turningPoint: confirmedTurningPoint },
         changeManual,
         commitManual,
         openHopper: hopper.openHopper,

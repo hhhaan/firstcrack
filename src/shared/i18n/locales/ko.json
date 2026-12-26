@@ -2020,8 +2020,14 @@
         "replay": {
             "label": "프로파일 화력 재생",
             "syncOnStart": "켜거나 다시 켜면 현재 기준의 레퍼런스 화력이 적용됩니다.",
-            "next": "다음: {{condition}} → {{heater}}",
-            "nextControl": "다음: {{condition}} → {{label}} {{value}}",
+            "steps": {
+                "next": "다음",
+                "later": "이후",
+                "tempLeft": "{{degrees}}° 남음",
+                "secondsLeft": "{{seconds}}초 남음",
+                "timeLeft": "{{time}} 남음",
+                "more": "+{{steps}}단계 더"
+            },
             "done": "모든 이벤트 재생 완료",
             "missingHeatSet": "재생할 화력 계획이 없습니다.",
             "invalidPlan": "화력 기록이 불완전하거나 현재 기기의 재생 조건에 맞지 않습니다.",

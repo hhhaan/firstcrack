@@ -1529,8 +1529,14 @@
         "replay": {
             "label": "プロファイル火力を再生",
             "syncOnStart": "開始・再開すると、現在の位置に対応するレファレンスの火力が適用されます。",
-            "next": "次: {{condition}} → {{heater}}",
-            "nextControl": "次: {{condition}} → {{label}} {{value}}",
+            "steps": {
+                "next": "次",
+                "later": "以降",
+                "tempLeft": "あと{{degrees}}°",
+                "secondsLeft": "あと{{seconds}}秒",
+                "timeLeft": "あと{{time}}",
+                "more": "ほか{{steps}}件"
+            },
             "done": "すべてのイベントを再生済み",
             "missingHeatSet": "再生する火力プランがありません。",
             "invalidPlan": "火力操作記録が不完全か、この機器の再生条件に適合していません。",

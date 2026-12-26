@@ -1529,8 +1529,14 @@
         "replay": {
             "label": "Replay profile gas",
             "syncOnStart": "Starting or resuming applies the reference gas for the current point.",
-            "next": "Next: {{condition}} → {{heater}}",
-            "nextControl": "Next: {{condition}} → {{label}} {{value}}",
+            "steps": {
+                "next": "Next",
+                "later": "Later",
+                "tempLeft": "{{degrees}}° left",
+                "secondsLeft": "{{seconds}}s left",
+                "timeLeft": "{{time}} left",
+                "more": "+{{steps}} more"
+            },
             "done": "All events replayed",
             "missingHeatSet": "No gas plan is available for Replay.",
             "invalidPlan": "The gas command record is incomplete or incompatible with replay on this machine.",
