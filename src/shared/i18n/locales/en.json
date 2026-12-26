@@ -2944,6 +2944,11 @@
             "pro": "Manual machine control, green inventory, schedule and cupping",
             "pro_plus": "Everything in Pro, plus heat Replay and roasted and finished-goods inventory"
         },
+        "enterprise": {
+            "features": "Factory-scale roasters, team accounts and online store orders",
+            "machineSupported": "Supports your roaster",
+            "contact": "Contact us"
+        },
         "machineBlocked": "Your roaster ({{machine}}) cannot connect on this plan.",
         "account": "You pay in the browser as {{email}}.",
         "compare": "Annual prices and full comparison",

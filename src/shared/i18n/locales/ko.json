@@ -2944,6 +2944,11 @@
             "pro": "기기 수동 제어, 생두 재고, 일정, 커핑",
             "pro_plus": "Pro의 모든 기능과 화력 리플레이, 원두·완제품 재고"
         },
+        "enterprise": {
+            "features": "대형 로스터, 팀 계정, 쇼핑몰 주문 연동",
+            "machineSupported": "내 로스터 지원",
+            "contact": "문의하기"
+        },
         "machineBlocked": "이 플랜에서는 등록한 로스터({{machine}})를 연결할 수 없습니다.",
         "account": "브라우저에서 {{email}} 계정으로 결제합니다.",
         "compare": "연간 요금과 전체 비교",

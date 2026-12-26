@@ -2944,6 +2944,11 @@
             "pro": "设备手动控制、生豆库存、排程和杯测",
             "pro_plus": "包含 Pro 的全部功能，以及火力回放、熟豆和成品库存"
         },
+        "enterprise": {
+            "features": "大型烘焙机、团队账号、网店订单对接",
+            "machineSupported": "支持您的烘焙机",
+            "contact": "联系我们"
+        },
         "machineBlocked": "此套餐无法连接已登记的烘焙机（{{machine}}）。",
         "account": "将在浏览器中使用 {{email}} 账号付款。",
         "compare": "年付价格和完整对比",

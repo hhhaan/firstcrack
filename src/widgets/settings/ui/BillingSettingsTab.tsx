@@ -1,5 +1,6 @@
 import { useActiveWorkspace } from '@entities/organization';
 import { useProfile } from '@entities/profile';
+import { ENTERPRISE_CONTACT_URL } from '@shared/lib/enterprise-contact';
 import { TRIAL_BATCH_CAP, TRIAL_EVENT_BATCH_CAP, useRoastChargeUsage } from '@shared/lib/features';
 import { useExpiryClock } from '@shared/lib/features/useExpiryClock';
 import { logger } from '@shared/lib/logger';
@@ -10,7 +11,6 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { useTranslation } from 'react-i18next';
 import { SettingsSection } from './SettingsSection';
 
-const CONTACT_EMAIL = 'contact@firstcrackiscoming.com';
 const COMPARE_PLANS_URL = 'https://firstcrackiscoming.com/compare-plans';
 
 const PLAN_NAMES: Record<string, string> = {
@@ -85,7 +85,7 @@ export function BillingSettingsTab() {
 
     const openContact = async () => {
         try {
-            await openUrl(`mailto:${CONTACT_EMAIL}?subject=Enterprise%20plan`);
+            await openUrl(ENTERPRISE_CONTACT_URL);
         } catch (err) {
             logger.capture(err, { context: 'billing contact enterprise' });
         }

@@ -54,7 +54,9 @@ webview origins (`tauri://localhost`, `http://tauri.localhost`) through CORS.
 
 The picker selects one plan in advance: Pro after an ordinary trial, which runs at Pro
 level, or Pro+ with several registered roasters or after an event trial. It warns when
-no registered roaster can connect on a plan.
+no registered roaster can connect on a plan. Enterprise has no price or checkout: its row
+opens an email to the contact address. The row moves to the top when only Enterprise can
+connect the registered roasters.
 
 Paying opens `/start-pro?plan=<plan>-monthly` in the browser. The app re-reads
 the profile when its window regains focus, and every five seconds while the picker is

@@ -4,7 +4,7 @@ import { seedAuthSession } from '../fixtures/auth';
 import { E2E_USER } from '../fixtures/constants';
 import { MockDb } from '../fixtures/mock-db';
 import { installMockSupabase } from '../fixtures/mock-supabase';
-import { mockTauriCommand, tauriInitScript } from '../fixtures/tauri-stub';
+import { tauriInitScript } from '../fixtures/tauri-stub';
 
 const KR = {
     currency: 'KRW',
@@ -25,10 +25,23 @@ const usage = (plan: string) => ({
     denial_code: null,
 });
 
-/** Signs in with an exhausted trial. `account.plan` changes the plan, as the payment webhook does. */
+/** Signs in with an exhausted trial. `account.plan` changes the plan, as the payment webhook does.
+ *  `opened` lists the links handed to the system. */
 async function openEndedTrial(page: Page, pricing: () => { status: number; body: unknown }) {
     const account = { plan: 'trial' };
     await page.addInitScript(tauriInitScript);
+    const opened: string[] = [];
+    // The shared stub drops arguments, so the URL is read here.
+    await page.exposeFunction('__planPickerOpened', (url: string) => opened.push(url));
+    await page.addInitScript(() => {
+        const { invoke } = window.__TAURI_INTERNALS__;
+        window.__TAURI_INTERNALS__.invoke = (cmd, args) => {
+            if (cmd !== 'plugin:opener|open_url') return invoke(cmd, args);
+            return (window as unknown as { __planPickerOpened: (url: unknown) => Promise<unknown> }).__planPickerOpened(
+                args?.url,
+            );
+        };
+    });
     await seedAuthSession(page);
     await installMockSupabase(page, new MockDb());
     await page.route('**/rest/v1/profiles?*', (route) =>
@@ -58,13 +71,11 @@ async function openEndedTrial(page: Page, pricing: () => { status: number; body:
         return route.fulfill({ status, json: body, headers: { 'access-control-allow-origin': '*' } });
     });
     await page.goto('/');
-    return account;
+    return { account, opened };
 }
 
 test('ended trial: country price, close, reopen on Roast Ready, pay and return', async ({ page }) => {
-    const opened: string[] = [];
-    await mockTauriCommand(page, 'plugin:opener|open_url', () => opened.push('open'));
-    const account = await openEndedTrial(page, () => ({ status: 200, body: KR }));
+    const { account, opened } = await openEndedTrial(page, () => ({ status: 200, body: KR }));
     const picker = page.getByTestId('plan-picker');
 
     // English app, Korean connection: the currency follows the server.
@@ -87,12 +98,16 @@ test('ended trial: country price, close, reopen on Roast Ready, pay and return',
 
     // The trial ran at Pro level, so Pro is picked. Paying for another plan takes one more click.
     await expect(picker.getByRole('radio', { name: /^Pro / })).toBeChecked();
+    // Enterprise has no checkout: it opens an email and the picker stays on the list.
+    await picker.getByRole('button', { name: 'Contact us' }).click();
+    await expect.poll(() => opened).toEqual([expect.stringMatching(/^mailto:contact@firstcrackiscoming\.com/)]);
     await picker.getByRole('radio', { name: /^Starter/ }).check();
     await picker.getByRole('button', { name: 'Pay for Starter' }).click();
     await expect(picker).toContainText('Finish paying for Starter');
     await picker.getByRole('button', { name: 'Choose another plan' }).click();
     await expect(picker.getByRole('radio', { name: /^Starter/ })).toBeChecked();
-    expect(opened).toHaveLength(1);
+    expect(opened).toHaveLength(2);
+    expect(opened[1]).toContain('/start-pro?plan=starter-monthly');
 
     account.plan = 'starter';
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));

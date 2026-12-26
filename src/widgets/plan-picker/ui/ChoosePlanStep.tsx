@@ -1,6 +1,7 @@
 import { isSimulatorMachine, machineLock, useMachines } from '@entities/machine';
 import { formatPlanPrice, type PlanBlock, type SellablePlan, suggestPlan, usePlanPricing } from '@features/select-plan';
 import { cn } from '@shared/lib/cn';
+import { ENTERPRISE_CONTACT_EMAIL, ENTERPRISE_CONTACT_URL } from '@shared/lib/enterprise-contact';
 import { planChargeCap, useAccountPlan, useRoastChargeUsage } from '@shared/lib/features';
 import { useAuthStore } from '@shared/store/auth';
 import { Badge } from '@shared/ui/Badge';
@@ -46,6 +47,29 @@ export const ChoosePlanStep = ({ titleId, block, initialPlan, onPay, onOpenPage,
     const blockedMachine = (id: SellablePlan) =>
         machines.length > 0 && machines.every((machine) => machineLock(machine, id)) ? machines[0].name : null;
 
+    // No plan on sale can connect this roaster, so the one that can goes first.
+    const needsEnterprise = blockedMachine('pro_plus') !== null;
+    const enterpriseRow = (
+        <div className="flex items-center gap-3 py-3 pr-4 pl-11">
+            <div className="flex min-w-0 flex-1 flex-col gap-1 break-keep">
+                <span className="flex items-center gap-2 text-base font-medium leading-6 text-primary">
+                    Enterprise
+                    {needsEnterprise && (
+                        <Badge size="md" className="-my-1">
+                            {t('planPicker.enterprise.machineSupported')}
+                        </Badge>
+                    )}
+                </span>
+                <span className="text-[13px] leading-5 text-muted">{t('planPicker.enterprise.features')}</span>
+                {/* A computer without a mail app opens nothing, so the address is readable here. */}
+                <span className="select-text text-[13px] leading-5 text-muted">{ENTERPRISE_CONTACT_EMAIL}</span>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => onOpenPage(ENTERPRISE_CONTACT_URL)}>
+                {t('planPicker.enterprise.contact')}
+            </Button>
+        </div>
+    );
+
     return (
         <form
             className="flex min-h-0 flex-col"
@@ -75,6 +99,7 @@ export const ChoosePlanStep = ({ titleId, block, initialPlan, onPay, onOpenPage,
                 <fieldset className="m-0 min-w-0 border-none p-0">
                     <legend className="sr-only">{t('planPicker.plans')}</legend>
                     <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-main-bg">
+                        {needsEnterprise && enterpriseRow}
                         {plans.map((id) => {
                             const price = priceOf(id);
                             const blocked = blockedMachine(id);
@@ -82,7 +107,7 @@ export const ChoosePlanStep = ({ titleId, block, initialPlan, onPay, onOpenPage,
                                 <label
                                     key={id}
                                     className={cn(
-                                        'flex cursor-pointer items-start gap-3 px-4 py-4 transition-colors hover:bg-surface-elevated',
+                                        'flex cursor-pointer items-start gap-3 px-4 py-3 transition-colors hover:bg-surface-elevated',
                                         selected === id && 'bg-surface-elevated',
                                     )}
                                 >
@@ -133,6 +158,7 @@ export const ChoosePlanStep = ({ titleId, block, initialPlan, onPay, onOpenPage,
                                 </label>
                             );
                         })}
+                        {!needsEnterprise && enterpriseRow}
                     </div>
                 </fieldset>
                 {isError && !isFetching && (
