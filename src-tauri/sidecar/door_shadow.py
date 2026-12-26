@@ -13,7 +13,7 @@ languages; change both together. `tests/fixtures/door_traces.json` runs through 
 """
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from control_guard import ControlRangeError
@@ -52,6 +52,15 @@ class Context:
     doors: dict[str, DoorFacts]
 
 
+@dataclass(frozen=True)
+class _Decision:
+    """The reading the shadow would have opened on, with the facts it held then."""
+
+    ts: float
+    bt: float
+    facts: DoorFacts
+
+
 @dataclass
 class _Door:
     facts: DoorFacts
@@ -63,8 +72,9 @@ class _Door:
     hold_last: float = 0.0
     # Why the last reading did not open the door. "due" while the hold runs.
     reason: str = "no_reading"
-    # Read clock and BT of the shadow decision.
-    shadow: tuple[float, float] | None = None
+    shadow: _Decision | None = None
+    # What the frontend changed after the shadow decided. A late open then answers different facts.
+    changed: set[str] = field(default_factory=set)
     reported: bool = False
 
 
@@ -130,7 +140,7 @@ class DoorShadow:
             door = self._doors.get(name)
             if door is not None and (facts is None or facts.id != door.facts.id):
                 if door.shadow is not None and not door.reported:
-                    reports.append(self._report(name, door, None))
+                    reports.append(self._report(name, door, now, opened=False))
                 del self._doors[name]
                 door = None
             if facts is None:
@@ -140,6 +150,10 @@ class DoorShadow:
                 self._doors[name] = _Door(facts=facts, since=since)
                 continue
             old = door.facts
+            if door.shadow is not None:
+                door.changed |= {key for key in ("target_bt", "enabled", "after_tp") if getattr(old, key) != getattr(facts, key)}
+                if replaced:
+                    door.changed.add("connection_epoch")
             if replaced or (old.target_bt, old.enabled, old.after_tp) != (facts.target_bt, facts.enabled, facts.after_tp):
                 door.hold_from = None
             if replaced:
@@ -174,7 +188,7 @@ class DoorShadow:
                 door.hold_from = ts
             door.hold_last = ts
             if door.shadow is None and not door.reported and ts - door.hold_from >= HOLD_S:
-                door.shadow = (ts, bt)
+                door.shadow = _Decision(ts, bt, door.facts)
                 decided.append(ACTIONS[name])
         return decided
 
@@ -188,7 +202,7 @@ class DoorShadow:
             return {"action": action, "outcome": "actual_only", "reason": "no_context"}
         if door.reported:
             return None
-        return self._report(name, door, now)
+        return self._report(name, door, now, opened=True)
 
     def _fill_reason(self, door: _Door, ts: float, bt: float) -> str:
         facts = door.facts
@@ -228,7 +242,8 @@ class DoorShadow:
             return "below"
         return "due"
 
-    def _report(self, name: str, door: _Door, actual: float | None) -> dict[str, Any]:
+    def _report(self, name: str, door: _Door, now: float, *, opened: bool) -> dict[str, Any]:
+        """opened: the frontend's open arrived at `now`. Otherwise the wait or roast ended then."""
         door.reported = True
         if len(self._spent) >= _SPENT_LIMIT:
             self._spent.clear()
@@ -236,20 +251,24 @@ class DoorShadow:
         report: dict[str, Any] = {
             "action": ACTIONS[name],
             "id": door.facts.id,
-            "target_bt": door.facts.target_bt,
             "poll_interval_ms": round(self._poll_s * 1000),
+            # The last judged reading, not the decision. Failed, repeated and other-epoch reads leave it as it was.
             "reason": door.reason,
         }
         if door.shadow is None:
             # The frontend opened and the shadow had not decided. `reason` says what held it back.
             report["outcome"] = "actual_only"
+            report["target_bt"] = door.facts.target_bt
             report["hold_ms"] = None if door.hold_from is None else round((door.hold_last - door.hold_from) * 1000)
             return report
-        report["shadow_bt"] = door.shadow[1]
-        if actual is None:
+        report["target_bt"] = door.shadow.facts.target_bt
+        report["shadow_bt"] = door.shadow.bt
+        report["changed_after"] = sorted(door.changed)
+        since_ms = round((now - door.shadow.ts) * 1000)
+        if not opened:
             report["outcome"] = "shadow_only"
+            report["ended_after_ms"] = since_ms
             return report
-        delta = actual - door.shadow[0]
-        report["delta_ms"] = round(delta * 1000)
-        report["outcome"] = "match" if abs(delta) <= self._poll_s * TOLERANCE_POLLS else "apart"
+        report["delta_ms"] = since_ms
+        report["outcome"] = "match" if abs(now - door.shadow.ts) <= self._poll_s * TOLERANCE_POLLS else "apart"
         return report
