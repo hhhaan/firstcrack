@@ -2,8 +2,7 @@ mod app_nap;
 mod menu_bar_metrics;
 mod browser_defaults;
 mod app_pin;
-mod webview_environment;
-mod roast_monitor;
+mod main_window;
 mod poll_clock;
 mod sentry_config;
 mod shortcut_hook;
@@ -548,7 +547,7 @@ pub fn run() {
     // 업데이터/재시작, 사이드카 핸들.
     let builder = builder
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            roast_monitor::focus_main(app);
+            main_window::focus_main(app);
             // deep-link 플러그인이 못 받은 경우 argv에서 직접 전달 (백업)
             for arg in args {
                 if arg.contains("firstcrack://") && arg.contains("auth/callback") {
@@ -560,13 +559,10 @@ pub fn run() {
         // CommandChild has no Drop impl — storing via manage() keeps it alive for the app lifetime.
         .manage(SidecarChild(Mutex::new(None)))
         .manage(SidecarToken(generate_sidecar_token()))
-        .manage(roast_monitor::RoastMonitorState::default())
-        .on_window_event(roast_monitor::on_window_event)
+        .on_window_event(main_window::on_window_event)
         .invoke_handler(tauri::generate_handler![
             relaunch_for_update,
             sidecar_token,
-            roast_monitor::sync_roast_monitor,
-            roast_monitor::show_roast_main,
             stall_watch::ack_poll_tick,
             stall_watch::set_roast_phase,
             menu_bar_metrics::update_menu_bar_metrics,
@@ -626,14 +622,14 @@ pub fn run() {
     app.run(|_app, event| {
         #[cfg(target_os = "macos")]
         if let RunEvent::Reopen { .. } = &event {
-            roast_monitor::focus_main(_app);
+            main_window::focus_main(_app);
         }
         #[cfg(target_os = "macos")]
         if let RunEvent::ExitRequested { code: None, api, .. } = &event {
             if _app.get_webview_window("main").is_some() {
                 api.prevent_exit();
                 // Cmd+Q follows the same close confirmation and flush as the titlebar.
-                roast_monitor::request_main_close(_app);
+                main_window::request_main_close(_app);
             }
         }
 

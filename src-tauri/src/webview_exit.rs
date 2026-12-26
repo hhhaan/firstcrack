@@ -60,32 +60,24 @@ pub fn exited<R: Runtime>(
     exit_code: Option<i32>,
 ) {
     let phase = crate::stall_watch::phase();
-    let window = if label == "main" { "main" } else { "roast-monitor" };
-    if window != "main" && kind == "browser" {
-        // Both windows share one browser process; the main window reports it.
-        return note(window, kind, reason);
-    }
-    eprintln!("[webview-exit] {window} {kind} {reason} code={exit_code:?} phase={phase}");
-    if window == "main" && crate::stall_watch::set_webview_gone() {
+    eprintln!("[webview-exit] {label} {kind} {reason} code={exit_code:?} phase={phase}");
+    if crate::stall_watch::set_webview_gone() {
         // Already reported and shown. The browser or the error page can die after the renderer.
-        return note(window, kind, reason);
+        return note(label, kind, reason);
     }
     let hub = sentry::Hub::main();
     hub.with_scope(
         |scope| {
             scope.set_tag("event", "webview_process_exited");
-            scope.set_tag("window", window);
+            scope.set_tag("window", label);
             scope.set_tag("kind", kind);
             scope.set_tag("reason", reason);
             scope.set_tag("phase", phase);
-            scope.set_fingerprint(Some(&["webview-process-exited", window, kind, reason]));
+            scope.set_fingerprint(Some(&["webview-process-exited", label, kind, reason]));
             scope.set_extra("exit_code", exit_code.into());
         },
         || hub.capture_message("webview process exited", sentry::Level::Error),
     );
-    if window != "main" {
-        return;
-    }
     let text = text(&language(app));
     let mut dialog = app
         .dialog()

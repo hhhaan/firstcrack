@@ -746,6 +746,35 @@
                     "member": "メンバー"
                 }
             },
+            "stats": {
+                "label": "焙煎統計",
+                "title": "焙煎統計",
+                "description": "このワークスペースで焙煎した時間です。投入から排出までを数えます。",
+                "total": "総焙煎時間",
+                "hourUnit": "時間",
+                "minuteUnit": "分",
+                "since": "{{date}}以降",
+                "streak_other": "{{count}}週連続",
+                "month": "今月",
+                "bestDay": "1日の最高",
+                "newRecord": "新記録",
+                "previousBest": "これまでの記録 {{time}}",
+                "allBatches": "バッチ",
+                "average": "1バッチ平均 {{value}}",
+                "allWeight": "生豆投入量",
+                "batchCount_other": "{{count, number}}バッチ",
+                "noRoast": "焙煎なし",
+                "less": "少",
+                "more": "多",
+                "grassLabel_other": "直近1年で焙煎した日 {{count}}日",
+                "yearDays_one": "直近1年 {{count}}日",
+                "yearDays_other": "直近1年 {{count}}日",
+                "empty": "焙煎を保存すると時間が加算され、その日のマスが埋まります。",
+                "loadError": "焙煎統計を読み込めませんでした。",
+                "streak_one": "{{count}}週連続",
+                "batchCount_one": "{{count}}バッチ",
+                "grassLabel_one": "直近1年で焙煎した日 {{count}}日"
+            },
             "software": {
                 "label": "ソフトウェア",
                 "title": "ソフトウェア情報",
@@ -1227,18 +1256,6 @@
             "monthlyQuota": "今月のロースティング上限（{{max}}回）に達しました。続けるには上位プランが必要です。",
             "notConnected": "マシンが接続されていません。",
             "notConnectedTitle": "マシンの接続が必要です"
-        },
-        "monitor": {
-            "title": "焙煎モニター",
-            "waiting": "接続中",
-            "disconnected": "センサー未接続",
-            "elapsed": "経過時間",
-            "development": "発達",
-            "markDrop": "排出を記録",
-            "recording": "記録中…",
-            "dropRecorded": "排出記録済み",
-            "showMain": "メインへ",
-            "failed": "リクエストに失敗しました。再試行してください。"
         },
         "batchTitleSettings": {
             "title": "バッチタイトル",

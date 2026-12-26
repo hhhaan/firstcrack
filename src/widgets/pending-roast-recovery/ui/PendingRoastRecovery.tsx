@@ -177,6 +177,11 @@ export const PendingRoastRecovery = ({
     const currentBusy = Boolean(
         reviewCurrent && isPendingRoastSaveActive(workspaceOwnerId, reviewCurrent.snapshot.sessionId),
     );
+    // The roast is safe and only its background upload is running, so do not ask for recovery.
+    const syncing =
+        !state.error &&
+        !summaryOnly &&
+        remaining.every((p) => p.db === 'saved' && isPendingRoastSaveActive(p.params.userId, p.params.sessionId));
     const visible = isWorkspaceReady && Boolean(state.error || count);
     if (!visible) return null;
     return (
@@ -188,8 +193,12 @@ export const PendingRoastRecovery = ({
                 variant="outline"
                 className="fixed right-4 bottom-4 z-50 shadow-lg"
             >
-                <ArchiveRestore size={16} strokeWidth={1.5} aria-hidden="true" />
-                {t('activeRoast.recovery.pending', { count })}
+                {syncing ? (
+                    <CloudUpload size={16} strokeWidth={1.5} aria-hidden="true" />
+                ) : (
+                    <ArchiveRestore size={16} strokeWidth={1.5} aria-hidden="true" />
+                )}
+                {syncing ? t('activeRoast.recovery.working') : t('activeRoast.recovery.pending', { count })}
             </Button>
             {open && (
                 <ModalShell

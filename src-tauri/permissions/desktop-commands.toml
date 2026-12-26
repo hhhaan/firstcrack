@@ -6,8 +6,6 @@ commands.allow = [
     "sidecar_token",
     "ack_poll_tick",
     "set_roast_phase",
-    "sync_roast_monitor",
-    "show_roast_main",
     "update_menu_bar_metrics",
     "environment_snapshot",
     "hold_shortcut_hook",
