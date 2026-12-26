@@ -23,7 +23,7 @@ function samePlans(a: Record<string, string>, b: Record<string, string>): boolea
 interface WorkspaceState {
     activeOwnerId: string | null;
     setActiveOwner: (id: string | null) => void;
-    /** Host plans for foreign workspaces the user belongs to (not persisted). */
+    /** Host plans for foreign workspaces the user belongs to (persisted: gates when the membership read fails). */
     ownerPlanById: Record<string, string>;
     setOwnerPlans: (plans: Record<string, string>) => void;
 }
@@ -40,7 +40,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         }),
         {
             name: 'fc_workspace',
-            partialize: (s) => ({ activeOwnerId: s.activeOwnerId }),
+            partialize: (s) => ({ activeOwnerId: s.activeOwnerId, ownerPlanById: s.ownerPlanById }),
         },
     ),
 );

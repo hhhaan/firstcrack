@@ -42,6 +42,8 @@ activeOwnerId (store) = null ⇒ self; else selected owner (must be in membershi
 
 `useActiveWorkspace` **blocks** foreign workspace until memberships load (`workspaceOwnerId === ''`) to avoid a flash of personal data / wrong writes.
 
+A failed membership read never clears the selection: the stored owner stays active (RLS still rejects what the user may not do) with the persisted `ownerPlanById`, and only a successful read without that owner resets to personal. The read retries when another `useActiveWorkspace` consumer mounts or organization queries are invalidated.
+
 ```ts
 const { workspaceOwnerId, isWorkspaceReady, isForeignWorkspace, authUserId } = useActiveWorkspace();
 // queries: useX(isWorkspaceReady ? workspaceOwnerId : '')
